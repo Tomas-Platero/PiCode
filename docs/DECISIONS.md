@@ -1440,6 +1440,22 @@ leer mis conversaciones anteriores de la lista Sessions»).
   primeros caracteres.
 - **Solo el pi interno:** con el pi externo no se dan; su historia no es de PiCode.
 
+**Adenda 3 (2026-11-28) — pi-intercom 0.19.0.** `audit` la dejaba para revisión: es un salto 0.x, que por su
+numeración puede romper. Revisada a mano frente a la 0.18.1:
+
+- **Lo que toca al editor no cambia:** los mismos cinco comandos (`/intercom`, `/intercom-id`, `/intercom-pool`,
+  `/alias`, `/handover`) y los mismos eventos de pi, ninguna llamada nueva a pi (vale con pi 1.6.1), la misma
+  forma de arrancar el intermediario con `brokerCommand`/`brokerArgs`, y el mismo `broker/broker.ts`, que es la
+  ruta con la que `picodeIntercomBroker.ts` lo reconoce para cerrarlo antes de actualizar. Su conexión sigue
+  dentro de la carpeta del perfil.
+- **Lo nuevo:** quien recibe confirma la entrega (si no confirma en 5 s, el envío sale «sin confirmar», no como
+  entregado), mensajes solo informativos que no despiertan a la otra sesión (`noWake`), un buzón de 24 h para
+  sesiones recién desconectadas, respuestas tardías y opciones de Herdr y SSH que PiCode no usa.
+- **Probado en vivo** con un perfil temporal: dos sesiones de pi con la 0.19.0 se ven en la lista y un mensaje
+  enviado desde fuera llega y se confirma (`delivered: true`). La confirmación sale en cuanto la sesión recibe,
+  antes de procesar el mensaje: un proceso que bloquea su bucle de eventos más de 5 s la retrasa, y eso no
+  pasa en el chat.
+
 ## ADR-034 — Actualizaciones pequeñas: hotfix, minor update y release
 
 **Estado:** aceptada (2026-10-27).
