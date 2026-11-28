@@ -382,6 +382,8 @@
 	"picodeAppWindowPick": "Bildschirmfoto eines anderen Fensters",
 	"picodeAppWindowSubtitle": "Wähle die App, die pi sehen soll. Du kannst das Bild vor dem Senden markieren.",
 	"picodeAppWindowTitle": "Fenster anhängen",
+	"picodeAskPasswords": "Passwörter in PiCode abfragen",
+	"picodeAskPasswordsDesc": "Braucht ein Befehl von pi ein Passwort (git, ssh, sudo -A), wird es in einem verdeckten Feld abgefragt. Nur dieser Befehl erhält es, nie pi oder der Chat. Gilt nach einem Neuladen.",
 	"picodeBrowserSignInCancel": "Abbrechen",
 	"picodeBrowserSignInNoRealm": "Die Website fragt nach deinem Benutzernamen und Passwort.",
 	"picodeBrowserSignInNote": "Nur diese Website erhält, was du eingibst. PiCode speichert es nicht.",

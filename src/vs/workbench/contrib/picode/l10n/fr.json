@@ -382,6 +382,8 @@
 	"picodeAppWindowPick": "Capture d'une autre fenêtre",
 	"picodeAppWindowSubtitle": "Choisissez l'application que pi doit voir. Vous pourrez annoter l'image avant de l'envoyer.",
 	"picodeAppWindowTitle": "Joindre une fenêtre",
+	"picodeAskPasswords": "Demander les mots de passe dans PiCode",
+	"picodeAskPasswordsDesc": "Quand une commande de pi a besoin d'un mot de passe (git, ssh, sudo -A), il est demandé dans un champ masqué. Seule cette commande le reçoit, jamais pi ni le chat. S'applique après un rechargement.",
 	"picodeBrowserSignInCancel": "Annuler",
 	"picodeBrowserSignInNoRealm": "Le site demande votre nom d'utilisateur et votre mot de passe.",
 	"picodeBrowserSignInNote": "Seul ce site reçoit ce que vous saisissez. PiCode ne le conserve pas.",

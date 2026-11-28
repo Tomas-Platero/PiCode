@@ -59,6 +59,7 @@ import { registerSessionActions } from './session-actions';
 import { applyProductEnv, applyUsageSharing, pointChildPiAtThisPi, subagentInjectionEnv } from './product-env';
 import { explainTaskFailure } from './subagent-failure';
 import { applyIntercomBroker } from './intercom-config';
+import { askpassEnv, startAskpassServer } from './askpass';
 import { traceChildPi } from './child-trace';
 import { distributionRootOf } from './distribution-root';
 import { userDataPathOf } from './user-data-path';
@@ -2610,6 +2611,20 @@ export function activate(context: vscode.ExtensionContext): void {
 	// Everything this window starts — pi in process, npm, the helpers a package may run — inherits
 	// the product's fixed environment: nothing is fetched by an install script, nothing reports usage.
 	applyProductEnv(process.env, profileDirectory(context.extensionUri));
+	// Passwords pi's commands ask for (git, ssh, sudo -A) are asked here, masked, and go only to
+	// that program (`askpass.ts`). Off in Settings, the commands fail as they did before.
+	if (vscode.workspace.getConfiguration().get<boolean>('picode.chat.askForPasswords') !== false) {
+		void startAskpassServer(async (prompt, kind) => vscode.window.showInputBox({
+			title: vscode.l10n.t('A command pi is running is asking'),
+			prompt,
+			password: kind === 'secret',
+			ignoreFocusOut: true,
+			placeHolder: kind === 'secret' ? vscode.l10n.t('Only this command receives it. pi and the chat never see it.') : undefined,
+		})).then(server => {
+			Object.assign(process.env, askpassEnv(server, path.join(context.extensionPath, 'askpass'), process.execPath));
+			context.subscriptions.push(server);
+		}, error => picodeLog.warn(`passwords for commands are not available: ${error instanceof Error ? error.message : String(error)}`));
+	}
 	const syncGentleReview = () => {
 		process.env[GENTLE_REVIEW_ENV] = vscode.workspace.getConfiguration().get<boolean>(GENTLE_REVIEW_SETTING) === true ? '1' : '0';
 	};

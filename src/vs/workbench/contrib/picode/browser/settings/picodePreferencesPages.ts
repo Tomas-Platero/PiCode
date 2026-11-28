@@ -413,6 +413,7 @@ registerPage({
 		page.switchRow({ key: 'picode.chat.confirmSend', name: localize('picodeChatConfirmSetting', "Confirm before sending") });
 		page.switchRow({ key: 'picode.chat.enterToSend', name: localize('picodeChatEnterSetting', "Send with Enter"), description: localize('picodeChatEnterSettingDesc', "Turn off to use Ctrl+Enter or Cmd+Enter to send.") });
 		page.switchRow({ key: 'picode.chat.confirmClose', name: localize('picodeChatConfirmCloseSetting', "Confirm before closing an active chat"), description: localize('picodeChatConfirmCloseDescription', "Ask before closing a window while a chat is responding.") });
+		page.switchRow({ key: 'picode.chat.askForPasswords', name: localize('picodeAskPasswords', "Ask for passwords in PiCode"), description: localize('picodeAskPasswordsDesc', "When a command pi runs needs a password (git, ssh, sudo -A), ask for it in a masked box. It goes only to that command, never to pi or the chat. Takes effect after a reload.") });
 		page.selectRow<string>({ key: 'picode.chat.keepAwake', name: localize('picodeKeepAwakeSetting', "Keep the computer awake while pi works"), description: localize('picodeKeepAwakeSettingDesc', "Long tasks keep going when you step away. The screen can still turn off."), choices: [
 			{ value: 'whenPluggedIn', label: localize('picodeKeepAwakePlugged', "When plugged in") },
 			{ value: 'always', label: localize('picodeKeepAwakeAlways', "Always") },

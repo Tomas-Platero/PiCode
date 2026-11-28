@@ -382,6 +382,8 @@
 	"picodeAppWindowPick": "Снимок другого окна",
 	"picodeAppWindowSubtitle": "Выберите приложение, которое должен увидеть pi. Перед отправкой изображение можно пометить.",
 	"picodeAppWindowTitle": "Прикрепить окно",
+	"picodeAskPasswords": "Запрашивать пароли в PiCode",
+	"picodeAskPasswordsDesc": "Когда команде pi нужен пароль (git, ssh, sudo -A), он запрашивается в скрытом поле. Его получает только эта команда, но не pi и не чат. Действует после перезагрузки.",
 	"picodeBrowserSignInCancel": "Отмена",
 	"picodeBrowserSignInNoRealm": "Сайт запрашивает имя пользователя и пароль.",
 	"picodeBrowserSignInNote": "Введённое получит только этот сайт. PiCode его не хранит.",

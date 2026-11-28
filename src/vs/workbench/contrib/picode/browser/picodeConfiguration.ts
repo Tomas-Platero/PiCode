@@ -129,6 +129,12 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration).regis
 			scope: ConfigurationScope.MACHINE,
 			description: localize('picode.chat.keepAwake', "Keep the computer from going to sleep while pi is answering or running background tasks."),
 		},
+		// Read by the connector when it starts (`extensions/picode/src/askpass.ts`).
+		'picode.chat.askForPasswords': {
+			type: 'boolean',
+			default: true,
+			description: localize('picodeAskPasswordsDesc', "When a command pi runs needs a password (git, ssh, sudo -A), ask for it in a masked box. It goes only to that command, never to pi or the chat. Takes effect after a reload."),
+		},
 		'picode.editor.newTabButton': {
 			type: 'boolean',
 			default: true,

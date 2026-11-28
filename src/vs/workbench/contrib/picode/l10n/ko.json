@@ -382,6 +382,8 @@
 	"picodeAppWindowPick": "다른 창의 스크린샷",
 	"picodeAppWindowSubtitle": "pi가 볼 앱을 고르세요. 보내기 전에 이미지에 표시할 수 있습니다.",
 	"picodeAppWindowTitle": "창 첨부",
+	"picodeAskPasswords": "PiCode에서 암호 묻기",
+	"picodeAskPasswordsDesc": "pi가 실행하는 명령에 암호가 필요하면(git, ssh, sudo -A) 가려진 입력란에서 묻습니다. 그 명령만 받으며 pi나 채팅에는 전달되지 않습니다. 다시 로드한 후 적용됩니다.",
 	"picodeBrowserSignInCancel": "취소",
 	"picodeBrowserSignInNoRealm": "사이트에서 사용자 이름과 암호를 요청합니다.",
 	"picodeBrowserSignInNote": "입력한 내용은 이 사이트에만 전달됩니다. PiCode는 저장하지 않습니다.",

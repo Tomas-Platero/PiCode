@@ -382,6 +382,8 @@
 	"picodeAppWindowPick": "其他窗口的截图",
 	"picodeAppWindowSubtitle": "选择要让 pi 看到的应用。发送前可以在图片上标注。",
 	"picodeAppWindowTitle": "附加窗口",
+	"picodeAskPasswords": "在 PiCode 中询问密码",
+	"picodeAskPasswordsDesc": "pi 运行的命令需要密码时（git、ssh、sudo -A），会在隐藏输入框中询问。只有该命令会收到，pi 和聊天都不会看到。重新加载后生效。",
 	"picodeBrowserSignInCancel": "取消",
 	"picodeBrowserSignInNoRealm": "该网站要求输入用户名和密码。",
 	"picodeBrowserSignInNote": "你输入的内容只会发给这个网站，PiCode 不会保存。",

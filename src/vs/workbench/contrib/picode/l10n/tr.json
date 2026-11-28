@@ -382,6 +382,8 @@
 	"picodeAppWindowPick": "Başka bir pencerenin ekran görüntüsü",
 	"picodeAppWindowSubtitle": "pi'nin görmesini istediğin uygulamayı seç. Göndermeden önce görüntüyü işaretleyebilirsin.",
 	"picodeAppWindowTitle": "Pencere ekle",
+	"picodeAskPasswords": "Parolaları PiCode'da sor",
+	"picodeAskPasswordsDesc": "pi'nin çalıştırdığı bir komut parola isterse (git, ssh, sudo -A), gizli bir kutuda sorulur. Yalnızca o komut alır; pi ve sohbet asla görmez. Yeniden yüklemeden sonra geçerli olur.",
 	"picodeBrowserSignInCancel": "İptal",
 	"picodeBrowserSignInNoRealm": "Site kullanıcı adını ve parolanı istiyor.",
 	"picodeBrowserSignInNote": "Yazdıklarını yalnızca bu site alır. PiCode saklamaz.",

@@ -31,7 +31,7 @@ Rama: `experimental`. Cada pieza va en su propio commit. Pruebas: `node --test` 
 | T5 | S3, S10 | inline | hecho | |
 | T6 | S7, S13 | inline | hecho | |
 | T7 | S8, S9 | inline | hecho | |
-| T8 | S11 | inline | pendiente | |
+| T8 | S11 | inline | hecho | |
 | T9 | S12 | inline | pendiente | |
 
 ## Log
@@ -56,3 +56,11 @@ Rama: `experimental`. Cada pieza va en su propio commit. Pruebas: `node --test` 
   - **Needs attention**: las sesiones que te esperan, las más recientes primero. Son las que tienen una pregunta, siguen trabajando o tienen una respuesta sin leer. El ojo las marca como vistas, y vuelven si hay novedades.
   - **Drafts**: lo que dejaste escrito en un chat nuevo sin enviar se guarda al salir de ese chat. Abrirlo crea un chat nuevo con el texto listo para enviar. Se guardan hasta 20, sin adjuntos.
   - VS Code añade filtros por espacio de trabajo y entorno: aquí no hacen falta, porque la columna ya es de la ventana.
+- **L9** · T8, contraseñas para los comandos de pi (`askpass.ts`, `askpass/`):
+  - Cuando `git`, `ssh` o `sudo -A` piden una contraseña, una frase de paso o un sí/no, llaman a un ayudante. El ayudante se lo pregunta a la ventana por un canal local: una tubería con nombre aleatorio y un código de 32 bytes que se compara en tiempo constante.
+  - La ventana pregunta en un cuadro del editor, oculto si es secreto, y la respuesta va solo a ese programa: ni pi, ni el modelo, ni el chat, ni el registro.
+  - Cancelar hace fallar el comando en vez de darle una contraseña vacía.
+  - Se apaga con `picode.chat.askForPasswords` y se aplica al recargar.
+  - Probado de punta a punta con el ayudante real (código correcto, código erróneo y cancelación) y con `git credential fill` en Windows a través del `.cmd`.
+  - Riesgo: item 2 (credenciales).
+  - Límite: `sudo` solo usa el ayudante con `-A`, igual que en VS Code.

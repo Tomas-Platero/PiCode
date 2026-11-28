@@ -382,6 +382,8 @@
 	"picodeAppWindowPick": "Screenshot di un'altra finestra",
 	"picodeAppWindowSubtitle": "Scegli l'app che vuoi far vedere a pi. Puoi annotare l'immagine prima di inviarla.",
 	"picodeAppWindowTitle": "Allega una finestra",
+	"picodeAskPasswords": "Chiedi le password in PiCode",
+	"picodeAskPasswordsDesc": "Quando un comando di pi ha bisogno di una password (git, ssh, sudo -A), viene chiesta in un campo nascosto. La riceve solo quel comando, mai pi né la chat. Vale dopo il ricaricamento.",
 	"picodeBrowserSignInCancel": "Annulla",
 	"picodeBrowserSignInNoRealm": "Il sito chiede nome utente e password.",
 	"picodeBrowserSignInNote": "Solo questo sito riceve ciò che scrivi. PiCode non lo conserva.",

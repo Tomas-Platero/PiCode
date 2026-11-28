@@ -382,6 +382,8 @@
 	"picodeAppWindowPick": "Snímek jiného okna",
 	"picodeAppWindowSubtitle": "Vyberte aplikaci, kterou má pi vidět. Obrázek můžete před odesláním označit.",
 	"picodeAppWindowTitle": "Připojit okno",
+	"picodeAskPasswords": "Ptát se na hesla v PiCode",
+	"picodeAskPasswordsDesc": "Když příkaz od pi potřebuje heslo (git, ssh, sudo -A), zeptá se na něj ve skrytém poli. Dostane ho jen ten příkaz, nikdy pi ani chat. Platí po opětovném načtení.",
 	"picodeBrowserSignInCancel": "Zrušit",
 	"picodeBrowserSignInNoRealm": "Web žádá vaše uživatelské jméno a heslo.",
 	"picodeBrowserSignInNote": "To, co napíšete, dostane jen tento web. PiCode si to neukládá.",

@@ -382,6 +382,8 @@
 	"picodeAppWindowPick": "Zrzut innego okna",
 	"picodeAppWindowSubtitle": "Wybierz aplikację, którą ma zobaczyć pi. Przed wysłaniem możesz oznaczyć obraz.",
 	"picodeAppWindowTitle": "Dołącz okno",
+	"picodeAskPasswords": "Pytaj o hasła w PiCode",
+	"picodeAskPasswordsDesc": "Gdy polecenie pi potrzebuje hasła (git, ssh, sudo -A), pyta o nie w ukrytym polu. Dostaje je tylko to polecenie, nigdy pi ani czat. Działa po przeładowaniu.",
 	"picodeBrowserSignInCancel": "Anuluj",
 	"picodeBrowserSignInNoRealm": "Witryna prosi o nazwę użytkownika i hasło.",
 	"picodeBrowserSignInNote": "Tylko ta witryna otrzyma to, co wpiszesz. PiCode tego nie przechowuje.",

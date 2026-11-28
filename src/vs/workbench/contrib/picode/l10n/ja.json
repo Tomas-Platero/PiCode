@@ -382,6 +382,8 @@
 	"picodeAppWindowPick": "別のウィンドウのスクリーンショット",
 	"picodeAppWindowSubtitle": "pi に見せたいアプリを選んでください。送信前に画像へ書き込めます。",
 	"picodeAppWindowTitle": "ウィンドウを添付",
+	"picodeAskPasswords": "パスワードを PiCode で尋ねる",
+	"picodeAskPasswordsDesc": "pi が実行するコマンドがパスワードを必要とするとき (git、ssh、sudo -A)、伏せ字の入力欄で尋ねます。受け取るのはそのコマンドだけで、pi やチャットには渡りません。再読み込み後に反映されます。",
 	"picodeBrowserSignInCancel": "キャンセル",
 	"picodeBrowserSignInNoRealm": "サイトがユーザー名とパスワードを求めています。",
 	"picodeBrowserSignInNote": "入力内容はこのサイトにだけ送られます。PiCode は保存しません。",

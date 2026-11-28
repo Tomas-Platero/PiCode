@@ -382,6 +382,8 @@
 	"picodeAppWindowPick": "Screenshot of Another Window",
 	"picodeAppWindowSubtitle": "Pick the app you want pi to see. You can mark the picture up before sending.",
 	"picodeAppWindowTitle": "Attach a window",
+	"picodeAskPasswords": "Ask for passwords in PiCode",
+	"picodeAskPasswordsDesc": "When a command pi runs needs a password (git, ssh, sudo -A), ask for it in a masked box. It goes only to that command, never to pi or the chat. Takes effect after a reload.",
 	"picodeBrowserSignInCancel": "Cancel",
 	"picodeBrowserSignInNoRealm": "The site asks for your user name and password.",
 	"picodeBrowserSignInNote": "Only this site receives what you type. PiCode does not keep it.",

@@ -382,6 +382,8 @@
 	"picodeAppWindowPick": "Captura de outra janela",
 	"picodeAppWindowSubtitle": "Escolha o app que o pi deve ver. Você pode marcar a imagem antes de enviar.",
 	"picodeAppWindowTitle": "Anexar uma janela",
+	"picodeAskPasswords": "Pedir senhas no PiCode",
+	"picodeAskPasswordsDesc": "Quando um comando do pi precisa de uma senha (git, ssh, sudo -A), ela é pedida em um campo oculto. Só esse comando a recebe, nunca o pi nem o chat. Vale após recarregar.",
 	"picodeBrowserSignInCancel": "Cancelar",
 	"picodeBrowserSignInNoRealm": "O site pede seu usuário e senha.",
 	"picodeBrowserSignInNote": "Só este site recebe o que você digita. O PiCode não guarda isso.",
