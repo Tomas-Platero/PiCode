@@ -29,6 +29,7 @@ import { IModelService } from '../../../../../../editor/common/services/model.js
 import { ITextModelService } from '../../../../../../editor/common/services/resolverService.js';
 import { EditDeltaInfo } from '../../../../../../editor/common/textModelEditSource.js';
 import { localize } from '../../../../../../nls.js';
+import { ICommandService } from '../../../../../../platform/commands/common/commands.js';
 import { getFlatContextMenuActions } from '../../../../../../platform/actions/browser/menuEntryActionViewItem.js';
 import { IMenuService, MenuId } from '../../../../../../platform/actions/common/actions.js';
 import { IConfigurationService } from '../../../../../../platform/configuration/common/configuration.js';
@@ -85,6 +86,61 @@ export interface IChatMarkdownContentPartOptions {
 
 interface IMarkdownPartCodeBlockInfo extends IChatCodeBlockInfo {
 	isStreamingEdit: boolean;
+}
+
+/** PiCode: the image preview window (`picode.chat.openImage`), reached by command so chat does not depend on it. */
+const PICODE_OPEN_IMAGE_COMMAND_ID = 'picode.chat.openImage';
+const PICODE_CHAT_PICTURE = '.rendered-markdown img';
+
+/** The file a chat picture stands for: the link around it when it points to one, else nothing. */
+function pictureResource(img: HTMLImageElement): string | undefined {
+	const href = img.closest<HTMLElement>('a[data-href]')?.dataset['href'];
+	if (!href) {
+		return undefined;
+	}
+	try {
+		const uri = URI.parse(href);
+		return uri.scheme === 'http' || uri.scheme === 'https' ? undefined : uri.toString();
+	} catch {
+		return undefined;
+	}
+}
+
+/**
+ * PiCode: a click on a picture in an answer opens it in the image preview, with every picture of
+ * the conversation on screen to move between, instead of following the link around it.
+ */
+function openPicturesInViewer(element: HTMLElement, instantiationService: IInstantiationService): IDisposable {
+	const open = (img: HTMLImageElement) => {
+		const scope = element.closest('.interactive-list') ?? element;
+		const pictures = Array.from(scope.querySelectorAll<HTMLImageElement>(PICODE_CHAT_PICTURE)).filter(picture => picture.complete && picture.naturalWidth > 0);
+		const images = (pictures.includes(img) ? pictures : [img]).map(picture => ({ resource: pictureResource(picture), src: picture.currentSrc || picture.src }));
+		const index = Math.max(0, (pictures.includes(img) ? pictures : [img]).indexOf(img));
+		instantiationService.invokeFunction(accessor => accessor.get(ICommandService).executeCommand(PICODE_OPEN_IMAGE_COMMAND_ID, { images, index }));
+	};
+	const pictureOf = (target: EventTarget | null): HTMLImageElement | undefined => {
+		const picture = dom.isHTMLElement(target) ? target.closest('img') : null;
+		return picture && element.contains(picture) && picture.naturalWidth > 0 ? picture : undefined;
+	};
+	const store = new DisposableStore();
+	// Capture, so the link handler around the picture does not open the file first.
+	store.add(dom.addDisposableListener(element, dom.EventType.CLICK, (e: MouseEvent) => {
+		const picture = e.button === 0 && !e.ctrlKey && !e.metaKey ? pictureOf(e.target) : undefined;
+		if (picture) {
+			e.preventDefault();
+			e.stopPropagation();
+			open(picture);
+		}
+	}, true));
+	store.add(dom.addDisposableListener(element, dom.EventType.KEY_DOWN, (e: KeyboardEvent) => {
+		const picture = e.key === 'Enter' && dom.isHTMLElement(e.target) ? e.target.querySelector('img') ?? undefined : undefined;
+		if (picture && picture.naturalWidth > 0) {
+			e.preventDefault();
+			e.stopPropagation();
+			open(picture);
+		}
+	}, true));
+	return store;
 }
 
 export class ChatMarkdownContentPart extends Disposable implements IChatContentPart {
@@ -391,6 +447,7 @@ export class ChatMarkdownContentPart extends Disposable implements IChatContentP
 			}
 
 			store.add(markdownDecorationsRenderer.walkTreeAndAnnotateReferenceLinks(this.markdown, result.element));
+			store.add(openPicturesInViewer(result.element, this.instantiationService));
 
 			const layoutParticipants = new Lazy(() => {
 				const observer = store.add(new dom.DisposableResizeObserver('ChatMarkdownContentPart.mathLayout', () => this.mathLayoutParticipants.forEach(layout => layout())));

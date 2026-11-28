@@ -19,6 +19,16 @@ El chat indica cuándo se está generando una imagen y muestra el resultado de l
 
 **Al volver a una conversación, sus imágenes vuelven** con la misma tarjeta, al final de la respuesta de su turno (`sessionReplay` en `sessions-provider.ts`). Se rehacen desde lo que la herramienta respondió y quedó en el transcript: la imagen de dentro de la respuesta y los ficheros guardados que sigan en el disco. Los enlaces no se descargan al reabrir, para que abrir una conversación no espere a la red.
 
+> *"haz que cuando hagas click en la imagen se abra su preview en un popup y puedas hacer varias cosas como aquí (ediciónes de imagenes de tamaño, etc)."* — 2026-11-28
+
+**Pulsar una imagen del chat abre su vista previa en una ventana** sobre el editor oscurecido (`picodeImageViewer.ts`, comando `picode.chat.openImage`; el clic se engancha en `chatMarkdownContentPart.ts`). Ctrl+clic sigue abriendo el fichero en el editor.
+
+- **Ver**: zoom con la rueda, los botones o `+`/`-`; `0` ajusta a la ventana y `1` muestra el tamaño real (también con doble clic). Si la imagen no cabe, se arrastra para moverla. Con varias imágenes en la conversación se pasa de una a otra con las flechas.
+- **Editar**: girar (`R`, `Shift+R`), voltear (`H`, `V`), recortar arrastrando un recuadro (`C`, Enter para aplicar) y cambiar el tamaño (`S`) con ancho y alto, proporciones bloqueables y atajos de 25 %, 50 %, 75 % y 200 %. Deshacer (`Ctrl+Z`) y *Volver al original*.
+- **Llevársela**: copiar (`Ctrl+C`), *Guardar como…* (`Ctrl+S`; PNG, JPEG o WebP según el nombre), *Añadir al chat* (adjunta la imagen, editada o no, al chat abierto para pedirle cambios a pi), abrir en el editor y mostrar en la carpeta.
+- El original nunca se toca: los cambios solo salen al copiar, guardar o adjuntar.
+- La aritmética (zoom, ajuste, tamaño, recorte, formato al guardar) vive aparte en `picodeImageViewerData.ts`, con sus pruebas.
+
 El asistente ofrece los proveedores desde el principio y prepara Pi en segundo plano. Si se elige Agent, el primer arranque muestra la marca mientras se prepara esa vista. Al cambiar entre Agent y Editor, la vista actual permanece visible hasta que la nueva está preparada y ambas se funden. La opción de reducir movimiento elimina el fundido.
 
 > Cómo ha de ser el producto, hasta donde sabemos hoy. Las frases del dueño viven en
