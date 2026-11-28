@@ -30,6 +30,7 @@ import { ITextModelService } from '../../../../../../editor/common/services/reso
 import { EditDeltaInfo } from '../../../../../../editor/common/textModelEditSource.js';
 import { localize } from '../../../../../../nls.js';
 import { ICommandService } from '../../../../../../platform/commands/common/commands.js';
+import { nativeCodeBlockRenderer } from './chatNativeCodeBlocks.js';
 import { getFlatContextMenuActions } from '../../../../../../platform/actions/browser/menuEntryActionViewItem.js';
 import { IMenuService, MenuId } from '../../../../../../platform/actions/common/actions.js';
 import { IConfigurationService } from '../../../../../../platform/configuration/common/configuration.js';
@@ -333,6 +334,12 @@ export class ChatMarkdownContentPart extends Disposable implements IChatContentP
 							store.add(ref);
 							return diffPart.element;
 						}
+					}
+					// PiCode: blocks the chat draws itself (`chatNativeCodeBlocks.ts`), such as `picode-visual`.
+					const nativeRenderer = nativeCodeBlockRenderer(languageId);
+					if (nativeRenderer) {
+						const native = store.add(nativeRenderer.render(text, isCodeBlockComplete));
+						return native.element;
 					}
 					if (languageId === 'vscode-extensions') {
 						const chatExtensions = store.add(instantiationService.createInstance(ChatExtensionsContentPart, { kind: 'extensions', extensions: text.split(',') }));

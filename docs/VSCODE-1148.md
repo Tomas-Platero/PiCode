@@ -32,7 +32,7 @@ Rama: `experimental`. Cada pieza va en su propio commit. Pruebas: `node --test` 
 | T6 | S7, S13 | inline | hecho | |
 | T7 | S8, S9 | inline | hecho | |
 | T8 | S11 | inline | hecho | |
-| T9 | S12 | inline | pendiente | |
+| T9 | S12 | inline | hecho | |
 
 ## Log
 
@@ -64,3 +64,11 @@ Rama: `experimental`. Cada pieza va en su propio commit. Pruebas: `node --test` 
   - Probado de punta a punta con el ayudante real (código correcto, código erróneo y cancelación) y con `git credential fill` en Windows a través del `.cmd`.
   - Riesgo: item 2 (credenciales).
   - Límite: `sudo` solo usa el ayudante con `-A`, igual que en VS Code.
+- **L10** · T9, gráficos y cifras en las respuestas:
+  - pi escribe un bloque ` ```picode-visual ` con JSON y el chat lo dibuja con los colores del tema (`picodeChatVisual.ts`). Puede llevar cifras en recuadros, etiquetas, barras, tabla y apartados desplegables, con tono bueno, malo, aviso o neutro.
+  - Mientras llega la respuesta, el bloque dice «Dibujando…».
+  - Si no se puede leer, se enseña como texto. El botón de código enseña lo que escribió pi.
+  - El chat tiene un registro pequeño de bloques que se dibujan solos (`chatNativeCodeBlocks.ts`), para no depender de PiCode.
+  - La skill `chat-visuals` enseña a pi cuándo usarlo y le prohíbe inventar datos.
+  - Las reglas de lectura están en `picodeChatVisualData.ts`, con sus pruebas.
+  - VS Code tiene además vistas HTML: no se traen, porque las tablas y las barras cubren lo que pide el dueño sin abrir HTML ajeno en el chat.

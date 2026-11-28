@@ -1377,6 +1377,8 @@
 	"picodeUsageTooltipAccount": "NaN 订阅用量",
 	"picodeUsageUsage": "用量",
 	"picodeUsageUsed": "已使用",
+	"picodeVisualDrawing": "正在绘制…",
+	"picodeVisualSource": "显示源代码",
 	"picodeWhatsNew.account.demo": "比较各个计划。",
 	"picodeWhatsNew.account.free1": "完整的编辑器，没有限制",
 	"picodeWhatsNew.account.free2": "代理、聊天和记忆，使用你自己的 AI 提供商",
