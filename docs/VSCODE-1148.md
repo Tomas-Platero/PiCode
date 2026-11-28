@@ -24,15 +24,15 @@ Rama: `experimental`. Cada pieza va en su propio commit. Pruebas: `node --test` 
 
 | Id | Specs | Ruta | Estado | Commit |
 |---|---|---|---|---|
-| T1 | S2 | inline | hecho | — |
-| T2 | S4 | inline | hecho | (este commit) |
-| T3 | S5 | inline | hecho | |
-| T4 | S6 | inline | hecho | |
-| T5 | S3, S10 | inline | hecho | |
-| T6 | S7, S13 | inline | hecho | |
-| T7 | S8, S9 | inline | hecho | |
-| T8 | S11 | inline | hecho | |
-| T9 | S12 | inline | hecho | |
+| T1 | S2 | inline | hecho | `eeb34fce` |
+| T2 | S4 | inline | hecho | `55301478` |
+| T3 | S5 | inline | hecho | `03803e16` |
+| T4 | S6 | inline | hecho | `d0b13a34` |
+| T5 | S3, S10 | inline | hecho | `cc157f2c` |
+| T6 | S7, S13 | inline | hecho | `dbef311d` |
+| T7 | S8, S9 | inline | hecho | `692cc6a6` |
+| T8 | S11 | inline | hecho | `ad87817d` |
+| T9 | S12 | inline | hecho | `e74a1519` |
 
 ## Log
 
@@ -72,3 +72,4 @@ Rama: `experimental`. Cada pieza va en su propio commit. Pruebas: `node --test` 
   - La skill `chat-visuals` enseña a pi cuándo usarlo y le prohíbe inventar datos.
   - Las reglas de lectura están en `picodeChatVisualData.ts`, con sus pruebas.
   - VS Code tiene además vistas HTML: no se traen, porque las tablas y las barras cubren lo que pide el dueño sin abrir HTML ajeno en el chat.
+- **L11** · Cierre: las nueve piezas están hechas y cada una tiene su commit. Pasan las pruebas del conector y las de las reglas del editor, los tipos están limpios y las comprobaciones de idiomas y documentación pasan. Falta probarlo en una build. *What's New* y el README se escriben al sacar la release.

@@ -592,3 +592,14 @@ Si algo cambia en el proyecto, se actualiza la frase o se añade una nueva, pero
 * **2026-11-26** · Release 2.4.15 en los tres canales («Sí, saca la 2.4.15»): toda imagen generada sale en el chat con su vista previa, sea cual sea la herramienta o el modelo. *What's New* lo cuenta en «Bugs fixed».
 * **2026-11-28** · gentle-pi y Gentle AI suben a la 5.1.0 («revisa gentle 5.1»): cada perfil de agentes tiene en *Settings › Agents* el interruptor *Avoid over-engineering* (el Controlled Engineering de Gentle), para que los agentes no construyan más de lo que pide el trabajo. Cambiar el modo de trabajo ya no lo borra, y el programa de revisión que lleva el editor sube a la par (ADR-044).
 * **2026-11-28** · pi-intercom sube a la 0.19.0 («Sí, revísalo»): los mensajes entre sesiones confirman que han llegado, pueden ser solo informativos sin interrumpir a la otra sesión y esperan hasta un día a una sesión que se acaba de cerrar. Para el editor no cambia nada; probado con dos sesiones en vivo (ADR-033, adenda 3).
+* **2026-11-28** · VS Code 1.147–1.148 y las ideas de Copilot, todo a la vez («revisa actualizaciones de vscode que podamos añadir», «de copilot revisa ideas para nuestro vscode y esas cosas», «haz todo»; diseños modernos: «recuerda que los diseños han de ser modernos, si haces algo que impacte en el front»):
+  * El editor declara la 1.148.
+  * El equipo no se duerme mientras pi trabaja.
+  * Navegador integrado: inicio de sesión en webs que piden usuario y contraseña, agente de usuario propio, sin oscurecer la página y abrir en él cualquier enlace.
+  * Botón **+** en las pestañas.
+  * Marcar imágenes antes de enviarlas y adjuntar la captura de otra ventana.
+  * Enviar más tarde y automatizaciones, que pi también programa.
+  * *Needs attention* y *Drafts* en la columna de sesiones.
+  * Contraseñas de `git`, `ssh` y `sudo -A` en un cuadro oculto, que nunca llegan a pi.
+  * Cifras, barras y tablas dibujadas en las respuestas.
+  * Pieza a pieza: [`docs/VSCODE-1148.md`](docs/VSCODE-1148.md).
