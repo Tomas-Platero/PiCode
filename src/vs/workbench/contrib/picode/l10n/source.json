@@ -659,6 +659,8 @@
 	"picodePm.chipTools": "Tools",
 	"picodePm.chipVision": "Vision",
 	"picodePm.chooseProfileIcon": "Choose an icon for {0}",
+	"picodePm.controlled": "Avoid over-engineering",
+	"picodePm.controlledTip": "The agents build only what the work asks for, the way the project already does it, without extra settings, layers or safeguards nobody needs.",
 	"picodePm.defaultFailed": "The default could not be saved: {0}",
 	"picodePm.delete": "Delete",
 	"picodePm.deleteButton": "Delete",

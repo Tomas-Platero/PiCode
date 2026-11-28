@@ -659,6 +659,8 @@
 	"picodePm.chipTools": "도구",
 	"picodePm.chipVision": "이미지 인식",
 	"picodePm.chooseProfileIcon": "{0}의 아이콘 선택",
+	"picodePm.controlled": "과하게 만들지 않기",
+	"picodePm.controlledTip": "에이전트가 프로젝트에서 이미 하던 방식대로, 작업에 필요한 것만 만듭니다. 아무도 필요로 하지 않는 설정, 계층, 안전장치는 넣지 않습니다.",
 	"picodePm.defaultFailed": "기본값을 저장하지 못했습니다: {0}",
 	"picodePm.delete": "삭제",
 	"picodePm.deleteButton": "삭제",

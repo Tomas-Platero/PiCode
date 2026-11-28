@@ -659,6 +659,8 @@
 	"picodePm.chipTools": "Ferramentas",
 	"picodePm.chipVision": "Visão",
 	"picodePm.chooseProfileIcon": "Escolha um ícone para {0}",
+	"picodePm.controlled": "Evitar complicar demais",
+	"picodePm.controlledTip": "Os agentes constroem só o que o trabalho pede, do jeito que o projeto já faz, sem ajustes, camadas ou proteções que ninguém precisa.",
 	"picodePm.defaultFailed": "Não foi possível salvar o padrão: {0}",
 	"picodePm.delete": "Excluir",
 	"picodePm.deleteButton": "Excluir",

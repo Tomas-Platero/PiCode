@@ -15,7 +15,7 @@ import { l10n } from './l10n.ts';
  * The files are Gentle's own and keep Gentle's shapes, so the terminal and the editor read the same
  * thing:
  * - `<profile>/gentle-ai/profiles.json` — `{ kind, version, active?, profiles: { <name>: { <agent>:
- *   { model?, thinking?, tier? } } }, workflow?: { <name>: { orchestratorMode } } }`. `orchestrator` is a
+ *   { model?, thinking?, tier? } } }, workflow?: { <name>: { orchestratorMode, controlledEngineering? } } }`. `orchestrator` is a
  *   reserved key inside a profile, not an agent.
  * - `<profile>/gentle-ai/profile-fallbacks.json` — the backup models, keyed by profile.
  * - `<git common dir>/gentle-ai/profile-pin.json` (this computer only) and
@@ -53,6 +53,8 @@ export interface AgentProfile {
 	/** Agent → route, with `orchestrator` for the main agent. */
 	readonly routes: Readonly<Record<string, ProfileRoute>>;
 	readonly mode: OrchestratorMode;
+	/** Gentle's Controlled Engineering (5.1): rules against building more than the work asks for. */
+	readonly controlled: boolean;
 	/** The backup models, by agent (`*` for every agent without its own), in the order they are tried. */
 	readonly fallbacks: Readonly<Record<string, readonly FallbackStep[]>>;
 }
@@ -164,10 +166,33 @@ function routesOf(value: unknown): Record<string, ProfileRoute> {
 	return routes;
 }
 
-function modeOf(raw: Json, name: string): OrchestratorMode {
+interface Workflow {
+	readonly mode: OrchestratorMode;
+	readonly controlled: boolean;
+}
+
+/** A profile's way of working; only exactly `true` turns Controlled Engineering on, as in Gentle. */
+function workflowOf(raw: Json, name: string): Workflow {
 	const workflow = raw['workflow'];
-	const entry = isRecord(workflow) ? workflow[name] : undefined;
-	return isRecord(entry) && entry['orchestratorMode'] === 'full-delegation' ? 'full-delegation' : 'organic';
+	const entry = isRecord(workflow) && Object.prototype.hasOwnProperty.call(workflow, name) ? workflow[name] : undefined;
+	return {
+		mode: isRecord(entry) && entry['orchestratorMode'] === 'full-delegation' ? 'full-delegation' : 'organic',
+		controlled: isRecord(entry) && entry['controlledEngineering'] === true,
+	};
+}
+
+/**
+ * Stores a profile's way of working in Gentle's shape: the mode always, Controlled Engineering only
+ * while on, and no entry at all when both are the defaults.
+ */
+function withWorkflow(file: Json, name: string, workflow: Workflow): void {
+	const all = isRecord(file['workflow']) ? { ...file['workflow'] } : {};
+	if (workflow.mode === 'organic' && !workflow.controlled) {
+		delete all[name];
+	} else {
+		all[name] = workflow.controlled ? { orchestratorMode: workflow.mode, controlledEngineering: true } : { orchestratorMode: workflow.mode };
+	}
+	file['workflow'] = all;
 }
 
 function chainOf(value: unknown): FallbackStep[] {
@@ -300,7 +325,7 @@ export function agentProfilesState(profileDir: string, cwd?: string): AgentProfi
 		const models = readAgentModels(profileDir);
 		const routes = models.status === 'ok' ? routesOf(models.models) : {};
 		return {
-			profiles: [{ name: CURRENT_PROFILE, routes, mode: 'organic', fallbacks: {} }],
+			profiles: [{ name: CURRENT_PROFILE, routes, mode: 'organic', controlled: false, fallbacks: {} }],
 			active: CURRENT_PROFILE,
 			unsaved: true,
 			invalid: false,
@@ -314,7 +339,7 @@ export function agentProfilesState(profileDir: string, cwd?: string): AgentProfi
 	const profiles = Object.keys(stored)
 		.filter(isProfileName)
 		.sort((a, b) => a.localeCompare(b))
-		.map(name => ({ name, routes: routesOf(stored[name]), mode: modeOf(raw, name), fallbacks: chains.get(name) ?? {} }));
+		.map(name => ({ name, routes: routesOf(stored[name]), ...workflowOf(raw, name), fallbacks: chains.get(name) ?? {} }));
 	const active = typeof raw['active'] === 'string' && profiles.some(profile => profile.name === raw['active']) ? raw['active'] as string : undefined;
 	return { profiles, ...(active === undefined ? {} : { active }), unsaved: false, invalid: false, pins, pinnable: repository !== undefined };
 }
@@ -328,6 +353,8 @@ export type ProfileEdit =
 	| { readonly type: 'delete'; readonly name: string }
 	| { readonly type: 'route'; readonly name: string; readonly agent: string; readonly model?: string; readonly thinking?: string; readonly tier?: string }
 	| { readonly type: 'mode'; readonly name: string; readonly mode: string }
+	/** Gentle's Controlled Engineering for one profile. */
+	| { readonly type: 'controlled'; readonly name: string; readonly enabled: boolean }
 	| { readonly type: 'pin'; readonly source: PinSource; readonly name?: string }
 	/** The backup models of one agent (or `*`, every agent), in order; an empty list removes them. */
 	| { readonly type: 'fallbacks'; readonly name: string; readonly agent: string; readonly chain: readonly { readonly model?: unknown; readonly thinking?: unknown }[] }
@@ -444,8 +471,8 @@ export function editAgentProfiles(profileDir: string, cwd: string | undefined, e
 					}
 				});
 			}
-			if (edit.from !== undefined && modeOf(file, edit.from) === 'full-delegation') {
-				file['workflow'] = { ...(isRecord(file['workflow']) ? file['workflow'] : {}), [name]: { orchestratorMode: 'full-delegation' } };
+			if (edit.from !== undefined) {
+				withWorkflow(file, name, workflowOf(file, edit.from));
 			}
 			break;
 		}
@@ -506,16 +533,15 @@ export function editAgentProfiles(profileDir: string, cwd: string | undefined, e
 		}
 		case 'mode': {
 			requireProfile(profiles, edit.name);
-			const workflow = isRecord(file['workflow']) ? { ...file['workflow'] } : {};
-			if (edit.mode === 'full-delegation') {
-				workflow[edit.name] = { orchestratorMode: 'full-delegation' };
-			} else if (edit.mode === 'organic') {
-				// Gentle never writes the default mode.
-				delete workflow[edit.name];
-			} else {
+			if (edit.mode !== 'full-delegation' && edit.mode !== 'organic') {
 				throw new ProfileEditError(l10n.t('That is not a way of working.'));
 			}
-			file['workflow'] = workflow;
+			withWorkflow(file, edit.name, { ...workflowOf(file, edit.name), mode: edit.mode });
+			break;
+		}
+		case 'controlled': {
+			requireProfile(profiles, edit.name);
+			withWorkflow(file, edit.name, { ...workflowOf(file, edit.name), controlled: edit.enabled === true });
 			break;
 		}
 		case 'fallbacks': {

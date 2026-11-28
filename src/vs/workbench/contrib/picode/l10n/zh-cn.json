@@ -659,6 +659,8 @@
 	"picodePm.chipTools": "工具",
 	"picodePm.chipVision": "视觉",
 	"picodePm.chooseProfileIcon": "为 {0} 选择图标",
+	"picodePm.controlled": "避免过度设计",
+	"picodePm.controlledTip": "智能体只构建工作需要的内容，沿用项目已有的做法，不添加没人需要的设置、层级或防护措施。",
 	"picodePm.defaultFailed": "无法保存默认值: {0}",
 	"picodePm.delete": "删除",
 	"picodePm.deleteButton": "删除",

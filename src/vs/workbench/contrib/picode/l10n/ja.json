@@ -659,6 +659,8 @@
 	"picodePm.chipTools": "ツール",
 	"picodePm.chipVision": "画像",
 	"picodePm.chooseProfileIcon": "{0} のアイコンを選択",
+	"picodePm.controlled": "作り込みすぎない",
+	"picodePm.controlledTip": "エージェントは、プロジェクトの既存のやり方に沿って、作業に必要なものだけを作ります。誰も必要としない設定やレイヤー、安全策は加えません。",
 	"picodePm.defaultFailed": "既定を保存できませんでした: {0}",
 	"picodePm.delete": "削除",
 	"picodePm.deleteButton": "削除",

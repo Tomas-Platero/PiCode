@@ -124,6 +124,8 @@ interface IAgentProfile {
 	readonly name: string;
 	readonly routes: Readonly<Record<string, IProfileRoute>>;
 	readonly mode: 'organic' | 'full-delegation';
+	/** Gentle's Controlled Engineering: the agents are asked not to build more than the work needs. */
+	readonly controlled?: boolean;
 	/** Backup models by agent (`*` for every agent without its own), in the order they are tried. */
 	readonly fallbacks: Readonly<Record<string, readonly IFallbackStep[]>>;
 }
@@ -1190,6 +1192,18 @@ export class PiCodeProvidersModelsSection extends Disposable implements IAICusto
 				}
 			}));
 		}
+		// Gentle's Controlled Engineering, on or off for this profile.
+		const controlled = append(modes, $('button.picode-pm-chip.picode-ap-controlled'));
+		controlled.setAttribute('type', 'button');
+		controlled.setAttribute('role', 'switch');
+		controlled.setAttribute('aria-checked', profile.controlled === true ? 'true' : 'false');
+		controlled.setAttribute('aria-pressed', profile.controlled === true ? 'true' : 'false');
+		append(controlled, $('span' + ThemeIcon.asCSSSelector(profile.controlled === true ? Codicon.check : Codicon.circleLargeOutline)));
+		append(controlled, $('span')).textContent = localize('picodePm.controlled', "Avoid over-engineering");
+		controlled.title = localize('picodePm.controlledTip', "The agents build only what the work asks for, the way the project already does it, without extra settings, layers or safeguards nobody needs.");
+		this.store.add(addDisposableListener(controlled, 'click', () => {
+			void this.editProfiles({ type: 'controlled', name: profile.name, enabled: profile.controlled !== true }, this.savedNote(view, profile));
+		}));
 
 		if (this.agentNote.length > 0) {
 			append(detail, $(this.agentNoteIsError ? 'p.picode-pm-error' : 'p.picode-pm-saved')).textContent = this.agentNote;

@@ -208,3 +208,39 @@ test('a backups file the editor cannot read is never overwritten', () => {
 	assert.throws(() => editAgentProfiles(profileDir, repo, { type: 'fallbacks', name: 'work', agent: 'writer', chain: [{ model: 'a/b' }] }), ProfileEditError);
 	assert.equal(fs.readFileSync(path.join(profileDir, 'gentle-ai', 'profile-fallbacks.json'), 'utf8'), '{ broken');
 });
+
+test('Controlled Engineering is read per profile and stored the way Gentle 5.1 stores it', () => {
+	writeProfiles({ kind: 'gentle-pi.agent_model_profiles', version: 1, active: 'work', profiles: { work: {}, lean: {} }, workflow: { lean: { orchestratorMode: 'organic', controlledEngineering: true } } });
+	assert.deepEqual(agentProfilesState(profileDir, repo).profiles.map(profile => [profile.name, profile.controlled]), [['lean', true], ['work', false]]);
+
+	editAgentProfiles(profileDir, repo, { type: 'controlled', name: 'work', enabled: true });
+	assert.deepEqual(readProfiles()['workflow'], { lean: { orchestratorMode: 'organic', controlledEngineering: true }, work: { orchestratorMode: 'organic', controlledEngineering: true } });
+
+	// Off again with the default mode: Gentle keeps no entry for a profile with only defaults.
+	editAgentProfiles(profileDir, repo, { type: 'controlled', name: 'work', enabled: false });
+	editAgentProfiles(profileDir, repo, { type: 'controlled', name: 'lean', enabled: false });
+	assert.equal('workflow' in readProfiles(), false);
+	assert.throws(() => editAgentProfiles(profileDir, repo, { type: 'controlled', name: 'missing', enabled: true }), ProfileEditError);
+});
+
+test('changing the way of working keeps Controlled Engineering, and the other way round', () => {
+	writeProfiles({ kind: 'gentle-pi.agent_model_profiles', version: 1, active: 'work', profiles: { work: {} }, workflow: { work: { orchestratorMode: 'organic', controlledEngineering: true } } });
+	editAgentProfiles(profileDir, repo, { type: 'mode', name: 'work', mode: 'full-delegation' });
+	assert.deepEqual(readProfiles()['workflow'], { work: { orchestratorMode: 'full-delegation', controlledEngineering: true } });
+	editAgentProfiles(profileDir, repo, { type: 'mode', name: 'work', mode: 'organic' });
+	assert.deepEqual(readProfiles()['workflow'], { work: { orchestratorMode: 'organic', controlledEngineering: true } });
+	editAgentProfiles(profileDir, repo, { type: 'controlled', name: 'work', enabled: false });
+	editAgentProfiles(profileDir, repo, { type: 'mode', name: 'work', mode: 'full-delegation' });
+	editAgentProfiles(profileDir, repo, { type: 'controlled', name: 'work', enabled: true });
+	assert.deepEqual(readProfiles()['workflow'], { work: { orchestratorMode: 'full-delegation', controlledEngineering: true } });
+});
+
+test('a copy of a profile brings its way of working and Controlled Engineering along', () => {
+	writeProfiles({ kind: 'gentle-pi.agent_model_profiles', version: 1, active: 'work', profiles: { work: {} }, workflow: { work: { orchestratorMode: 'organic', controlledEngineering: true } } });
+	const state = editAgentProfiles(profileDir, repo, { type: 'create', name: 'copy', from: 'work' });
+	assert.deepEqual(state.profiles.map(profile => [profile.name, profile.mode, profile.controlled]), [['copy', 'organic', true], ['work', 'organic', true]]);
+});
+
+test('the profile in effect before any profile is saved has Controlled Engineering off', () => {
+	assert.equal(agentProfilesState(profileDir, repo).profiles[0].controlled, false);
+});

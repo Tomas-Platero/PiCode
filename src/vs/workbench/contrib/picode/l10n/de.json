@@ -659,6 +659,8 @@
 	"picodePm.chipTools": "Werkzeuge",
 	"picodePm.chipVision": "Bilderkennung",
 	"picodePm.chooseProfileIcon": "Symbol für {0} auswählen",
+	"picodePm.controlled": "Nicht überentwickeln",
+	"picodePm.controlledTip": "Die Agenten bauen nur, was die Arbeit verlangt, so wie es im Projekt schon üblich ist – ohne Einstellungen, Schichten oder Absicherungen, die niemand braucht.",
 	"picodePm.defaultFailed": "Der Standard ließ sich nicht speichern: {0}",
 	"picodePm.delete": "Löschen",
 	"picodePm.deleteButton": "Löschen",

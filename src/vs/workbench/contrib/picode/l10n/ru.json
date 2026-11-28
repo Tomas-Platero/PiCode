@@ -659,6 +659,8 @@
 	"picodePm.chipTools": "Инструменты",
 	"picodePm.chipVision": "Зрение",
 	"picodePm.chooseProfileIcon": "Выберите значок для {0}",
+	"picodePm.controlled": "Без лишних усложнений",
+	"picodePm.controlledTip": "Агенты делают только то, что требует задача, так, как уже принято в проекте, без настроек, слоёв и защит, которые никому не нужны.",
 	"picodePm.defaultFailed": "Не удалось сохранить значение по умолчанию: {0}",
 	"picodePm.delete": "Удалить",
 	"picodePm.deleteButton": "Удалить",

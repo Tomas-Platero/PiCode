@@ -659,6 +659,8 @@
 	"picodePm.chipTools": "Outils",
 	"picodePm.chipVision": "Vision",
 	"picodePm.chooseProfileIcon": "Choisir une icône pour {0}",
+	"picodePm.controlled": "Éviter d'en faire trop",
+	"picodePm.controlledTip": "Les agents ne construisent que ce que le travail demande, comme le projet le fait déjà, sans réglages, couches ni garde-fous dont personne n'a besoin.",
 	"picodePm.defaultFailed": "La valeur par défaut n'a pas pu être enregistrée : {0}",
 	"picodePm.delete": "Supprimer",
 	"picodePm.deleteButton": "Supprimer",

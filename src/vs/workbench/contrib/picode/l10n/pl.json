@@ -659,6 +659,8 @@
 	"picodePm.chipTools": "Narzędzia",
 	"picodePm.chipVision": "Obrazy",
 	"picodePm.chooseProfileIcon": "Wybierz ikonę dla {0}",
+	"picodePm.controlled": "Nie komplikuj ponad potrzebę",
+	"picodePm.controlledTip": "Agenci budują tylko to, czego wymaga zadanie, tak jak robi się to już w projekcie, bez ustawień, warstw i zabezpieczeń, których nikt nie potrzebuje.",
 	"picodePm.defaultFailed": "Nie udało się zapisać domyślnego: {0}",
 	"picodePm.delete": "Usuń",
 	"picodePm.deleteButton": "Usuń",

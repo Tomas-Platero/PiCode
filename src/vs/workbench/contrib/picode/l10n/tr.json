@@ -659,6 +659,8 @@
 	"picodePm.chipTools": "Araçlar",
 	"picodePm.chipVision": "Görüntü",
 	"picodePm.chooseProfileIcon": "{0} için bir simge seçin",
+	"picodePm.controlled": "Gereğinden fazla karmaşıklaştırma",
+	"picodePm.controlledTip": "Ajanlar yalnızca işin gerektirdiğini, projede zaten yapıldığı şekilde yapar; kimsenin ihtiyaç duymadığı ayarlar, katmanlar ya da önlemler eklemez.",
 	"picodePm.defaultFailed": "Varsayılan kaydedilemedi: {0}",
 	"picodePm.delete": "Sil",
 	"picodePm.deleteButton": "Sil",

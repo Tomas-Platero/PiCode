@@ -659,6 +659,8 @@
 	"picodePm.chipTools": "Nástroje",
 	"picodePm.chipVision": "Obraz",
 	"picodePm.chooseProfileIcon": "Vyberte ikonu pro {0}",
+	"picodePm.controlled": "Nekomplikovat to zbytečně",
+	"picodePm.controlledTip": "Agenti vytvoří jen to, co práce vyžaduje, tak jak se to v projektu už dělá, bez nastavení, vrstev a pojistek, které nikdo nepotřebuje.",
 	"picodePm.defaultFailed": "Výchozí model se nepodařilo uložit: {0}",
 	"picodePm.delete": "Smazat",
 	"picodePm.deleteButton": "Smazat",
