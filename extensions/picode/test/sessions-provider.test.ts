@@ -305,3 +305,26 @@ test('a conversation with no message yet is listed by its session name, until it
 	assert.strictEqual(labels.get('2026_d'), 'fix the form');
 });
 
+
+test('sessionReplay hands each answer the successful tool results of its turn, for their images', async () => {
+	const { sessionReplay } = await import('../src/sessions-provider.ts');
+	const jsonl = [
+		'{"type":"message","message":{"role":"user","content":[{"type":"text","text":"una imagen"}]}}',
+		'{"type":"message","message":{"role":"assistant","content":[{"type":"toolCall","id":"t1","name":"generate_image","arguments":{}}]}}',
+		'{"type":"message","message":{"role":"toolResult","toolName":"generate_image","content":[{"type":"text","text":"Image saved to /out/a.jpg"}]}}',
+		'{"type":"message","message":{"role":"toolResult","toolName":"generate_image","isError":true,"content":[{"type":"text","text":"failed"}]}}',
+		'{"type":"message","message":{"role":"assistant","content":[{"type":"text","text":"Primera"}]}}',
+		'{"type":"message","message":{"role":"assistant","content":[{"type":"text","text":"Hecho"}]}}',
+		'{"type":"message","message":{"role":"user","content":[{"type":"text","text":"otra"}]}}',
+		'{"type":"message","message":{"role":"toolResult","toolName":"make_image","content":[{"type":"image","data":"AA==","mimeType":"image/png"}]}}',
+	].join('\n');
+	assert.deepStrictEqual(sessionReplay(jsonl), [
+		{ role: 'user', text: 'una imagen' },
+		{ role: 'assistant', text: 'Primera' },
+		{ role: 'assistant', text: 'Hecho', toolResults: [{ toolName: 'generate_image', content: [{ type: 'text', text: 'Image saved to /out/a.jpg' }] }] },
+		{ role: 'user', text: 'otra' },
+		{ role: 'assistant', text: '', toolResults: [{ toolName: 'make_image', content: [{ type: 'image', data: 'AA==', mimeType: 'image/png' }] }] },
+	]);
+	// The plain turns stay as they were for everything else that reads them.
+	assert.deepStrictEqual(sessionTurns(jsonl).map(turn => turn.text), ['una imagen', 'Primera', 'Hecho', 'otra']);
+});

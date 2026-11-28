@@ -15,6 +15,10 @@ El chat indica cuándo se está generando una imagen y muestra el resultado de l
 - **No** tienen vista previa las herramientas que miran imágenes que ya existían: leer un fichero, capturas del navegador, listados o búsquedas.
 - La misma imagen devuelta dos veces sale una vez, y como mucho cuatro por herramienta.
 
+> *"Revisa que siempre se vea la imagen generada en su thumbnail por que cambio de sesión y deja de verse."* — 2026-11-28
+
+**Al volver a una conversación, sus imágenes vuelven** con la misma tarjeta, al final de la respuesta de su turno (`sessionReplay` en `sessions-provider.ts`). Se rehacen desde lo que la herramienta respondió y quedó en el transcript: la imagen de dentro de la respuesta y los ficheros guardados que sigan en el disco. Los enlaces no se descargan al reabrir, para que abrir una conversación no espere a la red.
+
 El asistente ofrece los proveedores desde el principio y prepara Pi en segundo plano. Si se elige Agent, el primer arranque muestra la marca mientras se prepara esa vista. Al cambiar entre Agent y Editor, la vista actual permanece visible hasta que la nueva está preparada y ambas se funden. La opción de reducir movimiento elimina el fundido.
 
 > Cómo ha de ser el producto, hasta donde sabemos hoy. Las frases del dueño viven en

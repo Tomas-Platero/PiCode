@@ -5,10 +5,20 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
-import type { AgentDeps } from './agent';
+import { generatedImageMarkdown, type AgentDeps } from './agent';
 import { piResumeRequestHandler, transcriptAfterLostFolderQuestion } from './sessions-resume';
 import { defaultBranchNow, githubRepoNow, onSessionGitChanged, readSessionGitStore, rowGitFor } from './session-git';
-import { restoreListingCache, serializeListingCache, takeListingCacheChange, areaConversationsReport, areaFamilySlugs, conversationsReport, listProjectSessionFiles, listingForPanel, reuseRows, sessionHeader, sessionTurns } from './sessions-provider';
+import { restoreListingCache, serializeListingCache, takeListingCacheChange, areaConversationsReport, areaFamilySlugs, conversationsReport, listProjectSessionFiles, listingForPanel, reuseRows, sessionHeader, sessionReplay, type PiToolResult } from './sessions-provider';
+import { generatedImagesOf } from './generated-images';
+
+/** The generated-image cards of one replayed answer: local files and images inside the results only. */
+async function replayedImages(results: readonly PiToolResult[] | undefined): Promise<string> {
+	if (results === undefined) {
+		return '';
+	}
+	const previews = await Promise.all(results.map(result => generatedImagesOf(result.toolName, { content: result.content }, { offline: true })));
+	return previews.flat().map(({ path }) => generatedImageMarkdown(path)).join('');
+}
 import { projectSlugsOfWindow, resolveProjectScope, windowSessionScope } from './runtime';
 import { coarseMinute, transcriptDigest } from './sessions-digest';
 import { changedLines, type CopyLineChange } from './session-worktree';
@@ -196,12 +206,19 @@ export function registerPiSessionsProvider(options: PiSessionsOptions): { fireCh
 				return empty;
 			}
 			const history: Array<vscode.ChatRequestTurn2 | vscode.ChatResponseTurn2> = [];
-			for (const turn of sessionTurns(text)) {
+			for (const turn of sessionReplay(text)) {
 				if (turn.role === 'user') {
 					history.push(new vscode.ChatRequestTurn2(turn.text, undefined, [], PI_SESSION_SCHEME, [], undefined, undefined, undefined, undefined));
 				} else {
+					// The images the turn's tools made come back too, with the same card as the live
+					// answer: without them a reopened chat only names the file it saved.
+					const images = await replayedImages(turn.toolResults);
+					const markdown = turn.text + images;
+					if (markdown.length === 0) {
+						continue;
+					}
 					history.push(new vscode.ChatResponseTurn2(
-						[new vscode.ChatResponseMarkdownPart(new vscode.MarkdownString(turn.text))],
+						[new vscode.ChatResponseMarkdownPart(new vscode.MarkdownString(markdown))],
 						{},
 						PI_SESSION_SCHEME,
 					));

@@ -109,6 +109,15 @@ test('a link to the generated image is downloaded and shown', async () => {
 	assert.equal(previews[0].mimeType, 'image/png');
 });
 
+test('a reopened chat shows saved files and inline images without fetching links', async () => {
+	const file = join(root, 'reopened.png');
+	await writeFile(file, png(7));
+	const offline = { ...options(), offline: true };
+	assert.deepEqual(await generatedImagesOf('text_to_image', text(`Here is your image: ${base}/picture`), offline), []);
+	assert.equal((await generatedImagesOf('generate_image', text(`Image saved to ${file}`), offline)).length, 1);
+	assert.equal((await generatedImagesOf('codemode', { content: [image(png(8))] }, offline)).length, 1);
+});
+
 test('a link that is not an image is not shown', async () => {
 	assert.deepEqual(await generatedImagesOf('generate_image', text(`Done: ${base}/page`), options()), []);
 	assert.deepEqual(await generatedImagesOf('generate_image', text(`Done: ${base}/missing.png`), options()), []);

@@ -207,6 +207,69 @@ export function sessionTurns(text: string): PiSessionTurn[] {
 	return turns;
 }
 
+/** One successful tool result as the transcript keeps it: enough to find the images a tool made. */
+export interface PiToolResult {
+	readonly toolName: string;
+	readonly content: readonly unknown[];
+}
+
+/** A replayed turn; an answer also carries the successful tool results of its turn. */
+export interface PiReplayTurn extends PiSessionTurn {
+	readonly toolResults?: readonly PiToolResult[];
+}
+
+/**
+ * The conversation as a reopened chat shows it: `sessionTurns`, plus the tool results each turn
+ * produced, handed to the last answer before the next prompt (where the live turn shows its
+ * generated images). A turn whose tools answered but that said nothing gets an empty answer of
+ * its own, so its images are not lost.
+ */
+export function sessionReplay(text: string): PiReplayTurn[] {
+	const turns: PiReplayTurn[] = [];
+	let pending: PiToolResult[] = [];
+	let lastAnswer = -1;
+	const settle = () => {
+		if (pending.length === 0) {
+			return;
+		}
+		if (lastAnswer === -1) {
+			turns.push({ role: 'assistant', text: '', toolResults: pending });
+		} else {
+			turns[lastAnswer] = { ...turns[lastAnswer], toolResults: pending };
+		}
+		pending = [];
+	};
+	for (const entry of entries(text)) {
+		if (entry['type'] !== 'message') {
+			continue;
+		}
+		const message = entry['message'];
+		if (!isRecord(message)) {
+			continue;
+		}
+		const role = message['role'];
+		if (role === 'toolResult') {
+			if (message['isError'] !== true && typeof message['toolName'] === 'string' && Array.isArray(message['content'])) {
+				pending.push({ toolName: message['toolName'], content: message['content'] });
+			}
+			continue;
+		}
+		const [turn] = sessionTurns(JSON.stringify(entry));
+		if (turn === undefined) {
+			continue;
+		}
+		if (turn.role === 'user') {
+			settle();
+			lastAnswer = -1;
+		} else {
+			lastAnswer = turns.length;
+		}
+		turns.push(turn);
+	}
+	settle();
+	return turns;
+}
+
 /**
  * The transcript's own tail: the last message entry that is a turn's own role
  * (`user` or `assistant`), whatever the session ended with.

@@ -670,6 +670,13 @@ async function pushTurnEditsCard(ledger: TurnEditLedger, stream: vscode.ChatResp
  * `agent_settled` is what ends the turn — not `agent_end`, which also fires when pi is about to
  * retry, and not `prompt()` resolving, which only means the order was accepted.
  */
+/** A generated image's card in the chat, the same in a live answer and in a reopened one. */
+export function generatedImageMarkdown(path: string): string {
+	const uri = vscode.Uri.file(path).toString();
+	const label = vscode.l10n.t('Generated image');
+	return `\n\n[![${label}](<${uri}>)](<${uri}>)\n\n`;
+}
+
 /** How long a slash command that began no agent run is given before its turn is ended, in milliseconds. */
 const COMMAND_GRACE_MS = 1_500;
 
@@ -839,9 +846,7 @@ export async function runTurn(session: PiSession, prompt: string, stream: vscode
 						if (token.isCancellationRequested) {
 							break;
 						}
-						const uri = vscode.Uri.file(path).toString();
-						const label = vscode.l10n.t('Generated image');
-						stream.markdown(`\n\n[![${label}](<${uri}>)](<${uri}>)\n\n`);
+						stream.markdown(generatedImageMarkdown(path));
 					}
 				}).finally(() => pushTurnEditsCard(ledger, stream, log)).then(resolve, () => resolve());
 			}
