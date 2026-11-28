@@ -27,7 +27,7 @@ Rama: `experimental`. Cada pieza va en su propio commit. Pruebas: `node --test` 
 | T1 | S2 | inline | hecho | — |
 | T2 | S4 | inline | hecho | (este commit) |
 | T3 | S5 | inline | hecho | |
-| T4 | S6 | inline | pendiente | |
+| T4 | S6 | inline | hecho | |
 | T5 | S3, S10 | inline | pendiente | |
 | T6 | S7, S13 | inline | pendiente | |
 | T7 | S8, S9 | inline | pendiente | |
@@ -44,3 +44,4 @@ Rama: `experimental`. Cada pieza va en su propio commit. Pruebas: `node --test` 
   - `workbench.browser.userAgent`: portado de 919bd411d0; la emulación de dispositivo sigue mandando.
   - El navegador integrado como destino de `workbench.externalUriOpeners` (`"*.contoso.com": "workbench.integratedBrowser"`): solo se usa donde el ajuste lo nombra.
   - Inicio de sesión HTTP Basic, hecho por PiCode y no portado (el de VS Code va con su sistema de diálogos, #349555): una tarjeta sobre la página pausada pide usuario y contraseña, que van solo a ese sitio y no se guardan. Cerrar la página o cancelar responde «no» al sitio.
+- **L5** · T4: el botón de VS Code (#347851 y siguientes) se apoya en `editorAddTabControl`, que vino con su ventana de agentes y no está en el árbol. PiCode pone su propio **+** en la barra de cada grupo (`picodeNewTabButton.ts`): un botón dividido que repite la última opción y despliega *New Text File*, *New Markdown Document*, *New Browser Tab* y *New Chat in a Tab*. Se oculta con `picode.editor.newTabButton` (*Settings › Editor › Editing*).

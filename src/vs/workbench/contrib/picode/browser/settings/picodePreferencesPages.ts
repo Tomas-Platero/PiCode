@@ -324,6 +324,7 @@ registerPage({
 		page.switchRow({ key: 'files.trimTrailingWhitespace', name: localize('picodeMoreTrim', "Remove trailing spaces on save"), description: localize('picodeMoreTrimDesc', "Remove spaces at the ends of lines when saving files.") });
 		page.switchRow({ key: 'files.insertFinalNewline', name: localize('picodeMoreFinalNewline', "Add final newline on save"), description: localize('picodeMoreFinalNewlineDesc', "End saved files with a newline.") });
 		page.group(localize('picodeMoreEditing', "Editing"));
+		page.switchRow({ key: 'picode.editor.newTabButton', name: localize('picodeNewTabSetting', "New tab button"), description: localize('picodeNewTabSettingDesc', "A + next to the tabs opens a new file, a Markdown document, a browser tab or a chat.") });
 		page.selectRow<string>({ key: 'editor.autoClosingBrackets', name: localize('picodeExtraBrackets', "Close brackets automatically"), choices: [
 			{ value: 'always', label: localize('picodeNewAll', "Always") },
 			{ value: 'languageDefined', label: localize('picodeExtraLanguage', "Follow language") },

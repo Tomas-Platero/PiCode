@@ -40,6 +40,7 @@ import './picodeStatusView.js';
 import './picodeAgentSessionsView.js';
 import './picodeAgentSearch.js';
 import './picodeImageViewer.js';
+import './picodeNewTabButton.js';
 
 /**
  * PiCode's settings, declared by the core and not by PiCode's own extension.
@@ -126,6 +127,11 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration).regis
 			default: 'whenPluggedIn',
 			scope: ConfigurationScope.MACHINE,
 			description: localize('picode.chat.keepAwake', "Keep the computer from going to sleep while pi is answering or running background tasks."),
+		},
+		'picode.editor.newTabButton': {
+			type: 'boolean',
+			default: true,
+			description: localize('picodeNewTabSettingDesc', "A + next to the tabs opens a new file, a Markdown document, a browser tab or a chat."),
 		},
 		'picode.chat.confirmClose': {
 			type: 'boolean',
