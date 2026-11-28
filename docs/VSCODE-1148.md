@@ -30,7 +30,7 @@ Rama: `experimental`. Cada pieza va en su propio commit. Pruebas: `node --test` 
 | T4 | S6 | inline | hecho | |
 | T5 | S3, S10 | inline | hecho | |
 | T6 | S7, S13 | inline | hecho | |
-| T7 | S8, S9 | inline | pendiente | |
+| T7 | S8, S9 | inline | hecho | |
 | T8 | S11 | inline | pendiente | |
 | T9 | S12 | inline | pendiente | |
 
@@ -52,3 +52,7 @@ Rama: `experimental`. Cada pieza va en su propio commit. Pruebas: `node --test` 
   - pi tiene la herramienta `schedule_message` (`schedule-tool.ts`), así que «revisa el build en 10 minutos» lo programa él mismo.
   - Se guarda solo en este equipo, para que otro no lo envíe dos veces. Si el chat está respondiendo, el mensaje espera su turno. Lo que venció con PiCode cerrado sale una vez al abrirlo, y una automatización no recupera las ejecuciones perdidas.
   - No despierta un equipo dormido.
+- **L8** · T7 (`picodeAgentInbox.ts`, reglas en `picodeInboxData.ts` con sus pruebas), dos secciones arriba de la columna de sesiones del diseño *Agent*. Cada una se oculta si está vacía.
+  - **Needs attention**: las sesiones que te esperan, las más recientes primero. Son las que tienen una pregunta, siguen trabajando o tienen una respuesta sin leer. El ojo las marca como vistas, y vuelven si hay novedades.
+  - **Drafts**: lo que dejaste escrito en un chat nuevo sin enviar se guarda al salir de ese chat. Abrirlo crea un chat nuevo con el texto listo para enviar. Se guardan hasta 20, sin adjuntos.
+  - VS Code añade filtros por espacio de trabajo y entorno: aquí no hacen falta, porque la columna ya es de la ventana.

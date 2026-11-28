@@ -1113,3 +1113,97 @@
 .picode-projects-customizer-done:hover {
 	background: var(--vscode-button-hoverBackground);
 }
+
+/* Needs attention and Drafts, above Projects in the sessions column (`picodeAgentInbox.ts`). */
+.picode-inbox.hidden {
+	display: none;
+}
+
+.picode-projects-toggle.static {
+	cursor: default;
+}
+
+.picode-inbox-heading-icon {
+	font-size: 12px;
+	opacity: 0.8;
+}
+
+.picode-inbox-list {
+	display: flex;
+	flex-direction: column;
+	gap: 1px;
+	padding: 2px 4px 6px;
+}
+
+.picode-inbox-row {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-height: 26px;
+	padding: 0 6px 0 8px;
+	border-radius: 7px;
+	cursor: pointer;
+	transition: background-color 120ms ease;
+}
+
+.picode-inbox-row:hover,
+.picode-inbox-row:focus-visible {
+	background: var(--vscode-list-hoverBackground);
+	outline: none;
+}
+
+.picode-inbox-row-icon {
+	flex: none;
+	font-size: 12px;
+	opacity: 0.8;
+}
+
+.picode-inbox-row.waiting .picode-inbox-row-icon {
+	color: var(--vscode-agentSessionNeedsInput-foreground, var(--vscode-editorWarning-foreground));
+	opacity: 1;
+}
+
+.picode-inbox-row-label {
+	flex: 1;
+	min-width: 0;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.picode-inbox-row-detail {
+	flex: none;
+	font-size: 11px;
+	opacity: 0.6;
+}
+
+.picode-inbox-row-action {
+	display: none;
+	align-items: center;
+	justify-content: center;
+	width: 20px;
+	height: 20px;
+	padding: 0;
+	border: none;
+	border-radius: 5px;
+	background: transparent;
+	color: inherit;
+	cursor: pointer;
+}
+
+.picode-inbox-row:hover .picode-inbox-row-action,
+.picode-inbox-row:focus-within .picode-inbox-row-action {
+	display: inline-flex;
+}
+
+.picode-inbox-row:hover .picode-inbox-row-detail {
+	display: none;
+}
+
+.picode-inbox-row-action:hover {
+	background: var(--vscode-toolbar-hoverBackground);
+}
+
+.monaco-reduce-motion .picode-inbox-row {
+	transition: none;
+}
