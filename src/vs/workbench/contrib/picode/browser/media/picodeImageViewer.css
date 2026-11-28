@@ -393,3 +393,54 @@
 .interactive-item-container .value .rendered-markdown a[data-href] img {
 	cursor: zoom-in;
 }
+
+/* Mark up: color swatches, the text box placed on the picture, and the primary action. */
+.picode-image-viewer-swatch {
+	width: 22px;
+	height: 22px;
+	padding: 0;
+	border: 2px solid rgba(255, 255, 255, 0.25);
+	border-radius: 50%;
+	background: var(--swatch);
+	cursor: pointer;
+	transition: transform 120ms ease;
+}
+
+.picode-image-viewer-swatch:hover {
+	transform: scale(1.12);
+}
+
+.picode-image-viewer-swatch.active {
+	border-color: #fff;
+	box-shadow: 0 0 0 2px var(--vscode-focusBorder);
+}
+
+.picode-image-viewer[data-mode="draw"] .picode-image-viewer-frame {
+	cursor: crosshair;
+}
+
+.picode-image-viewer-textbox {
+	position: absolute;
+	z-index: 2;
+	min-width: 160px;
+	padding: 4px 8px;
+	border: 1px dashed rgba(255, 255, 255, 0.7);
+	border-radius: 6px;
+	background: rgba(0, 0, 0, 0.45);
+	font: 600 16px system-ui, -apple-system, "Segoe UI", sans-serif;
+	resize: none;
+	outline: none;
+}
+
+.picode-image-viewer-button.labelled.primary {
+	background: var(--vscode-button-background);
+	color: var(--vscode-button-foreground);
+}
+
+.picode-image-viewer-button.labelled.primary:hover {
+	background: var(--vscode-button-hoverBackground);
+}
+
+.monaco-reduce-motion .picode-image-viewer-swatch {
+	transition: none;
+}

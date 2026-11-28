@@ -38,15 +38,87 @@ export interface IPicodeImageViewerEntry {
 	/** The file behind the picture, when there is one (`file:` or another scheme the editor reads). */
 	readonly resource?: string;
 	/** What the chat shows, used when the file cannot be read. */
-	readonly src: string;
+	readonly src?: string;
+	/** The picture's own bytes, for an image that only lives in the chat input. */
+	readonly data?: Uint8Array;
+	/** The name to show and to save under, when the picture has no file. */
+	readonly name?: string;
 }
 
 export interface IPicodeImageViewerArgs {
 	readonly images: readonly IPicodeImageViewerEntry[];
 	readonly index: number;
+	/** The image waiting in the chat input that this preview edits: *Use in chat* puts the result in its place. */
+	readonly attachment?: { readonly id: string; readonly name: string };
 }
 
-type Mode = 'view' | 'crop' | 'resize';
+type Mode = 'view' | 'crop' | 'resize' | 'draw';
+type DrawTool = 'arrow' | 'rect' | 'pen' | 'text';
+
+/** The mark-up colors: strong enough to read on photos and screenshots alike. */
+const MARK_COLORS = ['#ff3b30', '#ffcc00', '#34c759', '#0a84ff', '#ffffff', '#111111'];
+
+/** How thick a mark is: readable on the picture whatever its size. */
+function markWidth(canvas: HTMLCanvasElement): number {
+	return Math.max(3, Math.round(Math.min(canvas.width, canvas.height) / 160));
+}
+
+function drawMark(ctx: CanvasRenderingContext2D, tool: Exclude<DrawTool, 'text'>, color: string, width: number, points: readonly IPoint[]): void {
+	const start = points[0];
+	const end = points[points.length - 1];
+	if (!start || !end) {
+		return;
+	}
+	ctx.save();
+	ctx.strokeStyle = color;
+	ctx.fillStyle = color;
+	ctx.lineWidth = width;
+	ctx.lineCap = 'round';
+	ctx.lineJoin = 'round';
+	ctx.beginPath();
+	if (tool === 'rect') {
+		ctx.roundRect(Math.min(start.x, end.x), Math.min(start.y, end.y), Math.abs(end.x - start.x), Math.abs(end.y - start.y), width * 1.5);
+		ctx.stroke();
+	} else if (tool === 'pen') {
+		ctx.moveTo(start.x, start.y);
+		for (const point of points.slice(1)) {
+			ctx.lineTo(point.x, point.y);
+		}
+		ctx.stroke();
+	} else {
+		// An arrow: the shaft stops at the head so the tip stays sharp.
+		const angle = Math.atan2(end.y - start.y, end.x - start.x);
+		const head = width * 4.5;
+		const base = { x: end.x - Math.cos(angle) * head * 0.8, y: end.y - Math.sin(angle) * head * 0.8 };
+		ctx.moveTo(start.x, start.y);
+		ctx.lineTo(base.x, base.y);
+		ctx.stroke();
+		ctx.beginPath();
+		ctx.moveTo(end.x, end.y);
+		ctx.lineTo(end.x - Math.cos(angle - 0.45) * head, end.y - Math.sin(angle - 0.45) * head);
+		ctx.lineTo(end.x - Math.cos(angle + 0.45) * head, end.y - Math.sin(angle + 0.45) * head);
+		ctx.closePath();
+		ctx.fill();
+	}
+	ctx.restore();
+}
+
+function drawText(ctx: CanvasRenderingContext2D, text: string, at: IPoint, color: string, width: number): void {
+	const size = width * 6;
+	ctx.save();
+	ctx.font = `600 ${size}px system-ui, -apple-system, "Segoe UI", sans-serif`;
+	ctx.textBaseline = 'top';
+	ctx.lineJoin = 'round';
+	// An outline in the opposite tone keeps the words readable on any background.
+	ctx.strokeStyle = color === '#111111' ? '#ffffff' : '#111111';
+	ctx.lineWidth = Math.max(2, size / 7);
+	ctx.fillStyle = color;
+	text.split('\n').forEach((line, row) => {
+		ctx.strokeText(line, at.x, at.y + row * size * 1.2);
+		ctx.fillText(line, at.x, at.y + row * size * 1.2);
+	});
+	ctx.restore();
+}
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 /** Drawn icons for what codicons do not have: turning, flipping and cropping. */
@@ -136,7 +208,7 @@ function showImageViewer(accessor: ServicesAccessor, args: IPicodeImageViewerArg
 	const commandService = accessor.get(ICommandService);
 	const openerService = accessor.get(IOpenerService);
 
-	const images = args.images.filter(image => typeof image?.src === 'string' || typeof image?.resource === 'string');
+	const images = args.images.filter(image => typeof image?.src === 'string' || typeof image?.resource === 'string' || image?.data instanceof Uint8Array);
 	if (images.length === 0) {
 		return;
 	}
@@ -188,6 +260,11 @@ function showImageViewer(accessor: ServicesAccessor, args: IPicodeImageViewerArg
 	let mode: Mode = 'view';
 	let loading = 0;
 	const current = () => history[history.length - 1] as HTMLCanvasElement | undefined;
+	/** While a mark is being drawn, a copy of the picture with the mark on it is what shows. */
+	let preview: HTMLCanvasElement | undefined;
+	const displayed = () => preview ?? current();
+	let drawTool: DrawTool = 'arrow';
+	let drawColor = MARK_COLORS[0];
 	const edited = () => history.length > 1;
 
 	let toastTimer: ReturnType<typeof setTimeout> | undefined;
@@ -231,7 +308,7 @@ function showImageViewer(accessor: ServicesAccessor, args: IPicodeImageViewerArg
 		pan = { x: Math.min(maxX, Math.max(-maxX, pan.x)), y: Math.min(maxY, Math.max(-maxY, pan.y)) };
 	};
 	const layout = () => {
-		const canvas = current();
+		const canvas = displayed();
 		if (!canvas) {
 			return;
 		}
@@ -262,13 +339,13 @@ function showImageViewer(accessor: ServicesAccessor, args: IPicodeImageViewerArg
 	};
 	const show = () => {
 		clearNode(frame);
-		const canvas = current();
+		const canvas = displayed();
 		if (canvas) {
 			frame.appendChild(canvas);
 		}
 		layout();
 	};
-	const apply = (change: (source: HTMLCanvasElement) => HTMLCanvasElement) => {
+	const apply = (change: (source: HTMLCanvasElement) => HTMLCanvasElement, refit = true) => {
 		const canvas = current();
 		if (!canvas) {
 			return;
@@ -282,7 +359,7 @@ function showImageViewer(accessor: ServicesAccessor, args: IPicodeImageViewerArg
 			say(localize('picode.imageViewer.editFailed', "That change didn't work on this image."), true);
 			return;
 		}
-		fitted = true;
+		fitted = fitted || refit;
 		show();
 	};
 
@@ -303,12 +380,16 @@ function showImageViewer(accessor: ServicesAccessor, args: IPicodeImageViewerArg
 		} catch {
 			resource = undefined;
 		}
-		name = resource ? basename(resource) : decodeURIComponent(entry.src.split(/[\\/?#]/).filter(Boolean).pop() ?? 'image') || 'image';
+		name = entry.name || (resource ? basename(resource) : decodeURIComponent((entry.src ?? '').split(/[\\/?#]/).filter(Boolean).pop() ?? 'image') || 'image');
 		nameLabel.textContent = name;
 		openButton.classList.toggle('hidden', !resource);
 		revealButton.classList.toggle('hidden', resource?.scheme !== Schemas.file);
-		let src = entry.src;
-		if (resource) {
+		let src = entry.src ?? '';
+		if (entry.data) {
+			const url = URL.createObjectURL(new Blob([entry.data.slice().buffer]));
+			objectUrls.push(url);
+			src = url;
+		} else if (resource) {
 			try {
 				const bytes = (await fileService.readFile(resource)).value.buffer;
 				const url = URL.createObjectURL(new Blob([bytes.slice().buffer]));
@@ -403,11 +484,31 @@ function showImageViewer(accessor: ServicesAccessor, args: IPicodeImageViewerArg
 			say(localize('picode.imageViewer.attachFailed', "The image couldn't be added to the chat."), true);
 		}
 	};
+	/** Puts the edited picture in place of the image waiting in the chat input. */
+	const useInChat = async () => {
+		const widget = chatWidgetService.lastFocusedWidget;
+		const attachment = args.attachment;
+		if (!widget || !attachment) {
+			return;
+		}
+		try {
+			const value = await encoded('image/png');
+			widget.attachmentModel.updateContext([attachment.id], [{ kind: 'image', id: generateUuid(), name: attachment.name.replace(/\.[^.]+$/, '') + '.png', value, mimeType: 'image/png', isURL: false }]);
+			close();
+			widget.focusInput();
+		} catch {
+			say(localize('picode.imageViewer.attachFailed', "The image couldn't be added to the chat."), true);
+		}
+	};
 
 	// The bar on top.
 	button(topActions, Codicon.copy, localize('picode.imageViewer.copy', "Copy image"), () => void copy(), 'Ctrl+C');
 	button(topActions, Codicon.saveAs, localize('picode.imageViewer.save', "Save as…"), () => void save(), 'Ctrl+S');
-	button(topActions, Codicon.attach, localize('picode.imageViewer.attach', "Add to chat"), () => void attach(), undefined, localize('picode.imageViewer.attachShort', "Add to chat"));
+	if (args.attachment) {
+		button(topActions, Codicon.check, localize('picode.imageViewer.useInChat', "Use in chat"), () => void useInChat(), 'Ctrl+Enter', localize('picode.imageViewer.useInChat', "Use in chat")).classList.add('primary');
+	} else {
+		button(topActions, Codicon.attach, localize('picode.imageViewer.attach', "Add to chat"), () => void attach(), undefined, localize('picode.imageViewer.attachShort', "Add to chat"));
+	}
 	const openButton = button(topActions, Codicon.goToFile, localize('picode.imageViewer.open', "Open in editor"), () => {
 		if (resource) {
 			close();
@@ -439,6 +540,7 @@ function showImageViewer(accessor: ServicesAccessor, args: IPicodeImageViewerArg
 	button(tools, 'flipVertical', localize('picode.imageViewer.flipVertical', "Flip vertically"), () => apply(source => flip(win, source, false)), 'V');
 	const cropButton = button(tools, 'crop', localize('picode.imageViewer.crop', "Crop"), () => setMode(mode === 'crop' ? 'view' : 'crop'), 'C');
 	const resizeButton = button(tools, Codicon.symbolRuler, localize('picode.imageViewer.resize', "Resize"), () => setMode(mode === 'resize' ? 'view' : 'resize'), 'S');
+	const drawButton = button(tools, Codicon.edit, localize('picode.imageViewer.markUp', "Mark up"), () => setMode(mode === 'draw' ? 'view' : 'draw'), 'D');
 	separator(tools);
 	const undoButton = button(tools, Codicon.discard, localize('picode.imageViewer.undo', "Undo"), () => {
 		if (edited()) {
@@ -457,7 +559,7 @@ function showImageViewer(accessor: ServicesAccessor, args: IPicodeImageViewerArg
 	let cropStart: IPoint | undefined;
 	let cropRect: IRect | undefined;
 	const toPicture = (event: MouseEvent): IPoint => {
-		const canvas = current()!;
+		const canvas = displayed()!;
 		const box = canvas.getBoundingClientRect();
 		return { x: (event.clientX - box.left) / zoom, y: (event.clientY - box.top) / zoom };
 	};
@@ -537,6 +639,10 @@ function showImageViewer(accessor: ServicesAccessor, args: IPicodeImageViewerArg
 		backdrop.dataset.mode = value;
 		cropButton.classList.toggle('active', value === 'crop');
 		resizeButton.classList.toggle('active', value === 'resize');
+		drawButton.classList.toggle('active', value === 'draw');
+		commitText();
+		preview = undefined;
+		drawPoints = undefined;
 		cropStart = undefined;
 		cropRect = undefined;
 		selection.classList.remove('visible');
@@ -549,6 +655,32 @@ function showImageViewer(accessor: ServicesAccessor, args: IPicodeImageViewerArg
 			panelButton(localize('picode.imageViewer.cancel', "Cancel"), () => setMode('view'));
 			cropApply = panelButton(localize('picode.imageViewer.cropApply', "Crop"), applyCrop, true);
 			cropApply.disabled = true;
+		} else if (value === 'draw' && canvas) {
+			append(panel, $('span.picode-image-viewer-hint')).textContent = localize('picode.imageViewer.markHint', "Draw on the image to point things out.");
+			for (const [tool, icon, label, key] of [
+				['arrow', Codicon.arrowRight, localize('picode.imageViewer.toolArrow', "Arrow"), 'A'],
+				['rect', Codicon.primitiveSquare, localize('picode.imageViewer.toolBox', "Box"), 'B'],
+				['pen', Codicon.edit, localize('picode.imageViewer.toolPen', "Pen"), 'P'],
+				['text', Codicon.textSize, localize('picode.imageViewer.toolText', "Text"), 'T'],
+			] as const) {
+				const toolButton = button(panel, icon, label, () => {
+					drawTool = tool;
+					setMode('draw');
+				}, key);
+				toolButton.classList.toggle('active', drawTool === tool);
+			}
+			append(panel, $('span.picode-image-viewer-separator'));
+			for (const color of MARK_COLORS) {
+				const swatch = append(panel, $('button.picode-image-viewer-swatch', { type: 'button', 'aria-label': color, title: color })) as HTMLButtonElement;
+				swatch.style.setProperty('--swatch', color);
+				swatch.classList.toggle('active', drawColor === color);
+				disposables.add(addDisposableListener(swatch, EventType.CLICK, e => {
+					e.stopPropagation();
+					drawColor = color;
+					setMode('draw');
+				}));
+			}
+			panelButton(localize('picode.imageViewer.done', "Done"), () => setMode('view'), true);
 		} else if (value === 'resize' && canvas) {
 			target = { width: canvas.width, height: canvas.height };
 			widthInput = sizeField(localize('picode.imageViewer.width', "Width"), 'width');
@@ -585,14 +717,83 @@ function showImageViewer(accessor: ServicesAccessor, args: IPicodeImageViewerArg
 		}
 	}
 
-	// Pointer: drag to move a big picture around, or to draw the crop box.
+	// Pointer: drag to move a big picture around, to draw the crop box, or to mark up.
 	let drag: { readonly x: number; readonly y: number; readonly pan: IPoint } | undefined;
+	let drawPoints: IPoint[] | undefined;
+	let textBox: { readonly input: HTMLTextAreaElement; readonly at: IPoint } | undefined;
+	const insidePicture = (e: MouseEvent, canvas: HTMLCanvasElement) => {
+		const box = canvas.getBoundingClientRect();
+		return e.clientX >= box.left && e.clientX <= box.right && e.clientY >= box.top && e.clientY <= box.bottom;
+	};
+	function commitText(): void {
+		const box = textBox;
+		textBox = undefined;
+		if (!box) {
+			return;
+		}
+		const text = box.input.value.trim();
+		box.input.remove();
+		if (text) {
+			apply(source => {
+				const canvas = newCanvas(win, source);
+				const ctx = context(canvas);
+				ctx.drawImage(source, 0, 0);
+				drawText(ctx, text, box.at, drawColor, markWidth(source));
+				return canvas;
+			}, false);
+		}
+	}
+	const startText = (e: PointerEvent) => {
+		commitText();
+		const at = toPicture(e);
+		const area = stage.getBoundingClientRect();
+		const input = append(stage, $('textarea.picode-image-viewer-textbox', { rows: '1', placeholder: localize('picode.imageViewer.textPlaceholder', "Type, then press Enter") })) as HTMLTextAreaElement;
+		input.style.left = `${e.clientX - area.left}px`;
+		input.style.top = `${e.clientY - area.top}px`;
+		input.style.color = drawColor;
+		textBox = { input, at };
+		disposables.add(addDisposableListener(input, EventType.KEY_DOWN, (event: KeyboardEvent) => {
+			event.stopPropagation();
+			if (event.key === 'Enter' && !event.shiftKey) {
+				event.preventDefault();
+				commitText();
+			} else if (event.key === 'Escape') {
+				event.preventDefault();
+				input.value = '';
+				commitText();
+			}
+		}));
+		disposables.add(addDisposableListener(input, EventType.BLUR, () => commitText()));
+		setTimeout(() => input.focus());
+	};
+	const drawPreview = () => {
+		const source = current();
+		if (!source || !drawPoints || drawTool === 'text') {
+			return;
+		}
+		const canvas = newCanvas(win, source);
+		const ctx = context(canvas);
+		ctx.drawImage(source, 0, 0);
+		drawMark(ctx, drawTool, drawColor, markWidth(source), drawPoints);
+		preview = canvas;
+		show();
+	};
 	disposables.add(addDisposableListener(stage, EventType.POINTER_DOWN, (e: PointerEvent) => {
 		const canvas = current();
 		if (!canvas || e.button !== 0) {
 			return;
 		}
-		if (mode === 'crop') {
+		if (mode === 'draw') {
+			if ((e.target as HTMLElement).tagName === 'TEXTAREA' || !insidePicture(e, displayed()!)) {
+				return;
+			}
+			if (drawTool === 'text') {
+				e.preventDefault();
+				startText(e);
+				return;
+			}
+			drawPoints = [toPicture(e)];
+		} else if (mode === 'crop') {
 			const box = canvas.getBoundingClientRect();
 			if (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom) {
 				return;
@@ -610,7 +811,11 @@ function showImageViewer(accessor: ServicesAccessor, args: IPicodeImageViewerArg
 	}));
 	disposables.add(addDisposableListener(stage, EventType.POINTER_MOVE, (e: PointerEvent) => {
 		const canvas = current();
-		if (cropStart && canvas) {
+		if (drawPoints && canvas) {
+			const point = toPicture(e);
+			drawPoints = drawTool === 'pen' ? [...drawPoints, point] : [drawPoints[0], point];
+			drawPreview();
+		} else if (cropStart && canvas) {
 			cropRect = cropFromPoints(cropStart, toPicture(e), canvas);
 			drawSelection();
 			if (!cropRect) {
@@ -622,6 +827,16 @@ function showImageViewer(accessor: ServicesAccessor, args: IPicodeImageViewerArg
 		}
 	}));
 	const endPointer = () => {
+		if (drawPoints && preview) {
+			// A mark that was drawn becomes an edit, so Undo takes it back.
+			const marked = preview;
+			preview = undefined;
+			apply(() => marked, false);
+		} else if (preview) {
+			preview = undefined;
+			show();
+		}
+		drawPoints = undefined;
 		cropStart = undefined;
 		drag = undefined;
 		frame.classList.remove('dragging');
@@ -686,6 +901,9 @@ function showImageViewer(accessor: ServicesAccessor, args: IPicodeImageViewerArg
 		} else if (event.equals(KeyMod.CtrlCmd | KeyCode.KeyC)) {
 			handled();
 			void copy();
+		} else if (event.equals(KeyMod.CtrlCmd | KeyCode.Enter) && args.attachment) {
+			handled();
+			void useInChat();
 		} else if (event.equals(KeyMod.CtrlCmd | KeyCode.KeyS)) {
 			handled();
 			void save();
@@ -725,6 +943,13 @@ function showImageViewer(accessor: ServicesAccessor, args: IPicodeImageViewerArg
 		} else if (e.key.toLowerCase() === 's') {
 			handled();
 			setMode(mode === 'resize' ? 'view' : 'resize');
+		} else if (e.key.toLowerCase() === 'd') {
+			handled();
+			setMode(mode === 'draw' ? 'view' : 'draw');
+		} else if (mode === 'draw' && ['a', 'b', 'p', 't'].includes(e.key.toLowerCase())) {
+			handled();
+			drawTool = ({ a: 'arrow', b: 'rect', p: 'pen', t: 'text' } as const)[e.key.toLowerCase() as 'a' | 'b' | 'p' | 't'];
+			setMode('draw');
 		}
 	}));
 	const observer = new ResizeObserver(() => {

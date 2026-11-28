@@ -122,6 +122,7 @@ import './contrib/picode/electron-browser/picodePendingLanguage.js';
 import './contrib/picode/electron-browser/picodeAbout.js';
 import './contrib/picode/electron-browser/picodeAgentBridge.js';
 import './contrib/picode/electron-browser/picodeKeepAwake.js';
+import './contrib/picode/electron-browser/picodeAppWindowCapture.js';
 
 // Explorer
 import './contrib/files/electron-browser/fileActions.contribution.js';

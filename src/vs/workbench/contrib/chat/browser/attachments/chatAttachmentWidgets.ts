@@ -534,6 +534,16 @@ export class ImageAttachmentWidget extends AbstractChatAttachmentWidget {
 		resource = ref && URI.isUri(ref) ? ref : undefined;
 		const imageData = coerceImageBuffer(attachment.value);
 		const clickHandler = async () => {
+			// PiCode: an image waiting in the chat input opens in the image preview, where it can be
+			// marked up (crop, arrows, boxes, text) and put back in place of the attachment.
+			if (options.isCurrentInput && imageData) {
+				await commandService.executeCommand('picode.chat.openImage', {
+					images: [{ data: imageData, name: attachment.name, ...(resource ? { resource: resource.toString() } : {}) }],
+					index: 0,
+					attachment: { id: attachment.id, name: attachment.name },
+				});
+				return;
+			}
 			if ((resource || imageData) && configurationService.getValue<boolean>(ChatConfiguration.ImageCarouselEnabled)) {
 				await this.openInCarousel(attachment.id, attachment.name, imageData, resource, options.isCurrentInput);
 			} else if (resource) {
@@ -560,7 +570,7 @@ export class ImageAttachmentWidget extends AbstractChatAttachmentWidget {
 		this.attachSaveButton(resource, imageData, attachment.name, options.supportsDeletion);
 
 		// Wire up click + keyboard (Enter/Space) open handlers
-		const canOpenCarousel = !!imageData && configurationService.getValue<boolean>(ChatConfiguration.ImageCarouselEnabled);
+		const canOpenCarousel = !!imageData && (options.isCurrentInput || configurationService.getValue<boolean>(ChatConfiguration.ImageCarouselEnabled));
 		if (canOpenCarousel || resource) {
 			this.element.style.cursor = 'pointer';
 			this._register(registerOpenEditorListeners(this.element, async () => {

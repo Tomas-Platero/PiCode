@@ -412,6 +412,22 @@ export interface ICommonNativeHostService {
 	startPowerSaveBlocker(type: PowerSaveBlockerType): Promise<number>;
 	stopPowerSaveBlocker(id: number): Promise<boolean>;
 	isPowerSaveBlockerStarted(id: number): Promise<boolean>;
+
+	// PiCode: other apps' windows, to attach a capture of one to the chat
+	/** The windows of other apps on screen, each with a small preview. PiCode's own windows are left out. */
+	getAppWindows(): Promise<readonly INativeAppWindow[]>;
+	/** A full-size picture (PNG) of one of {@link getAppWindows}' windows, or nothing if it is gone. */
+	captureAppWindow(id: string): Promise<VSBuffer | undefined>;
+}
+
+/** A window of another app, as {@link INativeHostService.getAppWindows} lists it. */
+export interface INativeAppWindow {
+	readonly id: string;
+	readonly name: string;
+	/** A small preview, as a `data:` URL. */
+	readonly thumbnail: string;
+	/** The app's icon, as a `data:` URL, when the system gives one. */
+	readonly icon?: string;
 }
 
 /**
