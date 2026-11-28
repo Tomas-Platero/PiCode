@@ -81,7 +81,7 @@ import { VENDOR } from './providers';
 import { gentleAgents } from './gentle-agents-store';
 import { conversationName, isSlashCommand } from './context';
 import { isAgentModelsCommand } from './gentle-models';
-import { isExpectedHelperNotice, isStartupHousekeepingNotice } from './extension-notices';
+import { isExpectedHelperNotice, isStartupHousekeepingNotice, styledExtensionNotice } from './extension-notices';
 import { recordUsageHeaders } from './subscription-usage';
 import { CHAT_MODEL_ENV } from './subagent-model-fallback';
 import { conversationExportFormat, displayedCustomText, EDITOR_COMMANDS, editorCommandDestination, isListedCommand, LEARNED_TERMINAL_ONLY, panelText, parseSlash, routeSlash, sessionStatsMarkdown, type SlashContext, type UnavailableCommand } from './chat-commands';
@@ -1103,44 +1103,10 @@ function trimExtensionText(text: string): string {
 	return text.length <= EXTENSION_UI_TEXT_LIMIT ? text : `${text.slice(0, EXTENSION_UI_TEXT_LIMIT)}…`;
 }
 
-/**
- * One extension notice, styled for the chat: a bold header line, the `name: detail`
- * lines as a list, and a trailing hint with its slash command in code style (pi's
- * "Run /mcp to fix." reads as the thing to type, not as decoration). Lines that match
- * no shape pass through untouched — the notice stays the extension's words. The card
- * itself (color, icon) comes from the stream's `warning()`, not from this string.
- */
 /** `SIGN_IN_MCP_SERVER_COMMAND` in `extension.ts`, which this module cannot import without a cycle. */
 const SIGN_IN_MCP_SERVER_COMMAND_ID = 'picode.mcp.signInServer';
 /** The editor's customizations page; with no argument it opens on MCP Servers. */
 const OPEN_MCP_SERVERS_COMMAND_ID = 'aiCustomization.openManagementEditor';
-
-function styledExtensionNotice(message: string): string {
-	const lines = message.split('\n').map(line => line.trim()).filter(line => line !== '');
-	if (lines.length <= 1) {
-		return `**${message}**`;
-	}
-	const [header, ...rest] = lines;
-	const bullets: string[] = [];
-	const hints: string[] = [];
-	for (const line of rest) {
-		if (/^run\s+\/\S+/i.test(line)) {
-			hints.push(line.replace(/\/\S+/, '`$&`'));
-		} else if (/^[^:]+:\s+.+$/.test(line)) {
-			bullets.push(`- ${line}`);
-		} else {
-			hints.push(line);
-		}
-	}
-	const parts = [`**${header.replace(/:$/, '')}**`];
-	if (bullets.length > 0) {
-		parts.push('', ...bullets);
-	}
-	if (hints.length > 0) {
-		parts.push('', ...hints);
-	}
-	return parts.join('\n');
-}
 
 /**
  * One question an extension asked through `ctx.ui`, shown on the current turn's carousel.

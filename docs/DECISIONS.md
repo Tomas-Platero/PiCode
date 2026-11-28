@@ -1670,6 +1670,13 @@ editor no tenía era su panel de consumo de suscripción: la tarjeta *Usage limi
 - El menú `/` lista comandos de extensión, plantillas y los del editor, y **oculta** los solo-terminal.
 - Un panel de terminal (`ctx.ui.custom`) se dibuja una vez y su texto va a la respuesta: `/cache-stats`
   ya enseña sus cifras. El texto que una extensión deja en el editor (`/intercom-id`) va al input del chat.
+- Un aviso de varias líneas (`ctx.ui.notify`) se pinta **en el orden en que lo escribió la extensión**
+  (`styledExtensionNotice` en `extension-notices.ts`): la primera línea en negrita, las filas `clave: valor`
+  y las sangradas como lista, la línea que abre filas sangradas como título de sección, el resto como párrafo
+  y los `/comandos` como código. Revisado el 2026-11-28 con los comandos de imágenes del proveedor NaN
+  («revisa comandos de imágenes también para el chat»): `/nan-mcp` (enciende, apaga o consulta el servidor
+  que genera las imágenes), `/nan-usage` y `/nan-debug` funcionan en el chat; `/nan-usage` salía con sus
+  filas separadas de sus títulos, porque antes se juntaban todas las filas delante del resto.
 
 **Consecuencias:**
 
