@@ -14,7 +14,6 @@ import { generateUuid } from '../../../../base/common/uuid.js';
 import { localize, localize2 } from '../../../../nls.js';
 import { Action2, MenuId, registerAction2 } from '../../../../platform/actions/common/actions.js';
 import { CommandsRegistry } from '../../../../platform/commands/common/commands.js';
-import { ContextKeyExpr } from '../../../../platform/contextkey/common/contextkey.js';
 import { IInstantiationService, ServicesAccessor } from '../../../../platform/instantiation/common/instantiation.js';
 import { ILogService } from '../../../../platform/log/common/log.js';
 import { INotificationService } from '../../../../platform/notification/common/notification.js';
@@ -421,14 +420,20 @@ registerAction2(class PicodeSendLaterAction extends Action2 {
 				id: MenuId.ChatExecute,
 				group: 'navigation',
 				order: 3,
-				when: ContextKeyExpr.and(ChatContextKeys.inputHasText, ChatContextKeys.location.isEqualTo(ChatAgentLocation.Chat)),
+				// Always there, so it can be found: with a message it schedules it, empty it opens the list.
+				when: ChatContextKeys.location.isEqualTo(ChatAgentLocation.Chat),
 			},
 		});
 	}
 
 	run(accessor: ServicesAccessor): void {
 		const widget = accessor.get(IChatWidgetService).lastFocusedWidget;
-		showComposer(accessor, { prompt: widget?.getInput(), widget });
+		const prompt = widget?.getInput();
+		if (!prompt?.trim()) {
+			showList(accessor);
+			return;
+		}
+		showComposer(accessor, { prompt, widget });
 	}
 });
 
