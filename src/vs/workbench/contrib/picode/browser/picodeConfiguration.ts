@@ -114,6 +114,19 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration).regis
 			default: true,
 			description: localize('picodeSessionAutoNameDescription', "Name new sessions from their first message. Turn off to choose a name."),
 		},
+		// Read by `electron-browser/picodeKeepAwake.ts`. Machine scope: plugged in or not is this computer's matter.
+		'picode.chat.keepAwake': {
+			type: 'string',
+			enum: ['whenPluggedIn', 'always', 'never'],
+			enumDescriptions: [
+				localize('picode.chat.keepAwake.whenPluggedIn', "While pi works and the computer is plugged in."),
+				localize('picode.chat.keepAwake.always', "While pi works, also on battery."),
+				localize('picode.chat.keepAwake.never', "Never: the computer sleeps as usual."),
+			],
+			default: 'whenPluggedIn',
+			scope: ConfigurationScope.MACHINE,
+			description: localize('picode.chat.keepAwake', "Keep the computer from going to sleep while pi is answering or running background tasks."),
+		},
 		'picode.chat.confirmClose': {
 			type: 'boolean',
 			default: true,

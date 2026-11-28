@@ -25,7 +25,7 @@ Rama: `experimental`. Cada pieza va en su propio commit. Pruebas: `node --test` 
 | Id | Specs | Ruta | Estado | Commit |
 |---|---|---|---|---|
 | T1 | S2 | inline | hecho | — |
-| T2 | S4 | inline | pendiente | |
+| T2 | S4 | inline | hecho | (este commit) |
 | T3 | S5 | inline | pendiente | |
 | T4 | S6 | inline | pendiente | |
 | T5 | S3, S10 | inline | pendiente | |
@@ -38,3 +38,4 @@ Rama: `experimental`. Cada pieza va en su propio commit. Pruebas: `node --test` 
 
 - **L1** (2026-11-28) · *"haz todo"*, sobre la lista de ideas de VS Code 1.147–1.148 y de Copilot.
 - **L2** · T1: la API estable es idéntica en 1.146.0, 1.147.0 y 1.148.0 (misma MD5); solo cambia el número (ADR-016).
+- **L3** · T2: `picode.chat.keepAwake` (*When plugged in* de serie, *Always*, *Never*), en *Settings › Chat and agent*. Mantiene el equipo sin suspenderse mientras pi responde, tiene mensajes en cola o trabajos en segundo plano (lo mismo que enseña la pastilla de estado), y lo suelta un minuto después de acabar. La pantalla puede apagarse. A diferencia de VS Code, no sigue con la ventana cerrada: pi vive en la ventana. Regla probada en `picodeKeepAwakeData.test.ts`.

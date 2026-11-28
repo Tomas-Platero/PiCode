@@ -121,6 +121,7 @@ import './contrib/localization/electron-browser/localization.contribution.js';
 import './contrib/picode/electron-browser/picodePendingLanguage.js';
 import './contrib/picode/electron-browser/picodeAbout.js';
 import './contrib/picode/electron-browser/picodeAgentBridge.js';
+import './contrib/picode/electron-browser/picodeKeepAwake.js';
 
 // Explorer
 import './contrib/files/electron-browser/fileActions.contribution.js';
