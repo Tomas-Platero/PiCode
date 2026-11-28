@@ -29,7 +29,7 @@ Rama: `experimental`. Cada pieza va en su propio commit. Pruebas: `node --test` 
 | T3 | S5 | inline | hecho | |
 | T4 | S6 | inline | hecho | |
 | T5 | S3, S10 | inline | hecho | |
-| T6 | S7, S13 | inline | pendiente | |
+| T6 | S7, S13 | inline | hecho | |
 | T7 | S8, S9 | inline | pendiente | |
 | T8 | S11 | inline | pendiente | |
 | T9 | S12 | inline | pendiente | |
@@ -46,3 +46,9 @@ Rama: `experimental`. Cada pieza va en su propio commit. Pruebas: `node --test` 
   - Inicio de sesión HTTP Basic, hecho por PiCode y no portado (el de VS Code va con su sistema de diálogos, #349555): una tarjeta sobre la página pausada pide usuario y contraseña, que van solo a ese sitio y no se guardan. Cerrar la página o cancelar responde «no» al sitio.
 - **L5** · T4: el botón de VS Code (#347851 y siguientes) se apoya en `editorAddTabControl`, que vino con su ventana de agentes y no está en el árbol. PiCode pone su propio **+** en la barra de cada grupo (`picodeNewTabButton.ts`): un botón dividido que repite la última opción y despliega *New Text File*, *New Markdown Document*, *New Browser Tab* y *New Chat in a Tab*. Se oculta con `picode.editor.newTabButton` (*Settings › Editor › Editing*).
 - **L6** · T5: el visor de imágenes gana **Mark up** (`D`): flecha (`A`), recuadro (`B`), lápiz (`P`) y texto (`T`) en seis colores, con trazo proporcional al tamaño de la imagen; cada marca es un cambio que *Undo* deshace. Una imagen adjunta en el cuadro del chat se abre en el visor al pulsarla, y **Use in chat** (`Ctrl+Enter`) pone la versión marcada en su lugar. *Add Context › Screenshot of Another Window* abre una rejilla con la vista previa de las ventanas de otras apps (las de PiCode no salen) y adjunta la elegida a tamaño completo (`getAppWindows` / `captureAppWindow` del servicio nativo).
+- **L7** · T6, enviar más tarde y automatizaciones (`picodeScheduler.ts`, reglas en `picodeScheduleData.ts` con sus pruebas):
+  - Un reloj junto al botón de enviar abre *Send later*. Ahí eliges cuándo (en 10 minutos, en una hora, mañana a las 9:00, o fecha y hora), si se repite (cada hora, día o semana), cuándo termina y dónde: este chat o uno nuevo cada vez.
+  - *Scheduled Messages and Automations* (paleta) lista lo que espera y lo automático, con *Send now*, *Pause* y *Delete*.
+  - pi tiene la herramienta `schedule_message` (`schedule-tool.ts`), así que «revisa el build en 10 minutos» lo programa él mismo.
+  - Se guarda solo en este equipo, para que otro no lo envíe dos veces. Si el chat está respondiendo, el mensaje espera su turno. Lo que venció con PiCode cerrado sale una vez al abrirlo, y una automatización no recupera las ejecuciones perdidas.
+  - No despierta un equipo dormido.

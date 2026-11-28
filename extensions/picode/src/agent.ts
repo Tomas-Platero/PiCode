@@ -28,6 +28,7 @@ import { resolveSessionCwd } from './session-cwd';
 import { bundledSkillPaths } from './bundled-skills';
 import { asPiCustomTools, piToolsFromEditor, type ToolTokenHolder } from './mcp';
 import { windowPastConversationTools } from './past-conversations-window';
+import { scheduleMessageTool } from './schedule-tool';
 import { mcpNotice, mcpNoticeLine } from './mcp-notice';
 import { sessionProblems, unseenProblems, type SessionProblem } from './session-problems';
 import {
@@ -2545,6 +2546,8 @@ const handler: vscode.ChatRequestHandler = async (request, _context, stream, tok
 					customTools: [
 						...piToolsFromEditor(chat.toolToken, { mcp: mcpEnabled() }),
 						...asPiCustomTools(windowPastConversationTools(agentDir, () => chat.sessionManager?.getSessionFile())),
+						// Messages for later and automations: the editor keeps and sends them (`picodeScheduler.ts`).
+						...asPiCustomTools([scheduleMessageTool(request => Promise.resolve(vscode.commands.executeCommand<string>('picode.schedule.add', request, chat.key)))]),
 					],
 					...(disabledTools.length === 0 ? {} : { excludeTools: [...disabledTools] }),
 				});

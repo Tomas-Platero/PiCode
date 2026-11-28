@@ -1,0 +1,266 @@
+/*---------------------------------------------------------------------------------------------
+ *  Copyright (c) PiCode. All rights reserved.
+ *  Licensed under the MIT License. See License.txt in the project root for license information.
+ *--------------------------------------------------------------------------------------------*/
+
+/* Send later and automations: a window over the dimmed workbench. */
+
+.picode-sched {
+	position: absolute;
+	inset: 0;
+	z-index: 2550;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: rgba(0, 0, 0, 0.45);
+	outline: none;
+	animation: picode-sched-in 140ms ease-out;
+}
+
+@keyframes picode-sched-in {
+	from { opacity: 0; transform: translateY(4px); }
+	to { opacity: 1; transform: none; }
+}
+
+.monaco-reduce-motion .picode-sched {
+	animation: none;
+}
+
+.picode-sched-card {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+	width: min(600px, calc(100% - 48px));
+	max-height: min(640px, calc(100% - 64px));
+	padding: 18px;
+	border: 1px solid color-mix(in srgb, var(--vscode-foreground) 12%, transparent);
+	border-radius: 16px;
+	background: var(--vscode-quickInput-background, var(--vscode-editorWidget-background));
+	color: var(--vscode-foreground);
+	box-shadow: 0 18px 54px rgba(0, 0, 0, 0.45);
+}
+
+.picode-sched-header {
+	display: flex;
+	align-items: flex-start;
+	gap: 12px;
+}
+
+.picode-sched-header-icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex: none;
+	width: 36px;
+	height: 36px;
+	border-radius: 10px;
+	font-size: 18px;
+	background: var(--vscode-button-background);
+	color: var(--vscode-button-foreground);
+}
+
+.picode-sched-titles {
+	flex: 1;
+}
+
+.picode-sched-titles h3 {
+	margin: 0;
+	font-size: 15px;
+	font-weight: 600;
+}
+
+.picode-sched-titles p {
+	margin: 4px 0 0;
+	font-size: 12px;
+	opacity: 0.75;
+}
+
+.picode-sched-icon-button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 28px;
+	height: 28px;
+	border: none;
+	border-radius: 8px;
+	background: transparent;
+	color: inherit;
+	cursor: pointer;
+}
+
+.picode-sched-icon-button:hover {
+	background: var(--vscode-toolbar-hoverBackground);
+}
+
+.picode-sched-text {
+	width: 100%;
+	box-sizing: border-box;
+	padding: 10px 12px;
+	border: 1px solid var(--vscode-input-border, color-mix(in srgb, var(--vscode-foreground) 18%, transparent));
+	border-radius: 10px;
+	background: var(--vscode-input-background);
+	color: var(--vscode-input-foreground);
+	font: inherit;
+	resize: vertical;
+}
+
+.picode-sched-text:focus,
+.picode-sched-datetime:focus {
+	outline: 1px solid var(--vscode-focusBorder);
+	outline-offset: -1px;
+}
+
+.picode-sched-row {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+}
+
+.picode-sched-row.hidden {
+	display: none;
+}
+
+.picode-sched-label {
+	flex: none;
+	width: 64px;
+	font-size: 12px;
+	opacity: 0.75;
+}
+
+.picode-sched-chips {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+}
+
+.picode-sched-chip {
+	height: 28px;
+	padding: 0 12px;
+	border: 1px solid color-mix(in srgb, var(--vscode-foreground) 16%, transparent);
+	border-radius: 999px;
+	background: transparent;
+	color: inherit;
+	cursor: pointer;
+	transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.picode-sched-chip:hover {
+	background: var(--vscode-toolbar-hoverBackground);
+}
+
+.picode-sched-chip.active {
+	border-color: transparent;
+	background: var(--vscode-button-background);
+	color: var(--vscode-button-foreground);
+}
+
+.picode-sched-datetime {
+	height: 28px;
+	padding: 0 10px;
+	border: 1px solid color-mix(in srgb, var(--vscode-foreground) 16%, transparent);
+	border-radius: 999px;
+	background: var(--vscode-input-background);
+	color: var(--vscode-input-foreground);
+	color-scheme: light dark;
+}
+
+.picode-sched-footer {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	margin-top: 4px;
+}
+
+.picode-sched-link {
+	border: none;
+	background: transparent;
+	color: var(--vscode-textLink-foreground);
+	cursor: pointer;
+	padding: 0;
+}
+
+.picode-sched-primary {
+	margin-left: auto;
+	height: 32px;
+	padding: 0 16px;
+	border: none;
+	border-radius: 8px;
+	background: var(--vscode-button-background);
+	color: var(--vscode-button-foreground);
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.picode-sched-primary:hover {
+	background: var(--vscode-button-hoverBackground);
+}
+
+.picode-sched-list {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	overflow-y: auto;
+}
+
+.picode-sched-section {
+	margin: 6px 0 2px;
+	font-size: 11px;
+	font-weight: 600;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+	opacity: 0.6;
+}
+
+.picode-sched-empty {
+	padding: 8px 2px;
+	font-size: 12px;
+	opacity: 0.6;
+}
+
+.picode-sched-item {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 10px 12px;
+	border: 1px solid color-mix(in srgb, var(--vscode-foreground) 8%, transparent);
+	border-radius: 12px;
+	background: color-mix(in srgb, var(--vscode-foreground) 3%, transparent);
+}
+
+.picode-sched-item.paused {
+	opacity: 0.6;
+}
+
+.picode-sched-item-icon {
+	flex: none;
+	opacity: 0.8;
+}
+
+.picode-sched-item-body {
+	flex: 1;
+	min-width: 0;
+}
+
+.picode-sched-item-text {
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.picode-sched-item-detail {
+	margin-top: 2px;
+	font-size: 12px;
+	opacity: 0.7;
+}
+
+.picode-sched-item-actions {
+	display: flex;
+	gap: 2px;
+	opacity: 0.85;
+}
+
+.monaco-reduce-motion .picode-sched-chip {
+	transition: none;
+}

@@ -41,6 +41,7 @@ import './picodeAgentSessionsView.js';
 import './picodeAgentSearch.js';
 import './picodeImageViewer.js';
 import './picodeNewTabButton.js';
+import './picodeScheduler.js';
 
 /**
  * PiCode's settings, declared by the core and not by PiCode's own extension.
