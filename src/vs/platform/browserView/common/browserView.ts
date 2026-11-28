@@ -158,6 +158,11 @@ export interface IBrowserViewWindowConfiguration {
 
 	/** Whether AI features are disabled for this window. */
 	readonly aiFeaturesDisabled?: boolean;
+	/**
+	 * User agent for the window's browser views. When unset, the default
+	 * Electron user agent is used. Device emulation still takes precedence.
+	 */
+	readonly userAgent?: string;
 	/** Maximum number of entries to retain per browser session history. */
 	readonly maxHistoryEntries?: number;
 	/**
@@ -516,6 +521,7 @@ export interface IBrowserViewService {
 	onDynamicDidChangeRemoteStatus(id: string): Event<boolean>;
 	onDynamicDidChangeAudiences(id: string): Event<IBrowserViewAudience[]>;
 	onDynamicDidRequestPermission(id: string): Event<IBrowserViewPermissionRequestEvent>;
+	onDynamicDidRequestAuth(id: string): Event<IBrowserViewAuthRequestEvent>;
 	onDynamicDidChangePermissions(id: string): Event<ISerializedBrowserPermissionsSnapshot>;
 
 	/**
@@ -727,6 +733,12 @@ export interface IBrowserViewService {
 	selectDevice(id: string, requestId: string, deviceId: string | null): Promise<void>;
 
 	/**
+	 * Answer a sign-in prompt raised via {@link onDynamicDidRequestAuth}: the user name and
+	 * password go only to the site that asked; `null` cancels the sign-in.
+	 */
+	answerAuth(id: string, requestId: string, credentials: IBrowserViewAuthCredentials | null): Promise<void>;
+
+	/**
 	 * Get captured console logs for a browser view.
 	 * Console messages are automatically captured from the moment the view is created.
 	 * @param id The browser view identifier
@@ -771,4 +783,18 @@ export interface IBrowserViewService {
 	 * @param config The configuration to apply.
 	 */
 	updateWindowConfiguration(windowId: number, config: IBrowserViewWindowConfiguration): Promise<void>;
+}
+
+/** A site in a browser view asks for a user name and password (HTTP Basic or Digest). */
+export interface IBrowserViewAuthRequestEvent {
+	readonly requestId: string;
+	/** The host that asks, with its port when it is not the usual one. */
+	readonly host: string;
+	/** The name the site gives to what it protects, when it gives one. */
+	readonly realm?: string;
+}
+
+export interface IBrowserViewAuthCredentials {
+	readonly username: string;
+	readonly password: string;
 }

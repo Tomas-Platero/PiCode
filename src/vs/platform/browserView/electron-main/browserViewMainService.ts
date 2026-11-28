@@ -6,7 +6,7 @@
 import { Emitter, Event } from '../../../base/common/event.js';
 import { Disposable, DisposableMap } from '../../../base/common/lifecycle.js';
 import { VSBuffer } from '../../../base/common/buffer.js';
-import { BrowserViewSessionSelector, IBrowserElementCommentsUpdate, IBrowserElementSelectionOptions, IBrowserViewAudience, IBrowserViewBounds, IBrowserViewState, IBrowserViewService, IBrowserViewCaptureScreenshotOptions, IBrowserViewFindInPageOptions, BrowserViewCommandId, IBrowserViewOwner, IBrowserViewInfo, IBrowserViewCreatedEvent, IBrowserViewEditorOpenOptions, IBrowserViewCreateOptions, IBrowserViewCreationContext, IBrowserViewWindowConfiguration, IBrowserDeviceProfile } from '../common/browserView.js';
+import { BrowserViewSessionSelector, IBrowserElementCommentsUpdate, IBrowserElementSelectionOptions, IBrowserViewAudience, IBrowserViewBounds, IBrowserViewState, IBrowserViewService, IBrowserViewCaptureScreenshotOptions, IBrowserViewFindInPageOptions, BrowserViewCommandId, IBrowserViewOwner, IBrowserViewInfo, IBrowserViewCreatedEvent, IBrowserViewEditorOpenOptions, IBrowserViewCreateOptions, IBrowserViewCreationContext, IBrowserViewWindowConfiguration, IBrowserDeviceProfile, IBrowserViewAuthCredentials } from '../common/browserView.js';
 import { clipboard, Menu, MenuItem } from 'electron';
 import { IEnvironmentMainService } from '../../environment/electron-main/environmentMainService.js';
 import { createDecorator, IInstantiationService } from '../../instantiation/common/instantiation.js';
@@ -221,6 +221,10 @@ export class BrowserViewMainService extends Disposable implements IBrowserViewMa
 		return this._getBrowserView(id).onDidRequestPermission;
 	}
 
+	onDynamicDidRequestAuth(id: string) {
+		return this._getBrowserView(id).onDidRequestAuth;
+	}
+
 	onDynamicDidChangePermissions(id: string) {
 		return this._getBrowserView(id).onDidChangePermissions;
 	}
@@ -329,6 +333,10 @@ export class BrowserViewMainService extends Disposable implements IBrowserViewMa
 		this._getBrowserView(id).selectDevice(requestId, deviceId);
 	}
 
+	async answerAuth(id: string, requestId: string, credentials: IBrowserViewAuthCredentials | null): Promise<void> {
+		this._getBrowserView(id).answerAuth(requestId, credentials);
+	}
+
 	async clearGlobalStorage(): Promise<void> {
 		const browserSession = BrowserSession.getOrCreateGlobal(this.instantiationService);
 		browserSession.connectStorage(this.applicationStorageMainService);
@@ -364,6 +372,7 @@ export class BrowserViewMainService extends Disposable implements IBrowserViewMa
 	async updateWindowConfiguration(windowId: number, config: IBrowserViewWindowConfiguration): Promise<void> {
 		const oldConfig = this._windowConfigurations.get(windowId);
 		const didThemeChange = !equals(oldConfig?.theme, config.theme);
+		const didUserAgentChange = oldConfig?.userAgent !== config.userAgent;
 		const didProxyChange = !equals(oldConfig?.proxyInfo, config.proxyInfo);
 
 		this._windowConfigurations.set(windowId, config);
@@ -373,6 +382,9 @@ export class BrowserViewMainService extends Disposable implements IBrowserViewMa
 			if (view.hostWindowId === windowId) {
 				if (didThemeChange) {
 					view.inspector.setTheme(config.theme);
+				}
+				if (didUserAgentChange) {
+					view.emulator.setBaseUserAgent(config.userAgent);
 				}
 				if (didProxyChange) {
 					view.session.remote.acquire(view.id, config.proxyInfo);
@@ -454,6 +466,9 @@ export class BrowserViewMainService extends Disposable implements IBrowserViewMa
 		this.browserViews.set(id, view);
 		if (windowConfiguration?.theme) {
 			view.inspector.setTheme(windowConfiguration.theme);
+		}
+		if (windowConfiguration?.userAgent) {
+			view.emulator.setBaseUserAgent(windowConfiguration.userAgent);
 		}
 
 		Event.once(view.onDidClose)(() => {

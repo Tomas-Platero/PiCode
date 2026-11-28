@@ -19,12 +19,15 @@ import { Codicon } from '../../../../../base/common/codicons.js';
 import { ThemeIcon } from '../../../../../base/common/themables.js';
 import { BrowserViewUri } from '../../../../../platform/browserView/common/browserViewUri.js';
 import { generateUuid } from '../../../../../base/common/uuid.js';
+import { ExternalUriOpenerPriority } from '../../../../../editor/common/languages.js';
+import { IExternalUriOpener, IExternalUriOpenerService } from '../../../externalUriOpener/common/externalUriOpenerService.js';
+import { integratedBrowserExternalUriOpenerId } from '../../../externalUriOpener/common/configuration.js';
 import { BrowserEditorInput } from '../../common/browserEditorInput.js';
 import { logBrowserOpen } from '../../../../../platform/browserView/common/browserViewTelemetry.js';
 import { ContextKeyExpr, IContextKeyService, RawContextKey } from '../../../../../platform/contextkey/common/contextkey.js';
 import { BrowserViewCommandId } from '../../../../../platform/browserView/common/browserView.js';
 import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase } from '../../../../common/contributions.js';
-import { IBrowserViewModel, IBrowserViewWorkbenchService } from '../../common/browserView.js';
+import { BrowserDimOverlaySettingId, BrowserUserAgentSettingId, IBrowserViewModel, IBrowserViewWorkbenchService } from '../../common/browserView.js';
 import { BrowserNewTabPlacementSettingId } from '../browserViewWorkbenchService.js';
 import { IConfigurationRegistry, Extensions as ConfigurationExtensions, ConfigurationScope } from '../../../../../platform/configuration/common/configurationRegistry.js';
 import { workbenchConfigurationNodeBase } from '../../../../common/configuration.js';
@@ -633,6 +636,42 @@ class LocalhostLinkOpenerContribution extends Disposable implements IWorkbenchCo
 
 registerWorkbenchContribution2(LocalhostLinkOpenerContribution.ID, LocalhostLinkOpenerContribution, WorkbenchPhase.BlockStartup);
 
+/**
+ * The Integrated Browser as an opener for any http(s) link, used only where a
+ * `workbench.externalUriOpeners` pattern names it (`"*.contoso.com": "workbench.integratedBrowser"`).
+ * It never offers itself otherwise, so links keep opening where they did.
+ */
+class IntegratedBrowserUriOpenerContribution extends Disposable implements IWorkbenchContribution {
+	static readonly ID = 'workbench.contrib.integratedBrowserUriOpener';
+
+	constructor(
+		@IExternalUriOpenerService externalUriOpenerService: IExternalUriOpenerService,
+		@IEditorService editorService: IEditorService,
+		@IBrowserViewWorkbenchService browserViewWorkbenchService: IBrowserViewWorkbenchService,
+	) {
+		super();
+		const opener: IExternalUriOpener = {
+			id: integratedBrowserExternalUriOpenerId,
+			label: localize('picodeIntegratedBrowserOpener', "Integrated Browser"),
+			canOpen: async () => ExternalUriOpenerPriority.None,
+			openExternalUri: async (uri, ctx) => {
+				const href = browserViewWorkbenchService.willUseRemoteProxy() && ctx.sourceUri ? ctx.sourceUri.toString() : uri.toString(true);
+				await editorService.openEditor({ resource: BrowserViewUri.forId(generateUuid()), options: { pinned: true, viewState: { url: href } } }, await browserViewWorkbenchService.getPreferredGroup());
+				return true;
+			},
+		};
+		this._register(externalUriOpenerService.registerExternalOpenerProvider({
+			getOpeners: async function* (targetUri) {
+				if (targetUri.scheme === 'http' || targetUri.scheme === 'https') {
+					yield opener;
+				}
+			},
+		}));
+	}
+}
+
+registerWorkbenchContribution2(IntegratedBrowserUriOpenerContribution.ID, IntegratedBrowserUriOpenerContribution, WorkbenchPhase.BlockStartup);
+
 // ---- Link opened hint pill (URL bar widget) --------------------------------
 
 const LOCALHOST_HINT_DISMISSED_KEY = 'workbench.browser.linkOpenedHintDismissed';
@@ -929,6 +968,22 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration).regis
 				'When enabled, localhost links (`localhost`, `127.0.0.1`, `[::1]`) and all-interfaces links (`0.0.0.0`, `[0:0:0:0:0:0:0:0]`, `[::]`) from the terminal, chat, and other sources will open in the Integrated Browser instead of the system browser.'
 			),
 			agentsWindow: { default: true },
+		},
+		[BrowserDimOverlaySettingId]: {
+			type: 'boolean',
+			default: true,
+			markdownDescription: localize(
+				{ comment: ['This is the description for a setting.'], key: 'browser.dimOnOverlay' },
+				"Controls whether the Integrated Browser page is dimmed when a temporary element, such as a context menu or tooltip, overlaps it and causes it to pause. The page is paused regardless of this setting."
+			),
+		},
+		[BrowserUserAgentSettingId]: {
+			type: 'string',
+			default: '',
+			markdownDescription: localize(
+				'picodeBrowserUserAgent',
+				"The user agent the Integrated Browser sends to websites. Leave empty to use the default. Device emulation still takes precedence."
+			),
 		},
 		[BrowserNewTabPlacementSettingId]: {
 			type: 'string',

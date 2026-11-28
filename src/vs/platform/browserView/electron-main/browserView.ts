@@ -4,10 +4,11 @@
  *--------------------------------------------------------------------------------------------*/
 
 import { screen, WebContentsView, webContents } from 'electron';
+import { generateUuid } from '../../../base/common/uuid.js';
 import { Disposable } from '../../../base/common/lifecycle.js';
 import { Emitter, Event } from '../../../base/common/event.js';
 import { VSBuffer } from '../../../base/common/buffer.js';
-import { IBrowserViewAudience, IBrowserViewBounds, IBrowserViewDevToolsStateEvent, IBrowserViewFocusEvent, IBrowserViewKeyDownEvent, IBrowserViewState, IBrowserViewNavigationEvent, IBrowserViewLoadingEvent, IBrowserViewLoadError, IBrowserViewTitleChangeEvent, IBrowserViewFaviconChangeEvent, IBrowserViewCaptureScreenshotOptions, IBrowserViewFindInPageOptions, IBrowserViewFindInPageResult, IBrowserViewVisibilityEvent, browserViewIsolatedWorldId, browserZoomFactors, browserZoomDefaultIndex, IBrowserViewOwner, IBrowserViewEditorOpenOptions, IBrowserViewPermissionRequestEvent, equalsBrowserViewAudience, isBrowserViewAssociatedResourceNavigation, matchesBrowserViewAudience } from '../common/browserView.js';
+import { IBrowserViewAudience, IBrowserViewBounds, IBrowserViewDevToolsStateEvent, IBrowserViewFocusEvent, IBrowserViewKeyDownEvent, IBrowserViewState, IBrowserViewNavigationEvent, IBrowserViewLoadingEvent, IBrowserViewLoadError, IBrowserViewTitleChangeEvent, IBrowserViewFaviconChangeEvent, IBrowserViewCaptureScreenshotOptions, IBrowserViewFindInPageOptions, IBrowserViewFindInPageResult, IBrowserViewVisibilityEvent, browserViewIsolatedWorldId, browserZoomFactors, browserZoomDefaultIndex, IBrowserViewOwner, IBrowserViewEditorOpenOptions, IBrowserViewPermissionRequestEvent, IBrowserViewAuthRequestEvent, IBrowserViewAuthCredentials, equalsBrowserViewAudience, isBrowserViewAssociatedResourceNavigation, matchesBrowserViewAudience } from '../common/browserView.js';
 import { BrowserViewEmulator } from './browserViewEmulator.js';
 import { BrowserViewInspector } from './browserViewInspector.js';
 import { IWindowsMainService } from '../../windows/electron-main/windows.js';
@@ -110,6 +111,11 @@ export class BrowserView extends Disposable {
 
 	private readonly _onDidRequestPermission = this._register(new Emitter<IBrowserViewPermissionRequestEvent>());
 	readonly onDidRequestPermission: Event<IBrowserViewPermissionRequestEvent> = this._onDidRequestPermission.event;
+
+	private readonly _onDidRequestAuth = this._register(new Emitter<IBrowserViewAuthRequestEvent>());
+	readonly onDidRequestAuth: Event<IBrowserViewAuthRequestEvent> = this._onDidRequestAuth.event;
+	/** Sign-in prompts waiting for an answer, by request. */
+	private readonly _pendingAuth = new Map<string, (username?: string, password?: string) => void>();
 
 	private readonly _onDidChangePermissions = this._register(new Emitter<ISerializedBrowserPermissionsSnapshot>());
 	readonly onDidChangePermissions: Event<ISerializedBrowserPermissionsSnapshot> = this._onDidChangePermissions.event;
@@ -407,7 +413,20 @@ export class BrowserView extends Disposable {
 				if (authInfo.isProxy && authInfo.host === '127.0.0.1' && authInfo.port === proxyPort) {
 					event.preventDefault();
 					callback(username, password);
+					return;
 				}
+			}
+			// A site asking for a user name and password: the window asks the person.
+			if (!authInfo.isProxy) {
+				event.preventDefault();
+				const requestId = generateUuid();
+				this._pendingAuth.set(requestId, callback);
+				const usual = (authInfo.scheme === 'https' || authInfo.port === 443) ? 443 : 80;
+				this._onDidRequestAuth.fire({
+					requestId,
+					host: authInfo.port && authInfo.port !== usual ? `${authInfo.host}:${authInfo.port}` : authInfo.host,
+					...(authInfo.realm ? { realm: authInfo.realm } : {}),
+				});
 			}
 		});
 
@@ -1001,6 +1020,17 @@ export class BrowserView extends Disposable {
 		this.session.permissions.resolveDevice(requestId, deviceId);
 	}
 
+	/** Answer a sign-in prompt; `null` cancels it. An unknown or answered request is ignored. */
+	answerAuth(requestId: string, credentials: IBrowserViewAuthCredentials | null): void {
+		const callback = this._pendingAuth.get(requestId);
+		this._pendingAuth.delete(requestId);
+		if (credentials) {
+			callback?.(credentials.username, credentials.password);
+		} else {
+			callback?.();
+		}
+	}
+
 	/**
 	 * Trust a certificate for a given host and reload the page.
 	 */
@@ -1042,6 +1072,10 @@ export class BrowserView extends Disposable {
 	}
 
 	override dispose(): void {
+		for (const cancel of this._pendingAuth.values()) {
+			cancel();
+		}
+		this._pendingAuth.clear();
 		if (this._isDisposed) {
 			return;
 		}

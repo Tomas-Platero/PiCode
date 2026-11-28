@@ -14,7 +14,8 @@ import { ILogService } from '../../../../../platform/log/common/log.js';
 import {
 	IBrowserViewKeyDownEvent,
 } from '../../../../../platform/browserView/common/browserView.js';
-import { IBrowserViewModel } from '../../common/browserView.js';
+import { BrowserDimOverlaySettingId, IBrowserViewModel } from '../../common/browserView.js';
+import { IConfigurationService } from '../../../../../platform/configuration/common/configuration.js';
 import {
 	BrowserEditor,
 	BrowserEditorContribution,
@@ -46,6 +47,7 @@ class WebContentsViewRendererFeature extends BrowserEditorContribution {
 	private _model: IBrowserViewModel | undefined;
 	private _editorVisible = false;
 	private _overlayObscured = false;
+	private _notificationObscured = false;
 
 	private readonly _placeholderScreenshot = $('.browser-placeholder-screenshot');
 	private readonly _overlayPauseEl = $('.browser-overlay-paused');
@@ -61,8 +63,15 @@ class WebContentsViewRendererFeature extends BrowserEditorContribution {
 		editor: BrowserEditor,
 		@ILogService private readonly logService: ILogService,
 		@IKeybindingService private readonly keybindingService: IKeybindingService,
+		@IConfigurationService private readonly configurationService: IConfigurationService,
 	) {
 		super(editor);
+
+		this._register(this.configurationService.onDidChangeConfiguration(e => {
+			if (e.affectsConfiguration(BrowserDimOverlaySettingId)) {
+				this._refresh();
+			}
+		}));
 
 		this._overlayManager = this._register(new BrowserOverlayManager(editor.window));
 
@@ -225,7 +234,9 @@ class WebContentsViewRendererFeature extends BrowserEditorContribution {
 
 		// Overlay-pause overlay: fades in when an overlay obscures the page.
 		const pauseActive = !!this._model?.url && this._editorVisible && this._overlayObscured;
-		this._overlayPauseEl.classList.toggle('visible', pauseActive);
+		// Notifications always dim the page and show the banner; the setting covers other overlays.
+		const dim = pauseActive && (this._notificationObscured || this.configurationService.getValue<boolean>(BrowserDimOverlaySettingId) !== false);
+		this._overlayPauseEl.classList.toggle('visible', dim);
 
 		if (!this._model) {
 			return;
@@ -261,8 +272,9 @@ class WebContentsViewRendererFeature extends BrowserEditorContribution {
 		const obscured = overlays.length > 0;
 		const hasNotification = overlays.some(o => o.type === BrowserOverlayType.Notification);
 		this._overlayPauseEl.classList.toggle('show-message', hasNotification);
-		if (obscured !== this._overlayObscured) {
+		if (obscured !== this._overlayObscured || hasNotification !== this._notificationObscured) {
 			this._overlayObscured = obscured;
+			this._notificationObscured = hasNotification;
 			this._refresh();
 		}
 	}
