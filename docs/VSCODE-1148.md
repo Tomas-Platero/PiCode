@@ -1,0 +1,40 @@
+# VS Code 1.147–1.148 en PiCode
+
+Lo que PiCode trae de VS Code 1.147 y 1.148 y las ideas de Copilot que se adaptan al chat de pi.
+Rama: `experimental`. Cada pieza va en su propio commit. Pruebas: `node --test` en el conector y
+`node --test` sobre lo compilado en `out/` para el editor.
+
+## Specs
+
+- **S1** · *"revisa actualizaciones de vscode que podamos añadir"* · *"de copilot revisa ideas para nuestro vscode y esas cosas"* · *"haz todo"* (2026-11-28). Todas las piezas de la lista que se le enseñó al dueño:
+- **S2 · A** — El editor declara VS Code 1.148.0.
+- **S3 · B** — Marcar una imagen antes de enviarla: recortar, flechas, recuadros y texto.
+- **S4 · C** — El equipo no se duerme mientras pi trabaja.
+- **S5 · D** — Navegador integrado: abrir cualquier enlace en él, quitar el oscurecimiento, elegir el agente de usuario y entrar en webs con usuario y contraseña del navegador (HTTP Basic).
+- **S6 · E** — Botón **+** en la barra de pestañas para crear un fichero, un Markdown o una pestaña del navegador.
+- **S7 · 1** — Enviar más tarde: programar un mensaje para una hora, desde el botón de enviar o pidiéndoselo a pi.
+- **S8 · 2** — Borradores: mensajes sin enviar de sesiones nuevas, guardados en la columna de sesiones.
+- **S9 · 3** — Bandeja de atención: las sesiones que te esperan arriba, marcarlas como vistas, y vuelven si hay novedades.
+- **S10 · 4** — Adjuntar al chat la captura de otra ventana del equipo.
+- **S11 · 5** — Contraseñas en el chat: cuando un comando de pi pide `sudo`, `ssh` o `git`, se pide en el chat y no llega al modelo.
+- **S12 · 6** — Respuestas con gráficos: tablas, barras y cifras dibujadas en el chat con los colores del tema.
+- **S13 · 7** — Tareas automáticas: pi hace algo solo cada cierto tiempo.
+
+## Tasks
+
+| Id | Specs | Ruta | Estado | Commit |
+|---|---|---|---|---|
+| T1 | S2 | inline | hecho | — |
+| T2 | S4 | inline | pendiente | |
+| T3 | S5 | inline | pendiente | |
+| T4 | S6 | inline | pendiente | |
+| T5 | S3, S10 | inline | pendiente | |
+| T6 | S7, S13 | inline | pendiente | |
+| T7 | S8, S9 | inline | pendiente | |
+| T8 | S11 | inline | pendiente | |
+| T9 | S12 | inline | pendiente | |
+
+## Log
+
+- **L1** (2026-11-28) · *"haz todo"*, sobre la lista de ideas de VS Code 1.147–1.148 y de Copilot.
+- **L2** · T1: la API estable es idéntica en 1.146.0, 1.147.0 y 1.148.0 (misma MD5); solo cambia el número (ADR-016).

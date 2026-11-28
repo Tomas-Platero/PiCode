@@ -535,6 +535,16 @@ expose. The owner asked to raise the number and bring the useful pieces by hand 
 The rest of both releases is Copilot, the Agents window or enterprise policy, which PiCode does not
 use. The security fixes of 1.145.3 were not reviewed one by one and stay outside the tree.
 
+**Addendum (2026-11-28) — declared 1.148.0.** VS Code 1.147.0 (18 Nov) and 1.148.0 (25 Nov) were out
+(*"revisa actualizaciones de vscode que podamos añadir"*, *"haz todo"*). The stable extension API
+(`src/vscode-dts/vscode.d.ts`) is byte for byte the same in 1.146.0, 1.147.0 and 1.148.0 (same MD5),
+so only the number moves. The pieces of both releases that PiCode brings, its own way or ported, and
+the Copilot ideas taken for pi's chat, are tracked one by one in [`VSCODE-1148.md`](VSCODE-1148.md).
+The WebAssembly diff algorithm of 1.148 (`advanced-wasm`, `@vscode/diff`) is already in the tree. The
+Markdown editor's table and `<details>` editing (1.147) is not brought: the tree has no Markdown editor.
+Nothing was deprecated that PiCode uses (1.147 drops macOS Ventura/Sonoma and 32-bit ARM Linux builds,
+which PiCode does not ship, and the AI usage statistics in the Status Bar).
+
 ## ADR-017 — Cloud sync is a Pro feature; the free plan is an account, not storage
 
 **Status:** accepted.
