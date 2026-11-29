@@ -35,7 +35,7 @@ if [[ "${STATUS}" -eq 0 ]]; then
   # that is not there - `PiCode.exe` under a channel build does not exist.
   PACK_DIR="./PiCode-Win32-x64"
   case "${PICODE_CHANNEL:-}" in
-    dev | beta | experimental) PACK_DIR="./PiCode-Win32-x64-${PICODE_CHANNEL}" ;;
+    dev) PACK_DIR="./PiCode-Win32-x64-${PICODE_CHANNEL}" ;;
   esac
   EDITOR="PiCode.exe"
   NAME=$( node -p "require('${PACK_DIR}/resources/app/product.json').nameShort" 2> /dev/null || echo "" )
