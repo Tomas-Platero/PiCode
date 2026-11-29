@@ -495,14 +495,17 @@ if [[ -n "${PICODE_CHANNEL:-}" ]]; then
     stable)       QUALITY_VALUE="stable";       FEED_BRANCH="master" ;;
     beta)         QUALITY_VALUE="beta";         FEED_BRANCH="beta" ;;
     experimental) QUALITY_VALUE="experimental"; FEED_BRANCH="experimental" ;;
-    *) echo "error: PICODE_CHANNEL must be one of stable, beta, experimental (got '${PICODE_CHANNEL}')." >&2; exit 2 ;;
+    # A build to try a change on this machine: it behaves like stable (same quality, so the same
+    # defaults) under its own name, profile and install identity, and it reads no update feed.
+    dev)          QUALITY_VALUE="stable";       FEED_BRANCH="" ;;
+    *) echo "error: PICODE_CHANNEL must be one of stable, dev, beta, experimental (got '${PICODE_CHANNEL}')." >&2; exit 2 ;;
   esac
   # The channel names the PACK FOLDER: an experimental build lands beside the tree as
   # `PiCode-win32-x64-experimental` — never over a stable build's folder — and stable
   # keeps the plain name it has always had. The installer's suffix already defaults from
   # this one (see phase 5), so folder and installer carry the channel together. An
   # explicit PICODE_PACK_SUFFIX still wins, for a different side-by-side name.
-  if [[ "${QUALITY_VALUE}" != "stable" && -z "${PICODE_PACK_SUFFIX:-}" ]]; then
+  if [[ "${PICODE_CHANNEL}" != "stable" && -z "${PICODE_PACK_SUFFIX:-}" ]]; then
     PICODE_PACK_SUFFIX="-${PICODE_CHANNEL}"
     export PICODE_PACK_SUFFIX
     echo "  -- the channel names the pack folder: .${PACK_DIR}${PICODE_PACK_SUFFIX}"
@@ -543,6 +546,7 @@ if (typeof product.updateUrl !== 'string'
 // product as it has always been; the others are that plus the channel.
 const CHANNEL = {
   stable: { label: '', reg: 'PiCode', slug: 'picode' },
+  dev: { label: ' Dev', reg: 'PiCodeDev', slug: 'picode-dev' },
   beta: { label: ' Beta', reg: 'PiCodeBeta', slug: 'picode-beta' },
   experimental: {
     label: ' Experimental',
@@ -560,7 +564,12 @@ product.quality = quality;
 // one a previous build sealed carries the channel it was sealed for — re-sealing the same
 // channel is a no-op (the `after === raw` short-circuit below says so), and re-pointing the
 // identity at another channel is the seal doing its job, not an error.
-product.updateUrl = product.updateUrl.replace(/\/(HEAD|master|beta|experimental)\//, `/${branch}/`);
+if (branch) {
+  product.updateUrl = product.updateUrl.replace(/\/(HEAD|master|beta|experimental)\//, `/${branch}/`);
+} else {
+  // A dev build is never offered an update: with no feed the updater stays off.
+  delete product.updateUrl;
+}
 product.nameShort = `PiCode${CHANNEL.label}`;
 product.nameLong = product.nameLong.replace('PiCode', `PiCode${CHANNEL.label}`);
 product.win32DirName = `PiCode${CHANNEL.label}`;
@@ -615,7 +624,7 @@ if (after === raw) {
 }
 fs.writeFileSync(file, after);
 console.log(`  channel sealed: ${channel} -> quality "${quality}"`);
-console.log(`  feed branch: ${branch}`);
+console.log(`  feed branch: ${branch || 'none'}`);
 console.log(`  profile: ${product.dataFolderName}`);
 console.log(`  installs as: ${product.win32DirName}`);
 console.log(`  mutex: ${product.win32MutexName}`);

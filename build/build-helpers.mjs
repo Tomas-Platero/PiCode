@@ -69,7 +69,7 @@ export function resolvePack(repoRoot) {
 	const path = await import('node:path');
 	const REPO = path.resolve(import.meta.dirname, '..');
 
-	// The channel names the pack folder (PiCode-win32-x64, plus -beta or -experimental), and it may
+	// The channel names the pack folder (PiCode-win32-x64, plus -dev, -beta or -experimental), and it may
 	// not exist yet when the watching starts, so it is resolved the first time the bar needs it.
 	let PACK = null;
 	const packDir = () => (PACK ??= resolvePack(REPO));
