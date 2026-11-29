@@ -192,7 +192,7 @@ export interface INativeSystemWideKeybindingResult {
 	readonly failed: string[];
 }
 
-export type PiCodeMoveResult = 'started' | 'unsupported' | 'offline' | 'stable-open' | 'failed';
+export type PiCodeMoveResult = 'started' | 'unsupported' | 'not-ready' | 'offline' | 'stable-open' | 'failed';
 
 export interface IPiCodeChannelMoved {
 	readonly from: string;
