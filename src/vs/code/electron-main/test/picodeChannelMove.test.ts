@@ -85,21 +85,37 @@ suite('PiCode channel move', () => {
 		assert.strictEqual(list[0].relativeLocation, 'acme.tool-1.0.0');
 	});
 
-	test('a stable already in use keeps its own storage and files; only missing hand-written files come over', () => {
+	test('a stable already in use is set aside, whole, when the user moves to it; the moved copy comes over', () => {
 		const source = seedExperimental();
 		write(join(stable.userDataDir, 'User', 'settings.json'), '{"from":"stable"}');
 		write(join(stable.userDataDir, 'User', 'globalStorage', 'state.vscdb'), 'stable-state');
-		write(join(experimental().userDataDir, 'User', 'keybindings.json'), '[]');
-		write(join(stable.piProfileDir, 'sessions', 'chat.jsonl'), 'mine');
+		write(join(stable.userDataDir, 'Local State'), 'stable-key');
+		write(join(stable.piProfileDir, 'settings.json'), 'stable-pi');
+		writeHandoff(stable.userDataDir, source);
+
+		assert.deepStrictEqual(importChannels(stable, channelSources(stable.userDataDir, machine)).imported, ['PiCode Experimental']);
+
+		assert.strictEqual(readFileSync(join(stable.userDataDir, 'User', 'settings.json'), 'utf8'), '{"from":"experimental"}');
+		assert.strictEqual(readFileSync(join(stable.userDataDir, 'User', 'globalStorage', 'state.vscdb'), 'utf8'), 'experimental-state');
+		assert.strictEqual(readFileSync(join(stable.userDataDir, 'Local State'), 'utf8'), 'experimental-key');
+		assert.strictEqual(readFileSync(join(stable.piProfileDir, 'sessions', 'chat.jsonl'), 'utf8'), 'hello');
+		assert.strictEqual(existsSync(join(stable.piProfileDir, 'settings.json')), false);
+		const kept = `${stable.userDataDir} (before the move)`;
+		assert.strictEqual(readFileSync(join(kept, 'User', 'settings.json'), 'utf8'), '{"from":"stable"}');
+		assert.strictEqual(readFileSync(join(kept, 'Local State'), 'utf8'), 'stable-key');
+		assert.strictEqual(readFileSync(join(`${stable.piProfileDir} (before the move)`, 'settings.json'), 'utf8'), 'stable-pi');
+	});
+
+	test('a second set-aside never overwrites the first', () => {
+		const source = seedExperimental();
+		write(join(`${stable.userDataDir} (before the move)`, 'old.txt'), 'first');
+		write(join(stable.userDataDir, 'User', 'settings.json'), '{"from":"stable"}');
 		writeHandoff(stable.userDataDir, source);
 
 		importChannels(stable, channelSources(stable.userDataDir, machine));
 
-		assert.strictEqual(readFileSync(join(stable.userDataDir, 'User', 'settings.json'), 'utf8'), '{"from":"stable"}');
-		assert.strictEqual(readFileSync(join(stable.userDataDir, 'User', 'globalStorage', 'state.vscdb'), 'utf8'), 'stable-state');
-		assert.strictEqual(readFileSync(join(stable.userDataDir, 'User', 'keybindings.json'), 'utf8'), '[]');
-		assert.strictEqual(existsSync(join(stable.userDataDir, 'Local State')), false);
-		assert.strictEqual(readFileSync(join(stable.piProfileDir, 'sessions', 'chat.jsonl'), 'utf8'), 'mine');
+		assert.strictEqual(readFileSync(join(`${stable.userDataDir} (before the move)`, 'old.txt'), 'utf8'), 'first');
+		assert.strictEqual(readFileSync(join(`${stable.userDataDir} (before the move 2)`, 'User', 'settings.json'), 'utf8'), '{"from":"stable"}');
 	});
 
 	test('an extension stable already lists stays as it is', () => {

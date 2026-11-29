@@ -196,10 +196,11 @@ function copyMissing(from: string, to: string, skip: (name: string) => boolean =
 	return copied;
 }
 
-function importUserData(source: string, target: string): void {
+function importUserData(source: string, target: string, replace: boolean): void {
 	if (isStableFresh(target)) {
-		// Replacing is only allowed over what stable wrote while it waited for this import.
-		copyMissing(source, target, name => SKIPPED_USER_DATA.has(name), existsSync(join(target, FRESH_FILE)));
+		// Replacing is only allowed over what stable wrote while it waited for this import, or over
+		// what could not be set aside.
+		copyMissing(source, target, name => SKIPPED_USER_DATA.has(name), replace || existsSync(join(target, FRESH_FILE)));
 		return;
 	}
 	for (const name of USER_FILES_INTO_USED_STABLE) {
@@ -269,6 +270,51 @@ function importExtensions(source: string, target: string): void {
 	}
 }
 
+// What stays in stable's user data folder when its own data is set aside: the move's own notes.
+const KEPT_ON_SET_ASIDE = new Set([HANDOFF_FILE, IMPORTED_FILE, MOVED_FILE]);
+
+/** `<folder> (before the move)`, or `(before the move 2)`, 3… when an earlier one is there. */
+function setAsideName(folder: string): string {
+	let name = `${folder} (before the move)`;
+	for (let n = 2; existsSync(name); n++) {
+		name = `${folder} (before the move ${n})`;
+	}
+	return name;
+}
+
+/**
+ * Moves what stable already had out of the way, whole, into a folder beside it, so the copy the
+ * user moved to stable comes over complete: settings, account, editor state and pi's profile. A
+ * stable tried once and left aside would otherwise keep its own (older) data and the move would
+ * bring only part. Nothing is deleted. Returns whether something could not be moved (it is then
+ * replaced by the copy).
+ */
+function setAsideStable(stable: IStableData): boolean {
+	let leftBehind = false;
+	if (existsSync(stable.userDataDir)) {
+		const target = setAsideName(stable.userDataDir);
+		for (const name of readdirSync(stable.userDataDir)) {
+			if (KEPT_ON_SET_ASIDE.has(name)) {
+				continue;
+			}
+			try {
+				mkdirSync(target, { recursive: true });
+				renameSync(join(stable.userDataDir, name), join(target, name));
+			} catch {
+				leftBehind = true;
+			}
+		}
+	}
+	if (existsSync(stable.piProfileDir) && readdirSync(stable.piProfileDir).length > 0) {
+		try {
+			renameSync(stable.piProfileDir, setAsideName(stable.piProfileDir));
+		} catch {
+			leftBehind = true;
+		}
+	}
+	return leftBehind;
+}
+
 export interface IImportResult {
 	/** The names of the installs brought in this time ("PiCode Experimental"). */
 	readonly imported: string[];
@@ -280,10 +326,16 @@ export interface IImportResult {
  */
 export function importChannels(stable: IStableData, sources: readonly IChannelData[]): IImportResult {
 	const imported: string[] = [];
+	// The user chose to move this copy to stable: a stable that already has data of its own is set
+	// aside first, so the move brings everything instead of filling only the gaps.
+	const handoffName = readHandoff(stable.userDataDir)?.name;
+	const replace = sources.some(source => source.name === handoffName) && !isStableFresh(stable.userDataDir)
+		? setAsideStable(stable)
+		: false;
 	for (const source of sources) {
-		importUserData(source.userDataDir, stable.userDataDir);
+		importUserData(source.userDataDir, stable.userDataDir, replace);
 		importExtensions(source.extensionsDir, stable.extensionsDir);
-		copyMissing(source.piProfileDir, stable.piProfileDir);
+		copyMissing(source.piProfileDir, stable.piProfileDir, () => false, replace);
 		imported.push(source.name);
 	}
 	if (imported.length > 0) {
