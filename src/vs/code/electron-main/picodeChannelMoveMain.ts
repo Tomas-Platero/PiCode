@@ -28,6 +28,9 @@ import { verifyUpdateSignature } from '../../platform/update/node/updateSignatur
 import { distributionRootOf } from './picodeOnboarding.js';
 import { IChannelMoved, IMachinePaths, RETIRED_CHANNELS, takeMovedNote, stableFeedUrl, writeHandoff } from './picodeChannelMove.js';
 
+/** The first stable that imports a retired copy's data at start-up. */
+const MIN_STABLE_MAJOR = 3;
+
 /** Stable's user-setup AppIds (product.json), the identity its uninstall entry is filed under. */
 const STABLE_USER_APP_IDS: Record<string, string> = {
 	x64: '{2E1F05D1-C245-4562-81EE-28188DB6FD17}',
@@ -71,7 +74,7 @@ export function uninstallRetiredChannel(): boolean {
 	return true;
 }
 
-export type MoveResult = 'started' | 'unsupported' | 'offline' | 'stable-open' | 'failed';
+export type MoveResult = 'started' | 'unsupported' | 'not-ready' | 'offline' | 'stable-open' | 'failed';
 
 async function download(url: string, file: string): Promise<string> {
 	const response = await net.fetch(url);
@@ -124,6 +127,12 @@ export async function moveToStable(productService: IProductService, environmentM
 	if (!update?.url || !verifyUpdateSignature(update, feed.feedPath, publicKey)) {
 		logService.error('picode: the stable feed is not signed by PiCode; not installing it');
 		return 'failed';
+	}
+	// Only a stable that brings this copy's data in (3.0.0 and later) may replace it; an older
+	// one would leave the user's things behind. The version is part of what the feed signs.
+	if (Number.parseInt(update.picodeVersion ?? '', 10) < MIN_STABLE_MAJOR || !update.picodeVersion) {
+		logService.info(`picode: stable ${update.picodeVersion} cannot bring this copy's data yet; trying again later`);
+		return 'not-ready';
 	}
 
 	// The setup refuses to run (with a system message box, even silent) while stable is open.

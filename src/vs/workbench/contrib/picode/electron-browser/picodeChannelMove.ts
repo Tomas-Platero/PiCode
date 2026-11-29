@@ -19,9 +19,9 @@ const DOWNLOAD_PAGE = 'https://www.getpicode.app/#download';
 /**
  * PiCode ships on one channel (docs/UN-CANAL.md).
  *
- * On a beta or experimental build, the last one those channels get, this offers the move to
- * stable: one button installs it, brings this copy's settings, chats and extensions along and
- * closes this copy. On stable, right after it brought a retired copy in, it says so once and
+ * On a beta or experimental build, the last one those channels get, this moves the user to
+ * stable on its own as it starts: it installs stable, brings this copy's settings, chats and
+ * extensions along and closes this copy. Where it cannot (not Windows), it offers the download. On stable, right after it brought a retired copy in, it says so once and
  * offers to uninstall the old one.
  */
 class PicodeChannelMove extends Disposable implements IWorkbenchContribution {
@@ -41,7 +41,11 @@ class PicodeChannelMove extends Disposable implements IWorkbenchContribution {
 			return;
 		}
 		if (quality === 'beta' || quality === 'experimental') {
-			this.offerMove();
+			if (isWindows) {
+				void this.move();
+			} else {
+				this.offerMove();
+			}
 		} else if (quality === 'stable') {
 			void this.welcomeMoved();
 		}
@@ -67,8 +71,10 @@ class PicodeChannelMove extends Disposable implements IWorkbenchContribution {
 			{ location: ProgressLocation.Notification, title: localize('picode.channelMove.installing', "Installing PiCode and bringing your things over…") },
 			() => this.nativeHostService.movePiCodeToStable(),
 		);
-		if (result === 'started') {
-			return; // this copy is closing; PiCode opens in its place
+		if (result === 'started' || result === 'not-ready') {
+			// Started: this copy is closing and PiCode opens in its place. Not ready: the stable
+			// that can bring the data along is not out yet; the next start tries again.
+			return;
 		}
 		const message = result === 'offline'
 			? localize('picode.channelMove.offline', "We couldn't download PiCode. Check your connection and try again.")

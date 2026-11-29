@@ -2161,7 +2161,7 @@ usuario; la App da lectura de issues y solo en los repos que el usuario elija al
   - Si ya se usó, solo con el puente, y solo los ficheros escritos a mano que falten. Su almacenamiento y sus claves no se tocan.
   - Las extensiones vienen con su lista reescrita para la carpeta nueva, y el perfil de pi también. Nada de lo que ya hay se reemplaza.
   - Cada instalación se trae una sola vez y espera a que la vieja esté cerrada.
-- **La última versión de beta y experimental es el puente**: un aviso con *Move to PiCode*.
+- **La última versión de beta y experimental es el puente**: al abrirse se pasa sola a estable, sin preguntar (*"quiero que sea automatico"*, 2026-11-29). Solo instala un estable 3.0.0 o posterior (el que trae los datos); si aún no hay, lo reintenta en el siguiente arranque. En macOS y Linux, un aviso con la página de descarga.
   - Descarga el instalador de estable del feed firmado y comprueba su suma.
   - Deja una nota con sus rutas y su proceso (`picode-channel-move.json`), instala estable, lo abre y se cierra.
   - Estable dice una vez de dónde vino y ofrece desinstalar la vieja.
