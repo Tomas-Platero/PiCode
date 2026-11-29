@@ -61,6 +61,7 @@
 	"picode.channelMove.offer": "PiCode má teď jedinou verzi. Přejděte na ni a dostávejte dál aktualizace: vaše nastavení, chaty i rozšíření půjdou s vámi.",
 	"picode.channelMove.offline": "PiCode se nepodařilo stáhnout. Zkontrolujte připojení a zkuste to znovu.",
 	"picode.channelMove.retry": "Zkusit znovu",
+	"picode.channelMove.stableOpen": "PiCode už je otevřený. Zavřete ho a zkuste to znovu.",
 	"picode.channelMove.uninstall": "Odinstalovat {0}",
 	"picode.channelMove.welcome": "Vítejte v PiCode! Vaše nastavení, chaty a rozšíření z {0} jsou tady.",
 	"picode.chat.confirmSend": "Potvrdit před odesláním zprávy.",

@@ -2156,9 +2156,9 @@ usuario; la App da lectura de issues y solo en los repos que el usuario elija al
 **Qué se decide.**
 - **Un solo canal público, estable (`master`).** Se prueba con builds locales.
 - **Las builds locales son *PiCode Dev*** (`npm run build`, en cualquier rama). Tienen su nombre, sus datos, su AppId y su carpeta `-dev`. Usan la calidad `stable` para comportarse como lo que se publica, y no llevan `updateUrl`, así que nunca se actualizan.
-- **Estable trae lo de la versión vieja al arrancar**, antes de abrir ningún almacenamiento (`src/vs/code/electron-main/picodeChannelMove.ts`):
+- **Estable trae lo de la versión vieja al arrancar**, en `src/main.ts` antes de que la app esté lista, porque Chromium lee al arrancar la llave de las claves (`Local State`) (`src/vs/code/electron-main/picodeChannelMove.ts`):
   - Si estable nunca se usó, viene todo menos las cachés.
-  - Si ya se usó, solo los ficheros escritos a mano que falten. Su almacenamiento y sus claves no se tocan.
+  - Si ya se usó, solo con el puente, y solo los ficheros escritos a mano que falten. Su almacenamiento y sus claves no se tocan.
   - Las extensiones vienen con su lista reescrita para la carpeta nueva, y el perfil de pi también. Nada de lo que ya hay se reemplaza.
   - Cada instalación se trae una sola vez y espera a que la vieja esté cerrada.
 - **La última versión de beta y experimental es el puente**: un aviso con *Move to PiCode*.

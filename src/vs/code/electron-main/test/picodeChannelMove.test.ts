@@ -7,7 +7,7 @@ import * as assert from 'assert';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { channelSources, HANDOFF_FILE, IChannelData, IMachinePaths, importChannels, installedChannelData, IStableData, RETIRED_CHANNELS, stableFeedUrl, takeMovedNote, writeHandoff } from '../picodeChannelMove.js';
+import { channelSources, FRESH_FILE, HANDOFF_FILE, IChannelData, IImportHost, IMachinePaths, importChannels, installedChannelData, IStableData, RETIRED_CHANNELS, runImport, stableFeedUrl, takeMovedNote, writeHandoff } from '../picodeChannelMove.js';
 
 /**
  * The move to one channel, as tests: a retired install's things come into stable, what stable
@@ -86,11 +86,12 @@ suite('PiCode channel move', () => {
 	});
 
 	test('a stable already in use keeps its own storage and files; only missing hand-written files come over', () => {
-		seedExperimental();
+		const source = seedExperimental();
 		write(join(stable.userDataDir, 'User', 'settings.json'), '{"from":"stable"}');
 		write(join(stable.userDataDir, 'User', 'globalStorage', 'state.vscdb'), 'stable-state');
 		write(join(experimental().userDataDir, 'User', 'keybindings.json'), '[]');
 		write(join(stable.piProfileDir, 'sessions', 'chat.jsonl'), 'mine');
+		writeHandoff(stable.userDataDir, source);
 
 		importChannels(stable, channelSources(stable.userDataDir, machine));
 
@@ -110,6 +111,79 @@ suite('PiCode channel move', () => {
 		const list = JSON.parse(readFileSync(join(stable.extensionsDir, 'extensions.json'), 'utf8'));
 		assert.deepStrictEqual(list.map((entry: { relativeLocation: string }) => entry.relativeLocation), ['acme.tool-2.0.0']);
 		assert.strictEqual(existsSync(join(stable.extensionsDir, 'acme.tool-1.0.0')), false);
+	});
+
+	test('a stable already in use ignores what an old install left behind, unless the user moved it', () => {
+		seedExperimental();
+		write(join(stable.userDataDir, 'User', 'settings.json'), '{"from":"stable"}');
+
+		assert.deepStrictEqual(channelSources(stable.userDataDir, machine), []);
+	});
+
+	test('the hand-off stays until its copy has come over', () => {
+		writeHandoff(stable.userDataDir, experimental());
+		importChannels(stable, []);
+
+		assert.ok(existsSync(join(stable.userDataDir, HANDOFF_FILE)));
+	});
+
+	test('an extension stable already lists keeps its version; new ones come over', () => {
+		const source = seedExperimental();
+		write(join(source.extensionsDir, 'other.ext-1.0.0', 'package.json'), '{}');
+		write(join(source.extensionsDir, 'extensions.json'), JSON.stringify([
+			{ identifier: { id: 'a.a' }, relativeLocation: 'acme.tool-1.0.0' },
+			{ identifier: { id: 'b.b' }, relativeLocation: 'other.ext-1.0.0' },
+		]));
+		write(join(stable.extensionsDir, 'extensions.json'), JSON.stringify([{ identifier: { id: 'A.a' }, relativeLocation: 'a.a-1' }]));
+
+		importChannels(stable, channelSources(stable.userDataDir, machine));
+
+		const list = JSON.parse(readFileSync(join(stable.extensionsDir, 'extensions.json'), 'utf8'));
+		assert.deepStrictEqual(list.map((entry: { relativeLocation: string }) => entry.relativeLocation), ['a.a-1', 'other.ext-1.0.0']);
+		assert.strictEqual(existsSync(join(stable.extensionsDir, 'acme.tool-1.0.0')), false);
+	});
+
+	suite('at start-up', () => {
+
+		function host(running: Set<number>): IImportHost & { slept: number } {
+			const result = {
+				slept: 0,
+				isRunning: (pid: number) => running.has(pid),
+				sleep: (ms: number) => { result.slept += ms; },
+				log: () => { /* quiet */ },
+			};
+			return result;
+		}
+
+		test('an open install the user did not move is left for later, without waiting', () => {
+			const source = seedExperimental();
+			write(join(source.userDataDir, 'code.lock'), '777');
+			const h = host(new Set([777]));
+
+			assert.deepStrictEqual(runImport(stable, machine, h).imported, []);
+			assert.strictEqual(h.slept, 0);
+			assert.ok(existsSync(join(stable.userDataDir, FRESH_FILE)));
+		});
+
+		test('the moved copy is waited for, and if it is still open it comes over on a later start, over what stable wrote meanwhile', () => {
+			const source = { ...seedExperimental(), pid: 4242 };
+			writeHandoff(stable.userDataDir, source);
+			const running = new Set([4242]);
+
+			assert.deepStrictEqual(runImport(stable, machine, host(running), 1000).imported, []);
+			assert.ok(existsSync(join(stable.userDataDir, HANDOFF_FILE)));
+
+			// Stable ran meanwhile and wrote its own, empty, state.
+			write(join(stable.userDataDir, 'User', 'globalStorage', 'state.vscdb'), 'stable-empty');
+			write(join(stable.userDataDir, 'Local State'), 'stable-key');
+			running.clear();
+
+			assert.deepStrictEqual(runImport(stable, machine, host(running)).imported, ['PiCode Experimental']);
+			assert.strictEqual(readFileSync(join(stable.userDataDir, 'User', 'globalStorage', 'state.vscdb'), 'utf8'), 'experimental-state');
+			assert.strictEqual(readFileSync(join(stable.userDataDir, 'Local State'), 'utf8'), 'experimental-key');
+			assert.strictEqual(existsSync(join(stable.userDataDir, FRESH_FILE)), false);
+			assert.strictEqual(existsSync(join(stable.userDataDir, HANDOFF_FILE)), false);
+		});
 	});
 
 	test('each install comes over once, even if stable later deletes what it brought', () => {

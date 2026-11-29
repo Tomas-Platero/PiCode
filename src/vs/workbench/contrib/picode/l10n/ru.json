@@ -61,6 +61,7 @@
 	"picode.channelMove.offer": "Теперь у PiCode одна версия. Перейдите на неё, чтобы и дальше получать обновления: ваши настройки, чаты и расширения перейдут вместе с вами.",
 	"picode.channelMove.offline": "Не удалось скачать PiCode. Проверьте подключение и попробуйте ещё раз.",
 	"picode.channelMove.retry": "Повторить",
+	"picode.channelMove.stableOpen": "PiCode уже открыт. Закройте его и попробуйте ещё раз.",
 	"picode.channelMove.uninstall": "Удалить {0}",
 	"picode.channelMove.welcome": "Добро пожаловать в PiCode! Ваши настройки, чаты и расширения из {0} уже здесь.",
 	"picode.chat.confirmSend": "Подтверждать отправку сообщения.",

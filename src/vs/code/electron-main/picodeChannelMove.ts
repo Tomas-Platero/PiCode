@@ -50,6 +50,12 @@ export interface IStableData {
 	readonly piProfileDir: string;
 }
 
+/**
+ * Stable found a retired install it could not bring in yet (it was still open) before it had any
+ * data of its own: what stable writes until then is not the user's, so the later import may
+ * replace it.
+ */
+export const FRESH_FILE = 'picode-channel-fresh.json';
 /** Written by the bridge into stable's user data folder, read and removed by stable. */
 export const HANDOFF_FILE = 'picode-channel-move.json';
 /** Which retired channels stable has already brought in: each is imported once, ever. */
@@ -107,7 +113,16 @@ export function writeHandoff(stableUserDataDir: string, data: IChannelData): voi
 	renameSync(`${target}.tmp`, target);
 }
 
-/** The sources to bring in, hand-off first; only those that exist and were not imported before. */
+/** Stable has no data of its own yet, or only what it wrote while a retired install was still open. */
+export function isStableFresh(stableUserDataDir: string): boolean {
+	return !existsSync(join(stableUserDataDir, 'User')) || existsSync(join(stableUserDataDir, FRESH_FILE));
+}
+
+/**
+ * The sources to bring in, hand-off first; only those that exist and were not imported before.
+ * Without a hand-off, installed copies are only looked for while stable is fresh: a stable that
+ * is already in use never picks up leftovers of an install the user removed long ago.
+ */
 export function channelSources(stableUserDataDir: string, machine: IMachinePaths): IChannelData[] {
 	const imported = readImported(stableUserDataDir);
 	const candidates: IChannelData[] = [];
@@ -115,7 +130,7 @@ export function channelSources(stableUserDataDir: string, machine: IMachinePaths
 	if (handoff) {
 		candidates.push(handoff);
 	}
-	for (const channel of RETIRED_CHANNELS) {
+	for (const channel of isStableFresh(stableUserDataDir) ? RETIRED_CHANNELS : []) {
 		const installed = installedChannelData(channel, machine);
 		if (!candidates.some(candidate => candidate.name === installed.name)) {
 			candidates.push(installed);
@@ -138,15 +153,15 @@ const SKIPPED_USER_DATA = new Set([
 	'Cache', 'CachedData', 'CachedExtensionVSIXs', 'CachedProfilesData', 'Code Cache', 'Crashpad',
 	'DawnCache', 'DawnGraphiteCache', 'DawnWebGPUCache', 'GPUCache', 'logs', 'Service Worker',
 	'Shared Dictionary', 'blob_storage', 'clp', 'code.lock', 'SingletonLock', 'SingletonCookie', 'SingletonSocket',
-	HANDOFF_FILE, IMPORTED_FILE, MOVED_FILE,
+	HANDOFF_FILE, IMPORTED_FILE, MOVED_FILE, FRESH_FILE,
 ]);
 
 // When stable has already been used, only what the user wrote by hand comes over: its storage
 // (and the secrets encrypted with its own key) stays exactly as it is.
 const USER_FILES_INTO_USED_STABLE = ['settings.json', 'keybindings.json', 'tasks.json', 'mcp.json', 'snippets'];
 
-/** Copies `from` into `to` without ever replacing what `to` already has. */
-function copyMissing(from: string, to: string, skip: (name: string) => boolean = () => false): number {
+/** Copies `from` into `to`; what `to` already has stays unless `replace` says otherwise. */
+function copyMissing(from: string, to: string, skip: (name: string) => boolean = () => false, replace = false): number {
 	let copied = 0;
 	let entries: string[];
 	try {
@@ -168,8 +183,8 @@ function copyMissing(from: string, to: string, skip: (name: string) => boolean =
 			continue;
 		}
 		if (stat.isDirectory()) {
-			copied += copyMissing(source, target);
-		} else if (!existsSync(target)) {
+			copied += copyMissing(source, target, () => false, replace);
+		} else if (replace || !existsSync(target)) {
 			try {
 				copyFileSync(source, target);
 				copied++;
@@ -182,9 +197,9 @@ function copyMissing(from: string, to: string, skip: (name: string) => boolean =
 }
 
 function importUserData(source: string, target: string): void {
-	const stableWasUsed = existsSync(join(target, 'User'));
-	if (!stableWasUsed) {
-		copyMissing(source, target, name => SKIPPED_USER_DATA.has(name));
+	if (isStableFresh(target)) {
+		// Replacing is only allowed over what stable wrote while it waited for this import.
+		copyMissing(source, target, name => SKIPPED_USER_DATA.has(name), existsSync(join(target, FRESH_FILE)));
 		return;
 	}
 	for (const name of USER_FILES_INTO_USED_STABLE) {
@@ -274,16 +289,71 @@ export function importChannels(stable: IStableData, sources: readonly IChannelDa
 	if (imported.length > 0) {
 		const all = [...new Set([...readImported(stable.userDataDir), ...imported])];
 		mkdirSync(stable.userDataDir, { recursive: true });
-		writeFileSync(join(stable.userDataDir, IMPORTED_FILE), JSON.stringify({ imported: all }, null, '\t'));
+		writeFileSync(join(stable.userDataDir, IMPORTED_FILE), JSON.stringify({ imported: all }, null, '	'));
 		const first = sources[0];
 		const uninstaller = first.installDir ? join(first.installDir, 'unins000.exe') : undefined;
 		writeFileSync(join(stable.userDataDir, MOVED_FILE), JSON.stringify({
 			from: first.name,
 			uninstaller: uninstaller && existsSync(uninstaller) ? uninstaller : undefined,
-		}, null, '\t'));
+		}, null, '	'));
+		rmSync(join(stable.userDataDir, FRESH_FILE), { force: true });
 	}
-	rmSync(join(stable.userDataDir, HANDOFF_FILE), { force: true });
+	// The hand-off is the only way to find a portable copy: it goes only once its copy came over.
+	const handoff = readHandoff(stable.userDataDir);
+	if (handoff && imported.includes(handoff.name)) {
+		rmSync(join(stable.userDataDir, HANDOFF_FILE), { force: true });
+	}
 	return { imported };
+}
+
+/** Whether the install whose user data is `userDataDir` is open: its lock file names a live process. */
+export function isInstallOpen(userDataDir: string, isRunning: (pid: number) => boolean): boolean {
+	try {
+		const pid = Number.parseInt(readFileSync(join(userDataDir, 'code.lock'), 'utf8').trim(), 10);
+		return Number.isInteger(pid) && pid > 0 && isRunning(pid);
+	} catch {
+		return false;
+	}
+}
+
+export interface IImportHost {
+	readonly isRunning: (pid: number) => boolean;
+	/** Blocks for `ms`; the import runs before the app is ready, synchronously. */
+	readonly sleep: (ms: number) => void;
+	readonly log: (message: string) => void;
+}
+
+/**
+ * The whole import, as stable runs it at start-up. Only the copy the user asked to move (the
+ * hand-off) is waited for, briefly: its program is already closing. Any other copy that is open
+ * is left for a later start, without making this one wait.
+ */
+export function runImport(stable: IStableData, machine: IMachinePaths, host: IImportHost, handoffWaitMs = 30_000): IImportResult {
+	const sources = channelSources(stable.userDataDir, machine);
+	if (sources.length === 0) {
+		return { imported: [] };
+	}
+	const handoffName = readHandoff(stable.userDataDir)?.name;
+	const ready: IChannelData[] = [];
+	for (const source of sources) {
+		const open = () => (source.pid !== undefined && host.isRunning(source.pid)) || isInstallOpen(source.userDataDir, host.isRunning);
+		if (source.name === handoffName) {
+			const deadline = Date.now() + handoffWaitMs;
+			while (open() && Date.now() < deadline) {
+				host.sleep(250);
+			}
+		}
+		if (open()) {
+			host.log(`${source.name} is still open; it comes over on a later start`);
+			if (!existsSync(join(stable.userDataDir, 'User'))) {
+				mkdirSync(stable.userDataDir, { recursive: true });
+				writeFileSync(join(stable.userDataDir, FRESH_FILE), '{}');
+			}
+			continue;
+		}
+		ready.push(source);
+	}
+	return importChannels(stable, ready);
 }
 
 /** What the editor tells the user once, then forgets. */

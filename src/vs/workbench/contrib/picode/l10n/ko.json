@@ -61,6 +61,7 @@
 	"picode.channelMove.offer": "이제 PiCode는 하나의 버전으로 제공돼요. 계속 업데이트를 받으려면 옮겨 오세요. 설정, 채팅, 확장도 함께 옮겨져요.",
 	"picode.channelMove.offline": "PiCode를 다운로드하지 못했어요. 연결을 확인하고 다시 시도하세요.",
 	"picode.channelMove.retry": "다시 시도",
+	"picode.channelMove.stableOpen": "PiCode가 이미 열려 있어요. 닫은 다음 다시 시도하세요.",
 	"picode.channelMove.uninstall": "{0} 제거",
 	"picode.channelMove.welcome": "PiCode에 오신 것을 환영해요! {0}의 설정, 채팅, 확장이 모두 여기 있어요.",
 	"picode.chat.confirmSend": "채팅 메시지를 보내기 전에 확인합니다.",

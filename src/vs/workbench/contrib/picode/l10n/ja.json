@@ -61,6 +61,7 @@
 	"picode.channelMove.offer": "PiCode はひとつのバージョンになりました。移行すると引き続き更新を受け取れます。設定、チャット、拡張機能もそのまま引き継がれます。",
 	"picode.channelMove.offline": "PiCode をダウンロードできませんでした。接続を確認して、もう一度お試しください。",
 	"picode.channelMove.retry": "再試行",
+	"picode.channelMove.stableOpen": "PiCode はすでに開いています。閉じてから、もう一度お試しください。",
 	"picode.channelMove.uninstall": "{0} をアンインストール",
 	"picode.channelMove.welcome": "PiCode へようこそ！{0} の設定、チャット、拡張機能はすべてここにあります。",
 	"picode.chat.confirmSend": "チャットメッセージの送信前に確認します。",

@@ -61,6 +61,7 @@
 	"picode.channelMove.offer": "PiCode ahora es una sola versión. Pásate a ella para seguir recibiendo actualizaciones: tus ajustes, tus chats y tus extensiones vienen contigo.",
 	"picode.channelMove.offline": "No hemos podido descargar PiCode. Revisa tu conexión y vuelve a intentarlo.",
 	"picode.channelMove.retry": "Volver a intentarlo",
+	"picode.channelMove.stableOpen": "PiCode ya está abierto. Ciérralo y vuelve a intentarlo.",
 	"picode.channelMove.uninstall": "Desinstalar {0}",
 	"picode.channelMove.welcome": "¡Bienvenido a PiCode! Tus ajustes, chats y extensiones de {0} ya están aquí.",
 	"picode.chat.confirmSend": "Confirmar antes de enviar un mensaje.",

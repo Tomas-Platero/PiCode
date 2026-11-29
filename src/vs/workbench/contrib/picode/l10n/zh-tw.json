@@ -61,6 +61,7 @@
 	"picode.channelMove.offer": "PiCode 現在只有一個版本。移轉過去就能繼續收到更新：你的設定、聊天和擴充功能都會一起帶過去。",
 	"picode.channelMove.offline": "無法下載 PiCode。請檢查連線後再試一次。",
 	"picode.channelMove.retry": "重試",
+	"picode.channelMove.stableOpen": "PiCode 已經開啟。請關閉後再試一次。",
 	"picode.channelMove.uninstall": "解除安裝 {0}",
 	"picode.channelMove.welcome": "歡迎使用 PiCode！你在 {0} 中的設定、聊天和擴充功能都在這裡。",
 	"picode.chat.confirmSend": "傳送聊天訊息前確認。",

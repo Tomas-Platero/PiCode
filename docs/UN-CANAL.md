@@ -17,7 +17,7 @@ Objetivo: PiCode se publica solo en el canal estable; beta y experimental se ret
 | ID | Specs | Ruta | Estado | Evidencia |
 |---|---|---|---|---|
 | T1 | S2 | inline | hecho | `npm run build` sella *PiCode Dev*: `.picode-dev`, AppId propio, sin `updateUrl` (sello probado para dev, stable y experimental) |
-| T2 | S3, S4 | inline | hecho, sin probar en real | importador y puente; 9 pruebas de la copia en verde; tipos sin errores nuevos; textos en los 13 idiomas (`l10n check` en verde) |
+| T2 | S3, S4 | inline | hecho, sin probar en real | importador y puente; 14 pruebas de la copia en verde (tras la revisión); tipos sin errores nuevos; textos en los 13 idiomas (`l10n check` en verde) |
 | T3 | S5 | inline | en parte | los feeds de los tres canales aterrizan en `master`; **falta** quitar beta/experimental del pipeline, de `ci.yml` y del bot de versiones, después del puente |
 | T4 | S6 | inline | hecho, sin desplegar | el servidor sirve los feeds de `beta` y `experimental` desde `master` (15 pruebas en verde); **desplegar solo tras el paso 2** |
 | T5 | S7 | inline | hecho | AGENTS.md, ADR-048, DISTRIBUTION, RELEASES, README y memorias; **falta** la wiki y la web |
@@ -44,3 +44,13 @@ Riesgo: item 5 (entrega: releases, CI, instalador) e item 1 (copia de datos del 
 - **L3** — Mapa: cada canal es otra instalación (carpeta, `%APPDATA%\PiCode <Canal>`, `~/.picode-<canal>`, AppId propio) y el perfil de pi vive en `<instalación>/data/pi-agent`. Una actualización normal hacia estable instalaría al lado, vacío. Por eso el puente instala estable y es **estable** quien copia los datos al arrancar, con la versión vieja ya cerrada.
 - **L4** — Decisión: *PiCode Dev* usa la calidad `stable` (mismos valores por defecto que lo que se publica) y no lleva `updateUrl` (el actualizador queda apagado).
 - **L5** — Hecho en `feat/single-channel`: T1, T2, T4 y T5; T3 en parte. Pruebas: 9 de la copia (mocha), 15 del servidor (`node --test`), tipos del editor (un único error, en `extHostNotebookStatusCommands.test.ts`, que no se ha tocado), `l10n check` y `docs check`. Las pruebas de la copia se escribieron junto al código: no se vio un RED previo.
+- **L6** — Revisión independiente (riesgo 1 y 5). Tres fallos, corregidos en una tanda:
+  - **B1:** la nota del puente se borraba aunque no se hubiera traído nada, y un estable que ya había arrancado una vez pasaba a "en uso". Ahora la nota se queda hasta que su copia llega, y una marca (`picode-channel-fresh.json`) recuerda que lo que estable escribió mientras esperaba se puede reemplazar.
+  - **B2:** estable esperaba 20 s en cada arranque si una versión vieja seguía abierta. Ahora solo espera a la copia que el usuario movió; las demás quedan para otro arranque, sin esperar. Abierta = su `code.lock` nombra un proceso vivo.
+  - **B3:** la copia corría después de que Chromium cargara su `Local State` (la llave de las claves), así que la cuenta y las conexiones no se habrían podido leer. Ahora corre en `src/main.ts`, antes de que la app esté lista (`picodeChannelImportEarly.ts`). **Sin probar en una instalación real.**
+  - **Además:**
+    - Un estable en uso ya no recoge restos de una versión desinstalada hace tiempo; solo lo que el usuario mueve con el puente.
+    - La bienvenida sale en la primera ventana, no en cada una.
+    - El puente abre estable cuando la vieja ya ha cerrado sus ventanas.
+    - Si estable está abierto, el puente pide cerrarlo en lugar de lanzar el instalador.
+  - Pruebas: 14 en verde. Las de B1 y B2 se escribieron después de la revisión, que mostró los fallos con sus propias sondas; no se ejecutaron contra el código anterior.

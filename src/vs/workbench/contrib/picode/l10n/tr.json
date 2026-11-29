@@ -61,6 +61,7 @@
 	"picode.channelMove.offer": "PiCode artık tek bir sürüm. Güncellemeleri almaya devam etmek için ona geç: ayarların, sohbetlerin ve uzantıların seninle gelir.",
 	"picode.channelMove.offline": "PiCode indirilemedi. Bağlantını kontrol edip tekrar dene.",
 	"picode.channelMove.retry": "Tekrar dene",
+	"picode.channelMove.stableOpen": "PiCode zaten açık. Kapatıp tekrar dene.",
 	"picode.channelMove.uninstall": "{0} uygulamasını kaldır",
 	"picode.channelMove.welcome": "PiCode'a hoş geldin! {0} içindeki ayarların, sohbetlerin ve uzantıların burada.",
 	"picode.chat.confirmSend": "Sohbet mesajını göndermeden önce onayla.",

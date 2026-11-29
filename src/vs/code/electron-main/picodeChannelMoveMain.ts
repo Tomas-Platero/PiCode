@@ -5,9 +5,7 @@
 
 /**
  * The Electron half of the move to the single stable channel (the plain half, and why, is in
- * `picodeChannelMove.ts`).
- *  - `importRetiredChannelsAtStartup`: stable, before any storage opens, brings in what a
- *    retired channel left on this machine.
+ * `picodeChannelMove.ts`; stable's import runs from `picodeChannelImportEarly.ts`).
  *  - `moveToStable`: the bridge (a beta or experimental build) downloads stable's signed setup,
  *    tells stable where its data is, installs it, starts it and quits.
  */
@@ -23,12 +21,12 @@ import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import type { ReadableStream as WebReadableStream } from 'node:stream/web';
 import { isWindows } from '../../base/common/platform.js';
-import { ILogger, ILogService } from '../../platform/log/common/log.js';
+import { ILogService } from '../../platform/log/common/log.js';
 import { IProductService } from '../../platform/product/common/productService.js';
 import { IEnvironmentMainService } from '../../platform/environment/electron-main/environmentMainService.js';
 import { verifyUpdateSignature } from '../../platform/update/node/updateSignature.js';
 import { distributionRootOf } from './picodeOnboarding.js';
-import { channelSources, IChannelData, IChannelMoved, IMachinePaths, importChannels, RETIRED_CHANNELS, takeMovedNote, stableFeedUrl, writeHandoff } from './picodeChannelMove.js';
+import { IChannelMoved, IMachinePaths, RETIRED_CHANNELS, takeMovedNote, stableFeedUrl, writeHandoff } from './picodeChannelMove.js';
 
 /** Stable's user-setup AppIds (product.json), the identity its uninstall entry is filed under. */
 const STABLE_USER_APP_IDS: Record<string, string> = {
@@ -51,68 +49,15 @@ function piProfileDirOf(environmentMainService: IEnvironmentMainService): string
 	return join(portable !== undefined && portable.length > 0 ? portable : join(distributionRootOf(environmentMainService), 'data'), 'pi-agent');
 }
 
-function isRunning(pid: number): boolean {
-	try {
-		process.kill(pid, 0);
-		return true;
-	} catch {
-		return false;
-	}
-}
-
-/** Waits for `stillRunning` to turn false, up to `timeoutMs`; answers whether it did. */
-async function waitUntilClosed(stillRunning: () => boolean, timeoutMs = 20_000): Promise<boolean> {
-	const deadline = Date.now() + timeoutMs;
-	while (stillRunning()) {
-		if (Date.now() > deadline) {
-			return false;
-		}
-		await new Promise(resolve => setTimeout(resolve, 250));
-	}
-	return true;
-}
-
-/**
- * Stable's first start after a retired channel: copy what it left here. Never throws; a
- * failure leaves stable as it was and is tried again on the next start.
- */
-export async function importRetiredChannelsAtStartup(productService: IProductService, environmentMainService: IEnvironmentMainService, logService: ILogger): Promise<void> {
-	if (!isWindows || productService.quality !== 'stable' || productService.picodeLocalBuild || productService.nameShort !== 'PiCode') {
-		return;
-	}
-	try {
-		const userDataDir = environmentMainService.userDataPath;
-		const sources = channelSources(userDataDir, machinePaths());
-		if (sources.length === 0) {
-			return;
-		}
-		const mutex = await import('@vscode/windows-mutex').catch(() => undefined);
-		const ready: IChannelData[] = [];
-		for (const source of sources) {
-			const channel = RETIRED_CHANNELS.find(candidate => candidate.nameShort === source.name);
-			const closed = await waitUntilClosed(() =>
-				(source.pid !== undefined && isRunning(source.pid)) || (channel !== undefined && mutex?.isActive(channel.slug) === true));
-			if (closed) {
-				ready.push(source);
-			} else {
-				logService.warn(`picode: ${source.name} is still open; its settings come over next time`);
-			}
-		}
-		const result = importChannels({ userDataDir, extensionsDir: environmentMainService.extensionsPath, piProfileDir: piProfileDirOf(environmentMainService) }, ready);
-		if (result.imported.length > 0) {
-			logService.info(`picode: brought over ${result.imported.join(', ')}`);
-		}
-	} catch (error) {
-		logService.error('picode: could not bring over the previous PiCode', error);
-	}
-}
-
 let lastMoved: IChannelMoved | undefined;
 
-/** What stable tells the user once after an import; `undefined` every other time. */
+/** What stable tells the user once after an import (to the first window); `undefined` every other time. */
 export function takeChannelMoved(environmentMainService: IEnvironmentMainService): IChannelMoved | undefined {
-	lastMoved = takeMovedNote(environmentMainService.userDataPath) ?? lastMoved;
-	return lastMoved ? { from: lastMoved.from, uninstaller: lastMoved.uninstaller } : undefined;
+	const moved = takeMovedNote(environmentMainService.userDataPath);
+	if (moved) {
+		lastMoved = moved; // kept only for the uninstall button
+	}
+	return moved;
 }
 
 /** Runs the uninstaller of the install stable came from: only the one the import recorded. */
@@ -126,7 +71,7 @@ export function uninstallRetiredChannel(): boolean {
 	return true;
 }
 
-export type MoveResult = 'started' | 'unsupported' | 'offline' | 'failed';
+export type MoveResult = 'started' | 'unsupported' | 'offline' | 'stable-open' | 'failed';
 
 async function download(url: string, file: string): Promise<string> {
 	const response = await net.fetch(url);
@@ -181,6 +126,12 @@ export async function moveToStable(productService: IProductService, environmentM
 		return 'failed';
 	}
 
+	// The setup refuses to run (with a system message box, even silent) while stable is open.
+	const mutex = await import('@vscode/windows-mutex').catch(() => undefined);
+	if (mutex?.isActive('picode')) {
+		return 'stable-open';
+	}
+
 	const folder = await mkdtemp(join(tmpdir(), 'picode-move-'));
 	try {
 		const setup = join(folder, 'PiCodeSetup.exe');
@@ -217,7 +168,9 @@ export async function moveToStable(productService: IProductService, environmentM
 			return 'failed';
 		}
 
-		spawn(executable, [], { detached: true, stdio: 'ignore' }).unref();
+		// Stable starts once this copy has closed its windows (and any "save changes?" has been
+		// answered), so its import finds this copy's files finished, not half-written.
+		app.once('will-quit', () => spawn(executable, [], { detached: true, stdio: 'ignore' }).unref());
 		logService.info('picode: PiCode is installed; closing this copy so it can take over');
 		app.quit();
 		return 'started';

@@ -72,6 +72,8 @@ class PicodeChannelMove extends Disposable implements IWorkbenchContribution {
 		}
 		const message = result === 'offline'
 			? localize('picode.channelMove.offline', "We couldn't download PiCode. Check your connection and try again.")
+			: result === 'stable-open'
+			? localize('picode.channelMove.stableOpen', "PiCode is already open. Close it, then try again.")
 			: localize('picode.channelMove.failed', "PiCode couldn't be installed this time. You can try again, or download it from the website.");
 		this.notificationService.prompt(Severity.Warning, message, [{
 			label: localize('picode.channelMove.retry', "Try again"),
