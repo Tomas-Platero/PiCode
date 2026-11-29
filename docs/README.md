@@ -12,7 +12,7 @@ Los papeles que deciden **cómo se junta todo**. Las palabras del dueño viven e
 | [DISTRIBUTION.md](DISTRIBUTION.md) | 📦 El árbol propio: delta de producto, perfil portable, verificación | EN |
 | [howto-build.md](howto-build.md) | 🔨 Compilar desde la fuente: dependencias, fases, reparación, verificación | ES |
 | [CI.md](CI.md) | 🧪 La build y las releases en GitHub: workflows, cachés, política de urgencia | ES |
-| [RELEASES.md](RELEASES.md) | 🚀 El viaje de una release de experimental a beta y a stable, con gráficos | ES |
+| [RELEASES.md](RELEASES.md) | 🚀 Cómo se publica una release | ES |
 | [HOTFIX.md](HOTFIX.md) | 🩹 Actualizaciones pequeñas: hotfix, minor update y release, y qué las protege | ES |
 | [PINS.md](PINS.md) | 📌 Cómo se mantienen al día gentle-pi, gentle-engram, pi-intercom y engram sin dejar de estar fijados | ES |
 | [HARNESS.md](HARNESS.md) | 🤖 Cómo está integrado hoy el harness de agentes: las capas de pi | ES |

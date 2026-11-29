@@ -69,7 +69,7 @@ descargar la release.
 ## 🚀 Cómo se publica una release
 
 1. Bump de versión en `product.json`: `picodeVersion`
-   (el nombre de la release, `0.1.1-beta`) y `version` (el número del
+   (el nombre de la release, `2.5.0`) y `version` (el número del
    editor, estrictamente mayor que el del feed anterior).
 2. Commit, **pull request y merge** (las ramas no aceptan push directo
    salvo para el rol Admin),

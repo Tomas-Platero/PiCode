@@ -39,9 +39,8 @@ PiCode ships one release with two artifacts, and each is updated from a differen
 | Portable zip, run in place | `Archive` | `archive` | `updates/<channel>/win32/x64/archive/latest.json` |
 | Installed with the Inno user setup | `Setup` | `user` (the `user-setup` task injects `target: "user"` into the product it ships) | `updates/<channel>/win32/x64/user/latest.json` |
 
-`<channel>` is `stable`, `beta` or `experimental`, and the feed lives **on that channel's own
-branch** (`master`, `beta`, `experimental`) — ADR-015. A beta install reads the `beta` branch
-and cannot be handed a stable release, even by mistake.
+`<channel>` is `stable`, and the feed lives on `master` (ADR-048). Older installs that still
+ask for `beta` or `experimental` are served those folders from `master` too, by the update server.
 
 The installed feed is not optional. Without it the installed editor requests
 `.../user/latest.json`, finds nothing, and the update dialog answers **`Server returned

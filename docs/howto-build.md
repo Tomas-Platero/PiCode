@@ -74,7 +74,7 @@ primeras no es negociable —así se construyó el árbol— pero **el build ya 
 
 ## El sello del canal y su vuelta atrás
 
-Un build con canal (`PICODE_CHANNEL=stable|beta|experimental`) escribe el canal **en el
+Un build con canal (`PICODE_CHANNEL=stable|dev`) escribe el canal **en el
 `product.json` del árbol**: `quality`, la rama de `updateUrl`, la identidad de instalación y los
 nombres de carpeta son lo que leen el compilador y el empaquetador. Eso es un sello, no un
 cambio: el canal pertenece al producto **empaquetado**, y el árbol vuelve a ser el que era.
@@ -86,8 +86,10 @@ fase 1 la devuelve **antes** de leer nada.
 
 ### Un build local no se hace pasar por la copia instalada
 
-Un build portable hecho en tu equipo (`PICODE_SKIP_INSTALLER=yes`, fuera de GitHub Actions) sale
-como `PiCode Experimental - … (local build)`, con su propia identidad para Windows. Con la misma,
+Un build hecho en tu equipo es *PiCode Dev* (`npm run build`): su propio nombre, sus datos
+(`.picode-dev`), su carpeta (`PiCode-Win32-x64-dev`) y ninguna actualización, así que nunca pisa
+el PiCode instalado. Si además es portable (`PICODE_SKIP_INSTALLER=yes`, fuera de GitHub Actions)
+sale como `PiCode Dev - … (local build)`, con su propia identidad para Windows. Con la misma,
 Windows los trataba como un solo programa y sus accesos terminaban abriendo el build de `D:`.
 
 Tampoco se queda con los enlaces `picode://` si ya los tiene otra copia. Para probar el inicio de
@@ -205,7 +207,7 @@ eliminó, y [`docs/CI.md`](CI.md) lo explica.
 ## Cómo compilar
 
 ```bash
-npm run build                      # lo mismo, en un comando y con cualquier canal (--channel stable|beta|experimental; --installer añade el instalador)
+npm run build                      # lo mismo, en un comando: PiCode Dev (--channel stable para el de la release; --installer añade el instalador)
 ./build/build.sh          # comprueba la fuente, instala si falta, compila, empaqueta y remata
 ./build/build.sh -o       # solo comprobación: segundos, sin instalar ni compilar
 ./build/build.sh -i       # fuerza la instalación de dependencias aunque el estado cuadre

@@ -7,7 +7,7 @@ security updates.
 
 | Version | Supported |
 | --- | --- |
-| Latest release of each channel (stable, beta, experimental) | ✅ — stable is the recommended one |
+| Latest release | ✅ |
 | Anything older | ❌ — update through the in-product updater, or rebuild from the current source |
 
 ## 🔒 Reporting a vulnerability
@@ -47,9 +47,8 @@ See [docs/CI.md](docs/CI.md) for the full policy of when the pin moves.
   SmartScreen will warn on first run of the installer. This is expected, not tampering — but
   verify the `SHA256SUMS.txt` shipped with every release before running anything downloaded.
 - **The in-product updater reads a static feed**, written by the release pipeline
-  (`build/release.mjs update-feed`) and served from this repository's own channel branch. Updates arrive
-  only through GitHub Releases; each channel reads only its own feed, so a stable install is
-  never handed a beta or experimental build (ADR-015).
+  (`build/release.mjs update-feed`) and served from this repository's `master` branch. Updates arrive
+  only through GitHub Releases, and the feed is signed: the updater ignores one PiCode did not sign.
 - **Credentials stay in the local PiCode profile** (`data/` in portable builds). Cloud sync is an optional Pro feature (`cloud/sync-api/`, ADR-017): the free plan stores nothing, and credentials (`auth.json`, tokens) are uploaded only encrypted and with your explicit consent. Without a Pro account, nothing leaves your machine unless you send it.
 - **The agent asks before it acts.** `bash`, `edit`, `write` and every MCP tool call require your confirmation (`permissions.ts`); approving one is running code on your machine, so read what it asks.
 - PiCode bundles third-party runtimes ([Pi](https://pi.dev)); vulnerabilities in those
