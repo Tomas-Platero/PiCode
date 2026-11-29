@@ -155,6 +155,14 @@ suite('PiCode channel move', () => {
 			return result;
 		}
 
+		test('nothing is copied while stable itself is open (a second launch)', () => {
+			seedExperimental();
+			write(join(stable.userDataDir, 'code.lock'), '555');
+
+			assert.deepStrictEqual(runImport(stable, machine, host(new Set([555]))).imported, []);
+			assert.strictEqual(existsSync(join(stable.userDataDir, 'User')), false);
+		});
+
 		test('an open install the user did not move is left for later, without waiting', () => {
 			const source = seedExperimental();
 			write(join(source.userDataDir, 'code.lock'), '777');

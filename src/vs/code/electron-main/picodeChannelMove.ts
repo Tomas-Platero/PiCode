@@ -329,6 +329,11 @@ export interface IImportHost {
  * is left for a later start, without making this one wait.
  */
 export function runImport(stable: IStableData, machine: IMachinePaths, host: IImportHost, handoffWaitMs = 30_000): IImportResult {
+	// A second launch runs this too, before it hands over to the stable already open: never copy
+	// under a running stable's feet.
+	if (isInstallOpen(stable.userDataDir, host.isRunning)) {
+		return { imported: [] };
+	}
 	const sources = channelSources(stable.userDataDir, machine);
 	if (sources.length === 0) {
 		return { imported: [] };
