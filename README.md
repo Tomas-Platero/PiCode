@@ -190,11 +190,11 @@ Your preferences, your account and your AI live in one window, grouped on the le
 ## 📦 More
 
 <details>
-<summary><b>📡 Stable, beta or experimental</b></summary>
+<summary><b>📡 One version, always up to date</b></summary>
 
 <br />
 
-Pick how early you want new things. **Stable** is the one we recommend, **beta** gets features a little sooner, and **experimental** has the very latest work. Each one updates itself — [choose yours](https://www.getpicode.app/#download).
+PiCode comes in a single version that updates itself — [download it](https://www.getpicode.app/#download). Coming from PiCode Beta or PiCode Experimental? Open it once and press **Move to PiCode**: your settings, chats and extensions come along.
 
 </details>
 

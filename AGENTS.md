@@ -230,11 +230,22 @@ Si algo cambia en el proyecto, se actualiza la frase o se añade una nueva, pero
 * Una vez autorizado un trabajo, se ejecuta hasta el final sin interrupciones. Las decisiones de producto no cerradas se toman, se registran y se explican al terminar.
 * Transparencia total: lo que no se pueda completar se informa con la misma claridad que lo terminado.
 
+### Un solo canal: estable; se prueba en local
+>
+> *"sería posible crear solo un canal (estable) y quitar beta y exp? y pasar los que eran beta o experimental a estable?"* — 2026-11-29
+>
+> *"Exactos las build locales son para experimentar luego cuando yo veo que todo está bien se saca la release."*
+
+* **Un canal público:** PiCode sale solo en estable (`master`). Beta y experimental reciben una última versión, el puente, y se retiran.
+* **Se prueba en local:** `npm run build` saca *PiCode Dev*, con su nombre, sus datos y su instalación, y sin actualizaciones; nunca pisa el PiCode instalado. Cuando el dueño lo da por bueno, sale la release.
+* **Nadie se queda atrás:** el puente instala estable con un botón, y estable trae los ajustes, la cuenta, las extensiones, las conversaciones y el perfil de pi de la versión vieja. Lo que ya haya en estable se queda.
+* Detalle y orden de publicación: [`docs/UN-CANAL.md`](docs/UN-CANAL.md) · decisión: ADR-048.
+
 ### Builds sin instalador por defecto
 >
 > *"Generame solo la build portable luego y no el instalador, el instalador dejalo a partir de ahora si no te lo pido explicitamente."* — 2026-10-14
 
-* Toda build local produce **solo el pack portable** (`PICODE_SKIP_INSTALLER=yes`).
+* Toda build local produce **solo el pack portable** (`PICODE_SKIP_INSTALLER=yes`), y desde el 2026-11-29 es *PiCode Dev* (ver «Un solo canal» arriba).
 * El instalador se construye **solo a petición explícita** del dueño.
 
 ### Reportes de cierre
@@ -244,6 +255,9 @@ Si algo cambia en el proyecto, se actualiza la frase o se añade una nueva, pero
 * Al terminar: informe con qué está hecho y verificado, qué falta, por qué y dónde quedó registrado.
 
 ### Una sola release por canal
+
+> ⚠️ **Sustituido en parte el 2026-11-29** por «Un solo canal: estable» (arriba): ya solo hay un canal, que sigue mostrando una única release. Se conserva la frase original.
+
 >
 > *"recuerda borrar la release anterior siempre"* — 2026-10-16
 
@@ -256,7 +270,7 @@ Si algo cambia en el proyecto, se actualiza la frase o se añade una nueva, pero
 >
 > *"haz como norma revisar las ramas y que todo esté siempre limpio cuando sea el momento (ejemplo después de sacar una release)"* — 2026-11-25
 
-* **Al cerrar una release o un trabajo:** revisar las ramas y los worktrees locales y remotos, y retirar los temporales que ya no se necesiten. Al terminar la limpieza deben quedar los tres canales: `master`, `beta` y `experimental`.
+* **Al cerrar una release o un trabajo:** revisar las ramas y los worktrees locales y remotos, y retirar los temporales que ya no se necesiten. Al terminar la limpieza deben quedar los tres canales: `master`, `beta` y `experimental`. **Desde el 2026-11-29** (un solo canal), `beta` y `experimental` se mantienen solo hasta que salga el puente; después queda `master`.
 * **Sin perder trabajo:** antes de borrar, comprobar cambios pendientes, archivos ignorados, commits exclusivos y propuestas abiertas; conservar o respaldar lo necesario y no interrumpir trabajos activos. Las ramas temporales necesarias para un trabajo en curso permanecen hasta que termine.
 * **Código en desarrollo:** mantener los cambios de producto sobre `experimental` actualizado. Las operaciones remotas y destructivas siguen las autorizaciones vigentes de la sesión.
 
@@ -603,3 +617,4 @@ Si algo cambia en el proyecto, se actualiza la frase o se añade una nueva, pero
   * Contraseñas de `git`, `ssh` y `sudo -A` en un cuadro oculto, que nunca llegan a pi.
   * Cifras, barras y tablas dibujadas en las respuestas.
   * Pieza a pieza: [`docs/VSCODE-1148.md`](docs/VSCODE-1148.md).
+* **2026-11-29** · Un solo canal, estable («sería posible crear solo un canal (estable) y quitar beta y exp?», «las build locales son para experimentar»): las builds locales pasan a ser *PiCode Dev*, con su propia identidad y sin actualizaciones; la última versión de beta y experimental es un puente que instala estable con un botón, y estable trae lo de la versión vieja la primera vez que arranca. Todos los avisos de actualización viven en `master` (ADR-048, [`docs/UN-CANAL.md`](docs/UN-CANAL.md)).

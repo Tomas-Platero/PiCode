@@ -1,5 +1,7 @@
 # 🚀 Releases: de experimental a stable
 
+> ⚠️ **Sustituido el 2026-11-29 (ADR-048):** PiCode se publica solo en estable; se prueba con builds locales (*PiCode Dev*). Beta y experimental reciben solo el puente. El paso a un solo canal está en [`UN-CANAL.md`](UN-CANAL.md). Lo de abajo describe los tres canales y vale hasta que el puente salga.
+
 Cómo viaja un cambio desde que entra en **experimental** hasta que lo recibe todo el mundo en
 **stable**. Las reglas de cada pieza viven en su sitio: los canales en
 [ADR-015](DECISIONS.md), el workflow en [`CI.md`](CI.md), los feeds en

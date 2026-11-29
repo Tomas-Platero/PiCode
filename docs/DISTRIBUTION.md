@@ -152,9 +152,15 @@ A view cannot be opened from the command line, and `onView:` activation is invis
 is shown, so an end-to-end check of a view needs a **temporary built-in extension** that focuses
 it. That technique is recorded here because it is how the status view was verified.
 
-## 🚦 9. The release channels
+## 🚦 9. The release channel
 
-One branch per channel; the feed lives on the channel's own branch (ADR-015):
+PiCode ships on **one channel, stable** (`master`), since ADR-048. Changes are tried in a local
+build (*PiCode Dev*, `npm run build`), which has its own name, data and install identity and never
+updates. Beta and experimental get only their last release, the bridge that installs stable and
+brings their data along ([`UN-CANAL.md`](UN-CANAL.md)); their feeds are kept on `master` and the
+update server serves them from there.
+
+What follows is how the three channels worked until then (ADR-015):
 
 | Channel | Branch | Feed |
 | --- | --- | --- |

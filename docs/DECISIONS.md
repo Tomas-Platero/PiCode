@@ -463,7 +463,7 @@ pinned runtime removes the version-independence argument.
 
 ## ADR-015 — Three release channels, one branch each, feed beside the channel
 
-**Status:** accepted.
+**Status:** superseded by ADR-048 (2026-11-29): one channel, stable.
 
 **Context:** The owner asked for three channels — stable, beta and experimental — each
 installable beside the others, with no channel able to receive another's release.
@@ -2142,3 +2142,40 @@ usuario; la App da lectura de issues y solo en los repos que el usuario elija al
 - OmPm como servicio de *Sistema local* no entra (no es tu cuenta). Queda pendiente un ayudante que corra con tu cuenta.
 - La prueba desde otro equipo y desde otra cuenta del mismo Windows queda por hacer a mano ([`ENTRADA-LOCAL.md`](ENTRADA-LOCAL.md)).
 - El ayudante compila su parte en C# al arrancar (≈ 0,25 s, medido), en segundo plano.
+
+## ADR-048 — Un solo canal: estable
+
+> *"sería posible crear solo un canal (estable) y quitar beta y exp? y pasar los que eran beta o experimental a estable?"* — 2026-11-29
+>
+> *"Exactos las build locales son para experimentar luego cuando yo veo que todo está bien se saca la release."*
+
+**Sustituye a** ADR-015.
+
+**Punto de partida.** Cada canal era otra instalación: su carpeta, `%APPDATA%\PiCode <Canal>`, `~/.picode-<canal>`, su AppId y su perfil de pi en `<instalación>/data/pi-agent`. Una actualización normal hacia estable no reemplazaría a la vieja: instalaría PiCode al lado, vacío.
+
+**Qué se decide.**
+- **Un solo canal público, estable (`master`).** Se prueba con builds locales.
+- **Las builds locales son *PiCode Dev*** (`npm run build`, en cualquier rama). Tienen su nombre, sus datos, su AppId y su carpeta `-dev`. Usan la calidad `stable` para comportarse como lo que se publica, y no llevan `updateUrl`, así que nunca se actualizan.
+- **Estable trae lo de la versión vieja al arrancar**, antes de abrir ningún almacenamiento (`src/vs/code/electron-main/picodeChannelMove.ts`):
+  - Si estable nunca se usó, viene todo menos las cachés.
+  - Si ya se usó, solo los ficheros escritos a mano que falten. Su almacenamiento y sus claves no se tocan.
+  - Las extensiones vienen con su lista reescrita para la carpeta nueva, y el perfil de pi también. Nada de lo que ya hay se reemplaza.
+  - Cada instalación se trae una sola vez y espera a que la vieja esté cerrada.
+- **La última versión de beta y experimental es el puente**: un aviso con *Move to PiCode*.
+  - Descarga el instalador de estable del feed firmado y comprueba su suma.
+  - Deja una nota con sus rutas y su proceso (`picode-channel-move.json`), instala estable, lo abre y se cierra.
+  - Estable dice una vez de dónde vino y ofrece desinstalar la vieja.
+- **Todos los feeds viven en `master`.** El servidor sirve los de `beta` y `experimental` desde `master` (misma ruta y misma firma), así que esas ramas se pueden borrar sin dejar a nadie sin el puente.
+
+**Orden de publicación.**
+1. Estable con el importador.
+2. El puente en experimental y en beta.
+3. Desplegar el servidor de actualizaciones.
+4. Retirar los canales del pipeline y borrar las ramas.
+
+Hacerlo en otro orden deja al puente sin un estable que lo reciba, o a la gente sin aviso.
+
+**Consecuencias.**
+- Solo Windows tiene puente automático. En macOS y Linux el botón lleva a la página de descarga.
+- Quien venga de beta o experimental pasa a los valores de estable: deja de preferir versiones preliminares de las extensiones, entre otros.
+- Una copia portable solo se encuentra a través de la nota del puente.
