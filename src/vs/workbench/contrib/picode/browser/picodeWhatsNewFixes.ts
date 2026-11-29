@@ -24,6 +24,18 @@ export interface IWhatsNewFix {
 export function whatsNewFixes(): readonly IWhatsNewFix[] {
 	return [
 		{
+			since: '3.0.1',
+			text: localize('picodeWhatsNew.fix.imageAfterSwitch', "**Pictures stay whole when you switch chats.** Coming back to a conversation with a generated image no longer leaves just a thin strip of it: the whole picture is there, right where you left it."),
+		},
+		{
+			since: '3.0.1',
+			text: localize('picodeWhatsNew.fix.cropClear', "**Cropping looks clean.** While you pick the part to keep, the picture just dims a little, and only what falls outside your selection stays dimmed. No more chat showing through the photo."),
+		},
+		{
+			since: '3.0.1',
+			text: localize('picodeWhatsNew.fix.moveToStable', "**Moving to the one PiCode brings everything along.** If you had tried the stable version before, coming over from beta or experimental now brings your account, your layout and your pi setup in full. The old stable copy is kept aside, nothing is deleted."),
+		},
+		{
 			since: '2.4.15',
 			text: localize('picodeWhatsNew.fix.generatedImages', "**Every generated image shows up in the chat.** Whatever tool or model makes it, the picture appears right in the chat with its preview, also when the tool only saves a file or hands back a link."),
 		},
