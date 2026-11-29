@@ -4,7 +4,7 @@
   "picodeVersion": "3.0.0-experimental",
   "kind": "release",
   "timestamp": 1795945797008,
-  "url": "https://github.com/Tomas-Platero/PiCode/releases/download/v3.0.0-experimental/PiCode-win32-x64-3.0.0-experimental-setup.exe",
+  "url": "https://github.com/Tomas-Platero/PiCode/releases/download/v3.0.0/PiCode-move-from-experimental-setup.exe",
   "sha256hash": "aed179b9b20196a5c7bd8402276845fa66bf5b3df115044d3762f01363f43d7d",
   "signature": "2LnDBaDZWkmth8d9rLmxag+h7Q4rvILPqbmMp07GPSfhOgcPODedXmFXiEwo9uMAsTmejp6UiGLp4ZxV6E+xBA=="
 }

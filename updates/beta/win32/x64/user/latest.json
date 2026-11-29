@@ -4,7 +4,7 @@
   "picodeVersion": "3.0.0-beta",
   "kind": "release",
   "timestamp": 1795945848188,
-  "url": "https://github.com/Tomas-Platero/PiCode/releases/download/v3.0.0-beta/PiCode-win32-x64-3.0.0-beta-setup.exe",
+  "url": "https://github.com/Tomas-Platero/PiCode/releases/download/v3.0.0/PiCode-move-from-beta-setup.exe",
   "sha256hash": "de09c896ebb01891f65c4b5ecd709365c987b8ef8ffd56c489129d389cf7d02a",
   "signature": "MwvHF0yj04eXcd8+EOuj7HEe3rSctMZCHgnxD6KvZpVt6VFy0KGluKXscB8UVcYy+xNeXGCv0jKEFAFxMyBCCg=="
 }
