@@ -11,6 +11,9 @@ import { Registry } from '../../../../platform/registry/common/platform.js';
 
 export const defaultExternalUriOpenerId = 'default';
 
+/** The Integrated Browser as an opener for any link a `workbench.externalUriOpeners` pattern sends to it. */
+export const integratedBrowserExternalUriOpenerId = 'workbench.integratedBrowser';
+
 export const externalUriOpenersSettingId = 'workbench.externalUriOpeners';
 
 export interface ExternalUriOpenersConfiguration {
@@ -56,6 +59,11 @@ export const externalUriOpenersConfigurationNode: IConfigurationNode = {
 						markdownDescription: nls.localize('externalUriOpeners.uri', "Map URI pattern to an opener id.\nExample patterns: \n{0}", exampleUriPatterns),
 						enum: [defaultExternalUriOpenerId],
 						enumDescriptions: [nls.localize('externalUriOpeners.defaultId', "Open using PiCode's standard opener.")],
+					},
+					{
+						type: 'string',
+						enum: [integratedBrowserExternalUriOpenerId],
+						enumDescriptions: [nls.localize('picodeExternalOpenerIntegratedBrowser', "Open in the Integrated Browser.")],
 					},
 					externalUriOpenerIdSchemaAddition
 				]

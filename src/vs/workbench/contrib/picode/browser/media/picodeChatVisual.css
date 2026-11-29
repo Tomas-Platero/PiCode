@@ -1,0 +1,220 @@
+/*---------------------------------------------------------------------------------------------
+ *  Copyright (c) PiCode. All rights reserved.
+ *  Licensed under the MIT License. See License.txt in the project root for license information.
+ *--------------------------------------------------------------------------------------------*/
+
+/* Charts and figures in pi's answers (` ```picode-visual `), in the theme's own colors. */
+
+.picode-visual {
+	--picode-tone-neutral: var(--vscode-charts-blue, #3794ff);
+	--picode-tone-good: var(--vscode-charts-green, #89d185);
+	--picode-tone-bad: var(--vscode-charts-red, #f14c4c);
+	--picode-tone-warning: var(--vscode-charts-yellow, #cca700);
+	position: relative;
+	margin: 8px 0 12px;
+}
+
+.picode-visual.loading {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 14px 16px;
+	border: 1px dashed color-mix(in srgb, var(--vscode-foreground) 18%, transparent);
+	border-radius: 12px;
+	opacity: 0.75;
+}
+
+.picode-visual-card {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	padding: 14px 16px;
+	border: 1px solid color-mix(in srgb, var(--vscode-foreground) 10%, transparent);
+	border-radius: 12px;
+	background: color-mix(in srgb, var(--vscode-foreground) 3%, transparent);
+}
+
+.picode-visual-card.hidden,
+.picode-visual-source.hidden {
+	display: none;
+}
+
+.picode-visual-title {
+	margin: 0;
+	padding-right: 28px;
+	font-size: 13px;
+	font-weight: 600;
+}
+
+.picode-visual-subtitle {
+	margin-bottom: 2px;
+	font-size: 12px;
+	font-weight: 600;
+	opacity: 0.8;
+}
+
+.picode-visual-metrics {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+	gap: 8px;
+}
+
+.picode-visual-metric {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	padding: 10px 12px;
+	border-radius: 10px;
+	border-left: 3px solid var(--picode-tone-neutral);
+	background: color-mix(in srgb, var(--vscode-foreground) 4%, transparent);
+}
+
+.picode-visual-metric[data-tone="good"] { border-left-color: var(--picode-tone-good); }
+.picode-visual-metric[data-tone="bad"] { border-left-color: var(--picode-tone-bad); }
+.picode-visual-metric[data-tone="warning"] { border-left-color: var(--picode-tone-warning); }
+
+.picode-visual-metric-value {
+	font-size: 18px;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+}
+
+.picode-visual-metric-label,
+.picode-visual-metric-change {
+	font-size: 11px;
+	opacity: 0.75;
+}
+
+.picode-visual-badges {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+
+.picode-visual-badge {
+	padding: 2px 10px;
+	border-radius: 999px;
+	font-size: 11px;
+	font-weight: 600;
+	color: var(--picode-tone-neutral);
+	background: color-mix(in srgb, var(--picode-tone-neutral) 16%, transparent);
+}
+
+.picode-visual-badge[data-tone="good"] { color: var(--picode-tone-good); background: color-mix(in srgb, var(--picode-tone-good) 16%, transparent); }
+.picode-visual-badge[data-tone="bad"] { color: var(--picode-tone-bad); background: color-mix(in srgb, var(--picode-tone-bad) 16%, transparent); }
+.picode-visual-badge[data-tone="warning"] { color: var(--picode-tone-warning); background: color-mix(in srgb, var(--picode-tone-warning) 16%, transparent); }
+
+.picode-visual-bars {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+.picode-visual-bar {
+	display: grid;
+	grid-template-columns: minmax(80px, 30%) 1fr auto;
+	align-items: center;
+	gap: 10px;
+	font-size: 12px;
+}
+
+.picode-visual-bar-label {
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.picode-visual-bar-track {
+	height: 10px;
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--vscode-foreground) 8%, transparent);
+	overflow: hidden;
+}
+
+.picode-visual-bar-fill {
+	display: block;
+	height: 100%;
+	border-radius: 999px;
+	background: var(--picode-tone-neutral);
+	transition: width 300ms ease;
+}
+
+.picode-visual-bar-fill[data-tone="good"] { background: var(--picode-tone-good); }
+.picode-visual-bar-fill[data-tone="bad"] { background: var(--picode-tone-bad); }
+.picode-visual-bar-fill[data-tone="warning"] { background: var(--picode-tone-warning); }
+
+.picode-visual-bar-value {
+	font-variant-numeric: tabular-nums;
+	opacity: 0.85;
+}
+
+.picode-visual-table-wrap {
+	overflow-x: auto;
+}
+
+.picode-visual-table {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: 12px;
+}
+
+.picode-visual-table th,
+.picode-visual-table td {
+	padding: 6px 10px;
+	text-align: left;
+	border-bottom: 1px solid color-mix(in srgb, var(--vscode-foreground) 8%, transparent);
+}
+
+.picode-visual-table th {
+	font-weight: 600;
+	opacity: 0.8;
+}
+
+.picode-visual-details summary {
+	cursor: pointer;
+	font-weight: 600;
+}
+
+.picode-visual-details p {
+	margin: 6px 0 0;
+	white-space: pre-wrap;
+	opacity: 0.85;
+}
+
+.picode-visual-source {
+	margin: 0;
+	padding: 12px 14px;
+	border-radius: 12px;
+	background: var(--vscode-textCodeBlock-background);
+	font-family: var(--monaco-monospace-font);
+	font-size: 12px;
+	white-space: pre-wrap;
+	overflow-x: auto;
+}
+
+.picode-visual-toggle {
+	position: absolute;
+	top: 8px;
+	right: 8px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 24px;
+	height: 24px;
+	border: none;
+	border-radius: 6px;
+	background: transparent;
+	color: inherit;
+	opacity: 0.6;
+	cursor: pointer;
+}
+
+.picode-visual-toggle:hover,
+.picode-visual-toggle.active {
+	opacity: 1;
+	background: var(--vscode-toolbar-hoverBackground);
+}
+
+.monaco-reduce-motion .picode-visual-bar-fill {
+	transition: none;
+}

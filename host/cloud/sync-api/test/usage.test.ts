@@ -38,17 +38,22 @@ test("a feed path with a target is parsed and redirected to the same document", 
 test("a feed path without a target", () => {
   const feed = parseFeedPath(["beta", "updates", "insider", "linux", "arm64", "latest.json"]);
   assert.equal(feed?.target, undefined);
-  assert.equal(feedUrl(feed!), "https://raw.githubusercontent.com/Tomas-Platero/PiCode/beta/updates/insider/linux/arm64/latest.json");
+  assert.equal(feedUrl(feed!), "https://raw.githubusercontent.com/Tomas-Platero/PiCode/master/updates/insider/linux/arm64/latest.json");
 });
 
-test("every release channel's feed is accepted", () => {
+test("every channel's feed is accepted, and the retired ones are served from master", () => {
   for (const [branch, quality] of [["master", "stable"], ["beta", "beta"], ["experimental", "experimental"]]) {
     const feed = parseFeedPath([branch, "updates", quality, "win32", "x64", "user", "latest.json"]);
     assert.equal(
       feed && feedUrl(feed),
-      `https://raw.githubusercontent.com/Tomas-Platero/PiCode/${branch}/updates/${quality}/win32/x64/user/latest.json`,
+      `https://raw.githubusercontent.com/Tomas-Platero/PiCode/master/updates/${quality}/win32/x64/user/latest.json`,
     );
   }
+});
+
+test("a retired channel still counts as its own channel", () => {
+  const feed = parseFeedPath(["experimental", "updates", "experimental", "win32", "x64", "user", "latest.json"]);
+  assert.equal(sampleOf(feed!, new Headers()).channel, "experimental");
 });
 
 test("anything that is not a feed path is refused", () => {

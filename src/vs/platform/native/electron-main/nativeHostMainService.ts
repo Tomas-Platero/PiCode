@@ -5,7 +5,7 @@
 
 import * as fs from 'fs';
 import { exec } from 'child_process';
-import { app, BrowserWindow, clipboard, contentTracing, Display, Menu, MessageBoxOptions, MessageBoxReturnValue, Notification, OpenDevToolsOptions, OpenDialogOptions, OpenDialogReturnValue, powerMonitor, powerSaveBlocker, SaveDialogOptions, SaveDialogReturnValue, screen, shell, systemPreferences, webContents } from 'electron';
+import { app, BrowserWindow, clipboard, contentTracing, desktopCapturer, Display, Menu, MessageBoxOptions, MessageBoxReturnValue, Notification, OpenDevToolsOptions, OpenDialogOptions, OpenDialogReturnValue, powerMonitor, powerSaveBlocker, SaveDialogOptions, SaveDialogReturnValue, screen, shell, systemPreferences, webContents } from 'electron';
 import { arch, cpus, freemem, loadavg, platform, release, totalmem, type } from 'os';
 import { promisify } from 'util';
 import { memoize } from '../../../base/common/decorators.js';
@@ -27,7 +27,7 @@ import { IEnvironmentMainService } from '../../environment/electron-main/environ
 import { createDecorator, IInstantiationService } from '../../instantiation/common/instantiation.js';
 import { ILifecycleMainService, IRelaunchOptions } from '../../lifecycle/electron-main/lifecycleMainService.js';
 import { ILogService } from '../../log/common/log.js';
-import { FocusMode, ICommonNativeHostService, INativeHostOptions, INativeSystemWideKeybinding, INativeSystemWideKeybindingResult, INativeZipFile, INativeZipOptions, IOpenAgentsWindowOptions, IOSProperties, IOSProxy, IOSProxyConfig, IOSStatistics, IStartTracingOptions, IToastOptions, IToastResult, PowerSaveBlockerType, SystemIdleState, ThermalState } from '../common/native.js';
+import { FocusMode, ICommonNativeHostService, INativeAppWindow, INativeHostOptions, INativeSystemWideKeybinding, INativeSystemWideKeybindingResult, INativeZipFile, INativeZipOptions, IOpenAgentsWindowOptions, IOSProperties, IOSProxy, IOSProxyConfig, IOSStatistics, IPiCodeChannelMover, IPiCodeChannelMoved, IStartTracingOptions, IToastOptions, IToastResult, PiCodeMoveResult, PowerSaveBlockerType, SystemIdleState, ThermalState } from '../common/native.js';
 import { IGlobalKeybindingsMainService } from '../../globalKeybindings/electron-main/globalKeybindingsMainService.js';
 import { IProductService } from '../../product/common/productService.js';
 import { IPartsSplash } from '../../theme/common/themeService.js';
@@ -656,6 +656,24 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
 
 	async openPiCodeSetup(_windowId: number | undefined, page?: 'import'): Promise<boolean> {
 		return this.piCodeSetupOpener?.(page) ?? false;
+	}
+
+	private piCodeChannelMover: IPiCodeChannelMover | undefined;
+
+	registerPiCodeChannelMover(mover: IPiCodeChannelMover): void {
+		this.piCodeChannelMover = mover;
+	}
+
+	async movePiCodeToStable(_windowId: number | undefined): Promise<PiCodeMoveResult> {
+		return this.piCodeChannelMover?.moveToStable() ?? 'unsupported';
+	}
+
+	async takePiCodeChannelMoved(_windowId: number | undefined): Promise<IPiCodeChannelMoved | undefined> {
+		return this.piCodeChannelMover?.takeMoved();
+	}
+
+	async uninstallPiCodePreviousChannel(_windowId: number | undefined): Promise<boolean> {
+		return this.piCodeChannelMover?.uninstallPrevious() ?? false;
 	}
 
 	//#endregion
@@ -1557,6 +1575,37 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
 
 	async isPowerSaveBlockerStarted(windowId: number | undefined, id: number): Promise<boolean> {
 		return powerSaveBlocker.isStarted(id);
+	}
+
+	//#endregion
+
+	//#region PiCode: other apps' windows
+
+	async getAppWindows(windowId: number | undefined): Promise<readonly INativeAppWindow[]> {
+		const own = new Set(BrowserWindow.getAllWindows().map(window => window.getMediaSourceId()));
+		const sources = await desktopCapturer.getSources({ types: ['window'], thumbnailSize: { width: 400, height: 250 }, fetchWindowIcons: true });
+		return sources
+			.filter(source => !own.has(source.id) && source.name.trim().length > 0 && !source.thumbnail.isEmpty())
+			.map(source => ({
+				id: source.id,
+				name: source.name,
+				thumbnail: source.thumbnail.toDataURL(),
+				...(source.appIcon && !source.appIcon.isEmpty() ? { icon: source.appIcon.toDataURL() } : {}),
+			}));
+	}
+
+	async captureAppWindow(windowId: number | undefined, id: string): Promise<VSBuffer | undefined> {
+		// The biggest display sets the size, so the capture is as sharp as the window really is.
+		const largest = screen.getAllDisplays().reduce((best, display) => {
+			const size = display.size.width * display.size.height * display.scaleFactor;
+			return size > best.size ? { size, width: Math.round(display.size.width * display.scaleFactor), height: Math.round(display.size.height * display.scaleFactor) } : best;
+		}, { size: 0, width: 1920, height: 1080 });
+		const sources = await desktopCapturer.getSources({ types: ['window'], thumbnailSize: { width: largest.width, height: largest.height } });
+		const source = sources.find(candidate => candidate.id === id);
+		if (!source || source.thumbnail.isEmpty()) {
+			return undefined;
+		}
+		return VSBuffer.wrap(source.thumbnail.toPNG());
 	}
 
 	//#endregion

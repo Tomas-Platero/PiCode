@@ -73,12 +73,25 @@ export function parseFeedPath(segments: readonly string[]): FeedRequest | null {
   return null;
 }
 
+/**
+ * PiCode ships on one channel (docs/UN-CANAL.md). Builds already out keep asking their old
+ * channel's branch, and those branches go away, so their feeds (the bridge to stable) are kept
+ * on `master` under the same path: `updates/beta/...` and `updates/experimental/...`. The
+ * signature covers that path, not the branch, so the same signed file works from there.
+ */
+const SERVED_FROM: Record<FeedBranch, string> = {
+  HEAD: "HEAD",
+  master: "master",
+  beta: "master",
+  experimental: "master",
+};
+
 /** The real document the editor asked for. */
 export function feedUrl(request: FeedRequest): string {
   const path = [request.quality, request.platform, request.arch, request.target, "latest.json"]
     .filter((part): part is string => part !== undefined)
     .join("/");
-  return `${FEED_ORIGIN}/${request.branch}/updates/${path}`;
+  return `${FEED_ORIGIN}/${SERVED_FROM[request.branch]}/updates/${path}`;
 }
 
 /**

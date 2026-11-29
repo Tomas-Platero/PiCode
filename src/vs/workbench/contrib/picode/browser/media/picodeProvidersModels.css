@@ -1343,8 +1343,17 @@ button.picode-pv-tile:focus-within .picode-pv-alt {
 
 .picode-ap-modes {
 	display: flex;
+	flex-wrap: wrap;
 	gap: 6px;
 	margin: 0 0 16px;
+}
+
+/* Controlled Engineering: a switch apart from the two ways of working. */
+.picode-ap-modes .picode-ap-controlled {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	margin-left: 10px;
 }
 
 .picode-ap .picode-pm-models {

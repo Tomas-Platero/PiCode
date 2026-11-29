@@ -8,10 +8,10 @@ import { ThemeIcon } from '../../../../base/common/themables.js';
 import { localize } from '../../../../nls.js';
 
 /** The little working demo beside a highlight's explanation. */
-export type WhatsNewPreview = 'layout' | 'issues' | 'plan' | 'job' | 'plans' | 'sync' | 'import' | 'changedFiles' | 'exclude' | 'terminalDialogs' | 'problems' | 'statusSections' | 'context' | 'providers' | 'projects' | 'usage' | 'browser' | 'usageAlerts' | 'sessionBranches' | 'parallelSessions' | 'setup' | 'agentProfiles' | 'syncParts' | 'settings' | 'themes' | 'chatPreferences';
+export type WhatsNewPreview = 'layout' | 'issues' | 'plan' | 'job' | 'plans' | 'sync' | 'import' | 'changedFiles' | 'exclude' | 'terminalDialogs' | 'problems' | 'statusSections' | 'context' | 'providers' | 'projects' | 'usage' | 'browser' | 'usageAlerts' | 'sessionBranches' | 'parallelSessions' | 'setup' | 'agentProfiles' | 'syncParts' | 'settings' | 'themes' | 'chatPreferences' | 'imageMarkup' | 'schedule' | 'inbox' | 'chatVisual' | 'browserSignIn' | 'askPassword' | 'controlled';
 
 /** What a highlight's button does for real in the editor (see `picodeWhatsNewWindow.ts`). */
-export type WhatsNewAction = 'switchLayout' | 'connect' | 'openAccount' | 'showTasks' | 'openImport' | 'fileList' | 'excludeSetting' | 'newTerminal' | 'browseExtensions' | 'chooseSections' | 'showStatus' | 'openProviders' | 'addProject' | 'showUsageLimits' | 'openBrowser' | 'newIsolatedSession' | 'openSetup' | 'openAgentProfiles' | 'openCloudSync' | 'openSettings' | 'openThemes';
+export type WhatsNewAction = 'switchLayout' | 'connect' | 'openAccount' | 'showTasks' | 'openImport' | 'fileList' | 'excludeSetting' | 'newTerminal' | 'browseExtensions' | 'chooseSections' | 'showStatus' | 'openProviders' | 'addProject' | 'showUsageLimits' | 'openBrowser' | 'newIsolatedSession' | 'openSetup' | 'openAgentProfiles' | 'openCloudSync' | 'openSettings' | 'openThemes' | 'openChat' | 'openScheduled' | 'tryAgentLayout' | 'openChatSettings';
 
 /**
  * One thing worth telling about a version, written for the person using PiCode: what it is, why it
@@ -36,6 +36,108 @@ export interface IWhatsNewHighlight {
 
 export function whatsNewHighlights(): readonly IWhatsNewHighlight[] {
 	return [
+		{
+			id: 'images',
+			since: '3.0.0',
+			plan: 'free',
+			icon: Codicon.fileMedia,
+			title: localize('picodeWhatsNew.images.title', "Look closer, then point it out"),
+			summary: localize('picodeWhatsNew.images.summary', "Click any picture in the chat to see it big. Zoom in, crop, turn or resize it, then copy it, save it or hand it back to pi."),
+			points: [
+				localize('picodeWhatsNew.images.point1', "Draw on a picture before you send it. A pen, a box, an arrow or a few words show pi exactly what you mean."),
+				localize('picodeWhatsNew.images.point2', "Want pi to see another app? Add a screenshot of its window from Add Context."),
+				localize('picodeWhatsNew.images.point3', "Pictures pi made are still there when you come back to a conversation."),
+			],
+			preview: 'imageMarkup',
+			action: 'openChat',
+		},
+		{
+			id: 'sendLater',
+			since: '3.0.0',
+			plan: 'free',
+			icon: Codicon.clock,
+			title: localize('picodeWhatsNew.sendLater.title', "Send it later, or every day"),
+			summary: localize('picodeWhatsNew.sendLater.summary', "Write a message now and pi gets it at the time you choose, just as if you'd typed it then. Or make it an automation that runs again and again on its own."),
+			points: [
+				localize('picodeWhatsNew.sendLater.point1', "Click the clock next to Send: in 10 minutes, in an hour, tomorrow morning or any time you like."),
+				localize('picodeWhatsNew.sendLater.point2', "Automations repeat every hour, day or week, in the same chat or a fresh one each time."),
+				localize('picodeWhatsNew.sendLater.point3', "Ask pi to check on something later and it can set it up for you."),
+				localize('picodeWhatsNew.sendLater.point4', "They run while PiCode is open on this computer."),
+			],
+			preview: 'schedule',
+			action: 'openScheduled',
+		},
+		{
+			id: 'inbox',
+			since: '3.0.0',
+			plan: 'free',
+			icon: Codicon.inbox,
+			title: localize('picodeWhatsNew.inbox.title', "See what's waiting for you"),
+			summary: localize('picodeWhatsNew.inbox.summary', "In the Agent layout, your sessions column now starts with the chats that need you: a question for you, work still going, or an answer you haven't read yet."),
+			points: [
+				localize('picodeWhatsNew.inbox.point1', "Mark one as seen and it steps aside until something new happens."),
+				localize('picodeWhatsNew.inbox.point2', "Started a message and left without sending it? It waits for you under Drafts."),
+			],
+			preview: 'inbox',
+			action: 'tryAgentLayout',
+		},
+		{
+			id: 'chatVisuals',
+			since: '3.0.0',
+			plan: 'free',
+			icon: Codicon.graphLine,
+			title: localize('picodeWhatsNew.chatVisuals.title', "Answers you can take in at a glance"),
+			summary: localize('picodeWhatsNew.chatVisuals.summary', "When numbers tell the story better, pi draws them right in the chat: key figures, bars and tables, in your theme's colours."),
+			points: [
+				localize('picodeWhatsNew.chatVisuals.point1', "Good news shows in green and problems in red, so what matters stands out."),
+				localize('picodeWhatsNew.chatVisuals.point2', "Curious what's behind a chart? Show source has the data."),
+			],
+			preview: 'chatVisual',
+			action: 'openChat',
+		},
+		{
+			id: 'browserSignIn',
+			since: '3.0.0',
+			plan: 'free',
+			icon: Codicon.globe,
+			title: localize('picodeWhatsNew.browserSignIn.title', "A browser that goes where you need"),
+			summary: localize('picodeWhatsNew.browserSignIn.summary', "Sites that ask for a user name and password now get a proper sign-in box in the integrated browser. What you type goes only to that site."),
+			points: [
+				localize('picodeWhatsNew.browserSignIn.point1', "Choose which links open right inside PiCode, and how the browser introduces itself to sites."),
+				localize('picodeWhatsNew.browserSignIn.point2', "Rather keep the page bright when a menu opens over it? There's a setting for that."),
+				localize('picodeWhatsNew.browserSignIn.point3', "The new + next to your tabs opens a file, a Markdown note, a browser tab or a chat."),
+			],
+			preview: 'browserSignIn',
+			action: 'openBrowser',
+		},
+		{
+			id: 'safeWork',
+			since: '3.0.0',
+			plan: 'free',
+			icon: Codicon.lock,
+			title: localize('picodeWhatsNew.safeWork.title', "pi keeps going, and your passwords stay yours"),
+			summary: localize('picodeWhatsNew.safeWork.summary', "When a command pi runs needs a password, like git, ssh or sudo, PiCode asks you in a hidden box. It goes only to that command, never to pi or the chat."),
+			points: [
+				localize('picodeWhatsNew.safeWork.point1', "Step away while pi works: PiCode keeps your computer awake until it's done. The screen can still turn off."),
+				localize('picodeWhatsNew.safeWork.point2', "By default only while plugged in. You can change both in Settings, under Chat and agent."),
+			],
+			preview: 'askPassword',
+			action: 'openChatSettings',
+		},
+		{
+			id: 'controlledEngineering',
+			since: '3.0.0',
+			plan: 'free',
+			icon: Codicon.wand,
+			title: localize('picodeWhatsNew.controlled.title', "Just what the job needs"),
+			summary: localize('picodeWhatsNew.controlled.summary', "Turn on Avoid over-engineering in an agent profile and its agents build only what the work asks for, the way your project already does things."),
+			points: [
+				localize('picodeWhatsNew.controlled.point1', "No extra settings, layers or safeguards nobody asked for."),
+				localize('picodeWhatsNew.controlled.point2', "Each profile keeps its own choice, so you can stay lean on one and go all in on another."),
+			],
+			preview: 'controlled',
+			action: 'openAgentProfiles',
+		},
 		{
 			id: 'agentBridge',
 			since: '2.4.14',

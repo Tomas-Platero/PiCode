@@ -55,6 +55,8 @@ import {
 	IBrowserViewState,
 	IBrowserDeviceProfile,
 	IBrowserViewPermissionRequestEvent,
+	IBrowserViewAuthRequestEvent,
+	IBrowserViewAuthCredentials,
 	IBrowserElementSelectionState,
 } from '../../../../platform/browserView/common/browserView.js';
 import { ITelemetryService } from '../../../../platform/telemetry/common/telemetry.js';
@@ -409,6 +411,7 @@ export interface IBrowserViewModel extends IDisposable {
 	readonly onDidChangeDevice: Event<IBrowserDeviceProfile | undefined>;
 	readonly onDidChangeRemoteStatus: Event<boolean>;
 	readonly onDidRequestPermission: Event<IBrowserViewPermissionRequestEvent>;
+	readonly onDidRequestAuth: Event<IBrowserViewAuthRequestEvent>;
 
 	layout(bounds: IBrowserViewBounds): Promise<void>;
 	setVisible(visible: boolean): Promise<void>;
@@ -429,6 +432,7 @@ export interface IBrowserViewModel extends IDisposable {
 	deleteHistory(entryIds?: readonly number[]): Promise<void>;
 	setPermissions(origin: string, grants: readonly IPermissionCategoryState[]): Promise<void>;
 	selectDevice(requestId: string, deviceId: string | null): Promise<void>;
+	answerAuth(requestId: string, credentials: IBrowserViewAuthCredentials | null): Promise<void>;
 	zoomIn(): Promise<void>;
 	zoomOut(): Promise<void>;
 	resetZoom(): Promise<void>;
@@ -711,6 +715,10 @@ export class BrowserViewModel extends Disposable implements IBrowserViewModel {
 		return this.browserViewService.onDynamicDidRequestPermission(this.id);
 	}
 
+	get onDidRequestAuth(): Event<IBrowserViewAuthRequestEvent> {
+		return this.browserViewService.onDynamicDidRequestAuth(this.id);
+	}
+
 	async layout(bounds: IBrowserViewBounds): Promise<void> {
 		return this.browserViewService.layout(this.id, bounds);
 	}
@@ -813,6 +821,10 @@ export class BrowserViewModel extends Disposable implements IBrowserViewModel {
 
 	async selectDevice(requestId: string, deviceId: string | null): Promise<void> {
 		return this.browserViewService.selectDevice(this.id, requestId, deviceId);
+	}
+
+	async answerAuth(requestId: string, credentials: IBrowserViewAuthCredentials | null): Promise<void> {
+		return this.browserViewService.answerAuth(this.id, requestId, credentials);
 	}
 
 	/**
@@ -1019,3 +1031,9 @@ export class BrowserViewModel extends Disposable implements IBrowserViewModel {
 		super.dispose();
 	}
 }
+
+/** Whether the page is dimmed while something overlaps it (the page pauses regardless). */
+export const BrowserDimOverlaySettingId = 'workbench.browser.dimOnOverlay';
+
+/** The user agent the integrated browser sends; empty keeps the browser's own. */
+export const BrowserUserAgentSettingId = 'workbench.browser.userAgent';

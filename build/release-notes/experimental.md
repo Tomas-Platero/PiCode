@@ -1,12 +1,7 @@
-## 🧪 The experimental channel
+## 🌉 Moving to PiCode
 
-The newest work, published before beta. It is built from the `experimental` branch: this is
-where things land first, it may change under you, and it may be rough at the edges.
+This is the last update for PiCode Experimental. Open it once and press **Move to PiCode**: PiCode installs, your settings, account, chats, extensions and agent profile come along, and it opens ready to go. From then on, updates arrive in PiCode.
 
-**It installs beside your stable and beta PiCode, not on top of them.** Its own folder and its
-own profile.
-
-**How it updates:** it reads `updates/experimental/win32/x64/<target>/latest.json`, so it only
-ever receives its own channel's releases.
+Nothing you already have in PiCode is replaced. Once you're in, PiCode offers to uninstall PiCode Experimental for you.
 
 **Powered by Gentle AI:** PiCode ships [Gentle AI](https://github.com/Gentleman-Programming/gentle-ai) and its [Engram](https://github.com/Gentleman-Programming/engram) memory, both MIT, by [Gentleman Programming](https://github.com/Gentleman-Programming).

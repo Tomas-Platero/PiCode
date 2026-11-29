@@ -152,26 +152,23 @@ A view cannot be opened from the command line, and `onView:` activation is invis
 is shown, so an end-to-end check of a view needs a **temporary built-in extension** that focuses
 it. That technique is recorded here because it is how the status view was verified.
 
-## 🚦 9. The release channels
+## 🚦 9. Releases and local builds
 
-One branch per channel; the feed lives on the channel's own branch (ADR-015):
+PiCode ships from `master`, and its update feed lives there too:
+`updates/stable/win32/x64/<target>/latest.json` (ADR-048). Changes are tried in a local build
+(*PiCode Dev*, `npm run build`), which has its own name, data (`.picode-dev`) and install identity
+and never updates, so it never touches the installed PiCode. How a release goes out:
+[`RELEASES.md`](RELEASES.md).
 
-| Channel | Branch | Feed |
-| --- | --- | --- |
-| **Stable** | `master` | `updates/stable/win32/x64/<target>/latest.json` |
-| **Beta** | `beta` | `updates/beta/win32/x64/<target>/latest.json` |
-| **Experimental** | `experimental` | `updates/experimental/win32/x64/<target>/latest.json` |
+GitHub keeps **only the newest release**, so the "What changed" summary of the release it replaces
+would be lost with its page. Before deleting it, the pipeline files that summary (as published, hand
+edits included) in `updates/stable/whats-new.json`, beside the feed (`build/release.mjs
+whats-new-history`, newest first, last 30). The editor's What's New window reads that file and,
+after an update that skipped versions, shows the new version's summary followed by every skipped one.
 
-Each channel installs **beside** the others: its own folder, its own profile and its own
-AppId, so removing one leaves the rest untouched. The per-channel release notes are in
-[`build/release-notes/`](../build/release-notes/).
-
-Each channel keeps **only its newest release** on GitHub, so the "What changed" summary of the
-release it replaces would be lost with its page. Before deleting it, the pipeline files that
-summary (as published, hand edits included) in `updates/<channel>/whats-new.json`, beside the
-feed and on the same branch (`build/release.mjs whats-new-history`, newest first, last 30). The
-editor's What's New window reads that file and, after an update that skipped versions, shows the
-new version's summary followed by every skipped one.
+Older beta and experimental installs keep asking their own feeds; the update server serves them
+from `master` (`updates/beta/…`, `updates/experimental/…`), where their last release installs
+PiCode and brings their data along ([`UN-CANAL.md`](UN-CANAL.md)).
 
 ## 🏷️ 10. What is PiCode's, and what is not
 

@@ -33,15 +33,15 @@ $ErrorActionPreference = 'Stop'
 $RepoRoot = Split-Path -Parent $PSScriptRoot
 
 # The pack folder and the editor's file both carry the channel when one is sealed (dev/build.sh):
-# stable is `PiCode-Win32-x64/PiCode.exe`, beta `PiCode-Win32-x64-beta/PiCode Beta.exe` and
+# stable is `PiCode-Win32-x64/PiCode.exe`, dev `PiCode-Win32-x64-dev/PiCode Dev.exe`, beta `PiCode-Win32-x64-beta/PiCode Beta.exe` and
 # experimental `PiCode-Win32-x64-experimental/PiCode Experimental.exe`. The channel is taken from the
 # environment when a build set it, and otherwise from whichever pack already sits beside the tree, so
 # the window opens (and looks for) the editor that is really there instead of the stable one only.
 function Get-ChannelSuffix {
-    if ($env:PICODE_CHANNEL -eq 'beta' -or $env:PICODE_CHANNEL -eq 'experimental') {
+    if ($env:PICODE_CHANNEL -eq 'dev' -or $env:PICODE_CHANNEL -eq 'beta' -or $env:PICODE_CHANNEL -eq 'experimental') {
         return "-$($env:PICODE_CHANNEL)"
     }
-    foreach ($suffix in @('-beta', '-experimental')) {
+    foreach ($suffix in @('-dev', '-beta', '-experimental')) {
         if (Test-Path (Join-Path $RepoRoot "PiCode-Win32-x64$suffix/resources/app/product.json")) {
             return $suffix
         }

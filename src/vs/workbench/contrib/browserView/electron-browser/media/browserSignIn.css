@@ -1,0 +1,128 @@
+/*---------------------------------------------------------------------------------------------
+ *  Copyright (c) PiCode. All rights reserved.
+ *  Licensed under the MIT License. See License.txt in the project root for license information.
+ *--------------------------------------------------------------------------------------------*/
+
+/* PiCode: the integrated browser's sign-in card, over the paused page. */
+
+.picode-browser-signin {
+	position: absolute;
+	inset: 0;
+	z-index: 30;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: rgba(0, 0, 0, 0.35);
+	animation: picode-browser-signin-in 140ms ease-out;
+}
+
+@keyframes picode-browser-signin-in {
+	from { opacity: 0; transform: translateY(6px); }
+	to { opacity: 1; transform: none; }
+}
+
+.monaco-reduce-motion .picode-browser-signin {
+	animation: none;
+}
+
+.picode-browser-signin-card {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	width: min(380px, calc(100% - 32px));
+	padding: 20px;
+	border: 1px solid color-mix(in srgb, var(--vscode-foreground) 12%, transparent);
+	border-radius: 14px;
+	background: var(--vscode-editorWidget-background);
+	color: var(--vscode-foreground);
+	box-shadow: 0 18px 48px rgba(0, 0, 0, 0.4);
+}
+
+.picode-browser-signin-head {
+	display: flex;
+	gap: 12px;
+	align-items: flex-start;
+}
+
+.picode-browser-signin-icon {
+	flex: none;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 36px;
+	height: 36px;
+	border-radius: 10px;
+	font-size: 18px;
+	color: var(--vscode-button-foreground);
+	background: var(--vscode-button-background);
+}
+
+.picode-browser-signin-title {
+	margin: 0;
+	font-size: 14px;
+	font-weight: 600;
+	word-break: break-all;
+}
+
+.picode-browser-signin-detail,
+.picode-browser-signin-note {
+	margin: 4px 0 0;
+	font-size: 12px;
+	opacity: 0.75;
+}
+
+.picode-browser-signin-note {
+	margin: 0;
+}
+
+.picode-browser-signin-field {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	font-size: 12px;
+}
+
+.picode-browser-signin-field input {
+	height: 30px;
+	padding: 0 10px;
+	border: 1px solid var(--vscode-input-border, color-mix(in srgb, var(--vscode-foreground) 20%, transparent));
+	border-radius: 8px;
+	background: var(--vscode-input-background);
+	color: var(--vscode-input-foreground);
+}
+
+.picode-browser-signin-field input:focus {
+	outline: 1px solid var(--vscode-focusBorder);
+	outline-offset: -1px;
+}
+
+.picode-browser-signin-actions {
+	display: flex;
+	justify-content: flex-end;
+	gap: 8px;
+	margin-top: 4px;
+}
+
+.picode-browser-signin-button {
+	height: 30px;
+	padding: 0 14px;
+	border: 1px solid color-mix(in srgb, var(--vscode-foreground) 18%, transparent);
+	border-radius: 8px;
+	background: transparent;
+	color: inherit;
+	cursor: pointer;
+}
+
+.picode-browser-signin-button:hover {
+	background: var(--vscode-toolbar-hoverBackground);
+}
+
+.picode-browser-signin-button.primary {
+	border-color: transparent;
+	background: var(--vscode-button-background);
+	color: var(--vscode-button-foreground);
+}
+
+.picode-browser-signin-button.primary:hover {
+	background: var(--vscode-button-hoverBackground);
+}

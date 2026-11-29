@@ -170,11 +170,13 @@ export interface GeneratedImagesOptions {
 	readonly tempRoot?: string;
 	/** Tests only: lets the download of a link use a local `http://` server. */
 	readonly allowHttp?: boolean;
+	/** A reopened chat reads only what is on disk or inside the result: opening never waits on the network. */
+	readonly offline?: boolean;
 }
 
 /** Accept only successful tool output, never paths suggested by the model. */
 export async function generatedImagesOf(toolName: string, result: unknown, options: GeneratedImagesOptions | string = {}): Promise<GeneratedImage[]> {
-	const { tempRoot = tmpdir(), allowHttp = false } = typeof options === 'string' ? { tempRoot: options } : options;
+	const { tempRoot = tmpdir(), allowHttp = false, offline = false } = typeof options === 'string' ? { tempRoot: options } : options;
 	if (looksAtExisting(toolName)) {
 		return [];
 	}
@@ -249,7 +251,7 @@ export async function generatedImagesOf(toolName: string, result: unknown, optio
 			local = await attempt(() => readImage(path)) || local;
 		}
 		// A link is the same image when the tool saved it too ("source URL"): only without a file.
-		if (!local) {
+		if (!local && !offline) {
 			for (const link of linksIn(text)) {
 				await attempt(() => downloadImage(link, allowHttp));
 			}

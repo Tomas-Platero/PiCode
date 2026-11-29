@@ -28,6 +28,7 @@ import { resolveSessionCwd } from './session-cwd';
 import { bundledSkillPaths } from './bundled-skills';
 import { asPiCustomTools, piToolsFromEditor, type ToolTokenHolder } from './mcp';
 import { windowPastConversationTools } from './past-conversations-window';
+import { scheduleMessageTool } from './schedule-tool';
 import { mcpNotice, mcpNoticeLine } from './mcp-notice';
 import { sessionProblems, unseenProblems, type SessionProblem } from './session-problems';
 import {
@@ -81,7 +82,7 @@ import { VENDOR } from './providers';
 import { gentleAgents } from './gentle-agents-store';
 import { conversationName, isSlashCommand } from './context';
 import { isAgentModelsCommand } from './gentle-models';
-import { isExpectedHelperNotice, isStartupHousekeepingNotice } from './extension-notices';
+import { isExpectedHelperNotice, isStartupHousekeepingNotice, styledExtensionNotice } from './extension-notices';
 import { recordUsageHeaders } from './subscription-usage';
 import { CHAT_MODEL_ENV } from './subagent-model-fallback';
 import { conversationExportFormat, displayedCustomText, EDITOR_COMMANDS, editorCommandDestination, isListedCommand, LEARNED_TERMINAL_ONLY, panelText, parseSlash, routeSlash, sessionStatsMarkdown, type SlashContext, type UnavailableCommand } from './chat-commands';
@@ -670,6 +671,13 @@ async function pushTurnEditsCard(ledger: TurnEditLedger, stream: vscode.ChatResp
  * `agent_settled` is what ends the turn — not `agent_end`, which also fires when pi is about to
  * retry, and not `prompt()` resolving, which only means the order was accepted.
  */
+/** A generated image's card in the chat, the same in a live answer and in a reopened one. */
+export function generatedImageMarkdown(path: string): string {
+	const uri = vscode.Uri.file(path).toString();
+	const label = vscode.l10n.t('Generated image');
+	return `\n\n[![${label}](<${uri}>)](<${uri}>)\n\n`;
+}
+
 /** How long a slash command that began no agent run is given before its turn is ended, in milliseconds. */
 const COMMAND_GRACE_MS = 1_500;
 
@@ -839,9 +847,7 @@ export async function runTurn(session: PiSession, prompt: string, stream: vscode
 						if (token.isCancellationRequested) {
 							break;
 						}
-						const uri = vscode.Uri.file(path).toString();
-						const label = vscode.l10n.t('Generated image');
-						stream.markdown(`\n\n[![${label}](<${uri}>)](<${uri}>)\n\n`);
+						stream.markdown(generatedImageMarkdown(path));
 					}
 				}).finally(() => pushTurnEditsCard(ledger, stream, log)).then(resolve, () => resolve());
 			}
@@ -1098,44 +1104,10 @@ function trimExtensionText(text: string): string {
 	return text.length <= EXTENSION_UI_TEXT_LIMIT ? text : `${text.slice(0, EXTENSION_UI_TEXT_LIMIT)}…`;
 }
 
-/**
- * One extension notice, styled for the chat: a bold header line, the `name: detail`
- * lines as a list, and a trailing hint with its slash command in code style (pi's
- * "Run /mcp to fix." reads as the thing to type, not as decoration). Lines that match
- * no shape pass through untouched — the notice stays the extension's words. The card
- * itself (color, icon) comes from the stream's `warning()`, not from this string.
- */
 /** `SIGN_IN_MCP_SERVER_COMMAND` in `extension.ts`, which this module cannot import without a cycle. */
 const SIGN_IN_MCP_SERVER_COMMAND_ID = 'picode.mcp.signInServer';
 /** The editor's customizations page; with no argument it opens on MCP Servers. */
 const OPEN_MCP_SERVERS_COMMAND_ID = 'aiCustomization.openManagementEditor';
-
-function styledExtensionNotice(message: string): string {
-	const lines = message.split('\n').map(line => line.trim()).filter(line => line !== '');
-	if (lines.length <= 1) {
-		return `**${message}**`;
-	}
-	const [header, ...rest] = lines;
-	const bullets: string[] = [];
-	const hints: string[] = [];
-	for (const line of rest) {
-		if (/^run\s+\/\S+/i.test(line)) {
-			hints.push(line.replace(/\/\S+/, '`$&`'));
-		} else if (/^[^:]+:\s+.+$/.test(line)) {
-			bullets.push(`- ${line}`);
-		} else {
-			hints.push(line);
-		}
-	}
-	const parts = [`**${header.replace(/:$/, '')}**`];
-	if (bullets.length > 0) {
-		parts.push('', ...bullets);
-	}
-	if (hints.length > 0) {
-		parts.push('', ...hints);
-	}
-	return parts.join('\n');
-}
 
 /**
  * One question an extension asked through `ctx.ui`, shown on the current turn's carousel.
@@ -2574,6 +2546,8 @@ const handler: vscode.ChatRequestHandler = async (request, _context, stream, tok
 					customTools: [
 						...piToolsFromEditor(chat.toolToken, { mcp: mcpEnabled() }),
 						...asPiCustomTools(windowPastConversationTools(agentDir, () => chat.sessionManager?.getSessionFile())),
+						// Messages for later and automations: the editor keeps and sends them (`picodeScheduler.ts`).
+						...asPiCustomTools([scheduleMessageTool(request => Promise.resolve(vscode.commands.executeCommand<string>('picode.schedule.add', request, chat.key)))]),
 					],
 					...(disabledTools.length === 0 ? {} : { excludeTools: [...disabledTools] }),
 				});

@@ -1,0 +1,124 @@
+{
+	"versions": [
+		{
+			"version": "2.4.14-experimental",
+			"notes": "### ✨ New\n\n- **Start pi chats from your other apps.** Turn on *Let other apps start chats* in Settings › Chat and agent, and an app you run on this computer can open a project, hand pi a task and learn which chat is working on it. Only your Windows account on this computer can connect, and each task starts just once.\n- **pi's commands take you to the right place.** `/login`, `/model` and other pi commands open their page in Settings, suggest their options as you type, and `/export` can also save a conversation as `.jsonl`.\n- **pi's notices, in the chat.** Cache, compaction and reasoning notices appear once in the chat, each with its own switch in Settings.\n\n### ⬆️ Updated\n\n- **pi 1.6.1**: decision models in code mode, a new default Mistral model, and a clear message when long command output could not be saved.\n\n### 🐛 Fixed\n\n- The new chat command texts are translated into all 13 languages."
+		},
+		{
+			"version": "2.4.13-experimental",
+			"notes": "### ✨ New\n\n- expose Gentle review controls\n- show recent conversation activity\n- connect progress and review sessions\n- isolate bundled Gentle review runtime\n- track live subagent progress\n- add local conversation history reader\n- package Gentle AI 5 runtime\n\n### 🐛 Fixed\n\n- synchronize focused chat profile controls\n- allow chats without an active profile\n- isolate live profile state per chat\n- include agent token labels\n- include verified Engram license"
+		},
+		{
+			"version": "2.4.12-experimental",
+			"notes": "### ✨ New\n\n- improve first run and layout transitions (#313)"
+		},
+		{
+			"version": "2.4.11-experimental",
+			"notes": "### ✨ New\n\n- improve recovery and account settings\n\n### ⚡ Faster\n\n- reduce manifest reads and guard legacy upgrades"
+		},
+		{
+			"version": "2.4.10-experimental",
+			"notes": "### ✨ New\n\n- highlight new chat and workspace settings"
+		},
+		{
+			"version": "2.4.9-experimental",
+			"notes": "### ✨ New\n\n- prepare experimental release 2.4.9 (#294)"
+		},
+		{
+			"version": "2.4.8-experimental",
+			"notes": "### 🐛 Fixed\n\n- **Context7 no longer asks you to sign in.** It works without an account, so its row in Status now shows as ready instead of \"Sign in\". If you removed it before, it stays removed."
+		},
+		{
+			"version": "2.4.7-experimental",
+			"notes": "### ✨ New\n\n- 🌐 **Your agents can look things up online again.** The explorer agent searches the web and reads pages for you, with nothing to set up and no keys to add.\n- 📚 **Up-to-date library docs, built in.** Context7 joins your MCP servers, so answers about a framework or library use its current documentation. If you remove it, it stays removed.\n- 🧪 **Two new skills:** help with Go tests, and a calmer way to sort a pile of bug reports by their real cause.\n\n### 🧹 Tidied up\n\n- The separate DeepSeek web search package is removed when PiCode updates. It clashed with the new web search, which already searches through DeepSeek, and showed a warning in every chat."
+		},
+		{
+			"version": "2.4.6-experimental",
+			"notes": "### ✨ New\n\n- **Gentle AI has a page of its own.** In Settings, right under Agents: how your agents talk to you, what they may do without asking, and a new switch that lets them keep long jobs running while you keep chatting. You will find those jobs in Tasks.\n\n### 🐛 Fixed\n\n- **Finished background jobs look right again.** When a job ends, the chat shows its card with how it went and its last lines of output, instead of raw text full of odd boxes left by terminal colours."
+		},
+		{
+			"version": "2.4.5-experimental",
+			"notes": "### 🐛 Fixed\n\n- **pi gets going much sooner.** Opening a window used to get pi ready up to three times over, and the editor froze while it did. Now it gets ready once, and your model list and slash commands show up right away.\n- **Updates no longer stop at \"Access denied\".** When an update installs as you close PiCode, the memory helper now closes first, so the installer can finish."
+		},
+		{
+			"version": "2.4.4-experimental",
+			"notes": "### ✨ New\n\n- **Automatic really means everything.** PiCode, pi, its packages, the memory engine and your extensions now update on their own, quietly, without a single console window popping up. And never in the middle of an answer.\n- **Profiles live with your agents.** Choosing the model each agent works with is now the first tab of *Agents*, right next to your own agents.\n- **All your shortcuts at a glance.** The *Keyboard* page lists every shortcut, with a search box to find one fast.\n- **More ways to make PiCode comfortable.** *Accessibility* gains underlined links, a thicker cursor, dimmed panels you're not using, smooth scrolling, zoom with the mouse wheel and more.\n\n### 🛠️ Improved\n\n- **Check your memory right where you are.** The check answers on the same page, with a clear verdict and only what needs a look.\n- **No dead ends.** Using your own pi is greyed out until there's one on your computer, and it tells you why.\n- **Friendlier words.** The usage notice, *Privacy* and *What's New* speak in a warmer tone, in all 13 languages."
+		},
+		{
+			"version": "2.4.3-experimental",
+			"notes": "### ✨ New\n\n- **A theme gallery you can browse.** Themes have their own page in Settings: every theme as a small window in its own colours, the ones you have and the ones on Open VSX. Hover a theme to see it on the whole editor, click to keep it, and search or show only dark, light or high-contrast themes. A theme from the gallery installs and applies in one click. The gear's *Color Theme* and Ctrl+K Ctrl+T open it.\n- **The Editor layout gets the Status panel.** PiCode's panel in the Editor layout now shows the same Status as the Agent layout: environment, MCP servers, changes, tasks, issues and memory, in one place.\n\n### 🐛 Fixed\n\n- **Settings speak like the apps you know.** Options read the way other editors name them: *Auto save · After delay*, *Word wrap*, *Reasoning effort · Default*, *Include editor context*.\n- **The theme gallery keeps your place** when you show more themes, and leaves out the ones you already have."
+		},
+		{
+			"version": "2.4.2-experimental",
+			"notes": "### ✨ New\n\n- **One Settings window, like a modern app.** Your preferences, your account and your agent now live in one window, grouped on the left (Preferences, Account, Agent) with a search box on top. Each row says what it does and changes at once.\n- **Every button takes you to its page.** Ctrl+, and the gear open General; your avatar opens your account, Sync opens Cloud sync and the usage ring opens Usage limits. If the window is already open, it just turns to that page.\n- **Each thing lives in one place.** What Pro brings is on Account › Overview, every update (PiCode, pi, its packages and memory) is on Updates, and the full list of editor settings is still one click away under *All settings*.\n- **pi 1.6.** pi moves to its new version, with GPT-6.2 Sol as the default OpenAI and Codex model, a security update and more retries when a connection drops.\n\n### 🐛 Fixed\n\n- **pi tells you what went wrong.** An extension that could not load, or a model a saved chat could not get back, now shows once in the chat instead of silently missing.\n- **The thinking picker only offers what your model can do.** Levels a model refuses (GPT-6.2 has no Off or Minimal) are greyed out and say so.\n- **Tools lists pi's own tools**, each with a switch that really turns it off.\n- **Installing a pi package never hangs** waiting for a password nobody can type.\n- **The Agent / Editor switch** at the top no longer has a gap in the middle or a light-blue ring.\n- **The Theme choice switches the theme for real**, even when your preferred light or dark theme is not installed, and always shows the one in use.\n- **Thinner, theme-coloured scrollbars** in Settings."
+		},
+		{
+			"version": "2.4.1-experimental",
+			"notes": "### ✨ New\n\n- **You choose whether to help improve PiCode.** The anonymous counts that travel with each update check (PiCode version, system, and whether you used it today, this week or this month) now have their own switch, on by default. Turn it off and update checks carry nothing that can be counted. If you never made a choice, PiCode asks you once.\n- **One switch for the agent too.** When pi is installed or updated, it can send its makers an anonymous notice. That notice now follows the same switch: turn it off and pi sends nothing.\n- **A Privacy page in Account.** It shows what is sent and what is never included, and has the switch. It also sets how often PiCode looks for updates (automatic, at startup, when you ask, or off) and whether it checks for extension updates. Your code and chats are never collected; they only go to the AI provider you choose.\n- **The switch in the setup.** The setup's last step has a *Privacy* card. Whatever you leave there is saved when you finish.\n\n### 🎨 Editor\n\n- **Agent / Editor looks like a switch.** The layout control at the top right is now one rounded track, with the layout in use as a lit thumb.\n\n### 🔒 Privacy\n\n- **Nothing is left pointing at Microsoft.** The editor's old telemetry address now points nowhere, as a second lock. That telemetry was already removed from PiCode."
+		},
+		{
+			"version": "2.4.0-experimental",
+			"notes": "### ✨ New\n\n- **Agent profiles.** A profile says which model each agent uses, with backup models for when one fails. Create, edit and switch them from *Customization › Gentle AI*.\n- **The profile in the chat.** When you have more than one, the chat shows the profile in use; click it to switch, for every new chat or only for this one.\n- **A profile per project and per editor profile.** Pin a profile to a project so its new chats start with it, main agent included, and let each editor profile bring its own.\n- **Agent or Editor, from the top bar.** The layout button is now a switch at the top right, with the layout in use lit up.\n- **Cloud sync lives in Account.** The settings menu and the command palette open a new page that shows where your setup goes, with a switch for every part.\n- **Your agents' sync, part by part.** Agents, subagents, skills, agent profiles, MCP servers, models and providers, agent settings and memory notes each have their own switch. MCP servers now travel too.\n\n### 🔒 Security\n\n- **Your provider keys no longer travel to the cloud.** Keys written in full in your providers or MCP servers stay on each computer, and each computer keeps its own when a file comes down. If you used a provider key with an earlier version and cloud sync on, consider changing it with the provider.\n- **Update every computer.** A computer still on an older version pauses its cloud sync and asks to update, so it never loses its keys.\n\n### 🧩 Gentle AI\n\n- **gentle-pi 4.9.0.** New chats start with their profile's main model, plus fixes in option questions, fast mode and skill search.\n\n### 🐞 Fixes\n\n- The chat's profile button follows changes made on the profiles page at once.\n- The start-up note \"started with profile…\" no longer shows in every new chat when the profile changes nothing.\n- Backup model rows line up, and \"Saved\" no longer looks like a warning."
+		},
+		{
+			"version": "2.3.2-experimental",
+			"notes": "### 🐛 Fixed\n\n- **The chat no longer freezes when pi asks you something.** A question or a confirmation that arrived while pi was answering could hang the whole window before the question was even shown. It now appears and waits for your answer."
+		},
+		{
+			"version": "2.3.1-experimental",
+			"notes": "### 🐛 Fixed\n\n- **Usage alerts belong to each window.** Every limit (5-hour, weekly, billing period…) now has its own bell beside it. Set an alert on the weekly window without the 5-hour one going off too, and the cards no longer repeat the same alerts block under every model. The alerts you had are copied to each window of their model.\n- **Update all no longer spins its cloud.** While PiCode updates, the button shows a progress spinner, and the memory engine restarts once instead of twice.\n- **What's New icons stay still.** The step you pick in a demo kept its icon turning; now only progress spinners turn."
+		},
+		{
+			"version": "2.3.0-experimental",
+			"notes": "### ✨ New\n\n- **🌿 Each session shows its branch.** In the Agent layout, a session that worked on a branch other than the main one shows it on its row, with the lines it added and removed. Point at it to see the branches it went through and, with GitHub connected (Pro), their pull requests.\n- **🧬 Work on a session in its own worktree.** Tick **Worktree** under a new chat: the first message creates a copy of your project on its own branch, named after the message, and the session works there without touching your files. From the session's row you can rename it, review its changes, create a pull request, merge it, or open the copy in a window; archiving it offers to remove the copy.\n- **⚡ Several chats answer at the same time**, each with its own questions and changed files. When more than one is answering, Tasks lists each by name, what it is doing and its branch.\n- **🚀 A shorter first-run setup.** Five steps instead of seven: the agent and its model are chosen together, themes preview beside the grid, and Escape no longer skips the whole setup.\n- **📥 Import is cleaner.** It leaves out memory (every pi shares the same one) and whatever PiCode already has, shows each VS Code extension with its store name and icon, and lists only the settings PiCode understands, named as on the Settings page.\n- **What's New has pages for all of this**, with demos you can play, in 13 languages.\n\n### 🐛 Fixed\n\n- **PiCode starts again when you open a folder that holds the app and is not trusted.** Before, the editor turned off every built-in extension, and the chat, Status and sessions stayed empty.\n- **Signing in to Atlassian no longer asks you to trust the site**, and connecting Jira asks for every permission once, so the board no longer asks again. If you connected Jira before, connect it once more.\n\n### ⚡ Faster\n\n- **Status opens at once** with its last reading and updates behind it; it reads git, pi and your plan's usage at the same time."
+		},
+		{
+			"version": "2.2.9-experimental",
+			"notes": "### ✨ New\n\n- **🔔 Alerts for your plan’s limits.** In Usage limits, each model now has its own alerts, like alarms on a phone: add as many as you want, each with its own percentage, and switch one off or remove it whenever you like. A mark on the bars shows where each one will go off.\n- Each alert goes off once per window (5-hour, weekly, billing period…) when it reaches its percentage, inside PiCode and also as a system notification when PiCode is in the background. It is ready again when the window drops back or resets."
+		},
+		{
+			"version": "2.2.8-experimental",
+			"notes": "### ✨ New\n\n- **pi checks your pages on its own.** pi can now use the editor's built-in browser: open a page, read it, click, type and take screenshots, and the screenshots reach the model as images. After changing anything a browser shows, it starts your project if needed, opens the page, tries what it changed and fixes what is off before telling you it is done. Ask it to look at or debug any page, `localhost` included. It follows the editor's own browser setting, not the MCP switch.\n- **What's New has a page for it**, with a demo you can play and a button that opens the browser.\n\n### 🛠️ Fixes\n\n- **The plan-limits ring follows the model you pick** in the chat box, instead of the one the conversation started with."
+		},
+		{
+			"version": "2.2.7-experimental",
+			"notes": "### ✨ New\n\n- **Your plan's limits, beside the chat.** A small ring next to the thinking level fills up as you use your ChatGPT, Claude or NaN plan. It turns orange at 80% and red at 95%; point at it to see each limit and when it resets, click it to open Usage limits. It shows up a couple of seconds after PiCode opens.\n- **Provider cards read in full.** Once a provider is connected, its card shows the logo, the full name, its state and buttons with words.\n\n### 🐛 Fixed\n\n- **The memory engine closes with PiCode.** Opening and closing PiCode quickly could leave the memory engine running on its own, keeping files busy and blocking updates. The last window now always stops it, and PiCode does too when it quits; the chats' message helper closes as well.\n- **Status is tidier.** The cards line up in rows, the Updates card no longer shows up empty (checking again is a button on its tile), and every colour follows your theme.\n- **The update notice speaks your language.** It said \"memory engine\" in English.\n\n### 🧩 Under the hood\n\n- Gentle AI pieces updated: gentle-pi 4.8.0, gentle-engram 0.8.0 and the memory engine 3.7.2. Your memory is not migrated."
+		},
+		{
+			"version": "2.2.6-experimental",
+			"notes": "### ✨ New\n\n- 📁 **Your projects beside your sessions.** In the Agent layout, the sessions column now lists the folders of your workspace. Add one with **+** or by dropping folders on the list, hover a project to open a terminal in it or take it out of the workspace, and right-click to show it in the Explorer or copy its path.\n- 🔌 **Connect any provider in one click.** Providers is now a gallery of more than forty services with their logos and a search box. Sign in with ChatGPT, Claude or Copilot and your browser finishes the sign-in on its own, or paste a key. If the connection drops halfway, PiCode tries again by itself."
+		},
+		{
+			"version": "2.2.4-experimental",
+			"notes": "### ✨ New\n\n- 📊 **Context in the Editor layout.** The PiCode panel now opens with Context: how full the chat is and where that room goes, drawn exactly as in the Agent layout's Status. With no chat open it says so.\n\n### 🐛 Fixed\n\n- 🧹 **Compact session is just a button.** The sentence next to it repeated what the button does and looked clickable; it now shows when you point at the button."
+		},
+		{
+			"version": "2.2.3-experimental",
+			"notes": "### 🐛 Fixed\n\n- **Updates install when PiCode restarts again.** The new version was downloaded, but after the restart PiCode kept opening the old one. The helper that lets chats message each other kept your profile busy, so the switch was skipped. PiCode now closes that helper first, and the installer waits up to a minute for your profile to be free.\n\n> If you are on 2.2.0–2.2.2 and stuck, this update installs normally: the fix lives in the new installer."
+		},
+		{
+			"version": "2.2.2-experimental",
+			"notes": "### ✨ New\n\n- **See where your context goes.** Context in Status shows the share used over the model's window, a bar with one colour per part, and a row for each: messages, project instructions, pi's own instructions, skills, pi tools, MCP tools and the rest. The parts are estimates, marked with ~; the total is pi's own.\n- **Room before compacting, and a button.** It says how much fits before the conversation is compacted on its own, and \"Compact session\" summarises it now. Folded, Context keeps just the share and the bar.\n- **A new page in What's New** lets you compact a sample conversation and watch the room come back."
+		},
+		{
+			"version": "2.2.1-experimental",
+			"notes": "### ✨ New\n\n- **Fold the sections of Status.** Every section title except Environment has an arrow: one click folds it, another opens it.\n- **Hide the ones you never use.** Right-click any section title to tick the sections you want to see; the Status tab's menu and the Command Palette offer the same list, and \"Show all sections\" brings everything back.\n- **A new page in What's New** lets you try both on a sample Status."
+		},
+		{
+			"version": "2.2.0-experimental",
+			"notes": "### ✨ New\n\n- **Every changed file, in one list.** When you review all the changes at once, a list of the files sits beside them, with the lines added and removed, so you can jump straight to one. Turn it on from What's New or with the `multiDiffEditor.experimental.fileList` setting.\n- **Hide a folder, keep what you need.** Put `!` in front of a path in the hidden files or search settings to keep it visible, like `\"!node_modules/@types\": true`.\n- **Sign-in windows in front.** When a command in the terminal opens a window, like a sign-in prompt, it now appears in front of PiCode instead of hiding behind it.\n- **Every problem in sight.** Up to 5,000 errors and warnings are underlined in a file, ten times more than before, and more of the newest extensions install.\n- **What's New shows only this version.** After an update or from Help, the window shows the pages of the version you run; patches of the same version add up.\n\n### 🧠 Memory\n\n- **The memory engine is up to date.** Older memory stores recover better, Windows says what is holding the port when memory cannot start, project names can have spaces, and private notes stay out of the reasons memory keeps."
+		},
+		{
+			"version": "2.0.5-experimental",
+			"notes": "### ✨ New\n- 📥 **Import from pi or VS Code, one item at a time.** Open *Import from Pi or VS Code* from the Command Palette, the setup, or What's New. Pick a source and tick exactly what you want: pi packages, model providers, connections, skills, memory and conversations, or VS Code themes, extensions, settings, keyboard shortcuts and snippets.\n- 🛡️ **Yours always wins.** Anything you already have in PiCode is kept and shown as \"kept as yours\"; logins only travel if you tick them on purpose.\n- 🧩 **VS Code extensions install by themselves** from the open registry as soon as you are back in the editor.\n- 🎬 **A new page in What's New** lets you try the picker with sample items, and its button opens the real window.\n\n**Full Changelog**: https://github.com/Tomas-Platero/PiCode/commits/v2.0.5-experimental\n\n| File | What it is for |\n| --- | --- |\n| `PiCode-win32-x64-2.0.5-experimental-setup.exe` | install it |\n| `PiCode-win32-x64-2.0.5-experimental.zip` | run it in place, without installing |"
+		},
+		{
+			"version": "2.0.4-experimental",
+			"notes": "### ✨ New\n\n- **Conversations whose folder is gone now ask first.** Opening one lets you continue in the folder that is open or copy the conversation into it, instead of carrying on silently.\n\n### 🐛 Fixes\n\n- **The cost in Status counts the cache warm-ups.** What pi spends between turns to keep the prompt cache warm is now added, so the total is no longer too low.\n\n### 🧩 Under the hood\n\n- PiCode carries pi 1.5.2."
+		},
+		{
+			"version": "2.0.3-experimental",
+			"notes": "### 🐛 Fixed\n\n- **What's New now speaks your language.** The list of fixes is translated into all 13 languages, and the window keeps the news of the 2.0 line together with every fix since, so nothing disappears when you update between fixes."
+		}
+	]
+}

@@ -463,7 +463,7 @@ pinned runtime removes the version-independence argument.
 
 ## ADR-015 — Three release channels, one branch each, feed beside the channel
 
-**Status:** accepted.
+**Status:** superseded by ADR-048 (2026-11-29): one channel, stable.
 
 **Context:** The owner asked for three channels — stable, beta and experimental — each
 installable beside the others, with no channel able to receive another's release.
@@ -534,6 +534,16 @@ expose. The owner asked to raise the number and bring the useful pieces by hand 
   `terminal.integrated.windowsReparentConsoleWindow`), which needs node-pty 1.2.0-beta.18.
 The rest of both releases is Copilot, the Agents window or enterprise policy, which PiCode does not
 use. The security fixes of 1.145.3 were not reviewed one by one and stay outside the tree.
+
+**Addendum (2026-11-28) — declared 1.148.0.** VS Code 1.147.0 (18 Nov) and 1.148.0 (25 Nov) were out
+(*"revisa actualizaciones de vscode que podamos añadir"*, *"haz todo"*). The stable extension API
+(`src/vscode-dts/vscode.d.ts`) is byte for byte the same in 1.146.0, 1.147.0 and 1.148.0 (same MD5),
+so only the number moves. The pieces of both releases that PiCode brings, its own way or ported, and
+the Copilot ideas taken for pi's chat, are tracked one by one in [`VSCODE-1148.md`](VSCODE-1148.md).
+The WebAssembly diff algorithm of 1.148 (`advanced-wasm`, `@vscode/diff`) is already in the tree. The
+Markdown editor's table and `<details>` editing (1.147) is not brought: the tree has no Markdown editor.
+Nothing was deprecated that PiCode uses (1.147 drops macOS Ventura/Sonoma and 32-bit ARM Linux builds,
+which PiCode does not ship, and the AI usage statistics in the Status Bar).
 
 ## ADR-017 — Cloud sync is a Pro feature; the free plan is an account, not storage
 
@@ -1440,6 +1450,22 @@ leer mis conversaciones anteriores de la lista Sessions»).
   primeros caracteres.
 - **Solo el pi interno:** con el pi externo no se dan; su historia no es de PiCode.
 
+**Adenda 3 (2026-11-28) — pi-intercom 0.19.0.** `audit` la dejaba para revisión: es un salto 0.x, que por su
+numeración puede romper. Revisada a mano frente a la 0.18.1:
+
+- **Lo que toca al editor no cambia:** los mismos cinco comandos (`/intercom`, `/intercom-id`, `/intercom-pool`,
+  `/alias`, `/handover`) y los mismos eventos de pi, ninguna llamada nueva a pi (vale con pi 1.6.1), la misma
+  forma de arrancar el intermediario con `brokerCommand`/`brokerArgs`, y el mismo `broker/broker.ts`, que es la
+  ruta con la que `picodeIntercomBroker.ts` lo reconoce para cerrarlo antes de actualizar. Su conexión sigue
+  dentro de la carpeta del perfil.
+- **Lo nuevo:** quien recibe confirma la entrega (si no confirma en 5 s, el envío sale «sin confirmar», no como
+  entregado), mensajes solo informativos que no despiertan a la otra sesión (`noWake`), un buzón de 24 h para
+  sesiones recién desconectadas, respuestas tardías y opciones de Herdr y SSH que PiCode no usa.
+- **Probado en vivo** con un perfil temporal: dos sesiones de pi con la 0.19.0 se ven en la lista y un mensaje
+  enviado desde fuera llega y se confirma (`delivered: true`). La confirmación sale en cuanto la sesión recibe,
+  antes de procesar el mensaje: un proceso que bloquea su bucle de eventos más de 5 s la retrasa, y eso no
+  pasa en el chat.
+
 ## ADR-034 — Actualizaciones pequeñas: hotfix, minor update y release
 
 **Estado:** aceptada (2026-10-27).
@@ -1670,6 +1696,13 @@ editor no tenía era su panel de consumo de suscripción: la tarjeta *Usage limi
 - El menú `/` lista comandos de extensión, plantillas y los del editor, y **oculta** los solo-terminal.
 - Un panel de terminal (`ctx.ui.custom`) se dibuja una vez y su texto va a la respuesta: `/cache-stats`
   ya enseña sus cifras. El texto que una extensión deja en el editor (`/intercom-id`) va al input del chat.
+- Un aviso de varias líneas (`ctx.ui.notify`) se pinta **en el orden en que lo escribió la extensión**
+  (`styledExtensionNotice` en `extension-notices.ts`): la primera línea en negrita, las filas `clave: valor`
+  y las sangradas como lista, la línea que abre filas sangradas como título de sección, el resto como párrafo
+  y los `/comandos` como código. Revisado el 2026-11-28 con los comandos de imágenes del proveedor NaN
+  («revisa comandos de imágenes también para el chat»): `/nan-mcp` (enciende, apaga o consulta el servidor
+  que genera las imágenes), `/nan-usage` y `/nan-debug` funcionan en el chat; `/nan-usage` salía con sus
+  filas separadas de sus títulos, porque antes se juntaban todas las filas delante del resto.
 
 **Consecuencias:**
 
@@ -2018,6 +2051,7 @@ usuario; la App da lectura de issues y solo en los repos que el usuario elija al
 - Exportar e importar un perfil a fichero sigue solo en el terminal de Gentle.
 - *What's New* lleva su página cuando salga en una release.
 - **gentle-pi 4.9.0** (2026-11-19): según sus notas, los chats nuevos «que lo admiten» usan el agente principal del perfil que les toca sin tocar el predeterminado. Comprobado el 2026-11-20 en su código (`lib/session-profile-freeze.ts`, `resolveInheritedProfile`): sí incluye el perfil fijado, así que un chat nuevo en un proyecto fijado arranca también el agente principal con el modelo de ese perfil. La marca *This project* ya lo dice así. El servicio de perfiles (`gentle-pi.desktop-profiles-service/v1`) no cambia. Sus extensiones nuevas `gentle-desktop-feed.ts`, `gentle-herdr-desktop-status.ts` y `gentle-tower.ts` quedan en el filtro de `product-packages.ts` (`node build/pins.mjs audit gentle-pi 4.8.0 4.9.0` solo marcaba esas tres).
+- **gentle-pi 5.1.0 y Gentle AI 5.1.0** (2026-11-28, «revisa gentle 5.1»): `audit` la da por segura y solo deja de traer `extensions/codegraph-tools.ts`, que no estaba en el filtro. Trae **Controlled Engineering**, una opción por perfil, apagada de serie, que pide a los agentes que escriben no construir más de lo que pide el trabajo. Gentle la guarda en `workflow.<perfil>`: el modo siempre y `controlledEngineering: true` solo mientras está encendida. El editor la lee y la cambia con el interruptor *Avoid over-engineering*, junto al modo de trabajo (`agent-profiles.ts`, edición `controlled`). Al revisarlo apareció un fallo: cambiar el modo desde el editor reescribía la entrada entera y habría borrado la opción; ahora se conservan las dos, y copiar un perfil también las copia. El programa de revisión empaquetado sube a la par (`build/distribution/gentle-ai.json`, `gentle-review-runtime.ts`). La suma del módulo se comprobó contra sum.golang.org, y `lib/gentle-ai-binary.ts`, el fichero que el editor retoca, es idéntico al de la 5.0.0 (misma huella). `build/gentle-runtime.sh` lo compiló y lo verificó en local, y responde `gentle-ai 5.1.0`. Las rutas fuera del worktree de la sesión ahora piden permiso, y en el chat esa pregunta sale en el carrusel de siempre. pi-intercom 0.19.0 queda para su propia revisión.
 
 ## ADR-045 — «Ayuda a mejorar PiCode»: el recuento anónimo se elige
 
@@ -2108,3 +2142,40 @@ usuario; la App da lectura de issues y solo en los repos que el usuario elija al
 - OmPm como servicio de *Sistema local* no entra (no es tu cuenta). Queda pendiente un ayudante que corra con tu cuenta.
 - La prueba desde otro equipo y desde otra cuenta del mismo Windows queda por hacer a mano ([`ENTRADA-LOCAL.md`](ENTRADA-LOCAL.md)).
 - El ayudante compila su parte en C# al arrancar (≈ 0,25 s, medido), en segundo plano.
+
+## ADR-048 — Un solo canal: estable
+
+> *"sería posible crear solo un canal (estable) y quitar beta y exp? y pasar los que eran beta o experimental a estable?"* — 2026-11-29
+>
+> *"Exactos las build locales son para experimentar luego cuando yo veo que todo está bien se saca la release."*
+
+**Sustituye a** ADR-015.
+
+**Punto de partida.** Cada canal era otra instalación: su carpeta, `%APPDATA%\PiCode <Canal>`, `~/.picode-<canal>`, su AppId y su perfil de pi en `<instalación>/data/pi-agent`. Una actualización normal hacia estable no reemplazaría a la vieja: instalaría PiCode al lado, vacío.
+
+**Qué se decide.**
+- **Un solo canal público, estable (`master`).** Se prueba con builds locales.
+- **Las builds locales son *PiCode Dev*** (`npm run build`, en cualquier rama). Tienen su nombre, sus datos, su AppId y su carpeta `-dev`. Usan la calidad `stable` para comportarse como lo que se publica, y no llevan `updateUrl`, así que nunca se actualizan.
+- **Estable trae lo de la versión vieja al arrancar**, en `src/main.ts` antes de que la app esté lista, porque Chromium lee al arrancar la llave de las claves (`Local State`) (`src/vs/code/electron-main/picodeChannelMove.ts`):
+  - Si estable nunca se usó, viene todo menos las cachés.
+  - Si ya se usó, solo con el puente, y solo los ficheros escritos a mano que falten. Su almacenamiento y sus claves no se tocan.
+  - Las extensiones vienen con su lista reescrita para la carpeta nueva, y el perfil de pi también. Nada de lo que ya hay se reemplaza.
+  - Cada instalación se trae una sola vez y espera a que la vieja esté cerrada.
+- **La última versión de beta y experimental es el puente**: un aviso con *Move to PiCode*.
+  - Descarga el instalador de estable del feed firmado y comprueba su suma.
+  - Deja una nota con sus rutas y su proceso (`picode-channel-move.json`), instala estable, lo abre y se cierra.
+  - Estable dice una vez de dónde vino y ofrece desinstalar la vieja.
+- **Todos los feeds viven en `master`.** El servidor sirve los de `beta` y `experimental` desde `master` (misma ruta y misma firma), así que esas ramas se pueden borrar sin dejar a nadie sin el puente.
+
+**Orden de publicación.**
+1. Estable con el importador.
+2. El puente en experimental y en beta.
+3. Desplegar el servidor de actualizaciones.
+4. Retirar los canales del pipeline y borrar las ramas.
+
+Hacerlo en otro orden deja al puente sin un estable que lo reciba, o a la gente sin aviso.
+
+**Consecuencias.**
+- Solo Windows tiene puente automático. En macOS y Linux el botón lleva a la página de descarga.
+- Quien venga de beta o experimental pasa a los valores de estable: deja de preferir versiones preliminares de las extensiones, entre otros.
+- Una copia portable solo se encuentra a través de la nota del puente.

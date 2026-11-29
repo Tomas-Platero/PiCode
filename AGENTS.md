@@ -230,11 +230,22 @@ Si algo cambia en el proyecto, se actualiza la frase o se añade una nueva, pero
 * Una vez autorizado un trabajo, se ejecuta hasta el final sin interrupciones. Las decisiones de producto no cerradas se toman, se registran y se explican al terminar.
 * Transparencia total: lo que no se pueda completar se informa con la misma claridad que lo terminado.
 
+### Un solo canal: estable; se prueba en local
+>
+> *"sería posible crear solo un canal (estable) y quitar beta y exp? y pasar los que eran beta o experimental a estable?"* — 2026-11-29
+>
+> *"Exactos las build locales son para experimentar luego cuando yo veo que todo está bien se saca la release."*
+
+* **Un canal público:** PiCode sale solo en estable (`master`). Beta y experimental reciben una última versión, el puente, y se retiran.
+* **Se prueba en local:** `npm run build` saca *PiCode Dev*, con su nombre, sus datos y su instalación, y sin actualizaciones; nunca pisa el PiCode instalado. Cuando el dueño lo da por bueno, sale la release.
+* **Nadie se queda atrás:** el puente instala estable con un botón, y estable trae los ajustes, la cuenta, las extensiones, las conversaciones y el perfil de pi de la versión vieja. Lo que ya haya en estable se queda.
+* Detalle y orden de publicación: [`docs/UN-CANAL.md`](docs/UN-CANAL.md) · decisión: ADR-048.
+
 ### Builds sin instalador por defecto
 >
 > *"Generame solo la build portable luego y no el instalador, el instalador dejalo a partir de ahora si no te lo pido explicitamente."* — 2026-10-14
 
-* Toda build local produce **solo el pack portable** (`PICODE_SKIP_INSTALLER=yes`).
+* Toda build local produce **solo el pack portable** (`PICODE_SKIP_INSTALLER=yes`), y desde el 2026-11-29 es *PiCode Dev* (ver «Un solo canal» arriba).
 * El instalador se construye **solo a petición explícita** del dueño.
 
 ### Reportes de cierre
@@ -244,6 +255,9 @@ Si algo cambia en el proyecto, se actualiza la frase o se añade una nueva, pero
 * Al terminar: informe con qué está hecho y verificado, qué falta, por qué y dónde quedó registrado.
 
 ### Una sola release por canal
+
+> ⚠️ **Sustituido en parte el 2026-11-29** por «Un solo canal: estable» (arriba): ya solo hay un canal, que sigue mostrando una única release. Se conserva la frase original.
+
 >
 > *"recuerda borrar la release anterior siempre"* — 2026-10-16
 
@@ -256,7 +270,7 @@ Si algo cambia en el proyecto, se actualiza la frase o se añade una nueva, pero
 >
 > *"haz como norma revisar las ramas y que todo esté siempre limpio cuando sea el momento (ejemplo después de sacar una release)"* — 2026-11-25
 
-* **Al cerrar una release o un trabajo:** revisar las ramas y los worktrees locales y remotos, y retirar los temporales que ya no se necesiten. Al terminar la limpieza deben quedar los tres canales: `master`, `beta` y `experimental`.
+* **Al cerrar una release o un trabajo:** revisar las ramas y los worktrees locales y remotos, y retirar los temporales que ya no se necesiten. Al terminar la limpieza deben quedar los tres canales: `master`, `beta` y `experimental`. **Desde el 2026-11-29** (un solo canal), `beta` y `experimental` se mantienen solo hasta que salga el puente; después queda `master`.
 * **Sin perder trabajo:** antes de borrar, comprobar cambios pendientes, archivos ignorados, commits exclusivos y propuestas abiertas; conservar o respaldar lo necesario y no interrumpir trabajos activos. Las ramas temporales necesarias para un trabajo en curso permanecen hasta que termine.
 * **Código en desarrollo:** mantener los cambios de producto sobre `experimental` actualizado. Las operaciones remotas y destructivas siguen las autorizaciones vigentes de la sesión.
 
@@ -589,3 +603,19 @@ Si algo cambia en el proyecto, se actualiza la frase o se añade una nueva, pero
 * **2026-11-26** · Otras apps pueden arrancar chats de pi («quiero poder pulsar Arrancar en su ficha y que Pi se ponga a trabajar», OmPm): con *Let other apps start chats* encendido, una app del mismo equipo y con tu cuenta abre un proyecto, arranca un chat con un encargo y recibe el identificador de la sesión. Solo tu cuenta en este equipo puede conectarse (medido: la red queda fuera); una tarea nunca llega dos veces a pi, y si no se puede confirmar, se dice y no se reenvía. Detalle: [`docs/ENTRADA-LOCAL.md`](docs/ENTRADA-LOCAL.md) · ADR-047.
 * **2026-11-26** · Release 2.4.14 en los tres canales («saca release nueva en todos los canales»): otras apps del equipo pueden arrancar chats de pi, los comandos de pi llevan a su página de *Settings* y pi 1.6.1. Beta y stable llegan desde la 2.4.12 y traen también lo de la 2.4.13 (actividad reciente en *Usage limits*, progreso de los agentes en vivo y la revisión de Gentle en *Settings*), con un solo texto de *What changed*. *What's New* trae dos páginas nuevas, en el editor y en la web; README y wiki al día.
 * **2026-11-26** · Toda imagen generada sale con el diseño del chat («Quiero que cualquier generación de imagen sea con el diseño que hicimos», «con cualquiera, no tienes que dejarlo por un proveedor o modelo exactos»): con NaN no salía porque su respuesta lleva texto detrás de la ruta. Ahora vale para cualquier herramienta que haga imágenes: la imagen dentro de la respuesta (también el modo código de pi), un fichero guardado nombrado en el texto o un enlace que se descarga. Las herramientas que solo miran imágenes que ya había (leer un fichero, capturas) no la enseñan (`docs/DISENO.md`).
+* **2026-11-26** · Release 2.4.15 en los tres canales («Sí, saca la 2.4.15»): toda imagen generada sale en el chat con su vista previa, sea cual sea la herramienta o el modelo. *What's New* lo cuenta en «Bugs fixed».
+* **2026-11-28** · gentle-pi y Gentle AI suben a la 5.1.0 («revisa gentle 5.1»): cada perfil de agentes tiene en *Settings › Agents* el interruptor *Avoid over-engineering* (el Controlled Engineering de Gentle), para que los agentes no construyan más de lo que pide el trabajo. Cambiar el modo de trabajo ya no lo borra, y el programa de revisión que lleva el editor sube a la par (ADR-044).
+* **2026-11-28** · pi-intercom sube a la 0.19.0 («Sí, revísalo»): los mensajes entre sesiones confirman que han llegado, pueden ser solo informativos sin interrumpir a la otra sesión y esperan hasta un día a una sesión que se acaba de cerrar. Para el editor no cambia nada; probado con dos sesiones en vivo (ADR-033, adenda 3).
+* **2026-11-28** · VS Code 1.147–1.148 y las ideas de Copilot, todo a la vez («revisa actualizaciones de vscode que podamos añadir», «de copilot revisa ideas para nuestro vscode y esas cosas», «haz todo»; diseños modernos: «recuerda que los diseños han de ser modernos, si haces algo que impacte en el front»):
+  * El editor declara la 1.148.
+  * El equipo no se duerme mientras pi trabaja.
+  * Navegador integrado: inicio de sesión en webs que piden usuario y contraseña, agente de usuario propio, sin oscurecer la página y abrir en él cualquier enlace.
+  * Botón **+** en las pestañas.
+  * Marcar imágenes antes de enviarlas y adjuntar la captura de otra ventana.
+  * Enviar más tarde y automatizaciones, que pi también programa.
+  * *Needs attention* y *Drafts* en la columna de sesiones.
+  * Contraseñas de `git`, `ssh` y `sudo -A` en un cuadro oculto, que nunca llegan a pi.
+  * Cifras, barras y tablas dibujadas en las respuestas.
+  * Pieza a pieza: [`docs/VSCODE-1148.md`](docs/VSCODE-1148.md).
+* **2026-11-29** · Un solo canal, estable («sería posible crear solo un canal (estable) y quitar beta y exp?», «las build locales son para experimentar»): las builds locales pasan a ser *PiCode Dev*, con su propia identidad y sin actualizaciones; la última versión de beta y experimental es un puente que instala estable con un botón, y estable trae lo de la versión vieja la primera vez que arranca. Todos los avisos de actualización viven en `master` (ADR-048, [`docs/UN-CANAL.md`](docs/UN-CANAL.md)).
+* **2026-11-29** · Release 3.0.0 («saca la 3.0.0 digamos como nueva release con todo lo que estabamos haciendo», «recuerda borrar ya las ramas experimental y beta»): reúne lo de VS Code 1.148 (vista previa de imágenes con zoom y recorte, marcar imágenes, enviar más tarde y automatizaciones, *Needs attention* y *Drafts*, contraseñas en un cuadro oculto, cifras y tablas en las respuestas, navegador con inicio de sesión, botón **+** en las pestañas, el equipo despierto mientras pi trabaja) y *Avoid over-engineering* de Gentle AI 5.1, con siete páginas nuevas en *What's New*. Sale solo desde `master`; beta y experimental reciben el puente y sus ramas se borran. La web, la wiki y los documentos dejan de hablar de canales.

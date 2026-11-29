@@ -131,7 +131,7 @@ export function registerAgentProfilesCommands(profileDir: string): vscode.Dispos
 				const before = agentProfilesState(profileDir, workspaceFolder());
 				editAgentProfiles(profileDir, workspaceFolder(), edit);
 				// A change to the default profile reaches the chat in front at once, as the old per-agent rows did.
-				if ((edit.type === 'route' || edit.type === 'mode') && edit.name === before.active && !before.unsaved && hasLiveSession()) {
+				if ((edit.type === 'route' || edit.type === 'mode' || edit.type === 'controlled') && edit.name === before.active && !before.unsaved && hasLiveSession()) {
 					await applyConfirmed(edit.name, 'default');
 					await applyConfirmed(edit.name, 'session');
 				}

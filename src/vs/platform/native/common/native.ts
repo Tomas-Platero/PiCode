@@ -192,6 +192,20 @@ export interface INativeSystemWideKeybindingResult {
 	readonly failed: string[];
 }
 
+export type PiCodeMoveResult = 'started' | 'unsupported' | 'offline' | 'stable-open' | 'failed';
+
+export interface IPiCodeChannelMoved {
+	readonly from: string;
+	readonly canUninstall: boolean;
+}
+
+/** The application side of the move to the single stable channel, registered from `app.ts`. */
+export interface IPiCodeChannelMover {
+	moveToStable(): Promise<PiCodeMoveResult>;
+	takeMoved(): IPiCodeChannelMoved | undefined;
+	uninstallPrevious(): boolean;
+}
+
 export interface ICommonNativeHostService {
 
 	readonly _serviceBrand: undefined;
@@ -298,6 +312,12 @@ export interface ICommonNativeHostService {
 	// PiCode
 	/** Opens PiCode's setup window again; resolves `false` when it is not available here. */
 	openPiCodeSetup(page?: 'import'): Promise<boolean>;
+	/** Beta/experimental only: installs stable PiCode, hands it this copy's data and quits. */
+	movePiCodeToStable(): Promise<PiCodeMoveResult>;
+	/** Stable only, once after it brought in a retired channel: where from, and whether it can uninstall it. */
+	takePiCodeChannelMoved(): Promise<IPiCodeChannelMoved | undefined>;
+	/** Runs the uninstaller of the copy stable came from. */
+	uninstallPiCodePreviousChannel(): Promise<boolean>;
 
 	// OS
 	showItemInFolder(path: string): Promise<void>;
@@ -412,6 +432,22 @@ export interface ICommonNativeHostService {
 	startPowerSaveBlocker(type: PowerSaveBlockerType): Promise<number>;
 	stopPowerSaveBlocker(id: number): Promise<boolean>;
 	isPowerSaveBlockerStarted(id: number): Promise<boolean>;
+
+	// PiCode: other apps' windows, to attach a capture of one to the chat
+	/** The windows of other apps on screen, each with a small preview. PiCode's own windows are left out. */
+	getAppWindows(): Promise<readonly INativeAppWindow[]>;
+	/** A full-size picture (PNG) of one of {@link getAppWindows}' windows, or nothing if it is gone. */
+	captureAppWindow(id: string): Promise<VSBuffer | undefined>;
+}
+
+/** A window of another app, as {@link INativeHostService.getAppWindows} lists it. */
+export interface INativeAppWindow {
+	readonly id: string;
+	readonly name: string;
+	/** A small preview, as a `data:` URL. */
+	readonly thumbnail: string;
+	/** The app's icon, as a `data:` URL, when the system gives one. */
+	readonly icon?: string;
 }
 
 /**

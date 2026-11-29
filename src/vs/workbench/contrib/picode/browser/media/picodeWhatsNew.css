@@ -969,3 +969,466 @@ button.picode-whatsnew-theme.active {
 	font-size: 12px;
 	font-weight: 600;
 }
+
+/* -- 3.0 demos: shared pieces ---------------------------------------------------------------------- */
+
+.picode-whatsnew-pop {
+	animation: picode-whatsnew-appear 0.25s ease-out;
+}
+
+.picode-whatsnew-chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+
+button.picode-whatsnew-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 4px 12px;
+	border: 1px solid color-mix(in srgb, var(--vscode-foreground) 18%, transparent);
+	border-radius: 999px;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	font-size: 12px;
+	cursor: pointer;
+	transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+button.picode-whatsnew-chip:hover {
+	background: var(--vscode-list-hoverBackground);
+}
+
+button.picode-whatsnew-chip.active {
+	border-color: var(--vscode-button-background);
+	background: var(--vscode-button-background);
+	color: var(--vscode-button-foreground);
+}
+
+button.picode-whatsnew-imagetool {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	height: 26px;
+	padding: 0 9px;
+	border: none;
+	border-radius: 6px;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	font-size: 12px;
+	cursor: pointer;
+}
+
+button.picode-whatsnew-imagetool.icon {
+	width: 26px;
+	padding: 0;
+	justify-content: center;
+}
+
+button.picode-whatsnew-imagetool:hover {
+	background: var(--vscode-list-hoverBackground);
+}
+
+button.picode-whatsnew-imagetool.active {
+	background: color-mix(in srgb, var(--vscode-button-background) 22%, transparent);
+	color: var(--vscode-textLink-foreground);
+}
+
+.picode-whatsnew-row-end {
+	margin-left: auto;
+}
+
+/* -- images: a toolbar over a made-up screenshot that can be zoomed and marked up -------------------- */
+
+.picode-whatsnew-imagebar {
+	display: flex;
+	align-items: center;
+	gap: 2px;
+	margin-bottom: 8px;
+	padding: 3px;
+	border-radius: 8px;
+	background: color-mix(in srgb, var(--vscode-foreground) 6%, transparent);
+}
+
+.picode-whatsnew-imagebar-gap {
+	flex: 1;
+}
+
+.picode-whatsnew-imagebar-level {
+	min-width: 40px;
+	color: var(--vscode-descriptionForeground);
+	font-size: 11px;
+	text-align: center;
+	font-variant-numeric: tabular-nums;
+}
+
+.picode-whatsnew-image {
+	height: 160px;
+	overflow: hidden;
+	border-radius: 10px;
+	background: repeating-conic-gradient(color-mix(in srgb, var(--vscode-foreground) 5%, transparent) 0% 25%, transparent 0% 50%) 0 0 / 16px 16px;
+}
+
+.picode-whatsnew-image-canvas {
+	position: relative;
+	width: 100%;
+	height: 100%;
+	cursor: crosshair;
+	transition: transform 0.25s ease;
+}
+
+.picode-whatsnew-image-app {
+	position: absolute;
+	inset: 14px 18%;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	padding: 10px;
+	border-radius: 8px;
+	background: var(--vscode-editor-background);
+	box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+}
+
+.picode-whatsnew-image-top {
+	height: 10px;
+	border-radius: 4px;
+	background: color-mix(in srgb, var(--vscode-charts-blue) 60%, transparent);
+}
+
+.picode-whatsnew-image-line {
+	width: 55%;
+	height: 7px;
+	border-radius: 4px;
+	background: color-mix(in srgb, var(--vscode-foreground) 15%, transparent);
+}
+
+.picode-whatsnew-image-line.wide {
+	width: 85%;
+}
+
+.picode-whatsnew-image-cta {
+	align-self: flex-end;
+	margin-top: auto;
+	padding: 4px 12px;
+	border-radius: 6px;
+	background: var(--vscode-charts-blue);
+	color: #fff;
+	font-size: 11px;
+	font-weight: 600;
+}
+
+.picode-whatsnew-image-marks {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+}
+
+.picode-whatsnew-mark {
+	position: absolute;
+	transform: translate(-50%, -50%);
+	color: var(--vscode-charts-red);
+	animation: picode-whatsnew-mark-in 0.2s ease-out;
+}
+
+.picode-whatsnew-mark.box {
+	width: 64px;
+	height: 30px;
+	border: 2px solid currentColor;
+	border-radius: 6px;
+}
+
+.picode-whatsnew-mark.pen {
+	width: 40px;
+	height: 26px;
+	border: 2px solid currentColor;
+	border-radius: 50%;
+	transform: translate(-50%, -50%) rotate(-12deg);
+}
+
+.picode-whatsnew-mark.arrow {
+	font-size: 22px !important;
+	transform: translate(-100%, -50%) rotate(25deg);
+}
+
+.picode-whatsnew-mark.text {
+	padding: 2px 6px;
+	border-radius: 4px;
+	background: var(--vscode-charts-red);
+	color: #fff;
+	font-size: 11px;
+	font-weight: 600;
+	white-space: nowrap;
+}
+
+@keyframes picode-whatsnew-mark-in {
+	from { opacity: 0; scale: 0.6; }
+	to { opacity: 1; scale: 1; }
+}
+
+/* -- send later: the message being written, and the list it lands in --------------------------------- */
+
+.picode-whatsnew-compose {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	margin-bottom: 12px;
+	padding: 10px 12px;
+	border: 1px solid color-mix(in srgb, var(--vscode-foreground) 14%, transparent);
+	border-radius: 10px;
+	background: var(--vscode-input-background);
+}
+
+.picode-whatsnew-compose-text {
+	font-size: 13px;
+}
+
+/* -- chat visuals: figures, bars and a table, the way the chat draws them ---------------------------- */
+
+.picode-whatsnew-visual {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	padding: 10px 12px;
+	border-radius: 10px;
+	background: color-mix(in srgb, var(--vscode-foreground) 5%, transparent);
+}
+
+.picode-whatsnew-visual-metrics {
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	gap: 8px;
+}
+
+.picode-whatsnew-visual-metric {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	padding: 8px 10px;
+	border-left: 3px solid var(--vscode-descriptionForeground);
+	border-radius: 6px;
+	background: var(--vscode-editorWidget-background);
+}
+
+.picode-whatsnew-visual-metric.good { border-left-color: var(--vscode-charts-green); }
+.picode-whatsnew-visual-metric.bad { border-left-color: var(--vscode-charts-red); }
+
+.picode-whatsnew-visual-value {
+	font-size: 18px;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+}
+
+.picode-whatsnew-visual-bar {
+	display: grid;
+	grid-template-columns: 90px 1fr 32px;
+	align-items: center;
+	gap: 8px;
+}
+
+.picode-whatsnew-visual-track {
+	height: 8px;
+	overflow: hidden;
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--vscode-foreground) 10%, transparent);
+}
+
+.picode-whatsnew-visual-fill {
+	display: block;
+	height: 100%;
+	border-radius: inherit;
+	transform-origin: left;
+	animation: picode-whatsnew-grow 0.6s ease-out;
+}
+
+.picode-whatsnew-visual-fill.good { background: var(--vscode-charts-green); }
+.picode-whatsnew-visual-fill.warning { background: var(--vscode-charts-yellow); }
+
+@keyframes picode-whatsnew-grow {
+	from { transform: scaleX(0); }
+	to { transform: scaleX(1); }
+}
+
+.picode-whatsnew-visual-number {
+	font-size: 12px;
+	text-align: right;
+	font-variant-numeric: tabular-nums;
+}
+
+.picode-whatsnew-visual-table {
+	display: flex;
+	flex-direction: column;
+	border-top: 1px solid color-mix(in srgb, var(--vscode-foreground) 10%, transparent);
+}
+
+.picode-whatsnew-visual-tr {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 5px 0;
+	border-bottom: 1px solid color-mix(in srgb, var(--vscode-foreground) 10%, transparent);
+	font-family: var(--monaco-monospace-font, monospace);
+	font-size: 12px;
+}
+
+.picode-whatsnew-visual-badge {
+	padding: 1px 8px;
+	border-radius: 999px;
+	font-family: var(--vscode-font-family);
+	font-size: 11px;
+	font-weight: 600;
+}
+
+.picode-whatsnew-visual-badge.good {
+	background: color-mix(in srgb, var(--vscode-charts-green) 20%, transparent);
+	color: var(--vscode-charts-green);
+}
+
+.picode-whatsnew-visual-badge.bad {
+	background: color-mix(in srgb, var(--vscode-charts-red) 20%, transparent);
+	color: var(--vscode-charts-red);
+}
+
+.picode-whatsnew-visual-source {
+	margin: 0;
+	max-height: 150px;
+	overflow: auto;
+	padding: 8px 10px;
+	border-radius: 6px;
+	background: var(--vscode-textCodeBlock-background);
+	font-family: var(--monaco-monospace-font, monospace);
+	font-size: 11px;
+	animation: picode-whatsnew-appear 0.25s ease-out;
+}
+
+/* -- browser sign-in: a little browser window with PiCode's own sign-in box ------------------------- */
+
+.picode-whatsnew-minibrowser {
+	overflow: hidden;
+	border: 1px solid color-mix(in srgb, var(--vscode-foreground) 14%, transparent);
+	border-radius: 10px;
+}
+
+.picode-whatsnew-minibrowser-bar {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	padding: 6px 10px;
+	background: color-mix(in srgb, var(--vscode-foreground) 6%, transparent);
+	color: var(--vscode-descriptionForeground);
+	font-size: 12px;
+}
+
+.picode-whatsnew-minibrowser-page {
+	display: flex;
+	justify-content: center;
+	padding: 16px;
+	background: var(--vscode-editor-background);
+}
+
+.picode-whatsnew-signin {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	width: min(100%, 300px);
+	margin: 10px auto 0;
+	padding: 12px 14px;
+	border-radius: 12px;
+	background: var(--vscode-editorWidget-background);
+	box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
+}
+
+.picode-whatsnew-minibrowser-page .picode-whatsnew-signin {
+	margin-top: 0;
+}
+
+.picode-whatsnew-signin.welcome {
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	color: var(--vscode-charts-green);
+	animation: picode-whatsnew-appear 0.25s ease-out;
+}
+
+.picode-whatsnew-signin .picode-whatsnew-chip {
+	align-self: flex-end;
+}
+
+.picode-whatsnew-field {
+	min-height: 26px;
+	padding: 4px 8px;
+	border: 1px solid var(--vscode-input-border, color-mix(in srgb, var(--vscode-foreground) 20%, transparent));
+	border-radius: 6px;
+	background: var(--vscode-input-background);
+	color: var(--vscode-input-foreground);
+	font: inherit;
+	font-size: 12px;
+	box-sizing: border-box;
+}
+
+.picode-whatsnew-field:focus {
+	outline: 1px solid var(--vscode-focusBorder);
+	outline-offset: -1px;
+}
+
+.picode-whatsnew-field.masked {
+	letter-spacing: 3px;
+}
+
+/* -- passwords and keeping awake --------------------------------------------------------------------- */
+
+.picode-whatsnew-terminal {
+	padding: 8px 10px;
+	border-radius: 8px;
+	background: var(--vscode-terminal-background, var(--vscode-editor-background));
+	color: var(--vscode-terminal-foreground, var(--vscode-foreground));
+	font-family: var(--monaco-monospace-font, monospace);
+	font-size: 12px;
+}
+
+.picode-whatsnew-terminal-ok {
+	color: var(--vscode-charts-green);
+	animation: picode-whatsnew-appear 0.25s ease-out;
+}
+
+.picode-whatsnew-awake {
+	margin-top: 14px;
+	padding-top: 10px;
+	border-top: 1px solid color-mix(in srgb, var(--vscode-foreground) 10%, transparent);
+}
+
+.picode-whatsnew-awake .picode-whatsnew-chips {
+	margin-top: 6px;
+}
+
+/* -- avoid over-engineering: the steps the switch leaves out ----------------------------------------- */
+
+.picode-whatsnew-row.step .picode-whatsnew-row-label {
+	transition: opacity 0.2s ease;
+}
+
+.picode-whatsnew-row.step.skipped {
+	color: var(--vscode-descriptionForeground);
+	animation: picode-whatsnew-appear 0.25s ease-out;
+}
+
+.picode-whatsnew-row.step.skipped .picode-whatsnew-row-label {
+	opacity: 0.6;
+	text-decoration: line-through;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.picode-whatsnew-pop,
+	.picode-whatsnew-mark,
+	.picode-whatsnew-visual-fill,
+	.picode-whatsnew-visual-source,
+	.picode-whatsnew-row.step.skipped {
+		animation: none;
+	}
+
+	.picode-whatsnew-image-canvas {
+		transition: none;
+	}
+}

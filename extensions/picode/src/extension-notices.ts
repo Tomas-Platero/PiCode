@@ -50,3 +50,42 @@ function isProfileStartWithoutChange(message: string): boolean {
 	const note = rest.join('\n').trim();
 	return note === '' || /^profile ".+" has no orchestrator model; this session keeps its current model\.$/.test(note);
 }
+
+/** `/name` at the start of a word, as code: a command the person can type. */
+function withCommandsAsCode(line: string): string {
+	return line.replace(/(^|\s)(\/[A-Za-z][\w:./-]*[\w/])/g, '$1`$2`');
+}
+
+/** A plain line that would otherwise read as a heading, a quote or a list in markdown. */
+function escapedParagraph(line: string): string {
+	return line.replace(/^([#>]|[-*+](?=\s))/, '\$1').replace(/^(\d+)\.(?=\s)/, '$1\.');
+}
+
+/**
+ * A notice an extension wrote for a terminal, as chat markdown: its first line in bold, then every
+ * other line **in the order the extension wrote it** — `key: value` rows and indented rows as a
+ * list, a line that introduces indented rows as a bold section title, anything else as its own
+ * paragraph, and `/commands` as code. Keeping the order matters for reports with sections, such as
+ * `/nan-usage`, which read as nonsense when the rows are gathered apart from their titles.
+ */
+export function styledExtensionNotice(message: string): string {
+	const raw = message.split('\n').map(line => line.replace(/\s+$/, '')).filter(line => line.trim() !== '');
+	if (raw.length <= 1) {
+		return `**${message.trim()}**`;
+	}
+	const blocks: string[] = [`**${raw[0].trim().replace(/:$/, '')}**`];
+	let inList = false;
+	raw.slice(1).forEach((line, index, rest) => {
+		const text = line.trim();
+		const indented = /^\s/.test(line);
+		const nextIndented = index + 1 < rest.length && /^\s/.test(rest[index + 1]);
+		if (indented || /^[^:]+:\s+.+$/.test(text)) {
+			blocks.push(`${inList ? '\n' : '\n\n'}- ${withCommandsAsCode(text)}`);
+			inList = true;
+			return;
+		}
+		blocks.push(`\n\n${nextIndented ? `**${text.replace(/:$/, '')}**` : escapedParagraph(withCommandsAsCode(text))}`);
+		inList = false;
+	});
+	return blocks.join('');
+}

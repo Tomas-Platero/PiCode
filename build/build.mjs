@@ -5,8 +5,8 @@
 
 // `npm run build`: the whole build in one command, on any channel and any operating system.
 //
-//   npm run build                       portable pack; the channel the branch owns, experimental elsewhere
-//   npm run build -- --channel beta     portable pack for another channel (stable | beta | experimental)
+//   npm run build                       portable pack as PiCode Dev, beside the installed PiCode
+//   npm run build -- --channel stable   portable pack for another channel (stable | dev | beta | experimental)
 //   npm run build -- --installer        also build the installer (off by default)
 //
 // It only sets the environment `build/build.sh` reads and runs it, so the channel is spelled the
@@ -16,7 +16,9 @@ import { spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const CHANNELS = ['stable', 'beta', 'experimental'];
+// `beta` and `experimental` are retired: they stay only to build the bridge release that moves
+// their users to stable (docs/UN-CANAL.md).
+const CHANNELS = ['stable', 'dev', 'beta', 'experimental'];
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
 
@@ -44,11 +46,10 @@ for (let i = 0; i < args.length; i++) {
 	}
 }
 
-// No channel named anywhere: take the one the branch owns, and `experimental` on any other branch,
-// so a build never comes out unsealed (a pack without a channel suffix, with the wrong update feed).
+// No channel named anywhere: a local build is `dev`, whatever the branch, so it never takes the
+// identity, profile or update feed of the PiCode installed on this machine.
 if (!env.PICODE_CHANNEL) {
-	const branch = spawnSync('git', ['rev-parse', '--abbrev-ref', 'HEAD'], { cwd: root, encoding: 'utf8' }).stdout?.trim() ?? '';
-	env.PICODE_CHANNEL = branch === 'master' ? 'stable' : branch === 'beta' ? 'beta' : 'experimental';
+	env.PICODE_CHANNEL = 'dev';
 	console.log(`-- channel: ${env.PICODE_CHANNEL} (pass --channel to change it)`);
 }
 
@@ -56,8 +57,6 @@ if (!installer) {
 	env.PICODE_SKIP_INSTALLER = 'yes';
 }
 
-// With no --channel, build.sh picks the channel the current branch owns (or the caller's own
-// PICODE_CHANNEL) — the same rule it always had.
 const result = spawnSync('bash', [join(root, 'build', 'build.sh'), ...passthrough], { cwd: root, env, stdio: 'inherit' });
 if (result.error) {
 	fail(`Could not run bash (${result.error.message}). On Windows, install Git for Windows and run this from its terminal.`);

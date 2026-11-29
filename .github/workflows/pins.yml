@@ -6,7 +6,7 @@
 # writes the new pin. The connector tests run against it here, because a pull request
 # opened with the workflow token does not start CI on its own.
 #
-#   - safe step, tests green -> the pull request merges itself into `experimental`
+#   - safe step, tests green -> the pull request merges itself into `master` (it ships with the next release)
 #     and ships with the next release;
 #   - anything else          -> the pull request stays open with the reasons.
 #
@@ -35,14 +35,14 @@ jobs:
     timeout-minutes: 20
     strategy:
       fail-fast: false
-      # One at a time: two pins merging into experimental at once would race.
+      # One at a time: two pins merging into master at once would race.
       max-parallel: 1
       matrix:
         pin: [gentle-pi, gentle-engram, pi-intercom, pi-web-access, engram]
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: experimental
+          ref: master
 
       - uses: actions/setup-node@v7
         with:
@@ -103,7 +103,7 @@ jobs:
           if [ "$(gh pr list --state open --head "${BRANCH}" --json number --jq length)" -gt 0 ]; then
             gh pr edit "${BRANCH}" --title "${TITLE}" --body-file "${BODY}"
           else
-            gh pr create --base experimental --head "${BRANCH}" --title "${TITLE}" --body-file "${BODY}"
+            gh pr create --base master --head "${BRANCH}" --title "${TITLE}" --body-file "${BODY}"
           fi
           if [ "${VERDICT}" = "safe" ]; then
             gh pr merge "${BRANCH}" --squash --delete-branch

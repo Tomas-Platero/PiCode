@@ -14,7 +14,7 @@
 </p>
 
 <p>
-<a href="https://github.com/Tomas-Platero/PiCode/releases"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FTomas-Platero%2FPiCode%2Fexperimental%2Fproduct.json&query=%24.picodeVersion&label=PiCode&color=3B9BFF&style=flat-square" alt="PiCode version" /></a>
+<a href="https://github.com/Tomas-Platero/PiCode/releases"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FTomas-Platero%2FPiCode%2Fmaster%2Fproduct.json&query=%24.picodeVersion&label=PiCode&color=3B9BFF&style=flat-square" alt="PiCode version" /></a>
 <a href="#-up-and-running-in-three-steps"><img src="https://img.shields.io/badge/Platform-Windows-1E1E1E?style=flat-square" alt="Platform: Windows" /></a>
 <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-3B9BFF?style=flat-square&logo=opensourceinitiative&logoColor=white" alt="License: MIT" /></a>
 <a href="https://github.com/Tomas-Platero/PiCode/wiki"><img src="https://img.shields.io/badge/docs-wiki-3B9BFF?style=flat-square&logo=readthedocs&logoColor=white" alt="Wiki" /></a>
@@ -188,15 +188,6 @@ Your preferences, your account and your AI live in one window, grouped on the le
 <img src="./resources/picode/divider.svg" width="100%" alt="" />
 
 ## 📦 More
-
-<details>
-<summary><b>📡 Stable, beta or experimental</b></summary>
-
-<br />
-
-Pick how early you want new things. **Stable** is the one we recommend, **beta** gets features a little sooner, and **experimental** has the very latest work. Each one updates itself — [choose yours](https://www.getpicode.app/#download).
-
-</details>
 
 <details>
 <summary><b>🔏 Code signing and privacy</b></summary>

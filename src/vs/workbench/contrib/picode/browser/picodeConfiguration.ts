@@ -39,6 +39,10 @@ import './picodeAgentOverviewView.js';
 import './picodeStatusView.js';
 import './picodeAgentSessionsView.js';
 import './picodeAgentSearch.js';
+import './picodeImageViewer.js';
+import './picodeNewTabButton.js';
+import './picodeScheduler.js';
+import './picodeChatVisual.js';
 
 /**
  * PiCode's settings, declared by the core and not by PiCode's own extension.
@@ -112,6 +116,30 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration).regis
 			type: 'boolean',
 			default: true,
 			description: localize('picodeSessionAutoNameDescription', "Name new sessions from their first message. Turn off to choose a name."),
+		},
+		// Read by `electron-browser/picodeKeepAwake.ts`. Machine scope: plugged in or not is this computer's matter.
+		'picode.chat.keepAwake': {
+			type: 'string',
+			enum: ['whenPluggedIn', 'always', 'never'],
+			enumDescriptions: [
+				localize('picode.chat.keepAwake.whenPluggedIn', "While pi works and the computer is plugged in."),
+				localize('picode.chat.keepAwake.always', "While pi works, also on battery."),
+				localize('picode.chat.keepAwake.never', "Never: the computer sleeps as usual."),
+			],
+			default: 'whenPluggedIn',
+			scope: ConfigurationScope.MACHINE,
+			description: localize('picode.chat.keepAwake', "Keep the computer from going to sleep while pi is answering or running background tasks."),
+		},
+		// Read by the connector when it starts (`extensions/picode/src/askpass.ts`).
+		'picode.chat.askForPasswords': {
+			type: 'boolean',
+			default: true,
+			description: localize('picodeAskPasswordsDesc', "When a command pi runs needs a password (git, ssh, sudo -A), ask for it in a masked box. It goes only to that command, never to pi or the chat. Takes effect after a reload."),
+		},
+		'picode.editor.newTabButton': {
+			type: 'boolean',
+			default: true,
+			description: localize('picodeNewTabSettingDesc', "A + next to the tabs opens a new file, a Markdown document, a browser tab or a chat."),
 		},
 		'picode.chat.confirmClose': {
 			type: 'boolean',
