@@ -119,6 +119,7 @@ import './contrib/localization/electron-browser/localization.contribution.js';
 
 // PiCode: installs the language pack the setup downloaded
 import './contrib/picode/electron-browser/picodePendingLanguage.js';
+import './contrib/picode/electron-browser/picodeChannelMove.js';
 import './contrib/picode/electron-browser/picodeAbout.js';
 import './contrib/picode/electron-browser/picodeAgentBridge.js';
 import './contrib/picode/electron-browser/picodeKeepAwake.js';

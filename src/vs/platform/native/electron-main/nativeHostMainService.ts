@@ -27,7 +27,7 @@ import { IEnvironmentMainService } from '../../environment/electron-main/environ
 import { createDecorator, IInstantiationService } from '../../instantiation/common/instantiation.js';
 import { ILifecycleMainService, IRelaunchOptions } from '../../lifecycle/electron-main/lifecycleMainService.js';
 import { ILogService } from '../../log/common/log.js';
-import { FocusMode, ICommonNativeHostService, INativeAppWindow, INativeHostOptions, INativeSystemWideKeybinding, INativeSystemWideKeybindingResult, INativeZipFile, INativeZipOptions, IOpenAgentsWindowOptions, IOSProperties, IOSProxy, IOSProxyConfig, IOSStatistics, IStartTracingOptions, IToastOptions, IToastResult, PowerSaveBlockerType, SystemIdleState, ThermalState } from '../common/native.js';
+import { FocusMode, ICommonNativeHostService, INativeAppWindow, INativeHostOptions, INativeSystemWideKeybinding, INativeSystemWideKeybindingResult, INativeZipFile, INativeZipOptions, IOpenAgentsWindowOptions, IOSProperties, IOSProxy, IOSProxyConfig, IOSStatistics, IPiCodeChannelMover, IPiCodeChannelMoved, IStartTracingOptions, IToastOptions, IToastResult, PiCodeMoveResult, PowerSaveBlockerType, SystemIdleState, ThermalState } from '../common/native.js';
 import { IGlobalKeybindingsMainService } from '../../globalKeybindings/electron-main/globalKeybindingsMainService.js';
 import { IProductService } from '../../product/common/productService.js';
 import { IPartsSplash } from '../../theme/common/themeService.js';
@@ -656,6 +656,24 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
 
 	async openPiCodeSetup(_windowId: number | undefined, page?: 'import'): Promise<boolean> {
 		return this.piCodeSetupOpener?.(page) ?? false;
+	}
+
+	private piCodeChannelMover: IPiCodeChannelMover | undefined;
+
+	registerPiCodeChannelMover(mover: IPiCodeChannelMover): void {
+		this.piCodeChannelMover = mover;
+	}
+
+	async movePiCodeToStable(_windowId: number | undefined): Promise<PiCodeMoveResult> {
+		return this.piCodeChannelMover?.moveToStable() ?? 'unsupported';
+	}
+
+	async takePiCodeChannelMoved(_windowId: number | undefined): Promise<IPiCodeChannelMoved | undefined> {
+		return this.piCodeChannelMover?.takeMoved();
+	}
+
+	async uninstallPiCodePreviousChannel(_windowId: number | undefined): Promise<boolean> {
+		return this.piCodeChannelMover?.uninstallPrevious() ?? false;
 	}
 
 	//#endregion

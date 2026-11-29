@@ -79,6 +79,7 @@ import { FileUserDataProvider } from '../../platform/userData/common/fileUserDat
 import { addUNCHostToAllowlist, getUNCHost } from '../../base/node/unc.js';
 import { ThemeMainService } from '../../platform/theme/electron-main/themeMainServiceImpl.js';
 import { LINUX_SYSTEM_POLICY_FILE_PATH } from '../../base/common/policy.js';
+import { importRetiredChannelsAtStartup } from './picodeChannelMoveMain.js';
 
 /**
  * The main VS Code entry point.
@@ -109,6 +110,10 @@ class CodeMain {
 		const [instantiationService, instanceEnvironment, environmentMainService, configurationService, stateMainService, bufferLogger, productService, userDataProfilesMainService] = this.createServices();
 
 		try {
+
+			// PiCode ships on one channel: before any storage opens, stable brings in what a
+			// retired beta or experimental install left on this machine (docs/UN-CANAL.md).
+			await importRetiredChannelsAtStartup(productService, environmentMainService, bufferLogger);
 
 			// Init services
 			try {

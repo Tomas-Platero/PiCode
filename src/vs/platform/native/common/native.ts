@@ -192,6 +192,20 @@ export interface INativeSystemWideKeybindingResult {
 	readonly failed: string[];
 }
 
+export type PiCodeMoveResult = 'started' | 'unsupported' | 'offline' | 'failed';
+
+export interface IPiCodeChannelMoved {
+	readonly from: string;
+	readonly canUninstall: boolean;
+}
+
+/** The application side of the move to the single stable channel, registered from `app.ts`. */
+export interface IPiCodeChannelMover {
+	moveToStable(): Promise<PiCodeMoveResult>;
+	takeMoved(): IPiCodeChannelMoved | undefined;
+	uninstallPrevious(): boolean;
+}
+
 export interface ICommonNativeHostService {
 
 	readonly _serviceBrand: undefined;
@@ -298,6 +312,12 @@ export interface ICommonNativeHostService {
 	// PiCode
 	/** Opens PiCode's setup window again; resolves `false` when it is not available here. */
 	openPiCodeSetup(page?: 'import'): Promise<boolean>;
+	/** Beta/experimental only: installs stable PiCode, hands it this copy's data and quits. */
+	movePiCodeToStable(): Promise<PiCodeMoveResult>;
+	/** Stable only, once after it brought in a retired channel: where from, and whether it can uninstall it. */
+	takePiCodeChannelMoved(): Promise<IPiCodeChannelMoved | undefined>;
+	/** Runs the uninstaller of the copy stable came from. */
+	uninstallPiCodePreviousChannel(): Promise<boolean>;
 
 	// OS
 	showItemInFolder(path: string): Promise<void>;

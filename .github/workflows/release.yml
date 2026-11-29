@@ -122,19 +122,18 @@ jobs:
             echo "product.json." >&2
             exit 1
           fi
-          # The channel is the tag's suffix, and each channel keeps its feed
-          # on its own branch — the owner's relation (2026-10-08):
-          #
-          #   stable <-> master
-          #   beta <-> beta
-          #   experimental <-> experimental
+          # The channel is the tag's suffix. PiCode ships on one channel
+          # (docs/UN-CANAL.md): beta and experimental get only their last
+          # release, the bridge to stable, and every feed lives on master,
+          # where the update server keeps serving the retired ones once
+          # their branches are gone.
           #
           # `insider` is not one of ours and never names a release here.
           case "${PICODE_VERSION}" in
             *-experimental)
-              CHANNEL="experimental"; FEED_BRANCH="experimental" ;;
+              CHANNEL="experimental"; FEED_BRANCH="master" ;;
             *-beta)
-              CHANNEL="beta"; FEED_BRANCH="beta" ;;
+              CHANNEL="beta"; FEED_BRANCH="master" ;;
             *)
               CHANNEL="stable"; FEED_BRANCH="master" ;;
           esac
@@ -656,7 +655,13 @@ jobs:
           # with this run's own script, before the checkout below swaps it.
           HISTORY=updates/${CHANNEL}/whats-new.json
           TMP_HISTORY="${RUNNER_TEMP}/whats-new.json"
+          # A retired channel's history starts on its own branch: its first
+          # feed on master carries it over.
+          OWN_BRANCH="${CHANNEL/stable/master}"
+          git fetch origin "${OWN_BRANCH}" 2>/dev/null || true
           git show "origin/${FEED_BRANCH}:${HISTORY}" > "${TMP_HISTORY}" \
+            2>/dev/null \
+            || git show "origin/${OWN_BRANCH}:${HISTORY}" > "${TMP_HISTORY}" \
             2>/dev/null || rm -f "${TMP_HISTORY}"
           for BODY in "${RUNNER_TEMP}"/whats-new/*.md; do
             [ -f "${BODY}" ] || continue

@@ -96,7 +96,7 @@ test('ignores a history file that is not in the expected shape', () => {
 });
 
 test('reads each channel\'s history from the branch its update feed is served from', () => {
-	assert.strictEqual(whatsNewHistoryUrl('experimental'), 'https://raw.githubusercontent.com/Tomas-Platero/PiCode/experimental/updates/experimental/whats-new.json');
+	assert.strictEqual(whatsNewHistoryUrl('experimental'), 'https://raw.githubusercontent.com/Tomas-Platero/PiCode/master/updates/experimental/whats-new.json');
 	assert.strictEqual(whatsNewHistoryUrl('stable'), 'https://raw.githubusercontent.com/Tomas-Platero/PiCode/master/updates/stable/whats-new.json');
 	assert.strictEqual(whatsNewHistoryUrl(undefined), undefined);
 });

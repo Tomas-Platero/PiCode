@@ -32,8 +32,10 @@ export interface WhatsNewEntry {
  * feed (`build/release.mjs whats-new-history` writes it), on the branch that feed is served from.
  */
 export function whatsNewHistoryUrl(quality: string | undefined): string | undefined {
-	const branch = quality === 'stable' ? 'master' : quality === 'beta' || quality === 'experimental' ? quality : undefined;
-	return branch && `https://raw.githubusercontent.com/Tomas-Platero/PiCode/${branch}/updates/${quality}/whats-new.json`;
+	// Every channel's history lives on master: PiCode ships on one channel, and the retired
+	// beta and experimental branches go away (docs/UN-CANAL.md).
+	const known = quality === 'stable' || quality === 'beta' || quality === 'experimental';
+	return known ? `https://raw.githubusercontent.com/Tomas-Platero/PiCode/master/updates/${quality}/whats-new.json` : undefined;
 }
 
 /** Orders `0.7.10-experimental` after `0.7.9-experimental`: only the numbers count, the channel suffix does not. */

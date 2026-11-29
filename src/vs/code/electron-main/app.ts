@@ -152,6 +152,7 @@ import { AgentNetworkFilterService, IAgentNetworkFilterService } from '../../pla
 import { ITerminalSandboxService, NullTerminalSandboxService } from '../../platform/sandbox/common/terminalSandboxService.js';
 import ErrorTelemetry from '../../platform/telemetry/electron-main/errorTelemetry.js';
 import { PicodeAgentBridge } from './picodeAgentBridge.js';
+import { moveToStable, takeChannelMoved, uninstallRetiredChannel } from './picodeChannelMoveMain.js';
 import { stopPicodeEngineOnQuit } from '../../platform/update/electron-main/picodeMemoryEngine.js';
 import { dataFolderOf, stopIntercomBrokers, systemBrokerProcesses } from '../../platform/update/electron-main/picodeIntercomBroker.js';
 
@@ -775,6 +776,16 @@ export class CodeApplication extends Disposable {
 			const nativeHostMainService = accessor.get(INativeHostMainService);
 			if (nativeHostMainService instanceof NativeHostMainService) {
 				nativeHostMainService.registerPiCodeSetupOpener(page => requestSetupWindow(page === 'import' ? 'import' : 'setup'));
+				// One channel (docs/UN-CANAL.md): a retired channel's build moves to stable, and stable
+				// says once where it came from.
+				nativeHostMainService.registerPiCodeChannelMover({
+					moveToStable: () => moveToStable(this.productService, this.environmentMainService, this.logService),
+					takeMoved: () => {
+						const moved = takeChannelMoved(this.environmentMainService);
+						return moved ? { from: moved.from, canUninstall: moved.uninstaller !== undefined } : undefined;
+					},
+					uninstallPrevious: () => uninstallRetiredChannel(),
+				});
 			}
 		});
 
