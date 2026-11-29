@@ -84,7 +84,7 @@ function signingKey() {
 
 function writeFeed(out, env, extra = []) {
 	return spawnSync(process.execPath, [SCRIPT, 'update-feed', '--version', '1.2.3', '--commit', 'c'.repeat(40), '--url', 'https://x.test/a.zip',
-		'--sha256', 'a'.repeat(64), '--picode-version', '1.0.8-experimental', '--quality', 'experimental', '--kind', 'release',
+		'--sha256', 'a'.repeat(64), '--picode-version', '1.0.8', '--quality', 'stable', '--kind', 'release',
 		'--platform', 'win32', '--arch', 'x64', '--target', 'archive', '--out', out, ...extra],
 		{ encoding: 'utf8', env: { ...process.env, HOTFIX_SIGNING_KEY: '', ...env } });
 }
@@ -95,14 +95,27 @@ test('update-feed signs the feed, and only the same details verify', () => {
 		const { publicKey, privateKey } = signingKey();
 		const run = writeFeed(dir, { HOTFIX_SIGNING_KEY: privateKey });
 		assert.equal(run.status, 0, run.stderr);
-		const feed = JSON.parse(readFileSync(join(dir, 'experimental', 'win32', 'x64', 'archive', 'latest.json'), 'utf8'));
-		const path = 'experimental/win32/x64/archive';
+		const feed = JSON.parse(readFileSync(join(dir, 'stable', 'win32', 'x64', 'archive', 'latest.json'), 'utf8'));
+		const path = 'stable/win32/x64/archive';
 		assert.equal(verifyUpdateSignature(feed, path, publicKey), true);
 		assert.equal(verifyUpdateSignature({ ...feed, sha256hash: 'b'.repeat(64) }, path, publicKey), false, 'another file');
 		assert.equal(verifyUpdateSignature({ ...feed, productVersion: '9.9.9' }, path, publicKey), false, 'another version');
-		assert.equal(verifyUpdateSignature(feed, 'stable/win32/x64/archive', publicKey), false, 'another channel');
+		assert.equal(verifyUpdateSignature(feed, 'insider/win32/x64/archive', publicKey), false, 'another channel');
 		assert.equal(verifyUpdateSignature(feed, path, signingKey().publicKey), false, 'another key');
 		assert.equal(verifyUpdateSignature({ ...feed, signature: undefined }, path, publicKey), false, 'no signature');
+	} finally {
+		rmSync(dir, { recursive: true, force: true });
+	}
+});
+
+test('update-feed refuses the retired beta and experimental channels', () => {
+	const dir = mkdtempSync(join(tmpdir(), 'picode-feed-'));
+	try {
+		for (const quality of ['beta', 'experimental']) {
+			const run = writeFeed(dir, {}, ['--unsigned', '--quality', quality]);
+			assert.notEqual(run.status, 0, quality);
+			assert.equal(existsSync(join(dir, quality)), false, quality);
+		}
 	} finally {
 		rmSync(dir, { recursive: true, force: true });
 	}
@@ -114,16 +127,16 @@ test('update-feed refuses to write an unsigned feed unless asked to', () => {
 		const refused = writeFeed(dir, {});
 		assert.notEqual(refused.status, 0);
 		assert.match(refused.stderr, /HOTFIX_SIGNING_KEY/);
-		assert.equal(existsSync(join(dir, 'experimental')), false);
+		assert.equal(existsSync(join(dir, 'stable')), false);
 
 		const unsigned = writeFeed(dir, {}, ['--unsigned']);
 		assert.equal(unsigned.status, 0, unsigned.stderr);
-		const feed = JSON.parse(readFileSync(join(dir, 'experimental', 'win32', 'x64', 'archive', 'latest.json'), 'utf8'));
+		const feed = JSON.parse(readFileSync(join(dir, 'stable', 'win32', 'x64', 'archive', 'latest.json'), 'utf8'));
 		assert.equal(feed.signature, undefined);
 
 		const stillUnsigned = writeFeed(dir, { HOTFIX_SIGNING_KEY: signingKey().privateKey }, ['--unsigned']);
 		assert.equal(stillUnsigned.status, 0, stillUnsigned.stderr);
-		const asked = JSON.parse(readFileSync(join(dir, 'experimental', 'win32', 'x64', 'archive', 'latest.json'), 'utf8'));
+		const asked = JSON.parse(readFileSync(join(dir, 'stable', 'win32', 'x64', 'archive', 'latest.json'), 'utf8'));
 		assert.equal(asked.signature, undefined, '--unsigned wins over a key in the environment');
 	} finally {
 		rmSync(dir, { recursive: true, force: true });

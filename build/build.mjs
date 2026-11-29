@@ -6,7 +6,7 @@
 // `npm run build`: the whole build in one command, on any channel and any operating system.
 //
 //   npm run build                       portable pack as PiCode Dev, beside the installed PiCode
-//   npm run build -- --channel stable   portable pack for another channel (stable | dev | beta | experimental)
+//   npm run build -- --channel stable   portable pack for another channel (stable | dev)
 //   npm run build -- --installer        also build the installer (off by default)
 //
 // It only sets the environment `build/build.sh` reads and runs it, so the channel is spelled the
@@ -16,9 +16,7 @@ import { spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-// `beta` and `experimental` are retired: they stay only to build the bridge release that moves
-// their users to stable (docs/UN-CANAL.md).
-const CHANNELS = ['stable', 'dev', 'beta', 'experimental'];
+const CHANNELS = ['stable', 'dev'];
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
 

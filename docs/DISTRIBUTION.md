@@ -231,11 +231,10 @@ bitmap, so both compare "different" against a correct icon.
 - Reimplementing what pi already brings: providers, OAuth, skills and the orchestrator are
   pi's, and PiCode teaches them to the editor.
 
-## 🪟 winget (estable y beta)
+## 🪟 winget
 
-PiCode está en winget con dos paquetes: `TomasPlatero.PiCode` (estable) y `TomasPlatero.PiCode.Beta`
-(beta, se instala al lado de la estable). Experimental queda fuera: es el canal más inestable y no
-tiene sitio en un catálogo público.
+PiCode está en winget como `TomasPlatero.PiCode`. El paquete `TomasPlatero.PiCode.Beta` se queda
+en su última versión: beta ya no publica (ADR-048).
 
 - **Las primeras versiones (0.5.0 y 0.5.0-beta)** se enviaron a mano como pull requests a
   `microsoft/winget-pkgs` (instalador Inno Setup, por usuario, x64). Microsoft las revisa antes de publicarlas.
@@ -245,6 +244,5 @@ tiene sitio en un catálogo público.
 - **Requisito:** un secreto del repositorio `WINGET_TOKEN` (token clásico de GitHub con permiso
   `public_repo`) de la cuenta que tiene el fork `winget-pkgs`. Sin él el paso falla y avisa, pero
   no rompe nada.
-- **Código de producto:** el de la estable es el de `product.json`; el de la beta es el de las
-  compilaciones lado a lado (el instalador beta lo registra así). Se leyó instalando una vez.
+- **Código de producto:** el de `product.json`. Se leyó instalando una vez.
 - **El paquete se prueba** con `winget validate` antes de enviarse.

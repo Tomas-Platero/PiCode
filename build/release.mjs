@@ -42,7 +42,7 @@ import { pathToFileURL } from 'node:url';
 	 *     --version 1.135.1 --commit <sha> \
 	 *     --url https://github.com/TomasPlatero/PiCode/releases/download/v1.135.1/PiCode-win32-x64-1.135.1.zip \
 	 *     --sha256 <hex> --platform win32 --arch x64 [--target user] \
-	 *     [--picode-version 0.1.0-beta] [--installed 1.135.0] [--out updates] [--force] [--unsigned]
+	 *     [--picode-version 3.1.0] [--installed 1.135.0] [--out updates] [--force] [--unsigned]
 	 *
 	 * The feed is signed with HOTFIX_SIGNING_KEY (the PEM itself): a build that carries the public
 	 * key ignores a feed without a valid signature. `--unsigned` is for a build made without that public key.
@@ -53,16 +53,11 @@ import { pathToFileURL } from 'node:url';
 	async function cmdUpdateFeed(cli) {
 	const { mkdirSync, writeFileSync } = await import('node:fs');
 	const path = await import('node:path');
-	// The channels a feed can be cut for. `stable` is the RC channel (versions 1.0.0+);
-	// `beta` and `experimental` are the channels ahead of it (owner's decision, 2026-10-08,
-	// ADR-015 in `docs/DECISIONS.md`): a build ships with its channel in product.json's
-	// `quality`, and reads its own feed — one channel is never offered another's build.
-	// `insider` stays accepted because upstream tooling may still name it.
-	// One channel per branch — the relation is the owner's, 2026-10-08:
-	//   stable <-> master    beta <-> beta    experimental <-> experimental
+	// The channels a feed can be cut for. PiCode ships on one channel, stable, whose feed lives on
+	// master (ADR-048, docs/UN-CANAL.md); beta and experimental are retired and never get a feed again.
 	// `insider` is not one of ours: it is upstream's own quality, kept here because a
 	// feed can be cut for it and because the version-suffix rule keys off it.
-	const QUALITIES = new Set(["stable", "insider", "beta", "experimental"]);
+	const QUALITIES = new Set(["stable", "insider"]);
 	const PLATFORMS = new Set([
 	  "aix",
 	  "android",

@@ -81,7 +81,7 @@ toca la fecha del feed para acelerarlo.
 - [ ] Run de **Release** en verde y resumen revisado (versión, SHA-256, feed en vivo).
 - [ ] En GitHub solo queda esa release.
 
-## 🌉 La transición desde beta y experimental
+## 🌉 Quien venía de beta o experimental
 
-Hasta que salga el puente, beta y experimental siguen existiendo para publicar su última versión.
-El orden y lo que falta están en [`UN-CANAL.md`](UN-CANAL.md).
+Esos canales ya no publican nada: el pipeline para si `picodeVersion` lleva sufijo (`3.1.0-beta`).
+Su última versión, el puente, pasa a esa gente a estable sola. El detalle, en [`UN-CANAL.md`](UN-CANAL.md).

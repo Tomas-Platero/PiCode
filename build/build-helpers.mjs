@@ -69,7 +69,7 @@ export function resolvePack(repoRoot) {
 	const path = await import('node:path');
 	const REPO = path.resolve(import.meta.dirname, '..');
 
-	// The channel names the pack folder (PiCode-win32-x64, plus -dev, -beta or -experimental), and it may
+	// The channel names the pack folder (PiCode-win32-x64, plus -dev), and it may
 	// not exist yet when the watching starts, so it is resolved the first time the bar needs it.
 	let PACK = null;
 	const packDir = () => (PACK ??= resolvePack(REPO));
@@ -932,8 +932,8 @@ export function resolvePack(repoRoot) {
 	 * Finds the packed editor when the caller does not name one.
 	 *
 	 * The packer (build/gulpfile.vscode.ts) names the folder `PiCode-<platform>-<arch>` plus the
-	 * channel suffix `build.sh` appends: `PiCode-win32-x64` for stable, and `-beta` or
-	 * `-experimental` for the other channels. A caller that assumes the plain name finds nothing
+	 * channel suffix `build.sh` appends: `PiCode-win32-x64` for stable, and `-dev` for
+	 * a local build. A caller that assumes the plain name finds nothing
 	 * under a channel build — that is exactly how CI broke, with `check-mcp-entries.mjs` looking
 	 * for a folder the build had named after its channel.
 	 *

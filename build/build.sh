@@ -375,8 +375,7 @@ fi
 
 
 # Auto-detect the channel from the branch when the caller does not name one, so a build
-# on master/beta/experimental seals the channel that branch owns instead of shipping an
-# unsealed editor (one channel per branch, the owner's rule). An explicit PICODE_CHANNEL
+# on master seals stable instead of shipping an unsealed editor. An explicit PICODE_CHANNEL
 # always wins, and CI's detached HEAD falls back to the env vars naming the branch.
 if [[ -z "${PICODE_CHANNEL:-}" ]]; then
   _branch=""
@@ -390,8 +389,6 @@ if [[ -z "${PICODE_CHANNEL:-}" ]]; then
   _branch="${_branch#refs/heads/}"
   case "${_branch}" in
     master)         PICODE_CHANNEL="stable" ;;
-    beta)           PICODE_CHANNEL="beta" ;;
-    experimental)   PICODE_CHANNEL="experimental" ;;
     *)              PICODE_CHANNEL="" ;;
   esac
   if [[ -n "${PICODE_CHANNEL}" ]]; then
@@ -481,11 +478,8 @@ fi
 
 
 # The channel is sealed into the build here, as product.json's `quality`: it is what the
-# updater uses to build its feed URL, so a beta build asks updates/beta/… and can never be
-# offered another channel's release. One channel per branch, which is the owner's rule
-# (2026-10-08) and the reason the four names below are the four that exist:
-#
-#   stable <-> master        beta <-> beta        experimental <-> experimental
+# updater uses to build its feed URL. PiCode ships on one channel, stable, whose feed lives on
+# master (docs/UN-CANAL.md); `dev` is the local build to try a change, with no feed at all.
 #
 # The channel is NOT a user setting and NOT the editor's version — the version the extensions
 # match is untouched (see build/gulpfile.vscode.ts, where the upstream version-suffix by
@@ -493,15 +487,13 @@ fi
 if [[ -n "${PICODE_CHANNEL:-}" ]]; then
   case "${PICODE_CHANNEL}" in
     stable)       QUALITY_VALUE="stable";       FEED_BRANCH="master" ;;
-    beta)         QUALITY_VALUE="beta";         FEED_BRANCH="beta" ;;
-    experimental) QUALITY_VALUE="experimental"; FEED_BRANCH="experimental" ;;
     # A build to try a change on this machine: it behaves like stable (same quality, so the same
     # defaults) under its own name, profile and install identity, and it reads no update feed.
     dev)          QUALITY_VALUE="stable";       FEED_BRANCH="" ;;
-    *) echo "error: PICODE_CHANNEL must be one of stable, dev, beta, experimental (got '${PICODE_CHANNEL}')." >&2; exit 2 ;;
+    *) echo "error: PICODE_CHANNEL must be one of stable, dev (got '${PICODE_CHANNEL}')." >&2; exit 2 ;;
   esac
-  # The channel names the PACK FOLDER: an experimental build lands beside the tree as
-  # `PiCode-win32-x64-experimental` — never over a stable build's folder — and stable
+  # The channel names the PACK FOLDER: a dev build lands beside the tree as
+  # `PiCode-win32-x64-dev` — never over a stable build's folder — and stable
   # keeps the plain name it has always had. The installer's suffix already defaults from
   # this one (see phase 5), so folder and installer carry the channel together. An
   # explicit PICODE_PACK_SUFFIX still wins, for a different side-by-side name.
@@ -526,16 +518,14 @@ const branch = process.env.FEED_BRANCH;
 const raw = fs.readFileSync(file, 'utf8');
 const product = JSON.parse(raw);
 
-// The feed lives with its own channel: the branch in the URL is the channel's
-// branch, so a beta build reads the beta branch's feed and a stable build can
-// never be handed a beta one, even if a pipeline gets the channel wrong. The
+// The feed lives on master. The
 // URL is derived from the one the delta already carries, so the host and the
 // path keep a single home and the branch is the only thing this adds. Failing
 // loudly beats shipping a HEAD URL silently: HEAD follows whatever the default
 // branch happens to be, and that moving target is what this removes.
 if (typeof product.updateUrl !== 'string'
-  || !/\/(HEAD|master|beta|experimental)\//.test(product.updateUrl)) {
-  console.error('  updateUrl names no channel this build can seal (HEAD, master, beta, experimental):');
+  || !/\/(HEAD|master)\//.test(product.updateUrl)) {
+  console.error('  updateUrl names no branch this build can seal (HEAD, master):');
   console.error(`  ${product.updateUrl}`);
   process.exit(1);
 }
@@ -547,12 +537,6 @@ if (typeof product.updateUrl !== 'string'
 const CHANNEL = {
   stable: { label: '', reg: 'PiCode', slug: 'picode' },
   dev: { label: ' Dev', reg: 'PiCodeDev', slug: 'picode-dev' },
-  beta: { label: ' Beta', reg: 'PiCodeBeta', slug: 'picode-beta' },
-  experimental: {
-    label: ' Experimental',
-    reg: 'PiCodeExperimental',
-    slug: 'picode-experimental'
-  }
 }[channel];
 if (CHANNEL === undefined) {
   console.error(`  no identity is defined for channel '${channel}'`);
@@ -565,7 +549,7 @@ product.quality = quality;
 // channel is a no-op (the `after === raw` short-circuit below says so), and re-pointing the
 // identity at another channel is the seal doing its job, not an error.
 if (branch) {
-  product.updateUrl = product.updateUrl.replace(/\/(HEAD|master|beta|experimental)\//, `/${branch}/`);
+  product.updateUrl = product.updateUrl.replace(/\/(HEAD|master)\//, `/${branch}/`);
 } else {
   // A dev build is never offered an update: with no feed the updater stays off.
   delete product.updateUrl;
@@ -1014,7 +998,7 @@ echo ""
 echo "== verify - the pack is complete"
 VERIFY_OK="yes"
 # The editor's file name is the product's short name, and a channel build carries the channel in it:
-# stable ships `PiCode.exe`, beta `PiCode Beta.exe`, experimental `PiCode Experimental.exe`. The seal
+# stable ships `PiCode.exe`, dev `PiCode Dev.exe`. The seal
 # sets `nameShort` to exactly that and the packer names the executable from it, so rather than repeat
 # the mapping here (and risk it drifting from the seal), the name is read back from the packed
 # product.json the packer itself wrote. A plain build with no channel still lands on `PiCode.exe`.
