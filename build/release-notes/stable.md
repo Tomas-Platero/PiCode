@@ -1,7 +1,7 @@
-## 🟢 The stable channel
+## 🟢 PiCode
 
-This is the release everyone gets. It is built from the `master` branch, and it is the one
-the updater offers on its own: no opting in, nothing to switch on.
+Built from the `master` branch, and offered by the updater on its own: no opting in, nothing
+to switch on.
 
 **What it is:** the whole editor — with **pi** as its agent, the provider and model settings,
 MCP servers, the sessions panel and the theme gallery. Extensions from Open VSX install here
