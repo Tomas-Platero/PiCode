@@ -1,0 +1,10 @@
+{
+  "version": "6a67a9cb72f7a039bdb2140011a6a407315a0d31",
+  "productVersion": "1.146.28",
+  "picodeVersion": "2.4.15",
+  "kind": "release",
+  "timestamp": 1795727777152,
+  "url": "https://github.com/Tomas-Platero/PiCode/releases/download/v2.4.15/PiCode-win32-x64-2.4.15-setup.exe",
+  "sha256hash": "b351bf59b6a20d63e32161c52508fc4350db17c2576e4a81da83e55115c401ae",
+  "signature": "FI/nqtimTKJnTSPfWm9lJeAaXR/hhrBYLiXbw/SXvdJ3iGgZJ3K5dSUn+QPEXtEWaq9jLUq/SWE93L8Zm8BCBQ=="
+}
