@@ -29,7 +29,7 @@ revisión escrita a mano y viajan siempre en release completa.
 ```mermaid
 flowchart LR
   A[El autor publica] -->|24 h como mínimo| B{El bot la mira}
-  B -->|segura y pruebas en verde| C[Se fusiona sola en experimental]
+  B -->|segura y pruebas en verde| C[Se fusiona sola en master]
   B -->|a revisar| D[PR abierto con el motivo]
   D -->|el dueño la aprueba| C
   D -->|el dueño cierra el PR| X[Esa versión se salta]
@@ -49,7 +49,7 @@ Una vez al día (`.github/workflows/pins.yml`, 06:17 UTC), para cada pieza:
    cogió).
 3. Compara los dos paquetes publicados y decide si es **segura** o **a revisar** (tabla de abajo).
 4. Mueve el pin (y los tests que nombran la versión) y pasa las pruebas del conector.
-5. Abre un PR contra `experimental` en su propia rama, `bot/pin-<pieza>`:
+5. Abre un PR contra `master` en su propia rama, `bot/pin-<pieza>`:
    - **segura y pruebas en verde** → se fusiona sola;
    - **cualquier otra cosa** → se queda abierto, con el motivo escrito en la descripción.
 
@@ -161,7 +161,7 @@ Mueve el pin en el árbol y dice si es segura. Las reglas tienen sus pruebas en
 - El flujo programado **solo corre cuando `pins.yml` está en `master`** (GitHub solo programa los
   flujos de la rama por defecto). Hasta entonces, a mano.
 - La comparación **lee** el paquete, no lo ejecuta: una extensión que ya existía y cambia por dentro
-  pasa como segura si lo demás encaja. Lo que la cubre son las pruebas del conector y que entra
-  primero por el canal experimental.
+  pasa como segura si lo demás encaja. Lo que la cubre son las pruebas del conector y la build
+  local que se prueba antes de cada release.
 - Un PR abierto con el token del flujo no arranca CI; por eso las pruebas del conector se pasan
   dentro del propio flujo antes de fusionar.
