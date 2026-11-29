@@ -1,14 +1,7 @@
-## 🟡 The beta channel
+## 🌉 Moving to PiCode
 
-A preview of what is coming next, published ahead of the stable channel. It is built from the
-`beta` branch.
+This is the last update for PiCode Beta. Open it once and press **Move to PiCode**: PiCode installs, your settings, account, chats, extensions and agent profile come along, and it opens ready to go. From then on, updates arrive in PiCode.
 
-**It installs beside your stable PiCode, not on top of it.** Its own folder, its own settings
-and its own extensions — nothing is shared, so you can keep both open, and removing this one
-leaves the other untouched.
-
-**How it updates:** a beta install reads its own feed at
-`updates/beta/win32/x64/<target>/latest.json`, so it is never handed a stable release — and a
-stable install is never handed this one.
+Nothing you already have in PiCode is replaced. Once you're in, PiCode offers to uninstall PiCode Beta for you.
 
 **Powered by Gentle AI:** PiCode ships [Gentle AI](https://github.com/Gentleman-Programming/gentle-ai) and its [Engram](https://github.com/Gentleman-Programming/engram) memory, both MIT, by [Gentleman Programming](https://github.com/Gentleman-Programming).
