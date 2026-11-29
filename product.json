@@ -768,6 +768,6 @@
 		}
 	},
 	"version": "1.148.0",
-	"picodeVersion": "2.4.15-experimental",
+	"picodeVersion": "3.0.0",
 	"hotfixPublicKey": "MCowBQYDK2VwAyEAZes8irGrgqOvvCEWRBn3rwOG6qxSNp+zxWOX3HqXyjo="
 }
