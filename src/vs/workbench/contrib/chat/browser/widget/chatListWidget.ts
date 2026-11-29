@@ -1273,8 +1273,27 @@ export class ChatListWidget extends Disposable {
 	 * Set the visibility of the list.
 	 */
 	setVisible(visible: boolean): void {
+		const wasVisible = this._visible;
 		this._visible = visible;
 		this._renderer.setVisible(visible);
+		if (visible && !wasVisible) {
+			this._syncMeasuredHeights();
+		}
+	}
+
+	/**
+	 * PiCode: rows can grow while the list is hidden (for example an image in a reopened
+	 * conversation finishing its load). The renderer records that height, but
+	 * `_updateElementHeight` drops it while hidden and later identical measurements are
+	 * deduplicated, so the row would stay clipped. Push the recorded heights once shown again.
+	 */
+	private _syncMeasuredHeights(): void {
+		for (const element of this._viewModel?.getItems() ?? []) {
+			// The tree ignores an unchanged height, so pushing every recorded one is cheap.
+			if (typeof element.currentRenderedHeight === 'number') {
+				this._updateElementHeight(element, element.currentRenderedHeight);
+			}
+		}
 	}
 
 	/**

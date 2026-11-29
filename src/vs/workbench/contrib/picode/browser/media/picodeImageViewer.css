@@ -185,15 +185,21 @@
 	cursor: crosshair;
 }
 
-.picode-image-viewer[data-mode="crop"] .picode-image-viewer-frame canvas {
-	opacity: 0.55;
+/*
+ * Dim the picture until a part is chosen. A filter, not opacity: a see-through canvas let the
+ * chat behind the preview show through the picture.
+ */
+.picode-image-viewer[data-mode="crop"] .picode-image-viewer-stage:not(:has(.picode-image-viewer-selection.visible)) canvas {
+	filter: brightness(0.55);
 }
 
 .picode-image-viewer-selection {
 	display: none;
 	position: absolute;
 	border: 1.5px solid #fff;
-	box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.35);
+	border-radius: 2px;
+	/* Once a part is chosen, only what falls outside it is dimmed. */
+	box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.5);
 	pointer-events: none;
 }
 
