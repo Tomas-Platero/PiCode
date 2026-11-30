@@ -9,7 +9,7 @@ los feeds en [`DISTRIBUTION.md`](DISTRIBUTION.md) y [`updates/README.md`](../upd
 ```mermaid
 flowchart LR
     dev["💻 Trabajo nuevo<br/>(rama + PR)"]
-    local["🧪 Build local<br/>PiCode Dev"]
+    local["🧪 Build local<br/>PiCode portable"]
     ok{"¿Todo bien?"}
     rel["🏷️ tag vX.Y.Z<br/>en master"]
     out["📦 release + feed<br/>updates/stable/"]
@@ -19,8 +19,8 @@ flowchart LR
 ```
 
 1. El trabajo entra por **pull request** (ninguna rama acepta push directo salvo Admin).
-2. Se prueba en una **build local**: `npm run build` saca *PiCode Dev*, con su nombre, sus datos y
-   su instalación, sin actualizaciones. Nunca pisa el PiCode instalado.
+2. Se prueba en una **build local**: `npm run build` saca PiCode portable, con sus datos dentro de
+   su carpeta, así que no toca los del PiCode instalado.
 3. Cuando el dueño lo da por bueno, un PR de release sube las dos versiones de `product.json` y,
    tras el merge en `master`, el tag:
 
@@ -74,7 +74,7 @@ toca la fecha del feed para acelerarlo.
 
 ## ✅ Lista rápida de una release
 
-- [ ] Probado en una build local (*PiCode Dev*).
+- [ ] Probado en una build local.
 - [ ] `picodeVersion` y `version` subidas en `product.json`.
 - [ ] PR fusionado en `master`.
 - [ ] Tag `v<picodeVersion>` empujado.

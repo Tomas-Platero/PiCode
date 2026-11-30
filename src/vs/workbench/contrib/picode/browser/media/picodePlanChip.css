@@ -1,0 +1,41 @@
+/*---------------------------------------------------------------------------------------------
+ *  Copyright (c) PiCode. All rights reserved.  Licensed under the MIT License.
+ *  See License.txt in the project root for license information.
+ *--------------------------------------------------------------------------------------------*/
+
+/* The Plan toggle in the chat input: a quiet pill that lights up while the chat is planning. */
+.picode-plan-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 1px 7px;
+	border-radius: 999px;
+	border: 1px solid transparent;
+	font-size: 12px;
+	color: var(--vscode-descriptionForeground);
+	cursor: pointer;
+	transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+
+.picode-plan-chip:hover {
+	color: var(--vscode-foreground);
+	background: var(--vscode-toolbar-hoverBackground);
+}
+
+.picode-plan-chip.on {
+	color: var(--vscode-button-foreground);
+	background: var(--vscode-button-background);
+	border-color: var(--vscode-button-background);
+}
+
+.picode-plan-chip.on:hover {
+	background: var(--vscode-button-hoverBackground);
+}
+
+.picode-plan-chip .codicon {
+	font-size: 13px;
+}
+
+.monaco-reduce-motion .picode-plan-chip {
+	transition: none;
+}

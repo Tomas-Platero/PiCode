@@ -35,6 +35,7 @@ export interface ChatSlashCommand {
 export const EDITOR_COMMANDS: readonly ChatSlashCommand[] = [
 	{ name: 'compact', description: l10n.t('Summarize the conversation so far to free up context'), argumentHint: l10n.t('[what to keep]') },
 	{ name: 'new', description: l10n.t('Start a new chat') },
+	{ name: 'plan', description: l10n.t('Plan before changing anything'), argumentHint: l10n.t('[what to plan]') },
 	{ name: 'model', description: l10n.t('Choose the model'), argumentHint: '<provider/model>' },
 	{ name: 'thinking', description: l10n.t('Set how hard the model thinks'), argumentHint: '[off | minimal | low | medium | high | xhigh | max]' },
 	{ name: 'name', description: l10n.t('Rename this conversation'), argumentHint: '<name>' },

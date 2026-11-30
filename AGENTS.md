@@ -194,6 +194,16 @@ Si algo cambia en el proyecto, se actualiza la frase o se añade una nueva, pero
 * **Dónde se elige:** en su propio paso del asistente de primer arranque, *Layout*, el segundo (*"Pon el estilo la 2º pestaña y añade un mejor diseño para explicar las diferencias"*), con un dibujo de cada diseño y sus zonas rotuladas; en **Ajustes > Workbench > Appearance** con el interruptor *Agent / Editor* arriba a la derecha (el robot 🤖 y `</>`, junto a los botones de las barras) y con el comando *PiCode: Switch Layout (Agent / Editor)*. Cambia al momento, sin reiniciar.
 * **Por dentro (detalle en `docs/`):** *Agent* usa los propios ajustes del editor (paneles flotantes, barra lateral a la derecha, iconos arriba, sin barra de estado), pone el chat en el centro, una columna de sesiones a la izquierda y el terminal en la barra derecha; guarda cómo estaban y *Editor* los devuelve tal cual.
 
+### El plan va en su propio fichero, y se guarda
+>
+> *"me gustaría que como aquí cuando el plan se desarrolla en la vista agéntica se muestre en un archivo  a parte y no en mitad del chat."* — 2026-11-30
+>
+> *"y que ese plan se guarde o algo no?"* · *"para poder volver a revisarlo"*
+
+* **Modo plan, como en Claude Code:** el interruptor *Plan* del chat (o `/plan`) hace que pi mire sin cambiar nada y termine con un plan para aprobar.
+* **Fuera del chat:** el plan se abre como documento aparte, al lado del chat en *Agent*; en el chat solo queda una tarjeta con *Open plan*.
+* **Se guarda con su conversación,** dentro del perfil de PiCode, y se vuelve a abrir desde la tarjeta o desde la sesión (*Open Plan*). Detalle: [`docs/DISENO.md`](docs/DISENO.md).
+
 ### Los ajustes son una sola ventana, como en Claude Code
 >
 > *"quiero que las opciones de picode (vscode). Se vean así como aquí en claude code o como tenemos la de cuenta, etc."* — 2026-11-20
@@ -207,6 +217,18 @@ Si algo cambia en el proyecto, se actualiza la frase o se añade una nueva, pero
 * **Un dato, una casa** (*"Revisa lo que hay en "cuenta" y "Chat Settings" para ver que no se duplique o si hay que quitar algo"*): cada cosa se cambia en un solo sitio; en los demás, como mucho, un enlace.
 * **Con movimiento, pero opcional:** la ventana entra con un fundido, la marca del menú se desliza, la fila buscada se ilumina; *Reduce motion* lo apaga todo.
 * **El árbol de VS Code no desaparece:** es *All settings*, al pie del menú. Detalle: ADR-046 · [`docs/AJUSTES.md`](docs/AJUSTES.md).
+
+---
+
+### Lo que crea pi se ve, y se comparte
+>
+> *"Me gustaría que todo objeto creado en las sesiones pudieran verse. Osea imágenes, documentos, etc, aquí en claude code tenéis artefactos no?, pues algo parecido."* — 2026-11-30
+>
+> *"Mira como está ahí, tiene su propia página, y sustituye al chat. Algo parecido. Quiero que cada archivo se pueda compartir."*
+
+* **Una página, *Artifacts*:** una tarjeta por cada documento, página, imagen o PDF que pi creó en las sesiones. En *Agent* sale en la columna de sesiones y ocupa el sitio del chat; en *Editor*, como pestaña.
+* **Cada archivo se abre en su visor** y, con Pro, **se comparte con un enlace** que cualquiera abre en el navegador, sin PiCode.
+* Detalle: [`docs/ARTEFACTOS.md`](docs/ARTEFACTOS.md) · decisión: ADR-050.
 
 ---
 
@@ -238,7 +260,8 @@ Si algo cambia en el proyecto, se actualiza la frase o se añade una nueva, pero
 > *"Exactos las build locales son para experimentar luego cuando yo veo que todo está bien se saca la release."*
 
 * **Un canal público:** PiCode sale solo en estable (`master`). Beta y experimental reciben una última versión, el puente, y se retiran.
-* **Se prueba en local:** `npm run build` saca *PiCode Dev*, con su nombre, sus datos y su instalación, y sin actualizaciones; nunca pisa el PiCode instalado. Cuando el dueño lo da por bueno, sale la release.
+* **Se prueba en local:** `npm run build` saca PiCode portable, el mismo que se publica, con sus datos dentro de su carpeta. Cuando el dueño lo da por bueno, sale la release.
+* **Sin canal que elegir** (*"quita eso de dev no tiene sentido pq la gente puede buildearlo y usarlo como portable"*, *"buildearlo poniendo --channel eso ya no es necesario"*, 2026-11-30): ni *PiCode Dev* ni `--channel`; quien compila PiCode obtiene PiCode.
 * **Nadie se queda atrás:** el puente instala estable con un botón, y estable trae los ajustes, la cuenta, las extensiones, las conversaciones y el perfil de pi de la versión vieja. Lo que ya haya en estable se queda.
 * Detalle y orden de publicación: [`docs/UN-CANAL.md`](docs/UN-CANAL.md) · decisión: ADR-048.
 
@@ -246,7 +269,7 @@ Si algo cambia en el proyecto, se actualiza la frase o se añade una nueva, pero
 >
 > *"Generame solo la build portable luego y no el instalador, el instalador dejalo a partir de ahora si no te lo pido explicitamente."* — 2026-10-14
 
-* Toda build local produce **solo el pack portable** (`PICODE_SKIP_INSTALLER=yes`), y desde el 2026-11-29 es *PiCode Dev* (ver «Un solo canal» arriba).
+* Toda build local produce **solo el pack portable** (`PICODE_SKIP_INSTALLER=yes`); desde el 2026-11-30 es PiCode a secas (ver «Un solo canal» arriba).
 * El instalador se construye **solo a petición explícita** del dueño.
 
 ### Reportes de cierre
@@ -624,3 +647,9 @@ Si algo cambia en el proyecto, se actualiza la frase o se añade una nueva, pero
 * **2026-11-30** · Cada ventana tiene su diseño («Si tengo 2 picodes abiertos ¿sería posible que cada picode tenga un layout diferente?», «Sí, hazlo»): con dos PiCode abiertos, uno puede estar en *Agent* y el otro en *Editor*. Antes, cambiar en una cambiaba la otra, porque el diseño y lo que mueve se guardaban para todas. Se recuerda por carpeta; una ventana nueva abre con el último elegido. Y al anclar PiCode en Inicio ya no sale como «Code - OSS»: el nombre de la ficha venía sin cambiar de VS Code (`docs/DISENO.md`).
 * **2026-11-30** · Release 3.0.2 («saca release 3.0.x»): cada ventana con su propio diseño y el nombre de PiCode en la ficha de Inicio. Las dos notas salen en *What's New*, en «Bugs fixed».
 * **2026-11-30** · Piezas de base al día («Revisa dependencias, plugins, extensiones, etc que tenemos en picode (de base) y a ver si se pueden upgradear»): pi sube a la 1.7.0 (un `models.json` con una errata se avisa en el chat; pi deja de enviar su aviso de instalación, así que *Ayuda a mejorar PiCode* ya solo cubre a PiCode, ADR-045) y el depurador de JavaScript de serie pasa de la 1.117 a la 1.140.1, la que trae VS Code 1.148. Gentle AI, engram, el editor y las dependencias del conector ya estaban en lo último; Electron sigue en la 42.11.15 que marca VS Code.
+* **2026-11-30** · Modo plan («que el plan se muestre en un archivo a parte y no en mitad del chat», «y que ese plan se guarde… para poder volver a revisarlo»): el interruptor *Plan* del chat y `/plan` hacen que pi explore sin cambiar nada y presente un plan, que se guarda con la conversación en el perfil de PiCode y se abre como documento aparte junto al chat. *Approve and start* lo pone en marcha; *Open plan*, en el chat o en la sesión, lo vuelve a abrir.
+* **2026-11-30** · El plan, ajustado tras probarlo («Cuando acepto el plan no termina y me pregunta revisa», «el plan solo debe aparecer en la sesión que lo ha ejecutado», «la notificación de arriba a la izq también debería no aparecer si ya estoy en esa sesión»): contestar con tus palabras («claro») ya aprueba el plan; la pestaña lleva el título del plan y solo se ve en su sesión; y *Te esperan* ya no avisa de la sesión en la que estás.
+* **2026-11-30** · Imágenes con el plan de ChatGPT («por qué me dice esto? si estoy usando el de chatgpt», «vale hazlo»): con un modelo de ChatGPT elegido, el chat puede crear y editar imágenes, cobradas al mismo plan y no a Vercel ni a otro servicio. Es una herramienta propia de PiCode: el paquete revisado cambiaba la velocidad de todas las peticiones y guardaba en `C:\tmp`. Las imágenes se guardan en el perfil, salvo que pidas otra carpeta (ADR-049).
+* **2026-11-30** · La build local es PiCode, sin canal («quita eso de dev no tiene sentido pq la gente puede buildearlo y usarlo como portable», «buildearlo poniendo --channel eso ya no es necesario»): `npm run build` saca PiCode portable, el mismo que se publica, y desaparecen *PiCode Dev* y la opción `--channel` (ADR-048, adenda 1).
+* **2026-11-30** · Artifacts («todo objeto creado en las sesiones pudieran verse», «tiene su propia página, y sustituye al chat», «Quiero que cada archivo se pueda compartir»): una página con todo lo que pi crea (documentos, páginas, imágenes, PDF), que en *Agent* ocupa el sitio del chat; cada archivo se abre en su visor y, con Pro, se comparte con un enlace público y seguro (ADR-050, [`docs/ARTEFACTOS.md`](docs/ARTEFACTOS.md)).
+* **2026-11-30** · Release 3.1.0 («vale sube todos los cambios y saca release»): modo plan, imágenes con el plan de ChatGPT, la página *Artifacts* con enlaces para compartir (Pro) y la build local sin canal. *What's New* trae cuatro páginas nuevas, en el editor y en la web.

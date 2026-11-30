@@ -479,7 +479,7 @@ fi
 
 # The channel is sealed into the build here, as product.json's `quality`: it is what the
 # updater uses to build its feed URL. PiCode ships on one channel, stable, whose feed lives on
-# master (docs/UN-CANAL.md); `dev` is the local build to try a change, with no feed at all.
+# master (docs/UN-CANAL.md). A local build is that same stable product.
 #
 # The channel is NOT a user setting and NOT the editor's version — the version the extensions
 # match is untouched (see build/gulpfile.vscode.ts, where the upstream version-suffix by
@@ -487,22 +487,9 @@ fi
 if [[ -n "${PICODE_CHANNEL:-}" ]]; then
   case "${PICODE_CHANNEL}" in
     stable)       QUALITY_VALUE="stable";       FEED_BRANCH="master" ;;
-    # A build to try a change on this machine: it behaves like stable (same quality, so the same
-    # defaults) under its own name, profile and install identity, and it reads no update feed.
-    dev)          QUALITY_VALUE="stable";       FEED_BRANCH="" ;;
-    *) echo "error: PICODE_CHANNEL must be one of stable, dev (got '${PICODE_CHANNEL}')." >&2; exit 2 ;;
+    *) echo "error: PICODE_CHANNEL must be stable, the only channel (got '${PICODE_CHANNEL}')." >&2; exit 2 ;;
   esac
-  # The channel names the PACK FOLDER: a dev build lands beside the tree as
-  # `PiCode-win32-x64-dev` — never over a stable build's folder — and stable
-  # keeps the plain name it has always had. The installer's suffix already defaults from
-  # this one (see phase 5), so folder and installer carry the channel together. An
-  # explicit PICODE_PACK_SUFFIX still wins, for a different side-by-side name.
-  if [[ "${PICODE_CHANNEL}" != "stable" && -z "${PICODE_PACK_SUFFIX:-}" ]]; then
-    PICODE_PACK_SUFFIX="-${PICODE_CHANNEL}"
-    export PICODE_PACK_SUFFIX
-    echo "  -- the channel names the pack folder: .${PACK_DIR}${PICODE_PACK_SUFFIX}"
-  fi
-  # The folder was computed before the channel check; recompute it with the suffix.
+  # An explicit PICODE_PACK_SUFFIX still names a side-by-side pack folder.
   PACK_DIR="./PiCode-Win32-${VSCODE_ARCH}${PICODE_PACK_SUFFIX:-}"
   # The source is saved before the seal writes and put back by the exit trap; the mechanism and the
   # reason live with the seal's undo at the top of this script. The save is checked rather than
@@ -536,7 +523,6 @@ if (typeof product.updateUrl !== 'string'
 // product as it has always been; the others are that plus the channel.
 const CHANNEL = {
   stable: { label: '', reg: 'PiCode', slug: 'picode' },
-  dev: { label: ' Dev', reg: 'PiCodeDev', slug: 'picode-dev' },
 }[channel];
 if (CHANNEL === undefined) {
   console.error(`  no identity is defined for channel '${channel}'`);
@@ -550,9 +536,6 @@ product.quality = quality;
 // identity at another channel is the seal doing its job, not an error.
 if (branch) {
   product.updateUrl = product.updateUrl.replace(/\/(HEAD|master)\//, `/${branch}/`);
-} else {
-  // A dev build is never offered an update: with no feed the updater stays off.
-  delete product.updateUrl;
 }
 product.nameShort = `PiCode${CHANNEL.label}`;
 product.nameLong = product.nameLong.replace('PiCode', `PiCode${CHANNEL.label}`);
@@ -998,7 +981,7 @@ echo ""
 echo "== verify - the pack is complete"
 VERIFY_OK="yes"
 # The editor's file name is the product's short name, and a channel build carries the channel in it:
-# stable ships `PiCode.exe`, dev `PiCode Dev.exe`. The seal
+# stable ships `PiCode.exe`. The seal
 # sets `nameShort` to exactly that and the packer names the executable from it, so rather than repeat
 # the mapping here (and risk it drifting from the seal), the name is read back from the packed
 # product.json the packer itself wrote. A plain build with no channel still lands on `PiCode.exe`.
@@ -1029,7 +1012,6 @@ if [[ "${PICODE_REQUIRE_CLI:-0}" == "1" && ! -f "${PACK_DIR}/bin/picode-cli.exe"
 fi
 if [[ -n "${PICODE_CHANNEL:-}" ]]; then
   BUILT_QUALITY=$( node -p "require(process.argv[1]).quality" "${PACK_DIR}/resources/app/product.json" 2> /dev/null || echo "" )
-  # The sealed quality, not the channel's name: a dev build carries stable's quality on purpose.
   if [[ "${BUILT_QUALITY}" != "${QUALITY_VALUE}" ]]; then
     echo "  !! product.json quality is '${BUILT_QUALITY}', expected '${QUALITY_VALUE}'" >&2; VERIFY_OK="no"
   fi

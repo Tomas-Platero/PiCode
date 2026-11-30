@@ -26,6 +26,7 @@
 	"command.session.newIsolated": "Ayrı bir kopyada yeni oturum",
 	"command.session.newOnBranch": "Bir dalda yeni oturum…",
 	"command.session.openCopy": "Kopyayı yeni pencerede aç",
+	"command.session.openPlan": "Planı Aç",
 	"command.session.removeBranchCopy": "Bir dalın kopyasını kaldır…",
 	"command.session.rename": "Yeniden adlandır…",
 	"command.session.reviewChanges": "Değişiklikleri incele",

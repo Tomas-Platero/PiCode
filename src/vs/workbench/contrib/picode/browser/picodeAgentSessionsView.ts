@@ -30,6 +30,7 @@ import { AgentSessionsControl } from '../../chat/browser/agentSessions/agentSess
 import { AgentSessionsFilter, AgentSessionsGrouping } from '../../chat/browser/agentSessions/agentSessionsFilter.js';
 import { PICODE_LAYOUT_SETTING } from './picodeLayoutStyle.js';
 import { PICODE_AGENT_SEARCH_COMMAND_ID, PICODE_AGENT_SEARCH_ICON, PICODE_CUSTOMIZATION_COMMAND_ID, PICODE_CUSTOMIZATION_ICON } from './picodeAgentSearch.js';
+import { PICODE_SHOW_ARTIFACTS_COMMAND_ID } from './picodeArtifacts.js';
 import { PicodeAgentInbox } from './picodeAgentInbox.js';
 import { PicodeAgentProjects } from './picodeAgentProjects.js';
 import { setupSessionBranchHover } from './picodeSessionBranchHover.js';
@@ -92,6 +93,7 @@ class PicodeAgentSessionsView extends ViewPane {
 		// Whether a new session works in a worktree is chosen under the chat, with its "Worktree" box.
 		row(Codicon.add, localize('picode.sessions.new', "New session"), createNewChat);
 		row(PICODE_AGENT_SEARCH_ICON, localize('picode.sessions.search', "Search"), () => this.commandService.executeCommand(PICODE_AGENT_SEARCH_COMMAND_ID));
+		row(Codicon.library, localize('picode.sessions.artifacts', "Artifacts"), () => this.commandService.executeCommand(PICODE_SHOW_ARTIFACTS_COMMAND_ID));
 		row(PICODE_CUSTOMIZATION_ICON, localize('picode.sessions.customization', "Customization"), () => this.commandService.executeCommand(PICODE_CUSTOMIZATION_COMMAND_ID, 'status'));
 
 		// What waits on you and what you left unsent, then the workspace's projects, then the conversations.

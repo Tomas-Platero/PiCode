@@ -313,6 +313,12 @@
 				"icon": "$(book)"
 			},
 			{
+				"command": "picode.session.openPlan",
+				"title": "%command.session.openPlan%",
+				"category": "PiCode",
+				"icon": "$(checklist)"
+			},
+			{
 				"command": "picode.tasks.refresh",
 				"title": "%command.tasks.refresh%",
 				"category": "PiCode",
@@ -325,6 +331,11 @@
 					"command": "picode.session.rename",
 					"when": "chatSessionType == pi",
 					"group": "1_edit@1"
+				},
+				{
+					"command": "picode.session.openPlan",
+					"when": "chatSessionType == pi",
+					"group": "1_edit@2"
 				},
 				{
 					"command": "picode.session.reviewChanges",
@@ -402,6 +413,7 @@
 				{ "command": "picode.session.createPullRequest", "when": "false" },
 				{ "command": "picode.session.merge", "when": "false" },
 				{ "command": "picode.session.openCopy", "when": "false" },
+				{ "command": "picode.session.openPlan", "when": "false" },
 				{
 					"command": "picode.tasks.openTranscript",
 					"when": "false"

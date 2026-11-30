@@ -87,6 +87,7 @@ export class PicodeAgentInbox extends Disposable {
 			this.watch(widget);
 		}
 		this._register(this.chatWidgetService.onDidAddWidget(widget => this.watch(widget)));
+		this._register(this.chatWidgetService.onDidChangeFocusedSession(() => this.render()));
 		this.render();
 	}
 
@@ -109,6 +110,7 @@ export class PicodeAgentInbox extends Disposable {
 				this.typing.delete(resource);
 			}
 		}));
+		store.add(widget.onDidChangeViewModel(() => this.render()));
 		store.add(widget.onDidChangeViewModel(e => {
 			const previous = e.previousSessionResource?.toString();
 			const text = previous ? this.typing.get(previous) : undefined;
@@ -118,6 +120,18 @@ export class PicodeAgentInbox extends Disposable {
 			}
 		}));
 		this.widgetListeners.set(widget, store);
+	}
+
+	/** The sessions open in a chat you can see: the one you are in never asks for your attention. */
+	private openSessions(): Set<string> {
+		const open = new Set<string>();
+		for (const widget of this.chatWidgetService.getAllWidgets()) {
+			const resource = widget.viewModel?.sessionResource.toString();
+			if (resource && widget.visible) {
+				open.add(resource);
+			}
+		}
+		return open;
 	}
 
 	private readDrafts(): IDraft[] {
@@ -140,7 +154,7 @@ export class PicodeAgentInbox extends Disposable {
 			id: session.resource.toString(),
 			attention: session.status === ChatSessionStatus.NeedsInput || session.status === ChatSessionStatus.InProgress || !session.isRead(),
 			lastActivity: lastActivity(session),
-		})), seen);
+		})), seen, this.openSessions());
 		this.inbox.classList.toggle('hidden', waiting.length === 0);
 		this.inboxCount.textContent = String(waiting.length);
 		for (const item of waiting.slice(0, INBOX_LIMIT)) {

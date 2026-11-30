@@ -24,5 +24,11 @@ service cloud.firestore {
     match /editorAuthCodes/{code} {
       allow read, write: if false;
     }
+
+    // Shared links (a Pro account's published files) and their byte chunks.
+    // Served to the public only through the API; clients are denied outright.
+    match /shares/{id}/{document=**} {
+      allow read, write: if false;
+    }
   }
 }

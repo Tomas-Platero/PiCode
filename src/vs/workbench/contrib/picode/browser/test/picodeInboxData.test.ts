@@ -20,6 +20,7 @@ test('a session that needs you is in the inbox until you mark it seen', () => {
 	];
 	assert.deepStrictEqual(inboxSessions(sessions, {}).map(s => s.id), ['c', 'a'], 'newest first');
 	assert.deepStrictEqual(inboxSessions(sessions, { c: 300 }).map(s => s.id), ['a']);
+	assert.deepStrictEqual(inboxSessions(sessions, {}, new Set(['c'])).map(s => s.id), ['a'], 'the session you are in is not listed');
 });
 
 test('a seen session comes back when something new happens in it', () => {

@@ -298,6 +298,8 @@ function actionLabel(action: WhatsNewAction, services: IWhatsNewWindowServices):
 				: localize('picodeWhatsNew.tryAgentLayout', "Try it in the Agent layout");
 		case 'openChatSettings':
 			return localize('picodeWhatsNew.openChatSettings', "Open Chat and agent settings");
+		case 'openArtifacts':
+			return localize('picodeWhatsNew.openArtifacts', "Open Artifacts");
 	}
 }
 
@@ -386,6 +388,10 @@ function runAction(action: WhatsNewAction, services: IWhatsNewWindowServices, cl
 			close();
 			void services.commandService.executeCommand('aiCustomization.openManagementEditor', 'chatAgent');
 			return;
+		case 'openArtifacts':
+			close();
+			void services.commandService.executeCommand('picode.artifacts.show');
+			return;
 		case 'fileList':
 			// The window stays and its button says the new state.
 			void services.configurationService.updateValue(FILE_LIST_SETTING, !services.configurationService.getValue<boolean>(FILE_LIST_SETTING)).then(rerender);
@@ -454,6 +460,10 @@ const PREVIEWS: Record<WhatsNewPreview, (parent: HTMLElement, store: DisposableS
 	browserSignIn: browserSignInPreview,
 	askPassword: askPasswordPreview,
 	controlled: controlledPreview,
+	artifacts: artifactsPreview,
+	shareLink: shareLinkPreview,
+	planMode: planModePreview,
+	imageGen: imageGenPreview,
 };
 
 /** A caption for the demo, and a button that plays it again. */
@@ -1901,5 +1911,136 @@ function controlledPreview(parent: HTMLElement, store: DisposableStore): void {
 		}
 	};
 	store.add(addDisposableListener(input, EventType.CHANGE, draw));
+	draw();
+}
+
+function artifactsPreview(parent: HTMLElement, store: DisposableStore): void {
+	// A few made-up things pi made, and the type filters of the page.
+	type Kind = 'document' | 'image' | 'page';
+	const items: readonly (readonly [string, string, Kind])[] = [
+		['launch-plan.md', localize('picodeWhatsNew.artifacts.demoSession1', "Plan the launch"), 'document'],
+		['landing.html', localize('picodeWhatsNew.artifacts.demoSession2', "Build a landing page"), 'page'],
+		['hero.png', localize('picodeWhatsNew.artifacts.demoSession2', "Build a landing page"), 'image'],
+		['weekly-report.md', localize('picodeWhatsNew.artifacts.demoSession3', "Sum up the week"), 'document'],
+	];
+	const emoji: Record<Kind, string> = { document: '\u{1F4C4}', image: '\u{1F5BC}\uFE0F', page: '\u{1F310}' };
+	demoBar(parent, localize('picodeWhatsNew.artifacts.demo', "Pick a type to see the cards change."), store);
+	const chips = append(parent, $('.picode-whatsnew-chips'));
+	const list = append(parent, $('.picode-whatsnew-list'));
+	const filters: readonly (readonly [string, Kind | undefined])[] = [
+		[localize('picodeWhatsNew.artifacts.demoAll', "Everything"), undefined],
+		[localize('picodeWhatsNew.artifacts.demoDocs', "Documents"), 'document'],
+		[localize('picodeWhatsNew.artifacts.demoPages', "Pages"), 'page'],
+		[localize('picodeWhatsNew.artifacts.demoImages', "Images"), 'image'],
+	];
+	let current: Kind | undefined;
+	const drawStore = store.add(new DisposableStore());
+	const draw = () => {
+		drawStore.clear();
+		clearNode(chips);
+		clearNode(list);
+		for (const [label, kind] of filters) {
+			const chip = append(chips, $('button.picode-whatsnew-chip', { type: 'button' }));
+			chip.textContent = label;
+			chip.classList.toggle('active', kind === current);
+			drawStore.add(addDisposableListener(chip, EventType.CLICK, () => { current = kind; draw(); }));
+		}
+		for (const [name, session, kind] of items.filter(item => current === undefined || item[2] === current)) {
+			const row = append(list, $('.picode-whatsnew-row'));
+			append(row, $('span.picode-whatsnew-row-icon')).textContent = emoji[kind];
+			append(row, $('span.picode-whatsnew-row-label')).textContent = name;
+			append(row, $('span.picode-whatsnew-row-detail')).textContent = session;
+		}
+	};
+	draw();
+}
+
+function shareLinkPreview(parent: HTMLElement, store: DisposableStore): void {
+	// One card's menu: create the link, then stop sharing. Nothing leaves the window.
+	demoBar(parent, localize('picodeWhatsNew.shareLink.demo', "Share the page, then take the link back."), store);
+	const list = append(parent, $('.picode-whatsnew-list'));
+	let shared = false;
+	const drawStore = store.add(new DisposableStore());
+	const draw = () => {
+		drawStore.clear();
+		clearNode(list);
+		const file = append(list, $('.picode-whatsnew-row.head'));
+		append(file, $('span.picode-whatsnew-row-icon')).textContent = '\u{1F310}';
+		append(file, $('span.picode-whatsnew-row-label')).textContent = 'landing.html';
+		append(file, $('span.picode-whatsnew-row-detail')).textContent = shared ? localize('picodeWhatsNew.shareLink.demoShared', "Shared") : '';
+		if (shared) {
+			const link = append(list, $('.picode-whatsnew-row'));
+			append(link, $(`span.picode-whatsnew-row-icon${ThemeIcon.asCSSSelector(Codicon.link)}`));
+			append(link, $('span.picode-whatsnew-row-label')).textContent = 'getpicode.app/s/q3V9xL…';
+			append(link, $('span.picode-whatsnew-row-detail')).textContent = localize('picodeWhatsNew.shareLink.demoCopied', "Link copied");
+		}
+		const chips = append(list, $('.picode-whatsnew-chips'));
+		const button = append(chips, $('button.picode-whatsnew-chip.active', { type: 'button' }));
+		button.textContent = shared ? localize('picodeWhatsNew.shareLink.demoStop', "Stop sharing") : localize('picodeWhatsNew.shareLink.demoCreate', "Create link");
+		drawStore.add(addDisposableListener(button, EventType.CLICK, () => { shared = !shared; draw(); }));
+	};
+	draw();
+}
+
+function planModePreview(parent: HTMLElement, store: DisposableStore): void {
+	// A made-up plan: approve it and its steps start one by one.
+	demoBar(parent, localize('picodeWhatsNew.planMode.demo', "Approve the plan and watch it start."), store);
+	const list = append(parent, $('.picode-whatsnew-list'));
+	const steps = [
+		localize('picodeWhatsNew.planMode.demoStep1', "Read how sign-in works today"),
+		localize('picodeWhatsNew.planMode.demoStep2', "Add the Remember me option"),
+		localize('picodeWhatsNew.planMode.demoStep3', "Test it and tidy up"),
+	];
+	let approved = false;
+	const drawStore = store.add(new DisposableStore());
+	const draw = () => {
+		drawStore.clear();
+		clearNode(list);
+		const head = append(list, $('.picode-whatsnew-row.head'));
+		append(head, $(`span.picode-whatsnew-row-icon${ThemeIcon.asCSSSelector(Codicon.checklist)}`));
+		append(head, $('span.picode-whatsnew-row-label')).textContent = localize('picodeWhatsNew.planMode.demoTitle', "Plan: remember sign-in");
+		append(head, $('span.picode-whatsnew-row-detail')).textContent = approved ? localize('picodeWhatsNew.planMode.demoRunning', "Started") : '';
+		steps.forEach((step, index) => {
+			const row = append(list, $('.picode-whatsnew-row'));
+			const icon = approved && index === 0 ? Codicon.loading : Codicon.circleLargeOutline;
+			append(row, $(`span.picode-whatsnew-row-icon${ThemeIcon.asCSSSelector(icon)}`));
+			append(row, $('span.picode-whatsnew-row-label')).textContent = step;
+		});
+		const chips = append(list, $('.picode-whatsnew-chips'));
+		const button = append(chips, $('button.picode-whatsnew-chip.active', { type: 'button' }));
+		button.textContent = approved ? localize('picodeWhatsNew.planMode.demoAgain', "Show the plan again") : localize('picodeWhatsNew.planMode.demoApprove', "Approve and start");
+		drawStore.add(addDisposableListener(button, EventType.CLICK, () => { approved = !approved; draw(); }));
+	};
+	draw();
+}
+
+function imageGenPreview(parent: HTMLElement, store: DisposableStore): void {
+	// Pick a request and see the picture pi would hand back. Nothing is sent anywhere.
+	demoBar(parent, localize('picodeWhatsNew.imageGen.demo', "Pick a request to see what comes back."), store);
+	const chips = append(parent, $('.picode-whatsnew-chips'));
+	const list = append(parent, $('.picode-whatsnew-list'));
+	const requests: readonly (readonly [string, string, string])[] = [
+		[localize('picodeWhatsNew.imageGen.demoAsk1', "A logo for my bakery"), '\u{1F950}', 'logo.png'],
+		[localize('picodeWhatsNew.imageGen.demoAsk2', "Make the sky orange"), '\u{1F305}', 'beach-sunset.png'],
+		[localize('picodeWhatsNew.imageGen.demoAsk3', "An icon for the app"), '\u{1F680}', 'app-icon.png'],
+	];
+	let current = 0;
+	const drawStore = store.add(new DisposableStore());
+	const draw = () => {
+		drawStore.clear();
+		clearNode(chips);
+		clearNode(list);
+		requests.forEach(([label], index) => {
+			const chip = append(chips, $('button.picode-whatsnew-chip', { type: 'button' }));
+			chip.textContent = label;
+			chip.classList.toggle('active', index === current);
+			drawStore.add(addDisposableListener(chip, EventType.CLICK, () => { current = index; draw(); }));
+		});
+		const [, emoji, file] = requests[current];
+		const row = append(list, $('.picode-whatsnew-row'));
+		append(row, $('span.picode-whatsnew-row-icon')).textContent = emoji;
+		append(row, $('span.picode-whatsnew-row-label')).textContent = file;
+		append(row, $('span.picode-whatsnew-row-detail')).textContent = localize('picodeWhatsNew.imageGen.demoPlan', "With your ChatGPT plan");
+	};
 	draw();
 }

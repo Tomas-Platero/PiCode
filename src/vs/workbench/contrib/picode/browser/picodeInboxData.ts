@@ -22,10 +22,13 @@ export interface IInboxSession {
 /** Session id → its last activity when it was marked seen. */
 export type SeenMarks = Readonly<Record<string, number>>;
 
-/** The sessions that need you, newest first, without the ones seen since their last activity. */
-export function inboxSessions<T extends IInboxSession>(sessions: readonly T[], seen: SeenMarks): T[] {
+/**
+ * The sessions that need you, newest first, without the ones seen since their last activity and
+ * without the ones open in front of you (`open`): you are already looking at those.
+ */
+export function inboxSessions<T extends IInboxSession>(sessions: readonly T[], seen: SeenMarks, open: ReadonlySet<string> = new Set()): T[] {
 	return sessions
-		.filter(session => session.attention && !(session.id in seen && seen[session.id] >= session.lastActivity))
+		.filter(session => session.attention && !open.has(session.id) && !(session.id in seen && seen[session.id] >= session.lastActivity))
 		.sort((a, b) => b.lastActivity - a.lastActivity);
 }
 

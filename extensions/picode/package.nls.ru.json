@@ -26,6 +26,7 @@
 	"command.session.newIsolated": "Новый сеанс в отдельной копии",
 	"command.session.newOnBranch": "Новый сеанс в ветви…",
 	"command.session.openCopy": "Открыть копию в новом окне",
+	"command.session.openPlan": "Открыть план",
 	"command.session.removeBranchCopy": "Удалить копию ветви…",
 	"command.session.rename": "Переименовать…",
 	"command.session.reviewChanges": "Просмотреть изменения",
