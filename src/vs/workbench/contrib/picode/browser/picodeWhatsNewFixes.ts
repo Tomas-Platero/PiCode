@@ -24,6 +24,14 @@ export interface IWhatsNewFix {
 export function whatsNewFixes(): readonly IWhatsNewFix[] {
 	return [
 		{
+			since: '3.0.2',
+			text: localize('picodeWhatsNew.fix.layoutPerWindow', "**Each window keeps its own layout.** With two PiCode windows open, one can be in Agent and the other in Editor: switching one no longer switches the other. Each folder remembers its layout, and a new window opens in the one you picked last."),
+		},
+		{
+			since: '3.0.2',
+			text: localize('picodeWhatsNew.fix.startName', "**PiCode shows its own name in Start.** Pinned to the Start menu, PiCode appeared under a borrowed name. Now it says PiCode, as it should."),
+		},
+		{
 			since: '3.0.1',
 			text: localize('picodeWhatsNew.fix.imageAfterSwitch', "**Pictures stay whole when you switch chats.** Coming back to a conversation with a generated image no longer leaves just a thin strip of it: the whole picture is there, right where you left it."),
 		},

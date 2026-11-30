@@ -724,4 +724,34 @@ suite('ViewDescriptorService', () => {
 		assert.deepStrictEqual(generatedViewContainerModel.allViewDescriptors.map(v => v.id), []);
 	});
 
+	test('a container placed for the window is not shared and other windows do not move it', function () {
+		const storageService = instantiationService.get(IStorageService);
+		const testObject = aViewDescriptorService();
+		const stored = () => JSON.parse(storageService.get('views.customizations', StorageScope.PROFILE, '{}')).viewContainerLocations ?? {};
+
+		testObject.setWindowViewContainerLocation(sidebarContainer, ViewContainerLocation.AuxiliaryBar);
+		assert.strictEqual(testObject.getViewContainerLocation(sidebarContainer), ViewContainerLocation.AuxiliaryBar);
+
+		// A move this window shares does not carry the window's own placement.
+		testObject.moveViewContainerToLocation(panelContainer, ViewContainerLocation.AuxiliaryBar);
+		assert.deepStrictEqual(stored(), { [panelContainer.id]: ViewContainerLocation.AuxiliaryBar });
+
+		// Another window changes the shared record: the shared container follows, this window's does not.
+		storageService.store('views.customizations', JSON.stringify({ viewContainerLocations: { [panelContainer.id]: ViewContainerLocation.Sidebar, [sidebarContainer.id]: ViewContainerLocation.Panel }, viewLocations: {} }), StorageScope.PROFILE, StorageTarget.USER);
+		assert.strictEqual(testObject.getViewContainerLocation(panelContainer), ViewContainerLocation.Sidebar);
+		assert.strictEqual(testObject.getViewContainerLocation(sidebarContainer), ViewContainerLocation.AuxiliaryBar);
+
+		// Given back, it takes the place every window shares.
+		testObject.setWindowViewContainerLocation(sidebarContainer, undefined);
+		assert.strictEqual(testObject.getViewContainerLocation(sidebarContainer), ViewContainerLocation.Panel);
+	});
+
+	test('a container placed for the window is back there when the window opens again', function () {
+		aViewDescriptorService().setWindowViewContainerLocation(sidebarContainer, ViewContainerLocation.Panel);
+
+		const reopened = aViewDescriptorService();
+		assert.strictEqual(reopened.getViewContainerLocation(sidebarContainer), ViewContainerLocation.Panel);
+		assert.strictEqual(instantiationService.get(IStorageService).get('views.customizations', StorageScope.PROFILE), undefined);
+	});
+
 });

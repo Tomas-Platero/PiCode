@@ -1029,8 +1029,9 @@ if [[ "${PICODE_REQUIRE_CLI:-0}" == "1" && ! -f "${PACK_DIR}/bin/picode-cli.exe"
 fi
 if [[ -n "${PICODE_CHANNEL:-}" ]]; then
   BUILT_QUALITY=$( node -p "require(process.argv[1]).quality" "${PACK_DIR}/resources/app/product.json" 2> /dev/null || echo "" )
-  if [[ "${BUILT_QUALITY}" != "${PICODE_CHANNEL}" ]]; then
-    echo "  !! product.json quality is '${BUILT_QUALITY}', expected '${PICODE_CHANNEL}'" >&2; VERIFY_OK="no"
+  # The sealed quality, not the channel's name: a dev build carries stable's quality on purpose.
+  if [[ "${BUILT_QUALITY}" != "${QUALITY_VALUE}" ]]; then
+    echo "  !! product.json quality is '${BUILT_QUALITY}', expected '${QUALITY_VALUE}'" >&2; VERIFY_OK="no"
   fi
 fi
 if [[ "${VERIFY_OK}" == "yes" ]]; then

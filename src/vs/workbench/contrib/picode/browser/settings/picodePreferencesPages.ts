@@ -188,15 +188,20 @@ registerPage({
 			}
 		});
 
-		page.segmentedRow({
-			key: 'picode.appearance.layout',
-			name: localize('picodePrefLayout', "Layout"),
-			description: localize('picodePrefLayoutDesc', "Agent puts the chat in the middle. Editor is the classic layout."),
-			choices: [
+		// Each window has its own layout: the row switches this one (as the title bar switch does).
+		page.customSegmentedRow(
+			{
+				name: localize('picodePrefLayout', "Layout"),
+				description: localize('picodePrefLayoutDesc', "Agent puts the chat in the middle. Editor is the classic layout."),
+			},
+			[
 				{ value: 'agent', label: localize('picodePrefLayoutAgent', "Agent"), icon: Codicon.robot },
 				{ value: 'editor', label: localize('picodePrefLayoutEditor', "Editor"), icon: Codicon.code },
 			],
-		});
+			() => configurationService.getValue<string>('picode.appearance.layout') === 'agent' ? 'agent' : 'editor',
+			value => void commandService.executeCommand(value === 'agent' ? 'picode.appearance.useAgentLayout' : 'picode.appearance.useEditorLayout'),
+			['picode.appearance.layout'],
+		);
 		page.selectRow<string>({ key: 'picode.appearance.agentStartView', name: localize('picodeAgentStartView', "First review tab in Agent layout"), choices: [
 			{ value: 'status', label: localize('picodeAgentStartStatus', "Status") },
 			{ value: 'files', label: localize('picodeMoreFiles', "Files") },

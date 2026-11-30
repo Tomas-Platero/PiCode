@@ -1534,6 +1534,8 @@
 	"picodeWhatsNew.fix.editorStatus.warm": "**編輯器版面也看得到狀態了。** 一切一目了然：不管你喜歡哪種版面，都是同一個面板。",
 	"picodeWhatsNew.fix.engineOrphan": "**記憶引擎隨 PiCode 一起關閉。** 快速開啟又關閉 PiCode 時，記憶引擎可能會獨自繼續執行並佔用檔案。現在最後一個關閉的視窗一定會停止 PiCode 啟動的引擎，PiCode 結束時也會這樣做。",
 	"picodeWhatsNew.fix.fasterStart": "**pi 啟動快多了。** 以前開啟視窗時，pi 最多要準備三次，期間整個畫面都會卡住。現在只準備一次，模型清單和 / 指令馬上就能用。",
+	"picodeWhatsNew.fix.layoutPerWindow": "**每個視窗保留自己的版面配置。** 開啟兩個 PiCode 視窗時，一個可以用 Agent，另一個用 Editor：切換其中一個，另一個不會再跟著變。每個資料夾都會記住自己的版面配置，新視窗會以你上次選擇的配置開啟。",
+	"picodeWhatsNew.fix.startName": "**PiCode 在「開始」中顯示自己的名稱。** 釘選到「開始」功能表後，PiCode 曾以借來的名稱顯示。現在會好好地顯示為 PiCode。",
 	"picodeWhatsNew.fix.imageAfterSwitch": "**切換聊天時圖片維持完整。** 回到有生成圖片的對話時，不會再只剩一條細窄的圖片：整張圖片都在，就在你離開時的位置。",
 	"picodeWhatsNew.fix.cropClear": "**裁切更清爽。** 在選擇要保留的部分時，圖片只會稍微變暗，選好後只有選取範圍外的部分維持變暗。聊天內容不會再透過照片顯示出來。",
 	"picodeWhatsNew.fix.moveToStable": "**移轉到唯一的 PiCode 時，一切都會跟著你。** 即使你之前試用過穩定版，現在從測試版或實驗版移轉過來，也會完整帶上你的帳戶、版面配置和 pi 設定。舊的穩定版副本會另外保存，不會刪除任何內容。",

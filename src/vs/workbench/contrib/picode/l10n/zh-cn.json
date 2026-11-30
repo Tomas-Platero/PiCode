@@ -1534,6 +1534,8 @@
 	"picodeWhatsNew.fix.editorStatus.warm": "**编辑器布局也能看到状态了。** 一切一目了然：无论你喜欢哪种布局，都是同一个面板。",
 	"picodeWhatsNew.fix.engineOrphan": "**记忆引擎随 PiCode 一起关闭。** 快速打开又关闭 PiCode 时，记忆引擎可能会独自继续运行并占用文件。现在最后一个关闭的窗口总会停止 PiCode 启动的引擎，PiCode 退出时也会这样做。",
 	"picodeWhatsNew.fix.fasterStart": "**pi 启动快多了。** 以前打开窗口时，pi 最多要准备三次，期间整个界面都会卡住。现在只准备一次，模型列表和 / 命令马上就能用。",
+	"picodeWhatsNew.fix.layoutPerWindow": "**每个窗口保留自己的布局。** 打开两个 PiCode 窗口时，一个可以用 Agent，另一个用 Editor：切换其中一个，另一个不再跟着变。每个文件夹都会记住自己的布局，新窗口会用你上次选择的布局打开。",
+	"picodeWhatsNew.fix.startName": "**PiCode 在“开始”中显示自己的名字。** 固定到“开始”菜单后，PiCode 曾显示为一个借来的名字。现在会好好地显示为 PiCode。",
 	"picodeWhatsNew.fix.imageAfterSwitch": "**切换聊天时图片保持完整。** 回到带有生成图片的对话时，不会再只剩下一条细窄的图片：整张图片都在，就在你离开时的位置。",
 	"picodeWhatsNew.fix.cropClear": "**裁剪更清爽。** 在选择要保留的部分时，图片只会稍微变暗，选好后只有选区外的部分保持变暗。聊天内容不会再透过照片显示出来。",
 	"picodeWhatsNew.fix.moveToStable": "**迁移到唯一的 PiCode 时，一切都会随你而来。** 即使你之前试用过稳定版，现在从测试版或实验版迁移过来，也会完整带上你的账户、布局和 pi 设置。旧的稳定版副本会另外保存，不会删除任何内容。",
