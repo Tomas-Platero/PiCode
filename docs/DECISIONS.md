@@ -2181,3 +2181,21 @@ Hacerlo en otro orden deja al puente sin un estable que lo reciba, o a la gente 
 - Solo Windows tiene puente automático. En macOS y Linux el botón lleva a la página de descarga.
 - Quien venga de beta o experimental pasa a los valores de estable: deja de preferir versiones preliminares de las extensiones, entre otros.
 - Una copia portable solo se encuentra a través de la nota del puente.
+
+## ADR-049 — Imágenes con el plan de ChatGPT, con una herramienta propia
+
+**Fecha:** 2026-11-30 · **Estado:** aceptada
+
+**Contexto.** Los modelos de ChatGPT (`openai-codex`) solo responden con texto. Al pedir una imagen, pi buscaba otra salida y acababa en el MCP de Vercel, que cobra créditos aparte. El servicio de Codex que ya usa el chat ofrece la herramienta `image_generation` de OpenAI, que se cobra al mismo plan de ChatGPT. OpenAI no lo documenta como API pública; lo usan varios paquetes de la comunidad.
+
+**Decisión.** PiCode lleva de serie su propia herramienta `generate_image` (`extensions/picode/src/image-generation.ts`), como extensión en línea de cada chat, igual que el modo plan:
+
+* Solo aparece con un modelo `openai-codex` elegido, así que nunca cobra a otro proveedor.
+* Usa la sesión de ChatGPT que ya tiene pi y su misma dirección de Codex.
+* No toca el nivel de servicio (`service_tier`): lo decide el modo rápido de pi.
+* Guarda en el perfil de PiCode (`images/`), salvo que el usuario pida otra carpeta, que va relativa al proyecto. El chat enseña la imagen y la página *Artifacts* la recoge.
+* Las imágenes adjuntas al mensaje se mandan como referencia para editar.
+
+**Alternativas descartadas.** Se revisó `pi-codex-image-tool` 0.2.4 para fijarlo de serie. Se descartó porque cambiaba el `service_tier` de **todas** las peticiones a Codex (pisaba el modo rápido de pi), guardaba en `/tmp` (la raíz del disco en Windows) y reemplazaba el pie del terminal. Los demás candidatos llevaban telemetría de instalación (`pi-codex-image-gen`), dependían de otro paquete que cambia cómo pi habla con Codex (`@howaboua/pi-codex-imagegen`), eran solo un comando a mano o estaban sin mantener.
+
+**Consecuencias.** Cada imagen gasta bastante más cuota del plan que un mensaje. Si OpenAI cambia esa vía, la herramienta falla con su motivo en el chat y hay que ajustarla aquí.

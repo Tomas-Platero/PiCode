@@ -89,6 +89,7 @@ import { conversationExportFormat, displayedCustomText, EDITOR_COMMANDS, editorC
 import { LearnedCommands, terminalOnlyVerdict } from './learned-commands';
 import { EXIT_PLAN_TOOL, PRESENT_PLAN_TOOL, isPlanning, planModeExtension, setPlanning, type PlanResultDetails } from './plan-mode';
 import { OPEN_PLAN_COMMAND, planLabels, plansDirOf, showChatPlan } from './plan-mode-ui';
+import { imageGenerationExtension } from './image-generation';
 import { summariseSessionUsage, type SessionUsage } from './session-usage';
 export type { SessionUsage };
 
@@ -2535,7 +2536,7 @@ const handler: vscode.ChatRequestHandler = async (request, _context, stream, tok
 								extensions: base.extensions.filter(extension => !/[\\/]gentle-pi[\\/]extensions[\\/]gentle-ai\.ts$/i.test(extension.path)),
 							}),
 						} : {}),
-						extensionFactories: [...loaded.builtins, permissionExtension(deps.log, chat.turn), usageHeadersExtension(), chatModelExtension(), agentProfilesExtension(chat.key, agentDir) as unknown as PiInlineExtension, planModeExtension(chat.key, { plansDir: plansDirOf(agentDir, plansFallbackRoot), open: file => showChatPlan(chat.key, file), labels: planLabels() }) as unknown as PiInlineExtension, agentProgressExtension((agents, source) => gentleAgents.publishProgress(agents, chat.key, source), source => gentleAgents.beginProgress(chat.key, source), source => gentleAgents.endProgress(chat.key, source)) as unknown as PiInlineExtension],
+						extensionFactories: [...loaded.builtins, permissionExtension(deps.log, chat.turn), usageHeadersExtension(), chatModelExtension(), agentProfilesExtension(chat.key, agentDir) as unknown as PiInlineExtension, planModeExtension(chat.key, { plansDir: plansDirOf(agentDir, plansFallbackRoot), open: file => showChatPlan(chat.key, file), labels: planLabels() }) as unknown as PiInlineExtension, imageGenerationExtension({ imagesDir: path.join(agentDir ?? plansFallbackRoot, 'images') }) as unknown as PiInlineExtension, agentProgressExtension((agents, source) => gentleAgents.publishProgress(agents, chat.key, source), source => gentleAgents.beginProgress(chat.key, source), source => gentleAgents.endProgress(chat.key, source)) as unknown as PiInlineExtension],
 						// PiCode's own skills (`skills/`), next to the profile's; `out/` is one level down.
 						additionalSkillPaths: bundledSkillPaths(path.join(__dirname, '..')),
 						// The editor has no terminal for git or npm to write to or ask a password in: their
