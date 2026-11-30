@@ -2210,3 +2210,22 @@ Hacerlo en otro orden deja al puente sin un estable que lo reciba, o a la gente 
 **Alternativas descartadas.** Se revisó `pi-codex-image-tool` 0.2.4 para fijarlo de serie. Se descartó porque cambiaba el `service_tier` de **todas** las peticiones a Codex (pisaba el modo rápido de pi), guardaba en `/tmp` (la raíz del disco en Windows) y reemplazaba el pie del terminal. Los demás candidatos llevaban telemetría de instalación (`pi-codex-image-gen`), dependían de otro paquete que cambia cómo pi habla con Codex (`@howaboua/pi-codex-imagegen`), eran solo un comando a mano o estaban sin mantener.
 
 **Consecuencias.** Cada imagen gasta bastante más cuota del plan que un mensaje. Si OpenAI cambia esa vía, la herramienta falla con su motivo en el chat y hay que ajustarla aquí.
+## ADR-050 — Artifacts: lo que pi crea, a la vista y con enlace
+
+> *"Me gustaría que todo objeto creado en las sesiones pudieran verse. Osea imágenes, documentos, etc, aquí en claude code tenéis artefactos no?, pues algo parecido."* — 2026-11-30
+>
+> *"Mira como está ahí, tiene su propia página, y sustituye al chat. Algo parecido. Quiero que cada archivo se pueda compartir."*
+
+**Punto de partida.** El chat solo enseñaba las imágenes generadas, copiadas a una carpeta temporal. Los documentos, páginas o PDF que pi creaba no salían en ningún sitio, y nada guardaba una lista por sesión.
+
+**Qué se decide.**
+- **Una página *Artifacts*** con una tarjeta por cosa que pi creó en las sesiones de la ventana. En *Agent* se abre desde la columna de sesiones y ocupa el sitio del chat (Esc o abrir una sesión lo devuelve); en *Editor*, con *PiCode: Show Artifacts*, como pestaña.
+- **No se guarda nada nuevo:** la lista se reconstruye de los transcritos de pi (`extensions/picode/src/artifacts.ts`). Cuenta lo que creó `write` y los ficheros que nombra otra herramienta y que cambiaron después de su llamada (un documento hecho con un script, una imagen guardada por un generador). Solo documentos y medios: el código ya está en *Changes*. Lo que ya no está en disco no sale.
+- **Compartir es Pro y por enlace.** El servidor (`host/cloud/sync-api`, `/api/v1/share`) guarda una copia troceada en Firestore (no hay Cloud Storage en el plan), con id aleatorio de 128 bits. Tope: 4 MB por archivo (el límite de cuerpo de Vercel) y 200 enlaces por cuenta, aparte de la cuota de la sincronización. La página pública es `getpicode.app/s/<id>` (repo `PiCode-Website`).
+- **Seguridad del enlace:** los bytes salen con `Content-Security-Policy: sandbox` (origen opaco: ningún script del archivo actúa como `getpicode.app`) y `nosniff`; el PDF, que necesita el visor del navegador, sin sandbox pero con `default-src 'none'`. La página pública pinta el texto con React (escapado) y el HTML en un `iframe sandbox`.
+- **Sin Pro, el enlace se apaga pero no se borra:** responde 410 y vuelve al renovar. Borrar la cuenta borra sus enlaces.
+
+**Consecuencias.**
+- Un fichero que pi hizo con una herramienta que no lo nombra (ni en su llamada ni en su respuesta) no aparece.
+- La página pública enseña Markdown como texto, sin formato.
+- Un enlace se asocia a su tarjeta por nombre y tamaño: si el fichero cambia, la tarjeta deja de marcarse como compartida (el enlace sigue con la copia vieja).

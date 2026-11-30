@@ -8,10 +8,10 @@ import { ThemeIcon } from '../../../../base/common/themables.js';
 import { localize } from '../../../../nls.js';
 
 /** The little working demo beside a highlight's explanation. */
-export type WhatsNewPreview = 'layout' | 'issues' | 'plan' | 'job' | 'plans' | 'sync' | 'import' | 'changedFiles' | 'exclude' | 'terminalDialogs' | 'problems' | 'statusSections' | 'context' | 'providers' | 'projects' | 'usage' | 'browser' | 'usageAlerts' | 'sessionBranches' | 'parallelSessions' | 'setup' | 'agentProfiles' | 'syncParts' | 'settings' | 'themes' | 'chatPreferences' | 'imageMarkup' | 'schedule' | 'inbox' | 'chatVisual' | 'browserSignIn' | 'askPassword' | 'controlled';
+export type WhatsNewPreview = 'layout' | 'issues' | 'plan' | 'job' | 'plans' | 'sync' | 'import' | 'changedFiles' | 'exclude' | 'terminalDialogs' | 'problems' | 'statusSections' | 'context' | 'providers' | 'projects' | 'usage' | 'browser' | 'usageAlerts' | 'sessionBranches' | 'parallelSessions' | 'setup' | 'agentProfiles' | 'syncParts' | 'settings' | 'themes' | 'chatPreferences' | 'imageMarkup' | 'schedule' | 'inbox' | 'chatVisual' | 'browserSignIn' | 'askPassword' | 'controlled' | 'artifacts' | 'shareLink';
 
 /** What a highlight's button does for real in the editor (see `picodeWhatsNewWindow.ts`). */
-export type WhatsNewAction = 'switchLayout' | 'connect' | 'openAccount' | 'showTasks' | 'openImport' | 'fileList' | 'excludeSetting' | 'newTerminal' | 'browseExtensions' | 'chooseSections' | 'showStatus' | 'openProviders' | 'addProject' | 'showUsageLimits' | 'openBrowser' | 'newIsolatedSession' | 'openSetup' | 'openAgentProfiles' | 'openCloudSync' | 'openSettings' | 'openThemes' | 'openChat' | 'openScheduled' | 'tryAgentLayout' | 'openChatSettings';
+export type WhatsNewAction = 'switchLayout' | 'connect' | 'openAccount' | 'showTasks' | 'openImport' | 'fileList' | 'excludeSetting' | 'newTerminal' | 'browseExtensions' | 'chooseSections' | 'showStatus' | 'openProviders' | 'addProject' | 'showUsageLimits' | 'openBrowser' | 'newIsolatedSession' | 'openSetup' | 'openAgentProfiles' | 'openCloudSync' | 'openSettings' | 'openThemes' | 'openChat' | 'openScheduled' | 'tryAgentLayout' | 'openChatSettings' | 'openArtifacts';
 
 /**
  * One thing worth telling about a version, written for the person using PiCode: what it is, why it
@@ -36,6 +36,36 @@ export interface IWhatsNewHighlight {
 
 export function whatsNewHighlights(): readonly IWhatsNewHighlight[] {
 	return [
+		{
+			id: 'artifacts',
+			since: '3.1.0',
+			plan: 'free',
+			icon: Codicon.library,
+			title: localize('picodeWhatsNew.artifacts.title', "Everything pi made, in one place"),
+			summary: localize('picodeWhatsNew.artifacts.summary', "Reports, web pages, pictures, PDFs: whatever pi creates for you now waits on its own Artifacts page, as cards you can open with a click."),
+			points: [
+				localize('picodeWhatsNew.artifacts.point1', "In the Agent layout, Artifacts sits in your sessions column and takes the chat's place while you browse. Press Esc to go back."),
+				localize('picodeWhatsNew.artifacts.point2', "Each card opens in the right viewer: pages in the built-in browser, pictures in the preview, notes in Markdown."),
+				localize('picodeWhatsNew.artifacts.point3', "Search by name, or show only this session, documents or images."),
+			],
+			preview: 'artifacts',
+			action: 'openArtifacts',
+		},
+		{
+			id: 'shareLink',
+			since: '3.1.0',
+			plan: 'pro',
+			icon: Codicon.link,
+			title: localize('picodeWhatsNew.shareLink.title', "Share it with a link"),
+			summary: localize('picodeWhatsNew.shareLink.summary', "Send anything pi made to anyone. They open it in their browser, no PiCode needed."),
+			points: [
+				localize('picodeWhatsNew.shareLink.point1', "Choose Share link on a card and the link is copied, ready to paste."),
+				localize('picodeWhatsNew.shareLink.point2', "Changed your mind? Stop sharing and the link stops working for everyone."),
+				localize('picodeWhatsNew.shareLink.point3', "Files up to 4 MB. Shared pages run safely apart from the rest of the web."),
+			],
+			preview: 'shareLink',
+			action: 'openArtifacts',
+		},
 		{
 			id: 'images',
 			since: '3.0.0',

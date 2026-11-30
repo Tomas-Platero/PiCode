@@ -220,6 +220,18 @@ Si algo cambia en el proyecto, se actualiza la frase o se añade una nueva, pero
 
 ---
 
+### Lo que crea pi se ve, y se comparte
+>
+> *"Me gustaría que todo objeto creado en las sesiones pudieran verse. Osea imágenes, documentos, etc, aquí en claude code tenéis artefactos no?, pues algo parecido."* — 2026-11-30
+>
+> *"Mira como está ahí, tiene su propia página, y sustituye al chat. Algo parecido. Quiero que cada archivo se pueda compartir."*
+
+* **Una página, *Artifacts*:** una tarjeta por cada documento, página, imagen o PDF que pi creó en las sesiones. En *Agent* sale en la columna de sesiones y ocupa el sitio del chat; en *Editor*, como pestaña.
+* **Cada archivo se abre en su visor** y, con Pro, **se comparte con un enlace** que cualquiera abre en el navegador, sin PiCode.
+* Detalle: [`docs/ARTEFACTOS.md`](docs/ARTEFACTOS.md) · decisión: ADR-050.
+
+---
+
 ## 6. Modelo de Negocio y Nube
 
 ### El programa es gratis; lo que se vende es la nube
@@ -639,3 +651,4 @@ Si algo cambia en el proyecto, se actualiza la frase o se añade una nueva, pero
 * **2026-11-30** · El plan, ajustado tras probarlo («Cuando acepto el plan no termina y me pregunta revisa», «el plan solo debe aparecer en la sesión que lo ha ejecutado», «la notificación de arriba a la izq también debería no aparecer si ya estoy en esa sesión»): contestar con tus palabras («claro») ya aprueba el plan; la pestaña lleva el título del plan y solo se ve en su sesión; y *Te esperan* ya no avisa de la sesión en la que estás.
 * **2026-11-30** · Imágenes con el plan de ChatGPT («por qué me dice esto? si estoy usando el de chatgpt», «vale hazlo»): con un modelo de ChatGPT elegido, el chat puede crear y editar imágenes, cobradas al mismo plan y no a Vercel ni a otro servicio. Es una herramienta propia de PiCode: el paquete revisado cambiaba la velocidad de todas las peticiones y guardaba en `C:\tmp`. Las imágenes se guardan en el perfil, salvo que pidas otra carpeta (ADR-049).
 * **2026-11-30** · La build local es PiCode, sin canal («quita eso de dev no tiene sentido pq la gente puede buildearlo y usarlo como portable», «buildearlo poniendo --channel eso ya no es necesario»): `npm run build` saca PiCode portable, el mismo que se publica, y desaparecen *PiCode Dev* y la opción `--channel` (ADR-048, adenda 1).
+* **2026-11-30** · Artifacts («todo objeto creado en las sesiones pudieran verse», «tiene su propia página, y sustituye al chat», «Quiero que cada archivo se pueda compartir»): una página con todo lo que pi crea (documentos, páginas, imágenes, PDF), que en *Agent* ocupa el sitio del chat; cada archivo se abre en su visor y, con Pro, se comparte con un enlace público y seguro (ADR-050, [`docs/ARTEFACTOS.md`](docs/ARTEFACTOS.md)).
