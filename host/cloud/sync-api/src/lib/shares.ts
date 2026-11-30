@@ -14,7 +14,7 @@ import { Timestamp } from "firebase-admin/firestore";
 import { HttpError } from "./errors";
 import { firestore } from "./firebase-admin";
 import { readUserPlan } from "./quota";
-import { joinChunks, newShareId, splitChunks, validateShare, type ShareMeta } from "./share-policy";
+import { isShareId, joinChunks, newShareId, splitChunks, validateShare, type ShareMeta } from "./share-policy";
 
 const SHARES = "shares";
 const CHUNKS = "chunks";
@@ -55,6 +55,9 @@ export async function createShare(uid: string, name: string, bytes: Buffer): Pro
 }
 
 export async function deleteShare(uid: string, id: string): Promise<void> {
+  if (!isShareId(id)) {
+    throw new HttpError(404, "NotFound", "This link does not exist.");
+  }
   const shareRef = firestore().collection(SHARES).doc(id);
   const snapshot = await shareRef.get();
   // Someone else's share answers exactly like a missing one: ids are not confirmed to strangers.
@@ -64,18 +67,12 @@ export async function deleteShare(uid: string, id: string): Promise<void> {
   await firestore().recursiveDelete(shareRef);
 }
 
-/** Every link of an account, for when the account is deleted. */
-export async function deleteAllShares(uid: string): Promise<void> {
-  const snapshot = await firestore().collection(SHARES).where("uid", "==", uid).get();
-  await Promise.all(snapshot.docs.map(doc => firestore().recursiveDelete(doc.ref)));
-}
-
 /**
  * A share as the public sees it. A link whose owner is no longer Pro stops answering (410), but is
  * kept: renewing Pro brings it back.
  */
 async function publicShare(id: string): Promise<{ record: ShareRecord; chunks: number }> {
-  if (!/^[A-Za-z0-9_-]{22}$/.test(id)) {
+  if (!isShareId(id)) {
     throw new HttpError(404, "NotFound", "This link does not exist.");
   }
   const snapshot = await firestore().collection(SHARES).doc(id).get();

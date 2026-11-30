@@ -80,6 +80,11 @@ export function validateShare(input: { name: string; size: number; existing: num
   return { name, contentType, size: input.size };
 }
 
+/** What a share id looks like: anything else is answered as a missing link. */
+export function isShareId(id: string): boolean {
+  return /^[A-Za-z0-9_-]{22}$/.test(id);
+}
+
 /** 128 random bits, URL-safe: the link is the only key, so it must not be guessable. */
 export function newShareId(): string {
   return randomBytes(16).toString("base64url");
@@ -111,12 +116,14 @@ export function rawHeaders(meta: ShareMeta, download: boolean): RawHeaders {
   return {
     "Content-Type": meta.contentType,
     "Content-Length": String(meta.size),
-    "Content-Disposition": `${download ? "attachment" : "inline"}; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(meta.name)}`,
+    "Content-Disposition": `${download ? "attachment" : "inline"}; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(meta.name).replace(/['()*]/g, c => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)}`,
     // A PDF needs the browser's own viewer, which a sandboxed document cannot load; it gets no
     // script of ours and no sniffing instead. Everything else is a sandboxed, opaque origin.
     "Content-Security-Policy": meta.contentType === "application/pdf"
-      ? "default-src 'none'; object-src 'self'; plugin-types application/pdf"
-      : "sandbox allow-scripts allow-popups allow-forms; default-src 'self' data: blob: 'unsafe-inline'; img-src * data: blob:",
+      ? "default-src 'none'; object-src 'self'"
+      // The origin is opaque, so a page may load what pages pi builds usually do (a CDN's styles,
+      // scripts and fonts) without reaching anything of ours.
+      : "sandbox allow-scripts allow-popups allow-forms; default-src 'self' https: data: blob: 'unsafe-inline'; img-src * data: blob:",
     "X-Content-Type-Options": "nosniff",
     "X-Robots-Tag": "noindex",
     "Referrer-Policy": "no-referrer",

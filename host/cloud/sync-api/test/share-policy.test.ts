@@ -23,6 +23,7 @@ const {
   MAX_SHARE_BYTES,
   MAX_SHARES_PER_USER,
   SHARE_CHUNK_BYTES,
+  isShareId,
   joinChunks,
   newShareId,
   rawHeaders,
@@ -56,6 +57,9 @@ test("a share id is long and random", () => {
   const two = newShareId();
   assert.match(one, /^[A-Za-z0-9_-]{22}$/);
   assert.notEqual(one, two);
+  assert.ok(isShareId(one));
+  assert.ok(!isShareId(".."));
+  assert.ok(!isShareId("__x__"));
 });
 
 test("bytes split into chunks that fit a Firestore document and join back the same", () => {
@@ -80,5 +84,9 @@ test("raw content is served sandboxed: no script reaches the site, no type sniff
   // A PDF opens in the browser's viewer (a sandbox would block it) but still runs nothing of ours.
   const pdf = rawHeaders({ name: "a.pdf", contentType: "application/pdf", size: 5 }, false);
   assert.match(pdf["Content-Security-Policy"], /default-src 'none'/);
+  // A page may use a CDN's styles and scripts: its origin is opaque, so that reaches nothing of ours.
+  assert.match(headers["Content-Security-Policy"], /default-src 'self' https:/);
+  // RFC 5987: the encoded name escapes what encodeURIComponent leaves.
+  assert.match(rawHeaders({ name: "it's (1).md", contentType: "text/markdown", size: 1 }, false)["Content-Disposition"], /filename\*=UTF-8''it%27s%20%281%29\.md$/);
   assert.equal(pdf["X-Content-Type-Options"], "nosniff");
 });
