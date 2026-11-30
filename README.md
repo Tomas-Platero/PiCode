@@ -95,6 +95,10 @@ Ask for a review or a refactor and PiCode can hand it to a specialist agent. You
 
 Change a web page and the agent opens it in the editor's built-in browser, looks at it, tries what it changed and fixes what's off — before it tells you it's done. Ask it to look at or debug any page, `localhost` included.
 
+### 📋 Plan first, then build
+
+Turn on **Plan** in the chat (or type `/plan`) and the agent looks around without changing a thing, then hands you a plan to approve. It opens as its own document next to the chat and stays saved with the conversation. On a ChatGPT model, the agent can also make and edit pictures with the plan you already pay for.
+
 ### 🗂️ Everything it made, in one place
 
 Reports, web pages, pictures and PDFs the agent creates wait on their own **Artifacts** page, as cards that open in the right viewer with a click. With Pro, share any of them with a link anyone can open in their browser.

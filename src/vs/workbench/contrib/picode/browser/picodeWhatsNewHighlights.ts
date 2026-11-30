@@ -8,7 +8,7 @@ import { ThemeIcon } from '../../../../base/common/themables.js';
 import { localize } from '../../../../nls.js';
 
 /** The little working demo beside a highlight's explanation. */
-export type WhatsNewPreview = 'layout' | 'issues' | 'plan' | 'job' | 'plans' | 'sync' | 'import' | 'changedFiles' | 'exclude' | 'terminalDialogs' | 'problems' | 'statusSections' | 'context' | 'providers' | 'projects' | 'usage' | 'browser' | 'usageAlerts' | 'sessionBranches' | 'parallelSessions' | 'setup' | 'agentProfiles' | 'syncParts' | 'settings' | 'themes' | 'chatPreferences' | 'imageMarkup' | 'schedule' | 'inbox' | 'chatVisual' | 'browserSignIn' | 'askPassword' | 'controlled' | 'artifacts' | 'shareLink';
+export type WhatsNewPreview = 'layout' | 'issues' | 'plan' | 'job' | 'plans' | 'sync' | 'import' | 'changedFiles' | 'exclude' | 'terminalDialogs' | 'problems' | 'statusSections' | 'context' | 'providers' | 'projects' | 'usage' | 'browser' | 'usageAlerts' | 'sessionBranches' | 'parallelSessions' | 'setup' | 'agentProfiles' | 'syncParts' | 'settings' | 'themes' | 'chatPreferences' | 'imageMarkup' | 'schedule' | 'inbox' | 'chatVisual' | 'browserSignIn' | 'askPassword' | 'controlled' | 'artifacts' | 'shareLink' | 'planMode' | 'imageGen';
 
 /** What a highlight's button does for real in the editor (see `picodeWhatsNewWindow.ts`). */
 export type WhatsNewAction = 'switchLayout' | 'connect' | 'openAccount' | 'showTasks' | 'openImport' | 'fileList' | 'excludeSetting' | 'newTerminal' | 'browseExtensions' | 'chooseSections' | 'showStatus' | 'openProviders' | 'addProject' | 'showUsageLimits' | 'openBrowser' | 'newIsolatedSession' | 'openSetup' | 'openAgentProfiles' | 'openCloudSync' | 'openSettings' | 'openThemes' | 'openChat' | 'openScheduled' | 'tryAgentLayout' | 'openChatSettings' | 'openArtifacts';
@@ -36,6 +36,35 @@ export interface IWhatsNewHighlight {
 
 export function whatsNewHighlights(): readonly IWhatsNewHighlight[] {
 	return [
+		{
+			id: 'planMode',
+			since: '3.1.0',
+			plan: 'free',
+			icon: Codicon.checklist,
+			title: localize('picodeWhatsNew.planMode.title', "Plan first, then build"),
+			summary: localize('picodeWhatsNew.planMode.summary', "Turn on Plan in the chat and pi looks around without changing a thing, then hands you a plan to approve. It opens as its own document, next to the chat."),
+			points: [
+				localize('picodeWhatsNew.planMode.point1', "Happy with it? Click Approve and start, or just say so in your own words."),
+				localize('picodeWhatsNew.planMode.point2', "Every plan is saved with its conversation, so you can open it again whenever you like."),
+				localize('picodeWhatsNew.planMode.point3', "Prefer typing? /plan does the same."),
+			],
+			preview: 'planMode',
+			action: 'openChat',
+		},
+		{
+			id: 'imageGen',
+			since: '3.1.0',
+			plan: 'free',
+			icon: Codicon.paintcan,
+			title: localize('picodeWhatsNew.imageGen.title', "Pictures with your ChatGPT plan"),
+			summary: localize('picodeWhatsNew.imageGen.summary', "Using a ChatGPT model? Ask pi for a picture, or to change one, and it's made with the plan you already pay for. No extra service, no extra bill."),
+			points: [
+				localize('picodeWhatsNew.imageGen.point1', "Describe what you want, or attach a picture and say what to change."),
+				localize('picodeWhatsNew.imageGen.point2', "Pictures are kept in PiCode, unless you ask for another folder."),
+			],
+			preview: 'imageGen',
+			action: 'openChat',
+		},
 		{
 			id: 'artifacts',
 			since: '3.1.0',

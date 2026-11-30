@@ -462,6 +462,8 @@ const PREVIEWS: Record<WhatsNewPreview, (parent: HTMLElement, store: DisposableS
 	controlled: controlledPreview,
 	artifacts: artifactsPreview,
 	shareLink: shareLinkPreview,
+	planMode: planModePreview,
+	imageGen: imageGenPreview,
 };
 
 /** A caption for the demo, and a button that plays it again. */
@@ -1976,6 +1978,69 @@ function shareLinkPreview(parent: HTMLElement, store: DisposableStore): void {
 		const button = append(chips, $('button.picode-whatsnew-chip.active', { type: 'button' }));
 		button.textContent = shared ? localize('picodeWhatsNew.shareLink.demoStop', "Stop sharing") : localize('picodeWhatsNew.shareLink.demoCreate', "Create link");
 		drawStore.add(addDisposableListener(button, EventType.CLICK, () => { shared = !shared; draw(); }));
+	};
+	draw();
+}
+
+function planModePreview(parent: HTMLElement, store: DisposableStore): void {
+	// A made-up plan: approve it and its steps start one by one.
+	demoBar(parent, localize('picodeWhatsNew.planMode.demo', "Approve the plan and watch it start."), store);
+	const list = append(parent, $('.picode-whatsnew-list'));
+	const steps = [
+		localize('picodeWhatsNew.planMode.demoStep1', "Read how sign-in works today"),
+		localize('picodeWhatsNew.planMode.demoStep2', "Add the Remember me option"),
+		localize('picodeWhatsNew.planMode.demoStep3', "Test it and tidy up"),
+	];
+	let approved = false;
+	const drawStore = store.add(new DisposableStore());
+	const draw = () => {
+		drawStore.clear();
+		clearNode(list);
+		const head = append(list, $('.picode-whatsnew-row.head'));
+		append(head, $(`span.picode-whatsnew-row-icon${ThemeIcon.asCSSSelector(Codicon.checklist)}`));
+		append(head, $('span.picode-whatsnew-row-label')).textContent = localize('picodeWhatsNew.planMode.demoTitle', "Plan: remember sign-in");
+		append(head, $('span.picode-whatsnew-row-detail')).textContent = approved ? localize('picodeWhatsNew.planMode.demoRunning', "Started") : '';
+		steps.forEach((step, index) => {
+			const row = append(list, $('.picode-whatsnew-row'));
+			const icon = approved && index === 0 ? Codicon.loading : Codicon.circleLargeOutline;
+			append(row, $(`span.picode-whatsnew-row-icon${ThemeIcon.asCSSSelector(icon)}`));
+			append(row, $('span.picode-whatsnew-row-label')).textContent = step;
+		});
+		const chips = append(list, $('.picode-whatsnew-chips'));
+		const button = append(chips, $('button.picode-whatsnew-chip.active', { type: 'button' }));
+		button.textContent = approved ? localize('picodeWhatsNew.planMode.demoAgain', "Show the plan again") : localize('picodeWhatsNew.planMode.demoApprove', "Approve and start");
+		drawStore.add(addDisposableListener(button, EventType.CLICK, () => { approved = !approved; draw(); }));
+	};
+	draw();
+}
+
+function imageGenPreview(parent: HTMLElement, store: DisposableStore): void {
+	// Pick a request and see the picture pi would hand back. Nothing is sent anywhere.
+	demoBar(parent, localize('picodeWhatsNew.imageGen.demo', "Pick a request to see what comes back."), store);
+	const chips = append(parent, $('.picode-whatsnew-chips'));
+	const list = append(parent, $('.picode-whatsnew-list'));
+	const requests: readonly (readonly [string, string, string])[] = [
+		[localize('picodeWhatsNew.imageGen.demoAsk1', "A logo for my bakery"), '\u{1F950}', 'logo.png'],
+		[localize('picodeWhatsNew.imageGen.demoAsk2', "Make the sky orange"), '\u{1F305}', 'beach-sunset.png'],
+		[localize('picodeWhatsNew.imageGen.demoAsk3', "An icon for the app"), '\u{1F680}', 'app-icon.png'],
+	];
+	let current = 0;
+	const drawStore = store.add(new DisposableStore());
+	const draw = () => {
+		drawStore.clear();
+		clearNode(chips);
+		clearNode(list);
+		requests.forEach(([label], index) => {
+			const chip = append(chips, $('button.picode-whatsnew-chip', { type: 'button' }));
+			chip.textContent = label;
+			chip.classList.toggle('active', index === current);
+			drawStore.add(addDisposableListener(chip, EventType.CLICK, () => { current = index; draw(); }));
+		});
+		const [, emoji, file] = requests[current];
+		const row = append(list, $('.picode-whatsnew-row'));
+		append(row, $('span.picode-whatsnew-row-icon')).textContent = emoji;
+		append(row, $('span.picode-whatsnew-row-label')).textContent = file;
+		append(row, $('span.picode-whatsnew-row-detail')).textContent = localize('picodeWhatsNew.imageGen.demoPlan', "With your ChatGPT plan");
 	};
 	draw();
 }
