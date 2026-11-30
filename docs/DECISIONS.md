@@ -2081,6 +2081,8 @@ usuario; la App da lectura de issues y solo en los repos que el usuario elija al
 - Las cifras de la página privada de estadísticas bajan con cada persona que lo apaga, y no se sabe cuántas lo hicieron (no se cuenta el apagado).
 - Falta actualizar la política de privacidad de la web (otro repositorio).
 
+**Adenda (2026-11-30): pi deja de enviar su aviso.** pi 1.7.0 quita su informe de instalación y actualización (`enableInstallTelemetry`, `PI_TELEMETRY`). El editor ya no pone esa variable (fuera `applyUsageSharing` de `product-env.ts` y su prueba) y la página *Privacy* deja de listar «Cuando el agente se instala o se actualiza». *Ayuda a mejorar PiCode* cubre solo el recuento de PiCode.
+
 ## ADR-046 — Una sola ventana Settings, al estilo de Claude Code
 
 > *"quiero que las opciones de picode (vscode). Se vean así como aquí en claude code o como tenemos la de cuenta, etc."* — 2026-11-20

@@ -24,6 +24,10 @@ export interface IWhatsNewFix {
 export function whatsNewFixes(): readonly IWhatsNewFix[] {
 	return [
 		{
+			since: '3.0.3',
+			text: localize('picodeWhatsNew.fix.pi170', "**pi 1.7.0 and a newer JavaScript debugger come built in.** If a model file has a typo, the chat now tells you instead of just saying the model was not found. pi no longer sends its own install report, so Help make PiCode better is now only about PiCode."),
+		},
+		{
 			since: '3.0.2',
 			text: localize('picodeWhatsNew.fix.layoutPerWindow', "**Each window keeps its own layout.** With two PiCode windows open, one can be in Agent and the other in Editor: switching one no longer switches the other. Each folder remembers its layout, and a new window opens in the one you picked last."),
 		},

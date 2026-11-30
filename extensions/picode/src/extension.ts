@@ -56,7 +56,7 @@ import { registerPiSessionsProvider } from './sessions-register';
 import { setSessionGitProfile } from './session-git';
 import { registerSessionBranchCommands } from './session-branch-commands';
 import { registerSessionActions } from './session-actions';
-import { applyProductEnv, applyUsageSharing, pointChildPiAtThisPi, subagentInjectionEnv } from './product-env';
+import { applyProductEnv, pointChildPiAtThisPi, subagentInjectionEnv } from './product-env';
 import { explainTaskFailure } from './subagent-failure';
 import { applyIntercomBroker } from './intercom-config';
 import { askpassEnv, startAskpassServer } from './askpass';
@@ -2629,15 +2629,9 @@ export function activate(context: vscode.ExtensionContext): void {
 		process.env[GENTLE_REVIEW_ENV] = vscode.workspace.getConfiguration().get<boolean>(GENTLE_REVIEW_SETTING) === true ? '1' : '0';
 	};
 	syncGentleReview();
-	// "Help Improve PiCode" also decides whether pi sends its own install and update report.
-	const syncUsageSharing = () => applyUsageSharing(vscode.workspace.getConfiguration('picode.privacy').get<boolean>('shareUsage') !== false);
-	syncUsageSharing();
 	context.subscriptions.push(vscode.workspace.onDidChangeConfiguration(e => {
 		if (e.affectsConfiguration(GENTLE_REVIEW_SETTING)) {
 			syncGentleReview();
-		}
-		if (e.affectsConfiguration('picode.privacy.shareUsage')) {
-			syncUsageSharing();
 		}
 	}));
 	// gentle-pi's subagents are child pi processes: they start the pi this editor carries.
