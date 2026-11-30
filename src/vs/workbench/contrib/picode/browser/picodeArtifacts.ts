@@ -126,6 +126,8 @@ class PicodeArtifactsEditor extends EditorPane {
 	private readonly cardStore = this._register(new DisposableStore());
 	private readonly visibleStore = this._register(new DisposableStore());
 	private readonly thumbnails = new Map<string, { readonly key: string; readonly url: string }>();
+	/** Cards whose link is being created right now: they show it, and can't be shared twice. */
+	private readonly sharing = new Set<string>();
 
 	constructor(
 		group: IEditorGroup,
@@ -281,7 +283,7 @@ class PicodeArtifactsEditor extends EditorPane {
 		const visible = visibleArtifacts(this.artifacts, this.shares, { tab: this.tab, sessionId, query: this.search.value, kind: this.kind });
 		// The page looks again every few seconds: nothing is redrawn when nothing changed, so a menu
 		// or a hover is never pulled out from under the pointer.
-		const fingerprint = JSON.stringify([this.loaded, visible.map(a => [a.id, a.size, a.createdAt, shareOfArtifact(a, this.shares)?.id]), this.entitlement.isPro]);
+		const fingerprint = JSON.stringify([this.loaded, visible.map(a => [a.id, a.size, a.createdAt, shareOfArtifact(a, this.shares)?.id]), this.entitlement.isPro, [...this.sharing]]);
 		if (fingerprint === this.lastDrawn) {
 			return;
 		}
@@ -310,7 +312,7 @@ class PicodeArtifactsEditor extends EditorPane {
 		append(empty, $('p')).textContent = filtered
 			? localize('picode.artifacts.empty.filteredHint', "Try another word or show everything.")
 			: this.tab === 'shared'
-				? localize('picode.artifacts.empty.sharedHint', "Open the menu on any card and choose Share link to send it to anyone.")
+				? localize('picode.artifacts.empty.sharedHint', "Use the link button on any card to send it to anyone.")
 				: localize('picode.artifacts.empty.hint', "Ask pi for a report, a web page or a picture, and it will show up here.");
 		if (!filtered && this.tab !== 'shared') {
 			const button = append(empty, $('button.picode-artifacts-primary', { type: 'button' }));
@@ -327,12 +329,26 @@ class PicodeArtifactsEditor extends EditorPane {
 		const sheet = append(preview, $('.picode-artifacts-sheet'));
 		append(sheet, $('span.picode-artifacts-emoji', { 'aria-hidden': 'true' })).textContent = kindEmoji(artifact.kind);
 		void this.fillPreview(artifact, sheet);
-		if (share) {
-			const badge = append(preview, $('span.picode-artifacts-badge'));
+		const busy = this.sharing.has(artifact.id);
+		if (busy) {
+			const badge = append(preview, $('span.picode-artifacts-badge.busy'));
+			append(badge, $(`span${ThemeIcon.asCSSSelector(ThemeIcon.modify(Codicon.loading, 'spin'))}`));
+			append(badge, $('span')).textContent = localize('picode.artifacts.sharing', "Creating link…");
+		} else if (share) {
+			const badge = append(preview, $('span.picode-artifacts-badge.shared'));
 			append(badge, $(`span${ThemeIcon.asCSSSelector(Codicon.link)}`));
 			append(badge, $('span')).textContent = localize('picode.artifacts.shared', "Shared");
 		}
-		const more = append(preview, $('button.picode-artifacts-more', { type: 'button', 'aria-label': localize('picode.artifacts.more', "More actions") }));
+
+		// One click to share (or copy the link of something already shared), next to the menu.
+		const actions = append(preview, $('.picode-artifacts-actions'));
+		const quickLabel = share
+			? localize('picode.artifacts.copyLink', "Copy link")
+			: this.entitlement.isPro ? localize('picode.artifacts.shareQuick', "Share link") : localize('picode.artifacts.shareQuickPro', "Share link (Pro)");
+		const quick = append(actions, $('button.picode-artifacts-action', { type: 'button', title: quickLabel, 'aria-label': quickLabel }));
+		append(quick, $(`span${ThemeIcon.asCSSSelector(share ? Codicon.copy : Codicon.link)}`));
+		quick.toggleAttribute('disabled', busy);
+		const more = append(actions, $('button.picode-artifacts-action', { type: 'button', title: localize('picode.artifacts.more', "More actions"), 'aria-label': localize('picode.artifacts.more', "More actions") }));
 		append(more, $(`span${ThemeIcon.asCSSSelector(Codicon.ellipsis)}`));
 
 		const meta = append(card, $('.picode-artifacts-meta'));
@@ -345,7 +361,7 @@ class PicodeArtifactsEditor extends EditorPane {
 			getAnchor: () => anchor,
 			getActions: () => this.actionsFor(artifact, share),
 		});
-		this.cardStore.add(addDisposableListener(card, EventType.CLICK, e => { if (!more.contains(e.target as Node)) { open(); } }));
+		this.cardStore.add(addDisposableListener(card, EventType.CLICK, e => { if (!actions.contains(e.target as Node)) { open(); } }));
 		this.cardStore.add(addDisposableListener(card, EventType.KEY_DOWN, e => {
 			const event = new StandardKeyboardEvent(e);
 			if (event.equals(KeyCode.Enter) || event.equals(KeyCode.Space)) {
@@ -355,6 +371,10 @@ class PicodeArtifactsEditor extends EditorPane {
 		}));
 		this.cardStore.add(addDisposableListener(card, EventType.CONTEXT_MENU, e => { e.preventDefault(); menu({ x: e.clientX, y: e.clientY }); }));
 		this.cardStore.add(addDisposableListener(more, EventType.CLICK, e => { e.stopPropagation(); menu(more); }));
+		this.cardStore.add(addDisposableListener(quick, EventType.CLICK, e => {
+			e.stopPropagation();
+			void (share ? this.copyLink(share) : this.share(artifact));
+		}));
 	}
 
 	/** The picture itself, or the first lines of a document; the emoji stays when neither can be read. */
@@ -468,6 +488,9 @@ class PicodeArtifactsEditor extends EditorPane {
 			}
 			return;
 		}
+		if (this.sharing.has(artifact.id)) {
+			return;
+		}
 		if (artifact.size > PICODE_MAX_SHARE_BYTES) {
 			this.notificationService.info(localize('picode.artifacts.tooBig', "{0} is a bit big to share: links hold files up to 4 MB.", artifact.name));
 			return;
@@ -485,6 +508,8 @@ class PicodeArtifactsEditor extends EditorPane {
 			this.notificationService.warn(localize('picode.artifacts.signIn', "Sign in to your PiCode account to share files."));
 			return;
 		}
+		this.sharing.add(artifact.id);
+		this.draw();
 		try {
 			const bytes = (await this.fileService.readFile(URI.file(artifact.path))).value.buffer;
 			const answer = await fetch(`${cloud.base}/v1/share`, {
@@ -500,15 +525,19 @@ class PicodeArtifactsEditor extends EditorPane {
 			}
 			const created: IPicodeShare = { id: json.id, name: artifact.name, size: artifact.size, createdAt: Date.now() };
 			this.shares = [created, ...this.shares];
-			this.lastDrawn = '';
+			this.sharing.delete(artifact.id);
 			this.draw();
-			await this.copyLink(created);
+			await this.copyLink(created, true);
 		} catch {
 			this.notificationService.warn(localize('picode.artifacts.offline', "PiCode couldn’t reach the cloud. Check your connection and try again."));
+		} finally {
+			if (this.sharing.delete(artifact.id)) {
+				this.draw();
+			}
 		}
 	}
 
-	private async copyLink(share: IPicodeShare): Promise<void> {
+	private async copyLink(share: IPicodeShare, created = false): Promise<void> {
 		const cloud = await cloudOf(this.productService, this.authenticationService);
 		const site = cloud?.site ?? this.productService.picode?.webOrigin;
 		if (!site) {
@@ -516,7 +545,10 @@ class PicodeArtifactsEditor extends EditorPane {
 		}
 		const url = shareUrl(site, share.id);
 		await this.clipboardService.writeText(url);
-		this.notificationService.prompt(Severity.Info, localize('picode.artifacts.copied', "Link copied. Anyone with it can open {0}.", share.name), [{
+		const message = created
+			? localize('picode.artifacts.created', "Your link is ready and copied. Anyone with it can open {0}.", share.name)
+			: localize('picode.artifacts.copied', "Link copied. Anyone with it can open {0}.", share.name);
+		this.notificationService.prompt(Severity.Info, message, [{
 			label: localize('picode.artifacts.openLink', "Open link"),
 			run: () => void this.openerService.open(URI.parse(url), { openExternal: true }),
 		}]);
