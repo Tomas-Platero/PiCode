@@ -95,7 +95,6 @@ class PicodeAccountPrivacySection extends Disposable {
 			localize('picodePrivacySentVersion', "PiCode {0}", this.productService.picodeVersion ?? this.productService.version),
 			this.systemName(),
 			localize('picodePrivacySentActive.warm', "How often you use it"),
-			localize('picodePrivacySentPi.warm', "When the agent installs or updates"),
 		] : [localize('picodePrivacySentNothing.warm', "Nothing at all")], !sharing);
 		this.chips(details, localize('picodePrivacyNever.warm', "Always private"), 'never', [
 			localize('picodePrivacyNeverCode', "Your code"),
