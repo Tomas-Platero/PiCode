@@ -24,6 +24,14 @@ export interface IWhatsNewFix {
 export function whatsNewFixes(): readonly IWhatsNewFix[] {
 	return [
 		{
+			since: '3.1.1',
+			text: localize('picodeWhatsNew.fix.shareOneClick', "**Sharing is one click away.** Every card in Artifacts has a link button to share it, or to copy its link once it’s shared, and shows when the link is on its way. The page your link opens looks better too: pictures go full screen, documents read like a page, and phones get a big Download button."),
+		},
+		{
+			since: '3.1.1',
+			text: localize('picodeWhatsNew.fix.viewerTitleBar', "**The picture preview keeps clear of the window buttons.** Its top bar used to slide under minimize, maximize and close. Now it sits just below, so Add to chat and the other buttons are easy to reach."),
+		},
+		{
 			since: '3.0.3',
 			text: localize('picodeWhatsNew.fix.pi170', "**pi 1.7.0 and a newer JavaScript debugger come built in.** If a model file has a typo, the chat now tells you instead of just saying the model was not found. pi no longer sends its own install report, so Help make PiCode better is now only about PiCode."),
 		},
