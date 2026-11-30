@@ -34,8 +34,10 @@ El chat indica cuándo se está generando una imagen y muestra el resultado de l
 **📋 Modo plan, como en Claude Code.** El interruptor *Plan* del cuadro del chat (junto al nivel de razonamiento) o `/plan` lo enciende para ese chat; `/plan <tarea>` lo enciende y planifica la tarea. Mientras está encendido:
 
 - pi **no cambia nada**: `edit` y `write` se rechazan y `bash` solo deja pasar órdenes de lectura (`ls`, `cat`, `grep`, `git status`, `git diff`…). La lista sigue la del ejemplo de plan de pi.
-- Cuando el plan está listo, pi llama a `present_plan`. El plan **se guarda** con su conversación en el perfil de PiCode (`<perfil>/plans/<id de sesión>.md`; con un pi externo, en el almacén del editor; nunca en `~/.pi`) y **se abre como documento aparte**: en *Agent*, al lado del chat. En el chat solo queda una tarjeta corta con *Open plan*.
+- Cuando el plan está listo, pi llama a `present_plan`. El plan **se guarda** con su conversación en el perfil de PiCode (`<perfil>/plans/<id de sesión>/`; con un pi externo, en el almacén del editor; nunca en `~/.pi`) y **se abre como documento aparte**: en *Agent*, al lado del chat. En el chat solo queda una tarjeta corta con *Open plan*.
 - El chat pregunta *Approve and start* / *Keep planning*. Aprobar apaga el modo y pi empieza en el mismo turno; seguir lo deja encendido y el plan siguiente sustituye al guardado (uno por conversación).
+- También vale contestar con tus palabras («claro», «cambia el paso 2»): pi lee la respuesta y, si es un sí, sale del modo plan (`exit_plan_mode`, que solo funciona justo después de esa respuesta) y empieza.
+- **El plan es de su sesión:** se guarda como `<perfil>/plans/<id de sesión>/<título>.md`, así la pestaña lleva el título del plan. Solo se ve mientras su sesión está delante: al cambiar a otra se cierra y al volver se reabre. Si cierras tú la pestaña, no vuelve sola.
 - Para volver a revisarlo: *Open plan* en la tarjeta del chat, o clic derecho en la sesión → *Open Plan*.
 
 Dónde vive: `extensions/picode/src/plan-mode.ts` (la extensión que lleva cada chat, con sus pruebas), `plan-mode-ui.ts` (dónde se guarda y cómo se abre) y `picodeChatPlanChip.ts` (el interruptor).
