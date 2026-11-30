@@ -1,0 +1,146 @@
+/*---------------------------------------------------------------------------------------------
+ *  Copyright (c) PiCode. All rights reserved.
+ *  Licensed under the MIT License. See License.txt in the project root for license information.
+ *--------------------------------------------------------------------------------------------*/
+
+/**
+ * Artifacts are the documents and media pi made in a session, rebuilt from its transcript:
+ * files the `write` tool created, and files with a document or media extension that another
+ * tool's call or result names and that changed after the call. Source code stays out (it is in
+ * Changes), and so does anything no longer on disk.
+ */
+
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { artifactKindOf, artifactsOfTranscript, collectArtifacts, type ArtifactFs } from '../src/artifacts.ts';
+
+const T0 = Date.parse('2026-11-30T10:00:00.000Z');
+const iso = (offsetMs: number): string => new Date(T0 + offsetMs).toISOString();
+const sep = process.platform === 'win32' ? '\\' : '/';
+const root = process.platform === 'win32' ? 'C:\\work\\demo' : '/work/demo';
+const at = (...parts: string[]): string => [root, ...parts].join(sep);
+
+function transcript(lines: unknown[]): string {
+	return lines.map(line => JSON.stringify(line)).join('\n');
+}
+function call(id: string, name: string, args: Record<string, unknown>, offset: number): unknown {
+	return { type: 'message', timestamp: iso(offset), message: { role: 'assistant', content: [{ type: 'toolCall', id, name, arguments: args }] } };
+}
+function result(id: string, name: string, text: string, offset: number, isError = false): unknown {
+	return { type: 'message', timestamp: iso(offset), message: { role: 'toolResult', toolCallId: id, toolName: name, isError, content: [{ type: 'text', text }] } };
+}
+function fakeFs(files: Record<string, { size: number; mtime: number }>): ArtifactFs {
+	return { stat: path => files[path] === undefined ? undefined : { size: files[path].size, mtimeMs: files[path].mtime } };
+}
+
+const header = { type: 'session', id: 's1', cwd: root, timestamp: iso(0) };
+
+test('kinds come from the extension; source code is not an artifact', () => {
+	assert.equal(artifactKindOf('a.PNG'), 'image');
+	assert.equal(artifactKindOf('report.html'), 'page');
+	assert.equal(artifactKindOf('notes.md'), 'document');
+	assert.equal(artifactKindOf('brief.docx'), 'document');
+	assert.equal(artifactKindOf('paper.pdf'), 'pdf');
+	assert.equal(artifactKindOf('data.csv'), 'sheet');
+	assert.equal(artifactKindOf('deck.pptx'), 'slides');
+	assert.equal(artifactKindOf('main.ts'), undefined);
+	assert.equal(artifactKindOf('README'), undefined);
+});
+
+test('a write of a document is an artifact, with its session and time; code is not', () => {
+	const text = transcript([
+		header,
+		call('c1', 'write', { path: 'docs/plan.md', content: '# Plan' }, 1000),
+		result('c1', 'write', 'Wrote docs/plan.md', 1100),
+		call('c2', 'write', { path: 'src/index.ts', content: 'x' }, 2000),
+		result('c2', 'write', 'Wrote src/index.ts', 2100),
+	]);
+	const fs = fakeFs({ [at('docs', 'plan.md')]: { size: 6, mtime: T0 + 1100 }, [at('src', 'index.ts')]: { size: 1, mtime: T0 + 2100 } });
+	const found = artifactsOfTranscript(text, { id: 's1', label: 'Write a plan' }, fs);
+	assert.equal(found.length, 1);
+	assert.equal(found[0].path, at('docs', 'plan.md'));
+	assert.equal(found[0].name, 'plan.md');
+	assert.equal(found[0].kind, 'document');
+	assert.equal(found[0].sessionId, 's1');
+	assert.equal(found[0].sessionLabel, 'Write a plan');
+	assert.equal(found[0].createdAt, T0 + 1000);
+	assert.equal(found[0].size, 6);
+});
+
+test('a failed write and a file that is gone are left out', () => {
+	const text = transcript([
+		header,
+		call('c1', 'write', { path: 'a.md' }, 1000),
+		result('c1', 'write', 'permission denied', 1100, true),
+		call('c2', 'write', { path: 'b.md' }, 2000),
+		result('c2', 'write', 'ok', 2100),
+	]);
+	assert.deepEqual(artifactsOfTranscript(text, { id: 's1', label: '' }, fakeFs({ [at('a.md')]: { size: 1, mtime: T0 + 1100 } })), []);
+});
+
+test('a document a bash script made counts when it changed after the call', () => {
+	const docx = at('out', 'brief.docx');
+	const old = at('out', 'old.pdf');
+	const text = transcript([
+		header,
+		call('c1', 'bash', { command: `python make.py --out "${docx}" --template "${old}"` }, 5000),
+		result('c1', 'bash', `Saved ${docx}`, 6000),
+	]);
+	const fs = fakeFs({ [docx]: { size: 900, mtime: T0 + 5500 }, [old]: { size: 10, mtime: T0 - 99_000 } });
+	const found = artifactsOfTranscript(text, { id: 's1', label: '' }, fs);
+	assert.deepEqual(found.map(a => a.path), [docx]);
+	assert.equal(found[0].kind, 'document');
+});
+
+test('an image tool that saved a file names it in its result', () => {
+	const png = at('gen', 'cat.png');
+	const text = transcript([
+		header,
+		call('c1', 'generate_image', { prompt: 'a cat' }, 1000),
+		result('c1', 'generate_image', `Image saved to ${png} (1024x1024)`, 3000),
+	]);
+	const found = artifactsOfTranscript(text, { id: 's1', label: '' }, fakeFs({ [png]: { size: 2048, mtime: T0 + 2900 } }));
+	assert.deepEqual(found.map(a => [a.path, a.kind]), [[png, 'image']]);
+});
+
+test('reading or listing an existing file is not making it', () => {
+	const pdf = at('paper.pdf');
+	const text = transcript([
+		header,
+		call('c1', 'read', { path: pdf }, 1000),
+		result('c1', 'read', 'contents', 1100),
+		call('c2', 'bash', { command: `ls ${pdf}` }, 2000),
+		result('c2', 'bash', pdf, 2100),
+	]);
+	assert.deepEqual(artifactsOfTranscript(text, { id: 's1', label: '' }, fakeFs({ [pdf]: { size: 5, mtime: T0 - 1 } })), []);
+});
+
+test('the same file made in two sessions shows once, from the latest', () => {
+	const md = at('notes.md');
+	const one = transcript([header, call('c1', 'write', { path: md }, 1000), result('c1', 'write', 'ok', 1100)]);
+	const two = transcript([{ ...header, id: 's2' }, call('c1', 'write', { path: md }, 9000), result('c1', 'write', 'ok', 9100)]);
+	const fs = fakeFs({ [md]: { size: 3, mtime: T0 + 9100 } });
+	const all = collectArtifacts([
+		{ id: 's1', label: 'First', text: one },
+		{ id: 's2', label: 'Second', text: two },
+	], fs);
+	assert.equal(all.length, 1);
+	assert.equal(all[0].sessionId, 's2');
+	assert.equal(all[0].createdAt, T0 + 9000);
+});
+
+test('the list is newest first and every id is stable', () => {
+	const a = at('a.md');
+	const b = at('b.html');
+	const text = transcript([
+		header,
+		call('c1', 'write', { path: a }, 1000), result('c1', 'write', 'ok', 1100),
+		call('c2', 'write', { path: b }, 2000), result('c2', 'write', 'ok', 2100),
+	]);
+	const fs = fakeFs({ [a]: { size: 1, mtime: T0 + 1100 }, [b]: { size: 1, mtime: T0 + 2100 } });
+	const first = collectArtifacts([{ id: 's1', label: '', text }], fs);
+	const again = collectArtifacts([{ id: 's1', label: '', text }], fs);
+	assert.deepEqual(first.map(x => x.path), [b, a]);
+	assert.deepEqual(first.map(x => x.id), again.map(x => x.id));
+	assert.notEqual(first[0].id, first[1].id);
+});

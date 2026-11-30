@@ -1,0 +1,638 @@
+/*---------------------------------------------------------------------------------------------
+ *  Copyright (c) PiCode. All rights reserved.
+ *  Licensed under the MIT License. See License.txt in the project root for license information.
+ *--------------------------------------------------------------------------------------------*/
+
+/**
+ * Artifacts: a page with everything pi made in this window's sessions (documents, pages,
+ * pictures), as cards. A card opens in its viewer; with Pro it can be shared with a link.
+ *
+ * In the Agent layout the page takes the chat's place: the chat steps aside while it is open and
+ * comes back when the page closes (Esc) or a session is opened. In the Editor layout it is a tab.
+ */
+
+import './media/picodeArtifacts.css';
+import { $, addDisposableListener, append, clearNode, EventType, getWindow } from '../../../../base/browser/dom.js';
+import { StandardKeyboardEvent } from '../../../../base/browser/keyboardEvent.js';
+import { toAction, IAction, Separator } from '../../../../base/common/actions.js';
+import { CancellationToken } from '../../../../base/common/cancellation.js';
+import { Codicon } from '../../../../base/common/codicons.js';
+import { fromNow } from '../../../../base/common/date.js';
+import { KeyCode } from '../../../../base/common/keyCodes.js';
+import { DisposableStore, toDisposable } from '../../../../base/common/lifecycle.js';
+import { ThemeIcon } from '../../../../base/common/themables.js';
+import { URI } from '../../../../base/common/uri.js';
+import { localize, localize2 } from '../../../../nls.js';
+import { Action2, registerAction2 } from '../../../../platform/actions/common/actions.js';
+import { IClipboardService } from '../../../../platform/clipboard/common/clipboardService.js';
+import { ICommandService } from '../../../../platform/commands/common/commands.js';
+import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
+import { IContextMenuService } from '../../../../platform/contextview/browser/contextView.js';
+import { IDialogService } from '../../../../platform/dialogs/common/dialogs.js';
+import { IEditorOptions } from '../../../../platform/editor/common/editor.js';
+import { IFileService } from '../../../../platform/files/common/files.js';
+import { SyncDescriptor } from '../../../../platform/instantiation/common/descriptors.js';
+import { IInstantiationService, ServicesAccessor } from '../../../../platform/instantiation/common/instantiation.js';
+import { INotificationService, Severity } from '../../../../platform/notification/common/notification.js';
+import { IOpenerService } from '../../../../platform/opener/common/opener.js';
+import { IProductService } from '../../../../platform/product/common/productService.js';
+import { Registry } from '../../../../platform/registry/common/platform.js';
+import { IStorageService } from '../../../../platform/storage/common/storage.js';
+import { ITelemetryService } from '../../../../platform/telemetry/common/telemetry.js';
+import { IThemeService } from '../../../../platform/theme/common/themeService.js';
+import { EditorPaneDescriptor, IEditorPaneRegistry } from '../../../browser/editor.js';
+import { EditorPane } from '../../../browser/parts/editor/editorPane.js';
+import { EditorExtensions, IEditorFactoryRegistry, IEditorOpenContext, IEditorSerializer } from '../../../common/editor.js';
+import { EditorInput } from '../../../common/editor/editorInput.js';
+import { IAuthenticationService } from '../../../services/authentication/common/authentication.js';
+import { IEditorGroup } from '../../../services/editor/common/editorGroupsService.js';
+import { IEditorService } from '../../../services/editor/common/editorService.js';
+import { IWorkbenchLayoutService, Parts } from '../../../services/layout/browser/layoutService.js';
+import { IChatWidgetService } from '../../chat/browser/chat.js';
+import { openSessionByResource } from '../../chat/browser/agentSessions/agentSessionsOpener.js';
+import { IPicodeProEntitlement } from './account/picodeProEntitlement.js';
+import { PICODE_AUTH_PROVIDER_ID } from './picodeAccountProvider.js';
+import {
+	artifactsOf, IPicodeArtifact, IPicodeShare, kindEmoji, PICODE_MAX_SHARE_BYTES, PicodeArtifactKind, PicodeArtifactsTab,
+	shareOfArtifact, sharesOf, shareUrl, sizeLabel, visibleArtifacts,
+} from './picodeArtifactsData.js';
+import { PICODE_ARTIFACTS_EDITOR_ID, PICODE_ARTIFACTS_INPUT_ID, PicodeArtifactsInput } from './picodeArtifactsInput.js';
+import { PICODE_OPEN_IMAGE_COMMAND_ID } from './picodeImageViewer.js';
+import { picodeLayoutOf } from './picodeLayoutStyle.js';
+
+export const PICODE_SHOW_ARTIFACTS_COMMAND_ID = 'picode.artifacts.show';
+/** The connector's list of what pi made (`extensions/picode/src/artifacts.ts`). */
+const LIST_COMMAND = 'picode.artifacts.list';
+/** While the page is on screen, it looks again this often: pi may be making something right now. */
+const REFRESH_MS = 5000;
+/** Pictures larger than this show their emoji instead of a thumbnail. */
+const MAX_THUMBNAIL_BYTES = 12 * 1024 * 1024;
+const MAX_PREVIEW_TEXT_BYTES = 64 * 1024;
+
+const KIND_FILTERS: ReadonlyArray<{ readonly kind: PicodeArtifactKind; readonly label: () => string }> = [
+	{ kind: 'document', label: () => localize('picode.artifacts.kind.documents', "Documents") },
+	{ kind: 'page', label: () => localize('picode.artifacts.kind.pages', "Pages") },
+	{ kind: 'image', label: () => localize('picode.artifacts.kind.images', "Images") },
+	{ kind: 'pdf', label: () => localize('picode.artifacts.kind.pdfs', "PDFs") },
+	{ kind: 'sheet', label: () => localize('picode.artifacts.kind.sheets', "Spreadsheets") },
+	{ kind: 'slides', label: () => localize('picode.artifacts.kind.slides', "Slides") },
+];
+
+// -- The cloud's shared links --------------------------------------------------------------------
+
+interface ICloud {
+	readonly base: string;
+	readonly site: string;
+	readonly token: string;
+}
+
+async function cloudOf(productService: IProductService, authenticationService: IAuthenticationService): Promise<ICloud | undefined> {
+	const base = productService['configurationSync.store']?.url;
+	const sessions = await authenticationService.getSessions(PICODE_AUTH_PROVIDER_ID, [], { activateImmediate: true }).catch(() => []);
+	const session = sessions[0];
+	const token = session?.idToken ?? session?.accessToken;
+	if (!base || !token) {
+		return undefined;
+	}
+	const trimmed = base.replace(/\/$/, '');
+	return { base: trimmed, site: productService.picode?.webOrigin ?? new URL(trimmed).origin, token };
+}
+
+function cloudHeaders(cloud: ICloud, productService: IProductService): Record<string, string> {
+	return {
+		'Authorization': `Bearer ${cloud.token}`,
+		'X-Account-Type': PICODE_AUTH_PROVIDER_ID,
+		'X-Client-Name': 'picode',
+		'X-Client-Version': productService.version,
+	};
+}
+
+// -- The page ------------------------------------------------------------------------------------
+
+class PicodeArtifactsEditor extends EditorPane {
+	static readonly ID = PICODE_ARTIFACTS_EDITOR_ID;
+
+	private root!: HTMLElement;
+	private grid!: HTMLElement;
+	private tabsHost!: HTMLElement;
+	private filtersHost!: HTMLElement;
+	private search!: HTMLInputElement;
+	private artifacts: IPicodeArtifact[] = [];
+	private shares: IPicodeShare[] = [];
+	private tab: PicodeArtifactsTab = 'all';
+	private kind: PicodeArtifactKind | undefined;
+	private loaded = false;
+	private lastDrawn = '';
+	private readonly cardStore = this._register(new DisposableStore());
+	private readonly visibleStore = this._register(new DisposableStore());
+	private readonly thumbnails = new Map<string, { readonly key: string; readonly url: string }>();
+
+	constructor(
+		group: IEditorGroup,
+		@ITelemetryService telemetryService: ITelemetryService,
+		@IThemeService themeService: IThemeService,
+		@IStorageService storageService: IStorageService,
+		@ICommandService private readonly commandService: ICommandService,
+		@IFileService private readonly fileService: IFileService,
+		@IContextMenuService private readonly contextMenuService: IContextMenuService,
+		@IClipboardService private readonly clipboardService: IClipboardService,
+		@IOpenerService private readonly openerService: IOpenerService,
+		@INotificationService private readonly notificationService: INotificationService,
+		@IDialogService private readonly dialogService: IDialogService,
+		@IProductService private readonly productService: IProductService,
+		@IAuthenticationService private readonly authenticationService: IAuthenticationService,
+		@IPicodeProEntitlement private readonly entitlement: IPicodeProEntitlement,
+		@IChatWidgetService private readonly chatWidgetService: IChatWidgetService,
+		@IInstantiationService private readonly instantiationService: IInstantiationService,
+		@IEditorService private readonly editorService: IEditorService,
+	) {
+		super(PicodeArtifactsEditor.ID, group, telemetryService, themeService, storageService);
+		this._register(toDisposable(() => this.thumbnails.forEach(entry => URL.revokeObjectURL(entry.url))));
+	}
+
+	protected createEditor(parent: HTMLElement): void {
+		this.root = append(parent, $('.picode-artifacts', { tabindex: '-1' }));
+		const page = append(this.root, $('.picode-artifacts-page'));
+		const header = append(page, $('.picode-artifacts-header'));
+		append(header, $('h1.picode-artifacts-title')).textContent = localize('picode.artifacts.title', "Artifacts");
+		append(header, $('p.picode-artifacts-subtitle')).textContent = localize('picode.artifacts.subtitle', "Everything pi made for you: documents, pages and pictures, ready to open or share.");
+
+		const bar = append(page, $('.picode-artifacts-bar'));
+		this.tabsHost = append(bar, $('.picode-artifacts-tabs', { role: 'tablist' }));
+		const searchBox = append(bar, $('.picode-artifacts-search'));
+		append(searchBox, $(`span${ThemeIcon.asCSSSelector(Codicon.search)}`));
+		this.search = append(searchBox, $('input', { type: 'search', placeholder: localize('picode.artifacts.search', "Search artifacts"), 'aria-label': localize('picode.artifacts.search', "Search artifacts") })) as HTMLInputElement;
+		this._register(addDisposableListener(this.search, EventType.INPUT, () => this.draw()));
+
+		this.filtersHost = append(page, $('.picode-artifacts-filters'));
+		this.grid = append(page, $('.picode-artifacts-grid', { role: 'list' }));
+
+		this._register(addDisposableListener(this.root, EventType.KEY_DOWN, e => {
+			const event = new StandardKeyboardEvent(e);
+			if (event.equals(KeyCode.Escape) && getWindow(this.root).document.activeElement !== this.search) {
+				event.preventDefault();
+				void this.group.closeEditor(this.input ?? undefined);
+			}
+		}));
+		this._register(this.entitlement.onDidChange(() => { this.lastDrawn = ''; void this.refresh(true); }));
+		this.drawTabs();
+		this.drawFilters();
+	}
+
+	override async setInput(input: EditorInput, options: IEditorOptions | undefined, context: IEditorOpenContext, token: CancellationToken): Promise<void> {
+		await super.setInput(input, options, context, token);
+		await this.refresh(true);
+	}
+
+	protected override setEditorVisible(visible: boolean): void {
+		super.setEditorVisible(visible);
+		this.visibleStore.clear();
+		if (visible) {
+			const window = getWindow(this.root);
+			const timer = window.setInterval(() => void this.refresh(false), REFRESH_MS);
+			this.visibleStore.add(toDisposable(() => window.clearInterval(timer)));
+			void this.refresh(false);
+		}
+	}
+
+	override focus(): void {
+		super.focus();
+		this.root?.focus();
+	}
+
+	override layout(): void {
+		// The page is a scrolling column: its own CSS sizes it.
+	}
+
+	private currentSessionId(): string | undefined {
+		const resource = this.chatWidgetService.lastFocusedWidget?.viewModel?.model.sessionResource;
+		return resource?.scheme === 'pi' ? resource.path.replace(/^\//, '') : undefined;
+	}
+
+	private async refresh(withShares: boolean): Promise<void> {
+		const listed = artifactsOf(await this.commandService.executeCommand(LIST_COMMAND).catch(() => undefined));
+		this.artifacts = listed;
+		if (withShares) {
+			this.shares = await this.readShares();
+		}
+		this.loaded = true;
+		this.draw();
+	}
+
+	private async readShares(): Promise<IPicodeShare[]> {
+		if (!this.entitlement.isPro) {
+			return [];
+		}
+		const cloud = await cloudOf(this.productService, this.authenticationService);
+		if (!cloud) {
+			return [];
+		}
+		try {
+			const answer = await fetch(`${cloud.base}/v1/share`, { headers: cloudHeaders(cloud, this.productService) });
+			return answer.ok ? sharesOf(await answer.json()) : this.shares;
+		} catch {
+			return this.shares;
+		}
+	}
+
+	private drawTabs(): void {
+		clearNode(this.tabsHost);
+		const tabs: ReadonlyArray<{ id: PicodeArtifactsTab; label: string }> = [
+			{ id: 'all', label: localize('picode.artifacts.tab.all', "All") },
+			{ id: 'session', label: localize('picode.artifacts.tab.session', "This session") },
+			{ id: 'shared', label: localize('picode.artifacts.tab.shared', "Shared") },
+		];
+		for (const tab of tabs) {
+			const button = append(this.tabsHost, $('button.picode-artifacts-tab', { type: 'button', role: 'tab', 'aria-selected': String(tab.id === this.tab) }));
+			button.textContent = tab.label;
+			button.classList.toggle('selected', tab.id === this.tab);
+			this._register(addDisposableListener(button, EventType.CLICK, () => {
+				this.tab = tab.id;
+				this.drawTabs();
+				this.draw();
+			}));
+		}
+	}
+
+	private drawFilters(): void {
+		clearNode(this.filtersHost);
+		const chip = (label: string, kind: PicodeArtifactKind | undefined, emoji: string) => {
+			const button = append(this.filtersHost, $('button.picode-artifacts-chip', { type: 'button', 'aria-pressed': String(this.kind === kind) }));
+			button.classList.toggle('selected', this.kind === kind);
+			append(button, $('span.emoji', { 'aria-hidden': 'true' })).textContent = emoji;
+			append(button, $('span')).textContent = label;
+			this._register(addDisposableListener(button, EventType.CLICK, () => {
+				this.kind = kind;
+				this.drawFilters();
+				this.draw();
+			}));
+		};
+		chip(localize('picode.artifacts.kind.all', "Everything"), undefined, '✨');
+		for (const filter of KIND_FILTERS) {
+			chip(filter.label(), filter.kind, kindEmoji(filter.kind));
+		}
+	}
+
+	private draw(): void {
+		if (!this.grid) {
+			return;
+		}
+		const sessionId = this.currentSessionId();
+		const visible = visibleArtifacts(this.artifacts, this.shares, { tab: this.tab, sessionId, query: this.search.value, kind: this.kind });
+		// The page looks again every few seconds: nothing is redrawn when nothing changed, so a menu
+		// or a hover is never pulled out from under the pointer.
+		const fingerprint = JSON.stringify([this.loaded, visible.map(a => [a.id, a.size, a.createdAt, shareOfArtifact(a, this.shares)?.id]), this.entitlement.isPro]);
+		if (fingerprint === this.lastDrawn) {
+			return;
+		}
+		this.lastDrawn = fingerprint;
+		this.cardStore.clear();
+		clearNode(this.grid);
+		if (!this.loaded) {
+			return;
+		}
+		if (visible.length === 0) {
+			this.drawEmpty();
+			return;
+		}
+		visible.forEach((artifact, index) => this.drawCard(artifact, index));
+	}
+
+	private drawEmpty(): void {
+		const empty = append(this.grid, $('.picode-artifacts-empty'));
+		append(empty, $('.emoji', { 'aria-hidden': 'true' })).textContent = this.tab === 'shared' ? '🔗' : '🪄';
+		const filtered = this.search.value.trim().length > 0 || this.kind !== undefined;
+		append(empty, $('h2')).textContent = filtered
+			? localize('picode.artifacts.empty.filtered', "Nothing matches that")
+			: this.tab === 'shared'
+				? localize('picode.artifacts.empty.shared', "You haven’t shared anything yet")
+				: localize('picode.artifacts.empty.title', "Nothing here yet");
+		append(empty, $('p')).textContent = filtered
+			? localize('picode.artifacts.empty.filteredHint', "Try another word or show everything.")
+			: this.tab === 'shared'
+				? localize('picode.artifacts.empty.sharedHint', "Open the menu on any card and choose Share link to send it to anyone.")
+				: localize('picode.artifacts.empty.hint', "Ask pi for a report, a web page or a picture, and it will show up here.");
+		if (!filtered && this.tab !== 'shared') {
+			const button = append(empty, $('button.picode-artifacts-primary', { type: 'button' }));
+			button.textContent = localize('picode.artifacts.empty.new', "New session");
+			this.cardStore.add(addDisposableListener(button, EventType.CLICK, () => void this.commandService.executeCommand('workbench.action.chat.newChat')));
+		}
+	}
+
+	private drawCard(artifact: IPicodeArtifact, index: number): void {
+		const share = shareOfArtifact(artifact, this.shares);
+		const card = append(this.grid, $(`.picode-artifacts-card.kind-${artifact.kind}`, { role: 'listitem', tabindex: '0', title: artifact.path }));
+		card.style.setProperty('--picode-artifacts-delay', `${Math.min(index, 12) * 30}ms`);
+		const preview = append(card, $('.picode-artifacts-preview'));
+		const sheet = append(preview, $('.picode-artifacts-sheet'));
+		append(sheet, $('span.picode-artifacts-emoji', { 'aria-hidden': 'true' })).textContent = kindEmoji(artifact.kind);
+		void this.fillPreview(artifact, sheet);
+		if (share) {
+			const badge = append(preview, $('span.picode-artifacts-badge'));
+			append(badge, $(`span${ThemeIcon.asCSSSelector(Codicon.link)}`));
+			append(badge, $('span')).textContent = localize('picode.artifacts.shared', "Shared");
+		}
+		const more = append(preview, $('button.picode-artifacts-more', { type: 'button', 'aria-label': localize('picode.artifacts.more', "More actions") }));
+		append(more, $(`span${ThemeIcon.asCSSSelector(Codicon.ellipsis)}`));
+
+		const meta = append(card, $('.picode-artifacts-meta'));
+		append(meta, $('.picode-artifacts-name')).textContent = artifact.name;
+		const detail = append(meta, $('.picode-artifacts-detail'));
+		detail.textContent = `${artifact.sessionLabel || localize('picode.artifacts.untitled', "Untitled session")} · ${fromNow(artifact.createdAt, true)} · ${sizeLabel(artifact.size)}`;
+
+		const open = () => void this.open(artifact);
+		const menu = (anchor: HTMLElement | { x: number; y: number }) => this.contextMenuService.showContextMenu({
+			getAnchor: () => anchor,
+			getActions: () => this.actionsFor(artifact, share),
+		});
+		this.cardStore.add(addDisposableListener(card, EventType.CLICK, e => { if (!more.contains(e.target as Node)) { open(); } }));
+		this.cardStore.add(addDisposableListener(card, EventType.KEY_DOWN, e => {
+			const event = new StandardKeyboardEvent(e);
+			if (event.equals(KeyCode.Enter) || event.equals(KeyCode.Space)) {
+				event.preventDefault();
+				open();
+			}
+		}));
+		this.cardStore.add(addDisposableListener(card, EventType.CONTEXT_MENU, e => { e.preventDefault(); menu({ x: e.clientX, y: e.clientY }); }));
+		this.cardStore.add(addDisposableListener(more, EventType.CLICK, e => { e.stopPropagation(); menu(more); }));
+	}
+
+	/** The picture itself, or the first lines of a document; the emoji stays when neither can be read. */
+	private async fillPreview(artifact: IPicodeArtifact, sheet: HTMLElement): Promise<void> {
+		const key = `${artifact.path}:${artifact.size}:${artifact.createdAt}`;
+		try {
+			if (artifact.kind === 'image' && artifact.size <= MAX_THUMBNAIL_BYTES) {
+				let cached = this.thumbnails.get(artifact.id);
+				if (cached?.key !== key) {
+					const bytes = (await this.fileService.readFile(URI.file(artifact.path))).value.buffer;
+					const type = artifact.name.toLowerCase().endsWith('.svg') ? 'image/svg+xml' : '';
+					if (cached) {
+						URL.revokeObjectURL(cached.url);
+					}
+					cached = { key, url: URL.createObjectURL(new Blob([bytes.slice().buffer], type ? { type } : {})) };
+					this.thumbnails.set(artifact.id, cached);
+				}
+				clearNode(sheet);
+				sheet.classList.add('picture');
+				append(sheet, $('img', { src: cached.url, alt: artifact.name, draggable: 'false' }));
+				return;
+			}
+			if (artifact.kind === 'document' && /\.(md|markdown|txt)$/i.test(artifact.name) || artifact.kind === 'page' || /\.csv$/i.test(artifact.name)) {
+				const content = await this.fileService.readFile(URI.file(artifact.path), { length: MAX_PREVIEW_TEXT_BYTES });
+				const text = artifact.kind === 'page' ? pageText(content.value.toString()) : content.value.toString();
+				const lines = text.split(/\r?\n/).map(line => line.trim()).filter(line => line.length > 0).slice(0, 9);
+				if (lines.length === 0) {
+					return;
+				}
+				clearNode(sheet);
+				sheet.classList.add('text');
+				lines.forEach((line, index) => {
+					const heading = index === 0 || /^#{1,3}\s/.test(line);
+					append(sheet, $(heading ? 'strong' : 'span')).textContent = line.replace(/^#{1,6}\s+/, '').slice(0, 120);
+				});
+			}
+		} catch {
+			// Unreadable right now (moved, locked, still being written): the emoji says what it is.
+		}
+	}
+
+	private actionsFor(artifact: IPicodeArtifact, share: IPicodeShare | undefined): IAction[] {
+		const actions: IAction[] = [
+			toAction({ id: 'open', label: localize('picode.artifacts.open', "Open"), run: () => this.open(artifact) }),
+			toAction({ id: 'session', label: localize('picode.artifacts.openSession', "Go to session"), run: () => this.openSession(artifact) }),
+			toAction({ id: 'reveal', label: localize('picode.artifacts.reveal', "Show in folder"), run: () => this.commandService.executeCommand('revealFileInOS', URI.file(artifact.path)) }),
+			toAction({ id: 'copyPath', label: localize('picode.artifacts.copyPath', "Copy path"), run: () => this.clipboardService.writeText(artifact.path) }),
+			new Separator(),
+		];
+		if (share) {
+			actions.push(
+				toAction({ id: 'copyLink', label: localize('picode.artifacts.copyLink', "Copy link"), run: () => this.copyLink(share) }),
+				toAction({ id: 'unshare', label: localize('picode.artifacts.unshare', "Stop sharing"), run: () => this.unshare(share) }),
+			);
+		} else {
+			actions.push(toAction({
+				id: 'share',
+				label: this.entitlement.isPro ? localize('picode.artifacts.share', "Share link…") : localize('picode.artifacts.sharePro', "Share link… (Pro)"),
+				run: () => this.share(artifact),
+			}));
+		}
+		return actions;
+	}
+
+	private async open(artifact: IPicodeArtifact): Promise<void> {
+		const resource = URI.file(artifact.path);
+		switch (artifact.kind) {
+			case 'image':
+				await this.commandService.executeCommand(PICODE_OPEN_IMAGE_COMMAND_ID, { images: [{ resource: resource.toString(), name: artifact.name }], index: 0 });
+				return;
+			case 'page':
+				await this.commandService.executeCommand('workbench.action.browser.openFile', resource).catch(() => this.openerService.open(resource, { openExternal: true }));
+				return;
+			case 'document':
+				if (/\.(md|markdown)$/i.test(artifact.name)) {
+					await this.commandService.executeCommand('markdown.showPreview', resource);
+				} else if (/\.txt$/i.test(artifact.name)) {
+					await this.editorService.openEditor({ resource });
+				} else {
+					await this.openerService.open(resource, { openExternal: true });
+				}
+				return;
+			case 'sheet':
+				if (/\.csv$/i.test(artifact.name)) {
+					await this.editorService.openEditor({ resource });
+				} else {
+					await this.openerService.open(resource, { openExternal: true });
+				}
+				return;
+			default:
+				// PDFs and slides open in the program the computer uses for them.
+				await this.openerService.open(resource, { openExternal: true });
+		}
+	}
+
+	private async openSession(artifact: IPicodeArtifact): Promise<void> {
+		await this.instantiationService.invokeFunction(openSessionByResource, URI.from({ scheme: 'pi', path: `/${artifact.sessionId}` }));
+	}
+
+	private async share(artifact: IPicodeArtifact): Promise<void> {
+		if (!this.entitlement.isPro) {
+			const origin = this.productService.picode?.webOrigin;
+			const { confirmed } = await this.dialogService.confirm({
+				type: Severity.Info,
+				message: localize('picode.artifacts.proTitle', "Share links come with Pro"),
+				detail: localize('picode.artifacts.proDetail', "With Pro, anyone you send the link to can open this file in their browser, no PiCode needed."),
+				primaryButton: localize('picode.artifacts.proSee', "See plans"),
+			});
+			if (confirmed && origin) {
+				await this.openerService.open(URI.parse(`${origin}/pricing`));
+			}
+			return;
+		}
+		if (artifact.size > PICODE_MAX_SHARE_BYTES) {
+			this.notificationService.info(localize('picode.artifacts.tooBig', "{0} is a bit big to share: links hold files up to 4 MB.", artifact.name));
+			return;
+		}
+		const { confirmed } = await this.dialogService.confirm({
+			message: localize('picode.artifacts.shareTitle', "Share “{0}” with a link?", artifact.name),
+			detail: localize('picode.artifacts.shareDetail', "Anyone with the link can open and download it. You can stop sharing at any time."),
+			primaryButton: localize('picode.artifacts.shareConfirm', "Create link"),
+		});
+		if (!confirmed) {
+			return;
+		}
+		const cloud = await cloudOf(this.productService, this.authenticationService);
+		if (!cloud) {
+			this.notificationService.warn(localize('picode.artifacts.signIn', "Sign in to your PiCode account to share files."));
+			return;
+		}
+		try {
+			const bytes = (await this.fileService.readFile(URI.file(artifact.path))).value.buffer;
+			const answer = await fetch(`${cloud.base}/v1/share`, {
+				method: 'POST',
+				headers: { ...cloudHeaders(cloud, this.productService), 'Content-Type': 'application/octet-stream', 'X-File-Name': encodeURIComponent(artifact.name) },
+				body: bytes.slice().buffer,
+			});
+			const json = await answer.json().catch(() => undefined) as { id?: unknown; message?: unknown } | undefined;
+			if (!answer.ok || typeof json?.id !== 'string') {
+				const reason = typeof json?.message === 'string' ? json.message : localize('picode.artifacts.shareFailedReason', "please try again in a moment");
+				this.notificationService.warn(localize('picode.artifacts.shareFailed', "The link couldn’t be created: {0}", reason));
+				return;
+			}
+			const created: IPicodeShare = { id: json.id, name: artifact.name, size: artifact.size, createdAt: Date.now() };
+			this.shares = [created, ...this.shares];
+			this.lastDrawn = '';
+			this.draw();
+			await this.copyLink(created);
+		} catch {
+			this.notificationService.warn(localize('picode.artifacts.offline', "PiCode couldn’t reach the cloud. Check your connection and try again."));
+		}
+	}
+
+	private async copyLink(share: IPicodeShare): Promise<void> {
+		const cloud = await cloudOf(this.productService, this.authenticationService);
+		const site = cloud?.site ?? this.productService.picode?.webOrigin;
+		if (!site) {
+			return;
+		}
+		const url = shareUrl(site, share.id);
+		await this.clipboardService.writeText(url);
+		this.notificationService.prompt(Severity.Info, localize('picode.artifacts.copied', "Link copied. Anyone with it can open {0}.", share.name), [{
+			label: localize('picode.artifacts.openLink', "Open link"),
+			run: () => void this.openerService.open(URI.parse(url), { openExternal: true }),
+		}]);
+	}
+
+	private async unshare(share: IPicodeShare): Promise<void> {
+		const { confirmed } = await this.dialogService.confirm({
+			message: localize('picode.artifacts.unshareTitle', "Stop sharing “{0}”?", share.name),
+			detail: localize('picode.artifacts.unshareDetail', "The link will stop working for everyone. The file stays on your computer."),
+			primaryButton: localize('picode.artifacts.unshareConfirm', "Stop sharing"),
+		});
+		if (!confirmed) {
+			return;
+		}
+		const cloud = await cloudOf(this.productService, this.authenticationService);
+		if (!cloud) {
+			return;
+		}
+		try {
+			const answer = await fetch(`${cloud.base}/v1/share/${share.id}`, { method: 'DELETE', headers: cloudHeaders(cloud, this.productService) });
+			if (answer.ok || answer.status === 404) {
+				this.shares = this.shares.filter(known => known.id !== share.id);
+				this.lastDrawn = '';
+				this.draw();
+				return;
+			}
+		} catch {
+			// Reported below.
+		}
+		this.notificationService.warn(localize('picode.artifacts.unshareFailed', "The link couldn’t be turned off right now. Please try again."));
+	}
+}
+
+/** The readable words of a page: its title, then its text, without tags or scripts. */
+function pageText(html: string): string {
+	const title = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1] ?? '';
+	const body = html
+		.replace(/<(script|style|head)[\s\S]*?<\/\1>/gi, ' ')
+		.replace(/<\/(p|div|h[1-6]|li|section|article|br)>/gi, '\n')
+		.replace(/<[^>]+>/g, ' ')
+		.replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, '\'');
+	return `${title.trim()}\n${body}`.split('\n').map(line => line.replace(/\s+/g, ' ').trim()).join('\n');
+}
+
+// -- Registration --------------------------------------------------------------------------------
+
+Registry.as<IEditorPaneRegistry>(EditorExtensions.EditorPane).registerEditorPane(
+	EditorPaneDescriptor.create(PicodeArtifactsEditor, PICODE_ARTIFACTS_EDITOR_ID, localize('picode.artifacts.title', "Artifacts")),
+	// SAFETY: the registry never builds the input itself; the command and the serializer do.
+	[new SyncDescriptor(PicodeArtifactsInput as unknown as { new(): PicodeArtifactsInput })]
+);
+
+class PicodeArtifactsInputSerializer implements IEditorSerializer {
+	canSerialize(editorInput: EditorInput): boolean {
+		return editorInput instanceof PicodeArtifactsInput;
+	}
+	serialize(): string {
+		return '{}';
+	}
+	deserialize(): PicodeArtifactsInput {
+		return new PicodeArtifactsInput();
+	}
+}
+Registry.as<IEditorFactoryRegistry>(EditorExtensions.EditorFactory).registerEditorSerializer(PICODE_ARTIFACTS_INPUT_ID, PicodeArtifactsInputSerializer);
+
+/**
+ * In the Agent layout the page takes the chat's place: the chat (the panel) steps aside while the
+ * page is open, and comes back when the page closes. Opening a session brings the chat back, and
+ * then the page has done its job and closes.
+ */
+let chatSteppedAside: DisposableStore | undefined;
+
+async function showArtifacts(accessor: ServicesAccessor): Promise<void> {
+	const editorService = accessor.get(IEditorService);
+	const layoutService = accessor.get(IWorkbenchLayoutService);
+	const configurationService = accessor.get(IConfigurationService);
+	const input = editorService.editors.find(editor => editor instanceof PicodeArtifactsInput) ?? new PicodeArtifactsInput();
+	await editorService.openEditor(input, { pinned: true });
+	if (picodeLayoutOf(configurationService) !== 'agent' || chatSteppedAside || !layoutService.isVisible(Parts.PANEL_PART)) {
+		return;
+	}
+	const store = new DisposableStore();
+	chatSteppedAside = store;
+	store.add(toDisposable(() => { chatSteppedAside = undefined; }));
+	layoutService.setPartHidden(true, Parts.PANEL_PART);
+	let closing = false;
+	store.add(editorService.onDidCloseEditor(event => {
+		if (event.editor instanceof PicodeArtifactsInput && !closing) {
+			closing = true;
+			layoutService.setPartHidden(false, Parts.PANEL_PART);
+			store.dispose();
+		}
+	}));
+	store.add(layoutService.onDidChangePartVisibility(event => {
+		if (event.partId === Parts.PANEL_PART && event.visible && !closing) {
+			closing = true;
+			const open = editorService.editors.find(editor => editor instanceof PicodeArtifactsInput);
+			store.dispose();
+			if (open) {
+				void editorService.closeEditors(editorService.findEditors(open));
+			}
+		}
+	}));
+}
+
+registerAction2(class extends Action2 {
+	constructor() {
+		super({
+			id: PICODE_SHOW_ARTIFACTS_COMMAND_ID,
+			title: localize2('picode.artifacts.command', "Show Artifacts"),
+			category: localize2('picode.category', "PiCode"),
+			icon: Codicon.library,
+			f1: true,
+		});
+	}
+	run(accessor: ServicesAccessor): Promise<void> {
+		return showArtifacts(accessor);
+	}
+});

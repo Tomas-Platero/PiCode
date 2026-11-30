@@ -90,6 +90,7 @@ import { showAgentTranscript } from './agent-transcript-panel';
 import { registerThemeGalleryCommands } from './theme-gallery';
 import { chatAgentDir, internalProfileDir, PICODE_RUNTIME_SETTING, piRuntimeRoot, projectSlugsOfWindow, readRuntimeMode, sdkEntryCandidates } from './runtime';
 import { launchedAgents, lastActivity, type AgentState } from './agents';
+import { artifactsOfTranscripts } from './artifacts';
 import { listProjectSessionFiles } from './sessions-provider';
 import { REASONING_SETTING, THINKING_TOGGLE_COMMAND } from './piConfig';
 import { describeTargets, fetchNpmLatest, parseSnapshot, PI_RUNTIME_PACKAGE, runPiUpdate, updatableTargets, UPDATES_STATE_KEY, type CandidateTarget, type UpdatesSnapshot } from './updates-check';
@@ -1163,6 +1164,16 @@ function registerCustomizations(globalState: vscode.Memento): vscode.Disposable[
 	disposables.push(vscode.commands.registerCommand('picode.perf.report', async () => {
 		const document = await vscode.workspace.openTextDocument({ language: 'markdown', content: timingReport() });
 		await vscode.window.showTextDocument(document, { preview: true });
+	}));
+
+	// The Artifacts page's data: what pi made in this window's sessions (documents, pages,
+	// pictures), rebuilt from the transcripts. Not in the palette: the editor's page asks for it.
+	disposables.push(vscode.commands.registerCommand('picode.artifacts.list', () => {
+		try {
+			return artifactsOfTranscripts(listProjectSessionFiles(path.join(profileInForce(), 'sessions'), projectSlugsOfWindow()));
+		} catch {
+			return [];
+		}
 	}));
 
 	// "Launched agents": the HOST panel's row opens this. The count the panel shows is the

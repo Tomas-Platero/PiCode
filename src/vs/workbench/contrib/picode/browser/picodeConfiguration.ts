@@ -40,6 +40,7 @@ import './picodeAgentOverviewView.js';
 import './picodeStatusView.js';
 import './picodeAgentSessionsView.js';
 import './picodeAgentSearch.js';
+import './picodeArtifacts.js';
 import './picodeImageViewer.js';
 import './picodeNewTabButton.js';
 import './picodeScheduler.js';
