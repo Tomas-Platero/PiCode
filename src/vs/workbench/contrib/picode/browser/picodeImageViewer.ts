@@ -230,6 +230,8 @@ function showImageViewer(accessor: ServicesAccessor, args: IPicodeImageViewerArg
 	disposables.add({ dispose: () => backdrop.remove() });
 
 	const top = append(backdrop, $('.picode-image-viewer-top'));
+	// Keep the bar below the title bar, so its buttons never sit under the window controls.
+	backdrop.style.setProperty('--picode-image-viewer-offset', `${layoutService.activeContainerOffset.top}px`);
 	const heading = append(top, $('.picode-image-viewer-heading'));
 	append(heading, $(`span.picode-image-viewer-heading-icon${ThemeIcon.asCSSSelector(Codicon.fileMedia)}`));
 	const nameLabel = append(heading, $('span.picode-image-viewer-name'));

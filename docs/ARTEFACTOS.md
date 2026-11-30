@@ -7,6 +7,7 @@ Todo lo que pi crea en las sesiones (documentos, páginas, imágenes, PDF, hojas
 - **Dónde:** en *Agent*, la fila *Artifacts* de la columna de sesiones; la página ocupa el sitio del chat y Esc (o abrir una sesión) lo devuelve. En *Editor*, *PiCode: Show Artifacts* la abre como pestaña.
 - **Pestañas:** *All*, *This session* (la del chat abierto) y *Shared*. Buscador por nombre o por sesión, y filtros por tipo.
 - **Tarjeta:** miniatura (la imagen, las primeras líneas de un documento o de una página, o su emoji), nombre, sesión, cuándo y tamaño. Clic: abre en su visor. Menú: *Open*, *Go to session*, *Show in folder*, *Copy path*, *Share link…* / *Copy link* / *Stop sharing*.
+- **Compartir de un clic** (3.1.1): al pasar el ratón, junto al menú, un botón de enlace: *Share link* si aún no está compartida, *Copy link* si ya lo está. Mientras sube, la tarjeta dice *Creating link…* y no se puede compartir dos veces; al terminar, el aviso dice que el enlace está listo y copiado.
 - **Visores:** imagen → el visor de PiCode; HTML → el navegador integrado; Markdown → la vista previa; txt y csv → el editor; PDF, docx, xlsx y pptx → el programa del equipo.
 
 ## Cómo se arma la lista
@@ -28,8 +29,8 @@ Extensiones: png, jpg, gif, webp, svg, html, md, txt, docx, pdf, csv, xlsx, pptx
 - Público: `GET /api/v1/share/:id` (datos) y `GET /api/v1/share/:id/raw` (los bytes, con sandbox). `?download=1` descarga.
 - Firestore: `shares/{id}` y `shares/{id}/chunks/{n}` (≤ 900 KB cada uno). Las reglas niegan todo a los clientes.
 - Página pública: `PiCode-Website`, `src/app/s/[id]/page.tsx`. Política de privacidad actualizada.
+- La página pública (3.1.1): *Download* delante (grande en el móvil), *Copy link*, *Share* en el móvil y *Open original*; las imágenes a pantalla completa (Esc cierra); el Markdown con formato (`src/lib/markdown-blocks.ts`, que nunca deja pasar HTML); la fecha en la zona horaria de quien lo abre; y al pegar el enlace en un chat sale el nombre y, si es una imagen, la imagen.
 
 ## Pendiente
 
-- Markdown con formato en la página pública.
 - Ficheros que pi crea sin nombrarlos en ninguna parte (no salen).

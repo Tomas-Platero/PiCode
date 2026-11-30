@@ -240,27 +240,54 @@
 	backdrop-filter: blur(4px);
 }
 
-.picode-artifacts-more {
+.picode-artifacts-badge.shared {
+	background: color-mix(in srgb, #10b981 75%, #000);
+}
+
+.picode-artifacts-actions {
 	position: absolute;
 	top: 8px;
 	right: 8px;
 	display: flex;
-	align-items: center;
-	justify-content: center;
-	width: 26px;
-	height: 26px;
-	border: 0;
-	border-radius: 8px;
-	background: rgba(0, 0, 0, 0.5);
-	color: #fff;
-	cursor: pointer;
+	gap: 4px;
 	opacity: 0;
-	transition: opacity 120ms ease;
+	transform: translateY(-2px);
+	transition: opacity 120ms ease, transform 120ms ease;
 }
 
-.picode-artifacts-card:hover .picode-artifacts-more,
-.picode-artifacts-card:focus-within .picode-artifacts-more {
+.picode-artifacts-card:hover .picode-artifacts-actions,
+.picode-artifacts-card:focus-within .picode-artifacts-actions {
 	opacity: 1;
+	transform: none;
+}
+
+.picode-artifacts-action {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 28px;
+	height: 28px;
+	border: 0;
+	border-radius: 8px;
+	background: rgba(0, 0, 0, 0.55);
+	color: #fff;
+	cursor: pointer;
+	backdrop-filter: blur(4px);
+	transition: background-color 120ms ease;
+}
+
+.picode-artifacts-action:hover:not(:disabled) {
+	background: rgba(0, 0, 0, 0.8);
+}
+
+.picode-artifacts-action:focus-visible {
+	outline: 2px solid var(--vscode-focusBorder);
+	outline-offset: 1px;
+}
+
+.picode-artifacts-action:disabled {
+	opacity: 0.45;
+	cursor: default;
 }
 
 .picode-artifacts-meta {
