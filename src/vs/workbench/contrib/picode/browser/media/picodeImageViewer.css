@@ -31,8 +31,9 @@
 	align-items: center;
 	justify-content: space-between;
 	gap: 12px;
-	padding: 10px 14px;
+	padding: calc(10px + var(--picode-image-viewer-offset, 0px)) 14px 10px;
 	flex: none;
+	-webkit-app-region: no-drag;
 }
 
 .picode-image-viewer-heading {
