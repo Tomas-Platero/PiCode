@@ -218,8 +218,27 @@ ajustes propios del editor — `workbench.experimental.modernUI`, `workbench.sid
 (la secundaria pasa a la izquierda), `workbench.activityBar.location: top` y
 `workbench.statusBar.visible: false` —, la posición del panel a la izquierda y moviendo
 contenedores de vistas: el chat al panel; terminal, problemas, salida y consola de depuración a la
-barra derecha; las sesiones a la secundaria. Lo que había antes (ajustes y posición del panel) se
-guarda en almacenamiento de aplicación y *Editor* lo devuelve. Retoques al núcleo, marcados con
+barra derecha; las sesiones a la secundaria.
+
+**Cada ventana tiene su diseño** (2026-11-30): con dos PiCode abiertos, uno puede estar en *Agent*
+y otro en *Editor*. Lo de *Agent* vive solo en esa ventana y nunca toca lo que ven las demás:
+
+- La elección se guarda por espacio de trabajo (`picode.layout.window`) y se fija en memoria antes
+  de dibujar la ventana (`PicodeWindowLayoutContribution`, fase *BlockStartup*). El ajuste de
+  usuario `picode.appearance.layout` solo dice con qué diseño abre una ventana sin elección propia:
+  el último que se eligió o el del asistente.
+- Los cuatro ajustes del editor van como valores en memoria de esa ventana; los del usuario no se
+  tocan. Las versiones anteriores los escribían en los ajustes del usuario: al arrancar se devuelven
+  una vez los que se guardaron (`picode.layout.editorSettings`).
+- Los contenedores de vistas se mueven con `setWindowViewContainerLocation`, un añadido de PiCode a
+  `viewDescriptorService.ts`: su sitio se guarda por espacio de trabajo
+  (`picode.views.windowContainerLocations`), no entra en `views.customizations` (el registro que
+  comparten todas las ventanas) y no se deshace cuando otra ventana cambia ese registro.
+- Todo lo que cambia el diseño pasa por `setPicodeWindowLayout`: el interruptor, la paleta, *What's
+  New* y la fila *Layout* de Ajustes.
+- Dos ventanas con **la misma carpeta** comparten diseño, porque lo que se recuerda va por carpeta.
+
+La posición del panel se guarda por espacio de trabajo y *Editor* la devuelve. Retoques al núcleo, marcados con
 `PiCode`: en Agent el chat no pinta su propia lista de sesiones (`chatViewPane.ts`), el editor y
 el panel pueden esconderse a la vez (`layout.ts`) y la barra lateral se parte en dos columnas
 cuando es ancha (`sidebarPart.ts`, `sidebarSideColumn.ts`), con el panel de estado dentro de una

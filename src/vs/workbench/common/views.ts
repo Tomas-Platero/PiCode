@@ -627,6 +627,11 @@ export interface IViewDescriptorService {
 
 	readonly onDidChangeContainerLocation: Event<{ viewContainer: ViewContainer; from: ViewContainerLocation; to: ViewContainerLocation }>;
 	moveViewContainerToLocation(viewContainer: ViewContainer, location: ViewContainerLocation, requestedIndex?: number, reason?: string): void;
+	/**
+	 * PiCode: moves a view container for this window only (`undefined` gives back the place every
+	 * window shares). The place is kept per workspace and other windows never follow it.
+	 */
+	setWindowViewContainerLocation(viewContainer: ViewContainer, location: ViewContainerLocation | undefined): void;
 
 	getViewContainerBadgeEnablementState(id: string): boolean;
 	setViewContainerBadgeEnablementState(id: string, badgesEnabled: boolean): void;

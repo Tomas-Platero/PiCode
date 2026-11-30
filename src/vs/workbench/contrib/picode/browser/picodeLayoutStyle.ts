@@ -36,9 +36,12 @@ import { sidebarSideColumn } from '../../../browser/parts/sidebar/sidebarSideCol
  * (`workbench.experimental.modernUI`). The editor only takes space while a file is open.
  *
  * It is built from the workbench's own settings (side bar on the right puts the secondary side bar,
- * where the chat lives, on the left), so every part keeps working as VS Code wrote it. The values
- * those settings had before are kept and given back when the Editor layout returns.
- * The setup window writes the layout key (`onboarding-settings.ts`).
+ * where the chat lives, on the left), so every part keeps working as VS Code wrote it.
+ *
+ * Each window has its own layout: the choice, those settings and the moved views live in this
+ * window only (memory settings and views placed for the window), and the choice is kept per
+ * workspace. The user setting only says which layout a window with no choice of its own starts in:
+ * the last one picked anywhere, or the setup window's (`onboarding-settings.ts`).
  */
 export const PICODE_LAYOUT_SETTING = 'picode.appearance.layout';
 
@@ -95,6 +98,9 @@ const SELDOM_USED_TABS = ['workbench.panel.markers', 'workbench.panel.output', '
 /** Whether those tabs already left the row once. */
 const TABS_TRIMMED_KEY = 'picode.layout.reviewTabsTrimmed';
 
+/** This workspace's own layout, so each window keeps the one it was given. */
+const WINDOW_LAYOUT_KEY = 'picode.layout.window';
+
 /** Where the panel's position before the Agent layout is kept. */
 const SAVED_PANEL_POSITION_KEY = 'picode.layout.editorPanelPosition';
 
@@ -139,6 +145,72 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration).regis
 export function picodeLayoutOf(configurationService: IConfigurationService): PicodeLayout {
 	return configurationService.getValue<string>(PICODE_LAYOUT_SETTING) === 'agent' ? 'agent' : 'editor';
 }
+
+/** The Agent layout's workbench settings, for this window only (or given back to the user's own values). */
+function applyAgentSettings(configurationService: IConfigurationService, on: boolean): Promise<unknown> {
+	return Promise.all(AGENT_SETTINGS.map(([key, value]) => configurationService.updateValue(key, on ? value : undefined, ConfigurationTarget.MEMORY)));
+}
+
+/**
+ * Puts this window in a layout: only this window changes. The workspace remembers it, and the user
+ * setting follows so the next new window starts in the layout picked last.
+ */
+export async function setPicodeWindowLayout(configurationService: IConfigurationService, storageService: IStorageService, layout: PicodeLayout): Promise<void> {
+	storageService.store(WINDOW_LAYOUT_KEY, layout, StorageScope.WORKSPACE, StorageTarget.MACHINE);
+	await configurationService.updateValue(PICODE_LAYOUT_SETTING, layout, ConfigurationTarget.MEMORY);
+	if (picodeLayoutOfUser(configurationService) !== layout) {
+		await configurationService.updateValue(PICODE_LAYOUT_SETTING, layout === 'editor' ? undefined : layout, ConfigurationTarget.USER);
+	}
+}
+
+function picodeLayoutOfUser(configurationService: IConfigurationService): PicodeLayout {
+	return configurationService.inspect<string>(PICODE_LAYOUT_SETTING).userValue === 'agent' ? 'agent' : 'editor';
+}
+
+/**
+ * Before the workbench is drawn: this window's layout is fixed in memory, so a change made in
+ * another window (which writes the user setting) never moves this one, and the Agent settings are
+ * in place before the parts are created.
+ */
+class PicodeWindowLayoutContribution implements IWorkbenchContribution {
+
+	static readonly ID = 'workbench.contrib.picodeWindowLayout';
+
+	constructor(
+		@IConfigurationService configurationService: IConfigurationService,
+		@IStorageService storageService: IStorageService,
+	) {
+		const stored = storageService.get(WINDOW_LAYOUT_KEY, StorageScope.WORKSPACE);
+		const layout: PicodeLayout = stored === 'agent' || stored === 'editor' ? stored : picodeLayoutOf(configurationService);
+		// Memory writes apply at once; the promises only settle the change events.
+		void configurationService.updateValue(PICODE_LAYOUT_SETTING, layout, ConfigurationTarget.MEMORY);
+		void applyAgentSettings(configurationService, layout === 'agent');
+		void this.giveBackSharedSettings(configurationService, storageService).catch(onUnexpectedError);
+	}
+
+	/**
+	 * Earlier versions wrote the Agent settings into the user's settings, shared by every window,
+	 * and kept the values they replaced. Those go back once; the Agent ones now live in memory.
+	 */
+	private async giveBackSharedSettings(configurationService: IConfigurationService, storageService: IStorageService): Promise<void> {
+		const raw = storageService.get(SAVED_SETTINGS_KEY, StorageScope.APPLICATION);
+		if (raw === undefined) {
+			return;
+		}
+		storageService.remove(SAVED_SETTINGS_KEY, StorageScope.APPLICATION);
+		let saved: Record<string, unknown> = {};
+		try {
+			saved = JSON.parse(raw);
+		} catch {
+			// A damaged record gives the defaults back, which is the classic layout.
+		}
+		for (const [key] of AGENT_SETTINGS) {
+			await configurationService.updateValue(key, saved[key], ConfigurationTarget.USER);
+		}
+	}
+}
+
+registerWorkbenchContribution2(PicodeWindowLayoutContribution.ID, PicodeWindowLayoutContribution, WorkbenchPhase.BlockStartup);
 
 class PicodeLayoutContribution extends Disposable implements IWorkbenchContribution {
 
@@ -216,20 +288,8 @@ class PicodeLayoutContribution extends Disposable implements IWorkbenchContribut
 	private async enterAgent(): Promise<void> {
 		const startViews: Record<string, string> = { status: STATUS_CONTAINER_ID, files: EXPLORER_CONTAINER_ID, search: 'workbench.view.search', changes: 'workbench.view.scm', terminal: 'terminal' };
 		const startView = startViews[this.configurationService.getValue<string>('picode.appearance.agentStartView')] ?? STATUS_CONTAINER_ID;
-		// Keep what the Editor layout had, once: a second window or a restart must not overwrite it
-		// with the Agent values.
-		if (this.storageService.get(SAVED_SETTINGS_KEY, StorageScope.APPLICATION) === undefined) {
-			const saved: Record<string, unknown> = {};
-			for (const [key] of AGENT_SETTINGS) {
-				saved[key] = this.configurationService.inspect(key).userValue;
-			}
-			this.storageService.store(SAVED_SETTINGS_KEY, JSON.stringify(saved), StorageScope.APPLICATION, StorageTarget.MACHINE);
-		}
-		for (const [key, value] of AGENT_SETTINGS) {
-			if (this.configurationService.getValue(key) !== value) {
-				await this.configurationService.updateValue(key, value, ConfigurationTarget.USER);
-			}
-		}
+		// This window's only: the user's own values stay as they are for the other windows.
+		await applyAgentSettings(this.configurationService, true);
 
 		// The panel's position belongs to each window (it is kept per workspace), so each keeps its own.
 		if (this.storageService.get(SAVED_PANEL_POSITION_KEY, StorageScope.WORKSPACE) === undefined && this.layoutService.getPanelPosition() !== Position.LEFT) {
@@ -247,11 +307,11 @@ class PicodeLayoutContribution extends Disposable implements IWorkbenchContribut
 		const firstTime = this.storageService.get(AGENT_ARRANGED_KEY, StorageScope.WORKSPACE) === undefined;
 		this.arranged = true;
 		this.layoutService.setAuxiliaryBarMaximized(false);
-		this.moveContainer(CHAT_CONTAINER_ID, ViewContainerLocation.Panel);
+		this.placeForWindow(CHAT_CONTAINER_ID, ViewContainerLocation.Panel);
 		for (const id of REVIEW_TABS_FROM_PANEL) {
-			this.moveContainer(id, ViewContainerLocation.Sidebar);
+			this.placeForWindow(id, ViewContainerLocation.Sidebar);
 		}
-		this.moveContainer(SESSIONS_CONTAINER_ID, ViewContainerLocation.AuxiliaryBar);
+		this.placeForWindow(SESSIONS_CONTAINER_ID, ViewContainerLocation.AuxiliaryBar);
 		this.layoutService.setPanelPosition(Position.LEFT);
 		this.layoutService.setPartHidden(false, Parts.AUXILIARYBAR_PART);
 		this.layoutService.setPartHidden(false, Parts.SIDEBAR_PART);
@@ -338,25 +398,10 @@ class PicodeLayoutContribution extends Disposable implements IWorkbenchContribut
 	}
 
 	private async leaveAgent(): Promise<void> {
-		// The settings are shared by every window: the first window back in the Editor layout gives
-		// them back and drops the record; the others find it gone and only move their own columns.
-		const raw = this.storageService.get(SAVED_SETTINGS_KEY, StorageScope.APPLICATION);
-		if (raw !== undefined) {
-			this.storageService.remove(SAVED_SETTINGS_KEY, StorageScope.APPLICATION);
-			let saved: Record<string, unknown> = {};
-			try {
-				saved = JSON.parse(raw);
-			} catch {
-				// A damaged record gives the defaults back, which is the classic layout.
-			}
-			for (const [key] of AGENT_SETTINGS) {
-				await this.configurationService.updateValue(key, saved[key], ConfigurationTarget.USER);
-			}
-		}
+		await applyAgentSettings(this.configurationService, false);
 
-		// The columns, always — whether or not this window found the record: when this window moved
-		// them, or the chat still lives in the bottom panel (the Agent layout's mark, left behind by
-		// an earlier start). Another window may already have moved the shared views back.
+		// The columns: when this window moved them, or the chat still lives in the bottom panel (the
+		// Agent layout's mark, left behind by an earlier start or by a version that shared it).
 		const chat = this.viewDescriptorService.getViewContainerById(CHAT_CONTAINER_ID);
 		const rearranged = chat !== null && this.viewDescriptorService.getViewContainerLocation(chat) === ViewContainerLocation.Panel;
 		const panelPosition = this.storageService.get(SAVED_PANEL_POSITION_KEY, StorageScope.WORKSPACE);
@@ -369,6 +414,10 @@ class PicodeLayoutContribution extends Disposable implements IWorkbenchContribut
 		this.storageService.remove(SAVED_PANEL_VISIBLE_KEY, StorageScope.WORKSPACE);
 		this.storageService.remove(SAVED_PANEL_POSITION_KEY, StorageScope.WORKSPACE);
 		this.storageService.remove(AGENT_ARRANGED_KEY, StorageScope.WORKSPACE);
+		for (const id of [CHAT_CONTAINER_ID, SESSIONS_CONTAINER_ID, ...REVIEW_TABS_FROM_PANEL]) {
+			this.placeForWindow(id, undefined);
+		}
+		// Places an earlier version left in the shared record go back for every window.
 		this.moveContainer(CHAT_CONTAINER_ID, ViewContainerLocation.AuxiliaryBar);
 		for (const id of REVIEW_TABS_FROM_PANEL) {
 			this.moveContainer(id, ViewContainerLocation.Panel);
@@ -395,6 +444,14 @@ class PicodeLayoutContribution extends Disposable implements IWorkbenchContribut
 	private hideEditorArea(): void {
 		this.layoutService.setPartHidden(true, Parts.EDITOR_PART);
 		this.sizeColumns();
+	}
+
+	/** Moves a view for this window only; `undefined` gives back the place every window shares. */
+	private placeForWindow(id: string, location: ViewContainerLocation | undefined): void {
+		const container = this.viewDescriptorService.getViewContainerById(id);
+		if (container) {
+			this.viewDescriptorService.setWindowViewContainerLocation(container, location);
+		}
 	}
 
 	private moveContainer(id: string, location: ViewContainerLocation): void {
@@ -427,7 +484,7 @@ registerAction2(class SwitchLayoutAction extends Action2 {
 	async run(accessor: ServicesAccessor): Promise<void> {
 		const configurationService = accessor.get(IConfigurationService);
 		const next: PicodeLayout = picodeLayoutOf(configurationService) === 'agent' ? 'editor' : 'agent';
-		await configurationService.updateValue(PICODE_LAYOUT_SETTING, next, ConfigurationTarget.USER);
+		await setPicodeWindowLayout(configurationService, accessor.get(IStorageService), next);
 	}
 });
 
@@ -461,7 +518,7 @@ for (const [layout, id, title, icon, order] of [
 		async run(accessor: ServicesAccessor): Promise<void> {
 			const configurationService = accessor.get(IConfigurationService);
 			if (picodeLayoutOf(configurationService) !== layout) {
-				await configurationService.updateValue(PICODE_LAYOUT_SETTING, layout, ConfigurationTarget.USER);
+				await setPicodeWindowLayout(configurationService, accessor.get(IStorageService), layout);
 			}
 		}
 	});
@@ -492,7 +549,8 @@ registerAction2(class ResetLayoutAction extends Action2 {
 		const storageService = accessor.get(IStorageService);
 
 		// Editor first, so the Agent arrangement does not start again while this runs.
-		await configurationService.updateValue(PICODE_LAYOUT_SETTING, 'editor', ConfigurationTarget.USER);
+		await setPicodeWindowLayout(configurationService, storageService, 'editor');
+		await applyAgentSettings(configurationService, false);
 		for (const [key] of AGENT_SETTINGS) {
 			await configurationService.updateValue(key, undefined, ConfigurationTarget.USER);
 		}
@@ -501,6 +559,9 @@ registerAction2(class ResetLayoutAction extends Action2 {
 
 		const place = (id: string, location: ViewContainerLocation) => {
 			const container = viewDescriptorService.getViewContainerById(id);
+			if (container) {
+				viewDescriptorService.setWindowViewContainerLocation(container, undefined);
+			}
 			if (container && viewDescriptorService.getViewContainerLocation(container) !== location) {
 				viewDescriptorService.moveViewContainerToLocation(container, location, undefined, 'picode.layout');
 			}

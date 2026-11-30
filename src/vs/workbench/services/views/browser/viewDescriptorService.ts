@@ -39,6 +39,8 @@ export class ViewDescriptorService extends Disposable implements IViewDescriptor
 	declare readonly _serviceBrand: undefined;
 
 	private static readonly VIEWS_CUSTOMIZATIONS = 'views.customizations';
+	/** PiCode: where this workspace's window keeps the containers it placed for itself. */
+	private static readonly WINDOW_CONTAINER_LOCATIONS = 'picode.views.windowContainerLocations';
 	private static readonly COMMON_CONTAINER_ID_PREFIX = 'workbench.views.service';
 
 	private readonly _onDidChangeContainer: Emitter<{ views: IViewDescriptor[]; from: ViewContainer; to: ViewContainer }> = this._register(new Emitter<{ views: IViewDescriptor[]; from: ViewContainer; to: ViewContainer }>());
@@ -64,6 +66,12 @@ export class ViewDescriptorService extends Disposable implements IViewDescriptor
 	private viewContainersCustomLocations: Map<string, ViewContainerLocation>;
 	private viewDescriptorsCustomLocations: Map<string, string>;
 	private viewContainerBadgeEnablementStates: Map<string, boolean>;
+	/**
+	 * PiCode: containers this window placed for itself (the Agent layout). Their place overrides
+	 * the shared one here, is never written to the shared customizations, and is not undone when
+	 * another window changes those.
+	 */
+	private readonly windowContainerLocations: Map<string, ViewContainerLocation>;
 
 	private readonly _onDidChangeViewContainers = this._register(new Emitter<{ added: ReadonlyArray<{ container: ViewContainer; location: ViewContainerLocation }>; removed: ReadonlyArray<{ container: ViewContainer; location: ViewContainerLocation }> }>());
 	readonly onDidChangeViewContainers = this._onDidChangeViewContainers.event;
@@ -97,6 +105,10 @@ export class ViewDescriptorService extends Disposable implements IViewDescriptor
 		this.migrateToViewsCustomizationsStorage();
 		this.viewContainersCustomLocations = new Map<string, ViewContainerLocation>(Object.entries(this.viewCustomizations.viewContainerLocations));
 		this.viewDescriptorsCustomLocations = new Map<string, string>(Object.entries(this.viewCustomizations.viewLocations));
+		this.windowContainerLocations = this.readWindowContainerLocations();
+		for (const [id, location] of this.windowContainerLocations) {
+			this.viewContainersCustomLocations.set(id, location);
+		}
 		this.viewContainerBadgeEnablementStates = new Map<string, boolean>(Object.entries(this.viewCustomizations.viewContainerBadgeEnablementStates));
 
 		// Register all containers that were registered before this ctor
@@ -356,8 +368,53 @@ export class ViewDescriptorService extends Disposable implements IViewDescriptor
 			return;
 		}
 		this.logger.value.trace(`moveViewContainerToLocation: viewContainer:${viewContainer.id} location:${location} reason:${reason}`);
+		if (this.windowContainerLocations.has(viewContainer.id)) {
+			// A container this window placed for itself stays this window's, wherever it goes next.
+			this.windowContainerLocations.set(viewContainer.id, location);
+			this.moveViewContainerToLocationWithoutSaving(viewContainer, location, requestedIndex);
+			this.saveWindowContainerLocations();
+			return;
+		}
 		this.moveViewContainerToLocationWithoutSaving(viewContainer, location, requestedIndex);
 		this.saveViewCustomizations();
+	}
+
+	setWindowViewContainerLocation(viewContainer: ViewContainer, location: ViewContainerLocation | undefined): void {
+		if (!this.canMoveViews()) {
+			return;
+		}
+		this.logger.value.trace(`setWindowViewContainerLocation: viewContainer:${viewContainer.id} location:${location}`);
+		if (location === undefined) {
+			if (!this.windowContainerLocations.delete(viewContainer.id)) {
+				return;
+			}
+			const shared = this.viewCustomizations.viewContainerLocations[viewContainer.id] ?? this.getDefaultViewContainerLocation(viewContainer);
+			this.moveViewContainerToLocationWithoutSaving(viewContainer, shared);
+		} else {
+			this.windowContainerLocations.set(viewContainer.id, location);
+			this.moveViewContainerToLocationWithoutSaving(viewContainer, location);
+		}
+		this.saveWindowContainerLocations();
+	}
+
+	private readWindowContainerLocations(): Map<string, ViewContainerLocation> {
+		if (this.isSessionsWindow) {
+			return new Map();
+		}
+		try {
+			const raw = JSON.parse(this.storageService.get(ViewDescriptorService.WINDOW_CONTAINER_LOCATIONS, StorageScope.WORKSPACE, '{}'));
+			return new Map(Object.entries(raw).filter((entry): entry is [string, ViewContainerLocation] => typeof entry[1] === 'number'));
+		} catch {
+			return new Map();
+		}
+	}
+
+	private saveWindowContainerLocations(): void {
+		if (this.windowContainerLocations.size === 0) {
+			this.storageService.remove(ViewDescriptorService.WINDOW_CONTAINER_LOCATIONS, StorageScope.WORKSPACE);
+		} else {
+			this.storageService.store(ViewDescriptorService.WINDOW_CONTAINER_LOCATIONS, JSON.stringify(Object.fromEntries(this.windowContainerLocations)), StorageScope.WORKSPACE, StorageTarget.MACHINE);
+		}
 	}
 
 	getViewContainerBadgeEnablementState(id: string): boolean {
@@ -428,6 +485,8 @@ export class ViewDescriptorService extends Disposable implements IViewDescriptor
 
 		this.viewContainersCustomLocations.clear();
 		this.viewDescriptorsCustomLocations.clear();
+		this.windowContainerLocations.clear();
+		this.saveWindowContainerLocations();
 		this.saveViewCustomizations();
 	}
 
@@ -582,6 +641,10 @@ export class ViewDescriptorService extends Disposable implements IViewDescriptor
 		this._viewCustomizations = undefined;
 
 		const newViewContainerCustomizations = new Map<string, ViewContainerLocation>(Object.entries(this.viewCustomizations.viewContainerLocations));
+		// What this window placed for itself stays where it is.
+		for (const [id, location] of this.windowContainerLocations) {
+			newViewContainerCustomizations.set(id, location);
+		}
 		const newViewDescriptorCustomizations = new Map<string, string>(Object.entries(this.viewCustomizations.viewLocations));
 		const viewContainersToMove: [ViewContainer, ViewContainerLocation][] = [];
 		const viewsToMove: { views: IViewDescriptor[]; from: ViewContainer; to: ViewContainer }[] = [];
@@ -659,6 +722,9 @@ export class ViewDescriptorService extends Disposable implements IViewDescriptor
 		const viewCustomizations: IViewsCustomizations = { viewContainerLocations: {}, viewLocations: {}, viewContainerBadgeEnablementStates: {} };
 
 		for (const [containerId, location] of this.viewContainersCustomLocations) {
+			if (this.windowContainerLocations.has(containerId)) {
+				continue;
+			}
 			const container = this.getViewContainerById(containerId);
 			// Skip if the view container is not a generated container and in default location
 			if (container && !this.isGeneratedContainerId(containerId) && location === this.getDefaultViewContainerLocation(container)) {
@@ -678,6 +744,14 @@ export class ViewDescriptorService extends Disposable implements IViewDescriptor
 				}
 			}
 			viewCustomizations.viewLocations[viewId] = viewContainerId;
+		}
+
+		// A container this window placed for itself keeps, in the shared record, the place every window shares.
+		for (const containerId of this.windowContainerLocations.keys()) {
+			const shared = this.viewCustomizations.viewContainerLocations[containerId];
+			if (shared !== undefined) {
+				viewCustomizations.viewContainerLocations[containerId] = shared;
+			}
 		}
 
 		// Loop through viewContainerBadgeEnablementStates and save only the ones that are disabled
