@@ -9,6 +9,7 @@
  * session row.
  */
 
+import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
 import { existingPlan, isPlanning, onDidChangePlanning, setPlanning } from './plan-mode';
@@ -18,6 +19,8 @@ export const OPEN_PLAN_COMMAND = 'picode.plan.open';
 const PLAN_STATE_COMMAND = 'picode.plan.state';
 const PLAN_TOGGLE_COMMAND = 'picode.plan.toggle';
 const OPEN_SESSION_PLAN_COMMAND = 'picode.session.openPlan';
+/** Run by the chat input when the chat in front changes. */
+const PLAN_FOCUS_CHAT_COMMAND = 'picode.plan.focusChat';
 /** Registered by the Plan toggle in the chat input, so it lights up as soon as the mode changes. */
 const PLAN_CHIP_REFRESH_COMMAND = 'picode.chat.planChip.refresh';
 
@@ -38,17 +41,85 @@ export function planLabels(): { question: string; approve: string; keep: string 
 	};
 }
 
+/** The editor that shows Markdown rendered; its tabs know their file, so a plan tab can be found again. */
+const PREVIEW_EDITOR = 'vscode.markdown.preview.editor';
+
 /**
  * Shows a plan as its own document. In the Agent layout an editor opens next to the chat on its own;
- * the plan is shown rendered, the way it reads best, and the source is one click away.
+ * the plan is shown rendered, the way it reads best.
  */
-export async function openPlanFile(file: string): Promise<void> {
+export async function openPlanFile(file: string, preserveFocus = false): Promise<void> {
 	const uri = vscode.Uri.file(file);
 	try {
-		await vscode.commands.executeCommand('markdown.showPreview', uri);
+		await vscode.commands.executeCommand('vscode.openWith', uri, PREVIEW_EDITOR, { preview: false, preserveFocus });
 	} catch {
-		await vscode.window.showTextDocument(uri, { preview: false, preserveFocus: true });
+		await vscode.window.showTextDocument(uri, { preview: false, preserveFocus });
 	}
+}
+
+/*
+ * A plan belongs to the session that made it: it shows while that session is in front, goes away
+ * when another one is, and comes back when you return to it. Closing its tab yourself ends that.
+ */
+
+/** The chat in front, as the chat input reports it. */
+let focusedChat: string | undefined;
+/** The plan each chat shows in this window. */
+const shownPlans = new Map<string, string>();
+/** Plan tabs this code is closing, so their close is not taken as the user's. */
+const closingByUs = new Set<string>();
+
+function samePath(a: string, b: string): boolean {
+	return path.resolve(a).toLowerCase() === path.resolve(b).toLowerCase();
+}
+
+/** The open plan tabs: rendered or as text, for any file a chat has shown. */
+function planTabs(): { tab: vscode.Tab; file: string }[] {
+	const files = [...shownPlans.values()];
+	const found: { tab: vscode.Tab; file: string }[] = [];
+	for (const group of vscode.window.tabGroups.all) {
+		for (const tab of group.tabs) {
+			const input = tab.input;
+			const uri = input instanceof vscode.TabInputCustom || input instanceof vscode.TabInputText ? input.uri : undefined;
+			const file = uri?.scheme === 'file' ? files.find(candidate => samePath(candidate, uri.fsPath)) : undefined;
+			if (file !== undefined) {
+				found.push({ tab, file });
+			}
+		}
+	}
+	return found;
+}
+
+/** Shows a chat's plan and remembers it belongs to that chat. */
+export async function showChatPlan(chatKey: string | undefined, file: string, preserveFocus = false): Promise<void> {
+	if (chatKey !== undefined) {
+		shownPlans.set(chatKey, file);
+	}
+	await openPlanFile(file, preserveFocus);
+}
+
+/** Another chat came to the front: only its own plan stays open. */
+async function focusChat(chatKey: string | undefined): Promise<void> {
+	if (chatKey === focusedChat) {
+		return;
+	}
+	focusedChat = chatKey;
+	const own = chatKey === undefined ? undefined : shownPlans.get(chatKey);
+	const others = planTabs().filter(({ file }) => own === undefined || !samePath(file, own));
+	if (others.length > 0) {
+		others.forEach(({ file }) => closingByUs.add(path.resolve(file).toLowerCase()));
+		await vscode.window.tabGroups.close(others.map(({ tab }) => tab), true).then(undefined, () => false);
+		others.forEach(({ file }) => closingByUs.delete(path.resolve(file).toLowerCase()));
+	}
+	if (own !== undefined && fs.existsSync(own) && !planTabs().some(({ file }) => samePath(file, own))) {
+		await openPlanFile(own, true);
+	}
+}
+
+/** The session a row command is about, as the chat knows it (`pi:/<id>`). */
+function sessionKeyOf(item: unknown): string | undefined {
+	const resource = (item as { resource?: unknown } | undefined)?.resource ?? item;
+	return resource instanceof vscode.Uri ? resource.toString() : typeof resource === 'string' ? resource : undefined;
 }
 
 /** The session id a row command receives (`pi:/<id>`). */
@@ -61,7 +132,23 @@ function sessionIdOf(item: unknown): string | undefined {
 export function registerPlanMode(context: vscode.ExtensionContext, distributionRoot: string): vscode.Disposable {
 	const plansDir = (): string => plansDirOf(chatAgentDir(distributionRoot), context.globalStorageUri.fsPath);
 	return vscode.Disposable.from(
-		vscode.commands.registerCommand(OPEN_PLAN_COMMAND, (file: unknown) => typeof file === 'string' ? openPlanFile(file) : undefined),
+		vscode.commands.registerCommand(OPEN_PLAN_COMMAND, (file: unknown) => typeof file === 'string' ? showChatPlan(focusedChat, file) : undefined),
+		vscode.commands.registerCommand(PLAN_FOCUS_CHAT_COMMAND, (chatKey: unknown) => focusChat(typeof chatKey === 'string' && chatKey.length > 0 ? chatKey : undefined)),
+		// A plan tab you close yourself stays closed when you come back to its session.
+		vscode.window.tabGroups.onDidChangeTabs(event => {
+			for (const tab of event.closed) {
+				const input = tab.input;
+				const uri = input instanceof vscode.TabInputCustom || input instanceof vscode.TabInputText ? input.uri : undefined;
+				if (uri?.scheme !== 'file' || closingByUs.has(path.resolve(uri.fsPath).toLowerCase())) {
+					continue;
+				}
+				for (const [key, file] of shownPlans) {
+					if (samePath(file, uri.fsPath)) {
+						shownPlans.delete(key);
+					}
+				}
+			}
+		}),
 		vscode.commands.registerCommand(PLAN_STATE_COMMAND, (chatKey: unknown) => ({ on: typeof chatKey === 'string' && isPlanning(chatKey) })),
 		vscode.commands.registerCommand(PLAN_TOGGLE_COMMAND, (chatKey: unknown) => {
 			if (typeof chatKey !== 'string' || chatKey.length === 0) {
@@ -77,7 +164,7 @@ export function registerPlanMode(context: vscode.ExtensionContext, distributionR
 				void vscode.window.showInformationMessage(vscode.l10n.t('This session doesn’t have a plan yet. Turn on Plan in the chat to make one.'));
 				return;
 			}
-			await openPlanFile(file);
+			await showChatPlan(sessionKeyOf(item) ?? focusedChat, file);
 		}),
 		onDidChangePlanning(() => {
 			void Promise.resolve(vscode.commands.executeCommand(PLAN_CHIP_REFRESH_COMMAND)).catch(() => undefined);

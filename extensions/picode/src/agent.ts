@@ -87,8 +87,8 @@ import { recordUsageHeaders } from './subscription-usage';
 import { CHAT_MODEL_ENV } from './subagent-model-fallback';
 import { conversationExportFormat, displayedCustomText, EDITOR_COMMANDS, editorCommandDestination, isListedCommand, LEARNED_TERMINAL_ONLY, panelText, parseSlash, routeSlash, sessionStatsMarkdown, type SlashContext, type UnavailableCommand } from './chat-commands';
 import { LearnedCommands, terminalOnlyVerdict } from './learned-commands';
-import { PRESENT_PLAN_TOOL, isPlanning, planModeExtension, setPlanning, type PlanResultDetails } from './plan-mode';
-import { OPEN_PLAN_COMMAND, openPlanFile, planLabels, plansDirOf } from './plan-mode-ui';
+import { EXIT_PLAN_TOOL, PRESENT_PLAN_TOOL, isPlanning, planModeExtension, setPlanning, type PlanResultDetails } from './plan-mode';
+import { OPEN_PLAN_COMMAND, planLabels, plansDirOf, showChatPlan } from './plan-mode-ui';
 import { summariseSessionUsage, type SessionUsage } from './session-usage';
 export type { SessionUsage };
 
@@ -510,7 +510,7 @@ function pushToolCard(
  * twice.
  */
 function hasOwnToolCard(toolName: string, args: unknown): boolean {
-	return isBackgroundTool(toolName) || isMemoryWriteCall(toolName, args) || toolName === PRESENT_PLAN_TOOL;
+	return isBackgroundTool(toolName) || isMemoryWriteCall(toolName, args) || toolName === PRESENT_PLAN_TOOL || toolName === EXIT_PLAN_TOOL;
 }
 
 /**
@@ -520,6 +520,7 @@ function hasOwnToolCard(toolName: string, args: unknown): boolean {
 function pushPlanCard(stream: vscode.ChatResponseStream, toolCallId: string, result: unknown, isError: boolean, log: (line: string) => void): void {
 	try {
 		const details = (result as { details?: PlanResultDetails } | undefined)?.details;
+		const running = result === undefined;
 		const part = new vscode.ChatToolInvocationPart(PRESENT_PLAN_TOOL, toolCallId);
 		part.invocationMessage = vscode.l10n.t('Writing the plan…');
 		part.pastTenseMessage = details?.file === undefined
@@ -527,10 +528,12 @@ function pushPlanCard(stream: vscode.ChatResponseStream, toolCallId: string, res
 			: details.approved
 				? vscode.l10n.t('Plan approved: {0}', details.title)
 				: vscode.l10n.t('Plan ready: {0}', details.title);
-		part.isComplete = true;
-		part.isError = isError || details?.file === undefined;
+		part.toolSpecificData = { input: '', output: details?.file === undefined ? '' : details.title };
+		part.enablePartialUpdate = true;
+		part.isComplete = !running;
+		part.isError = !running && (isError || details?.file === undefined);
 		stream.push(part);
-		if (details?.file !== undefined) {
+		if (!running && details?.file !== undefined) {
 			stream.button({ command: OPEN_PLAN_COMMAND, arguments: [details.file], title: vscode.l10n.t('Open plan') });
 		}
 	} catch (error) {
@@ -760,6 +763,9 @@ export async function runTurn(session: PiSession, prompt: string, stream: vscode
 				// owner asked to be able to see.
 				if (isBackgroundTool(event.toolName) && typeof event.toolCallId === 'string') {
 					pushBackgroundCard(stream, event.toolCallId, backgroundCallOf(event.args), undefined, log);
+				}
+				if (event.toolName === PRESENT_PLAN_TOOL && typeof event.toolCallId === 'string') {
+					pushPlanCard(stream, event.toolCallId, undefined, false, log);
 				}
 				// Memory being kept says what is being kept, from the moment the store is written.
 				// The same card ends the sentence when the engine answers.
@@ -1145,6 +1151,21 @@ const OPEN_MCP_SERVERS_COMMAND_ID = 'aiCustomization.openManagementEditor';
  * `session_start` handler, say) gets no answer rather than an invented one, and every caller of
  * this bridge reads that as "not approved"/"cancelled", which is the safe direction.
  */
+/**
+ * The text of a single-select answer: the chat hands back the picked option's value, or what the
+ * user wrote instead of picking one (`{ selectedValue, freeformValue }`), or a bare string.
+ */
+export function selectAnswerText(answer: unknown): string | undefined {
+	if (typeof answer === 'string') {
+		return answer;
+	}
+	const { selectedValue, freeformValue } = (answer ?? {}) as { selectedValue?: unknown; freeformValue?: unknown };
+	if (typeof freeformValue === 'string' && freeformValue.trim().length > 0) {
+		return freeformValue;
+	}
+	return typeof selectedValue === 'string' ? selectedValue : undefined;
+}
+
 async function askExtensionInChat(
 	turn: TurnHolder,
 	kind: 'text' | 'select',
@@ -1313,8 +1334,7 @@ function extensionUiContext(log: (line: string) => void, turn: TurnHolder, chatK
 		confirm: async (title: string, message: string): Promise<boolean> =>
 			(await askExtensionInChat(turn, 'select', title, message, [ALLOW_ANSWER, DENY_ANSWER], log)) === ALLOW_ANSWER,
 		select: async (title: string, options: string[]): Promise<string | undefined> => {
-			const answer = await askExtensionInChat(turn, 'select', title, undefined, options, log);
-			return typeof answer === 'string' ? answer : undefined;
+			return selectAnswerText(await askExtensionInChat(turn, 'select', title, undefined, options, log));
 		},
 		input: async (title: string, placeholder?: string): Promise<string | undefined> => {
 			const answer = await askExtensionInChat(turn, 'text', title, placeholder, undefined, log);
@@ -2515,7 +2535,7 @@ const handler: vscode.ChatRequestHandler = async (request, _context, stream, tok
 								extensions: base.extensions.filter(extension => !/[\\/]gentle-pi[\\/]extensions[\\/]gentle-ai\.ts$/i.test(extension.path)),
 							}),
 						} : {}),
-						extensionFactories: [...loaded.builtins, permissionExtension(deps.log, chat.turn), usageHeadersExtension(), chatModelExtension(), agentProfilesExtension(chat.key, agentDir) as unknown as PiInlineExtension, planModeExtension(chat.key, { plansDir: plansDirOf(agentDir, plansFallbackRoot), open: openPlanFile, labels: planLabels() }) as unknown as PiInlineExtension, agentProgressExtension((agents, source) => gentleAgents.publishProgress(agents, chat.key, source), source => gentleAgents.beginProgress(chat.key, source), source => gentleAgents.endProgress(chat.key, source)) as unknown as PiInlineExtension],
+						extensionFactories: [...loaded.builtins, permissionExtension(deps.log, chat.turn), usageHeadersExtension(), chatModelExtension(), agentProfilesExtension(chat.key, agentDir) as unknown as PiInlineExtension, planModeExtension(chat.key, { plansDir: plansDirOf(agentDir, plansFallbackRoot), open: file => showChatPlan(chat.key, file), labels: planLabels() }) as unknown as PiInlineExtension, agentProgressExtension((agents, source) => gentleAgents.publishProgress(agents, chat.key, source), source => gentleAgents.beginProgress(chat.key, source), source => gentleAgents.endProgress(chat.key, source)) as unknown as PiInlineExtension],
 						// PiCode's own skills (`skills/`), next to the profile's; `out/` is one level down.
 						additionalSkillPaths: bundledSkillPaths(path.join(__dirname, '..')),
 						// The editor has no terminal for git or npm to write to or ask a password in: their

@@ -20,6 +20,8 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 
 export const PRESENT_PLAN_TOOL = 'present_plan';
+/** Ends plan mode after the user approved the plan in their own words. */
+export const EXIT_PLAN_TOOL = 'exit_plan_mode';
 /** The hidden message that tells the model it is planning; dropped once the mode is off. */
 export const PLAN_CONTEXT_TYPE = 'picode-plan-mode';
 
@@ -83,6 +85,8 @@ The user turned on plan mode. Explore and think, but do not change anything:
  * ------------------------------------------------------------------ */
 
 const planning = new Set<string>();
+/** Chats whose plan got a written reply the model has to read: only then may it leave plan mode itself. */
+const awaitingReply = new Set<string>();
 const listeners = new Set<(chatKey: string) => void>();
 
 export function isPlanning(chatKey: string): boolean {
@@ -97,6 +101,7 @@ export function setPlanning(chatKey: string, on: boolean): void {
 		planning.add(chatKey);
 	} else {
 		planning.delete(chatKey);
+		awaitingReply.delete(chatKey);
 	}
 	for (const listener of listeners) {
 		listener(chatKey);
@@ -112,46 +117,67 @@ export function onDidChangePlanning(listener: (chatKey: string) => void): { disp
  * Where a plan is kept
  * ------------------------------------------------------------------ */
 
-/** A session id as a file name: the id pi writes is already safe, but nothing outside the folder is reachable. */
-function fileNameOf(sessionId: string): string | undefined {
+/** A session id as a folder name: the id pi writes is already safe, but nothing outside `plansDir` is reachable. */
+function folderNameOf(sessionId: string): string | undefined {
 	const name = sessionId.replace(/[^A-Za-z0-9._-]/g, '');
-	return name.length === 0 || name === '.' || name === '..' ? undefined : `${name}.md`;
+	return name.length === 0 || /^\.+$/.test(name) ? undefined : name;
 }
 
-/** The file that holds a conversation's plan, inside `plansDir`. */
-export function planFileOf(plansDir: string, sessionId: string): string | undefined {
-	const name = fileNameOf(sessionId);
+/** The folder that holds a conversation's plan, inside `plansDir`. */
+export function planFolderOf(plansDir: string, sessionId: string): string | undefined {
+	const name = folderNameOf(sessionId);
 	return name === undefined ? undefined : path.join(plansDir, name);
+}
+
+/** The plan's title as a file name, so its tab reads as the plan: `Dependency review.md`. */
+export function planFileName(title: string): string {
+	const name = title.replace(/[<>:"/\\|?*\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().replace(/[. ]+$/, '').slice(0, 80).trim();
+	return `${name.length === 0 ? 'Plan' : name}.md`;
 }
 
 /** The plan as it is saved: its title as the heading, unless the plan already starts with one. */
 export function planDocument(title: string, markdown: string): string {
 	const body = markdown.trim();
 	const heading = title.trim();
-	return `${/^#\s/.test(body) || heading.length === 0 ? body : `# ${heading}\n\n${body}`}\n`;
+	return `${/^#\s/.test(body) || heading.length === 0 ? body : `# ${heading}
+
+${body}`}
+`;
 }
 
 /** Saves a conversation's plan, replacing the one it had. Returns the file, or `undefined` when it cannot be named. */
 export function savePlan(plansDir: string, sessionId: string, title: string, markdown: string): string | undefined {
-	const file = planFileOf(plansDir, sessionId);
-	if (file === undefined) {
+	const folder = planFolderOf(plansDir, sessionId);
+	if (folder === undefined) {
 		return undefined;
 	}
-	fs.mkdirSync(plansDir, { recursive: true });
+	fs.mkdirSync(folder, { recursive: true });
+	const file = path.join(folder, planFileName(title));
+	// One plan per conversation: a plan with another title replaces the old file.
+	for (const old of fs.readdirSync(folder)) {
+		if (old.endsWith('.md') && path.join(folder, old) !== file) {
+			fs.rmSync(path.join(folder, old), { force: true });
+		}
+	}
 	fs.writeFileSync(file, planDocument(title, markdown), 'utf8');
 	return file;
 }
 
 /** A conversation's saved plan, when it has one. */
 export function existingPlan(plansDir: string, sessionId: string): string | undefined {
-	const file = planFileOf(plansDir, sessionId);
-	return file !== undefined && fs.existsSync(file) ? file : undefined;
+	const folder = planFolderOf(plansDir, sessionId);
+	if (folder === undefined || !fs.existsSync(folder)) {
+		return undefined;
+	}
+	const name = fs.readdirSync(folder).find(entry => entry.endsWith('.md'));
+	return name === undefined ? undefined : path.join(folder, name);
 }
 
 /* ------------------------------------------------------------------ *
  * The extension every chat session carries
  * ------------------------------------------------------------------ */
 
+const APPROVED_TEXT = 'The user approved the plan. Plan mode is off and every tool is available again. Carry the plan out now, step by step, without asking for approval again.';
 export const APPROVE_CHOICE = 'Approve and start';
 export const KEEP_PLANNING_CHOICE = 'Keep planning';
 
@@ -221,6 +247,19 @@ export function planModeExtension(chatKey: string, hooks: PlanModeHooks): { name
 			// Once the mode is off, the earlier instruction would still tell the model it cannot write.
 			pi.on('context', event => isPlanning(chatKey) ? undefined : { messages: event.messages.filter(message => !isPlanContext(message)) });
 			pi.registerTool({
+				name: EXIT_PLAN_TOOL,
+				label: 'Start the plan',
+				description: `Leave plan mode, only right after ${PRESENT_PLAN_TOOL} told you the user answered in their own words and that answer approves the plan.`,
+				parameters: { type: 'object', properties: {} },
+				execute: async () => {
+					if (!awaitingReply.has(chatKey)) {
+						return textResult(`Plan mode can only end when the user approves the plan. Present it with ${PRESENT_PLAN_TOOL}.`, { title: '', approved: false });
+					}
+					setPlanning(chatKey, false);
+					return textResult(APPROVED_TEXT, { title: '', approved: true });
+				},
+			});
+			pi.registerTool({
 				name: PRESENT_PLAN_TOOL,
 				label: 'Present plan',
 				description: 'Present your finished plan to the user in plan mode. The plan is saved with this conversation and opened as its own document next to the chat, and the user approves it or asks for changes. Pass the whole plan in Markdown.',
@@ -239,6 +278,7 @@ export function planModeExtension(chatKey: string, hooks: PlanModeHooks): { name
 					if (typeof plan !== 'string' || plan.trim().length === 0) {
 						return textResult('The plan is empty. Call present_plan again with the whole plan in Markdown.', { title: name, approved: false });
 					}
+					awaitingReply.delete(chatKey);
 					const sessionId = ctx?.sessionManager?.getSessionId();
 					let file: string | undefined;
 					try {
@@ -255,9 +295,15 @@ export function planModeExtension(chatKey: string, hooks: PlanModeHooks): { name
 					}
 					const labels = hooks.labels ?? { question: 'The plan is ready. What next?', approve: APPROVE_CHOICE, keep: KEEP_PLANNING_CHOICE };
 					const choice = ctx?.hasUI === false || ctx?.ui === undefined ? undefined : await ctx.ui.select(labels.question, [labels.approve, labels.keep]);
-					if (choice === labels.approve) {
+					if (choice === labels.approve || choice === APPROVE_CHOICE) {
 						setPlanning(chatKey, false);
-						return textResult('The user approved the plan. Plan mode is off and every tool is available again. Carry the plan out now, step by step, without asking for approval again.', { file, title: name, approved: true });
+						return textResult(APPROVED_TEXT, { file, title: name, approved: true });
+					}
+					const reply = choice?.trim();
+					if (reply !== undefined && reply.length > 0 && reply !== labels.keep && reply !== KEEP_PLANNING_CHOICE) {
+						// The user wrote an answer instead of picking a button ("yes", "claro", "change step 2").
+						awaitingReply.add(chatKey);
+						return textResult(`The user answered in their own words: "${reply}". If that approves the plan, call ${EXIT_PLAN_TOOL} now and then carry the plan out. If it asks for changes, revise the plan and call ${PRESENT_PLAN_TOOL} again.`, { file, title: name, approved: false });
 					}
 					return textResult('The user did not approve the plan yet. Stay in plan mode: ask what they want changed, then call present_plan again with the revised plan.', { file, title: name, approved: false });
 				},

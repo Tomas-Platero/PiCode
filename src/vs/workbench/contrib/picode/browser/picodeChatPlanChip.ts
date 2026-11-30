@@ -25,7 +25,7 @@ import { CommandsRegistry, ICommandService } from '../../../../platform/commands
 import { ContextKeyExpr } from '../../../../platform/contextkey/common/contextkey.js';
 import { IInstantiationService, ServicesAccessor } from '../../../../platform/instantiation/common/instantiation.js';
 import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase } from '../../../common/contributions.js';
-import { IChatWidgetService } from '../../chat/browser/chat.js';
+import { IChatWidget, IChatWidgetService } from '../../chat/browser/chat.js';
 import { ChatContextKeys } from '../../chat/common/actions/chatContextKeys.js';
 import { ChatAgentLocation } from '../../chat/common/constants.js';
 
@@ -39,6 +39,7 @@ class PlanChipModel extends Disposable {
 	readonly onDidChange = this._onDidChange.event;
 	on = false;
 	private sequence = 0;
+	private lastKey: string | undefined;
 
 	constructor(
 		private readonly commandService: ICommandService,
@@ -47,6 +48,10 @@ class PlanChipModel extends Disposable {
 		super();
 		this._register(chatWidgetService.onDidChangeFocusedWidget(() => void this.read()));
 		this._register(chatWidgetService.onDidChangeFocusedSession(() => void this.read()));
+		// A session opened in the same chat swaps its content without moving the focus.
+		const watch = (widget: IChatWidget) => this._register(widget.onDidChangeViewModel(() => void this.read()));
+		chatWidgetService.getAllWidgets().forEach(watch);
+		this._register(chatWidgetService.onDidAddWidget(watch));
 		void this.read();
 	}
 
@@ -57,6 +62,11 @@ class PlanChipModel extends Disposable {
 	async read(): Promise<void> {
 		const sequence = ++this.sequence;
 		const key = this.focusedChatKey();
+		if (key !== this.lastKey) {
+			this.lastKey = key;
+			// Each session shows its own plan only: the connector closes the others' and brings this one back.
+			void this.commandService.executeCommand('picode.plan.focusChat', key).catch(() => undefined);
+		}
 		const state = key === undefined ? undefined : await this.commandService.executeCommand<{ on: boolean }>('picode.plan.state', key).catch(() => undefined);
 		if (sequence !== this.sequence) {
 			return;

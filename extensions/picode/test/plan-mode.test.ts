@@ -15,8 +15,8 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { test } from 'node:test';
 import {
-	APPROVE_CHOICE, KEEP_PLANNING_CHOICE, PLAN_CONTEXT_TYPE, PRESENT_PLAN_TOOL, existingPlan, isPlanning, isReadOnlyCommand,
-	planDocument, planFileOf, planModeBlock, planModeExtension, setPlanning, type PlanModePi,
+	APPROVE_CHOICE, EXIT_PLAN_TOOL, KEEP_PLANNING_CHOICE, PLAN_CONTEXT_TYPE, PRESENT_PLAN_TOOL, existingPlan, isPlanning, isReadOnlyCommand,
+	planDocument, planFileName, planFolderOf, planModeBlock, planModeExtension, setPlanning, type PlanModePi,
 } from '../src/plan-mode.ts';
 
 type Handler = (event: never) => unknown;
@@ -91,7 +91,7 @@ test('present_plan saves the plan in the plans folder, opens it, and approving e
 	setPlanning('chat-c', true);
 	const ctx = { sessionManager: { getSessionId: () => 'abc-123' }, ui: { select: async () => APPROVE_CHOICE } };
 	const result = await tool().execute('t1', { title: 'Add login', plan: '1. Do it' }, undefined, undefined, ctx);
-	const file = path.join(dir, 'abc-123.md');
+	const file = path.join(dir, 'abc-123', 'Add login.md');
 	assert.deepEqual(opened, [file]);
 	assert.equal(fs.readFileSync(file, 'utf8'), '# Add login\n\n1. Do it\n');
 	assert.deepEqual(result.details, { file, title: 'Add login', approved: true });
@@ -109,7 +109,8 @@ test('keeping on planning leaves the mode on and the next plan replaces the save
 	const result = await tool().execute('t2', { title: 'Second', plan: 'two' }, undefined, undefined, ctx);
 	assert.equal((result.details as { approved: boolean }).approved, false);
 	assert.equal(isPlanning('chat-d'), true);
-	assert.equal(fs.readFileSync(path.join(dir, 's1.md'), 'utf8'), '# Second\n\ntwo\n');
+	assert.equal(fs.readFileSync(existingPlan(dir, 's1')!, 'utf8'), '# Second\n\ntwo\n');
+	assert.deepEqual(fs.readdirSync(path.join(dir, 's1')), ['Second.md'], 'the new plan replaces the old one');
 	setPlanning('chat-d', false);
 });
 
@@ -124,7 +125,30 @@ test('an empty plan is refused and nothing is saved', async () => {
 
 test('a plan file never leaves the plans folder', () => {
 	const dir = path.join(os.tmpdir(), 'plans');
-	assert.equal(path.dirname(planFileOf(dir, '../../evil')!), dir);
-	assert.equal(planFileOf(dir, '..'), undefined);
+	assert.equal(path.dirname(planFolderOf(dir, '../../evil')!), dir);
+	assert.equal(planFolderOf(dir, '..'), undefined);
+	assert.equal(planFileName('a/b: c?'), 'a b c.md');
+	assert.equal(planFileName('x\\y'), 'x y.md');
+	assert.equal(planFileName('   '), 'Plan.md');
 	assert.equal(planDocument('T', '# Own heading\nbody'), '# Own heading\nbody\n');
+});
+
+test('a written approval lets the model leave plan mode, and only then', async () => {
+	const dir = scratch();
+	const { pi, handlers } = fakePi();
+	const tools: Record<string, Parameters<PlanModePi['registerTool']>[0]> = {};
+	(pi as unknown as { registerTool: (t: Parameters<PlanModePi['registerTool']>[0]) => void }).registerTool = t => { tools[t.name] = t; };
+	planModeExtension('chat-f', { plansDir: dir, open: () => {} }).factory(pi);
+	assert.ok(handlers.size > 0);
+	setPlanning('chat-f', true);
+	const early = await tools[EXIT_PLAN_TOOL].execute('t0', {}, undefined, undefined, {});
+	assert.equal((early.details as { approved: boolean }).approved, false);
+	assert.equal(isPlanning('chat-f'), true);
+	const ctx = { sessionManager: { getSessionId: () => 's3' }, ui: { select: async () => 'claro' } };
+	const answer = await tools[PRESENT_PLAN_TOOL].execute('t1', { title: 'T', plan: 'p' }, undefined, undefined, ctx);
+	assert.match(answer.content[0].text, /"claro"/);
+	assert.equal(isPlanning('chat-f'), true);
+	const exit = await tools[EXIT_PLAN_TOOL].execute('t2', {}, undefined, undefined, {});
+	assert.equal((exit.details as { approved: boolean }).approved, true);
+	assert.equal(isPlanning('chat-f'), false);
 });
