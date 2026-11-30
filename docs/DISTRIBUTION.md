@@ -156,8 +156,8 @@ it. That technique is recorded here because it is how the status view was verifi
 
 PiCode ships from `master`, and its update feed lives there too:
 `updates/stable/win32/x64/<target>/latest.json` (ADR-048). Changes are tried in a local build
-(*PiCode Dev*, `npm run build`), which has its own name, data (`.picode-dev`) and install identity
-and never updates, so it never touches the installed PiCode. How a release goes out:
+(`npm run build`): the same PiCode that is published, as a portable pack whose data lives in its
+own folder, so it leaves the installed PiCode's data alone. There is no channel to pick. How a release goes out:
 [`RELEASES.md`](RELEASES.md).
 
 GitHub keeps **only the newest release**, so the "What changed" summary of the release it replaces

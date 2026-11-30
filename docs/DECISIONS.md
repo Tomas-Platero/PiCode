@@ -2182,6 +2182,17 @@ Hacerlo en otro orden deja al puente sin un estable que lo reciba, o a la gente 
 - Quien venga de beta o experimental pasa a los valores de estable: deja de preferir versiones preliminares de las extensiones, entre otros.
 - Una copia portable solo se encuentra a través de la nota del puente.
 
+**Adenda 1 (2026-11-30): la build local es PiCode, sin canal.**
+
+> *"por cierto pq dices picode dev, es picode buildea en local, quita eso de dev no tiene sentido pq la gente puede buildearlo y usarlo como portable"*
+>
+> *"es que lo del canal ya no sirve, pq solo tenemos uno, osea tenemos estable y listo"* · *"buildearlo poniendo --channel eso ya no es necesario"*
+
+- Fuera *PiCode Dev*: `npm run build` saca PiCode portable (`PiCode-Win32-x64/PiCode.exe`), el mismo producto que se publica, con su `updateUrl`.
+- Fuera la opción `--channel`: el build sella siempre el único canal. `PICODE_CHANNEL` queda solo como detalle interno de `build/build.sh`.
+- Sus datos viven en la carpeta del pack (`data/`), así que no toca los de la copia instalada. Los enlaces `picode://` siguen sin cambiar de dueño salvo con `PICODE_CLAIM_LINKS=1`.
+- Coste aceptado: una build local en el equipo del dueño ya no se distingue por el nombre de la copia instalada.
+
 ## ADR-049 — Imágenes con el plan de ChatGPT, con una herramienta propia
 
 **Fecha:** 2026-11-30 · **Estado:** aceptada

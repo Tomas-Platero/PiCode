@@ -49,7 +49,7 @@ const LINKED = ['pi-runtime'];
 const linkedNames = [];
 
 function packRoot() {
-	for (const name of ['PiCode-Win32-x64-dev', 'PiCode-Win32-x64']) {
+	for (const name of ['PiCode-Win32-x64']) {
 		const candidate = path.join(REPO, name);
 		if (existsSync(candidate)) {
 			return candidate;

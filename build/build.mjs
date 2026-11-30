@@ -3,20 +3,18 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-// `npm run build`: the whole build in one command, on any channel and any operating system.
+// `npm run build`: the whole build in one command, on any operating system.
 //
-//   npm run build                       portable pack as PiCode Dev, beside the installed PiCode
-//   npm run build -- --channel stable   portable pack for another channel (stable | dev)
+//   npm run build                       portable PiCode pack, the same product that is published
 //   npm run build -- --installer        also build the installer (off by default)
 //
-// It only sets the environment `build/build.sh` reads and runs it, so the channel is spelled the
-// same way on Windows, macOS and Linux (an inline `VAR=value command` does not work in cmd).
+// It only sets the environment `build/build.sh` reads and runs it, so it works the same way on
+// Windows, macOS and Linux (an inline `VAR=value command` does not work in cmd).
 
 import { spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const CHANNELS = ['stable', 'dev'];
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
 
@@ -33,23 +31,14 @@ for (let i = 0; i < args.length; i++) {
 	const arg = args[i];
 	if (arg === '--installer') {
 		installer = true;
-	} else if (arg === '--channel' || arg.startsWith('--channel=')) {
-		const value = arg === '--channel' ? args[++i] : arg.slice('--channel='.length);
-		if (!CHANNELS.includes(value)) {
-			fail(`Unknown channel "${value}". Use one of: ${CHANNELS.join(', ')}.`);
-		}
-		env.PICODE_CHANNEL = value;
 	} else {
 		passthrough.push(arg);
 	}
 }
 
-// No channel named anywhere: a local build is `dev`, whatever the branch, so it never takes the
-// identity, profile or update feed of the PiCode installed on this machine.
-if (!env.PICODE_CHANNEL) {
-	env.PICODE_CHANNEL = 'dev';
-	console.log(`-- channel: ${env.PICODE_CHANNEL} (pass --channel to change it)`);
-}
+// PiCode ships as one product: a local build is that same product, sealed the way a release is
+// (build.sh still names it `stable` internally), whatever the branch.
+env.PICODE_CHANNEL = 'stable';
 
 if (!installer) {
 	env.PICODE_SKIP_INSTALLER = 'yes';

@@ -248,7 +248,8 @@ Si algo cambia en el proyecto, se actualiza la frase o se añade una nueva, pero
 > *"Exactos las build locales son para experimentar luego cuando yo veo que todo está bien se saca la release."*
 
 * **Un canal público:** PiCode sale solo en estable (`master`). Beta y experimental reciben una última versión, el puente, y se retiran.
-* **Se prueba en local:** `npm run build` saca *PiCode Dev*, con su nombre, sus datos y su instalación, y sin actualizaciones; nunca pisa el PiCode instalado. Cuando el dueño lo da por bueno, sale la release.
+* **Se prueba en local:** `npm run build` saca PiCode portable, el mismo que se publica, con sus datos dentro de su carpeta. Cuando el dueño lo da por bueno, sale la release.
+* **Sin canal que elegir** (*"quita eso de dev no tiene sentido pq la gente puede buildearlo y usarlo como portable"*, *"buildearlo poniendo --channel eso ya no es necesario"*, 2026-11-30): ni *PiCode Dev* ni `--channel`; quien compila PiCode obtiene PiCode.
 * **Nadie se queda atrás:** el puente instala estable con un botón, y estable trae los ajustes, la cuenta, las extensiones, las conversaciones y el perfil de pi de la versión vieja. Lo que ya haya en estable se queda.
 * Detalle y orden de publicación: [`docs/UN-CANAL.md`](docs/UN-CANAL.md) · decisión: ADR-048.
 
@@ -256,7 +257,7 @@ Si algo cambia en el proyecto, se actualiza la frase o se añade una nueva, pero
 >
 > *"Generame solo la build portable luego y no el instalador, el instalador dejalo a partir de ahora si no te lo pido explicitamente."* — 2026-10-14
 
-* Toda build local produce **solo el pack portable** (`PICODE_SKIP_INSTALLER=yes`), y desde el 2026-11-29 es *PiCode Dev* (ver «Un solo canal» arriba).
+* Toda build local produce **solo el pack portable** (`PICODE_SKIP_INSTALLER=yes`); desde el 2026-11-30 es PiCode a secas (ver «Un solo canal» arriba).
 * El instalador se construye **solo a petición explícita** del dueño.
 
 ### Reportes de cierre
@@ -637,3 +638,4 @@ Si algo cambia en el proyecto, se actualiza la frase o se añade una nueva, pero
 * **2026-11-30** · Modo plan («que el plan se muestre en un archivo a parte y no en mitad del chat», «y que ese plan se guarde… para poder volver a revisarlo»): el interruptor *Plan* del chat y `/plan` hacen que pi explore sin cambiar nada y presente un plan, que se guarda con la conversación en el perfil de PiCode y se abre como documento aparte junto al chat. *Approve and start* lo pone en marcha; *Open plan*, en el chat o en la sesión, lo vuelve a abrir.
 * **2026-11-30** · El plan, ajustado tras probarlo («Cuando acepto el plan no termina y me pregunta revisa», «el plan solo debe aparecer en la sesión que lo ha ejecutado», «la notificación de arriba a la izq también debería no aparecer si ya estoy en esa sesión»): contestar con tus palabras («claro») ya aprueba el plan; la pestaña lleva el título del plan y solo se ve en su sesión; y *Te esperan* ya no avisa de la sesión en la que estás.
 * **2026-11-30** · Imágenes con el plan de ChatGPT («por qué me dice esto? si estoy usando el de chatgpt», «vale hazlo»): con un modelo de ChatGPT elegido, el chat puede crear y editar imágenes, cobradas al mismo plan y no a Vercel ni a otro servicio. Es una herramienta propia de PiCode: el paquete revisado cambiaba la velocidad de todas las peticiones y guardaba en `C:\tmp`. Las imágenes se guardan en el perfil, salvo que pidas otra carpeta (ADR-049).
+* **2026-11-30** · La build local es PiCode, sin canal («quita eso de dev no tiene sentido pq la gente puede buildearlo y usarlo como portable», «buildearlo poniendo --channel eso ya no es necesario»): `npm run build` saca PiCode portable, el mismo que se publica, y desaparecen *PiCode Dev* y la opción `--channel` (ADR-048, adenda 1).
