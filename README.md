@@ -75,7 +75,7 @@
 </tr>
 </table>
 
-<p align="center"><sub>Switch whenever you like from the switch at the top right — one click, no restart.</sub></p>
+<p align="center"><sub>Switch whenever you like from the switch at the top right — one click, no restart. Each window keeps its own, so one can be in Agent while another is in Editor.</sub></p>
 
 <img src="./resources/picode/screenshots/layout-editor.png" alt="PiCode in the Editor layout, with the chat beside the code" width="100%" />
 
