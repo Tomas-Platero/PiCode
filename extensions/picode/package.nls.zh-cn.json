@@ -26,6 +26,7 @@
 	"command.session.newIsolated": "在独立副本中新建会话",
 	"command.session.newOnBranch": "在分支上新建会话…",
 	"command.session.openCopy": "在新窗口中打开副本",
+	"command.session.openPlan": "打开计划",
 	"command.session.removeBranchCopy": "删除分支副本…",
 	"command.session.rename": "重命名…",
 	"command.session.reviewChanges": "查看更改",

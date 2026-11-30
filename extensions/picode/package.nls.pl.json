@@ -26,6 +26,7 @@
 	"command.session.newIsolated": "Nowa sesja we własnej kopii",
 	"command.session.newOnBranch": "Nowa sesja na gałęzi…",
 	"command.session.openCopy": "Otwórz kopię w nowym oknie",
+	"command.session.openPlan": "Otwórz plan",
 	"command.session.removeBranchCopy": "Usuń kopię gałęzi…",
 	"command.session.rename": "Zmień nazwę…",
 	"command.session.reviewChanges": "Przejrzyj zmiany",

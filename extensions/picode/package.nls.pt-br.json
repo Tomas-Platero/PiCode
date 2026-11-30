@@ -26,6 +26,7 @@
 	"command.session.newIsolated": "Nova sessão em uma cópia separada",
 	"command.session.newOnBranch": "Nova sessão em um branch…",
 	"command.session.openCopy": "Abrir a cópia em uma nova janela",
+	"command.session.openPlan": "Abrir Plano",
 	"command.session.removeBranchCopy": "Remover a cópia de um branch…",
 	"command.session.rename": "Renomear…",
 	"command.session.reviewChanges": "Revisar alterações",

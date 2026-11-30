@@ -26,6 +26,7 @@
 	"command.session.newIsolated": "別のコピーで新規セッション",
 	"command.session.newOnBranch": "ブランチで新しいセッション…",
 	"command.session.openCopy": "新しいウィンドウでコピーを開く",
+	"command.session.openPlan": "プランを開く",
 	"command.session.removeBranchCopy": "ブランチのコピーを削除…",
 	"command.session.rename": "名前の変更…",
 	"command.session.reviewChanges": "変更を確認",

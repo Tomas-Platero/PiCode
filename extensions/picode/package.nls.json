@@ -8,6 +8,7 @@
 	"command.session.newOnBranch": "New Session on a Branch…",
 	"command.session.newIsolated": "New Session in a Separate Copy",
 	"command.session.rename": "Rename…",
+	"command.session.openPlan": "Open Plan",
 	"command.session.reviewChanges": "Review Changes",
 	"command.session.createPullRequest": "Create Pull Request",
 	"command.session.merge": "Merge into Main Branch…",

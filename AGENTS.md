@@ -194,6 +194,16 @@ Si algo cambia en el proyecto, se actualiza la frase o se añade una nueva, pero
 * **Dónde se elige:** en su propio paso del asistente de primer arranque, *Layout*, el segundo (*"Pon el estilo la 2º pestaña y añade un mejor diseño para explicar las diferencias"*), con un dibujo de cada diseño y sus zonas rotuladas; en **Ajustes > Workbench > Appearance** con el interruptor *Agent / Editor* arriba a la derecha (el robot 🤖 y `</>`, junto a los botones de las barras) y con el comando *PiCode: Switch Layout (Agent / Editor)*. Cambia al momento, sin reiniciar.
 * **Por dentro (detalle en `docs/`):** *Agent* usa los propios ajustes del editor (paneles flotantes, barra lateral a la derecha, iconos arriba, sin barra de estado), pone el chat en el centro, una columna de sesiones a la izquierda y el terminal en la barra derecha; guarda cómo estaban y *Editor* los devuelve tal cual.
 
+### El plan va en su propio fichero, y se guarda
+>
+> *"me gustaría que como aquí cuando el plan se desarrolla en la vista agéntica se muestre en un archivo  a parte y no en mitad del chat."* — 2026-11-30
+>
+> *"y que ese plan se guarde o algo no?"* · *"para poder volver a revisarlo"*
+
+* **Modo plan, como en Claude Code:** el interruptor *Plan* del chat (o `/plan`) hace que pi mire sin cambiar nada y termine con un plan para aprobar.
+* **Fuera del chat:** el plan se abre como documento aparte, al lado del chat en *Agent*; en el chat solo queda una tarjeta con *Open plan*.
+* **Se guarda con su conversación,** dentro del perfil de PiCode, y se vuelve a abrir desde la tarjeta o desde la sesión (*Open Plan*). Detalle: [`docs/DISENO.md`](docs/DISENO.md).
+
 ### Los ajustes son una sola ventana, como en Claude Code
 >
 > *"quiero que las opciones de picode (vscode). Se vean así como aquí en claude code o como tenemos la de cuenta, etc."* — 2026-11-20
@@ -624,3 +634,4 @@ Si algo cambia en el proyecto, se actualiza la frase o se añade una nueva, pero
 * **2026-11-30** · Cada ventana tiene su diseño («Si tengo 2 picodes abiertos ¿sería posible que cada picode tenga un layout diferente?», «Sí, hazlo»): con dos PiCode abiertos, uno puede estar en *Agent* y el otro en *Editor*. Antes, cambiar en una cambiaba la otra, porque el diseño y lo que mueve se guardaban para todas. Se recuerda por carpeta; una ventana nueva abre con el último elegido. Y al anclar PiCode en Inicio ya no sale como «Code - OSS»: el nombre de la ficha venía sin cambiar de VS Code (`docs/DISENO.md`).
 * **2026-11-30** · Release 3.0.2 («saca release 3.0.x»): cada ventana con su propio diseño y el nombre de PiCode en la ficha de Inicio. Las dos notas salen en *What's New*, en «Bugs fixed».
 * **2026-11-30** · Piezas de base al día («Revisa dependencias, plugins, extensiones, etc que tenemos en picode (de base) y a ver si se pueden upgradear»): pi sube a la 1.7.0 (un `models.json` con una errata se avisa en el chat; pi deja de enviar su aviso de instalación, así que *Ayuda a mejorar PiCode* ya solo cubre a PiCode, ADR-045) y el depurador de JavaScript de serie pasa de la 1.117 a la 1.140.1, la que trae VS Code 1.148. Gentle AI, engram, el editor y las dependencias del conector ya estaban en lo último; Electron sigue en la 42.11.15 que marca VS Code.
+* **2026-11-30** · Modo plan («que el plan se muestre en un archivo a parte y no en mitad del chat», «y que ese plan se guarde… para poder volver a revisarlo»): el interruptor *Plan* del chat y `/plan` hacen que pi explore sin cambiar nada y presente un plan, que se guarda con la conversación en el perfil de PiCode y se abre como documento aparte junto al chat. *Approve and start* lo pone en marcha; *Open plan*, en el chat o en la sesión, lo vuelve a abrir.

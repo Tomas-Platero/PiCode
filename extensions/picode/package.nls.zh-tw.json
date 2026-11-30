@@ -26,6 +26,7 @@
 	"command.session.newIsolated": "在獨立複本中新增工作階段",
 	"command.session.newOnBranch": "在分支上新增工作階段…",
 	"command.session.openCopy": "在新視窗中開啟複本",
+	"command.session.openPlan": "開啟計畫",
 	"command.session.removeBranchCopy": "移除分支複本…",
 	"command.session.rename": "重新命名…",
 	"command.session.reviewChanges": "檢閱變更",
