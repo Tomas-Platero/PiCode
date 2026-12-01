@@ -1619,6 +1619,7 @@
 	"picodeWhatsNew.fix.moveToStable": "**移轉到唯一的 PiCode 時，一切都會跟著你。** 即使你之前試用過穩定版，現在從測試版或實驗版移轉過來，也會完整帶上你的帳戶、版面配置和 pi 設定。舊的穩定版副本會另外保存，不會刪除任何內容。",
 	"picodeWhatsNew.fix.noDeadEnds": "**不再走進死胡同。** 在你的電腦裝上 pi 之前，「使用你自己的 pi」會顯示為灰色，並告訴你原因。",
 	"picodeWhatsNew.fix.packageInstalls.warm": "**告別無止盡的等待。** 安裝需要密碼的套件時，現在會清楚告訴你，而不是一直卡住。",
+	"picodeWhatsNew.fix.packagesList": "**套件清單填滿頁面，一眼就能看清。** 設定 › 套件中的清單現在會用滿所有空間，不再只顯示幾列就停下。沒有圖片的套件會在專屬顏色上顯示首字母，狀態也帶顏色：pi 已載入為綠色，未載入為琥珀色。",
 	"picodeWhatsNew.fix.reviewTabs": "**Agent 版面右側的分頁回來了。** 檔案、搜尋、變更、終端機等重新以分頁顯示在右側欄頂端，一鍵即可切換，從選單開啟「延伸模組」後也一樣。",
 	"picodeWhatsNew.fix.sessionTransport": "**聊天中不再出現「Session transport startup failed」。** 如果你是從測試版或 experimental 版移轉過來的，pi 用來讓各個聊天互相連線的一個資料夾在複製時遺失了私有權限，每個新聊天都會因此警告。現在 PiCode 會重新建立它，你的聊天又能互相傳送訊息了。",
 	"picodeWhatsNew.fix.shareOneClick": "**一鍵分享。** Artifacts 中的每張卡片都有連結按鈕，可以分享它，或在分享後複製連結，並會顯示連結正在建立。連結開啟的頁面也更好看了：圖片可以全螢幕檢視，文件讀起來像網頁，手機上還有一個大大的「下載」按鈕。",
