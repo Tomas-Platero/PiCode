@@ -34,6 +34,12 @@ function dropped(message: unknown): { type: string; count: number } | undefined 
 	return undefined;
 }
 
+function modelOf(message: Record<string, unknown>): string | undefined {
+	const provider = message['provider'];
+	const model = message['model'];
+	return typeof provider === 'string' && typeof model === 'string' ? `${provider}/${model}` : undefined;
+}
+
 /** Convert live pi events to optional, user-facing notices. */
 export function piNotice(event: unknown, enabled: PiNotices, entries: readonly unknown[]): string | undefined {
 	const item = record(event);
@@ -64,9 +70,13 @@ export function piNotice(event: unknown, enabled: PiNotices, entries: readonly u
 		const write = number(usage['cacheWrite']);
 		let previous: Record<string, unknown> | undefined;
 		let reportedCache = false;
+		const model = modelOf(message);
 		for (const raw of entries) {
 			const e = record(raw);
 			if (e['type'] === 'compaction' || e['type'] === 'branch_summary') { previous = undefined; reportedCache = false; continue; }
+			// Each provider keeps its own cache: nothing written under another model can be reused.
+			const other = e['type'] === 'message' && record(e['message'])['role'] === 'assistant' ? modelOf(record(e['message'])) : undefined;
+			if (model && other && other !== model) { previous = undefined; reportedCache = false; continue; }
 			const candidate = e['type'] === 'usage' && e['kind'] === 'cache_warm' ? record(e['usage']) : e['type'] === 'message' && record(e['message'])['role'] === 'assistant' ? record(record(e['message'])['usage']) : undefined;
 			if (candidate && number(candidate['input']) + number(candidate['cacheRead']) + number(candidate['cacheWrite']) > 0) {
 				previous = candidate;
@@ -76,7 +86,8 @@ export function piNotice(event: unknown, enabled: PiNotices, entries: readonly u
 		if (previous && (read + write > 0 || reportedCache)) {
 			const before = number(previous['input']) + number(previous['cacheRead']) + number(previous['cacheWrite']);
 			const missed = Math.min(before, input + read + write) - read;
-			if (missed > 1024) { return l10n.t('The prompt cache missed {0} tokens.', String(missed)); }
+			// Providers cache in blocks, so every request leaves a small uncached tail; only a real loss is worth a notice.
+			if (missed > Math.max(4096, before * 0.05)) { return l10n.t('The prompt cache missed {0} tokens.', String(missed)); }
 		}
 	}
 	return undefined;

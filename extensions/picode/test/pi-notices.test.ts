@@ -21,8 +21,24 @@ test('reports new provider reasoning drops without repeating earlier ones', () =
 
 test('reports significant cache misses only after a previous cached request', () => {
 	const usage = (input: number, cacheRead: number) => ({ input, cacheRead, cacheWrite: 0 });
-	const previous = { type: 'message', message: { role: 'assistant', usage: usage(100, 4000) } };
-	const event = { type: 'message_end', message: { role: 'assistant', usage: usage(4000, 100) } };
+	const previous = { type: 'message', message: { role: 'assistant', usage: usage(1000, 40000) } };
+	const event = { type: 'message_end', message: { role: 'assistant', usage: usage(40000, 1000) } };
 	assert.equal(piNotice(event, { cacheMisses: true }, []), undefined);
 	assert.match(piNotice(event, { cacheMisses: true }, [previous])!, /cache/i);
+});
+
+test('does not report a cache miss after switching to another model', () => {
+	const usage = (input: number, cacheRead: number) => ({ input, cacheRead, cacheWrite: 0 });
+	const earlier = { type: 'message', message: { role: 'assistant', provider: 'omni', model: 'deepseek/deepseek-v4-flash', usage: usage(248, 61056) } };
+	const switched = { type: 'message_end', message: { role: 'assistant', provider: 'openai-codex', model: 'gpt-5.6-terra', usage: usage(90855, 0) } };
+	assert.equal(piNotice(switched, { cacheMisses: true }, [earlier]), undefined);
+	const same = { type: 'message_end', message: { role: 'assistant', provider: 'omni', model: 'deepseek/deepseek-v4-flash', usage: usage(61304, 0) } };
+	assert.match(piNotice(same, { cacheMisses: true }, [earlier])!, /cache/i);
+});
+
+test('does not report the small uncached tail a provider leaves on each request', () => {
+	const usage = (input: number, cacheRead: number) => ({ input, cacheRead, cacheWrite: 0 });
+	const earlier = { type: 'message', message: { role: 'assistant', usage: usage(2897, 90624) } };
+	const next = { type: 'message_end', message: { role: 'assistant', usage: usage(3000, 92446) } };
+	assert.equal(piNotice(next, { cacheMisses: true }, [earlier]), undefined);
 });

@@ -59,3 +59,8 @@ test('merge keeps the first source on a name clash: profile over project over di
 test('an empty set of sources merges to an empty list', () => {
 	assert.deepStrictEqual(mergeMcpServers(), []);
 });
+
+test('a live server whose tool prefix spells the declared name with underscores is the same server', () => {
+	const rows = discoveredMcpServers(['atlassian-rovo-mcp', 'sequential-thinking'], ['atlassian_rovo_mcp', 'sequential_thinking', 'nan_media']);
+	assert.deepStrictEqual(rows.map(row => row.name), ['nan_media']);
+});

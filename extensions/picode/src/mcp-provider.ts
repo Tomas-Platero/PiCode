@@ -523,6 +523,11 @@ export interface McpDiscoveryRow {
  * answer is the row the settings form can edit, and a second, untouchable row for the same
  * server would read as two servers.
  */
+/** One spelling of a server name, for telling whether two names are the same server. */
+function mcpNameKey(name: string): string {
+	return name.toLowerCase().replace(/[^a-z0-9]+/g, '_');
+}
+
 export function discoveredMcpServers(
 	known: readonly string[],
 	connected: readonly string[] | undefined,
@@ -530,10 +535,12 @@ export function discoveredMcpServers(
 	if (connected === undefined) {
 		return [];
 	}
-	const seen = new Set(known);
+	// A tool prefix spells the server name with underscores where the file has hyphens (`atlassian-rovo-mcp`
+	// becomes `mcp__atlassian_rovo_mcp__…`), so names are compared in one spelling.
+	const seen = new Set(known.map(mcpNameKey));
 	const rows: McpDiscoveryRow[] = [];
 	for (const name of connected) {
-		if (name.length > 0 && !seen.has(name)) {
+		if (name.length > 0 && !seen.has(mcpNameKey(name))) {
 			rows.push({ name, on: true, origin: 'discovered' });
 		}
 	}

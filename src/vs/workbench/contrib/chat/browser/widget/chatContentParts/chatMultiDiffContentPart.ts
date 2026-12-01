@@ -44,6 +44,8 @@ const $ = dom.$;
 interface IChatMultiDiffItem {
 	uri: URI;
 	diff?: IEditSessionEntryDiff;
+	// PiCode: line counts of the row, also for a file the turn created (it has no original side, so no diff).
+	counts?: { readonly added: number; readonly removed: number };
 }
 
 const ELEMENT_HEIGHT = 22;
@@ -85,12 +87,23 @@ export class ChatMultiDiffContentPart extends Disposable implements IChatContent
 	private renderHeader(container: HTMLElement): IDisposable {
 		const viewListButtonContainer = container.appendChild($('.chat-file-changes-label'));
 		const viewListButton = new ButtonWithIcon(viewListButtonContainer, {});
+		// PiCode: the card's totals sit in its header, so the size of the change reads before opening it.
+		const totals = viewListButton.element.appendChild($('span.chat-multidiff-totals', { 'aria-hidden': 'true' }));
+		const totalAdded = totals.appendChild($('span.insertions'));
+		const totalRemoved = totals.appendChild($('span.deletions'));
 		this._register(autorun(reader => {
-			const fileCount = this.diffData.read(reader).resources.length;
+			const { resources } = this.diffData.read(reader);
+			const fileCount = resources.length;
 			viewListButton.label = fileCount === 1
 				? localize('chatMultiDiff.oneFile', 'Changed 1 file')
 				: localize('chatMultiDiff.manyFiles', 'Changed {0} files', fileCount);
+			const added = resources.reduce((sum, resource) => sum + (resource.added || 0), 0);
+			const removed = resources.reduce((sum, resource) => sum + (resource.removed || 0), 0);
+			totalAdded.textContent = `+${added}`;
+			totalRemoved.textContent = `-${removed}`;
+			totals.style.display = added || removed ? '' : 'none';
 		}));
+		this.domNode.classList.add('chat-multidiff-card');
 
 		const setExpansionState = () => {
 			viewListButton.icon = this.isCollapsed ? Codicon.chevronRight : Codicon.chevronDown;
@@ -209,6 +222,9 @@ export class ChatMultiDiffContentPart extends Disposable implements IChatContent
 				}
 
 				const item: IChatMultiDiffItem = { uri };
+				if (resource.added || resource.removed) {
+					item.counts = { added: resource.added || 0, removed: resource.removed || 0 };
+				}
 
 				if (resource.originalUri && resource.modifiedUri) {
 					item.diff = {
@@ -322,16 +338,17 @@ class ChatMultiDiffListRenderer implements IListRenderer<IChatMultiDiffItem, ICh
 		const labelElement = templateData.label.element;
 		templateData.changesElement?.remove();
 
-		if (element.diff?.added || element.diff?.removed) {
+		const counts = element.counts ?? element.diff;
+		if (counts?.added || counts?.removed) {
 			const changesSummary = labelElement.appendChild($(`.${ChatMultiDiffListRenderer.CHANGES_SUMMARY_CLASS_NAME}`));
 
 			const addedElement = changesSummary.appendChild($('.insertions'));
-			addedElement.textContent = `+${element.diff.added}`;
+			addedElement.textContent = `+${counts.added}`;
 
 			const removedElement = changesSummary.appendChild($('.deletions'));
-			removedElement.textContent = `-${element.diff.removed}`;
+			removedElement.textContent = `-${counts.removed}`;
 
-			changesSummary.setAttribute('aria-label', localize('chatEditingSession.fileCounts', '{0} lines added, {1} lines removed', element.diff.added, element.diff.removed));
+			changesSummary.setAttribute('aria-label', localize('chatEditingSession.fileCounts', '{0} lines added, {1} lines removed', counts.added, counts.removed));
 
 			templateData.changesElement = changesSummary;
 		}

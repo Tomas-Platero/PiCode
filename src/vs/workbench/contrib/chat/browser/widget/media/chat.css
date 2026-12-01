@@ -5068,3 +5068,131 @@ have to be updated for changes to the rules above, or to support more deeply nes
 		transform: translate(-50%, -50%) rotate(270deg);
 	}
 }
+
+/* PiCode: the card of files a turn changed — a soft panel with its totals in the header,
+   rows that light up under the pointer, and a quiet undo below it. */
+.interactive-session .checkpoint-file-changes-summary.chat-multidiff-card {
+	margin: 4px 0 6px;
+	border: 1px solid color-mix(in srgb, var(--vscode-foreground) 12%, transparent);
+	border-radius: 10px;
+	background: color-mix(in srgb, var(--vscode-foreground) 3%, transparent);
+	overflow: hidden;
+	transition: border-color 120ms ease;
+
+	&:hover,
+	&:focus-within {
+		border-color: color-mix(in srgb, var(--vscode-foreground) 20%, transparent);
+	}
+
+	.checkpoint-file-changes-summary-header {
+		min-height: 32px;
+		padding: 0 6px 0 4px;
+	}
+
+	.checkpoint-file-changes-summary-header .chat-file-changes-label .monaco-button {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		padding: 4px 6px;
+		border-radius: 6px;
+		background: transparent;
+	}
+
+	.checkpoint-file-changes-summary-header .monaco-button-mdlabel {
+		flex: 1 1 auto;
+		width: auto;
+		min-width: 0;
+		font-weight: var(--vscode-fontWeight-semiBold);
+	}
+
+	.checkpoint-file-changes-summary-header .monaco-button > .codicon {
+		color: var(--vscode-descriptionForeground);
+		transition: transform 160ms cubic-bezier(0.2, 0, 0, 1);
+	}
+
+	.chat-multidiff-totals {
+		display: inline-flex;
+		flex: none;
+		gap: 6px;
+		font-size: var(--vscode-fontSize-label1);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.chat-multidiff-totals .insertions,
+	.chat-multidiff-totals .deletions {
+		padding: 0;
+	}
+
+	.chat-view-changes-icon {
+		flex: none;
+		width: 24px;
+		height: 24px;
+		border-radius: 6px;
+		color: var(--vscode-descriptionForeground);
+	}
+
+	.chat-view-changes-icon:hover {
+		color: var(--vscode-foreground);
+	}
+
+	.chat-summary-list {
+		border-top: 1px solid color-mix(in srgb, var(--vscode-foreground) 8%, transparent);
+	}
+
+	.chat-summary-list .monaco-list-row {
+		padding: 0 10px;
+	}
+
+	.chat-summary-list .monaco-list-row:hover {
+		background: color-mix(in srgb, var(--vscode-foreground) 6%, transparent);
+	}
+
+	.chat-summary-list .monaco-icon-label {
+		width: 100%;
+	}
+
+	.chat-summary-list .monaco-icon-label .insertions-and-deletions {
+		margin: 0 0 0 auto;
+		padding-left: 8px;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.chat-summary-list .monaco-icon-label .insertions-and-deletions .insertions {
+		padding: 0 6px 0 0;
+	}
+}
+
+.interactive-item-container .chat-command-button.picode-undo-changes {
+	margin: 0 0 12px;
+
+	.monaco-button,
+	.monaco-button.secondary {
+		width: auto;
+		padding: 3px 10px;
+		gap: 6px;
+		border: 1px solid color-mix(in srgb, var(--vscode-foreground) 12%, transparent);
+		border-radius: 999px;
+		background: transparent;
+		color: var(--vscode-descriptionForeground);
+		font-size: var(--vscode-fontSize-label1);
+		transition: color 120ms ease, background-color 120ms ease, border-color 120ms ease;
+	}
+
+	.monaco-button:not(.disabled):hover {
+		color: var(--vscode-foreground);
+		background: color-mix(in srgb, var(--vscode-foreground) 7%, transparent);
+		border-color: color-mix(in srgb, var(--vscode-foreground) 20%, transparent);
+	}
+
+	.monaco-button.disabled {
+		opacity: 0.5;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.interactive-session .checkpoint-file-changes-summary.chat-multidiff-card,
+	.interactive-session .checkpoint-file-changes-summary.chat-multidiff-card .monaco-button > .codicon,
+	.interactive-item-container .chat-command-button.picode-undo-changes .monaco-button {
+		transition: none;
+	}
+}

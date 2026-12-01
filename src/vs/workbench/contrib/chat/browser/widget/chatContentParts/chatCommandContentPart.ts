@@ -54,6 +54,9 @@ export class ChatCommandButtonContentPart extends Disposable implements IChatCon
 		const button = this._register(new Button(container, { ...defaultButtonStyles, supportIcons: true, title: tooltip, secondary: secondary || undoesChanges }));
 		button.label = command.title;
 		button.enabled = enabled;
+		if (undoesChanges) {
+			container.classList.add('picode-undo-changes');
+		}
 
 		// TODO still need telemetry for command buttons
 		this._register(button.onDidClick(async () => {
