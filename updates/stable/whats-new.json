@@ -1,6 +1,10 @@
 {
 	"versions": [
 		{
+			"version": "3.1.2",
+			"notes": "### 🐛 Fixed\n\n- **The tabs on the right are back in Agent.** Files, search, changes, terminal and the rest are back as tabs on top of the right bar, so you can switch between them in one click, also after opening Extensions from the menu."
+		},
+		{
 			"version": "3.1.1",
 			"notes": "### 🐛 Fixed\n\n- **Sharing is one click away.** Every card in Artifacts has a link button to share it, or to copy its link once it's shared, and shows when the link is on its way. The page your link opens looks better too: pictures go full screen, documents read like a page, and phones get a big Download button.\n- **The picture preview keeps clear of the window buttons.** Its top bar used to slide under minimize, maximize and close. Now it sits just below, so *Add to chat* and the other buttons are easy to reach."
 		},
