@@ -24,6 +24,10 @@ export interface IWhatsNewFix {
 export function whatsNewFixes(): readonly IWhatsNewFix[] {
 	return [
 		{
+			since: '3.1.2',
+			text: localize('picodeWhatsNew.fix.reviewTabs', "**The tabs on the right are back in Agent.** Files, search, changes, terminal and the rest are back as tabs on top of the right bar, so you can switch between them in one click, also after opening Extensions from the menu."),
+		},
+		{
 			since: '3.1.1',
 			text: localize('picodeWhatsNew.fix.shareOneClick', "**Sharing is one click away.** Every card in Artifacts has a link button to share it, or to copy its link once it’s shared, and shows when the link is on its way. The page your link opens looks better too: pictures go full screen, documents read like a page, and phones get a big Download button."),
 		},

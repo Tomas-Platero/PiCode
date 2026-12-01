@@ -384,6 +384,13 @@ export abstract class AbstractPaneCompositePart extends CompositePart<PaneCompos
 	}
 
 	protected updateCompositeBar(updateCompositeBarOption: boolean = false): void {
+		// PiCode: a layout setting can change before the part is created (the Agent layout sets its own
+		// for the window at startup). A bar built then has no part to sit in and stays off the page,
+		// while the part believes it is shown; `create` builds it once there is somewhere to put it.
+		if (!this.titleContainer) {
+			return;
+		}
+
 		const wasCompositeBarVisible = this.compositeBarPosition !== undefined;
 		const isCompositeBarVisible = this.shouldShowCompositeBar();
 		const previousPosition = this.compositeBarPosition;
