@@ -2229,3 +2229,28 @@ Hacerlo en otro orden deja al puente sin un estable que lo reciba, o a la gente 
 - Un fichero que pi hizo con una herramienta que no lo nombra (ni en su llamada ni en su respuesta) no aparece.
 - La página pública enseña Markdown como texto, sin formato.
 - Un enlace se asocia a su tarjeta por nombre y tamaño: si el fichero cambia, la tarjeta deja de marcarse como compartida (el enlace sigue con la copia vieja).
+
+## ADR-051 — Bienestar: descansos, horas de silencio y un informe local
+
+> *"Me gustaría algo de esto"* — 2026-12-01, sobre *Configuración › Bienestar* de la app de Claude.
+
+**Punto de partida.** PiCode no tenía nada que ayudara a parar: ni avisos de descanso, ni un horario
+para desconectar, ni una forma de ver cuánto y cómo se usa pi.
+
+**Qué se decide.**
+- **Una página más de *Preferences*** (`AICustomizationManagementSection.Wellbeing`), tras *Keyboard*:
+  es un hábito de la persona, no algo de la cuenta ni del agente.
+- **Las horas de silencio recuerdan, no bloquean.** El mensaje sale igual y, una vez por tramo, un
+  aviso amable lo dice con *Change quiet hours*. Bloquear o pedir confirmación pararía trabajo urgente
+  y no hay forma de distinguirlo desde fuera; el producto acompaña, no vigila. No hay opción de
+  bloqueo.
+- **Los recordatorios de descanso están apagados de serie** y los enciende la persona: un aviso no
+  pedido sería ruido.
+- **El informe se calcula en el equipo, a petición**, desde los transcritos que pi ya escribe en el
+  perfil de PiCode. No se guarda nada nuevo y no sale nada: al editor llegan cifras, nombres de
+  carpeta y modelo y los títulos de las conversaciones, no su texto.
+
+**Consecuencias.**
+- Sin pi en marcha (IA apagada) el informe no está disponible; la página lo dice.
+- El tiempo activo es una aproximación (huecos de hasta 5 minutos entre entradas).
+- Detalle: [`BIENESTAR.md`](BIENESTAR.md).

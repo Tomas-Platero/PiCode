@@ -300,6 +300,8 @@ function actionLabel(action: WhatsNewAction, services: IWhatsNewWindowServices):
 			return localize('picodeWhatsNew.openChatSettings', "Open Chat and agent settings");
 		case 'openArtifacts':
 			return localize('picodeWhatsNew.openArtifacts', "Open Artifacts");
+		case 'openWellbeing':
+			return localize('picodeWhatsNew.openWellbeing', "Open Wellbeing");
 	}
 }
 
@@ -392,6 +394,10 @@ function runAction(action: WhatsNewAction, services: IWhatsNewWindowServices, cl
 			close();
 			void services.commandService.executeCommand('picode.artifacts.show');
 			return;
+		case 'openWellbeing':
+			close();
+			void services.commandService.executeCommand('aiCustomization.openManagementEditor', 'wellbeing');
+			return;
 		case 'fileList':
 			// The window stays and its button says the new state.
 			void services.configurationService.updateValue(FILE_LIST_SETTING, !services.configurationService.getValue<boolean>(FILE_LIST_SETTING)).then(rerender);
@@ -464,6 +470,7 @@ const PREVIEWS: Record<WhatsNewPreview, (parent: HTMLElement, store: DisposableS
 	shareLink: shareLinkPreview,
 	planMode: planModePreview,
 	imageGen: imageGenPreview,
+	wellbeing: wellbeingPreview,
 };
 
 /** A caption for the demo, and a button that plays it again. */
@@ -1879,6 +1886,51 @@ function askPasswordPreview(parent: HTMLElement, store: DisposableStore): void {
 		store.add(addDisposableListener(chip, EventType.CLICK, () => buttons.forEach((other, i) => other.classList.toggle('active', i === index))));
 		buttons.push(chip);
 	});
+}
+
+function wellbeingPreview(parent: HTMLElement, store: DisposableStore): void {
+	// Quiet days to pick, then an hour with pi in a few seconds, ending in the break reminder.
+	demoBar(parent, localize('picodeWhatsNew.wellbeing.demo', "Pick your quiet days, then watch an hour with pi fly by."), store, () => play());
+	const days = append(parent, $('.picode-wb-days.picode-whatsnew-wb-days'));
+	const names = new Intl.DateTimeFormat(platformLanguage, { weekday: 'narrow' });
+	const chosen = new Set([1, 2, 3, 4, 5]);
+	for (let day = 0; day < 7; day++) {
+		const chip = append(days, $('button.picode-wb-day', { type: 'button' }));
+		chip.textContent = names.format(new Date(2026, 10, 29 + day));
+		chip.classList.toggle('on', chosen.has(day));
+		store.add(addDisposableListener(chip, EventType.CLICK, () => {
+			if (!chosen.delete(day)) {
+				chosen.add(day);
+			}
+			chip.classList.toggle('on', chosen.has(day));
+		}));
+	}
+	const list = append(parent, $('.picode-whatsnew-list'));
+	const clock = append(list, $('.picode-whatsnew-row.head'));
+	append(clock, $(`span${ThemeIcon.asCSSSelector(Codicon.watch)}`));
+	append(clock, $('span.picode-whatsnew-row-label')).textContent = localize('picodeWhatsNew.wellbeing.demoChatting', "Chatting with pi");
+	const minutes = append(clock, $('span.picode-whatsnew-row-detail'));
+	const reminder = append(list, $('.picode-whatsnew-row.step'));
+	const steps = 7;
+	const play = playDemo(steps, store, step => {
+		const last = step === steps - 1;
+		minutes.textContent = localize('picodeWhatsNew.wellbeing.demoMinutes', "{0} min", step * 10);
+		clearNode(reminder);
+		reminder.style.visibility = last ? '' : 'hidden';
+		if (!last) {
+			return;
+		}
+		append(reminder, $(`span.picode-whatsnew-row-icon${ThemeIcon.asCSSSelector(Codicon.coffee)}`));
+		const text = append(reminder, $('span.picode-whatsnew-row-label'));
+		text.textContent = localize('picodeWhatsNew.wellbeing.demoReminder', "An hour already! How about a short break?");
+		const snooze = append(reminder, $('button.picode-whatsnew-link', { type: 'button' }));
+		snooze.textContent = localize('picodeWhatsNew.wellbeing.demoSnooze', "Snooze 15 min");
+		store.add(addDisposableListener(snooze, EventType.CLICK, () => {
+			text.textContent = localize('picodeWhatsNew.wellbeing.demoSnoozed', "Sure, see you in 15 minutes.");
+			snooze.remove();
+		}));
+	});
+	play();
 }
 
 function controlledPreview(parent: HTMLElement, store: DisposableStore): void {
