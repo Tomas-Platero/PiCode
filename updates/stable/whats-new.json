@@ -1,6 +1,10 @@
 {
 	"versions": [
 		{
+			"version": "3.1.1",
+			"notes": "### 🐛 Fixed\n\n- **Sharing is one click away.** Every card in Artifacts has a link button to share it, or to copy its link once it's shared, and shows when the link is on its way. The page your link opens looks better too: pictures go full screen, documents read like a page, and phones get a big Download button.\n- **The picture preview keeps clear of the window buttons.** Its top bar used to slide under minimize, maximize and close. Now it sits just below, so *Add to chat* and the other buttons are easy to reach."
+		},
+		{
 			"version": "3.1.0",
 			"notes": "### ✨ New\n\n- **Plan mode.** Turn on *Plan* in the chat (or type `/plan`) and pi looks around without changing anything, then hands you a plan to approve. It opens as its own document next to the chat and is saved with the conversation, so you can open it again later.\n- **Artifacts.** Everything pi makes for you — reports, web pages, pictures, PDFs — waits on its own page, as cards that open in the right viewer with a click.\n- **Share with a link (Pro).** Send anything pi made to anyone: they open it in their browser, no PiCode needed. Stop sharing whenever you like.\n- **Pictures with your ChatGPT plan.** On a ChatGPT model, ask pi to make or edit a picture and it's billed to the plan you already pay for.\n\n### 🐛 Fixed\n\n- Saying \"yes\" to a plan in your own words now approves it, and each plan only shows in the session that made it.\n- *Needs attention* no longer pings you about the session you're already in."
 		},
