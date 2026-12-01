@@ -1719,6 +1719,23 @@ async function runEditorCommand(name: string, args: string, session: PiSession, 
 }
 
 /** The participant id the chat calls this agent by. */
+/** Which transcript each chat writes, so a chat the editor restores goes on where it was. */
+const CHAT_TRANSCRIPTS_KEY = 'picode.chatTranscripts';
+
+/**
+ * Binds a chat to the transcript it writes. The sessions list calls it too when a saved
+ * conversation is opened, so its next prompt goes on in that transcript instead of a new one.
+ */
+export function rememberChatTranscript(state: vscode.Memento, key: string, file: string | undefined): void {
+	if (file === undefined) {
+		return;
+	}
+	const known = state.get<Record<string, string>>(CHAT_TRANSCRIPTS_KEY) ?? {};
+	if (known[key] !== file) {
+		void state.update(CHAT_TRANSCRIPTS_KEY, { ...known, [key]: file });
+	}
+}
+
 export const PI_PARTICIPANT = 'picode.pi';
 
 export interface AgentDeps {
@@ -2230,9 +2247,7 @@ export function registerPiAgent(context: vscode.ExtensionContext, deps: AgentDep
 	}));
 	/** The chat that spoke last: what the status view, the slash list and the MCP list read. */
 	let active: ChatPi | undefined;
-	/** Which transcript each chat writes, so a chat the editor restores goes on where it was. */
-	const TRANSCRIPTS_KEY = 'picode.chatTranscripts';
-	const transcriptOf = (key: string): string | undefined => context.workspaceState.get<Record<string, string>>(TRANSCRIPTS_KEY)?.[key];
+	const transcriptOf = (key: string): string | undefined => context.workspaceState.get<Record<string, string>>(CHAT_TRANSCRIPTS_KEY)?.[key];
 	/** Which worktree each chat works in, so a chat the editor restores stays on its branch. */
 	const WORKTREES_KEY = 'picode.chatWorktrees';
 	const rememberWorktree = (key: string, folder: string): void => {
@@ -2241,15 +2256,7 @@ export function registerPiAgent(context: vscode.ExtensionContext, deps: AgentDep
 			void context.workspaceState.update(WORKTREES_KEY, { ...known, [key]: folder });
 		}
 	};
-	const rememberTranscript = (key: string, file: string | undefined): void => {
-		if (file === undefined) {
-			return;
-		}
-		const known = context.workspaceState.get<Record<string, string>>(TRANSCRIPTS_KEY) ?? {};
-		if (known[key] !== file) {
-			void context.workspaceState.update(TRANSCRIPTS_KEY, { ...known, [key]: file });
-		}
-	};
+	const rememberTranscript = (key: string, file: string | undefined): void => rememberChatTranscript(context.workspaceState, key, file);
 	chatWorktrees = {
 		bind: (key, folder, branch, name) => {
 			let chat = chats.get(key);
@@ -2568,9 +2575,14 @@ const handler: vscode.ChatRequestHandler = async (request, _context, stream, tok
 					// A chat the editor restored after a reload goes on in its own transcript, when it is
 					// still where this scope files them; anything else starts a new one.
 					const known = chat.sessionManager === undefined ? transcriptOf(chat.key) : undefined;
-					const reopen = known !== undefined && sessionDir !== undefined && path.dirname(known) === sessionDir && fs.existsSync(known);
+					// A saved conversation opened from Sessions (`pi:/<id>`) goes on in the transcript the
+					// list resolved for it, wherever the list found it (another folder of the area, a
+					// drive letter spelt otherwise): starting a new one there split the conversation in two.
+					// `pi` is the sessions list's scheme (`PI_SESSION_SCHEME`, which imports this file).
+					const savedConversation = chat.key.startsWith('pi:');
+					const reopen = known !== undefined && sessionDir !== undefined && (savedConversation || path.dirname(known) === sessionDir) && fs.existsSync(known);
 					chat.sessionManager = reopen
-						? loaded.sdk.SessionManager.open(known, sessionDir, cwd)
+						? loaded.sdk.SessionManager.open(known, savedConversation ? path.dirname(known) : sessionDir, cwd)
 						: loaded.sdk.SessionManager.create(cwd, sessionDir);
 					// A chat another app started (the local agent bridge) carries its task mark in
 					// the session itself, before the assignment: pi writes the file only with the

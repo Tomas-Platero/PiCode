@@ -24,6 +24,14 @@ export interface IWhatsNewFix {
 export function whatsNewFixes(): readonly IWhatsNewFix[] {
 	return [
 		{
+			since: '3.1.4',
+			text: localize('picodeWhatsNew.fix.resumeSaved', "**Old conversations go on where they were.** Writing in a conversation you opened from Sessions started a new one instead of continuing it, so the reply forgot everything before. Now your message is added to that same conversation, with all its history."),
+		},
+		{
+			since: '3.1.4',
+			text: localize('picodeWhatsNew.fix.packagesList', "**Packages fill the page and read at a glance.** The list in Settings › Packages now uses all the room it has instead of stopping after a few rows. Each package shows its initial on a colour of its own when it has no picture, and its state has a colour: green when pi loads it, amber when it does not."),
+		},
+		{
 			since: '3.1.3',
 			text: localize('picodeWhatsNew.fix.sessionTransport', "**No more \"Session transport startup failed\" in the chat.** If you came over from beta or experimental, a folder pi uses to let your chats reach each other was copied without its private permissions, so every new chat warned about it. PiCode now sets it up again, and your chats can message each other as before."),
 		},

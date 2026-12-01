@@ -1619,6 +1619,8 @@
 	"picodeWhatsNew.fix.moveToStable": "**迁移到唯一的 PiCode 时，一切都会随你而来。** 即使你之前试用过稳定版，现在从测试版或实验版迁移过来，也会完整带上你的账户、布局和 pi 设置。旧的稳定版副本会另外保存，不会删除任何内容。",
 	"picodeWhatsNew.fix.noDeadEnds": "**不再走进死胡同。** 在你的电脑装上 pi 之前，“使用你自己的 pi”会显示为灰色，并告诉你原因。",
 	"picodeWhatsNew.fix.packageInstalls.warm": "**告别无尽等待。** 安装需要密码的包时，现在会清楚地告诉你，而不是一直卡住。",
+	"picodeWhatsNew.fix.packagesList": "**软件包列表铺满页面，一眼就能看清。** 设置 › 软件包中的列表现在会用满所有空间，不再只显示几行就停下。没有图片的软件包会在专属颜色上显示首字母，状态也带颜色：pi 已加载为绿色，未加载为琥珀色。",
+	"picodeWhatsNew.fix.resumeSaved": "**旧对话可以接着继续了。** 在从“会话”打开的对话里发消息，以前会另开一个新对话，回复也会忘掉之前的一切。现在你的消息会加进同一个对话，完整保留历史。",
 	"picodeWhatsNew.fix.reviewTabs": "**Agent 布局右侧的标签页回来了。** 文件、搜索、更改、终端等重新作为标签页显示在右侧栏顶部，一键即可切换，从菜单打开“扩展”后也一样。",
 	"picodeWhatsNew.fix.sessionTransport": "**聊天中不再出现“Session transport startup failed”。** 如果你是从测试版或 experimental 版迁移过来的，pi 用来让各个聊天互相连接的一个文件夹在复制时丢失了私有权限，每个新聊天都会因此报警。现在 PiCode 会重新建立它，你的聊天又能互相发送消息了。",
 	"picodeWhatsNew.fix.shareOneClick": "**一键分享。** Artifacts 中的每张卡片都有一个链接按钮，可以分享它，或在已分享后复制链接，并会显示链接正在生成。链接打开的页面也更好看了：图片可以全屏查看，文档读起来像网页，手机上还有一个大大的“下载”按钮。",

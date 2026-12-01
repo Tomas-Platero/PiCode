@@ -379,6 +379,15 @@ class PluginPiPackageRowRenderer implements IListRenderer<IPluginPiPackageItemEn
 		// The preview, or the same plain tile the catalog shows for a package without one; a
 		// picture that fails to load falls back to the tile instead of a broken image.
 		DOM.clearNode(templateData.thumb);
+		// Without a picture, the package's initial on a colour of its own: the same name always gets
+		// the same colour, so a list of them reads at a glance.
+		const bare = row.name.replace(/^@[^/]+\//, '');
+		DOM.append(templateData.thumb, $('span.pi-package-row-initial')).textContent = (bare.match(/[a-z0-9]/i)?.[0] ?? '?').toUpperCase();
+		let hash = 0;
+		for (const char of bare) {
+			hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+		}
+		templateData.thumb.style.setProperty('--pi-package-hue', String(hash % 360));
 		if (row.image) {
 			const image = DOM.append(templateData.thumb, $('img')) as HTMLImageElement;
 			image.alt = '';
@@ -397,6 +406,8 @@ class PluginPiPackageRowRenderer implements IListRenderer<IPluginPiPackageItemEn
 				? localize('packageStateEnabled', "Enabled")
 				: localize('packageStateNotLoaded', "Not loaded");
 		templateData.stateText.classList.toggle('disabled', disabled);
+		templateData.stateText.classList.toggle('enabled', !disabled && declared);
+		templateData.stateText.classList.toggle('not-loaded', !disabled && !declared);
 		templateData.container.classList.toggle('disabled', disabled);
 
 		// The update check's answer, said in the row's own voice: a row that is behind says what
@@ -963,6 +974,20 @@ export class PluginListWidget extends Disposable {
 		}
 
 		this.listContainer = DOM.append(this.element, $('.mcp-list-container'));
+		// The list's room changes without the page being laid out again (a message or the pager
+		// coming and going, the window settling after it opens): the list follows its container, so
+		// it never stays at the few rows it was measured for and leaves the rest of the page empty.
+		const listObserver = this._register(new DOM.DisposableResizeObserver(
+			'PluginListWidget.listContainer',
+			() => {
+				const height = this.listContainer.clientHeight;
+				if (this.list && height > 0 && this.lastWidth > 0 && height !== this.list.renderHeight) {
+					this.list.layout(height, this.lastWidth);
+				}
+			},
+			targetWindow,
+		));
+		this._register(listObserver.observe(this.listContainer));
 
 		// Pager under the browse list: previous, "1–20 of 143", next. Hidden outside browse mode
 		// and whenever everything fits one page.

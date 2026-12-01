@@ -2549,3 +2549,94 @@ pane is first mounted. View switches inside the modal are not animated. */
 	justify-content: center;
 }
 
+
+/* --------------------------------------------------- Packages: lighter rows */
+
+/* No grey slabs: the rows sit on the page's own surface, told apart by a hairline and a hover. */
+.mcp-list-widget .pi-package-row {
+	background: color-mix(in srgb, var(--vscode-foreground) 2.5%, transparent);
+	border-color: color-mix(in srgb, var(--vscode-foreground) 9%, transparent);
+	border-radius: 10px;
+	transition: border-color 120ms ease, background-color 120ms ease, transform 120ms ease;
+}
+
+.mcp-list-widget .pi-package-row:hover {
+	background: color-mix(in srgb, var(--vscode-foreground) 5%, transparent);
+	border-color: color-mix(in srgb, var(--vscode-focusBorder) 55%, transparent);
+}
+
+/* The column titles are plain labels over a hairline, not another box. */
+.pi-packages-table-header {
+	background: transparent;
+	border: 0;
+	border-bottom: 1px solid color-mix(in srgb, var(--vscode-foreground) 9%, transparent);
+	border-radius: 0;
+	margin-bottom: 4px;
+	letter-spacing: 0.06em;
+}
+
+/* The tile: the package's picture, or its initial on a colour of its own. */
+.pi-package-row .pi-package-row-thumb {
+	position: relative;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border: 0;
+	border-radius: 9px;
+	background-image: none;
+	background: linear-gradient(140deg, hsl(var(--pi-package-hue, 230) 62% 52%), hsl(calc(var(--pi-package-hue, 230) + 40) 58% 38%));
+	box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+.pi-package-row .pi-package-row-initial {
+	color: #fff;
+	font-size: 15px;
+	font-weight: 700;
+	text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+
+.pi-package-row .pi-package-row-thumb img {
+	position: absolute;
+	inset: 0;
+	background: var(--vscode-editor-background);
+}
+
+/* The state says how it is with a colour, not only a word. */
+.pi-package-row .pi-package-row-state-text {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	padding: 1px 8px;
+	border: 0;
+	background: color-mix(in srgb, var(--vscode-foreground) 7%, transparent);
+}
+
+.pi-package-row .pi-package-row-state-text::before {
+	content: '';
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background: var(--vscode-descriptionForeground);
+}
+
+.pi-package-row .pi-package-row-state-text.enabled {
+	color: var(--vscode-charts-green, #3fb950);
+	background: color-mix(in srgb, var(--vscode-charts-green, #3fb950) 14%, transparent);
+}
+
+.pi-package-row .pi-package-row-state-text.enabled::before {
+	background: var(--vscode-charts-green, #3fb950);
+}
+
+.pi-package-row .pi-package-row-state-text.not-loaded {
+	color: var(--vscode-editorWarning-foreground, #d29922);
+	background: color-mix(in srgb, var(--vscode-editorWarning-foreground, #d29922) 14%, transparent);
+}
+
+.pi-package-row .pi-package-row-state-text.not-loaded::before {
+	background: var(--vscode-editorWarning-foreground, #d29922);
+}
+
+.monaco-reduce-motion .mcp-list-widget .pi-package-row {
+	transition: none;
+}
