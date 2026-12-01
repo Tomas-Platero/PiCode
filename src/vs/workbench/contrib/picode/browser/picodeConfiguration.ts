@@ -16,6 +16,7 @@ import './account/picodeAccount.contribution.js';
 import './account/issues/picodeIssues.contribution.js';
 import './account/picodePlanRefresh.js';
 import './picodeChatLateTurn.js';
+import './picodeNewSessionOffer.js';
 import './account/issues/picodeIssuesView.js';
 import './picodeMcpSection.js';
 import './picodeProvidersModelsSection.js';
@@ -142,6 +143,13 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration).regis
 			type: 'boolean',
 			default: true,
 			description: localize('picodeNewTabSettingDesc', "A + next to the tabs opens a new file, a Markdown document, a browser tab or a chat."),
+		},
+		// Read by the connector on every offer (`extensions/picode/src/new-session-offer-ui.ts`). On by
+		// default: the card only asks, nothing moves until the user picks, and a follow-up never shows it.
+		'picode.chat.suggestNewSessions': {
+			type: 'boolean',
+			default: true,
+			description: localize('picodeSuggestNewSessionsDesc', "When you ask for something unrelated in the middle of a chat, pi offers to start it in a new session so this conversation stays focused."),
 		},
 		'picode.chat.confirmClose': {
 			type: 'boolean',

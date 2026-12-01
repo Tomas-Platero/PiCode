@@ -2229,3 +2229,23 @@ Hacerlo en otro orden deja al puente sin un estable que lo reciba, o a la gente 
 - Un fichero que pi hizo con una herramienta que no lo nombra (ni en su llamada ni en su respuesta) no aparece.
 - La página pública enseña Markdown como texto, sin formato.
 - Un enlace se asocia a su tarjeta por nombre y tamaño: si el fichero cambia, la tarjeta deja de marcarse como compartida (el enlace sigue con la copia vieja).
+
+## ADR-051 — Sesión nueva para una tarea distinta
+
+> *"mola que me pidas empezar en una sesión nueva y eso, eso también lo quiero, pero igual que aquí, que tendrás una 'opción'"* — 2026-12-01
+
+**Punto de partida.** Un chat de pi hacía cualquier cosa que se le pidiera en el sitio, aunque no tuviera nada que ver con la conversación. El contexto se mezclaba y la sesión dejaba de leerse como una sola tarea.
+
+**Qué se decide.**
+- **pi pregunta con una herramienta propia** (`propose_new_session`, `extensions/picode/src/new-session-offer.ts`) que todo chat lleva, como el modo plan. La pregunta es la de cualquier extensión (`ctx.ui.select`) y el chat la pinta como tarjeta con *New session* y *Do it here*.
+- **El editor pone los límites, no el modelo:** nunca en el primer mensaje, una vez por mensaje y solo con `picode.chat.suggestNewSessions` encendido. Lo que es «distinto» lo juzga el modelo con la regla de la descripción: ante la duda, aquí.
+- **El breve se envía solo** al chat nuevo, en modo agente (`picode.chat.startSessionWithBrief`). El clic ya es la decisión; *Fix with pi* no envía porque allí no la hay.
+- **Encendido de serie:** la tarjeta solo pregunta y nada se mueve sin clic; apagarlo es un interruptor en *Settings › Chat and agent*.
+
+**Consecuencias.**
+- Si el modelo no reconoce una tarea distinta, no pregunta: el fallo es hacerla aquí, que es lo de antes.
+- El chat de antes cambia de primer plano al nuevo; vuelve desde *Sessions*.
+
+**Reversión.** Si los modelos preguntan de más aun afinando la descripción, se apaga de serie.
+
+Detalle: [`SESION-NUEVA.md`](SESION-NUEVA.md).

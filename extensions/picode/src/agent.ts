@@ -89,6 +89,8 @@ import { conversationExportFormat, displayedCustomText, EDITOR_COMMANDS, editorC
 import { LearnedCommands, terminalOnlyVerdict } from './learned-commands';
 import { EXIT_PLAN_TOOL, PRESENT_PLAN_TOOL, isPlanning, planModeExtension, setPlanning, type PlanResultDetails } from './plan-mode';
 import { OPEN_PLAN_COMMAND, planLabels, plansDirOf, showChatPlan } from './plan-mode-ui';
+import { PROPOSE_NEW_SESSION_TOOL, newSessionOfferExtension, type NewSessionResultDetails } from './new-session-offer';
+import { OPEN_CHAT_SESSION_COMMAND, newSessionLabels, newSessionOffersEnabled, startSessionWithBrief } from './new-session-offer-ui';
 import { imageGenerationExtension } from './image-generation';
 import { summariseSessionUsage, type SessionUsage } from './session-usage';
 export type { SessionUsage };
@@ -511,7 +513,7 @@ function pushToolCard(
  * twice.
  */
 function hasOwnToolCard(toolName: string, args: unknown): boolean {
-	return isBackgroundTool(toolName) || isMemoryWriteCall(toolName, args) || toolName === PRESENT_PLAN_TOOL || toolName === EXIT_PLAN_TOOL;
+	return isBackgroundTool(toolName) || isMemoryWriteCall(toolName, args) || toolName === PRESENT_PLAN_TOOL || toolName === EXIT_PLAN_TOOL || toolName === PROPOSE_NEW_SESSION_TOOL;
 }
 
 /**
@@ -539,6 +541,36 @@ function pushPlanCard(stream: vscode.ChatResponseStream, toolCallId: string, res
 		}
 	} catch (error) {
 		log(`plan card failed: ${error instanceof Error ? error.message : String(error)}`);
+	}
+}
+
+/**
+ * The card a new session offer leaves once it is answered: where the task went, and a link to the
+ * new session when it moved. The question itself is the chat's own card, with its two buttons.
+ */
+function pushNewSessionCard(stream: vscode.ChatResponseStream, toolCallId: string, result: unknown, isError: boolean, log: (line: string) => void): void {
+	try {
+		const details = (result as { details?: NewSessionResultDetails } | undefined)?.details;
+		const running = result === undefined;
+		// An offer that was never shown (setting off, first message) leaves no trace in the chat.
+		if (!running && (details === undefined || details.outcome === 'skipped') && !isError) {
+			return;
+		}
+		const part = new vscode.ChatToolInvocationPart(PROPOSE_NEW_SESSION_TOOL, toolCallId);
+		part.invocationMessage = vscode.l10n.t('Asking where to work on it…');
+		part.pastTenseMessage = details?.outcome === 'new'
+			? vscode.l10n.t('Moved to a new session: {0}', details.title)
+			: vscode.l10n.t('Working on it here: {0}', details?.title ?? '');
+		part.toolSpecificData = { input: '', output: details?.title ?? '' };
+		part.enablePartialUpdate = true;
+		part.isComplete = !running;
+		part.isError = !running && isError;
+		stream.push(part);
+		if (!running && details?.outcome === 'new' && details.session !== undefined) {
+			stream.button({ command: OPEN_CHAT_SESSION_COMMAND, arguments: [details.session], title: vscode.l10n.t('$(arrow-right) Open the new session') });
+		}
+	} catch (error) {
+		log(`new session card failed: ${error instanceof Error ? error.message : String(error)}`);
 	}
 }
 
@@ -803,6 +835,8 @@ export async function runTurn(session: PiSession, prompt: string, stream: vscode
 					pushMemoryCard(stream, event.toolCallId, memory, event.isError === true ? 'failed' : 'done', endArgs, event.result, log);
 				} else if (event.toolName === PRESENT_PLAN_TOOL) {
 					pushPlanCard(stream, event.toolCallId, event.result, event.isError === true, log);
+				} else if (event.toolName === PROPOSE_NEW_SESSION_TOOL) {
+					pushNewSessionCard(stream, event.toolCallId, event.result, event.isError === true, log);
 				} else if (!hasOwnToolCard(event.toolName, endArgs)) {
 					pushToolCard(stream, event.toolName, event.toolCallId, endArgs, event.result, event.isError === true, log);
 				}
@@ -2543,7 +2577,7 @@ const handler: vscode.ChatRequestHandler = async (request, _context, stream, tok
 								extensions: base.extensions.filter(extension => !/[\\/]gentle-pi[\\/]extensions[\\/]gentle-ai\.ts$/i.test(extension.path)),
 							}),
 						} : {}),
-						extensionFactories: [...loaded.builtins, permissionExtension(deps.log, chat.turn), usageHeadersExtension(), chatModelExtension(), agentProfilesExtension(chat.key, agentDir) as unknown as PiInlineExtension, planModeExtension(chat.key, { plansDir: plansDirOf(agentDir, plansFallbackRoot), open: file => showChatPlan(chat.key, file), labels: planLabels() }) as unknown as PiInlineExtension, imageGenerationExtension({ imagesDir: path.join(agentDir ?? plansFallbackRoot, 'images') }) as unknown as PiInlineExtension, agentProgressExtension((agents, source) => gentleAgents.publishProgress(agents, chat.key, source), source => gentleAgents.beginProgress(chat.key, source), source => gentleAgents.endProgress(chat.key, source)) as unknown as PiInlineExtension],
+						extensionFactories: [...loaded.builtins, permissionExtension(deps.log, chat.turn), usageHeadersExtension(), chatModelExtension(), agentProfilesExtension(chat.key, agentDir) as unknown as PiInlineExtension, planModeExtension(chat.key, { plansDir: plansDirOf(agentDir, plansFallbackRoot), open: file => showChatPlan(chat.key, file), labels: planLabels() }) as unknown as PiInlineExtension, newSessionOfferExtension({ enabled: newSessionOffersEnabled, start: (_title, brief) => startSessionWithBrief(brief), labels: newSessionLabels() }) as unknown as PiInlineExtension, imageGenerationExtension({ imagesDir: path.join(agentDir ?? plansFallbackRoot, 'images') }) as unknown as PiInlineExtension, agentProgressExtension((agents, source) => gentleAgents.publishProgress(agents, chat.key, source), source => gentleAgents.beginProgress(chat.key, source), source => gentleAgents.endProgress(chat.key, source)) as unknown as PiInlineExtension],
 						// PiCode's own skills (`skills/`), next to the profile's; `out/` is one level down.
 						additionalSkillPaths: bundledSkillPaths(path.join(__dirname, '..')),
 						// The editor has no terminal for git or npm to write to or ask a password in: their
