@@ -1620,6 +1620,7 @@
 	"picodeWhatsNew.fix.noDeadEnds": "**不再走進死胡同。** 在你的電腦裝上 pi 之前，「使用你自己的 pi」會顯示為灰色，並告訴你原因。",
 	"picodeWhatsNew.fix.packageInstalls.warm": "**告別無止盡的等待。** 安裝需要密碼的套件時，現在會清楚告訴你，而不是一直卡住。",
 	"picodeWhatsNew.fix.reviewTabs": "**Agent 版面右側的分頁回來了。** 檔案、搜尋、變更、終端機等重新以分頁顯示在右側欄頂端，一鍵即可切換，從選單開啟「延伸模組」後也一樣。",
+	"picodeWhatsNew.fix.sessionTransport": "**聊天中不再出現「Session transport startup failed」。** 如果你是從測試版或 experimental 版移轉過來的，pi 用來讓各個聊天互相連線的一個資料夾在複製時遺失了私有權限，每個新聊天都會因此警告。現在 PiCode 會重新建立它，你的聊天又能互相傳送訊息了。",
 	"picodeWhatsNew.fix.shareOneClick": "**一鍵分享。** Artifacts 中的每張卡片都有連結按鈕，可以分享它，或在分享後複製連結，並會顯示連結正在建立。連結開啟的頁面也更好看了：圖片可以全螢幕檢視，文件讀起來像網頁，手機上還有一個大大的「下載」按鈕。",
 	"picodeWhatsNew.fix.viewerTitleBar": "**圖片預覽不再擋住視窗按鈕。** 它的頂端列過去會滑到最小化、最大化和關閉按鈕下面。現在它就在這些按鈕下方，「新增至聊天」等按鈕隨手就能點到。",
 	"picodeWhatsNew.fix.pi170": "**內建 pi 1.7.0 與更新的 JavaScript 偵錯工具。** 如果模型檔案有錯字，聊天現在會直接告訴你，而不只是說找不到模型。pi 不再傳送自己的安裝報告，因此「協助改善 PiCode」現在只與 PiCode 有關。",

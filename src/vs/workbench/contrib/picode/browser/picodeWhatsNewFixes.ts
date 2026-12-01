@@ -24,6 +24,10 @@ export interface IWhatsNewFix {
 export function whatsNewFixes(): readonly IWhatsNewFix[] {
 	return [
 		{
+			since: '3.1.3',
+			text: localize('picodeWhatsNew.fix.sessionTransport', "**No more \"Session transport startup failed\" in the chat.** If you came over from beta or experimental, a folder pi uses to let your chats reach each other was copied without its private permissions, so every new chat warned about it. PiCode now sets it up again, and your chats can message each other as before."),
+		},
+		{
 			since: '3.1.2',
 			text: localize('picodeWhatsNew.fix.reviewTabs', "**The tabs on the right are back in Agent.** Files, search, changes, terminal and the rest are back as tabs on top of the right bar, so you can switch between them in one click, also after opening Extensions from the menu."),
 		},
