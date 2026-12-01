@@ -91,6 +91,7 @@ import { registerThemeGalleryCommands } from './theme-gallery';
 import { chatAgentDir, internalProfileDir, PICODE_RUNTIME_SETTING, piRuntimeRoot, projectSlugsOfWindow, readRuntimeMode, sdkEntryCandidates } from './runtime';
 import { launchedAgents, lastActivity, type AgentState } from './agents';
 import { artifactsOfTranscripts } from './artifacts';
+import { readWellbeingReport } from './wellbeing-report';
 import { listProjectSessionFiles } from './sessions-provider';
 import { REASONING_SETTING, THINKING_TOGGLE_COMMAND } from './piConfig';
 import { describeTargets, fetchNpmLatest, parseSnapshot, PI_RUNTIME_PACKAGE, runPiUpdate, updatableTargets, UPDATES_STATE_KEY, type CandidateTarget, type UpdatesSnapshot } from './updates-check';
@@ -1174,6 +1175,13 @@ function registerCustomizations(globalState: vscode.Memento): vscode.Disposable[
 		} catch {
 			return [];
 		}
+	}));
+
+	// Settings › Wellbeing › Your report: counts and times from every conversation in the profile
+	// over the last days. Nothing of the conversations' text is returned, and nothing leaves the computer.
+	disposables.push(vscode.commands.registerCommand('picode.wellbeing.report', (days: unknown) => {
+		const span = typeof days === 'number' && Number.isInteger(days) && days >= 1 && days <= 90 ? days : 7;
+		return readWellbeingReport(path.join(profileInForce(), 'sessions'), span).catch(() => undefined);
 	}));
 
 	// "Launched agents": the HOST panel's row opens this. The count the panel shows is the

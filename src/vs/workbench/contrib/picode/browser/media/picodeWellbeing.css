@@ -1,0 +1,412 @@
+/*---------------------------------------------------------------------------------------------
+ *  Copyright (c) PiCode. All rights reserved.
+ *  Licensed under the MIT License. See License.txt in the project root for license information.
+ *--------------------------------------------------------------------------------------------*/
+
+/*
+ * Settings › Wellbeing: the quiet-hours days and range, and the report under Reflection.
+ * Motion only runs under `.monaco-enable-motion`, so Reduce motion turns it off.
+ */
+
+.picode-set-row.picode-wb-dim,
+.picode-wb-range.picode-wb-dim {
+	opacity: 0.5;
+}
+
+.monaco-enable-motion .picode-set-row.picode-wb-dim,
+.monaco-enable-motion .picode-wb-range {
+	transition: opacity 180ms ease;
+}
+
+/* ---- Quiet hours ------------------------------------------------------------------------ */
+
+.picode-wb-quiet {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px 20px;
+	padding: 4px 0 14px 22px;
+	border-bottom: 1px solid color-mix(in srgb, var(--vscode-panel-border) 70%, transparent);
+}
+
+.picode-wb-days {
+	display: flex;
+	gap: 6px;
+}
+
+.picode-wb-day {
+	width: 30px;
+	height: 30px;
+	border-radius: 50%;
+	border: 1px solid color-mix(in srgb, var(--vscode-foreground) 18%, transparent);
+	background: color-mix(in srgb, var(--vscode-foreground) 6%, transparent);
+	color: var(--vscode-descriptionForeground);
+	font: inherit;
+	font-size: 11px;
+	font-weight: 600;
+	text-transform: uppercase;
+	cursor: pointer;
+}
+
+.picode-wb-day:hover {
+	color: var(--vscode-foreground);
+	border-color: color-mix(in srgb, var(--vscode-foreground) 35%, transparent);
+}
+
+.picode-wb-day.on {
+	border-color: transparent;
+	background: var(--vscode-button-background);
+	color: var(--vscode-button-foreground);
+}
+
+.monaco-enable-motion .picode-wb-day {
+	transition: background-color 160ms ease, color 160ms ease, transform 160ms ease;
+}
+
+.monaco-enable-motion .picode-wb-day:active {
+	transform: scale(0.92);
+}
+
+.picode-wb-day:focus-visible,
+.picode-wb-period-option:focus-visible {
+	outline: 1px solid var(--vscode-focusBorder);
+	outline-offset: 2px;
+}
+
+.picode-wb-range {
+	display: flex;
+	align-items: flex-end;
+	gap: 8px;
+}
+
+.picode-wb-field {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.picode-wb-field-label {
+	font-size: 11px;
+	color: var(--vscode-descriptionForeground);
+}
+
+.picode-wb-range select.picode-set-select {
+	min-width: 92px;
+}
+
+.picode-wb-range-arrow {
+	display: inline-flex;
+	height: 28px;
+	align-items: center;
+	color: var(--vscode-descriptionForeground);
+}
+
+/* ---- The report --------------------------------------------------------------------------- */
+
+.picode-wb-report {
+	display: none;
+}
+
+.picode-wb-report.open {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	margin: 6px 0 4px;
+	padding: 16px;
+	border-radius: 12px;
+	border: 1px solid color-mix(in srgb, var(--vscode-foreground) 12%, transparent);
+	background: color-mix(in srgb, var(--vscode-foreground) 3%, var(--vscode-editor-background));
+}
+
+.monaco-enable-motion .picode-wb-report.open {
+	animation: picode-wb-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes picode-wb-in {
+	from { opacity: 0; transform: translateY(6px); }
+	to { opacity: 1; transform: none; }
+}
+
+.picode-wb-report-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	flex-wrap: wrap;
+}
+
+.picode-wb-report-title {
+	font-size: 14px;
+	font-weight: 600;
+}
+
+.picode-wb-period {
+	display: inline-flex;
+	padding: 2px;
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--vscode-foreground) 8%, transparent);
+}
+
+.picode-wb-period-option {
+	padding: 3px 12px;
+	border: none;
+	border-radius: 999px;
+	background: transparent;
+	color: var(--vscode-descriptionForeground);
+	font: inherit;
+	font-size: 12px;
+	cursor: pointer;
+}
+
+.picode-wb-period-option[aria-checked="true"] {
+	background: var(--vscode-button-background);
+	color: var(--vscode-button-foreground);
+}
+
+.picode-wb-report-body {
+	display: flex;
+	flex-direction: column;
+	gap: 18px;
+}
+
+.picode-wb-report-wait,
+.picode-wb-report-note {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 18px 4px;
+	color: var(--vscode-descriptionForeground);
+}
+
+/* Figures */
+.picode-wb-tiles {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+	gap: 10px;
+}
+
+.picode-wb-tile {
+	display: grid;
+	grid-template-columns: auto 1fr;
+	grid-template-areas: "icon value" "label label";
+	align-items: center;
+	gap: 4px 8px;
+	padding: 12px 14px;
+	border-radius: 10px;
+	background: color-mix(in srgb, var(--vscode-foreground) 5%, transparent);
+}
+
+.picode-wb-tile > .codicon {
+	grid-area: icon;
+	font-size: 16px;
+	color: var(--vscode-textLink-foreground);
+}
+
+.picode-wb-tile-value {
+	grid-area: value;
+	font-size: 18px;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.picode-wb-tile-label {
+	grid-area: label;
+	font-size: 11px;
+	color: var(--vscode-descriptionForeground);
+}
+
+/* Sections */
+.picode-wb-section,
+.picode-wb-card {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+
+.picode-wb-section-title {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	font-size: 12px;
+	font-weight: 600;
+	color: var(--vscode-foreground);
+}
+
+.picode-wb-section-title .codicon {
+	color: var(--vscode-descriptionForeground);
+}
+
+/* Day by day */
+.picode-wb-days-chart {
+	display: flex;
+	align-items: stretch;
+	gap: 6px;
+	height: 120px;
+}
+
+.picode-wb-days-chart.dense {
+	gap: 3px;
+}
+
+.picode-wb-day-column {
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	min-width: 0;
+}
+
+.picode-wb-day-track {
+	flex: 1;
+	display: flex;
+	align-items: flex-end;
+	border-radius: 6px;
+	background: color-mix(in srgb, var(--vscode-foreground) 5%, transparent);
+	overflow: hidden;
+}
+
+.picode-wb-day-bar {
+	width: 100%;
+	height: var(--picode-wb-fill);
+	min-height: 3px;
+	border-radius: 6px;
+	background: linear-gradient(to top, var(--vscode-charts-blue), color-mix(in srgb, var(--vscode-charts-purple) 80%, var(--vscode-charts-blue)));
+}
+
+.picode-wb-day-bar.empty {
+	min-height: 0;
+	height: 0;
+}
+
+.monaco-enable-motion .picode-wb-day-bar {
+	animation: picode-wb-grow-up 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+	animation-delay: var(--picode-wb-delay);
+}
+
+@keyframes picode-wb-grow-up {
+	from { height: 0; }
+}
+
+.picode-wb-day-label {
+	height: 14px;
+	text-align: center;
+	font-size: 10px;
+	color: var(--vscode-descriptionForeground);
+	white-space: nowrap;
+	overflow: hidden;
+}
+
+/* When in the day */
+.picode-wb-hours {
+	display: grid;
+	grid-template-columns: repeat(24, 1fr);
+	gap: 3px;
+}
+
+.picode-wb-hour {
+	height: 22px;
+	border-radius: 4px;
+	background: color-mix(in srgb, var(--vscode-charts-blue) calc(var(--picode-wb-heat) * 100%), color-mix(in srgb, var(--vscode-foreground) 6%, transparent));
+}
+
+.picode-wb-hours-scale {
+	display: flex;
+	justify-content: space-between;
+	font-size: 10px;
+	color: var(--vscode-descriptionForeground);
+	font-variant-numeric: tabular-nums;
+}
+
+.picode-wb-hours-summary {
+	font-size: 12px;
+	color: var(--vscode-descriptionForeground);
+}
+
+.picode-wb-tip {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 10px 12px;
+	border-radius: 10px;
+	background: color-mix(in srgb, var(--vscode-charts-yellow) 12%, transparent);
+	font-size: 12px;
+}
+
+.picode-wb-tip > .codicon {
+	color: var(--vscode-charts-yellow);
+}
+
+.picode-wb-tip > span:not(.codicon) {
+	flex: 1;
+}
+
+/* Where the time went */
+.picode-wb-lists {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+	gap: 12px;
+}
+
+.picode-wb-card {
+	padding: 12px 14px;
+	border-radius: 10px;
+	background: color-mix(in srgb, var(--vscode-foreground) 4%, transparent);
+}
+
+.picode-wb-bar-row {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.picode-wb-bar-text {
+	display: flex;
+	justify-content: space-between;
+	gap: 8px;
+	font-size: 12px;
+}
+
+.picode-wb-bar-label {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.picode-wb-bar-detail {
+	flex-shrink: 0;
+	color: var(--vscode-descriptionForeground);
+	font-variant-numeric: tabular-nums;
+}
+
+.picode-wb-bar-track {
+	height: 6px;
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--vscode-foreground) 8%, transparent);
+	overflow: hidden;
+}
+
+.picode-wb-bar-fill {
+	width: var(--picode-wb-fill);
+	height: 100%;
+	border-radius: 999px;
+	background: var(--vscode-charts-blue);
+}
+
+.monaco-enable-motion .picode-wb-bar-fill {
+	animation: picode-wb-grow-right 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+	animation-delay: var(--picode-wb-delay);
+}
+
+@keyframes picode-wb-grow-right {
+	from { width: 0; }
+}
+
+.picode-wb-privacy {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	font-size: 11px;
+	color: var(--vscode-descriptionForeground);
+}

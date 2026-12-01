@@ -220,6 +220,17 @@ Si algo cambia en el proyecto, se actualiza la frase o se añade una nueva, pero
 
 ---
 
+### Bienestar: descansos, silencio y un repaso
+>
+> *"Me gustaría algo de esto"* — 2026-12-01, sobre la página *Bienestar* de los ajustes de Claude.
+
+* **Una página más de *Preferences*:** *Wellbeing*, en la ventana *Settings*, con tres bloques: recordatorios de descanso, horas de silencio y *Your report*.
+* **Recordar, nunca bloquear:** en las horas de silencio el mensaje sale igual y un aviso amable lo recuerda una vez. Los recordatorios de descanso están apagados hasta que la persona los enciende, y se pueden posponer.
+* **El informe no sale del equipo:** se calcula a petición desde las conversaciones de pi en el perfil de PiCode, sin guardar nada nuevo.
+* Detalle: [`docs/BIENESTAR.md`](docs/BIENESTAR.md) · decisión: ADR-051.
+
+---
+
 ### Lo que crea pi se ve, y se comparte
 >
 > *"Me gustaría que todo objeto creado en las sesiones pudieran verse. Osea imágenes, documentos, etc, aquí en claude code tenéis artefactos no?, pues algo parecido."* — 2026-11-30
@@ -663,3 +674,4 @@ Si algo cambia en el proyecto, se actualiza la frase o se añade una nueva, pero
 * **2026-12-01** · La tarjeta de archivos modificados, rediseñada («arregla el diseño de "1 archivo modificado", mejoralo, dale mejor diseño»): un panel suave con las líneas añadidas y quitadas en la cabecera, cada archivo con sus cifras (también los nuevos, que antes no las tenían) y *Deshacer estos cambios* como botón discreto debajo, no azul. Va en *What's New*, en «Bugs fixed».
 * **2026-12-01** · Atlassian («y mira lo de atlassian»): la lista MCP de *Estado* enseñaba dos veces los servidores con guiones (Atlassian Rovo, Sequential Thinking, Supabase), una por el fichero y otra por las herramientas de la sesión, que escriben el nombre con guiones bajos; ahora se reconocen como el mismo. Y Atlassian pasa su servidor a la v2 (`https://mcp.atlassian.com/v2/mcp`); el 1 de marzo de 2027 la v1 cambia sola. En el perfil del dueño ya apunta a la v2 y pide iniciar sesión una vez. Va en *What's New*, en «Bugs fixed».
 * **2026-12-01** · *Artefactos* enseña lo que pi hace para ti («es correcto que se vean los .md creados?», «Sí, ocúltalos»): los `.md` sí son artefactos, pero el que salía era la lista de tareas que pi escribe en `odd/tasks` para organizarse. Lo que pi escribe en `odd/`, `openspec/` o una carpeta oculta (`.atl`, `.pi`…) dentro de la carpeta de la sesión ya no sale como tarjeta. Va en *What's New*, en «Bugs fixed».
+* **2026-12-01** · Bienestar en *Settings* («Me gustaría algo de esto», sobre la página *Bienestar* de Claude): *Wellbeing* en *Preferences* con recordatorios de descanso que se pueden posponer, horas de silencio por días que recuerdan sin bloquear y *Your report*, que repasa conversaciones, tiempo con pi, modelos, proyectos y horas, calculado en el equipo desde las conversaciones del perfil (ADR-051, [`docs/BIENESTAR.md`](docs/BIENESTAR.md)). Su página en *What's New*, traducida a los 13 idiomas.
