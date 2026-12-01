@@ -1,6 +1,10 @@
 {
 	"versions": [
 		{
+			"version": "3.1.0",
+			"notes": "### ✨ New\n\n- **Plan mode.** Turn on *Plan* in the chat (or type `/plan`) and pi looks around without changing anything, then hands you a plan to approve. It opens as its own document next to the chat and is saved with the conversation, so you can open it again later.\n- **Artifacts.** Everything pi makes for you — reports, web pages, pictures, PDFs — waits on its own page, as cards that open in the right viewer with a click.\n- **Share with a link (Pro).** Send anything pi made to anyone: they open it in their browser, no PiCode needed. Stop sharing whenever you like.\n- **Pictures with your ChatGPT plan.** On a ChatGPT model, ask pi to make or edit a picture and it's billed to the plan you already pay for.\n\n### 🐛 Fixed\n\n- Saying \"yes\" to a plan in your own words now approves it, and each plan only shows in the session that made it.\n- *Needs attention* no longer pings you about the session you're already in."
+		},
+		{
 			"version": "3.0.3",
 			"notes": "### ⬆️ Updated\n\n- **pi 1.7.0** comes built in, with prompt caching for GitHub Copilot models and fixes for several providers.\n- **A newer JavaScript debugger** (1.140.1), the same one VS Code 1.148 ships.\n\n### 🐛 Fixed\n\n- **A typo in your model file is named in the chat.** Instead of just saying a model was not found, the chat tells you what is wrong in the file.\n- **Help make PiCode better is now only about PiCode.** pi no longer sends its own install notice, so the switch in Settings › Account › Privacy covers only PiCode's anonymous counts."
 		},
