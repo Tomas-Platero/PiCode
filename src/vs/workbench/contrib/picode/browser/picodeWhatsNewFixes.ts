@@ -24,6 +24,10 @@ export interface IWhatsNewFix {
 export function whatsNewFixes(): readonly IWhatsNewFix[] {
 	return [
 		{
+			since: '3.1.6',
+			text: localize('picodeWhatsNew.fix.artifactsNotes', "**Artifacts shows what pi made for you.** The notes pi writes to organise its own work, like its task lists and plans, no longer appear as cards in Artifacts."),
+		},
+		{
 			since: '3.1.5',
 			text: localize('picodeWhatsNew.fix.cacheNotice', "**No more false cache notices.** The notice that the prompt cache was missed no longer appears when you come back to an old conversation with another model: each provider keeps its own cache, so there was nothing to reuse. Nor does it appear for the small leftover every request has."),
 		},

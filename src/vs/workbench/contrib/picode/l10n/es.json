@@ -1598,6 +1598,7 @@
 	"picodeWhatsNew.excludeSetting": "Abrir el ajuste de ficheros ocultos",
 	"picodeWhatsNew.fileListOff": "Apagar la lista de ficheros",
 	"picodeWhatsNew.fileListOn": "Encender la lista de ficheros",
+	"picodeWhatsNew.fix.artifactsNotes": "**Artefactos enseña lo que pi hizo para ti.** Las notas que pi escribe para organizar su propio trabajo, como sus listas de tareas y sus planes, ya no salen como tarjetas en Artefactos.",
 	"picodeWhatsNew.fix.autoEverything": "**Automático ahora es de verdad todo.** PiCode, pi, sus paquetes y tus extensiones se actualizan solos, sin hacer ruido y sin que salte ni una ventana de consola. Y nunca a mitad de una respuesta.",
 	"picodeWhatsNew.fix.cacheCost": "**El coste en Status cuenta el mantenimiento de la caché.** Lo que pi gasta entre turnos para mantener caliente la caché del prompt ahora se suma, y el total ya no sale bajo.",
 	"picodeWhatsNew.fix.cacheNotice": "**Se acabaron los avisos de caché falsos.** El aviso de que no se aprovechó la caché del prompt ya no sale al volver a una conversación antigua con otro modelo: cada proveedor tiene su propia caché, así que no había nada que aprovechar. Tampoco sale por el pequeño resto que deja cada petición.",

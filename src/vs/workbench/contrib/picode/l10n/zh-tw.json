@@ -1598,6 +1598,7 @@
 	"picodeWhatsNew.excludeSetting": "開啟隱藏檔案設定",
 	"picodeWhatsNew.fileListOff": "關閉檔案清單",
 	"picodeWhatsNew.fileListOn": "開啟檔案清單",
+	"picodeWhatsNew.fix.artifactsNotes": "**成品裡顯示的是 pi 為你做的東西。** pi 為整理自己的工作而寫的筆記，例如工作清單和計畫，不會再以卡片形式出現在成品裡。",
 	"picodeWhatsNew.fix.autoEverything": "**「自動」現在真的包含一切。** PiCode、pi、它的套件和你的擴充功能都會自己安靜地更新，不會跳出任何主控台視窗，也絕不會在回答到一半時更新。",
 	"picodeWhatsNew.fix.cacheCost": "**「狀態」中的費用現在包含快取保溫。** pi 在兩次回覆之間為保持提示快取而花的費用會被計入，總額不會再偏低。",
 	"picodeWhatsNew.fix.cacheNotice": "**不再有誤報的快取提醒。** 用另一個模型回到舊對話時，不會再提示提示快取沒有用上：每個提供者的快取各自獨立，本來就沒有可重複使用的內容。每次請求留下的一點零頭也不會再觸發提醒。",

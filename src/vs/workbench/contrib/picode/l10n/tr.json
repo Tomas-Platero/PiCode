@@ -1598,6 +1598,7 @@
 	"picodeWhatsNew.excludeSetting": "Gizli dosyalar ayarını aç",
 	"picodeWhatsNew.fileListOff": "Dosya listesini kapat",
 	"picodeWhatsNew.fileListOn": "Dosya listesini aç",
+	"picodeWhatsNew.fix.artifactsNotes": "**Yapıtlar, pi'nin senin için yaptıklarını gösteriyor.** pi'nin kendi işini düzenlemek için yazdığı notlar, örneğin görev listeleri ve planlar, artık Yapıtlar'da kart olarak görünmüyor.",
 	"picodeWhatsNew.fix.autoEverything": "**Otomatik artık gerçekten her şey demek.** PiCode, pi, paketleri ve uzantıların kendi kendine, sessizce ve tek bir konsol penceresi açmadan güncellenir. Hem de asla bir yanıtın ortasında değil.",
 	"picodeWhatsNew.fix.cacheCost": "**Status’taki maliyet önbellek bakımını da sayıyor.** pi’nin turlar arasında istem önbelleğini sıcak tutmak için harcadığı tutar artık ekleniyor, toplam artık düşük çıkmıyor.",
 	"picodeWhatsNew.fix.cacheNotice": "**Yanlış önbellek bildirimleri bitti.** Eski bir konuşmaya başka bir modelle döndüğünde istem önbelleğinin kullanılmadığı bildirimi artık çıkmıyor: her sağlayıcının kendi önbelleği var, yani yeniden kullanılacak bir şey yoktu. Her isteğin bıraktığı küçük artık için de çıkmıyor.",

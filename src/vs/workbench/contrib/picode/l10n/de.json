@@ -1598,6 +1598,7 @@
 	"picodeWhatsNew.excludeSetting": "Einstellung für ausgeblendete Dateien öffnen",
 	"picodeWhatsNew.fileListOff": "Dateiliste ausschalten",
 	"picodeWhatsNew.fileListOn": "Dateiliste einschalten",
+	"picodeWhatsNew.fix.artifactsNotes": "**Artefakte zeigt, was pi für dich gemacht hat.** Die Notizen, mit denen pi seine eigene Arbeit organisiert, etwa Aufgabenlisten und Pläne, erscheinen nicht mehr als Karten in Artefakte.",
 	"picodeWhatsNew.fix.autoEverything": "**Automatisch heißt jetzt wirklich alles.** PiCode, pi, seine Pakete und deine Erweiterungen aktualisieren sich von selbst, leise und ohne ein einziges Konsolenfenster. Und nie mitten in einer Antwort.",
 	"picodeWhatsNew.fix.cacheCost": "**Die Kosten in Status zählen auch das Warmhalten des Caches.** Was pi zwischen den Antworten ausgibt, um den Prompt-Cache warmzuhalten, wird jetzt addiert, die Summe fällt also nicht mehr zu niedrig aus.",
 	"picodeWhatsNew.fix.cacheNotice": "**Keine falschen Cache-Hinweise mehr.** Der Hinweis, dass der Prompt-Cache nicht genutzt wurde, erscheint nicht mehr, wenn du mit einem anderen Modell zu einer alten Unterhaltung zurückkehrst: Jeder Anbieter hat seinen eigenen Cache, es gab also nichts wiederzuverwenden. Auch der kleine Rest, den jede Anfrage übrig lässt, löst ihn nicht mehr aus.",

@@ -1598,6 +1598,7 @@
 	"picodeWhatsNew.excludeSetting": "Open the hidden files setting",
 	"picodeWhatsNew.fileListOff": "Turn off the file list",
 	"picodeWhatsNew.fileListOn": "Turn on the file list",
+	"picodeWhatsNew.fix.artifactsNotes": "**Artifacts shows what pi made for you.** The notes pi writes to organise its own work, like its task lists and plans, no longer appear as cards in Artifacts.",
 	"picodeWhatsNew.fix.autoEverything": "**Automatic really means everything.** PiCode, pi, its packages and your extensions now update on their own, quietly, without a single console window popping up. And never in the middle of an answer.",
 	"picodeWhatsNew.fix.cacheCost": "**The cost in Status counts the cache warm-ups.** What pi spends between turns to keep the prompt cache warm is now added, so the total is no longer too low.",
 	"picodeWhatsNew.fix.cacheNotice": "**No more false cache notices.** The notice that the prompt cache was missed no longer appears when you come back to an old conversation with another model: each provider keeps its own cache, so there was nothing to reuse. Nor does it appear for the small leftover every request has.",

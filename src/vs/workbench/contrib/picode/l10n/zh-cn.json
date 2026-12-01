@@ -1598,6 +1598,7 @@
 	"picodeWhatsNew.excludeSetting": "打开隐藏文件设置",
 	"picodeWhatsNew.fileListOff": "关闭文件列表",
 	"picodeWhatsNew.fileListOn": "打开文件列表",
+	"picodeWhatsNew.fix.artifactsNotes": "**作品里显示的是 pi 为你做的东西。** pi 为整理自己的工作而写的笔记，比如任务清单和计划，不会再以卡片形式出现在作品里。",
 	"picodeWhatsNew.fix.autoEverything": "**“自动”现在真的包含一切。** PiCode、pi、它的包和你的扩展都会自己悄悄更新，不会弹出任何控制台窗口，也绝不会在回答到一半时更新。",
 	"picodeWhatsNew.fix.cacheCost": "**“状态”中的费用现在包含缓存保温。** pi 在两次回复之间为保持提示缓存而花的费用会被计入，总额不会再偏低。",
 	"picodeWhatsNew.fix.cacheNotice": "**不再有误报的缓存提醒。** 用另一个模型回到旧对话时，不会再提示提示缓存没有用上：每个提供商的缓存各自独立，本来就没有可复用的内容。每次请求留下的一点零头也不会再触发提醒。",

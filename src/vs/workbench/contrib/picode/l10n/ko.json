@@ -1598,6 +1598,7 @@
 	"picodeWhatsNew.excludeSetting": "숨긴 파일 설정 열기",
 	"picodeWhatsNew.fileListOff": "파일 목록 끄기",
 	"picodeWhatsNew.fileListOn": "파일 목록 켜기",
+	"picodeWhatsNew.fix.artifactsNotes": "**아티팩트에는 pi가 당신을 위해 만든 것만 보여요.** 작업 목록이나 계획처럼 pi가 자기 작업을 정리하려고 쓰는 메모는 더 이상 아티팩트에 카드로 나오지 않아요.",
 	"picodeWhatsNew.fix.autoEverything": "**이제 '자동'은 정말 전부예요.** PiCode, pi, 그 패키지와 확장이 콘솔 창 하나 없이 조용히 알아서 업데이트돼요. 응답 중간에는 절대 하지 않고요.",
 	"picodeWhatsNew.fix.cacheCost": "**Status의 비용에 캐시 유지 비용이 포함됩니다.** 턴 사이에 프롬프트 캐시를 따뜻하게 유지하려고 pi가 쓰는 비용이 합산되어, 총액이 더 이상 낮게 나오지 않습니다.",
 	"picodeWhatsNew.fix.cacheNotice": "**잘못된 캐시 알림이 더 이상 뜨지 않아요.** 다른 모델로 예전 대화에 돌아갔을 때 프롬프트 캐시를 쓰지 못했다는 알림이 더는 나오지 않아요. 캐시는 제공자마다 따로라서 원래 다시 쓸 게 없었거든요. 요청마다 남는 작은 나머지 때문에 뜨지도 않아요.",

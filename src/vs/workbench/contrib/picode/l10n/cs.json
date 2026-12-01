@@ -1598,6 +1598,7 @@
 	"picodeWhatsNew.excludeSetting": "Otevřít nastavení skrytých souborů",
 	"picodeWhatsNew.fileListOff": "Vypnout seznam souborů",
 	"picodeWhatsNew.fileListOn": "Zapnout seznam souborů",
+	"picodeWhatsNew.fix.artifactsNotes": "**Artefakty ukazují, co pi udělal pro vás.** Poznámky, které si pi píše, aby si zorganizoval vlastní práci, třeba seznamy úkolů a plány, se už v Artefaktech jako karty neobjevují.",
 	"picodeWhatsNew.fix.autoEverything": "**Automaticky teď znamená opravdu všechno.** PiCode, pi, jeho balíčky i vaše rozšíření se aktualizují samy, v tichosti a bez jediného okna konzole. A nikdy uprostřed odpovědi.",
 	"picodeWhatsNew.fix.cacheCost": "**Cena ve Stavu počítá i udržování mezipaměti.** To, co pi utratí mezi odpověďmi za udržení mezipaměti promptu, se teď přičítá, takže celkem už nevychází příliš nízké.",
 	"picodeWhatsNew.fix.cacheNotice": "**Žádná falešná upozornění na mezipaměť.** Upozornění, že se nevyužila mezipaměť promptu, se už neobjeví, když se vrátíte ke staré konverzaci s jiným modelem: každý poskytovatel má vlastní mezipaměť, takže nebylo co využít. Neobjeví se ani kvůli malému zbytku, který zůstane po každém požadavku.",

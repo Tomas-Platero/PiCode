@@ -1598,6 +1598,7 @@
 	"picodeWhatsNew.excludeSetting": "Otwórz ustawienie ukrytych plików",
 	"picodeWhatsNew.fileListOff": "Wyłącz listę plików",
 	"picodeWhatsNew.fileListOn": "Włącz listę plików",
+	"picodeWhatsNew.fix.artifactsNotes": "**Artefakty pokazują to, co pi zrobił dla ciebie.** Notatki, które pi pisze, by zorganizować własną pracę, takie jak listy zadań i plany, nie pojawiają się już jako karty w Artefaktach.",
 	"picodeWhatsNew.fix.autoEverything": "**Automatycznie znaczy teraz naprawdę wszystko.** PiCode, pi, jego pakiety i Twoje rozszerzenia aktualizują się same, po cichu, bez ani jednego okna konsoli. I nigdy w środku odpowiedzi.",
 	"picodeWhatsNew.fix.cacheCost": "**Koszt w Status uwzględnia podtrzymywanie pamięci podręcznej.** To, co pi wydaje między turami na utrzymanie ciepłej pamięci podręcznej promptu, jest teraz doliczane, więc suma nie wychodzi już za niska.",
 	"picodeWhatsNew.fix.cacheNotice": "**Koniec z fałszywymi powiadomieniami o pamięci podręcznej.** Powiadomienie, że pamięć podręczna promptu nie została wykorzystana, nie pojawia się już po powrocie do starej rozmowy z innym modelem: każdy dostawca ma własną pamięć podręczną, więc nie było czego wykorzystać. Nie pojawia się też z powodu małej reszty, którą zostawia każde żądanie.",
