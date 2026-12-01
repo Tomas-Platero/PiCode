@@ -1,10 +1,10 @@
 {
-  "version": "c2e2d6b947c2a15d4b59a938ca3caee9c83b70ee",
-  "productVersion": "1.148.9",
-  "picodeVersion": "3.1.5",
+  "version": "9c1e5f60ee32c9adf8fce3b2fc83282e987f56ca",
+  "productVersion": "1.148.10",
+  "picodeVersion": "3.1.6",
   "kind": "release",
-  "timestamp": 1796140688343,
-  "url": "https://github.com/Tomas-Platero/PiCode/releases/download/v3.1.5/PiCode-win32-x64-3.1.5-setup.exe",
-  "sha256hash": "2ff90a724e7fdddb27f72fa4494c18fddb7f2c21899cabd3c5c0d81902167fb2",
-  "signature": "ATGZiHfM9fZgBXGHk3AhYCG9X+cQXcUjqzZPMJXKvO1d6yGVo+FXkYF3/K0zryHCULLxcZP0MQ/ssNZcBNuHBQ=="
+  "timestamp": 1796160366540,
+  "url": "https://github.com/Tomas-Platero/PiCode/releases/download/v3.1.6/PiCode-win32-x64-3.1.6-setup.exe",
+  "sha256hash": "975f9b1a2a713b00a13d4c8f6b9dc3b323d8334dd37bfb5dc90dc5d4ea026374",
+  "signature": "iF0l5kOJXzbL3qU6xvKgGN9VYuTFldl7xMuPCSgJTRQ46Q4hzaD69vp+vmJSFJpHJrUnY4u/yblzHJOy+MZaBw=="
 }
