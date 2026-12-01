@@ -144,3 +144,43 @@
 	border-radius: 50%;
 	background: color-mix(in srgb, var(--vscode-editor-background) 80%, transparent);
 }
+
+/* A turn pi ran on its own (`picodeChatLateTurn.ts`): one quiet line across the chat, centred between
+ * two hairlines, never a bubble that reads as something the person wrote. */
+.monaco-workbench .interactive-session .interactive-item-container.interactive-request.picode-late-turn {
+	align-items: stretch;
+	padding-top: 6px;
+	padding-bottom: 2px;
+}
+
+.monaco-workbench .interactive-session .interactive-item-container.picode-late-turn .value {
+	width: 100%;
+}
+
+.monaco-workbench .interactive-session .interactive-item-container.picode-late-turn .value .progress-container {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	margin: 0;
+	font-size: 12px;
+	color: var(--vscode-descriptionForeground);
+}
+
+.monaco-workbench .interactive-session .interactive-item-container.picode-late-turn .value .progress-container::before,
+.monaco-workbench .interactive-session .interactive-item-container.picode-late-turn .value .progress-container::after {
+	content: '';
+	flex: 1;
+	min-width: 24px;
+	height: 1px;
+	background: color-mix(in srgb, var(--vscode-foreground) 12%, transparent);
+}
+
+.monaco-workbench .interactive-session .interactive-item-container.picode-late-turn .value .progress-container .rendered-markdown,
+.monaco-workbench .interactive-session .interactive-item-container.picode-late-turn .value .progress-container .rendered-markdown p {
+	flex: 0 1 auto;
+	margin: 0;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}

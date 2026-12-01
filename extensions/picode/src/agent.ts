@@ -44,6 +44,7 @@ import { toolInputText, toolOutputText, toolProgress } from './progress';
 import { piNotice, type PiNotices } from './pi-notices';
 import { isMemoryWriteCall, memoryCard, type MemoryCard } from './memory-cards';
 import { LateTurnCollector, type LateTurnEvent } from './late-turn';
+import { AgentCardBook, agentsBlock, isSubagentTool, toolActivity, type AgentCardRow } from './agent-cards';
 import { TODO_TOOL_NAME, TodoTracker, todoFromResult, type TodoBoard } from './agent-todo';
 import { BackgroundJobTracker, backgroundJobRows, finishedJobRows, backgroundJobStartOf, gentleJobEndedBy, gentleJobOfToolResult, type BackgroundJobCompletion } from './background-jobs';
 import {
@@ -79,7 +80,7 @@ import { findTaskSession, TASK_ENTRY_TYPE, taskStatus, type SessionEntryLike, ty
 import { chatSlashCommandsOf, piArgumentCompletionsOf, piCommandsOfRunner, type PiCommand } from './command-registry';
 import { modelRefOf } from './providerIds';
 import { VENDOR } from './providers';
-import { gentleAgents } from './gentle-agents-store';
+import { gentleAgents, isActiveStatus } from './gentle-agents-store';
 import { conversationName, isSlashCommand } from './context';
 import { isAgentModelsCommand } from './gentle-models';
 import { isExpectedHelperNotice, isStartupHousekeepingNotice, styledExtensionNotice } from './extension-notices';
@@ -513,7 +514,7 @@ function pushToolCard(
  * twice.
  */
 function hasOwnToolCard(toolName: string, args: unknown): boolean {
-	return isBackgroundTool(toolName) || isMemoryWriteCall(toolName, args) || toolName === PRESENT_PLAN_TOOL || toolName === EXIT_PLAN_TOOL || toolName === PROPOSE_NEW_SESSION_TOOL;
+	return isBackgroundTool(toolName) || isSubagentTool(toolName) || isMemoryWriteCall(toolName, args) || toolName === PRESENT_PLAN_TOOL || toolName === EXIT_PLAN_TOOL || toolName === PROPOSE_NEW_SESSION_TOOL;
 }
 
 /**
@@ -751,6 +752,8 @@ export async function runTurn(session: PiSession, prompt: string, stream: vscode
 	const imagePreviews: ReturnType<typeof generatedImagesOf>[] = [];
 	// The answer's own text, as it streamed.
 	let answer = '';
+	// Whether this answer already drew its agents card: every agent the turn launches lands on that one.
+	let agentsCardShown = false;
 	sessionsInChatTurn.add(session);
 	await new Promise<void>((resolve, reject) => {
 		let settled = false;
@@ -784,9 +787,17 @@ export async function runTurn(session: PiSession, prompt: string, stream: vscode
 				if (typeof event.toolCallId === 'string') {
 					toolCallArgs.set(event.toolCallId, event.args);
 				}
+				// Agents get one card for the whole answer, drawn with the first call: the card lists them
+				// and says how each is doing, so their calls draw no rows of their own.
+				if (isSubagentTool(event.toolName) && !agentsCardShown && turn.chatKey !== undefined) {
+					agentsCardShown = true;
+					const since = Date.now();
+					agentCards.open(turn.chatKey, since);
+					stream.markdown(agentsBlock({ chat: turn.chatKey, since }));
+				}
 				// What it is working on, not just which tool: "read src/app.ts" is worth a line,
 				// "read" is not.
-				stream.progress(toolProgress(event.toolName, event.args));
+				stream.progress(isSubagentTool(event.toolName) ? toolActivity(event.toolName) : toolProgress(event.toolName, event.args));
 				// The same line is the pill's "now": what the agent is doing this instant, above
 				// the input where it stays visible while the transcript scrolls on.
 				agentActivity = toolProgress(event.toolName, event.args);
@@ -967,6 +978,10 @@ export async function runTurn(session: PiSession, prompt: string, stream: vscode
 		void cancellation;
 	}).finally(() => {
 		sessionsInChatTurn.delete(session);
+		// Agents launched after this answer closed belong to a later card, not to this one.
+		if (agentsCardShown && turn.chatKey !== undefined) {
+			agentCards.close(turn.chatKey, Date.now());
+		}
 		// The session row shows the branch this conversation worked on (`session-git.ts`).
 		noteTurnBranch(session.sessionId, sessionCwd);
 	});
@@ -1024,6 +1039,8 @@ export function isLearnedTerminalOnly(command: PiCommand): boolean {
 /** Where a pi session finds the request in flight: each chat has its own, so two chats' turns never answer into each other. */
 export interface TurnHolder {
 	current?: TurnContext;
+	/** The chat this holder belongs to: its agents card names it. */
+	chatKey?: string;
 	/** What this chat's turn is doing this instant, as its tool's progress line says it. */
 	activity?: string;
 }
@@ -1843,6 +1860,71 @@ const agentTodos = new TodoTracker();
 /** The core's command that adds a finished entry to a conversation. */
 const LATE_TURN_COMMAND = 'picode.chat.addLateTurn';
 
+/** The command an agents card in the chat calls to read its rows. */
+const AGENT_CARD_ROWS_COMMAND = 'picode.agents.cardRows';
+
+/** The core's command that tells the agents cards their agents moved. */
+const AGENT_CARDS_CHANGED_COMMAND = 'picode.agents.cardsChanged';
+
+/** Where finished agents cards are kept, so a reopened chat still shows them. */
+const AGENT_CARDS_KEY = 'picode.agentCards';
+
+/** The agents cards this window drew. Kept in memory until activation hands it the editor's storage. */
+let agentCards = new AgentCardBook((() => {
+	let value: Record<string, readonly AgentCardRow[]> | undefined;
+	return { get: () => value, set: (next: Record<string, readonly AgentCardRow[]>) => { value = next; } };
+})());
+
+/** Each chat's pi session, so the Sessions list can mark the conversations that are busy. */
+const chatSessionIds = new Map<string, string>();
+
+/** The chats running a turn pi started on its own. */
+const lateTurnChats = new Set<string>();
+
+const busySessionsChanged = new vscode.EventEmitter<void>();
+
+/** Fires when a conversation starts or stops being busy with agents or work of its own. */
+export const onDidChangeBusySessions = busySessionsChanged.event;
+
+/**
+ * The conversations busy with work the chat is not showing as an answer — agents it launched, or a
+ * turn pi ran on its own — by pi session id, with the line the Sessions list shows under them.
+ */
+export function busySessions(): ReadonlyMap<string, string> {
+	const busy = new Map<string, string>();
+	const owner = gentleAgents.currentOwner;
+	const activeAgents = gentleAgents.current().filter(row => isActiveStatus(row.status)).length;
+	for (const [chatKey, sessionId] of chatSessionIds) {
+		if (owner === chatKey && activeAgents > 0) {
+			busy.set(sessionId, activeAgents === 1 ? vscode.l10n.t('1 agent working') : vscode.l10n.t('{0} agents working', activeAgents));
+		} else if (lateTurnChats.has(chatKey)) {
+			busy.set(sessionId, vscode.l10n.t('Working on its own'));
+		}
+	}
+	return busy;
+}
+
+/** Reads the agents cards' rows for the chat, and tells the cards when their agents move. */
+function registerAgentCards(context: vscode.ExtensionContext): void {
+	agentCards = new AgentCardBook({
+		get: () => context.globalState.get<Record<string, readonly AgentCardRow[]>>(AGENT_CARDS_KEY),
+		set: value => { void context.globalState.update(AGENT_CARDS_KEY, value); },
+	});
+	context.subscriptions.push(vscode.commands.registerCommand(AGENT_CARD_ROWS_COMMAND, (chat: unknown, since: unknown) =>
+		typeof chat === 'string' && typeof since === 'number' ? agentCards.rows(chat, since, gentleAgents.current(), gentleAgents.currentOwner) : []));
+	let lastBusy = '';
+	const stop = gentleAgents.onDidChange(() => {
+		void vscode.commands.executeCommand(AGENT_CARDS_CHANGED_COMMAND).then(undefined, () => undefined);
+		// The Sessions list is refreshed only when a conversation's busy line really changed.
+		const busy = JSON.stringify([...busySessions()]);
+		if (busy !== lastBusy) {
+			lastBusy = busy;
+			busySessionsChanged.fire();
+		}
+	});
+	context.subscriptions.push(new vscode.Disposable(stop));
+}
+
 /** The list to show now, or `undefined` when there is none (or it ended long ago). */
 export function currentTodos(): TodoBoard | undefined {
 	const board = agentTodos.current(Date.now());
@@ -1890,18 +1972,25 @@ let lateTurnActivity: string | undefined;
  * without this, what it says when a background job ends reaches nobody until the chat is reopened.
  */
 function watchLateTurns(session: PiSession, chatKey: string, log: (line: string) => void): void {
-	const collector = new LateTurnCollector();
+	const collector = new LateTurnCollector(chatKey, since => agentCards.open(chatKey, since));
 	session.subscribe(event => {
 		const wasRunning = collector.running;
 		const turn = collector.accept(event as LateTurnEvent, sessionsInChatTurn.has(session));
 		if (collector.running !== wasRunning) {
 			lateTurnsRunning += collector.running ? 1 : -1;
+			if (collector.running) {
+				lateTurnChats.add(chatKey);
+			} else {
+				lateTurnChats.delete(chatKey);
+			}
+			busySessionsChanged.fire();
 		}
 		if (collector.running || wasRunning) {
 			lateTurnActivity = collector.activity;
 			notifyAgentStatus();
 		}
 		if (turn !== undefined) {
+			agentCards.close(chatKey, Date.now());
 			void vscode.commands.executeCommand(LATE_TURN_COMMAND, chatKey, turn.request, turn.answer)
 				.then(undefined, error => log(`a late turn could not be shown: ${error}`));
 		}
@@ -2131,6 +2220,7 @@ export function registerPiAgent(context: vscode.ExtensionContext, deps: AgentDep
 	// Where plans go when the chat runs on a pi without PiCode's own profile: the editor's storage, never `~/.pi`.
 	const plansFallbackRoot = context.globalStorageUri.fsPath;
 	learnedCommands = new LearnedCommands(context.globalState, commandFingerprint);
+	registerAgentCards(context);
 	// The setup bridge needs to drop the live session when the profile's packages change:
 	// what they load (agents, skills, commands) registers when pi's session is created.
 	sessionResetter = () => {
@@ -2295,7 +2385,7 @@ export function registerPiAgent(context: vscode.ExtensionContext, deps: AgentDep
 		bind: (key, folder, branch, name) => {
 			let chat = chats.get(key);
 			if (chat === undefined) {
-				chat = { key, mcpSignature: '', disabledToolsKey: '', lastUsed: Date.now(), turn: {}, toolToken: {}, turnChain: Promise.resolve(), turnsWaiting: 0 };
+				chat = { key, mcpSignature: '', disabledToolsKey: '', lastUsed: Date.now(), turn: { chatKey: key }, toolToken: {}, turnChain: Promise.resolve(), turnsWaiting: 0 };
 				chats.set(key, chat);
 			}
 			chat.worktree = folder;
@@ -2326,7 +2416,7 @@ export function registerPiAgent(context: vscode.ExtensionContext, deps: AgentDep
 		const key = (request as { sessionResource?: vscode.Uri }).sessionResource?.toString() ?? 'window';
 		let chat = chats.get(key);
 		if (chat === undefined) {
-			chat = { key, mcpSignature: '', disabledToolsKey: '', lastUsed: 0, turn: {}, toolToken: {}, turnChain: Promise.resolve(), turnsWaiting: 0 };
+			chat = { key, mcpSignature: '', disabledToolsKey: '', lastUsed: 0, turn: { chatKey: key }, toolToken: {}, turnChain: Promise.resolve(), turnsWaiting: 0 };
 			const kept = context.workspaceState.get<Record<string, string>>(WORKTREES_KEY)?.[key];
 			if (kept !== undefined) {
 				chat.worktree = kept;
@@ -2664,6 +2754,7 @@ const handler: vscode.ChatRequestHandler = async (request, _context, stream, tok
 					...(disabledTools.length === 0 ? {} : { excludeTools: [...disabledTools] }),
 				});
 				chat.session = created.session;
+				chatSessionIds.set(chat.key, created.session.sessionId);
 				// What pi found wrong while building it, said once per window as the chat's own alert
 				// card (pi 1.6 hands these to the host instead of printing them).
 				showSessionProblems(chat.turn, sessionProblems({

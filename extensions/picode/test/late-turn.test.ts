@@ -12,6 +12,11 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { LateTurnCollector, lateTurnRequest, type LateTurnEvent } from '../src/late-turn.ts';
 
+/** The fenced cards in an answer, in order. */
+function blocks(answer: string): Array<{ language: string; data: unknown }> {
+	return [...answer.matchAll(/```(picode-[a-z]+)\n(.*)\n```/g)].map(match => ({ language: match[1], data: JSON.parse(match[2]) }));
+}
+
 const notice = (status: string, exitCode: number | null = 0): LateTurnEvent => ({
 	type: 'message_end',
 	message: { role: 'custom', customType: 'gentle-jobs.notice', display: true, content: 'text', details: { gentleJobs: { jobId: 'job-1', kind: 'command', label: 'UI job', status, exitCode, outputPath: 'D:/tmp/job-1.log' } } },
@@ -25,15 +30,29 @@ function run(collector: LateTurnCollector, events: readonly LateTurnEvent[], cha
 
 test('a job that ends after the turn becomes one entry: what set it off and what pi said', () => {
 	const turn = run(new LateTurnCollector(), [notice('exited'), { type: 'agent_start' }, say('OK, the job '), say('finished.'), { type: 'message_end', message: { role: 'assistant' } }, { type: 'agent_settled' }]);
-	assert.deepEqual(turn, { request: 'Background job finished: UI job', answer: 'OK, the job finished.' });
+	assert.equal(turn?.request, 'Continued on its own after "UI job" finished');
+	assert.deepEqual(blocks(turn?.answer ?? ''), [{ language: 'picode-job', data: { label: 'UI job', outcome: 'finished', output: 'D:/tmp/job-1.log' } }]);
+	assert.match(turn?.answer ?? '', /OK, the job finished\.$/);
 });
 
-test('the steps pi took are listed in the order they happened', () => {
-	const turn = run(new LateTurnCollector(), [notice('exited'), { type: 'agent_start' }, say('Reading.'), tool('read', { path: 'a.log' }), say('Done.'), { type: 'agent_settled' }]);
+test('the steps pi took fold into one block, in order, before what it wrote', () => {
+	const turn = run(new LateTurnCollector(), [{ type: 'agent_start' }, say('Reading.'), tool('read', { path: 'a.log' }), tool('bash', { command: 'npm test' }), say('Done.'), { type: 'agent_settled' }]);
 	const answer = turn?.answer ?? '';
-	assert.ok(answer.indexOf('Reading.') < answer.indexOf('a.log'), answer);
-	assert.ok(answer.indexOf('a.log') < answer.indexOf('Done.'), answer);
-	assert.match(answer, /^Reading\.\n\n- /);
+	const steps = blocks(answer).find(block => block.language === 'picode-steps')?.data as { steps: string[] } | undefined;
+	assert.equal(steps?.steps.length, 2);
+	assert.match(steps?.steps[0] ?? '', /a\.log/);
+	assert.match(steps?.steps[1] ?? '', /npm test/);
+	assert.ok(answer.indexOf('picode-steps') < answer.indexOf('Reading.'), answer);
+	assert.ok(answer.indexOf('Reading.') < answer.indexOf('Done.'), answer);
+	assert.doesNotMatch(answer, /^- /m);
+});
+
+test('agents get one card, not a step per call, and the card names its chat and start', () => {
+	const started: number[] = [];
+	const turn = run(new LateTurnCollector('chat-1', since => started.push(since), () => 42), [{ type: 'agent_start' }, tool('subagent_run', { agent: 'worker' }), tool('subagent_wait', {}), say('Waiting.'), { type: 'agent_settled' }]);
+	assert.deepEqual(started, [42]);
+	assert.deepEqual(blocks(turn?.answer ?? ''), [{ language: 'picode-agents', data: { chat: 'chat-1', since: 42 } }]);
+	assert.doesNotMatch(turn?.answer ?? '', /subagent_/);
 });
 
 test('a turn the chat has open is never collected: that answer already shows it', () => {
@@ -49,7 +68,7 @@ test('a turn that said and did nothing leaves no entry', () => {
 test('one turn does not leak into the next', () => {
 	const collector = new LateTurnCollector();
 	run(collector, [notice('exited'), { type: 'agent_start' }, say('first'), { type: 'agent_settled' }]);
-	assert.deepEqual(run(collector, [{ type: 'agent_start' }, say('second'), { type: 'agent_settled' }]), { request: 'The agent continued on its own', answer: 'second' });
+	assert.deepEqual(run(collector, [{ type: 'agent_start' }, say('second'), { type: 'agent_settled' }]), { request: 'Continued on its own', answer: 'second' });
 });
 
 test('it knows when a late turn is running and what it is doing', () => {
@@ -62,17 +81,18 @@ test('it knows when a late turn is running and what it is doing', () => {
 	assert.equal(collector.activity, undefined);
 });
 
-test('the sentence says how the job ended', () => {
+test('the line says pi carried on, and how the job that set it off ended', () => {
 	const job = { key: 'k', label: 'UI job', running: false };
-	assert.equal(lateTurnRequest({ ...job, outcome: 'finished' }), 'Background job finished: UI job');
-	assert.equal(lateTurnRequest({ ...job, outcome: 'failed' }), 'Background job failed: UI job');
-	assert.equal(lateTurnRequest({ ...job, outcome: 'stopped' }), 'Background job stopped: UI job');
-	assert.equal(lateTurnRequest({ ...job, running: true, outcome: 'running' }), 'Background job update: UI job');
-	assert.equal(lateTurnRequest({ key: 'k', running: false, outcome: 'finished' }), 'Background job finished: Background job');
-	assert.equal(lateTurnRequest(undefined), 'The agent continued on its own');
+	assert.equal(lateTurnRequest({ ...job, outcome: 'finished' }), 'Continued on its own after "UI job" finished');
+	assert.equal(lateTurnRequest({ ...job, outcome: 'failed' }), 'Continued on its own after "UI job" failed');
+	assert.equal(lateTurnRequest({ ...job, outcome: 'stopped' }), 'Continued on its own after "UI job" was stopped');
+	assert.equal(lateTurnRequest({ ...job, running: true, outcome: 'running' }), 'Continued on its own after an update from "UI job"');
+	assert.equal(lateTurnRequest({ key: 'k', running: false, outcome: 'finished' }), 'Continued on its own after "Background job" finished');
+	assert.equal(lateTurnRequest(undefined), 'Continued on its own');
 });
 
 test('a job that exits with an error is told apart from one that went well', () => {
 	const turn = run(new LateTurnCollector(), [notice('exited', 1), { type: 'agent_start' }, say('It broke.'), { type: 'agent_settled' }]);
-	assert.equal(turn?.request, 'Background job failed: UI job');
+	assert.equal(turn?.request, 'Continued on its own after "UI job" failed');
+	assert.equal((blocks(turn?.answer ?? '')[0]?.data as { outcome?: string } | undefined)?.outcome, 'failed');
 });

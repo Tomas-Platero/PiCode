@@ -12,6 +12,7 @@
  * No `vscode` import, so `node --test` runs this file directly.
  */
 
+import { agentsBlock, isSubagentTool, jobBlock, stepLabel, stepsBlock } from './agent-cards.ts';
 import { gentleJobNoticeOf, type GentleJob } from './background-jobs.ts';
 import { l10n } from './l10n.ts';
 import { toolProgress } from './progress.ts';
@@ -27,23 +28,23 @@ export interface LateTurnEvent {
 
 /** One finished turn, ready for the conversation. */
 export interface LateTurn {
-	/** What set it off, in the words the person reads. */
+	/** What set it off, in the words the person reads: a line across the chat, not a message of theirs. */
 	readonly request: string;
-	/** The steps it took and what it wrote, as Markdown. */
+	/** The job that ended, the steps it took folded into one line, its agents and what it wrote, as Markdown. */
 	readonly answer: string;
 }
 
-/** The sentence that says what set the turn off. */
+/** The line that says pi carried on by itself, and what set it off. */
 export function lateTurnRequest(job: GentleJob | undefined): string {
 	if (job === undefined) {
-		return l10n.t('The agent continued on its own');
+		return l10n.t('Continued on its own');
 	}
 	const name = job.label ?? l10n.t('Background job');
 	switch (job.outcome) {
-		case 'finished': return l10n.t('Background job finished: {0}', name);
-		case 'failed': return l10n.t('Background job failed: {0}', name);
-		case 'stopped': return l10n.t('Background job stopped: {0}', name);
-		case 'running': return l10n.t('Background job update: {0}', name);
+		case 'finished': return l10n.t('Continued on its own after "{0}" finished', name);
+		case 'failed': return l10n.t('Continued on its own after "{0}" failed', name);
+		case 'stopped': return l10n.t('Continued on its own after "{0}" was stopped', name);
+		case 'running': return l10n.t('Continued on its own after an update from "{0}"', name);
 	}
 }
 
@@ -51,12 +52,30 @@ export function lateTurnRequest(job: GentleJob | undefined): string {
 export class LateTurnCollector {
 	private collecting = false;
 	private job: GentleJob | undefined;
-	/** The answer so far: steps and text, in the order they happened. */
-	private parts: string[] = [];
+	/** The steps it took, in order. */
+	private steps: string[] = [];
+	/** What it wrote, paragraph by paragraph. */
+	private texts: string[] = [];
 	private text = '';
+	/** When it first worked with an agent: its agents card covers from then. */
+	private agentsSince: number | undefined;
 
 	/** What the agent is doing in a late turn right now. */
 	activity: string | undefined;
+
+	/**
+	 * `chat` names the conversation for the agents card; `onAgents` hears when that card starts, so
+	 * its rows can be told apart from a later card's. `now` is the clock, for tests.
+	 */
+	private readonly chat: string | undefined;
+	private readonly onAgents: ((since: number) => void) | undefined;
+	private readonly now: () => number;
+
+	constructor(chat?: string, onAgents?: (since: number) => void, now: () => number = Date.now) {
+		this.chat = chat;
+		this.onAgents = onAgents;
+		this.now = now;
+	}
 
 	/** Whether a late turn is running. */
 	get running(): boolean {
@@ -91,7 +110,15 @@ export class LateTurnCollector {
 				if (this.collecting && !chatTurnOpen && typeof event.toolName === 'string') {
 					this.endText();
 					this.activity = toolProgress(event.toolName, event.args);
-					this.parts.push(`- ${this.activity}`);
+					if (isSubagentTool(event.toolName)) {
+						// Agents get their card, not a step: the card says who they are and how they are doing.
+						if (this.agentsSince === undefined && this.chat !== undefined) {
+							this.agentsSince = this.now();
+							this.onAgents?.(this.agentsSince);
+						}
+					} else {
+						this.steps.push(stepLabel(event.toolName, event.args));
+					}
 				}
 				return undefined;
 			case 'agent_settled':
@@ -105,18 +132,33 @@ export class LateTurnCollector {
 		const text = this.text.trim();
 		this.text = '';
 		if (text.length > 0) {
-			this.parts.push(`\n${text}\n`);
+			this.texts.push(text);
 		}
 	}
 
 	private finish(): LateTurn | undefined {
 		this.endText();
-		const turn = this.collecting && this.parts.length > 0
-			? { request: lateTurnRequest(this.job), answer: this.parts.join('\n').trim() }
+		const parts: string[] = [];
+		if (this.collecting && (this.steps.length > 0 || this.texts.length > 0 || this.agentsSince !== undefined)) {
+			if (this.job !== undefined && !this.job.running) {
+				parts.push(jobBlock(this.job));
+			}
+			if (this.steps.length > 0) {
+				parts.push(stepsBlock(this.steps));
+			}
+			if (this.agentsSince !== undefined && this.chat !== undefined) {
+				parts.push(agentsBlock({ chat: this.chat, since: this.agentsSince }));
+			}
+			parts.push(...this.texts.map(text => `\n\n${text}\n\n`));
+		}
+		const turn = parts.length > 0
+			? { request: lateTurnRequest(this.job), answer: parts.join('').trim() }
 			: undefined;
 		this.collecting = false;
 		this.job = undefined;
-		this.parts = [];
+		this.steps = [];
+		this.texts = [];
+		this.agentsSince = undefined;
 		this.activity = undefined;
 		return turn;
 	}
