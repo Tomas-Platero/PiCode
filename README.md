@@ -85,7 +85,7 @@
 
 ### 💬 Delegate, and watch it happen
 
-Ask for a review or a refactor and PiCode can hand it to a specialist agent. You see every step it takes — and you can keep chatting in the meantime.
+Ask for a review or a refactor and PiCode can hand it to a specialist agent. Each one gets a card in the chat that says what it's doing, in plain words, and for how long — and you can keep chatting in the meantime. When pi picks up again on its own after a background job, a quiet line says so, and Sessions marks the conversations still at work.
 
 **🔌 From your other apps, too.** Turn on *Let other apps start chats* and a tool you run on your computer — a task board, a script — can open a project, hand pi a task and learn which chat took it. Only your Windows account on that computer can connect, and each task starts just once.
 
