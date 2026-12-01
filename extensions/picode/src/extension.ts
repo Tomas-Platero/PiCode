@@ -47,7 +47,7 @@ import {
 	readConfiguration,
 	type ProviderConfiguration,
 } from './providers';
-import { answeringChatRows, BACKGROUND_JOBS_COMMAND, liveChatServices, cancelQueuedTurns, isLearnedTerminalOnly, liveSessionCommands, onPiSessionChanged, registerPiAgent, resetChatSession, chatIsAnswering, finishedBackgroundJobs, runningBackgroundJobs, currentTodos, onDidChangeAgentWork, getSessionContext, availableThinkingLevels, compactSession, UNDO_TURN_EDITS_COMMAND_ID, undoTurnEditsCommand } from './agent';
+import { answeringChatRows, BACKGROUND_JOBS_COMMAND, rememberChatTranscript, liveChatServices, cancelQueuedTurns, isLearnedTerminalOnly, liveSessionCommands, onPiSessionChanged, registerPiAgent, resetChatSession, chatIsAnswering, finishedBackgroundJobs, runningBackgroundJobs, currentTodos, onDidChangeAgentWork, getSessionContext, availableThinkingLevels, compactSession, UNDO_TURN_EDITS_COMMAND_ID, undoTurnEditsCommand } from './agent';
 import { absolutePathOfBeforeUriPath, beforeContentFor, PICODE_BEFORE_SCHEME } from './chat-edits';
 import { registerPiCommandPromptFiles } from './commands';
 import { registerWizardModelCommands } from './wizard-models';
@@ -2826,6 +2826,7 @@ export function activate(context: vscode.ExtensionContext): void {
 		deps: { distributionRoot: distributionRoot(context.extensionUri), log: (line: string) => { console.error(`[pi] ${line}`); picodeLog.info(line); } },
 		profileDir: profileInForce,
 		listingCacheFile: path.join(context.globalStorageUri.fsPath, 'sessions-listing.json'),
+		bindTranscript: (resource, transcript) => rememberChatTranscript(context.workspaceState, resource.toString(), transcript),
 	});
 	context.subscriptions.push(piSessions, new vscode.Disposable(disposeResumedSessions));
 

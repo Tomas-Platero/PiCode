@@ -90,6 +90,8 @@ export interface PiSessionsOptions {
 	readonly profileDir: () => string;
 	/** Where the listing's cache is kept between starts: the editor's own storage, never the profile of an external pi. */
 	readonly listingCacheFile: string;
+	/** Tells the chat which transcript an opened saved conversation (`pi:/<id>`) writes. */
+	readonly bindTranscript?: (resource: vscode.Uri, transcript: string) => void;
 }
 
 /** How long the listing settles before its cache is saved. */
@@ -230,7 +232,10 @@ export function registerPiSessionsProvider(options: PiSessionsOptions): { fireCh
 			if (transcript === undefined) {
 				return { history, requestHandler: undefined };
 			}
-			// The next prompt appends to this same transcript: the conversation goes on.
+			// The next prompt appends to this same transcript: the conversation goes on. The editor
+			// sends that prompt to the connector's chat, not to `requestHandler`, so the chat is told
+			// which transcript this row writes before it answers.
+			options.bindTranscript?.(resource, transcript);
 			return { history, requestHandler: piResumeRequestHandler(transcript, options.deps) };
 		},
 	};
