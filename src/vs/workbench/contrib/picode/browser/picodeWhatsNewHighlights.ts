@@ -38,7 +38,7 @@ export function whatsNewHighlights(): readonly IWhatsNewHighlight[] {
 	return [
 		{
 			id: 'wellbeing',
-			since: '3.2.0',
+			since: '3.1.6',
 			plan: 'free',
 			icon: Codicon.heart,
 			title: localize('picodeWhatsNew.wellbeing.title', "Take care of yourself, too"),
@@ -53,7 +53,7 @@ export function whatsNewHighlights(): readonly IWhatsNewHighlight[] {
 		},
 		{
 			id: 'newSessionOffer',
-			since: '3.2.0',
+			since: '3.1.6',
 			plan: 'free',
 			icon: Codicon.commentDiscussion,
 			title: localize('picodeWhatsNew.newSessionOffer.title', "A fresh session for a new idea"),
