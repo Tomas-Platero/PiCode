@@ -74,6 +74,16 @@ suite('PiCode channel move', () => {
 		assert.ok(existsSync(join(stable.extensionsDir, 'acme.tool-1.0.0', 'package.json')));
 	});
 
+	test('a move brings the gentle-pi tasks but not the session transport, which only works where it was made', () => {
+		const source = seedExperimental();
+		write(join(source.piProfileDir, 'gentle-agents', 'tasks', 'task.json'), '{}');
+		write(join(source.piProfileDir, 'gentle-agents', 'transport', 'presence', 'record'), 'old');
+		importChannels(stable, channelSources(stable.userDataDir, machine));
+
+		assert.ok(existsSync(join(stable.piProfileDir, 'gentle-agents', 'tasks', 'task.json')));
+		assert.strictEqual(existsSync(join(stable.piProfileDir, 'gentle-agents', 'transport')), false);
+	});
+
 	test('the extension list points at the copied folder', () => {
 		seedExperimental();
 		importChannels(stable, channelSources(stable.userDataDir, machine));
@@ -170,6 +180,30 @@ suite('PiCode channel move', () => {
 			};
 			return result;
 		}
+
+		test('the gentle-pi session transport a move copied is taken away once, so gentle-pi creates it again private', () => {
+			const transport = join(stable.piProfileDir, 'gentle-agents', 'transport', 'presence', 'record');
+			write(transport, 'copied');
+			write(join(stable.piProfileDir, 'gentle-agents', 'tasks', 'task.json'), '{}');
+
+			runImport(stable, machine, host(new Set()));
+			assert.strictEqual(existsSync(join(stable.piProfileDir, 'gentle-agents', 'transport')), false);
+			assert.ok(existsSync(join(stable.piProfileDir, 'gentle-agents', 'tasks', 'task.json')));
+
+			// gentle-pi created it again, as it should: later starts leave it alone.
+			write(transport, 'own');
+			runImport(stable, machine, host(new Set()));
+			assert.strictEqual(readFileSync(transport, 'utf8'), 'own');
+		});
+
+		test('the gentle-pi session transport is left alone while stable itself is open', () => {
+			const transport = join(stable.piProfileDir, 'gentle-agents', 'transport', 'presence', 'record');
+			write(transport, 'live');
+			write(join(stable.userDataDir, 'code.lock'), '555');
+
+			runImport(stable, machine, host(new Set([555])));
+			assert.strictEqual(readFileSync(transport, 'utf8'), 'live');
+		});
 
 		test('nothing is copied while stable itself is open (a second launch)', () => {
 			seedExperimental();

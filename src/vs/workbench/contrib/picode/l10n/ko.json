@@ -1620,6 +1620,7 @@
 	"picodeWhatsNew.fix.noDeadEnds": "**막다른 길은 없어요.** 내 pi 사용 옵션은 컴퓨터에 pi가 생길 때까지 흐리게 표시되고, 이유도 알려 줘요.",
 	"picodeWhatsNew.fix.packageInstalls.warm": "**끝없는 기다림은 이제 그만.** 비밀번호가 필요한 패키지를 설치하면 멈춰 있지 않고 분명하게 알려 드려요.",
 	"picodeWhatsNew.fix.reviewTabs": "**Agent에서 오른쪽 탭이 돌아왔어요.** 파일, 검색, 변경 사항, 터미널 등이 다시 오른쪽 바 위쪽의 탭으로 표시되어, 메뉴에서 확장을 연 뒤에도 한 번의 클릭으로 오갈 수 있어요.",
+	"picodeWhatsNew.fix.sessionTransport": "**채팅에 \"Session transport startup failed\" 경고가 더 이상 나오지 않아요.** 베타나 experimental에서 옮겨 왔다면, 채팅끼리 연결하려고 pi가 쓰는 폴더가 비공개 권한 없이 복사되어 새 채팅마다 경고가 떴어요. 이제 PiCode가 이 폴더를 다시 준비하니, 채팅끼리 다시 메시지를 주고받을 수 있어요.",
 	"picodeWhatsNew.fix.shareOneClick": "**클릭 한 번으로 공유.** Artifacts의 모든 카드에 링크 버튼이 생겨 공유하거나, 이미 공유했다면 링크를 복사할 수 있고, 링크를 만드는 중인지도 보여 줍니다. 링크로 열리는 페이지도 더 좋아졌습니다. 그림은 전체 화면으로 보고, 문서는 페이지처럼 읽고, 휴대폰에는 큰 다운로드 버튼이 있습니다.",
 	"picodeWhatsNew.fix.viewerTitleBar": "**그림 미리보기가 창 버튼과 겹치지 않습니다.** 위쪽 막대가 최소화, 최대화, 닫기 버튼 아래로 들어갔습니다. 이제 바로 아래에 있어 채팅에 추가 등 다른 버튼을 쉽게 누를 수 있습니다.",
 	"picodeWhatsNew.fix.pi170": "**pi 1.7.0과 더 새로운 JavaScript 디버거가 함께 제공됩니다.** 모델 파일에 오타가 있으면 이제 채팅이 모델을 찾을 수 없다는 말 대신 그 내용을 알려 줍니다. pi가 더 이상 자체 설치 보고를 보내지 않으므로 PiCode 개선 돕기는 이제 PiCode에만 해당됩니다.",

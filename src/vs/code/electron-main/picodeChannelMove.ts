@@ -335,7 +335,9 @@ export function importChannels(stable: IStableData, sources: readonly IChannelDa
 	for (const source of sources) {
 		importUserData(source.userDataDir, stable.userDataDir, replace);
 		importExtensions(source.extensionsDir, stable.extensionsDir);
-		copyMissing(source.piProfileDir, stable.piProfileDir, () => false, replace);
+		// gentle-pi's session transport stays behind: see `resetCopiedGentleTransport`.
+		copyMissing(source.piProfileDir, stable.piProfileDir, name => name === GENTLE_AGENTS, replace);
+		copyMissing(join(source.piProfileDir, GENTLE_AGENTS), join(stable.piProfileDir, GENTLE_AGENTS), name => name === GENTLE_TRANSPORT, replace);
 		imported.push(source.name);
 	}
 	if (imported.length > 0) {
@@ -356,6 +358,37 @@ export function importChannels(stable: IStableData, sources: readonly IChannelDa
 		rmSync(join(stable.userDataDir, HANDOFF_FILE), { force: true });
 	}
 	return { imported };
+}
+
+/** gentle-pi's folder of the sessions running on this machine, inside the pi profile. */
+const GENTLE_AGENTS = 'gentle-agents';
+/**
+ * Where gentle-pi's sessions find each other. Its helper creates it private to the user (one
+ * access rule, nothing inherited) and refuses to start when it is not, warning in the chat
+ * "Session transport startup failed … rejection-transport-assert-owned". A plain copy gives it
+ * the parent's inherited rules, and gentle-pi never repairs it: it only creates it when missing.
+ */
+const GENTLE_TRANSPORT = 'transport';
+/** Written once the transport a channel move copied (3.0.0 to 3.1.2) has been taken away. */
+const GENTLE_TRANSPORT_RESET_FILE = 'picode-gentle-transport-reset.json';
+
+/**
+ * Takes away, once, the gentle-pi transport a channel move copied with the wrong permissions, so
+ * gentle-pi creates it again as it should. It only lists the sessions open right now, and none is
+ * while PiCode starts. A folder that cannot be removed yet is tried again on the next start.
+ */
+export function resetCopiedGentleTransport(stable: IStableData, host: Pick<IImportHost, 'log'>): void {
+	const marker = join(stable.userDataDir, GENTLE_TRANSPORT_RESET_FILE);
+	if (existsSync(marker)) {
+		return;
+	}
+	try {
+		rmSync(join(stable.piProfileDir, GENTLE_AGENTS, GENTLE_TRANSPORT), { recursive: true, force: true });
+		mkdirSync(stable.userDataDir, { recursive: true });
+		writeFileSync(marker, '{}');
+	} catch {
+		host.log('gentle-pi session transport is in use; it is reset on a later start');
+	}
 }
 
 /** Whether the install whose user data is `userDataDir` is open: its lock file names a live process. */
@@ -386,6 +419,7 @@ export function runImport(stable: IStableData, machine: IMachinePaths, host: IIm
 	if (isInstallOpen(stable.userDataDir, host.isRunning)) {
 		return { imported: [] };
 	}
+	resetCopiedGentleTransport(stable, host);
 	const sources = channelSources(stable.userDataDir, machine);
 	if (sources.length === 0) {
 		return { imported: [] };
