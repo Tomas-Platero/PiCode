@@ -92,6 +92,8 @@ export interface PiSessionsOptions {
 	readonly listingCacheFile: string;
 	/** Tells the chat which transcript an opened saved conversation (`pi:/<id>`) writes. */
 	readonly bindTranscript?: (resource: vscode.Uri, transcript: string) => void;
+	/** The conversations busy with agents or work of their own, by session id, with the line to show. */
+	readonly busy?: () => ReadonlyMap<string, string>;
 }
 
 /** How long the listing settles before its cache is saved. */
@@ -143,6 +145,7 @@ export function registerPiSessionsProvider(options: PiSessionsOptions): { fireCh
 				: conversationsReport(sessionsDir(), scope.slugs);
 			saveListingCacheSoon();
 			const gitRecords = readSessionGitStore(options.profileDir());
+			const busy = options.busy?.() ?? new Map<string, string>();
 			const built: vscode.ChatSessionItem[] = report.files.map(file => {
 				const record = gitRecords[file.id];
 				const git = record === undefined ? undefined : rowGitFor(record, defaultBranchNow(record.cwd, () => changed.fire()));
@@ -159,6 +162,8 @@ export function registerPiSessionsProvider(options: PiSessionsOptions): { fireCh
 					timing: { created: coarseMinute(file.mtime), lastRequestEnded: coarseMinute(file.mtime) },
 					// The branch the conversation worked on, when it is not the default one (`session-git.ts`).
 					...(changes === undefined ? {} : { changes }),
+					// A conversation whose agents are still working says so, with the list's own spinner.
+					...(busy.has(file.id) ? { status: vscode.ChatSessionStatus.InProgress, description: busy.get(file.id) } : {}),
 					...(git === undefined ? {} : { badge: git.badge, metadata: { picodeGit: { branches: git.branches, repo: githubRepoNow(record!.cwd, () => changed.fire()), ...(record!.worktree ? { worktree: true } : {}) } } }),
 				};
 			});
@@ -169,6 +174,8 @@ export function registerPiSessionsProvider(options: PiSessionsOptions): { fireCh
 				built,
 				row => row.resource.toString(),
 				(before, after) => before.label === after.label
+					&& before.status === after.status
+					&& before.description === after.description
 					&& before.badge === after.badge
 					&& changesKey(before.changes) === changesKey(after.changes)
 					&& JSON.stringify(before.metadata) === JSON.stringify(after.metadata)

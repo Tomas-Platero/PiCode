@@ -6,8 +6,8 @@
 /*
  * The agent-status pill above the chat input.
  *
- * A member of the chat input stack, docked to whatever surface runs below it: the pill is a
- * quiet line per row, not a box of its own, and it disappears entirely when the agent is
+ * A standalone member of the chat input stack: the pill is a quiet line per row, not a box of
+ * its own, so the input below keeps its rounded top corners. It disappears entirely when the agent is
  * idle — no turn running, nothing queued, no background jobs left.
  */
 

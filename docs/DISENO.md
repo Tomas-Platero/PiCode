@@ -277,3 +277,13 @@ ventana no cuenta como cerrarla.
 **Volver a lo de fábrica:** el comando *PiCode: Reset Layout to Default* deja cada pieza donde VS Code
 la pone (chat al lado, terminal y problemas abajo, barra de iconos y de estado visibles, barra
 lateral a la izquierda), pase lo que pase con lo que el diseño Agent recordaba.
+
+## 🤝 Los agentes, los trabajos y lo que pi hace solo, en el chat
+
+> *"Habría también que revisar cuando lanza un nuevo agente o tarea que se vea mejor"* · *"quiero un buen diseño para que el usuario pueda verlo bien"* — 2026-12-01
+
+- **Una tarjeta por respuesta para sus agentes.** La primera vez que pi lanza un agente en una respuesta, el chat pinta una tarjeta: arriba cuántos hay y cómo van (*1 finished · 2 running · 1 min*) y *Open in Tasks*; debajo una fila por agente con su tarea, su papel (`worker`, `explore`…), lo que hace ahora en palabras (*Editing files*) o cómo acabó (*Finished in 66 steps*), y el tiempo. Las llamadas de gentle-pi (`subagent_run`, `subagent_wait`…) ya no salen como filas sueltas.
+  - Por dentro: el conector escribe en la respuesta un bloque ` ```picode-agents ` con solo el chat y el momento; las filas las lee el editor en vivo (`picode.agents.cardRows`) y se repinta cuando los agentes cambian. Cuando todos terminan, el conector guarda la tarjeta para que un chat reabierto la siga viendo (`agent-cards.ts`, `picodeChatAgentCards.ts`).
+- **Lo que pi hace solo, como una línea, no como un mensaje tuyo.** Un turno que pi lanza al terminar un trabajo en segundo plano ya no sale como burbuja a la derecha: es una línea fina centrada (*Continued on its own after "Build" finished*). Debajo, el trabajo que lo provocó en una línea (*Done*, *Failed*… con *Show output*), sus pasos plegados en *Finished in N steps* y dicho en palabras (*Ran npm test*, *Read job-5.log*), y lo que escribió.
+- **La lista de sesiones dice qué conversación está ocupada.** Con agentes o un turno propio en marcha, la fila lleva el indicador de carga y *2 agents working* o *Working on its own*.
+- **Lo que no se inventa:** gentle-pi no publica el resultado de cada agente, así que la fila terminada dice cuántos pasos dio, no un resumen. No hay barra de progreso porque los agentes no publican su avance. Los títulos del plegable de razonamiento («Waiting for child») los escribe el modelo, no PiCode.

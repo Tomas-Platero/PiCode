@@ -30,6 +30,7 @@ suite('ChatSystemNotificationContentPart', () => {
 			ChatSystemNotificationContentPart,
 			{ kind: 'systemNotification', content: new MarkdownString('Background command completed') },
 			renderer,
+			undefined,
 		));
 
 		assert.deepStrictEqual({

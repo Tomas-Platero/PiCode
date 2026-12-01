@@ -108,7 +108,9 @@ class PicodeAgentStatusPill extends Disposable {
 		this.renderJobsRow(status, now);
 
 		show(this.element);
-		setChatInputStackSlot(this.element.parentElement, ChatInputStackSlot.Docked);
+		// Standalone, not Docked: the pill is a borderless line with no box of its own, so docking
+		// it would square the input's top corners under a surface that is not there.
+		setChatInputStackSlot(this.element.parentElement, ChatInputStackSlot.Standalone);
 		const handle = setInterval(() => this.render(), TICK_MS);
 		this.tick.value = toDisposable(() => clearInterval(handle));
 	}

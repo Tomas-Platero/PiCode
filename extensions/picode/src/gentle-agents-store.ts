@@ -272,6 +272,11 @@ export class GentleAgentsStore {
 		this.fire();
 	}
 
+	/** The chat whose agents `current()` holds: the chat's agents card only shows its own. */
+	get currentOwner(): string | undefined {
+		return this.owner;
+	}
+
 	/** Calls `listener` whenever the tasks change; returns how to stop. */
 	onDidChange(listener: Listener): () => void {
 		this.listeners.add(listener);

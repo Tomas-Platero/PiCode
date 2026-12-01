@@ -24,6 +24,22 @@ export interface IWhatsNewFix {
 export function whatsNewFixes(): readonly IWhatsNewFix[] {
 	return [
 		{
+			since: '3.1.7',
+			text: localize('picodeWhatsNew.fix.agentsCard', "**Your agents, at a glance.** When pi hands work to other agents, the chat shows one card with each of them, what it's doing in plain words and how long it's been at it. Open in Tasks takes you to the full detail."),
+		},
+		{
+			since: '3.1.7',
+			text: localize('picodeWhatsNew.fix.carriedOn', "**What pi does on its own reads like it.** When pi picks up again after a background job, the chat shows a quiet line across the conversation instead of a message that looked like yours, with the job, its folded steps and what pi wrote."),
+		},
+		{
+			since: '3.1.7',
+			text: localize('picodeWhatsNew.fix.busySessions', "**Busy conversations say so.** In Sessions, a conversation whose agents are still working shows a spinner and how many are at it."),
+		},
+		{
+			since: '3.1.7',
+			text: localize('picodeWhatsNew.fix.inputCorners', "**The chat box keeps its rounded corners** while pi is working."),
+		},
+		{
 			since: '3.1.6',
 			text: localize('picodeWhatsNew.fix.artifactsNotes', "**Artifacts shows what pi made for you.** The notes pi writes to organise its own work, like its task lists and plans, no longer appear as cards in Artifacts."),
 		},
