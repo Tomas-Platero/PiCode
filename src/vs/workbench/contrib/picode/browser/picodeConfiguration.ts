@@ -16,6 +16,8 @@ import './account/picodeAccount.contribution.js';
 import './account/issues/picodeIssues.contribution.js';
 import './account/picodePlanRefresh.js';
 import './picodeChatLateTurn.js';
+import './picodeNewSessionOffer.js';
+import './picodeWellbeing.js';
 import './account/issues/picodeIssuesView.js';
 import './picodeMcpSection.js';
 import './picodeProvidersModelsSection.js';
@@ -142,6 +144,44 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration).regis
 			type: 'boolean',
 			default: true,
 			description: localize('picodeNewTabSettingDesc', "A + next to the tabs opens a new file, a Markdown document, a browser tab or a chat."),
+		},
+		// Settings › Wellbeing, read by `picodeWellbeing.ts`. Break reminders are off until chosen.
+		'picode.wellbeing.breakReminders.after': {
+			type: 'number',
+			enum: [0, 30, 45, 60, 90, 120],
+			default: 0,
+			description: localize('picodeWellbeingBreakAfterDesc', "Minutes of chatting with pi before a gentle reminder to take a break. 0 turns reminders off."),
+		},
+		'picode.wellbeing.breakReminders.every': {
+			type: 'number',
+			enum: [10, 15, 30, 45, 60],
+			default: 30,
+			description: localize('picodeWellbeingBreakEveryDesc', "Minutes between reminders once the first one has appeared."),
+		},
+		'picode.wellbeing.quietHours.days': {
+			type: 'array',
+			items: { type: 'number', minimum: 0, maximum: 6 },
+			default: [],
+			description: localize('picodeWellbeingQuietDaysDesc', "The days with quiet hours, 0 for Sunday to 6 for Saturday. When you send a message to pi in your quiet hours, PiCode gives you a friendly reminder."),
+		},
+		'picode.wellbeing.quietHours.start': {
+			type: 'string',
+			pattern: '^\\d{1,2}:\\d{2}$',
+			default: '22:00',
+			description: localize('picodeWellbeingQuietStartDesc', "When your quiet hours begin, as HH:MM."),
+		},
+		'picode.wellbeing.quietHours.end': {
+			type: 'string',
+			pattern: '^\\d{1,2}:\\d{2}$',
+			default: '08:00',
+			description: localize('picodeWellbeingQuietEndDesc', "When your quiet hours end, as HH:MM. Earlier than the start means they run overnight."),
+		},
+		// Read by the connector on every offer (`extensions/picode/src/new-session-offer-ui.ts`). On by
+		// default: the card only asks, nothing moves until the user picks, and a follow-up never shows it.
+		'picode.chat.suggestNewSessions': {
+			type: 'boolean',
+			default: true,
+			description: localize('picodeSuggestNewSessionsDesc', "When you ask for something unrelated in the middle of a chat, pi offers to start it in a new session so this conversation stays focused."),
 		},
 		'picode.chat.confirmClose': {
 			type: 'boolean',

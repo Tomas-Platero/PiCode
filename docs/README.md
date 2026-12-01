@@ -21,6 +21,7 @@ Los papeles que deciden **cómo se junta todo**. Las palabras del dueño viven e
 | [RENDIMIENTO.md](RENDIMIENTO.md) | ⚡ Cómo se mide el rendimiento, qué se ha mejorado y qué queda | ES |
 | [CUENTA.md](CUENTA.md) | 👤 La ventana Account: plan, sync en la nube y todo lo Pro, y cómo se añade una función nueva | ES |
 | [ENGRAM.md](ENGRAM.md) | 📚 La memoria del producto: pi y engram, decisiones y tareas punto por punto | ES |
+| [SESION-NUEVA.md](SESION-NUEVA.md) | 🧭 Cuando pides algo distinto a mitad de un chat: la tarjeta *New session / Do it here*, sus reglas y el ajuste | ES |
 | [IDIOMAS.md](IDIOMAS.md) | 🌍 Los 13 idiomas: las cuatro superficies traducidas, la herramienta que las mantiene y las reglas al escribir texto | ES |
 | [MAPA.md](MAPA.md) | 🗺️ **Qué hace cada carpeta y cada fichero de la raíz** — generado a partir de los README de cada carpeta | ES |
 

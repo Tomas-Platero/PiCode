@@ -15,7 +15,7 @@
 
 import { createHash } from 'node:crypto';
 import { readFileSync, statSync } from 'node:fs';
-import { basename, extname, isAbsolute, resolve } from 'node:path';
+import { basename, extname, isAbsolute, relative, resolve } from 'node:path';
 
 export type ArtifactKind = 'image' | 'page' | 'document' | 'pdf' | 'sheet' | 'slides';
 
@@ -134,6 +134,26 @@ function relativePathsIn(text: string): string[] {
 	return [...text.matchAll(RELATIVE_PATH)].map(match => match[0]);
 }
 
+/** Folders where pi keeps notes for itself (the method's logbooks, specs, skill registry), not work made for the owner. */
+const WORKING_FOLDERS = new Set(['odd', 'openspec']);
+
+/**
+ * Whether a file inside the session's folder is one of pi's working notes: under a folder the
+ * method keeps for itself, or under a hidden folder (`.atl`, `.pi`…). Files outside that folder
+ * are judged by what they are, not where they are: the profile keeps generated images there.
+ */
+function isWorkingNote(full: string, cwd: string | undefined): boolean {
+	if (cwd === undefined) {
+		return false;
+	}
+	const inside = relative(resolve(cwd), full);
+	if (inside.length === 0 || inside.startsWith('..') || isAbsolute(inside)) {
+		return false;
+	}
+	const folders = inside.split(/[\\/]/).slice(0, -1);
+	return folders.some(folder => folder.startsWith('.') || WORKING_FOLDERS.has(folder.toLowerCase()));
+}
+
 export function artifactId(path: string): string {
 	const key = process.platform === 'win32' ? path.toLowerCase() : path;
 	return createHash('sha256').update(key).digest('hex').slice(0, 24);
@@ -153,7 +173,7 @@ export function artifactsOfTranscript(text: string, session: { readonly id: stri
 
 	const consider = (path: string, createdAt: number | undefined, mustBeNew: boolean): void => {
 		const full = isAbsolute(path) ? resolve(path) : cwd === undefined ? undefined : resolve(cwd, path);
-		if (full === undefined || artifactKindOf(full) === undefined) {
+		if (full === undefined || artifactKindOf(full) === undefined || isWorkingNote(full, cwd)) {
 			return;
 		}
 		const info = fs.stat(full);

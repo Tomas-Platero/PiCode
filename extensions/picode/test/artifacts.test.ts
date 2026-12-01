@@ -144,3 +144,25 @@ test('the list is newest first and every id is stable', () => {
 	assert.deepEqual(first.map(x => x.id), again.map(x => x.id));
 	assert.notEqual(first[0].id, first[1].id);
 });
+
+test("pi's own working notes are not artifacts: the method's logbooks and hidden folders stay out", () => {
+	const text = transcript([
+		header,
+		call('c1', 'write', { path: 'odd/tasks/dependency-upgrade.md', content: '# Tasks' }, 1000),
+		result('c1', 'write', 'Wrote odd/tasks/dependency-upgrade.md', 1100),
+		call('c2', 'write', { path: 'openspec/changes/upgrade/proposal.md', content: '# Proposal' }, 1200),
+		result('c2', 'write', 'Wrote openspec/changes/upgrade/proposal.md', 1300),
+		call('c3', 'write', { path: '.atl/skill-registry.md', content: '# Skills' }, 1400),
+		result('c3', 'write', 'Wrote .atl/skill-registry.md', 1500),
+		call('c4', 'write', { path: 'docs/report.md', content: '# Report' }, 1600),
+		result('c4', 'write', 'Wrote docs/report.md', 1700),
+	]);
+	const fs = fakeFs({
+		[at('odd', 'tasks', 'dependency-upgrade.md')]: { size: 7, mtime: T0 + 1100 },
+		[at('openspec', 'changes', 'upgrade', 'proposal.md')]: { size: 10, mtime: T0 + 1300 },
+		[at('.atl', 'skill-registry.md')]: { size: 8, mtime: T0 + 1500 },
+		[at('docs', 'report.md')]: { size: 8, mtime: T0 + 1700 },
+	});
+	const found = artifactsOfTranscript(text, { id: 's1', label: 'Upgrade' }, fs);
+	assert.deepEqual(found.map(artifact => artifact.name), ['report.md']);
+});

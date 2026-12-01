@@ -63,6 +63,8 @@ export const AICustomizationManagementSection = {
 	Updates: 'updates',
 	Accessibility: 'accessibility',
 	Keyboard: 'keyboard',
+	/** PiCode: break reminders, quiet hours and the report on how the chat is used. */
+	Wellbeing: 'wellbeing',
 	Account: 'account',
 	CloudSync: 'cloudSync',
 	Connections: 'connections',
@@ -87,6 +89,7 @@ export function picodeSettingsGroupOf(section: AICustomizationManagementSection)
 		case AICustomizationManagementSection.Updates:
 		case AICustomizationManagementSection.Accessibility:
 		case AICustomizationManagementSection.Keyboard:
+		case AICustomizationManagementSection.Wellbeing:
 			return 'preferences';
 		case AICustomizationManagementSection.Account:
 		case AICustomizationManagementSection.CloudSync:
