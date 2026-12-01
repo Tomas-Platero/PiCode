@@ -24,6 +24,18 @@ export interface IWhatsNewFix {
 export function whatsNewFixes(): readonly IWhatsNewFix[] {
 	return [
 		{
+			since: '3.1.5',
+			text: localize('picodeWhatsNew.fix.cacheNotice', "**No more false cache notices.** The notice that the prompt cache was missed no longer appears when you come back to an old conversation with another model: each provider keeps its own cache, so there was nothing to reuse. Nor does it appear for the small leftover every request has."),
+		},
+		{
+			since: '3.1.5',
+			text: localize('picodeWhatsNew.fix.changesCard', "**The changed-files card reads better.** The card under an answer shows its added and removed lines in its header, each file has its own row with its counts (new files too), and **Undo these changes** is now a quiet button under it."),
+		},
+		{
+			since: '3.1.5',
+			text: localize('picodeWhatsNew.fix.mcpOnce', "**Each MCP server shows once.** Servers with hyphens in their name no longer appear twice in Status, once with their logo and once with their initials."),
+		},
+		{
 			since: '3.1.4',
 			text: localize('picodeWhatsNew.fix.resumeSaved', "**Old conversations go on where they were.** Writing in a conversation you opened from Sessions started a new one instead of continuing it, so the reply forgot everything before. Now your message is added to that same conversation, with all its history."),
 		},
