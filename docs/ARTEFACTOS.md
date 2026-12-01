@@ -6,7 +6,7 @@ Todo lo que pi crea en las sesiones (documentos, páginas, imágenes, PDF, hojas
 
 - **Dónde:** en *Agent*, la fila *Artifacts* de la columna de sesiones; la página ocupa el sitio del chat y Esc (o abrir una sesión) lo devuelve. En *Editor*, *PiCode: Show Artifacts* la abre como pestaña.
 - **Pestañas:** *All*, *This session* (la del chat abierto) y *Shared*. Buscador por nombre o por sesión, y filtros por tipo.
-- **Fuera, las notas de trabajo de pi (3.2.0):** lo que pi escribe para organizarse dentro de la carpeta de la sesión, en `odd/`, `openspec/` o una carpeta oculta (`.atl`, `.pi`…), no sale como tarjeta. Fuera de esa carpeta se juzga por el tipo de archivo, porque el perfil guarda ahí las imágenes generadas.
+- **Fuera, las notas de trabajo de pi (3.1.6):** lo que pi escribe para organizarse dentro de la carpeta de la sesión, en `odd/`, `openspec/` o una carpeta oculta (`.atl`, `.pi`…), no sale como tarjeta. Fuera de esa carpeta se juzga por el tipo de archivo, porque el perfil guarda ahí las imágenes generadas.
 - **Tarjeta:** miniatura (la imagen, las primeras líneas de un documento o de una página, o su emoji), nombre, sesión, cuándo y tamaño. Clic: abre en su visor. Menú: *Open*, *Go to session*, *Show in folder*, *Copy path*, *Share link…* / *Copy link* / *Stop sharing*.
 - **Compartir de un clic** (3.1.1): al pasar el ratón, junto al menú, un botón de enlace: *Share link* si aún no está compartida, *Copy link* si ya lo está. Mientras sube, la tarjeta dice *Creating link…* y no se puede compartir dos veces; al terminar, el aviso dice que el enlace está listo y copiado.
 - **Visores:** imagen → el visor de PiCode; HTML → el navegador integrado; Markdown → la vista previa; txt y csv → el editor; PDF, docx, xlsx y pptx → el programa del equipo.
