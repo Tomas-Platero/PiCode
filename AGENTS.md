@@ -241,6 +241,15 @@ Si algo cambia en el proyecto, se actualiza la frase o se añade una nueva, pero
 * **Cada archivo se abre en su visor** y, con Pro, **se comparte con un enlace** que cualquiera abre en el navegador, sin PiCode.
 * Detalle: [`docs/ARTEFACTOS.md`](docs/ARTEFACTOS.md) · decisión: ADR-050.
 
+### Lo distinto, en una sesión nueva; y se puede apagar
+>
+> *"mola que me pidas empezar en una sesión nueva y eso, eso también lo quiero, pero igual que aquí, que tendrás una 'opción'"* — 2026-12-01
+
+* **Pregunta antes, como Claude Code:** si a mitad de un chat pides algo que no tiene que ver, pi enseña una tarjeta con el título de la tarea y dos botones, *New session* y *Do it here*, y espera.
+* ***New session*** abre un chat nuevo que recibe el breve de pi y se pone a ello; el de antes conserva su contexto y enlaza al nuevo. ***Do it here*** sigue en el mismo chat.
+* **Lo que sigue al trabajo nunca pregunta:** continuaciones, correcciones, el primer mensaje. Ante la duda, aquí.
+* **La opción:** *Settings › Chat and agent › Suggest new sessions for unrelated tasks*, encendida de serie. Detalle: [`docs/SESION-NUEVA.md`](docs/SESION-NUEVA.md) · decisión: ADR-052.
+
 ---
 
 ## 6. Modelo de Negocio y Nube
@@ -675,3 +684,4 @@ Si algo cambia en el proyecto, se actualiza la frase o se añade una nueva, pero
 * **2026-12-01** · Atlassian («y mira lo de atlassian»): la lista MCP de *Estado* enseñaba dos veces los servidores con guiones (Atlassian Rovo, Sequential Thinking, Supabase), una por el fichero y otra por las herramientas de la sesión, que escriben el nombre con guiones bajos; ahora se reconocen como el mismo. Y Atlassian pasa su servidor a la v2 (`https://mcp.atlassian.com/v2/mcp`); el 1 de marzo de 2027 la v1 cambia sola. En el perfil del dueño ya apunta a la v2 y pide iniciar sesión una vez. Va en *What's New*, en «Bugs fixed».
 * **2026-12-01** · *Artefactos* enseña lo que pi hace para ti («es correcto que se vean los .md creados?», «Sí, ocúltalos»): los `.md` sí son artefactos, pero el que salía era la lista de tareas que pi escribe en `odd/tasks` para organizarse. Lo que pi escribe en `odd/`, `openspec/` o una carpeta oculta (`.atl`, `.pi`…) dentro de la carpeta de la sesión ya no sale como tarjeta. Va en *What's New*, en «Bugs fixed».
 * **2026-12-01** · Bienestar en *Settings* («Me gustaría algo de esto», sobre la página *Bienestar* de Claude): *Wellbeing* en *Preferences* con recordatorios de descanso que se pueden posponer, horas de silencio por días que recuerdan sin bloquear y *Your report*, que repasa conversaciones, tiempo con pi, modelos, proyectos y horas, calculado en el equipo desde las conversaciones del perfil (ADR-051, [`docs/BIENESTAR.md`](docs/BIENESTAR.md)). Su página en *What's New*, traducida a los 13 idiomas.
+* **2026-12-01** · Sesión nueva para lo que no tiene que ver («mola que me pidas empezar en una sesión nueva y eso, eso también lo quiero, pero igual que aquí, que tendrás una 'opción'»): si a mitad de un chat pides otra cosa, pi pregunta con una tarjeta, *New session* o *Do it here*. *New session* abre un chat nuevo con el breve de pi, ya enviado, y el de antes enlaza a él; el primer mensaje, las continuaciones y las correcciones nunca preguntan. Se apaga en *Settings › Chat and agent* (ADR-052, [`docs/SESION-NUEVA.md`](docs/SESION-NUEVA.md)). Su página en *What's New* es de la 3.2.0.

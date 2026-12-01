@@ -1,8 +1,8 @@
 # 💚 Bienestar: descansos, silencio y un repaso
 
 Objetivo: una página **Wellbeing** en *Settings*, como la de la app de escritorio de Claude, con tres
-bloques: recordatorios de descanso, horas de silencio y un informe de cómo se usa pi. Rama:
-`feat/wellbeing`. Decisión: ADR-051 en [`DECISIONS.md`](DECISIONS.md).
+bloques: recordatorios de descanso, horas de silencio y un informe de cómo se usa pi.
+Decisión: ADR-051 en [`DECISIONS.md`](DECISIONS.md).
 
 > *"Me gustaría algo de esto"* — 2026-12-01, sobre la página *Configuración › Bienestar* de Claude
 > (recordatorios de descanso, horas de silencio y *Tu informe*).

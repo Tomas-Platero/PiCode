@@ -16,6 +16,8 @@ import './account/picodeAccount.contribution.js';
 import './account/issues/picodeIssues.contribution.js';
 import './account/picodePlanRefresh.js';
 import './picodeChatLateTurn.js';
+import './picodeNewSessionOffer.js';
+import './picodeWellbeing.js';
 import './account/issues/picodeIssuesView.js';
 import './picodeMcpSection.js';
 import './picodeProvidersModelsSection.js';
@@ -173,6 +175,13 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration).regis
 			pattern: '^\\d{1,2}:\\d{2}$',
 			default: '08:00',
 			description: localize('picodeWellbeingQuietEndDesc', "When your quiet hours end, as HH:MM. Earlier than the start means they run overnight."),
+		},
+		// Read by the connector on every offer (`extensions/picode/src/new-session-offer-ui.ts`). On by
+		// default: the card only asks, nothing moves until the user picks, and a follow-up never shows it.
+		'picode.chat.suggestNewSessions': {
+			type: 'boolean',
+			default: true,
+			description: localize('picodeSuggestNewSessionsDesc', "When you ask for something unrelated in the middle of a chat, pi offers to start it in a new session so this conversation stays focused."),
 		},
 		'picode.chat.confirmClose': {
 			type: 'boolean',

@@ -24,7 +24,7 @@ export interface IWhatsNewFix {
 export function whatsNewFixes(): readonly IWhatsNewFix[] {
 	return [
 		{
-			since: '3.1.6',
+			since: '3.2.0',
 			text: localize('picodeWhatsNew.fix.artifactsNotes', "**Artifacts shows what pi made for you.** The notes pi writes to organise its own work, like its task lists and plans, no longer appear as cards in Artifacts."),
 		},
 		{

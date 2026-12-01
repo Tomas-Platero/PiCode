@@ -471,6 +471,7 @@ const PREVIEWS: Record<WhatsNewPreview, (parent: HTMLElement, store: DisposableS
 	planMode: planModePreview,
 	imageGen: imageGenPreview,
 	wellbeing: wellbeingPreview,
+	newSessionOffer: newSessionOfferPreview,
 };
 
 /** A caption for the demo, and a button that plays it again. */
@@ -2062,6 +2063,48 @@ function planModePreview(parent: HTMLElement, store: DisposableStore): void {
 		const button = append(chips, $('button.picode-whatsnew-chip.active', { type: 'button' }));
 		button.textContent = approved ? localize('picodeWhatsNew.planMode.demoAgain', "Show the plan again") : localize('picodeWhatsNew.planMode.demoApprove', "Approve and start");
 		drawStore.add(addDisposableListener(button, EventType.CLICK, () => { approved = !approved; draw(); }));
+	};
+	draw();
+}
+
+function newSessionOfferPreview(parent: HTMLElement, store: DisposableStore): void {
+	// A made-up chat about sign-in gets an unrelated request: pick where it goes.
+	demoBar(parent, localize('picodeWhatsNew.newSessionOffer.demo', "Pick where the new task goes."), store);
+	const list = append(parent, $('.picode-whatsnew-list'));
+	let choice: 'ask' | 'new' | 'here' = 'ask';
+	const drawStore = store.add(new DisposableStore());
+	const row = (icon: ThemeIcon, label: string, detail = '', head = false) => {
+		const line = append(list, $(head ? '.picode-whatsnew-row.head' : '.picode-whatsnew-row'));
+		append(line, $(`span.picode-whatsnew-row-icon${ThemeIcon.asCSSSelector(icon)}`));
+		append(line, $('span.picode-whatsnew-row-label')).textContent = label;
+		append(line, $('span.picode-whatsnew-row-detail')).textContent = detail;
+	};
+	const draw = () => {
+		drawStore.clear();
+		clearNode(list);
+		row(Codicon.commentDiscussion, localize('picodeWhatsNew.newSessionOffer.demoChat', "Chat: remember sign-in"), '', true);
+		row(Codicon.account, localize('picodeWhatsNew.newSessionOffer.demoAsk', "Also, can you update the README?"));
+		if (choice === 'ask') {
+			row(Codicon.question, localize('picodeWhatsNew.newSessionOffer.demoQuestion', "“Update the README” sounds like a new task. Start it in a fresh session?"));
+			const chips = append(list, $('.picode-whatsnew-chips'));
+			const fresh = append(chips, $('button.picode-whatsnew-chip.active', { type: 'button' }));
+			fresh.textContent = localize('picodeWhatsNew.newSessionOffer.demoNew', "New session");
+			drawStore.add(addDisposableListener(fresh, EventType.CLICK, () => { choice = 'new'; draw(); }));
+			const here = append(chips, $('button.picode-whatsnew-chip', { type: 'button' }));
+			here.textContent = localize('picodeWhatsNew.newSessionOffer.demoHere', "Do it here");
+			drawStore.add(addDisposableListener(here, EventType.CLICK, () => { choice = 'here'; draw(); }));
+			return;
+		}
+		if (choice === 'new') {
+			row(Codicon.arrowRight, localize('picodeWhatsNew.newSessionOffer.demoMoved', "Moved to a new session: Update the README"));
+			row(Codicon.loading, localize('picodeWhatsNew.newSessionOffer.demoNewRow', "Update the README"), localize('picodeWhatsNew.newSessionOffer.demoWorking', "Working"));
+		} else {
+			row(Codicon.check, localize('picodeWhatsNew.newSessionOffer.demoStayed', "Working on it here: Update the README"));
+		}
+		const chips = append(list, $('.picode-whatsnew-chips'));
+		const again = append(chips, $('button.picode-whatsnew-chip', { type: 'button' }));
+		again.textContent = localize('picodeWhatsNew.newSessionOffer.demoAgain', "Ask again");
+		drawStore.add(addDisposableListener(again, EventType.CLICK, () => { choice = 'ask'; draw(); }));
 	};
 	draw();
 }

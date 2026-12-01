@@ -8,7 +8,7 @@ import { ThemeIcon } from '../../../../base/common/themables.js';
 import { localize } from '../../../../nls.js';
 
 /** The little working demo beside a highlight's explanation. */
-export type WhatsNewPreview = 'layout' | 'issues' | 'plan' | 'job' | 'plans' | 'sync' | 'import' | 'changedFiles' | 'exclude' | 'terminalDialogs' | 'problems' | 'statusSections' | 'context' | 'providers' | 'projects' | 'usage' | 'browser' | 'usageAlerts' | 'sessionBranches' | 'parallelSessions' | 'setup' | 'agentProfiles' | 'syncParts' | 'settings' | 'themes' | 'chatPreferences' | 'imageMarkup' | 'schedule' | 'inbox' | 'chatVisual' | 'browserSignIn' | 'askPassword' | 'controlled' | 'artifacts' | 'shareLink' | 'planMode' | 'imageGen' | 'wellbeing';
+export type WhatsNewPreview = 'layout' | 'issues' | 'plan' | 'job' | 'plans' | 'sync' | 'import' | 'changedFiles' | 'exclude' | 'terminalDialogs' | 'problems' | 'statusSections' | 'context' | 'providers' | 'projects' | 'usage' | 'browser' | 'usageAlerts' | 'sessionBranches' | 'parallelSessions' | 'setup' | 'agentProfiles' | 'syncParts' | 'settings' | 'themes' | 'chatPreferences' | 'imageMarkup' | 'schedule' | 'inbox' | 'chatVisual' | 'browserSignIn' | 'askPassword' | 'controlled' | 'artifacts' | 'shareLink' | 'planMode' | 'imageGen' | 'wellbeing' | 'newSessionOffer';
 
 /** What a highlight's button does for real in the editor (see `picodeWhatsNewWindow.ts`). */
 export type WhatsNewAction = 'switchLayout' | 'connect' | 'openAccount' | 'showTasks' | 'openImport' | 'fileList' | 'excludeSetting' | 'newTerminal' | 'browseExtensions' | 'chooseSections' | 'showStatus' | 'openProviders' | 'addProject' | 'showUsageLimits' | 'openBrowser' | 'newIsolatedSession' | 'openSetup' | 'openAgentProfiles' | 'openCloudSync' | 'openSettings' | 'openThemes' | 'openChat' | 'openScheduled' | 'tryAgentLayout' | 'openChatSettings' | 'openArtifacts' | 'openWellbeing';
@@ -50,6 +50,21 @@ export function whatsNewHighlights(): readonly IWhatsNewHighlight[] {
 			],
 			preview: 'wellbeing',
 			action: 'openWellbeing',
+		},
+		{
+			id: 'newSessionOffer',
+			since: '3.2.0',
+			plan: 'free',
+			icon: Codicon.commentDiscussion,
+			title: localize('picodeWhatsNew.newSessionOffer.title', "A fresh session for a new idea"),
+			summary: localize('picodeWhatsNew.newSessionOffer.summary', "Ask for something unrelated in the middle of a chat and pi checks with you first: start it in a new session, or do it right here."),
+			points: [
+				localize('picodeWhatsNew.newSessionOffer.point1', "New session opens its own chat with a short brief from pi and gets going. This conversation stays as it was."),
+				localize('picodeWhatsNew.newSessionOffer.point2', "Follow-ups and fixes never ask: they belong where they started."),
+				localize('picodeWhatsNew.newSessionOffer.point3', "Rather not be asked? Turn it off in Settings › Chat and agent."),
+			],
+			preview: 'newSessionOffer',
+			action: 'openChatSettings',
 		},
 		{
 			id: 'planMode',
