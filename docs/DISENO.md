@@ -179,6 +179,16 @@ el perfil propio.
 6. **El conector no dibuja.** Si necesita interfaz, la interfaz es del núcleo.
 7. **Nada se marca como hecho sin verlo funcionar.** El registro de este repositorio tiene
    tres casos de lo contrario.
+8. **Estados de carga: skeleton, no vacío ni mentira.** Lo que espera a pi, a engram, a git o a la
+   nube enseña la forma de lo que va a llegar (`picodeSkeleton.ts`), no una zona en blanco ni un
+   «Nada en marcha» que aún no se sabe. Reglas: solo si no hay nada guardado que pintar (si lo hay,
+   se pinta); con la forma y el alto de la fila real, para que nada salte; invisible los primeros
+   150 ms; sin texto (la zona se marca ocupada para los lectores de pantalla); el brillo solo con
+   el movimiento activo; y una espera que no acaba (20 s) deja de pintarse, nunca queda girando.
+   Dónde ya está: columna *Status* (MCP, tareas, memoria, rama, cambios), lista de conversaciones y
+   cuenta de la columna de sesiones, anillo de consumo, *Artifacts* y *Usage limits*.
+   Pendiente: historial al abrir una conversación (el chat no avisa de que carga), selector de
+   modelo, *MCP servers* y *Packages* de *Settings*, *What's New*.
 
 ## 🚶 El recorrido del usuario
 

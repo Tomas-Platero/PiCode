@@ -24,6 +24,10 @@ export interface IWhatsNewFix {
 export function whatsNewFixes(): readonly IWhatsNewFix[] {
 	return [
 		{
+			since: '3.1.8',
+			text: localize('picodeWhatsNew.fix.loadingSkeletons', "**Loading looks like loading.** While PiCode starts up, Status, your conversations and your account show soft placeholders instead of blank spaces or a \"Nothing running\" nobody had checked, and nothing jumps when the real content arrives."),
+		},
+		{
 			since: '3.1.7',
 			text: localize('picodeWhatsNew.fix.agentsCard', "**Your agents, at a glance.** When pi hands work to other agents, the chat shows one card with each of them, what it's doing in plain words and how long it's been at it. Open in Tasks takes you to the full detail."),
 		},
