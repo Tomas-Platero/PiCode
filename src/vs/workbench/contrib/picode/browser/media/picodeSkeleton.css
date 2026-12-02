@@ -1,0 +1,79 @@
+/*---------------------------------------------------------------------------------------------
+ *  Copyright (c) PiCode. All rights reserved.
+ *  Licensed under the MIT License. See License.txt in the project root for license information.
+ *--------------------------------------------------------------------------------------------*/
+
+/* Shared placeholders for things that are still loading (see picodeSkeleton.ts). */
+
+.picode-skeleton-rows,
+.picode-skeleton-row {
+	/* Invisible for a moment so a fast answer never shows a flash of grey. */
+	opacity: 0;
+	animation: picode-skeleton-in 0s linear 150ms forwards;
+}
+
+@keyframes picode-skeleton-in {
+	to { opacity: 1; }
+}
+
+.picode-skeleton {
+	display: block;
+	flex: none;
+	border-radius: 4px;
+	background: linear-gradient(90deg,
+		color-mix(in srgb, var(--vscode-foreground) 6%, transparent) 25%,
+		color-mix(in srgb, var(--vscode-foreground) 12%, transparent) 50%,
+		color-mix(in srgb, var(--vscode-foreground) 6%, transparent) 75%);
+	background-size: 200% 100%;
+}
+
+.monaco-enable-motion .picode-skeleton {
+	animation: picode-skeleton-shimmer 1.4s linear infinite;
+}
+
+@keyframes picode-skeleton-shimmer {
+	from { background-position: 200% 0; }
+	to { background-position: -200% 0; }
+}
+
+.picode-skeleton-line {
+	height: 10px;
+}
+
+.picode-skeleton-line.small {
+	height: 8px;
+}
+
+.picode-skeleton-circle {
+	border-radius: 50%;
+}
+
+.picode-skeleton-block {
+	border-radius: 8px;
+}
+
+.picode-skeleton-row {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-height: 26px;
+	padding: 4px 8px;
+	box-sizing: border-box;
+}
+
+.picode-skeleton-row .picode-skeleton-text {
+	flex: 1;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+.picode-skeleton-row.two-lines,
+.picode-skeleton-row.dot-two-lines {
+	min-height: 44px;
+}
+
+.picode-skeleton-row.avatar-two-lines {
+	min-height: 40px;
+}

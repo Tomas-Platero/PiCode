@@ -3,7 +3,9 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import { $, append, addDisposableListener, EventType } from '../../../../base/browser/dom.js';
+import { $, append, addDisposableListener, clearNode, EventType } from '../../../../base/browser/dom.js';
+import { skeletonLine, skeletonRows } from './picodeSkeleton.js';
+import { IAgentSessionsService } from '../../chat/browser/agentSessions/agentSessionsService.js';
 import { Codicon } from '../../../../base/common/codicons.js';
 import { ThemeIcon } from '../../../../base/common/themables.js';
 import { localize, localize2 } from '../../../../nls.js';
@@ -72,6 +74,7 @@ class PicodeAgentSessionsView extends ViewPane {
 		@IAuthenticationService private readonly authenticationService: IAuthenticationService,
 		@IStorageService private readonly storageService: IStorageService,
 		@IPicodeConnectorService private readonly connectorService: IPicodeConnectorService,
+		@IAgentSessionsService private readonly agentSessionsService: IAgentSessionsService,
 	) {
 		super(options, keybindingService, contextMenuService, configurationService, contextKeyService, viewDescriptorService, instantiationService, openerService, themeService, hoverService);
 	}
@@ -129,6 +132,21 @@ class PicodeAgentSessionsView extends ViewPane {
 		toolbar.context = control;
 		this._register(this.onDidChangeBodyVisibility(visible => control.setVisible(visible)));
 
+		// Until the first listing arrives the list would be a blank column: hold the rows' places.
+		// A listing that never comes stops being waited for, so an empty profile shows its empty list.
+		const model = this.agentSessionsService.model;
+		const loadingRows = skeletonRows(listContainer, 6, 'dot-two-lines');
+		loadingRows.classList.add('picode-sessions-skeleton');
+		const settle = () => {
+			if (model.resolved || model.sessions.length > 0) {
+				loadingRows.remove();
+			}
+		};
+		settle();
+		this._register(model.onDidChangeSessions(settle));
+		const giveUp = setTimeout(() => loadingRows.remove(), 20_000);
+		this._register({ dispose: () => clearTimeout(giveUp) });
+
 		// Who is signed in, and the settings, at the foot of the column: the workbench's own Accounts
 		// (avatar, sign-in and its menu) and Manage buttons, the same ones the icon bar carries, with
 		// the account's name and plan between them.
@@ -161,6 +179,8 @@ class PicodeAgentSessionsView extends ViewPane {
 		}));
 
 		const render = (label: string | undefined) => {
+			identity.classList.remove('loading');
+			clearNode(name);
 			name.textContent = label ?? localize('picode.sessions.signedOut', "Not signed in");
 			const tier = label ? this.storageService.get(PICODE_PLAN_STORAGE_KEY, StorageScope.APPLICATION) : undefined;
 			plan.textContent = tier ? tier.charAt(0).toUpperCase() + tier.slice(1) : '';
@@ -171,14 +191,36 @@ class PicodeAgentSessionsView extends ViewPane {
 			// paint, and asking it before then can wait a long time: the email it kept from the last
 			// sign-in (erased on sign-out) is painted at once, and its own answer replaces it.
 			const remembered = this.storageService.get(PICODE_EMAIL_STORAGE_KEY, StorageScope.APPLICATION) || undefined;
-			render(remembered);
+			if (remembered === undefined && !accountAnswered) {
+				// A first start has no email to show yet, and "Not signed in" would be wrong for someone who is.
+				showAccountPlaceholder();
+			} else {
+				render(remembered);
+			}
 			try {
 				const sessions = await this.authenticationService.getSessions(PICODE_AUTH_PROVIDER_ID);
+				accountAnswered = true;
 				render(sessions[0]?.account.label ?? remembered);
 			} catch {
 				// Not registered yet: the remembered email stays, and the registration asks again.
 			}
 		};
+		let accountAnswered = false;
+		const showAccountPlaceholder = () => {
+			identity.classList.add('loading');
+			clearNode(name);
+			skeletonLine(name, '70%');
+			plan.textContent = '';
+			plan.style.display = 'none';
+		};
+		// A provider that never answers stops being waited for.
+		const accountGiveUp = setTimeout(() => {
+			if (!accountAnswered) {
+				accountAnswered = true;
+				void showAccount();
+			}
+		}, 15_000);
+		this._register({ dispose: () => clearTimeout(accountGiveUp) });
 		this._register(this.authenticationService.onDidChangeSessions(e => {
 			if (e.providerId === PICODE_AUTH_PROVIDER_ID) {
 				void showAccount();

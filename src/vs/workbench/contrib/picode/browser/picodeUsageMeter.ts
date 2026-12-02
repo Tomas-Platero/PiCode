@@ -254,10 +254,14 @@ class UsageMeterModel extends Disposable {
 	}
 }
 
+/** How long an empty ring is read as "still reading" before it is read as "no plan to show". */
+const LOADING_MAX_MS = 20_000;
+
 class UsageMeterActionViewItem extends BaseActionViewItem {
 
 	private ring: SVGCircleElement | undefined;
 	private button: HTMLElement | undefined;
+	private readonly shownAt = Date.now();
 
 	constructor(
 		action: IAction,
@@ -307,6 +311,8 @@ class UsageMeterActionViewItem extends BaseActionViewItem {
 			}
 		}));
 		this.paint();
+		const timer = setTimeout(() => this.paint(), LOADING_MAX_MS + 50);
+		this._register({ dispose: () => clearTimeout(timer) });
 	}
 
 	private worst(): { percent: number; tone: 'ok' | 'warn' | 'danger' } {
@@ -328,6 +334,9 @@ class UsageMeterActionViewItem extends BaseActionViewItem {
 		this.button.classList.add(tone);
 		const snapshot = this.meter.snapshot;
 		this.button.classList.toggle('empty', snapshot === undefined);
+		// Nothing remembered and pi has not answered: the ring pulses instead of claiming 0 %.
+		// A plan that never answers (no subscription model picked) stops being waited for after a while.
+		this.button.classList.toggle('loading', snapshot === undefined && !this.meter.answered && Date.now() - this.shownAt < LOADING_MAX_MS);
 		this.button.setAttribute('aria-label', snapshot === undefined
 			? localize('picodeUsageMeter.title', "Plan usage limits")
 			: localize('picodeUsageMeter.aria', "{0} plan: {1}% used", providerName(snapshot.provider), percent));

@@ -20,6 +20,7 @@ import { defaultButtonStyles } from '../../../../platform/theme/browser/defaultS
 import { aiCustomizationManagementSectionRegistry, IAICustomizationManagementSectionContribution, IAICustomizationManagementSectionWidget } from '../../chat/browser/aiCustomization/aiCustomizationManagementSectionRegistry.js';
 import { AICustomizationManagementSection } from '../../chat/common/aiCustomizationWorkspaceService.js';
 import { createServiceLogo } from './picodeServiceLogo.js';
+import { skeletonBlock } from './picodeSkeleton.js';
 import { addUsageAlert, getUsageAlerts, removeUsageAlert, splitUsageAlerts, toggleUsageAlert, USAGE_ALERTS_STORAGE_KEY } from './picodeUsageAlerts.js';
 import { alertsOf, parseAlertPercent } from './picodeUsageAlertsData.js';
 
@@ -183,7 +184,11 @@ export class PicodeUsageLimitsSection extends Disposable implements IAICustomiza
 		this.summary = DOM.append(this.root, $('.picode-limits-summary'));
 		this.body = DOM.append(this.root, $('.picode-limits-body'));
 		this.history = DOM.append(this.root, $('.picode-limits-history'));
-		DOM.append(this.body, $('.picode-limits-empty')).textContent = localize('picodeUsageLimitsLoading', "Reading your limits…");
+		// Cards' places while the first reading is on its way (the first paint replaces them).
+		this.body.setAttribute('aria-busy', 'true');
+		for (let i = 0; i < 2; i++) {
+			skeletonBlock(this.body, '104px').setAttribute('aria-hidden', 'true');
+		}
 
 		// Live while the page is open; a hidden page does not read.
 		this.interval = setInterval(() => {
@@ -278,6 +283,7 @@ export class PicodeUsageLimitsSection extends Disposable implements IAICustomiza
 		if (data === undefined) {
 			if (this.fingerprint === undefined) {
 				DOM.clearNode(this.body);
+		this.body.removeAttribute('aria-busy');
 				DOM.append(this.body, $('.picode-limits-empty')).textContent = localize('picodeUsageLimitsUnavailable', "Your limits are not available yet — they will appear in a moment.");
 			}
 			return;
@@ -318,6 +324,7 @@ export class PicodeUsageLimitsSection extends Disposable implements IAICustomiza
 		this.alertSlots.clear();
 		DOM.clearNode(this.summary);
 		DOM.clearNode(this.body);
+		this.body.removeAttribute('aria-busy');
 
 		const metered = meters.filter(meter => meter.windows.length > 0);
 		if (metered.length === 0) {

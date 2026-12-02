@@ -33,6 +33,20 @@ import { createServiceLogo, displayNameOf } from './picodeServiceLogo.js';
 import { PicodeStatusIssues } from './account/issues/picodeStatusIssues.js';
 import { IContextMenuService } from '../../../../platform/contextview/browser/contextView.js';
 import { areAllStatusSectionsHidden, decorateStatusSectionTitle, isStatusSectionFolded, isStatusSectionHidden, onDidChangePicodeStatusSections, PicodeStatusSectionId, showAllStatusSections } from './picodeStatusSections.js';
+import { skeletonLine, skeletonRows } from './picodeSkeleton.js';
+
+/**
+ * Which readings pi has answered since this window opened. Until one has, its section draws a
+ * placeholder instead of nothing (or, worse, a made-up "nothing running"). A reading that never
+ * answers stops being waited for after SKELETON_MAX_MS, so a broken pi never leaves it spinning.
+ */
+const WINDOW_OPENED_AT = Date.now();
+const SKELETON_MAX_MS = 20_000;
+const answered = new Set<string>();
+
+function isLoading(kind: string): boolean {
+	return !answered.has(kind) && Date.now() - WINDOW_OPENED_AT < SKELETON_MAX_MS;
+}
 
 /**
  * The Agent layout's status column, the first half of the review side bar once it is wide enough: where the agent works, how
@@ -275,6 +289,12 @@ export class PicodeAgentOverview extends Disposable {
 		// What the editor already knows is painted now; pi's MCPs join when it answers.
 		this.paint();
 		this.setLive(true);
+		// A reading pi never answers stops showing its placeholder once the wait runs out.
+		const wait = SKELETON_MAX_MS - (Date.now() - WINDOW_OPENED_AT);
+		if (wait > 0) {
+			const timer = setTimeout(() => this.paint(), wait + 50);
+			this._register({ dispose: () => clearTimeout(timer) });
+		}
 	}
 
 	private setLive(live: boolean): void {
@@ -341,6 +361,7 @@ export class PicodeAgentOverview extends Disposable {
 		this.reading.add(kind);
 		try {
 			await work();
+			answered.add(kind);
 		} catch {
 			// See above.
 		} finally {
@@ -374,7 +395,7 @@ export class PicodeAgentOverview extends Disposable {
 	/** Everything `paint` draws from, apart from the folds, which repaint by themselves. */
 	private fingerprint(): string {
 		return JSON.stringify([
-			knownConnectors, knownDiff, knownWorktree, knownTasks, knownMemory, knownContext,
+			knownConnectors, knownDiff, knownWorktree, knownTasks, knownMemory, knownContext, answered.size,
 			this.changedFiles(), this.currentBranch(), this.contextUsage(),
 			this.workspaceService.getWorkspace().folders[0]?.uri.toString(),
 			this.contextKeyService.getContextKeyValue<boolean>(MEMORY_ENABLED_CONTEXT),
@@ -513,7 +534,15 @@ export class PicodeAgentOverview extends Disposable {
 		const branch = this.currentBranch();
 		if (branch) {
 			this.row(section, Codicon.gitBranch, branch);
+		} else if (folder && isLoading('worktree')) {
+			// The branch arrives with pi's first answer: hold its place so the sections below do not drop.
+			this.skeleton(section, 1);
 		}
+	}
+
+	/** Placeholder rows in the shape of this column's rows. */
+	private skeleton(section: HTMLElement, count: number): void {
+		skeletonRows(section, count, 'icon-line').classList.add('picode-overview-skeleton');
 	}
 
 	private currentBranch(): string | undefined {
@@ -640,6 +669,13 @@ export class PicodeAgentOverview extends Disposable {
 	private renderConnectors(parent: HTMLElement): void {
 		const connectors = knownConnectors;
 		if (connectors === undefined) {
+			if (isLoading('connectors')) {
+				// pi has not listed its MCPs yet: the title and a few rows, so the column does not shift when they land.
+				const loading = this.titledSection(parent, 'connectors', localize('picode.overview.connectors', "MCPs"));
+				if (loading?.open) {
+					this.skeleton(loading.section, 4);
+				}
+			}
 			return;
 		}
 		const titled = this.titledSection(parent, 'connectors', localize('picode.overview.connectors', "MCPs"));
@@ -714,6 +750,14 @@ export class PicodeAgentOverview extends Disposable {
 					void this.commandService.executeCommand(OPEN_CHANGES_COMMAND);
 				}
 			}));
+		} else if (files > 0 && knownDiff === undefined && isLoading('diff')) {
+			// The line count is still being read: its bars hold the place of "+N −M".
+			row = append(section, $('.picode-overview-row'));
+			append(row, $(`span.picode-overview-icon${ThemeIcon.asCSSSelector(Codicon.diff)}`));
+			const bars = append(row, $('span.picode-overview-label.picode-skeleton-bars'));
+			skeletonLine(bars, '36px');
+			skeletonLine(bars, '36px');
+			bars.setAttribute('aria-hidden', 'true');
 		} else {
 			row = this.row(section, Codicon.diff, filesLabel);
 		}
@@ -739,6 +783,11 @@ export class PicodeAgentOverview extends Disposable {
 		}
 		const finished = knownTasks?.finished ?? [];
 		const todos = knownTasks?.todos;
+		if (knownTasks === undefined && isLoading('tasks')) {
+			// pi has not answered: "Nothing running" would be a guess.
+			this.skeleton(section, 1);
+			return;
+		}
 		this.row(section, Codicon.dashboard, knownTasks?.summary ?? localize('picode.overview.idle', "Nothing running"));
 		if (todos) {
 			const plan = this.row(section, Codicon.checklist, localize('picode.overview.plan', "Plan"));
@@ -831,6 +880,10 @@ export class PicodeAgentOverview extends Disposable {
 			return;
 		}
 		const section = titled.section;
+		if (memory === undefined && isLoading('memory')) {
+			this.skeleton(section, 2);
+			return;
+		}
 		if (memory === undefined || memory.state === 'loading') {
 			this.row(section, Codicon.loading, localize('picode.overview.memoryStarting', "Memory is starting…")).classList.add('running');
 			return;

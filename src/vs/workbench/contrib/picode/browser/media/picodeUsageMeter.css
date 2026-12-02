@@ -114,6 +114,16 @@
 	opacity: 0.55;
 }
 
+/* Still reading the plan: the empty ring breathes, as the other placeholders shimmer. */
+.monaco-enable-motion .picode-usage-meter.loading {
+	animation: picode-usage-meter-breathe 1.4s ease-in-out infinite;
+}
+
+@keyframes picode-usage-meter-breathe {
+	0%, 100% { opacity: 0.35; }
+	50% { opacity: 0.75; }
+}
+
 .picode-usage-meter-hover-empty {
 	color: var(--vscode-descriptionForeground);
 }

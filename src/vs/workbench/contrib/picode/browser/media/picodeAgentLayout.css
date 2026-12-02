@@ -75,6 +75,25 @@
 	padding: 0 4px;
 }
 
+.picode-sessions-list {
+	position: relative;
+}
+
+/* Rows' places while the first listing arrives; the real list is empty underneath. */
+.picode-sessions-list .picode-sessions-skeleton {
+	position: absolute;
+	inset: 0 4px auto;
+	pointer-events: none;
+}
+
+.picode-sessions-list .picode-sessions-skeleton .picode-skeleton-row {
+	padding: 4px 12px;
+}
+
+.picode-sessions-footer .picode-sessions-identity.loading .picode-skeleton {
+	margin: 4px 0;
+}
+
 .picode-sessions-list .monaco-list-row {
 	border-radius: 8px;
 }
@@ -202,6 +221,18 @@
 	align-items: center;
 	gap: 8px;
 	min-height: 26px;
+}
+
+/* Placeholders while pi answers: the same row height and gap as a real row, so nothing moves on arrival. */
+.picode-overview-section .picode-skeleton-row {
+	padding: 0;
+	gap: 8px;
+	min-height: 26px;
+}
+
+.picode-overview-row .picode-skeleton-bars {
+	display: flex;
+	gap: 8px;
 }
 
 .picode-overview-icon {

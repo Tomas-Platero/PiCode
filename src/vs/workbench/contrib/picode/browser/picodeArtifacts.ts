@@ -13,6 +13,7 @@
 
 import './media/picodeArtifacts.css';
 import { $, addDisposableListener, append, clearNode, EventType, getWindow } from '../../../../base/browser/dom.js';
+import { skeletonBlock } from './picodeSkeleton.js';
 import { StandardKeyboardEvent } from '../../../../base/browser/keyboardEvent.js';
 import { toAction, IAction, Separator } from '../../../../base/common/actions.js';
 import { CancellationToken } from '../../../../base/common/cancellation.js';
@@ -291,8 +292,16 @@ class PicodeArtifactsEditor extends EditorPane {
 		this.cardStore.clear();
 		clearNode(this.grid);
 		if (!this.loaded) {
+			// The first list is on its way: cards' places, so the page does not open blank.
+			this.grid.setAttribute('aria-busy', 'true');
+			for (let i = 0; i < 6; i++) {
+				const card = skeletonBlock(this.grid, '168px');
+				card.classList.add('picode-artifacts-skeleton');
+				card.setAttribute('aria-hidden', 'true');
+			}
 			return;
 		}
+		this.grid.removeAttribute('aria-busy');
 		if (visible.length === 0) {
 			this.drawEmpty();
 			return;
