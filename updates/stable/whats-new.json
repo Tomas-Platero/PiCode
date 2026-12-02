@@ -1,6 +1,10 @@
 {
 	"versions": [
 		{
+			"version": "3.1.8",
+			"notes": "### ✨ New\n\n- **Loading looks like loading.** While PiCode starts up, Status, your conversations, your account and the plan-usage ring show soft placeholders instead of blank spaces or a \"Nothing running\" nobody had checked. Artifacts and Usage limits do the same, and nothing jumps when the real content arrives. Placeholders wait a moment before showing, so a quick answer never flashes them, and they stand still with Reduce motion on. (#395)"
+		},
+		{
 			"version": "3.1.7",
 			"notes": "### ✨ New\n\n- agents card, carried-on line and busy sessions (#391)"
 		},
@@ -115,10 +119,6 @@
 		{
 			"version": "2.0.3",
 			"notes": "### 🐛 Fixed\n\n- **What's New now speaks your language.** The list of fixes is translated into all 13 languages, and the window keeps the news of the 2.0 line together with every fix since, so nothing disappears when you update between fixes."
-		},
-		{
-			"version": "2.0.2",
-			"notes": "### 🐛 Fixed\n\n- **The What's New window lists fixes under \"Bugs fixed\".** When an update only brings fixes, the window still opens and shows them in their own page, and it no longer appears blank when a version has no pages of its own.\n- **Updating no longer stops at \"Access denied\".** The memory engine that PiCode carries is now closed right before the update replaces its folder, so it can no longer keep files open. An engine installed by another program is left alone."
 		}
 	]
 }
