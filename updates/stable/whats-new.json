@@ -1,6 +1,10 @@
 {
 	"versions": [
 		{
+			"version": "3.1.7",
+			"notes": "### ✨ New\n\n- agents card, carried-on line and busy sessions (#391)"
+		},
+		{
 			"version": "3.1.6",
 			"notes": "### ✨ New\n\n- **Take care of yourself, too.** Settings has a new Wellbeing page: break reminders you can snooze, quiet hours that remind and never block, and a report on how you work with pi, made on this computer.\n- **A fresh session for a new idea.** Ask for something unrelated mid-chat and pi asks: New session or Do it here. Turn it off in Settings › Chat and agent.\n\n### 🐛 Fixed\n\n- **Artifacts shows what pi made for you.** The notes pi writes to organise its own work, like its task lists and plans, no longer appear as cards in Artifacts."
 		},
@@ -115,10 +119,6 @@
 		{
 			"version": "2.0.2",
 			"notes": "### 🐛 Fixed\n\n- **The What's New window lists fixes under \"Bugs fixed\".** When an update only brings fixes, the window still opens and shows them in their own page, and it no longer appears blank when a version has no pages of its own.\n- **Updating no longer stops at \"Access denied\".** The memory engine that PiCode carries is now closed right before the update replaces its folder, so it can no longer keep files open. An engine installed by another program is left alone."
-		},
-		{
-			"version": "2.0.1",
-			"notes": "### 🐛 Fixed\n\n- **Connecting Jira no longer depends on your browser.** Some browsers never opened PiCode again after you agreed on Atlassian's page, so the connection never finished. Now a PiCode page shows which account gets the connection, you confirm it there, and the editor notices by itself."
 		}
 	]
 }
