@@ -25,6 +25,7 @@ import { IEditorService } from '../../../services/editor/common/editorService.js
 import { IViewDescriptorService, ViewContainerLocation } from '../../../common/views.js';
 import { IStorageService, StorageScope, StorageTarget } from '../../../../platform/storage/common/storage.js';
 import { sidebarSideColumn } from '../../../browser/parts/sidebar/sidebarSideColumn.js';
+import { IWorkspaceContextService } from '../../../../platform/workspace/common/workspace.js';
 
 /**
  * How PiCode is laid out: **Agent** (the chat is the work) or **Editor** (the code is the work).
@@ -226,17 +227,32 @@ class PicodeLayoutContribution extends Disposable implements IWorkbenchContribut
 		@IEditorService private readonly editorService: IEditorService,
 		@IViewDescriptorService private readonly viewDescriptorService: IViewDescriptorService,
 		@IPaneCompositePartService private readonly paneCompositeService: IPaneCompositePartService,
+		@IWorkspaceContextService private readonly workspaceService: IWorkspaceContextService,
 	) {
 		super();
-		const layout = picodeLayoutOf(this.configurationService);
+		const layout = this.windowLayout = picodeLayoutOf(this.configurationService);
 		void this.layoutChanges.queue(() => this.applyLayout(layout)).then(() => startupLayoutReady.complete());
 
 		this._register(this.configurationService.onDidChangeConfiguration(e => {
 			if (e.affectsConfiguration(PICODE_LAYOUT_SETTING)) {
 				const next = picodeLayoutOf(this.configurationService);
+				// A choice (`setPicodeWindowLayout`) is stored for this workspace before it is applied. A
+				// different value with no choice behind it is the window's own setting being dropped, which
+				// happens when the window moves to another workspace without reloading: keep this window's.
+				if (next !== this.windowLayout && this.storageService.get(WINDOW_LAYOUT_KEY, StorageScope.WORKSPACE) !== next) {
+					this.restoreWindowSettings().catch(onUnexpectedError);
+					return;
+				}
+				this.windowLayout = next;
 				void this.layoutChanges.queue(() => this.switchLayout(next));
+			} else if (this.windowLayout === 'agent' && AGENT_SETTINGS.some(([key]) => e.affectsConfiguration(key)) && !this.agentSettingsInPlace()) {
+				this.restoreWindowSettings().catch(onUnexpectedError);
 			}
 		}));
+		// The last folder leaving (or a first one arriving) moves the window to another workspace without
+		// reloading it: the configuration is read again, and the Agent settings must be put back.
+		this._register(this.workspaceService.onDidChangeWorkspaceFolders(() => this.restoreSoon()));
+		this._register(this.workspaceService.onDidChangeWorkbenchState(() => this.restoreSoon()));
 		this._register(this.layoutService.onDidAddContainer(({ container }) => {
 			container.classList.toggle(PICODE_AGENT_LAYOUT_CLASS, picodeLayoutOf(this.configurationService) === 'agent');
 		}));
@@ -256,6 +272,60 @@ class PicodeLayoutContribution extends Disposable implements IWorkbenchContribut
 	}
 
 	private readonly layoutChanges = this._register(new Throttler());
+
+	/** The layout this window is in: what it keeps when its configuration is read again. */
+	private windowLayout: PicodeLayout;
+
+	private agentSettingsInPlace(): boolean {
+		return AGENT_SETTINGS.every(([key, value]) => this.configurationService.getValue(key) === value);
+	}
+
+	/**
+	 * Puts this window's layout settings back where they were. A window that changes workspace without
+	 * reloading reads its configuration again and loses what was set in memory: its columns were then
+	 * left half arranged (the icon bar and the status bar back, Status on the left) with the Agent class
+	 * still on. Writing a value that is already there changes nothing, so this is safe to call any time.
+	 */
+	private async restoreWindowSettings(): Promise<void> {
+		const layout = this.windowLayout;
+		// The new workspace has no choice of its own yet: this window's layout is the one it keeps.
+		this.storageService.store(WINDOW_LAYOUT_KEY, layout, StorageScope.WORKSPACE, StorageTarget.MACHINE);
+		if (picodeLayoutOf(this.configurationService) !== layout) {
+			await this.configurationService.updateValue(PICODE_LAYOUT_SETTING, layout, ConfigurationTarget.MEMORY);
+		}
+		if (layout === 'agent' && !this.agentSettingsInPlace()) {
+			await applyAgentSettings(this.configurationService, true);
+		}
+		// The settings can be right while the grid is not: it keeps the arrangement it had in the old
+		// workspace. Going out of the Agent settings and back in moves every part the way the layout switch does.
+		if (layout === 'agent' && !this.agentGridIntact()) {
+			await applyAgentSettings(this.configurationService, false);
+			await applyAgentSettings(this.configurationService, true);
+		}
+	}
+
+	/** Whether the Agent columns are where the settings put them: the review bar right of the sessions, and no status bar. */
+	private agentGridIntact(): boolean {
+		const container = this.layoutService.mainContainer;
+		const sideBar = container.querySelector<HTMLElement>('.part.sidebar');
+		const auxiliaryBar = container.querySelector<HTMLElement>('.part.auxiliarybar');
+		const statusBar = container.querySelector<HTMLElement>('.part.statusbar');
+		if (statusBar && statusBar.offsetHeight > 0) {
+			return false;
+		}
+		// A column the person closed has no width: nothing to compare then.
+		if (sideBar && auxiliaryBar && sideBar.offsetWidth > 0 && auxiliaryBar.offsetWidth > 0) {
+			return sideBar.getBoundingClientRect().left > auxiliaryBar.getBoundingClientRect().left;
+		}
+		return true;
+	}
+
+	/** Right after a workspace change, and once more when the configuration has settled. */
+	private restoreSoon(): void {
+		for (const delay of [0, 1500]) {
+			void timeout(delay).then(() => this.restoreWindowSettings()).catch(onUnexpectedError);
+		}
+	}
 
 	private async switchLayout(layout: PicodeLayout): Promise<void> {
 		const container = this.layoutService.mainContainer;

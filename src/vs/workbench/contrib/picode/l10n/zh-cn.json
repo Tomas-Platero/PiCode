@@ -1614,6 +1614,7 @@
 	"picodeWhatsNew.fix.jobCards": "**后台任务结束后又能正常显示了。** 任务结束时，聊天中会显示它的卡片，包含结果和最后几行输出，不再有终端颜色留下的奇怪方块。",
 	"picodeWhatsNew.fix.keysStayHome.warm": "**密钥留在你身边。** 你的提供商和服务器密钥绝不会上传到云端；其他内容照常同步。",
 	"picodeWhatsNew.fix.language": "**“新功能”现在使用你的语言。** 修复列表已翻译，窗口会同时保留这个版本系列的新功能和此后的所有修复。",
+	"picodeWhatsNew.fix.layoutAfterClose": "**关闭最后一个文件夹后，布局保持不变。** 窗口不再停在一半重排的状态，不会出现状态跑到左边、状态栏又回来的情况，而是保持你设置好的样子。",
 	"picodeWhatsNew.fix.layoutPerWindow": "**每个窗口保留自己的布局。** 打开两个 PiCode 窗口时，一个可以用 Agent，另一个用 Editor：切换其中一个，另一个不再跟着变。每个文件夹都会记住自己的布局，新窗口会用你上次选择的布局打开。",
 	"picodeWhatsNew.fix.loadingSkeletons": "**加载终于像在加载了。** PiCode 启动时，状态、你的对话和账户会显示柔和的占位，而不是一片空白，或一句没人核实过的“没有正在运行的任务”；真实内容到达时，界面也不会跳动。",
 	"picodeWhatsNew.fix.lostFolder": "**文件夹已不存在的对话现在会先询问。** 打开时可以在当前打开的文件夹中继续，或把对话复制到该文件夹，而不是悄悄继续。",

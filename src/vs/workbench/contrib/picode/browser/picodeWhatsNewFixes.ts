@@ -24,6 +24,10 @@ export interface IWhatsNewFix {
 export function whatsNewFixes(): readonly IWhatsNewFix[] {
 	return [
 		{
+			since: '3.1.9',
+			text: localize('picodeWhatsNew.fix.layoutAfterClose', "**Closing your last folder keeps your layout.** The window no longer ends up half rearranged, with Status on the left and the status bar back. It stays just as you had it."),
+		},
+		{
 			since: '3.1.8',
 			text: localize('picodeWhatsNew.fix.loadingSkeletons', "**Loading looks like loading.** While PiCode starts up, Status, your conversations and your account show soft placeholders instead of blank spaces or a \"Nothing running\" nobody had checked, and nothing jumps when the real content arrives."),
 		},
