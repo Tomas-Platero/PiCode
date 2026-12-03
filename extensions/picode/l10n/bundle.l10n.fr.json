@@ -1,6 +1,8 @@
 {
 	" · resets {0} {1}": " · se réinitialise le {1} {0}",
+	"\"{0}\" is back to automatic: pi picks the MCP version that works.": "« {0} » repasse en automatique : pi choisit la version MCP qui fonctionne.",
 	"\"{0}\" is not a http or https URL.": "« {0} » n'est pas une adresse http ou https.",
+	"\"{0}\" will use the newest MCP version from now on.": "« {0} » utilisera désormais la version MCP la plus récente.",
 	"# Memory check": "# Vérification de la mémoire",
 	"# Memory check\n\nEverything checked out: {0} checks, no problems.\n": "# Vérification de la mémoire\n\nTout est en ordre : {0} vérifications, aucun problème.\n",
 	"# Model comparison": "# Comparaison de modèles",
@@ -298,6 +300,7 @@
 	"PiCode updated. Reload the window to start using the new version.": "PiCode est à jour. Rechargez la fenêtre pour utiliser la nouvelle version.",
 	"PiCode updated. Reload the window to use the new pi packages; the new memory engine starts the next time PiCode opens.": "PiCode est à jour. Rechargez la fenêtre pour utiliser les nouveaux paquets pi ; le nouveau moteur de mémoire démarrera à la prochaine ouverture de PiCode.",
 	"PiCode updates": "Mises à jour de PiCode",
+	"PiCode: \"{0}\" could not be changed ({1}).": "PiCode : impossible de modifier « {0} » ({1}).",
 	"PiCode: \"{0}\" could not be signed in ({1}).": "PiCode : « {0} » n'a pas pu être connecté ({1}).",
 	"PiCode: \"{0}\" could not be signed in — pi's own command line was not found in this installation.": "PiCode : « {0} » n'a pas pu être connecté — la ligne de commande propre à pi n'a pas été trouvée dans cette installation.",
 	"PiCode: \"{0}\" could not be switched ({1}).": "PiCode : « {0} » n'a pas pu être changé ({1}).",

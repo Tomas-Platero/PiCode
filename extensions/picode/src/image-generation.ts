@@ -49,6 +49,8 @@ export interface ImageGenerationPi {
 	on(event: 'model_select', handler: (event: { model?: ImageModel }) => void): unknown;
 	on(event: 'before_agent_start', handler: (event: { images?: readonly PromptImage[] }) => void): unknown;
 	getActiveTools(): string[];
+	/** pi 1.8: spend the session's messages do not carry; left out by older pi. */
+	appendUsage?(record: { kind: string; provider: string; model: string; usage: ImageUsage; note?: string }): void;
 	setActiveTools(names: string[]): void;
 	registerTool(tool: {
 		name: string;
@@ -59,6 +61,16 @@ export interface ImageGenerationPi {
 		parameters: unknown;
 		execute(toolCallId: string, params: unknown, signal?: AbortSignal, onUpdate?: unknown, ctx?: ImageToolContext): Promise<ImageToolResult>;
 	}): void;
+}
+
+/** What one image cost, in pi's usage shape. On the ChatGPT plan the money is the plan's: cost is 0. */
+export interface ImageUsage {
+	input: number;
+	output: number;
+	cacheRead: number;
+	cacheWrite: number;
+	totalTokens: number;
+	cost: { input: number; output: number; cacheRead: number; cacheWrite: number; total: number };
 }
 
 export interface ImageToolResult {
@@ -135,6 +147,43 @@ export function imageRequestBody(model: ImageModel, prompt: string, size: ImageS
 }
 
 /** The finished image of a streamed answer, or the reason there is none. */
+/**
+ * The tokens the image took, from the answer's last event (`response.usage`), or `undefined` when the
+ * answer does not say: nothing is estimated.
+ */
+export function usageOfStream(text: string): ImageUsage | undefined {
+	let found: ImageUsage | undefined;
+	for (const block of text.split(/\r?\n\r?\n/)) {
+		const data = block.split(/\r?\n/).filter(line => line.startsWith('data:')).map(line => line.slice(5).trim()).join('\n');
+		if (!data || data === '[DONE]') {
+			continue;
+		}
+		let usage: Record<string, unknown> | undefined;
+		try {
+			usage = JSON.parse(data)?.response?.usage;
+		} catch {
+			continue;
+		}
+		const input = typeof usage?.['input_tokens'] === 'number' ? usage['input_tokens'] : undefined;
+		const output = typeof usage?.['output_tokens'] === 'number' ? usage['output_tokens'] : undefined;
+		if (input === undefined && output === undefined) {
+			continue;
+		}
+		const cached = typeof (usage?.['input_tokens_details'] as Record<string, unknown> | undefined)?.['cached_tokens'] === 'number'
+			? (usage!['input_tokens_details'] as Record<string, number>)['cached_tokens']
+			: 0;
+		found = {
+			input: (input ?? 0) - cached,
+			output: output ?? 0,
+			cacheRead: cached,
+			cacheWrite: 0,
+			totalTokens: (input ?? 0) + (output ?? 0),
+			cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
+		};
+	}
+	return found;
+}
+
 export function imageOfStream(text: string): { data: string } | { error: string } {
 	let error: string | undefined;
 	let partial: string | undefined;
@@ -289,6 +338,12 @@ export function imageGenerationExtension(hooks: ImageGenerationHooks): { name: s
 					const image = imageOfStream(text);
 					if ('error' in image) {
 						return failed(`ChatGPT did not make the image: ${image.error}`, size);
+					}
+
+					// The image's tokens go into the session's usage (pi 1.8), so its stats count them too.
+					const usage = usageOfStream(text);
+					if (usage !== undefined) {
+						pi.appendUsage?.({ kind: 'image', provider: model.provider, model: model.id, usage, note: 'Image' });
 					}
 
 					const { mimeType, extension } = mimeTypeOf(image.data);

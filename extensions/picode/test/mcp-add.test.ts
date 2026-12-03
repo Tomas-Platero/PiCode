@@ -31,7 +31,7 @@ import {
 	validateServerName,
 	type AddServerDraft,
 } from '../src/mcp-add.ts';
-import { mcpServerEntry, mcpServersFile, normalizedServerEntry, normalizedServersFile, type McpServerSetting } from '../src/mcpServers.ts';
+import { MCP_SCHEMA_URL, mcpServerEntry, mcpServersFile, normalizedServerEntry, normalizedServersFile, type McpServerSetting } from '../src/mcpServers.ts';
 import { mcpServersFrom } from '../src/mcp-provider.ts';
 
 test('a local server becomes the command, its arguments and its environment', () => {
@@ -200,8 +200,8 @@ test('the same name replaces the entry it names, and only that one', () => {
 test('no file yet, or one that is not an object of servers, is an empty profile to add to', () => {
 	const draft: AddServerDraft = { name: 'added', transport: 'stdio', command: 'npx' };
 
-	assert.deepStrictEqual(mcpServersWithAdded(undefined, draft), { mcpServers: { added: { command: 'npx', args: [] } } });
-	assert.deepStrictEqual(mcpServersWithAdded({ mcpServers: 'broken' }, draft), { mcpServers: { added: { command: 'npx', args: [] } } });
+	assert.deepStrictEqual(mcpServersWithAdded(undefined, draft), { $schema: MCP_SCHEMA_URL, mcpServers: { added: { command: 'npx', args: [] } } });
+	assert.deepStrictEqual(mcpServersWithAdded({ mcpServers: 'broken' }, draft), { $schema: MCP_SCHEMA_URL, mcpServers: { added: { command: 'npx', args: [] } } });
 	assert.deepStrictEqual(serverNames(undefined), []);
 	assert.deepStrictEqual(serverNames({ mcpServers: 'broken' }), []);
 	assert.deepStrictEqual(serverNames({ mcpServers: { files: {}, remote: {} } }), ['files', 'remote']);
@@ -217,7 +217,7 @@ test('the text written is the file the section then lists, through the same read
 	});
 
 	assert.ok(text.endsWith('\n'));
-	assert.deepStrictEqual(JSON.parse(text), { mcpServers: { files: { command: 'node', args: ['server.js'], env: { TOKEN: 'abc' } } } });
+	assert.deepStrictEqual(JSON.parse(text), { $schema: MCP_SCHEMA_URL, mcpServers: { files: { command: 'node', args: ['server.js'], env: { TOKEN: 'abc' } } } });
 
 	const read = mcpServersFrom([{ path: '/profile/mcp.json', text, source: 'user' }]);
 	assert.deepStrictEqual(read.servers.map(server => server.label), ['files']);
@@ -347,6 +347,7 @@ test('the switch flips both ways and leaves everything else exactly as it was', 
 	assert.ok(off !== undefined);
 	assert.strictEqual(off.on, false);
 	assert.deepStrictEqual(JSON.parse(off.text), {
+		$schema: MCP_SCHEMA_URL,
 		settings: { toolPrefix: 'short' },
 		mcpServers: { vercel: { type: 'http', url: 'https://mcp.vercel.com', headers: { Authorization: 'Bearer t' }, enabled: false } },
 	});
@@ -354,7 +355,7 @@ test('the switch flips both ways and leaves everything else exactly as it was', 
 	const backOn = mcpServersTextWithToggled(JSON.parse(off.text), 'vercel');
 	assert.ok(backOn !== undefined);
 	assert.strictEqual(backOn.on, true);
-	assert.deepStrictEqual(JSON.parse(backOn.text), existing);
+	assert.deepStrictEqual(JSON.parse(backOn.text), { $schema: MCP_SCHEMA_URL, ...existing });
 });
 
 test('switching a name the file does not hold, or an entry it cannot read, is said not written', () => {

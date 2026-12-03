@@ -1,6 +1,8 @@
 {
 	" · resets {0} {1}": " · {0} {1}にリセット",
+	"\"{0}\" is back to automatic: pi picks the MCP version that works.": "「{0}」を自動に戻しました。動く MCP バージョンを pi が選びます。",
 	"\"{0}\" is not a http or https URL.": "「{0}」はhttpまたはhttpsのURLではありません。",
+	"\"{0}\" will use the newest MCP version from now on.": "「{0}」は今後、最新の MCP バージョンを使います。",
 	"# Memory check": "# メモリチェック",
 	"# Memory check\n\nEverything checked out: {0} checks, no problems.\n": "# メモリチェック\n\nすべて確認しました: {0}件のチェックで問題はありません。\n",
 	"# Model comparison": "# モデル比較",
@@ -298,6 +300,7 @@
 	"PiCode updated. Reload the window to start using the new version.": "PiCodeを更新しました。新しいバージョンを使うにはウィンドウを再読み込みしてください。",
 	"PiCode updated. Reload the window to use the new pi packages; the new memory engine starts the next time PiCode opens.": "PiCodeを更新しました。新しいpiパッケージを使うにはウィンドウを再読み込みしてください。新しいメモリエンジンは次にPiCodeを開いたときに起動します。",
 	"PiCode updates": "PiCodeの更新",
+	"PiCode: \"{0}\" could not be changed ({1}).": "PiCode: 「{0}」を変更できませんでした ({1})。",
 	"PiCode: \"{0}\" could not be signed in ({1}).": "PiCode: 「{0}」にサインインできませんでした（{1}）。",
 	"PiCode: \"{0}\" could not be signed in — pi's own command line was not found in this installation.": "PiCode: 「{0}」にサインインできませんでした — このインストールにpiのコマンドラインがありません。",
 	"PiCode: \"{0}\" could not be switched ({1}).": "PiCode: 「{0}」を切り替えられませんでした（{1}）。",

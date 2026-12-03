@@ -32,6 +32,8 @@ export interface OnboardingFlag {
 	readonly completed: boolean;
 	readonly onboardingVersion?: number;
 	readonly productVersion?: string;
+	/** The setup was left with Skip (or its window closed) before the last step. */
+	readonly skipped?: boolean;
 }
 
 /**
@@ -51,6 +53,7 @@ export function readOnboardingFlag(dataDir: string): OnboardingFlag | undefined 
 			completed: value['completed'] === true,
 			onboardingVersion: typeof value['onboardingVersion'] === 'number' ? value['onboardingVersion'] : undefined,
 			productVersion: typeof value['productVersion'] === 'string' ? value['productVersion'] : undefined,
+			...(value['skipped'] === true ? { skipped: true } : {}),
 		};
 	} catch {
 		return undefined;
@@ -63,10 +66,10 @@ export function readOnboardingFlag(dataDir: string): OnboardingFlag | undefined 
  * Best effort by design: a read-only install still opens its editor, and a setup that could not
  * write one small file has not failed at anything the owner asked for.
  */
-export function writeOnboardingFlag(dataDir: string, productVersion: string | undefined, logService?: ILogService): void {
+export function writeOnboardingFlag(dataDir: string, productVersion: string | undefined, logService?: ILogService, skipped = false): void {
 	try {
 		mkdirSync(dataDir, { recursive: true });
-		const flag: OnboardingFlag = { completed: true, onboardingVersion: ONBOARDING_VERSION, productVersion };
+		const flag: OnboardingFlag = { completed: true, onboardingVersion: ONBOARDING_VERSION, productVersion, ...(skipped ? { skipped: true } : {}) };
 		writeFileSync(join(dataDir, ONBOARDING_FLAG_FILE), `${JSON.stringify(flag, undefined, '\t')}\n`);
 	} catch (error) {
 		logService?.warn('[picode-onboarding] the setup could not record that it is done', error);

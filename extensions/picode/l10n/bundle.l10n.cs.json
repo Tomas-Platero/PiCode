@@ -1,6 +1,8 @@
 {
 	" · resets {0} {1}": " · resetuje {0} {1}",
+	"\"{0}\" is back to automatic: pi picks the MCP version that works.": "„{0}“ je zpět na automatice: pi vybere verzi MCP, která funguje.",
 	"\"{0}\" is not a http or https URL.": "„{0}“ není adresa http ani https.",
+	"\"{0}\" will use the newest MCP version from now on.": "„{0}“ bude od teď používat nejnovější verzi MCP.",
 	"# Memory check": "# Kontrola paměti",
 	"# Memory check\n\nEverything checked out: {0} checks, no problems.\n": "# Kontrola paměti\n\nVše v pořádku: {0} kontrol, žádné potíže.\n",
 	"# Model comparison": "# Porovnání modelů",
@@ -298,6 +300,7 @@
 	"PiCode updated. Reload the window to start using the new version.": "PiCode aktualizováno. Načtěte okno znovu, ať můžete používat novou verzi.",
 	"PiCode updated. Reload the window to use the new pi packages; the new memory engine starts the next time PiCode opens.": "PiCode aktualizováno. Načtěte okno znovu, ať můžete používat nové balíčky pi; nové paměťové jádro se spustí při příštím otevření PiCode.",
 	"PiCode updates": "Aktualizace PiCode",
+	"PiCode: \"{0}\" could not be changed ({1}).": "PiCode: „{0}“ se nepodařilo změnit ({1}).",
 	"PiCode: \"{0}\" could not be signed in ({1}).": "PiCode: k „{0}“ se nepodařilo přihlásit ({1}).",
 	"PiCode: \"{0}\" could not be signed in — pi's own command line was not found in this installation.": "PiCode: k „{0}“ se nepodařilo přihlásit — příkazový řádek samotného pi se v této instalaci nenašel.",
 	"PiCode: \"{0}\" could not be switched ({1}).": "PiCode: „{0}“ se nepodařilo přepnout ({1}).",

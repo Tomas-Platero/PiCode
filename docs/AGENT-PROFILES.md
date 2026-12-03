@@ -10,6 +10,8 @@ Rama: `feat/agent-profiles` (desde `experimental`). Entrega: commits por fase. P
 - **S3** · «y usar los perfiles de vscode en picode (que ya viene integrado) e incluir ahí los de gentle-ai junto a sus sleectores o algo así?» → la ventana de perfiles del editor lleva una fila *Agent profile*; al cambiar de perfil del editor se activa el perfil de agentes elegido (con *Undo*). *None* no toca nada.
 - **S4** · Diseño aceptado («Si y crea una rama para esto»): botón del perfil en el chat (solo con más de un perfil, dice de dónde viene), precedencia chat → proyecto → perfil del editor → por defecto siempre visible, fijar a un proyecto y compartir con el repositorio (respetando la confianza de carpeta), *Agent profiles* en *Cloud sync*, traducción a los 13 idiomas.
 
+- **S5** · (2026-12-03) «Permitir subir imagenes para los agentes a parte del icono» → al elegir el icono de un perfil también se puede usar una imagen (*Use a picture…*): se recorta en cuadrado, se guarda pequeña (96 px) en el perfil del editor y sale redonda en la lista, en la cabecera del perfil y en el botón del chat. *Remove the picture* vuelve al icono. Renombrar, duplicar o borrar el perfil se lleva la imagen con él.
+
 ## Tasks
 
 | ID | Specs | Ruta | Estado | Commit |

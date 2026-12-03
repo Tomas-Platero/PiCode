@@ -13,6 +13,7 @@ import { toErrorMessage } from '../../base/common/errorMessage.js';
 import { Event } from '../../base/common/event.js';
 import { parse } from '../../base/common/jsonc.js';
 import { applyEdits, setProperty } from '../../base/common/jsonEdit.js';
+import { appendArgvProperties, repairArgvLocaleComma } from './picodeArgv.js';
 import { getPathLabel } from '../../base/common/labels.js';
 import { Disposable, DisposableStore, MutableDisposable, toDisposable } from '../../base/common/lifecycle.js';
 import { Schemas, VSCODE_AUTHORITY } from '../../base/common/network.js';
@@ -1953,7 +1954,12 @@ export class CodeApplication extends Disposable {
 
 		try {
 			const argvContent = await this.fileService.readFile(this.environmentMainService.argvResource);
-			const argvString = argvContent.value.toString();
+			let argvString = argvContent.value.toString();
+			const repairedArgv = repairArgvLocaleComma(argvString);
+			if (repairedArgv !== undefined) {
+				argvString = repairedArgv;
+				await this.fileService.writeFile(this.environmentMainService.argvResource, VSBuffer.fromString(argvString));
+			}
 			const argvJSON = parse<{ 'enable-crash-reporter'?: boolean }>(argvString);
 			const telemetryLevel = getTelemetryLevel(this.configurationService);
 			const enableCrashReporter = telemetryLevel >= TelemetryLevel.CRASH;
@@ -1968,10 +1974,9 @@ export class CodeApplication extends Disposable {
 					'',
 					'	// Unique id used for correlating crash reports sent from this instance.',
 					'	// Do not edit this value.',
-					`	"crash-reporter-id": "${generateUuid()}"`,
-					'}'
+					`	"crash-reporter-id": "${generateUuid()}"`
 				];
-				const newArgvString = argvString.substring(0, argvString.length - 2).concat(',\n', additionalArgvContent.join('\n'));
+				const newArgvString = appendArgvProperties(argvString, additionalArgvContent);
 
 				await this.fileService.writeFile(this.environmentMainService.argvResource, VSBuffer.fromString(newArgvString));
 			}

@@ -35,7 +35,7 @@ import { URI } from '../../../../base/common/uri.js';
 import { ChatContextKeys } from '../../chat/common/actions/chatContextKeys.js';
 import { ChatAgentLocation } from '../../chat/common/constants.js';
 import { IStorageService, StorageScope } from '../../../../platform/storage/common/storage.js';
-import { PROFILE_ICONS_KEY, profileIcon } from './picodeAgentProfileIcons.js';
+import { PROFILE_ICONS_KEY, PROFILE_IMAGES_KEY, profileIcon, profileImage } from './picodeAgentProfileIcons.js';
 
 const PROFILE_CHIP_COMMAND = 'picode.chat.profileChip';
 /** Run by the connector after a profile changes, so the chip shows it at once. */
@@ -161,6 +161,7 @@ class ProfileChipActionViewItem extends ActionWidgetDropdownActionViewItem {
 		}, actionWidgetService, keybindingService, contextKeyService, telemetryService);
 		this._register(model.onDidChange(() => this.paint()));
 		this._register(storageService.onDidChangeValue(StorageScope.PROFILE, PROFILE_ICONS_KEY, this._store)(() => this.paint()));
+		this._register(storageService.onDidChangeValue(StorageScope.PROFILE, PROFILE_IMAGES_KEY, this._store)(() => this.paint()));
 	}
 
 	override render(container: HTMLElement): void {
@@ -187,7 +188,17 @@ class ProfileChipActionViewItem extends ActionWidgetDropdownActionViewItem {
 		const name = this.model.current() ?? localize('picode.profileChip.unknown', "Agent profile");
 		const mode = this.model.view?.profiles.find(profile => profile.name === this.model.current())?.mode;
 		const icon = profileIcon(this.storageService, this.model.current(), mode);
-		reset(element, ...renderLabelWithIcons(`$(${icon.id})`), $('span.chat-input-picker-label', undefined, name));
+		const image = profileImage(this.storageService, this.model.current());
+		if (image !== undefined) {
+			const picture = $<HTMLImageElement>('img.picode-profile-chip-image');
+			picture.src = image;
+			picture.alt = '';
+			// Sized here: this chip lives in the chat, where the profiles page's stylesheet is not loaded.
+			Object.assign(picture.style, { width: '14px', height: '14px', borderRadius: '50%', objectFit: 'cover', flex: 'none' });
+			reset(element, picture, $('span.chat-input-picker-label', undefined, name));
+		} else {
+			reset(element, ...renderLabelWithIcons(`$(${icon.id})`), $('span.chat-input-picker-label', undefined, name));
+		}
 		const view = this.model.view;
 		const hint = view === undefined ? name : `${origin(view)}: ${name}`;
 		element.setAttribute('aria-label', localize('picode.profileChip.hint', "Agent profile: {0}. Click to switch.", name));

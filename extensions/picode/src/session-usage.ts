@@ -7,7 +7,8 @@
  *
  * Two kinds of entry carry spend. Assistant messages carry the turn's tokens and cost. Since pi
  * 1.5.1, `usage` entries carry what pi spent between turns to keep the prompt cache warm
- * ("Cache warmed: $X" in its terminal); they have no message, so a walk over messages alone
+ * ("Cache warmed: $X" in its terminal), and since pi 1.8 also what extensions record with
+ * `pi.appendUsage()` (a subagent's turns, an image the chat made); they have no message, so a walk over messages alone
  * would leave the total low. Their cost is added; their tokens are not, because they are not part
  * of the conversation and must not move the context occupancy.
  */
@@ -80,7 +81,7 @@ export function summariseSessionUsage(entries: ReadonlyArray<Record<string, unkn
 			continue;
 		}
 		if (entry['type'] === 'usage') {
-			// Spend between turns (cache warming): cost only, never tokens or occupancy.
+			// Spend outside the conversation (cache warming, `appendUsage()`): cost only, never tokens or occupancy.
 			const warmCost = recordOf(recordOf(entry['usage'])?.['cost']);
 			const warmTotal = numberOf(warmCost?.['total']) ?? 0;
 			if (warmTotal > 0) {

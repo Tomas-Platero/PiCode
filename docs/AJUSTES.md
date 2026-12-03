@@ -13,6 +13,11 @@ Objetivo: una ventana **Settings** al estilo de Claude Code que junta los ajuste
 - **S8** · (2026-11-21) «quiero que siempre que añadas téxtos sean cálidos para el usuario»; «esto de "nunca va al recuento" es lo que te digo». Textos del aviso de uso, *Privacy* y *What's New* reescritos, y traducidos sin calcar.
 - **S9** · (2026-11-21) «Revisa de esto que podemos añadir para configurar gentle a parte en las settings». Página *Gentle AI* en el grupo *Agent*, tras *Agents*: *How it talks*, *Permissions for new chats* (movidas desde *Agents*, un dato una casa) y *Background work* (nuevo: `background-subagents.json` en el perfil). Del resto de comandos `/gentle:*`: *review-mode* necesita el programa `gentle-ai`, que PiCode no instala; la telemetría ya va con *Ayuda a mejorar PiCode*; *double-esc-cancel* es una tecla del terminal de pi.
 - **S6** · «Mejora la ui y la estética»: páginas de Preferences (General, Editor, Chat & agent, Terminal, Memory, Updates, Accessibility, Keyboard) con controles comunes; el árbol de VS Code queda como *All settings* y se limpia (apartados vacíos, Copilot, `settingsSync`).
+- **S10** · (2026-12-03) «Necesito que en Configuración también esté una parte para importar como en el setup inicial.» Página *Import* en *Preferences*, tras *Wellbeing*: dos tarjetas, *From pi* y *From VS Code or VSCodium*, con lo que traen cada una, y *Choose what to import…*, que abre la misma ventana de importar del asistente (`picode.import.open`). No se incrusta: esa ventana habla con el proceso principal por su cuenta.
+- **S11** · (2026-12-03) «EN proveedores añadir el numero de modelos y que te lleven a una lista filtrada de sus modelos en la pestaña modelos.» Cada proveedor conectado lleva una píldora *N models* que abre *Models* ya filtrado por él (`picode.providersModels.open('models', undefined, <proveedor>)`); sin modelos aún, *No models yet*, sin enlace.
+- **S12** · (2026-12-03) «en todos los dropdown añadir triangulo». Los desplegables de *Providers and models* (modelos y razonamiento de los perfiles, filtro de *Models*) recuperan su flecha: el estilo base del editor la quita a todo `<select>`.
+- **S13** · (2026-12-03) «MEjora el diseño en la lista de paquetes de pi… con texto repito, cálidos y menos técnicos.» Cada paquete es una tarjeta: imagen, nombre, versión y origen como chips, una línea de qué hace, estado *On* / *Off* / *Needs a reinstall*, un interruptor en vez de *Disable* y la papelera solo al pasar el ratón. Sin cabecera de columnas.
+- **S14** · (2026-12-03) «revisa el botón "Gestionar" en gentle ai no hace nada.» Estaba desactivado (revisión apagada) pero parecía activo: la fila *Review settings* solo sale con la revisión encendida, y los botones desactivados de *Settings* se ven como tal.
 
 ## Tasks
 
@@ -26,6 +31,7 @@ Objetivo: una ventana **Settings** al estilo de Claude Code que junta los ajuste
 | T6 | idiomas, docs, What's New | inline | idiomas y docs hechos; What's New a la release | 692b53a7 |
 | T7 | S7 S8 | inline | hecho (ver L5) | 00afc973, 748b853b, 03211a70 |
 | T8 | S9 | inline | hecho | release 2.4.5 (conector) + `feat/gentle-ai-page` |
+| T9 | S10–S14 | inline | hecho | `feat/settings-setup-polish` |
 
 ## Log
 

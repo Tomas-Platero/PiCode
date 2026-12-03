@@ -15,7 +15,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { test } from 'node:test';
-import { IMAGE_TOOL, imageGenerationExtension, imageOfStream, responsesUrl, type ImageGenerationPi, type ImageModel, type ImageToolContext } from '../src/image-generation.ts';
+import { IMAGE_TOOL, imageGenerationExtension, imageOfStream, responsesUrl, usageOfStream, type ImageGenerationPi, type ImageModel, type ImageToolContext } from '../src/image-generation.ts';
 
 const CODEX: ImageModel = { provider: 'openai-codex', id: 'gpt-6.1-terra', api: 'openai-codex-responses', baseUrl: 'https://chatgpt.com/backend-api' };
 const OTHER: ImageModel = { provider: 'anthropic', id: 'claude', baseUrl: 'https://api.anthropic.com' };
@@ -30,7 +30,9 @@ function setup(answer: { status?: number; body: string }) {
 	let tool: Parameters<ImageGenerationPi['registerTool']>[0] | undefined;
 	let active = ['read', 'bash'];
 	const requests: { url: string; init: RequestInit }[] = [];
+	const usages: unknown[] = [];
 	const pi = {
+		appendUsage: (record: unknown) => { usages.push(record); },
 		on: (event: string, handler: Handler) => { handlers.set(event, handler); },
 		getActiveTools: () => [...active],
 		setActiveTools: (names: string[]) => { active = names; },
@@ -47,7 +49,7 @@ function setup(answer: { status?: number; body: string }) {
 		model: CODEX,
 		modelRegistry: { getApiKeyAndHeaders: async () => ({ ok: true, apiKey: TOKEN }) },
 	};
-	return { handlers, tool: () => tool!, active: () => active, requests, dir, ctx };
+	return { handlers, tool: () => tool!, active: () => active, requests, usages, dir, ctx };
 }
 
 const imageStream = `event: response.output_item.done\ndata: ${JSON.stringify({ type: 'response.output_item.done', item: { type: 'image_generation_call', result: PNG } })}\n\n`;
@@ -119,4 +121,21 @@ test('the endpoint follows pi', () => {
 	assert.equal(responsesUrl('https://chatgpt.com/backend-api/'), 'https://chatgpt.com/backend-api/codex/responses');
 	assert.equal(responsesUrl('https://x/codex'), 'https://x/codex/responses');
 	assert.equal(responsesUrl('https://x/codex/responses'), 'https://x/codex/responses');
+});
+
+test('the image tokens go into the session usage, at no cost on the plan', async () => {
+	const completed = `data: ${JSON.stringify({ type: 'response.completed', response: { usage: { input_tokens: 120, input_tokens_details: { cached_tokens: 20 }, output_tokens: 300 } } })}\n\n`;
+	const t = setup({ body: imageStream + completed });
+	await t.tool().execute('call-1', { prompt: 'a fox' }, undefined, undefined, t.ctx);
+	assert.deepEqual(t.usages, [{
+		kind: 'image', provider: 'openai-codex', model: 'gpt-6.1-terra', note: 'Image',
+		usage: { input: 100, output: 300, cacheRead: 20, cacheWrite: 0, totalTokens: 420, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 } },
+	}]);
+});
+
+test('an answer that does not say what it took records nothing', async () => {
+	const t = setup({ body: imageStream });
+	await t.tool().execute('call-1', { prompt: 'a fox' }, undefined, undefined, t.ctx);
+	assert.deepEqual(t.usages, []);
+	assert.equal(usageOfStream('data: [DONE]\n\n'), undefined);
 });

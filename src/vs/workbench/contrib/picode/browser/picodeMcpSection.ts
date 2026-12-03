@@ -50,6 +50,8 @@ interface IMcpServerState {
 	readonly on: boolean;
 	/** Whether pi can use the server (`mcp-provider.ts`); left out when the row is off. */
 	readonly signIn?: 'ok' | 'needed' | 'unknown';
+	/** `true` when the entry asks for MCP's newest revision from the start. */
+	readonly latestProtocol?: boolean;
 	/** Where the server comes from (`status-view.ts`): left out for the profile's own rows. */
 	readonly origin?: 'profile' | 'project' | 'discovered';
 	/**
@@ -72,6 +74,7 @@ const EDIT_SERVER_COMMAND = 'picode.mcp.editServer';
 const REMOVE_SERVER_COMMAND = 'picode.mcp.removeServer';
 const TOGGLE_SERVER_COMMAND = 'picode.mcp.toggleServer';
 const SIGN_IN_SERVER_COMMAND = 'picode.mcp.signInServer';
+const MCP_PROTOCOL_COMMAND = 'picode.mcp.setProtocol';
 
 /** One row of the table: the store's facts plus the state pi reports. */
 interface IServerRow {
@@ -83,6 +86,8 @@ interface IServerRow {
 	readonly on?: boolean;
 	/** Whether pi can use the server; `needed` is the row that says "Needs sign-in". */
 	readonly signIn?: 'ok' | 'needed' | 'unknown';
+	/** `true` when the server asks for MCP's newest revision from the start. */
+	readonly latestProtocol?: boolean;
 	/** A server pi runs that the store does not spell out (added through the connector). */
 	readonly undeclared?: boolean;
 	/** Where the server comes from; the actions write the profile, so only its rows get them. */
@@ -179,7 +184,7 @@ export class PicodeMcpServersWidget extends Disposable implements IAICustomizati
 		try {
 			const data = await this.commandService.executeCommand<IStatusDataSlice>(STATUS_DATA_COMMAND);
 			for (const server of data?.mcpServers ?? []) {
-				states.set(server.name, { on: server.on, signIn: server.signIn, origin: server.origin, ...(server.internal === true ? { internal: true } : {}) });
+				states.set(server.name, { on: server.on, signIn: server.signIn, origin: server.origin, ...(server.internal === true ? { internal: true } : {}), ...(server.latestProtocol === true ? { latestProtocol: true } : {}) });
 			}
 		} catch {
 			// The connector is not answering; the rows stay honest about not knowing.
@@ -206,6 +211,7 @@ export class PicodeMcpServersWidget extends Disposable implements IAICustomizati
 				args: row.args,
 				on: states.get(row.name)?.on,
 				signIn: states.get(row.name)?.signIn,
+				latestProtocol: states.get(row.name)?.latestProtocol,
 				origin: 'profile',
 			}));
 		for (const [name, state] of states) {
@@ -214,7 +220,7 @@ export class PicodeMcpServersWidget extends Disposable implements IAICustomizati
 				if (state.internal === true) {
 					continue;
 				}
-				rows.push({ name, on: state.on, signIn: state.signIn, undeclared: true, origin: state.origin });
+				rows.push({ name, on: state.on, signIn: state.signIn, latestProtocol: state.latestProtocol, undeclared: true, origin: state.origin });
 			}
 		}
 
@@ -253,6 +259,9 @@ export class PicodeMcpServersWidget extends Disposable implements IAICustomizati
 			subtitleParts.push(row.transport === 'http'
 				? localize('picodeMcpSectionRemote', "Remote")
 				: localize('picodeMcpSectionLocal', "Local"));
+		}
+		if (row.latestProtocol === true) {
+			subtitleParts.push(localize('picodeMcpSectionLatestProtocol', "Newest MCP"));
 		}
 		if (row.target !== undefined) {
 			subtitleParts.push(row.args ? `${row.target} ${row.args}` : row.target);
@@ -335,6 +344,10 @@ export class PicodeMcpServersWidget extends Disposable implements IAICustomizati
 							() => this.runCommand(TOGGLE_SERVER_COMMAND, row.name),
 						));
 					}
+					const protocol = new Action('picode.mcp.protocol', localize('picodeMcpSectionUseLatest', "Use the newest MCP version"), undefined, true, () => this.runCommand(MCP_PROTOCOL_COMMAND, row.name));
+					protocol.checked = row.latestProtocol === true;
+					protocol.tooltip = localize('picodeMcpSectionUseLatestTooltip', "Some newer servers only speak the latest version. pi already switches on its own; turn this on only if a server asks for it.");
+					entries.push(protocol);
 					entries.push(new Action('picode.mcp.remove', localize('picodeMcpSectionRemove', "Remove server"), undefined, true, () => this.runCommand(REMOVE_SERVER_COMMAND, row.name)));
 					return entries;
 				},
@@ -361,7 +374,7 @@ export class PicodeMcpServersWidget extends Disposable implements IAICustomizati
 		// anything on this page changed.
 		if (switched !== undefined) {
 			// A flip changes only the switch; the sign-in fact stays what the last reading said.
-			this.states.set(switched.name, { on: switched.on, signIn: this.states.get(switched.name)?.signIn });
+			this.states.set(switched.name, { ...this.states.get(switched.name), on: switched.on });
 			this.render(this.declared, this.states);
 			return;
 		}

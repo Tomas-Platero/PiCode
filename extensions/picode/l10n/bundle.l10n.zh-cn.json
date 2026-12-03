@@ -1,6 +1,8 @@
 {
 	" · resets {0} {1}": " · 重置于 {0} {1}",
+	"\"{0}\" is back to automatic: pi picks the MCP version that works.": "“{0}”已恢复为自动：pi 会选择可用的 MCP 版本。",
 	"\"{0}\" is not a http or https URL.": "“{0}”不是 http 或 https 网址。",
+	"\"{0}\" will use the newest MCP version from now on.": "从现在起，“{0}”将使用最新的 MCP 版本。",
 	"# Memory check": "# 记忆检查",
 	"# Memory check\n\nEverything checked out: {0} checks, no problems.\n": "# 记忆检查\n\n全部通过: {0} 项检查，没有发现问题。\n",
 	"# Model comparison": "# 模型对比",
@@ -298,6 +300,7 @@
 	"PiCode updated. Reload the window to start using the new version.": "PiCode 已更新。重新加载窗口以开始使用新版本。",
 	"PiCode updated. Reload the window to use the new pi packages; the new memory engine starts the next time PiCode opens.": "PiCode 已更新。重新加载窗口以使用新的 pi 包；新的记忆引擎会在下次打开 PiCode 时启动。",
 	"PiCode updates": "PiCode 更新",
+	"PiCode: \"{0}\" could not be changed ({1}).": "PiCode：无法更改“{0}”（{1}）。",
 	"PiCode: \"{0}\" could not be signed in ({1}).": "PiCode: 无法登录“{0}”({1})。",
 	"PiCode: \"{0}\" could not be signed in — pi's own command line was not found in this installation.": "PiCode: 无法登录“{0}” — 此安装中找不到 pi 自己的命令行。",
 	"PiCode: \"{0}\" could not be switched ({1}).": "PiCode: 无法切换“{0}”({1})。",

@@ -20,6 +20,7 @@
  */
 
 import { l10n } from './l10n.ts';
+import { LATEST_MCP_PROTOCOL, splitStdioCommand, withMcpSchema } from './mcpServers.ts';
 
 /** One server as the quick-pick flow collects it. */
 export interface AddServerDraft {
@@ -123,9 +124,11 @@ export function parseKeyValueLines(lines: readonly string[]): { values: Record<s
  */
 export function serverFileEntry(draft: AddServerDraft): McpServerFileEntry {
 	if (draft.transport === 'stdio') {
+		// `npx -y foo` typed into the command alone gets its arguments apart: pi 1.8 runs the command as one program.
+		const { command, args } = splitStdioCommand(draft.command ?? '', draft.args ?? []);
 		return {
-			command: (draft.command ?? '').trim(),
-			args: [...(draft.args ?? [])],
+			command,
+			args,
 			...(hasEntries(draft.env) ? { env: { ...draft.env } } : {}),
 		};
 	}
@@ -140,9 +143,9 @@ function hasEntries(record: Record<string, string> | undefined): boolean {
 
 /** A copy of the file's root object, or an empty one when the file is missing or broken. */
 function rootObjectOf(existing: unknown): Record<string, unknown> {
-	return typeof existing === 'object' && existing !== null && !Array.isArray(existing)
+	return withMcpSchema(typeof existing === 'object' && existing !== null && !Array.isArray(existing)
 		? { ...(existing as Record<string, unknown>) }
-		: {};
+		: {});
 }
 
 /** A copy of the root's `mcpServers` object, or an empty one when there is none. */
@@ -297,6 +300,34 @@ export function mcpServersTextWithToggled(existing: unknown, name: string): { re
 	servers[key] = record;
 	root.mcpServers = servers;
 	return { text: `${JSON.stringify(root, null, 2)}\n`, on: !wasOn };
+}
+
+/**
+ * The file's text with one server asking for MCP's newest revision from the start, or back to pi's
+ * own choice; `undefined` when the file holds no such entry.
+ *
+ * pi tries the classic handshake first and moves to the stateless revision when a server refuses
+ * it, so the key is only for a server that speaks both and should get the newer one. Only
+ * `protocol` moves; the rest of the entry and of the file stays as it was.
+ */
+export function mcpServersTextWithProtocol(existing: unknown, name: string): { readonly text: string; readonly latest: boolean } | undefined {
+	const key = name.trim();
+	const root = rootObjectOf(existing);
+	const servers = serversObjectOf(root);
+	const entry = servers[key];
+	if (!serverNames(existing).includes(key) || typeof entry !== 'object' || entry === null || Array.isArray(entry)) {
+		return undefined;
+	}
+	const record: Record<string, unknown> = { ...(entry as Record<string, unknown>) };
+	const latest = record['protocol'] !== LATEST_MCP_PROTOCOL;
+	if (latest) {
+		record['protocol'] = LATEST_MCP_PROTOCOL;
+	} else {
+		delete record['protocol'];
+	}
+	servers[key] = record;
+	root.mcpServers = servers;
+	return { text: `${JSON.stringify(root, null, 2)}\n`, latest };
 }
 
 /** The names of the servers already in the file, for the duplicate check. */

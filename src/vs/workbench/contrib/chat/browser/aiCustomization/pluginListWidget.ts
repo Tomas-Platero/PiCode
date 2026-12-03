@@ -52,7 +52,7 @@ const $ = DOM.$;
 const PLUGIN_ITEM_HEIGHT = 36;
 
 /** A table row carries two buttons, so it is a little taller than a plain item row. */
-const PI_PACKAGE_ROW_HEIGHT = 68;
+const PI_PACKAGE_ROW_HEIGHT = 78;
 /** Row shape returned by the PiCode package catalog connector (`picode.packages.search`). */
 interface IPackageCatalogRow {
 	readonly name: string;
@@ -267,6 +267,7 @@ interface IPluginPiPackageRowTemplateData {
 	readonly name: HTMLElement;
 	readonly version: HTMLElement;
 	readonly source: HTMLElement;
+	readonly description: HTMLElement;
 	readonly nameLink: HTMLAnchorElement;
 	readonly thumb: HTMLElement;
 	readonly stateText: HTMLElement;
@@ -274,7 +275,8 @@ interface IPluginPiPackageRowTemplateData {
 	/** The warning glyph inside the badge (a row whose updates cannot be checked). */
 	readonly warn: HTMLElement;
 	readonly updateHint: HTMLElement;
-	readonly toggleButton: Button;
+	/** On / off: a switch, so the row says at a glance whether pi uses it. */
+	readonly toggle: HTMLInputElement;
 	readonly updateButton: Button;
 	readonly uninstallButton: Button;
 	readonly reinstallButton: Button;
@@ -329,12 +331,16 @@ class PluginPiPackageRowRenderer implements IListRenderer<IPluginPiPackageItemEn
 	renderTemplate(container: HTMLElement): IPluginPiPackageRowTemplateData {
 		container.classList.add('pi-package-row');
 
+		// A card: its picture, its name with what version it is and where it came from, and a line
+		// on what it does; the state and the actions on the right.
 		const name = DOM.append(container, $('.pi-package-row-name'));
-		// Like pi.dev's catalog: the package's preview on the left, its name — a link to its page — beside it.
 		const thumb = DOM.append(name, $('.pi-package-row-thumb'));
-		const nameLink = DOM.append(name, $('a.pi-package-row-link')) as HTMLAnchorElement;
-		const version = DOM.append(container, $('.pi-package-row-version'));
-		const source = DOM.append(container, $('.pi-package-row-source'));
+		const info = DOM.append(name, $('.pi-package-row-info'));
+		const titleLine = DOM.append(info, $('.pi-package-row-title'));
+		const nameLink = DOM.append(titleLine, $('a.pi-package-row-link')) as HTMLAnchorElement;
+		const version = DOM.append(titleLine, $('span.pi-package-row-version'));
+		const source = DOM.append(titleLine, $('span.pi-package-row-source'));
+		const description = DOM.append(info, $('.pi-package-row-description'));
 		const state = DOM.append(container, $('.pi-package-row-state'));
 		const stateText = DOM.append(state, $('.pi-package-row-state-text'));
 		const stateLabel = DOM.append(stateText, $('span'));
@@ -346,23 +352,22 @@ class PluginPiPackageRowRenderer implements IListRenderer<IPluginPiPackageItemEn
 		const updateHint = DOM.append(state, $('.pi-package-row-update'));
 		const actions = DOM.append(container, $('.pi-package-row-actions'));
 
-		const toggleButton = new Button(actions, { ...defaultButtonStyles, secondary: true, supportIcons: true });
-		toggleButton.element.classList.add('pi-package-row-action');
-		const updateTooltip = localize('updatePackageTooltip', "Update the package to the newest version npm knows");
-		const updateButton = new Button(actions, { ...defaultButtonStyles, secondary: true, supportIcons: true, title: updateTooltip, ariaLabel: updateTooltip });
+		const updateTooltip = localize('updatePackageTooltip', "Get the newest version");
+		const updateButton = new Button(actions, { ...defaultButtonStyles, supportIcons: true, title: updateTooltip, ariaLabel: updateTooltip });
 		updateButton.label = `$(${Codicon.arrowUp.id}) ${localize('updatePackageAction', "Update")}`;
-		updateButton.element.classList.add('pi-package-row-action');
-		const uninstallTooltip = localize('uninstallPackageTooltip', "Remove the package from pi's settings");
-		const uninstallButton = new Button(actions, { ...defaultButtonStyles, secondary: true, supportIcons: true, title: uninstallTooltip, ariaLabel: uninstallTooltip });
-		uninstallButton.label = `$(${Codicon.trash.id})`;
-		uninstallButton.element.classList.add('pi-package-row-action');
-		const reinstallTooltip = localize('reinstallPackageTooltip', "Install the package again so pi loads it");
-		const reinstallButton = new Button(actions, { ...defaultButtonStyles, secondary: true, supportIcons: true, title: reinstallTooltip, ariaLabel: reinstallTooltip });
+		updateButton.element.classList.add('pi-package-row-action', 'update');
+		const reinstallTooltip = localize('reinstallPackageTooltip', "Install it again so pi can use it");
+		const reinstallButton = new Button(actions, { ...defaultButtonStyles, supportIcons: true, title: reinstallTooltip, ariaLabel: reinstallTooltip });
 		reinstallButton.label = `$(${Codicon.refresh.id}) ${localize('reinstallPackageAction', "Reinstall")}`;
 		reinstallButton.element.classList.add('pi-package-row-action');
 		reinstallButton.element.style.display = 'none';
+		const uninstallTooltip = localize('uninstallPackageTooltip', "Remove this package");
+		const uninstallButton = new Button(actions, { ...defaultButtonStyles, secondary: true, supportIcons: true, title: uninstallTooltip, ariaLabel: uninstallTooltip });
+		uninstallButton.label = `$(${Codicon.trash.id})`;
+		uninstallButton.element.classList.add('pi-package-row-action', 'remove');
+		const toggle = DOM.append(actions, $('input.picode-set-switch.pi-package-row-switch', { type: 'checkbox', role: 'switch' })) as HTMLInputElement;
 
-		return { container, name, nameLink, thumb, version, source, stateText, stateLabel, warn, updateHint, toggleButton, updateButton, uninstallButton, reinstallButton, disposables: new DisposableStore() };
+		return { container, name, nameLink, thumb, version, source, description, stateText, stateLabel, warn, updateHint, toggle, updateButton, uninstallButton, reinstallButton, disposables: new DisposableStore() };
 	}
 
 	renderElement(element: IPluginPiPackageItemEntry, _index: number, templateData: IPluginPiPackageRowTemplateData): void {
@@ -371,7 +376,11 @@ class PluginPiPackageRowRenderer implements IListRenderer<IPluginPiPackageItemEn
 		const pageUrl = `https://pi.dev/packages/${row.name}`;
 		templateData.nameLink.textContent = row.name;
 		templateData.nameLink.href = pageUrl;
-		templateData.nameLink.title = truncateToFirstLine(row.description ?? '') || localize('openPackagePage', "Open the package on pi.dev");
+		templateData.nameLink.title = localize('openPackagePage', "See this package on pi.dev");
+		const about = truncateToFirstLine(row.description ?? '');
+		templateData.description.textContent = about || localize('packageNoDescription', "No description yet.");
+		templateData.description.classList.toggle('muted', about.length === 0);
+		templateData.description.title = about;
 		templateData.disposables.add(DOM.addDisposableListener(templateData.nameLink, DOM.EventType.CLICK, e => {
 			e.preventDefault();
 			this.onOpenLink(pageUrl);
@@ -394,17 +403,19 @@ class PluginPiPackageRowRenderer implements IListRenderer<IPluginPiPackageItemEn
 			image.src = row.image;
 			templateData.disposables.add(DOM.addDisposableListener(image, DOM.EventType.ERROR, () => image.remove()));
 		}
-		templateData.version.textContent = row.version ?? '';
+		templateData.version.textContent = row.version ? `v${row.version}` : '';
+		templateData.version.style.display = row.version ? '' : 'none';
 		templateData.source.textContent = compactSource(row.source);
+		templateData.source.style.display = row.source ? '' : 'none';
 		templateData.source.title = row.source ?? '';
 		const disabled = row.state === 'disabled';
 		const declared = row.source !== undefined;
 		// The label has its own span: writing the badge's text would drop the warning glyph.
 		templateData.stateLabel.textContent = disabled
-			? localize('packageStateDisabled', "Disabled")
+			? localize('packageStateDisabled', "Off")
 			: declared
-				? localize('packageStateEnabled', "Enabled")
-				: localize('packageStateNotLoaded', "Not loaded");
+				? localize('packageStateEnabled', "On")
+				: localize('packageStateNotLoaded', "Needs a reinstall");
 		templateData.stateText.classList.toggle('disabled', disabled);
 		templateData.stateText.classList.toggle('enabled', !disabled && declared);
 		templateData.stateText.classList.toggle('not-loaded', !disabled && !declared);
@@ -423,42 +434,43 @@ class PluginPiPackageRowRenderer implements IListRenderer<IPluginPiPackageItemEn
 		templateData.stateText.title = '';
 		if (!disabled && update?.state === 'behind' && update.latest) {
 			templateData.updateHint.textContent = `→ ${update.latest}`;
-			templateData.stateText.title = localize('packageUpdateBehindTitle', "Update to {0} available (now {1})", update.latest, row.version ?? '?');
+			templateData.stateText.title = localize('packageUpdateBehindTitle', "Version {0} is ready (you have {1})", update.latest, row.version ?? '?');
 		} else if (!disabled && row.source !== undefined && (update?.state === 'uncheckable' || update?.state === 'unknown')) {
 			templateData.warn.style.display = '';
-			templateData.warn.title = update.reason ?? localize('packageUpdateCannotCheck', "Cannot check for updates");
+			templateData.warn.title = update.reason ?? localize('packageUpdateCannotCheck', "We couldn't check for updates");
 			templateData.stateText.title = templateData.warn.title;
 		}
-		templateData.updateButton.element.style.display = !disabled && row.source !== undefined && update?.state === 'behind' ? '' : 'none';
+		const behind = !disabled && row.source !== undefined && update?.state === 'behind' && update.latest !== undefined;
+		templateData.updateButton.element.style.display = behind ? '' : 'none';
+		if (behind) {
+			templateData.updateButton.label = `$(${Codicon.arrowUp.id}) ${localize('updatePackageTo', "Update to {0}", update.latest!)}`;
+		}
 
 		if (row.source === undefined) {
 			// A package the disk scan found without pi's settings spelling it: pi never loads
 			// it, so the one thing to offer is installing it again.
-			templateData.stateText.title = localize('packageNotLoadedTitle', "On disk, but pi doesn't load it");
-			templateData.toggleButton.element.style.display = 'none';
+			templateData.stateText.title = localize('packageNotLoadedTitle', "pi can't use this one right now. Reinstalling it usually fixes it.");
+			templateData.toggle.style.display = 'none';
 			templateData.uninstallButton.element.style.display = 'none';
 			templateData.reinstallButton.element.style.display = '';
 			templateData.disposables.add(templateData.reinstallButton.onDidClick(() => this.onReinstall(row)));
 			return;
 		}
-		templateData.toggleButton.element.style.display = '';
+		templateData.toggle.style.display = '';
 		templateData.uninstallButton.element.style.display = '';
 		templateData.reinstallButton.element.style.display = 'none';
-		if (disabled) {
-			templateData.toggleButton.label = localize('enablePackageAction', "Enable");
-			templateData.toggleButton.setTitle(localize('enablePackageTooltip', "Pi loads this package again"));
-		} else {
-			templateData.toggleButton.label = localize('disablePackageAction', "Disable");
-			templateData.toggleButton.setTitle(localize('disablePackageTooltip', "Pi stops loading this package. Its files stay on disk."));
-		}
-		templateData.disposables.add(templateData.toggleButton.onDidClick(() => this.onToggle(row)));
+		templateData.toggle.checked = !disabled;
+		templateData.toggle.title = disabled
+			? localize('enablePackageTooltip', "Off: pi won't use it until you turn it back on. Nothing is deleted.")
+			: localize('disablePackageTooltip', "On: pi uses this package");
+		templateData.toggle.setAttribute('aria-label', localize('packageSwitchLabel', "Use {0}", row.name));
+		templateData.disposables.add(DOM.addDisposableListener(templateData.toggle, DOM.EventType.CHANGE, () => this.onToggle(row)));
 		templateData.disposables.add(templateData.updateButton.onDidClick(() => this.onUpdate(row)));
 		templateData.disposables.add(templateData.uninstallButton.onDidClick(() => this.onUninstall(row)));
 	}
 
 	disposeTemplate(templateData: IPluginPiPackageRowTemplateData): void {
 		templateData.disposables.dispose();
-		templateData.toggleButton.dispose();
 		templateData.updateButton.dispose();
 		templateData.uninstallButton.dispose();
 		templateData.reinstallButton.dispose();
@@ -684,15 +696,15 @@ async function installPackageViaConnector(
 	try {
 		result = await commandService.executeCommand<IPackageInstallResult>(PACKAGES_INSTALL_COMMAND, installTarget);
 	} catch {
-		await dialogService.warn(localize('packagesConnectorUnavailableInstall', "PiCode connector is unavailable — packages are installed from the pi CLI."));
+		await dialogService.warn(localize('packagesConnectorUnavailableInstall', "pi isn't answering right now, so the package can't be added. Give it a moment and try again."));
 		return;
 	}
 	if (result?.ok) {
-		await dialogService.info(localize('packageInstalled', "Package {0} installed. It will appear in the list.", displayName));
+		await dialogService.info(localize('packageInstalled', "{0} is ready. You'll find it in your list.", displayName));
 		await commandService.executeCommand(UpdateAgentPluginsCommandId);
 		onInstalled();
 	} else {
-		await dialogService.warn(result?.message || localize('packageInstallFailed', "Package installation failed."));
+		await dialogService.warn(result?.message || localize('packageInstallFailed', "We couldn't add that package."));
 	}
 }
 
@@ -818,12 +830,12 @@ export class PluginListWidget extends Disposable {
 		sectionTitle.textContent = localize('plugins', "Packages");
 		const sectionTitleDescription = DOM.append(this.sectionTitleHeader, $('p.section-title-description'));
 		const sectionTitleDescriptionText = DOM.append(sectionTitleDescription, $('span.section-title-description-text'));
-		sectionTitleDescriptionText.textContent = localize('pluginsDescription', "Extend pi with packages that add extensions, skills, prompts, and MCP servers — the ones pi runs in this editor.");
+		sectionTitleDescriptionText.textContent = localize('pluginsDescription', "Packages give pi new abilities: extra tools, skills, prompts and connections. Turn each one on or off whenever you like.");
 		// Real whitespace text node between description and link so the gap collapses
 		// when the link wraps to a new line (a CSS margin-left would push it inward).
 		sectionTitleDescription.appendChild(document.createTextNode(' '));
 		this.sectionLink = DOM.append(sectionTitleDescription, $('a.section-title-link')) as HTMLAnchorElement;
-		this.sectionLink.textContent = localize('learnMorePlugins', "Browse pi packages on pi.dev");
+		this.sectionLink.textContent = localize('learnMorePlugins', "Find more on pi.dev");
 		this.sectionLink.href = 'https://pi.dev/packages';
 		this._register(DOM.addDisposableListener(this.sectionLink, 'click', (e) => {
 			e.preventDefault();
@@ -860,7 +872,7 @@ export class PluginListWidget extends Disposable {
 		// Search container
 		const searchContainer = DOM.append(this.searchAndButtonContainer, $('.list-search-container'));
 		this.searchInput = this._register(new InputBox(searchContainer, this.contextViewService, {
-			placeholder: localize('searchPluginsPlaceholder', "Search pi packages..."),
+			placeholder: localize('searchPluginsPlaceholder', "Search your packages..."),
 			inputBoxStyles: defaultInputBoxStyles,
 		}));
 
@@ -905,7 +917,7 @@ export class PluginListWidget extends Disposable {
 
 		// Back button (visible only in marketplace browse mode)
 		const backButtonContainer = DOM.append(this.buttonContainer, $('.list-add-button-container'));
-		const backToInstalledLabel = localize('backToInstalledPlugins', "Back to Installed Plugins");
+		const backToInstalledLabel = localize('backToInstalledPlugins', "Back to your packages");
 		this.backButton = this._register(new Button(backButtonContainer, { ...defaultButtonStyles, secondary: true, supportIcons: true, title: backToInstalledLabel, ariaLabel: backToInstalledLabel }));
 		this.backButton.label = `$(${Codicon.arrowLeft.id}) ${localize('pluginBrowseBack', "Back")}`;
 		this.backButton.element.classList.add('list-add-button');
@@ -913,13 +925,13 @@ export class PluginListWidget extends Disposable {
 		this._register(this.backButton.onDidClick(() => this.toggleBrowseMode(false)));
 
 		const browseButtonContainer = DOM.append(this.buttonContainer, $('.list-add-button-container'));
-		const browseMarketplaceLabel = localize('browseMarketplace', "Browse Packages");
+		const browseMarketplaceLabel = localize('browseMarketplace', "Find packages");
 		this.browseButton = this._register(new Button(browseButtonContainer, { ...defaultButtonStyles, secondary: true, supportIcons: true, title: browseMarketplaceLabel, ariaLabel: browseMarketplaceLabel }));
 		this.browseButton.element.classList.add('list-add-button');
 		this._register(this.browseButton.onDidClick(() => this.runPrimaryButtonAction()));
 
 		this.addButtonContainer = DOM.append(this.buttonContainer, $('.list-add-button-container'));
-		const addPluginLabel = localize('addPlugin', "Install from Repository");
+		const addPluginLabel = localize('addPlugin', "Add from a link");
 		this.addButtonSimple = this._register(new Button(this.addButtonContainer, { ...defaultButtonStyles, secondary: true, supportIcons: true, title: addPluginLabel, ariaLabel: addPluginLabel }));
 		this.addButtonSimple.element.classList.add('list-add-button');
 		this._register(this.addButtonSimple.onDidClick(() => this.runPrimaryAddAction()));
@@ -937,7 +949,7 @@ export class PluginListWidget extends Disposable {
 		this.addButton.element.classList.add('list-add-button');
 		this._register(this.addButton.onDidClick(() => this.runPrimaryAddAction()));
 
-		const updatePluginsLabel = localize('updatePlugins', "Update Packages");
+		const updatePluginsLabel = localize('updatePlugins', "Update all");
 		this.updatePluginsButton = this._register(new Button(this.buttonContainer, { ...defaultButtonStyles, secondary: true, supportIcons: true, title: updatePluginsLabel, ariaLabel: updatePluginsLabel }));
 		this.updatePluginsButton.element.classList.add('list-icon-button');
 		this.updatePluginsButton.label = `$(${Codicon.refresh.id})`;
@@ -959,19 +971,9 @@ export class PluginListWidget extends Disposable {
 		this.disabledMessage = DOM.append(this.disabledContainer, $('.empty-subtext'));
 
 		// List container
-		// The installed packages read as a table: a small header row above the list, one grid
-		// row per package below (see PluginPiPackageRowRenderer). The header is hidden in
-		// browse mode and whenever the list itself is hidden.
-		this.tableHeader = DOM.append(this.element, $('.pi-packages-table-header'));
-		for (const label of [
-			localize('packagesTableColumnName', "Name"),
-			localize('packagesTableColumnVersion', "Version"),
-			localize('packagesTableColumnSource', "Source"),
-			localize('packagesTableColumnState', "State"),
-			localize('packagesTableColumnActions', "Actions"),
-		]) {
-			DOM.append(this.tableHeader, $('.pi-packages-table-column')).textContent = label;
-		}
+		// The installed packages read as cards (see PluginPiPackageRowRenderer): each one says what
+		// it is on its own, so there is no column header to keep in line.
+		this.tableHeader = $('.pi-packages-table-header');
 
 		this.listContainer = DOM.append(this.element, $('.mcp-list-container'));
 		// The list's room changes without the page being laid out again (a message or the pager
@@ -1206,7 +1208,7 @@ export class PluginListWidget extends Disposable {
 				row.source,
 			);
 		} catch {
-			await this.dialogService.warn(localize('packagesConnectorUnavailableManage', "PiCode connector is unavailable — packages are managed from the pi CLI."));
+			await this.dialogService.warn(localize('packagesConnectorUnavailableManage', "pi isn't answering right now, so nothing was changed. Give it a moment and try again."));
 			return;
 		}
 		if (result && !result.ok) {
@@ -1225,9 +1227,9 @@ export class PluginListWidget extends Disposable {
 			return;
 		}
 		const { confirmed } = await this.dialogService.confirm({
-			message: localize('uninstallPackageTitle', "Uninstall Package \"{0}\"?", row.name),
-			detail: localize('uninstallPackageDetail', "The package's declaration is removed from pi's settings, so it will no longer load in this editor. You can reinstall it later from the package catalog."),
-			primaryButton: localize('uninstallPackageButton', "Uninstall"),
+			message: localize('uninstallPackageTitle', "Remove {0}?", row.name),
+			detail: localize('uninstallPackageDetail', "pi will stop using it in PiCode. You can add it back any time from Find packages."),
+			primaryButton: localize('uninstallPackageButton', "Remove"),
 			type: 'question',
 		});
 		if (!confirmed) {
@@ -1237,7 +1239,7 @@ export class PluginListWidget extends Disposable {
 		try {
 			result = await this.commandService.executeCommand<IPackageInstallResult>(PACKAGES_UNINSTALL_COMMAND, row.source);
 		} catch {
-			await this.dialogService.warn(localize('packagesConnectorUnavailableManage', "PiCode connector is unavailable — packages are managed from the pi CLI."));
+			await this.dialogService.warn(localize('packagesConnectorUnavailableManage', "pi isn't answering right now, so nothing was changed. Give it a moment and try again."));
 			return;
 		}
 		if (result && !result.ok) {
@@ -1304,11 +1306,11 @@ export class PluginListWidget extends Disposable {
 		}
 
 		this.browseButton.element.parentElement!.style.display = this.browseMode ? 'none' : '';
-		this.browseButton.label = `$(${Codicon.library.id}) ${localize('browseMarketplace', "Browse Packages")}`;
+		this.browseButton.label = `$(${Codicon.library.id}) ${localize('browseMarketplace', "Find packages")}`;
 		this.browseButton.enabled = browseMarketplaceAvailable;
 		const browseTitle = browseMarketplaceAvailable
-			? localize('browseMarketplace', "Browse Packages")
-			: localize('browseMarketplaceUnsupportedWeb', "Browse Packages is not available in VS Code for the Web.");
+			? localize('browseMarketplace', "Find packages")
+			: localize('browseMarketplaceUnsupportedWeb', "Finding packages isn't available in the web version.");
 		this.browseButton.setTitle(browseTitle);
 		this.browseButton.element.setAttribute('aria-label', browseTitle);
 
@@ -1356,8 +1358,8 @@ export class PluginListWidget extends Disposable {
 			...this.pluginActions,
 			{
 				id: 'plugin.installFromRepository',
-				label: localize('installFromRepository', "Install from Repository"),
-				tooltip: localize('installFromRepository', "Install from Repository"),
+				label: localize('installFromRepository', "Add from a link"),
+				tooltip: localize('installFromRepository', "Add from a link"),
 				icon: Codicon.add,
 				run: async () => {
 					await this.runInstallFromRepository();
@@ -1394,8 +1396,8 @@ export class PluginListWidget extends Disposable {
 	private runInstallFromRepository(): Promise<void> {
 		const store = new DisposableStore();
 		const inputBox = store.add(this.quickInputService.createInputBox());
-		inputBox.placeholder = localize('installFromRepositoryPlaceholder', "git URL or owner/repo");
-		inputBox.prompt = localize('installFromRepositoryPrompt', "Enter a git URL or owner/repo shorthand to install a package from");
+		inputBox.placeholder = localize('installFromRepositoryPlaceholder', "A git link or owner/repo");
+		inputBox.prompt = localize('installFromRepositoryPrompt', "Paste the link of the package you want to add");
 		inputBox.ignoreFocusOut = true;
 		inputBox.show();
 
@@ -1467,8 +1469,8 @@ export class PluginListWidget extends Disposable {
 		this.backButton.element.parentElement!.style.display = browse ? '' : 'none';
 
 		this.searchInput.setPlaceHolder(browse
-			? localize('searchMarketplacePlaceholder', "Search npm for pi packages...")
-			: localize('searchPluginsPlaceholder', "Search pi packages...")
+			? localize('searchMarketplacePlaceholder', "Search for new packages...")
+			: localize('searchPluginsPlaceholder', "Search your packages...")
 		);
 
 		if (browse) {
@@ -1493,7 +1495,7 @@ export class PluginListWidget extends Disposable {
 		// Show loading state
 		this.emptyContainer.style.display = 'flex';
 		this.listContainer.style.display = 'none';
-		this.emptyText.textContent = localize('loadingMarketplace', "Loading packages...");
+		this.emptyText.textContent = localize('loadingMarketplace', "Loading packages…");
 		this.emptySubtext.textContent = '';
 
 		try {
@@ -1532,8 +1534,8 @@ export class PluginListWidget extends Disposable {
 				this.marketplaceItems = [];
 				this.emptyContainer.style.display = 'flex';
 				this.listContainer.style.display = 'none';
-				this.emptyText.textContent = localize('marketplaceError', "Unable to load packages");
-				this.emptySubtext.textContent = localize('packagesConnectorUnavailableListing', "PiCode connector is unavailable — packages cannot be listed.");
+				this.emptyText.textContent = localize('marketplaceError', "We couldn't load the packages");
+				this.emptySubtext.textContent = localize('packagesConnectorUnavailableListing', "pi isn't answering right now. Give it a moment and try again.");
 			}
 		}
 		this.updateTableHeaderVisibility();
@@ -1544,10 +1546,10 @@ export class PluginListWidget extends Disposable {
 			this.emptyContainer.style.display = 'flex';
 			this.listContainer.style.display = 'none';
 			if (this.searchQuery.trim()) {
-				this.emptyText.textContent = localize('noMarketplaceResults', "No packages match '{0}'", this.searchQuery);
-				this.emptySubtext.textContent = localize('tryDifferentSearch', "Try a different search term");
+				this.emptyText.textContent = localize('noMarketplaceResults', "Nothing matches “{0}”", this.searchQuery);
+				this.emptySubtext.textContent = localize('tryDifferentSearch', "Try another word");
 			} else {
-				this.emptyText.textContent = localize('emptyMarketplace', "No packages available");
+				this.emptyText.textContent = localize('emptyMarketplace', "No packages to show yet");
 				this.emptySubtext.textContent = '';
 			}
 		} else {
@@ -1688,14 +1690,14 @@ export class PluginListWidget extends Disposable {
 			this.listContainer.style.display = 'none';
 
 			if (this.searchQuery.trim()) {
-				this.emptyText.textContent = localize('noMatchingPlugins', "No packages match '{0}'", this.searchQuery);
-				this.emptySubtext.textContent = localize('tryDifferentSearch', "Try a different search term");
+				this.emptyText.textContent = localize('noMatchingPlugins', "Nothing matches “{0}”", this.searchQuery);
+				this.emptySubtext.textContent = localize('tryDifferentSearch', "Try another word");
 			} else if (this.harnessService.getActiveDescriptor().itemProvider) {
 				this.emptyText.textContent = localize('noRemotePlugins', "No plugins configured");
 				this.emptySubtext.textContent = localize('addRemotePlugins', "Use the toolbar to add remote plugins or install plugins from a source.");
 			} else {
-				this.emptyText.textContent = localize('noPlugins', "No packages installed.");
-				this.emptySubtext.textContent = localize('browseToAdd', "Use Browse Packages to discover and install pi packages from npm.");
+				this.emptyText.textContent = localize('noPlugins', "No packages yet.");
+				this.emptySubtext.textContent = localize('browseToAdd', "Use Find packages to discover what else pi can do.");
 			}
 		} else {
 			this.emptyContainer.style.display = 'none';
@@ -1837,7 +1839,7 @@ export class PluginListWidget extends Disposable {
 		try {
 			result = await this.commandService.executeCommand<IPackageInstallResult>(PACKAGES_UPDATE_COMMAND, row.source);
 		} catch {
-			await this.dialogService.warn(localize('packagesConnectorUnavailableManage', "PiCode connector is unavailable — packages are managed from the pi CLI."));
+			await this.dialogService.warn(localize('packagesConnectorUnavailableManage', "pi isn't answering right now, so nothing was changed. Give it a moment and try again."));
 			return;
 		}
 		if (!result) {

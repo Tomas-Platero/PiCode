@@ -911,8 +911,14 @@ registerPage({
 			},
 			{ icon: Codicon.settingsGear },
 		);
+		// Only there while reviews are on: a disabled button looked clickable and did nothing.
+		const reviewOptionsRow = reviewOptions.closest<HTMLElement>('.picode-set-row');
 		const updateReviewOptions = () => {
-			reviewOptions.disabled = configurationService.getValue<boolean>('picode.review.enabled') !== true;
+			const on = configurationService.getValue<boolean>('picode.review.enabled') === true;
+			reviewOptions.disabled = !on;
+			if (reviewOptionsRow) {
+				reviewOptionsRow.style.display = on ? '' : 'none';
+			}
 		};
 		updateReviewOptions();
 		page.onSettingChange('picode.review.enabled', updateReviewOptions);

@@ -49,9 +49,9 @@ const REPEATS: readonly { readonly ms: number | undefined; readonly label: strin
 	{ ms: 7 * 24 * 60 * MINUTE, label: localize('picodeSchedWeekly', "Every week") },
 ];
 const ENDS: readonly { readonly ms: number | undefined; readonly label: string }[] = [
-	{ ms: undefined, label: localize('picodeSchedNever', "Never stops") },
-	{ ms: 7 * 24 * 60 * MINUTE, label: localize('picodeSchedWeek', "Stops after a week") },
-	{ ms: 30 * 24 * 60 * MINUTE, label: localize('picodeSchedMonth', "Stops after a month") },
+	{ ms: undefined, label: localize('picodeSchedNever', "Keep going") },
+	{ ms: 7 * 24 * 60 * MINUTE, label: localize('picodeSchedWeek', "For a week") },
+	{ ms: 30 * 24 * 60 * MINUTE, label: localize('picodeSchedMonth', "For a month") },
 ];
 
 function whenLabel(at: number): string {
@@ -197,7 +197,8 @@ function modal(accessor: ServicesAccessor, titleText: string, subtitle: string, 
 	disposables.add({ dispose: () => backdrop.remove() });
 	const card = append(backdrop, $('.picode-sched-card'));
 	const header = append(card, $('.picode-sched-header'));
-	append(header, $(`span.picode-sched-header-icon${ThemeIcon.asCSSSelector(icon)}`));
+	// The badge is its own box: a codicon's own rules (inline-block, 16px) would beat a class on the glyph.
+	append(append(header, $('span.picode-sched-header-icon')), $(`span${ThemeIcon.asCSSSelector(icon)}`));
 	const titles = append(header, $('.picode-sched-titles'));
 	append(titles, $('h3')).textContent = titleText;
 	append(titles, $('p')).textContent = subtitle;
@@ -242,11 +243,11 @@ function showComposer(accessor: ServicesAccessor, options: { readonly prompt?: s
 	const { card, disposables, close } = modal(accessor,
 		options.automation ? localize('picodeSchedNewAutomation', "New automation") : localize('picodeSchedSendLater', "Send later"),
 		options.automation
-			? localize('picodeSchedAutomationSubtitle', "pi gets this message again and again, on its own, while PiCode is open.")
-			: localize('picodeSchedSendLaterSubtitle', "pi gets this message at the time you choose, as if you had typed it."),
+			? localize('picodeSchedAutomationSubtitle', "pi takes care of this for you on a schedule, for as long as PiCode is open.")
+			: localize('picodeSchedSendLaterSubtitle', "Write it now and pi will pick it up at the time you choose, just as if you had sent it then."),
 		options.automation ? Codicon.sync : Codicon.clock);
 
-	const text = append(card, $('textarea.picode-sched-text', { rows: '4', placeholder: localize('picodeSchedPlaceholder', "For example: check whether the build passed and tell me what failed") })) as HTMLTextAreaElement;
+	const text = append(card, $('textarea.picode-sched-text', { rows: '4', placeholder: localize('picodeSchedPlaceholder', "What should pi do? For example: check whether the build passed and tell me what failed") })) as HTMLTextAreaElement;
 	text.value = options.prompt ?? '';
 
 	let at = quickTimes(Date.now())[0].at;
@@ -292,7 +293,7 @@ function showComposer(accessor: ServicesAccessor, options: { readonly prompt?: s
 	endsRow.classList.toggle('hidden', repeatMs === undefined);
 
 	let target: ScheduleTarget = chatResource && !options.automation ? { kind: 'chat', resource: chatResource.toString(), label: widget?.viewModel?.model.title } : { kind: 'new' };
-	const where = chipRow(card, localize('picodeSchedWhere', "Where"));
+	const where = chipRow(card, localize('picodeSchedWhere', "Send to"));
 	let thisChat: HTMLButtonElement | undefined;
 	const showTarget = () => {
 		thisChat?.classList.toggle('active', target.kind === 'chat');
@@ -304,7 +305,7 @@ function showComposer(accessor: ServicesAccessor, options: { readonly prompt?: s
 			showTarget();
 		});
 	}
-	const newChat = chip(where, disposables, localize('picodeSchedNewChat', "A new chat each time"), () => {
+	const newChat = chip(where, disposables, localize('picodeSchedNewChat', "A fresh chat each time"), () => {
 		target = { kind: 'new' };
 		showTarget();
 	});
@@ -312,7 +313,7 @@ function showComposer(accessor: ServicesAccessor, options: { readonly prompt?: s
 
 	const footer = append(card, $('.picode-sched-footer'));
 	const manage = append(footer, $('button.picode-sched-link', { type: 'button' }));
-	manage.textContent = localize('picodeSchedSeeAll', "See scheduled messages");
+	manage.textContent = localize('picodeSchedSeeAll', "See what's scheduled");
 	disposables.add(addDisposableListener(manage, EventType.CLICK, () => {
 		close();
 		void getWindow(card).setTimeout(() => openList(), 0);
@@ -340,8 +341,8 @@ function showComposer(accessor: ServicesAccessor, options: { readonly prompt?: s
 		}
 		close();
 		notificationService.info(repeatMs
-			? localize('picodeSchedSavedAutomation', "Automation created. pi starts {0}.", whenLabel(at).toLowerCase())
-			: localize('picodeSchedSaved', "Scheduled. pi gets it {0}.", whenLabel(at).toLowerCase()));
+			? localize('picodeSchedSavedAutomation', "All set! pi starts {0}.", whenLabel(at).toLowerCase())
+			: localize('picodeSchedSaved', "All set! pi will get it {0}.", whenLabel(at).toLowerCase()));
 	}));
 	setTimeout(() => (options.prompt ? save : text).focus());
 }
@@ -352,7 +353,7 @@ function showList(accessor: ServicesAccessor): void {
 	const instantiationService = accessor.get(IInstantiationService);
 	const { card, disposables, close } = modal(accessor,
 		localize('picodeSchedListTitle', "Scheduled messages"),
-		localize('picodeSchedListSubtitle', "What pi will get later, and what it does on its own. They run while PiCode is open on this computer."),
+		localize('picodeSchedListSubtitle', "Everything pi has waiting for later, and what it does for you on its own. They run while PiCode is open on this computer."),
 		Codicon.clock);
 	const list = append(card, $('.picode-sched-list'));
 	const render = () => {
@@ -365,7 +366,7 @@ function showList(accessor: ServicesAccessor): void {
 		for (const [title, items] of sections) {
 			append(list, $('.picode-sched-section')).textContent = `${title} · ${items.length}`;
 			if (items.length === 0) {
-				append(list, $('.picode-sched-empty')).textContent = localize('picodeSchedNothing', "Nothing here yet.");
+				append(list, $('.picode-sched-empty')).textContent = localize('picodeSchedNothing', "Nothing scheduled yet.");
 			}
 			for (const message of items) {
 				const row = append(list, $('.picode-sched-item'));

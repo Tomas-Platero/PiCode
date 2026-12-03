@@ -18,6 +18,7 @@ import { internalProfileDir, readRuntimeMode, resolveProjectScope } from './runt
 import { timed } from './perf-timings';
 import { MCP_SERVERS_COMMAND, STATUS_DATA_COMMAND, SUBSCRIPTIONS_COMMAND, USAGE_PANEL_COMMAND, type UsagePanelData, type UsagePanelModel, type BackgroundJobStatus, type McpServerSwitch, type StatusData, type SubscriptionStatus } from './status-contract';
 import { isOurEngramDeclaration } from './engram';
+import { LATEST_MCP_PROTOCOL } from './mcpServers';
 import { parseSnapshot, UPDATES_STATE_KEY } from './updates-check';
 import type { VoiceStatus } from './voice-controller';
 import { firstNanProvider, getCachedNanUsage, type CachedNanUsage, matchedNanProvider, NAN_PROVIDER_ID, nanAccountMeters, nanModelUsage, resolveNanApiKey, spokenWindowLabel, type NanUsageLimit } from './usage-data';
@@ -142,6 +143,7 @@ function readMcpServers(profileDir: string, runtime: 'internal' | 'external'): r
 			// the owner added or can manage. It is marked so the MCP section leaves it out: a row the
 			// owner never created, with an address they cannot edit, is a row that only confuses.
 			...(byName !== undefined && isOurEngramDeclaration(byName[row.name]) ? { internal: true } : {}),
+			...(byName !== undefined && isRecord(byName[row.name]) && (byName[row.name] as Record<string, unknown>)['protocol'] === LATEST_MCP_PROTOCOL ? { latestProtocol: true } : {}),
 		}));
 }
 

@@ -504,7 +504,8 @@ export async function showOnboardingWindow(deps: OnboardingDeps, mode: Onboardin
 		const caller = new Error('close request').stack?.split('\n').slice(2, 6).map(line => line.trim()).join(' <- ') ?? 'sin traza';
 		deps.logService.info(`[picode-onboarding] the setup window got a close request (focused=${!window.isDestroyed() && window.isFocused()}, visible=${!window.isDestroyed() && window.isVisible()}, windows=${BrowserWindow.getAllWindows().length}); opening the editor`);
 		deps.logService.info(`[picode-onboarding] close request origin: ${caller}`);
-		writeOnboardingFlag(onboardingDataDir(deps), deps.productService.version, deps.logService);
+		// Closing the window before the end is a skip: the editor offers to finish preparing the chat.
+		writeOnboardingFlag(onboardingDataDir(deps), deps.productService.version, deps.logService, true);
 		finish({}, 'close-request');
 	});
 
@@ -745,7 +746,7 @@ function registerIpc(deps: OnboardingDeps, options: IpcOptions): { dispose: () =
 	}));
 
 	ipcMain.handle(CHANNELS.finish, guard(async (result: { folder?: unknown; skipped?: unknown; language?: unknown } | undefined) => {
-		writeOnboardingFlag(onboardingDataDir(deps), deps.productService.version, deps.logService);
+		writeOnboardingFlag(onboardingDataDir(deps), deps.productService.version, deps.logService, result?.skipped === true);
 		const folder = typeof result?.folder === 'string' && result.folder.length > 0 ? result.folder : undefined;
 		const language = typeof result?.language === 'string' && /^[a-z]{2}(?:-[a-z]{2})?$/.test(result.language) ? result.language : undefined;
 		// The reply goes first; `finish` only hides the window, so the page is alive to receive it.

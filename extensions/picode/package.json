@@ -46,6 +46,11 @@
 		"configurationDefaults": {
 			"workbench.colorTheme": "Abyss"
 		},
+		"jsonValidation": [
+			{ "fileMatch": ["**/pi-agent/mcp.json", "**/.pi/mcp.json"], "url": "./schemas/mcp.schema.json" },
+			{ "fileMatch": ["**/pi-agent/models.json"], "url": "./schemas/models.schema.json" },
+			{ "fileMatch": ["**/pi-agent/settings.json", "**/.pi/settings.json"], "url": "./schemas/settings.schema.json" }
+		],
 		"chatParticipants": [
 			{
 				"id": "picode.pi",

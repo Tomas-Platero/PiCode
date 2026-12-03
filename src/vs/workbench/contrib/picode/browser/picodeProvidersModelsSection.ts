@@ -30,7 +30,10 @@ import { ILanguageModelsService } from '../../chat/common/languageModels.js';
 import { IChatWidgetService } from '../../chat/browser/chat.js';
 import { PICODE_PROVIDERS_SETTING } from './picodeConfiguration.js';
 import { createServiceLogo, displayNameOf } from './picodeServiceLogo.js';
-import { PROFILE_ICONS, PROFILE_ICONS_KEY, profileIcon, readProfileIcons } from './picodeAgentProfileIcons.js';
+import { PROFILE_ICONS, PROFILE_ICONS_KEY, PROFILE_IMAGES_KEY, profileIcon, profileImage, profileMark, readProfileIcons, readProfileImages } from './picodeAgentProfileIcons.js';
+import { IFileDialogService } from '../../../../platform/dialogs/common/dialogs.js';
+import { IFileService } from '../../../../platform/files/common/files.js';
+import { modelCountsByProvider } from './picodeModelCounts.js';
 
 /**
  * Providers & Models, as PiCode's own panel inside Chat Settings.
@@ -168,20 +171,25 @@ const THINKING_LEVELS = ['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'ma
  * Chat Settings keeps one panel alive once it was shown, so asking for a tab has two halves: a
  * panel that already exists switches through the event, and one created afterwards starts on it.
  */
-const tabRequests = new Emitter<{ tab: PanelTab; query?: string }>();
-let pendingTab: { tab: PanelTab; query?: string } | undefined;
+const tabRequests = new Emitter<{ tab: PanelTab; query?: string; provider?: string }>();
+let pendingTab: { tab: PanelTab; query?: string; provider?: string } | undefined;
 
 /** Opens Chat Settings on Providers & Models, on the tab asked for (Providers by default). */
 export const OPEN_PROVIDERS_MODELS_COMMAND = 'picode.providersModels.open';
 
-CommandsRegistry.registerCommand(OPEN_PROVIDERS_MODELS_COMMAND, async (accessor, tab?: PanelTab, query?: string) => {
+CommandsRegistry.registerCommand(OPEN_PROVIDERS_MODELS_COMMAND, async (accessor, tab?: PanelTab, query?: string, provider?: string) => {
 	// The agent profiles live on the Agents page now, as its first tab.
 	if (tab === 'agents') {
 		await accessor.get(ICommandService).executeCommand('aiCustomization.openManagementEditor', AICustomizationManagementSection.Agents);
 		return;
 	}
 	const target: PanelTab = tab === 'models' ? tab : 'providers';
-	pendingTab = { tab: target, query: typeof query === 'string' ? query : undefined };
+	pendingTab = {
+		tab: target,
+		query: typeof query === 'string' ? query : undefined,
+		// A provider only filters the Models tab: Providers lists every one of them anyway.
+		provider: target === 'models' && typeof provider === 'string' ? provider : undefined,
+	};
 	tabRequests.fire(pendingTab);
 	await accessor.get(ICommandService).executeCommand('aiCustomization.openManagementEditor', AICustomizationManagementSection.ProvidersModels);
 });
@@ -217,6 +225,8 @@ export class PiCodeProvidersModelsSection extends Disposable implements IAICusto
 	private catalogProblem: string | undefined;
 	private providerQuery = '';
 	private modelQuery = '';
+	/** The provider the Models tab is filtered by; empty for all of them. */
+	private modelProvider = '';
 	/** The sign-in running in this panel, as last read from the connector. */
 	private authState: IAuthRunState | undefined;
 	/** The provider that just moved to Connected, highlighted once. */
@@ -237,6 +247,8 @@ export class PiCodeProvidersModelsSection extends Disposable implements IAICusto
 		@IQuickInputService private readonly quickInputService: IQuickInputService,
 		@IDialogService private readonly dialogService: IDialogService,
 		@IContextMenuService private readonly contextMenuService: IContextMenuService,
+		@IFileDialogService private readonly fileDialogService: IFileDialogService,
+		@IFileService private readonly fileService: IFileService,
 	) {
 		super();
 
@@ -261,6 +273,7 @@ export class PiCodeProvidersModelsSection extends Disposable implements IAICusto
 			this.tab = pendingTab.tab;
 			if (this.tab === 'models') {
 				this.modelQuery = pendingTab.query ?? '';
+				this.modelProvider = pendingTab.provider ?? '';
 			} else {
 				this.providerQuery = pendingTab.query ?? '';
 			}
@@ -275,6 +288,7 @@ export class PiCodeProvidersModelsSection extends Disposable implements IAICusto
 			pendingTab = undefined;
 			if (request.tab === 'models') {
 				this.modelQuery = request.query ?? '';
+				this.modelProvider = request.provider ?? '';
 			} else {
 				this.providerQuery = request.query ?? '';
 			}
@@ -596,6 +610,23 @@ export class PiCodeProvidersModelsSection extends Disposable implements IAICusto
 			: keyStored
 				? localize('picodePv.keySaved', "Key saved")
 				: localize('picodePv.ready', "Ready");
+
+		// How many models it offers, and a way to see just those.
+		const count = modelCountsByProvider(this.modelProviders()).get(id) ?? 0;
+		if (count > 0) {
+			const models = append(foot, $('button.picode-pv-models')) as HTMLButtonElement;
+			models.type = 'button';
+			append(models, $(`span${ThemeIcon.asCSSSelector(Codicon.symbolMisc)}`));
+			append(models, $('span')).textContent = count === 1
+				? localize('picodePv.oneModel', "1 model")
+				: localize('picodePv.models', "{0} models", count);
+			models.title = localize('picodePv.seeModels', "See the models from {0}", entry?.name ?? displayNameOf(id));
+			this.listStore.add(addDisposableListener(models, 'click', () => {
+				void this.commandService.executeCommand(OPEN_PROVIDERS_MODELS_COMMAND, 'models', undefined, id);
+			}));
+		} else {
+			append(foot, $('span.picode-pv-models.empty')).textContent = localize('picodePv.noModelsYet', "No models yet");
+		}
 
 		const actions = append(foot, $('.picode-pv-actions'));
 		const action = (icon: ThemeIcon, title: string, run: () => void, danger = false): void => {
@@ -1095,7 +1126,7 @@ export class PiCodeProvidersModelsSection extends Disposable implements IAICusto
 			item.classList.toggle('selected', profile.name === selected?.name);
 			item.setAttribute('aria-pressed', profile.name === selected?.name ? 'true' : 'false');
 			const title = append(item, $('.picode-ap-item-title'));
-			append(title, $('span.picode-ap-profile-icon' + ThemeIcon.asCSSSelector(this.profileIcon(profile))));
+			title.appendChild(profileMark(this.storageService, profile.name, profile.mode, 'picode-ap-profile-icon'));
 			append(title, $('span.picode-ap-item-name')).textContent = profile.name;
 			const marks = append(item, $('.picode-ap-marks'));
 			const mark = (text: string, kind: string, tooltip?: string) => {
@@ -1129,9 +1160,10 @@ export class PiCodeProvidersModelsSection extends Disposable implements IAICusto
 	private renderProfile(detail: HTMLElement, view: IAgentProfilesView, profile: IAgentProfile): void {
 		const head = append(detail, $('.picode-ap-head'));
 		const name = append(head, $('h3.picode-ap-name'));
-		const icon = append(name, $<HTMLButtonElement>('button.picode-ap-choose-icon' + ThemeIcon.asCSSSelector(this.profileIcon(profile))));
+		const icon = append(name, $<HTMLButtonElement>('button.picode-ap-choose-icon'));
+		icon.appendChild(profileMark(this.storageService, profile.name, profile.mode, 'picode-ap-choose-mark'));
 		icon.type = 'button';
-		icon.title = localize('picodePm.changeProfileIcon', "Change profile icon");
+		icon.title = localize('picodePm.changeProfileIcon', "Change the icon or picture");
 		icon.setAttribute('aria-label', icon.title);
 		this.store.add(addDisposableListener(icon, 'click', () => void this.chooseProfileIcon(profile)));
 		if (view.unsaved) {
@@ -1300,6 +1332,18 @@ export class PiCodeProvidersModelsSection extends Disposable implements IAICusto
 		}
 	}
 
+	/** The provider of every model the editor can reach, as the Models tab groups them. */
+	private modelProviders(): string[] {
+		const providers: string[] = [];
+		for (const modelId of this.languageModelsService.getLanguageModelIds()) {
+			const metadata = this.languageModelsService.lookupLanguageModel(modelId);
+			if (metadata !== undefined) {
+				providers.push(metadata.family || metadata.vendor);
+			}
+		}
+		return providers;
+	}
+
 	private profileIcons(): Record<string, string> {
 		return readProfileIcons(this.storageService);
 	}
@@ -1355,30 +1399,117 @@ export class PiCodeProvidersModelsSection extends Disposable implements IAICusto
 	}
 
 	private async chooseProfileIcon(profile: IAgentProfile): Promise<void> {
+		type Choice = IQuickPickItem & { readonly icon?: ThemeIcon; readonly upload?: true; readonly clear?: true };
 		const current = this.profileIcon(profile);
-		const choices = PROFILE_ICONS.map(icon => ({ label: `$(${icon.id}) ${icon.id}`, icon }));
-		const choice = await this.quickInputService.pick(choices, { placeHolder: localize('picodePm.chooseProfileIcon', "Choose an icon for {0}", profile.name), activeItem: choices.find(item => item.icon.id === current.id) });
-		if (choice) {
-			const icons = this.profileIcons();
-			icons[profile.name] = choice.icon.id;
-			this.storageService.store(PROFILE_ICONS_KEY, JSON.stringify(icons), StorageScope.PROFILE, StorageTarget.USER);
-			this.render();
+		const hasImage = profileImage(this.storageService, profile.name) !== undefined;
+		const icons: Choice[] = PROFILE_ICONS.map(icon => ({ label: `$(${icon.id}) ${icon.id}`, icon }));
+		const choices: Array<Choice | IQuickPickSeparator> = [
+			{ label: `$(${Codicon.fileMedia.id}) ${localize('picodePm.uploadImage', "Use a picture…")}`, description: localize('picodePm.uploadImageHint', "PNG, JPG, WebP, GIF or SVG"), upload: true },
+			...(hasImage ? [{ label: `$(${Codicon.trash.id}) ${localize('picodePm.removeImage', "Remove the picture")}`, clear: true } satisfies Choice] : []),
+			{ type: 'separator', label: localize('picodePm.icons', "Icons") },
+			...icons,
+		];
+		const choice = await this.quickInputService.pick(choices, {
+			placeHolder: localize('picodePm.chooseProfileIcon', "Choose an icon or a picture for {0}", profile.name),
+			activeItem: hasImage ? undefined : icons.find(item => item.icon?.id === current.id),
+		}) as Choice | undefined;
+		if (!choice) {
+			return;
+		}
+		if (choice.upload) {
+			const image = await this.pickProfileImage();
+			if (image === undefined) {
+				return;
+			}
+			this.storeProfileImage(profile.name, image);
+		} else if (choice.clear) {
+			this.storeProfileImage(profile.name, undefined);
+		} else if (choice.icon) {
+			const stored = this.profileIcons();
+			stored[profile.name] = choice.icon.id;
+			this.storageService.store(PROFILE_ICONS_KEY, JSON.stringify(stored), StorageScope.PROFILE, StorageTarget.USER);
+			// Choosing an icon means the icon is what shows.
+			this.storeProfileImage(profile.name, undefined);
+		}
+		this.render();
+	}
+
+	/**
+	 * Asks for a picture and returns it as a small square PNG: cropped to its centre and shrunk to
+	 * 96 px, so it stays light in the profile and in the cloud copy, and draws the same everywhere.
+	 */
+	private async pickProfileImage(): Promise<string | undefined> {
+		const picked = await this.fileDialogService.showOpenDialog({
+			title: localize('picodePm.pickImage', "Choose a picture"),
+			canSelectFiles: true,
+			canSelectFolders: false,
+			canSelectMany: false,
+			filters: [{ name: localize('picodePm.images', "Images"), extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg'] }],
+		});
+		const resource = picked?.[0];
+		if (resource === undefined) {
+			return undefined;
+		}
+		try {
+			const content = await this.fileService.readFile(resource, { limits: { size: 10 * 1024 * 1024 } });
+			const extension = resource.path.split('.').pop()?.toLowerCase() ?? 'png';
+			const type = extension === 'svg' ? 'image/svg+xml' : extension === 'jpg' || extension === 'jpeg' ? 'image/jpeg' : `image/${extension}`;
+			const blobUrl = URL.createObjectURL(new Blob([content.value.buffer as BlobPart], { type }));
+			try {
+				const image = new Image();
+				image.src = blobUrl;
+				await image.decode();
+				const size = 96;
+				const canvas = document.createElement('canvas');
+				canvas.width = size;
+				canvas.height = size;
+				const context = canvas.getContext('2d');
+				if (!context) {
+					return undefined;
+				}
+				const side = Math.min(image.naturalWidth || size, image.naturalHeight || size);
+				const sx = ((image.naturalWidth || size) - side) / 2;
+				const sy = ((image.naturalHeight || size) - side) / 2;
+				context.imageSmoothingQuality = 'high';
+				context.drawImage(image, sx, sy, side, side, 0, 0, size, size);
+				return canvas.toDataURL('image/png');
+			} finally {
+				URL.revokeObjectURL(blobUrl);
+			}
+		} catch {
+			void this.dialogService.info(localize('picodePm.imageFailed', "That picture couldn't be opened. Try a PNG or JPG."));
+			return undefined;
 		}
 	}
 
-	private moveProfileIcon(from: string, to?: string, copy = false): void {
-		const icons = this.profileIcons();
-		if (to !== undefined) {
-			if (icons[from] !== undefined) {
-				icons[to] = icons[from];
-			} else {
-				delete icons[to];
+	private storeProfileImage(name: string, image: string | undefined): void {
+		const images = readProfileImages(this.storageService);
+		if (image === undefined) {
+			if (images[name] === undefined) {
+				return;
 			}
+			delete images[name];
+		} else {
+			images[name] = image;
 		}
-		if (!copy) {
-			delete icons[from];
+		this.storageService.store(PROFILE_IMAGES_KEY, JSON.stringify(images), StorageScope.PROFILE, StorageTarget.USER);
+	}
+
+	private moveProfileIcon(from: string, to?: string, copy = false): void {
+		// The icon and the picture travel together when a profile is renamed, copied or deleted.
+		for (const [key, stored] of [[PROFILE_ICONS_KEY, this.profileIcons()], [PROFILE_IMAGES_KEY, readProfileImages(this.storageService)]] as const) {
+			if (to !== undefined) {
+				if (stored[from] !== undefined) {
+					stored[to] = stored[from];
+				} else {
+					delete stored[to];
+				}
+			}
+			if (!copy) {
+				delete stored[from];
+			}
+			this.storageService.store(key, JSON.stringify(stored), StorageScope.PROFILE, StorageTarget.USER);
 		}
-		this.storageService.store(PROFILE_ICONS_KEY, JSON.stringify(icons), StorageScope.PROFILE, StorageTarget.USER);
 	}
 
 	/**
@@ -1577,7 +1708,7 @@ export class PiCodeProvidersModelsSection extends Disposable implements IAICusto
 
 			// The provider options follow the catalogue, with their counts.
 			const providers = [...new Set(rows.map(row => row.provider))].sort((left, right) => left.localeCompare(right));
-			const previous = providerSelect.value;
+			const previous = this.modelProvider;
 			providerSelect.replaceChildren(
 				new Option(localize('picodePm.allProviders', "All providers"), ''),
 				...providers.map(provider => new Option(`${provider} (${rows.filter(row => row.provider === provider).length})`, provider)),
@@ -1609,7 +1740,10 @@ export class PiCodeProvidersModelsSection extends Disposable implements IAICusto
 		};
 
 		paint();
-		this.store.add(addDisposableListener(providerSelect, 'change', paint));
+		this.store.add(addDisposableListener(providerSelect, 'change', () => {
+			this.modelProvider = providerSelect.value;
+			paint();
+		}));
 		this.store.add(addDisposableListener(search.element, 'input', paint));
 		for (const button of [toolsChip, visionChip]) {
 			this.store.add(addDisposableListener(button, 'click', () => {

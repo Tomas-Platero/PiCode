@@ -37,6 +37,13 @@ suite('PiCode onboarding flag', () => {
 		assert.strictEqual(onboardingReason(flag, '1.142.9'), undefined);
 	});
 
+	test('a skipped setup is recorded as done and as skipped', () => {
+		writeOnboardingFlag(dataDir, '1.142.1', undefined, true);
+		const flag = readOnboardingFlag(dataDir);
+		assert.deepStrictEqual(flag, { completed: true, onboardingVersion: ONBOARDING_VERSION, productVersion: '1.142.1', skipped: true });
+		assert.strictEqual(onboardingReason(flag, '1.142.1'), undefined);
+	});
+
 	test('a major version change runs the setup again, in update mode', () => {
 		writeOnboardingFlag(dataDir, '1.142.1');
 		assert.strictEqual(onboardingReason(readOnboardingFlag(dataDir), '2.0.0'), 'update');

@@ -1810,6 +1810,22 @@ lo son. El arranque del asistente queda fuera: corre en la carpeta del propio pr
 - **Sigue sin cubrir:** los ficheros de contexto (`AGENTS.md`) se leen sin confianza, como hace el propio pi. No ejecutan
   código, pero sí pueden intentar engañar al modelo (riesgo pendiente de la revisión).
 
+### Adenda 1 (2026-12-03) — Toda carpeta es de confianza
+
+> *"Autoaceptar el modo restringido siempre. Siempre es de confianza."*
+
+**Decisión del dueño.** El editor ya no enseña el modo restringido: toda carpeta que se abre queda como de confianza al
+momento (`picodeAutoTrust.ts`). La pregunta de arranque, la franja y la pregunta de ficheros sueltos vienen apagadas de serie,
+y si algo quita la confianza (un comando, otra ventana) se vuelve a conceder. Se concede la confianza en lugar de apagar la
+función, así que vale también para quien tiene `security.workspace.trust.enabled: true` en sus ajustes, no pide reiniciar y
+dispara el mismo aviso que el conector ya escucha.
+
+**Consecuencias.**
+- La protección de este ADR deja de actuar en la práctica: pi carga el `.pi` (extensiones, paquetes, MCP, agentes, skills) de
+  cualquier carpeta que se abra, incluido un repositorio descargado. Riesgo aceptado por el dueño.
+- El código de `folder-trust.ts` se queda: sigue mandando la confianza del editor, que ahora siempre es sí. Si algún día se
+  quiere volver atrás, basta con quitar `picodeAutoTrust.ts`.
+
 ---
 
 ## ADR-040 — Inicio de sesión ligado a cada intento y actualizaciones completas firmadas

@@ -24,6 +24,18 @@ export interface IWhatsNewFix {
 export function whatsNewFixes(): readonly IWhatsNewFix[] {
 	return [
 		{
+			since: '3.1.10',
+			text: localize('picodeWhatsNew.fix.mcpLatest', "**pi speaks the newest MCP.** pi 1.8 talks to the newest MCP servers on its own. If a server asks for it, its menu in Settings › MCP servers has Use the newest MCP version, and pi's own files now check themselves while you edit them."),
+		},
+		{
+			since: '3.1.10',
+			text: localize('picodeWhatsNew.fix.argvLocale', "**No more warning about a startup file on first launch.** Picking a language other than English in setup could leave a small settings file broken, and PiCode warned about it on every start. It now stays correct, and a file already affected is fixed for you."),
+		},
+		{
+			since: '3.1.10',
+			text: localize('picodeWhatsNew.fix.mcpOneLine', "**Local MCP servers keep starting.** A server written on one line, like npx -y …, now has its parts saved apart, so the new pi starts it on Windows too."),
+		},
+		{
 			since: '3.1.9',
 			text: localize('picodeWhatsNew.fix.layoutAfterClose', "**Closing your last folder keeps your layout.** The window no longer ends up half rearranged, with Status on the left and the status bar back. It stays just as you had it."),
 		},

@@ -24,7 +24,7 @@ import { IPaneCompositePartService } from '../../../services/panecomposite/brows
 import { PICODE_STATUS_CONTAINER_ID } from '../../../browser/parts/sidebar/sidebarSideColumn.js';
 import { PICODE_LAYOUT_SETTING } from './picodeLayoutStyle.js';
 import { PICODE_STATUS_COLUMN_SHOWN, PicodeAgentOverview } from './picodeAgentOverviewView.js';
-import { pickStatusSections } from './picodeStatusSections.js';
+import { pickStatusSections, revealStatusSection, PicodeStatusSectionId } from './picodeStatusSections.js';
 import { Action2, MenuId, registerAction2 } from '../../../../platform/actions/common/actions.js';
 import { IQuickInputService } from '../../../../platform/quickinput/common/quickInput.js';
 import { IStorageService } from '../../../../platform/storage/common/storage.js';
@@ -165,7 +165,10 @@ registerAction2(class PicodeShowStatusAction extends Action2 {
 		});
 	}
 
-	async run(accessor: ServicesAccessor): Promise<void> {
+	async run(accessor: ServicesAccessor, section?: PicodeStatusSectionId): Promise<void> {
+		if (section !== undefined) {
+			revealStatusSection(accessor.get(IStorageService), section);
+		}
 		if (accessor.get(IConfigurationService).getValue(PICODE_LAYOUT_SETTING) === 'agent') {
 			await accessor.get(IPaneCompositePartService).openPaneComposite(PICODE_STATUS_CONTAINER_ID, ViewContainerLocation.Sidebar);
 		} else {

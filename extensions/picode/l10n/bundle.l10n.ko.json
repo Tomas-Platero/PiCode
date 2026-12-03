@@ -1,6 +1,8 @@
 {
 	" · resets {0} {1}": " · {0} {1}에 초기화",
+	"\"{0}\" is back to automatic: pi picks the MCP version that works.": "\"{0}\"이(가) 자동으로 돌아갔어요. pi가 작동하는 MCP 버전을 골라요.",
 	"\"{0}\" is not a http or https URL.": "\"{0}\"은(는) http 또는 https URL이 아닙니다.",
+	"\"{0}\" will use the newest MCP version from now on.": "이제부터 \"{0}\"은(는) 최신 MCP 버전을 사용해요.",
 	"# Memory check": "# 메모리 점검",
 	"# Memory check\n\nEverything checked out: {0} checks, no problems.\n": "# 메모리 점검\n\n모두 확인했습니다: 점검 {0}건, 문제 없음.\n",
 	"# Model comparison": "# 모델 비교",
@@ -298,6 +300,7 @@
 	"PiCode updated. Reload the window to start using the new version.": "PiCode를 업데이트했습니다. 새 버전을 쓰려면 창을 다시 로드하세요.",
 	"PiCode updated. Reload the window to use the new pi packages; the new memory engine starts the next time PiCode opens.": "PiCode를 업데이트했습니다. 새 pi 패키지를 쓰려면 창을 다시 로드하세요. 새 메모리 엔진은 다음에 PiCode를 열 때 시작합니다.",
 	"PiCode updates": "PiCode 업데이트",
+	"PiCode: \"{0}\" could not be changed ({1}).": "PiCode: \"{0}\"을(를) 변경하지 못했어요 ({1}).",
 	"PiCode: \"{0}\" could not be signed in ({1}).": "PiCode: \"{0}\"에 로그인하지 못했습니다({1}).",
 	"PiCode: \"{0}\" could not be signed in — pi's own command line was not found in this installation.": "PiCode: \"{0}\"에 로그인하지 못했습니다 — 이 설치에는 pi의 명령줄이 없습니다.",
 	"PiCode: \"{0}\" could not be switched ({1}).": "PiCode: \"{0}\"을(를) 전환하지 못했습니다({1}).",
