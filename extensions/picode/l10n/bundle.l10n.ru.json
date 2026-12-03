@@ -1,6 +1,8 @@
 {
 	" · resets {0} {1}": " · сбрасывает {0} {1}",
+	"\"{0}\" is back to automatic: pi picks the MCP version that works.": "«{0}» снова в автоматическом режиме: pi сам выберет рабочую версию MCP.",
 	"\"{0}\" is not a http or https URL.": "«{0}» — это не адрес http или https.",
+	"\"{0}\" will use the newest MCP version from now on.": "Теперь «{0}» будет использовать новейшую версию MCP.",
 	"# Memory check": "# Проверка памяти",
 	"# Memory check\n\nEverything checked out: {0} checks, no problems.\n": "# Проверка памяти\n\nВсё в порядке: проверок — {0}, проблем нет.\n",
 	"# Model comparison": "# Сравнение моделей",
@@ -298,6 +300,7 @@
 	"PiCode updated. Reload the window to start using the new version.": "PiCode обновлён. Перезагрузите окно, чтобы начать пользоваться новой версией.",
 	"PiCode updated. Reload the window to use the new pi packages; the new memory engine starts the next time PiCode opens.": "PiCode обновлён. Перезагрузите окно, чтобы использовать новые пакеты pi; новый механизм памяти запустится при следующем открытии PiCode.",
 	"PiCode updates": "Обновления PiCode",
+	"PiCode: \"{0}\" could not be changed ({1}).": "PiCode: не удалось изменить «{0}» ({1}).",
 	"PiCode: \"{0}\" could not be signed in ({1}).": "PiCode: не удалось войти в «{0}» ({1}).",
 	"PiCode: \"{0}\" could not be signed in — pi's own command line was not found in this installation.": "PiCode: не удалось войти в «{0}» — командная строка самого pi не найдена в этой установке.",
 	"PiCode: \"{0}\" could not be switched ({1}).": "PiCode: не удалось переключить «{0}» ({1}).",

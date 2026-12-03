@@ -236,7 +236,11 @@ export function configurePortable(product: Partial<IProductConfiguration>): { po
 	}
 
 	const portableDataPath = getPortableDataPath();
-	const isPortable = !('target' in product) && fs.existsSync(portableDataPath);
+	// A copy put in place by the Windows installer is never portable, even if its product.json lost
+	// the installer's `target` (a local build copied over it did exactly that): the next start read an
+	// empty profile from `data` and the update check asked a feed that does not exist.
+	const isInstalledByWindowsSetup = process.platform === 'win32' && fs.existsSync(path.join(path.dirname(process.execPath), 'unins000.exe'));
+	const isPortable = !('target' in product) && !isInstalledByWindowsSetup && fs.existsSync(portableDataPath);
 	const portableTempPath = path.join(portableDataPath, 'tmp');
 	const isTempPortable = isPortable && fs.existsSync(portableTempPath);
 

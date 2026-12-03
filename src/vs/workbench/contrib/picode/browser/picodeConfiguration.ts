@@ -12,6 +12,9 @@ import { Registry } from '../../../../platform/registry/common/platform.js';
 // startup (from the chat and preferences contributions). Keeping the registration inside
 // the contrib folder is deliberate — the provider is core code, not an extension.
 import './picodeAccount.js';
+import './picodeAutoTrust.js';
+import './settings/picodeImportPage.js';
+import './picodeSetupNudge.js';
 import './account/picodeAccount.contribution.js';
 import './account/issues/picodeIssues.contribution.js';
 import './account/picodePlanRefresh.js';

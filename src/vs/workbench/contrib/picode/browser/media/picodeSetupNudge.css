@@ -1,0 +1,244 @@
+/*---------------------------------------------------------------------------------------------
+ *  Copyright (c) PiCode. All rights reserved.
+ *  Licensed under the MIT License. See License.txt in the project root for license information.
+ *--------------------------------------------------------------------------------------------*/
+
+/* "Let's get the chat ready": the card that floats just above the chat's input box. */
+
+.picode-setup-nudge {
+	--picode-nudge-tone: var(--vscode-button-background);
+	position: absolute;
+	left: 12px;
+	right: 12px;
+	z-index: 20;
+	max-width: 560px;
+	margin: 0 auto;
+	padding: 14px 16px 12px;
+	border: 1px solid color-mix(in srgb, var(--picode-nudge-tone) 35%, transparent);
+	border-radius: 14px;
+	background:
+		linear-gradient(150deg, color-mix(in srgb, var(--picode-nudge-tone) 14%, transparent), transparent 65%),
+		var(--vscode-editorWidget-background, var(--vscode-sideBar-background));
+	box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+	color: var(--vscode-foreground);
+}
+
+.monaco-enable-motion .picode-setup-nudge {
+	animation: picode-nudge-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes picode-nudge-in {
+	from { opacity: 0; transform: translateY(8px) scale(0.98); }
+	to { opacity: 1; transform: none; }
+}
+
+.picode-setup-nudge.ready {
+	--picode-nudge-tone: var(--vscode-testing-iconPassed, #3fb950);
+}
+
+.picode-setup-nudge-head {
+	display: flex;
+	align-items: flex-start;
+	gap: 12px;
+}
+
+.picode-setup-nudge-mark {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	flex: none;
+	width: 34px;
+	height: 34px;
+	border-radius: 10px;
+	background: linear-gradient(135deg, var(--picode-nudge-tone), color-mix(in srgb, var(--picode-nudge-tone) 55%, #a371f7));
+	color: var(--vscode-button-foreground, #fff);
+}
+
+.picode-setup-nudge-mark .codicon {
+	font-size: 18px;
+}
+
+.picode-setup-nudge-text {
+	flex: 1;
+	min-width: 0;
+}
+
+.picode-setup-nudge-text h3 {
+	margin: 0;
+	font-size: 13.5px;
+	font-weight: 600;
+}
+
+.picode-setup-nudge-text p {
+	margin: 3px 0 0;
+	font-size: 12px;
+	line-height: 1.45;
+	color: var(--vscode-descriptionForeground);
+}
+
+.picode-setup-nudge-close {
+	flex: none;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 24px;
+	height: 24px;
+	padding: 0;
+	border: none;
+	border-radius: 6px;
+	background: transparent;
+	color: var(--vscode-descriptionForeground);
+	cursor: pointer;
+}
+
+.picode-setup-nudge-close:hover {
+	background: color-mix(in srgb, var(--vscode-foreground) 10%, transparent);
+	color: var(--vscode-foreground);
+}
+
+.picode-setup-nudge-steps {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	margin: 12px 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.picode-setup-nudge-step {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 8px 10px;
+	border-radius: 10px;
+	background: color-mix(in srgb, var(--vscode-foreground) 5%, transparent);
+	opacity: 0.6;
+}
+
+.picode-setup-nudge-step.current,
+.picode-setup-nudge-step.done {
+	opacity: 1;
+}
+
+.picode-setup-nudge-step.current {
+	background: color-mix(in srgb, var(--picode-nudge-tone) 12%, transparent);
+	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--picode-nudge-tone) 40%, transparent);
+}
+
+.picode-setup-nudge-badge {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	flex: none;
+	width: 22px;
+	height: 22px;
+	border-radius: 50%;
+	background: color-mix(in srgb, var(--vscode-foreground) 12%, transparent);
+	font-size: 11px;
+	font-weight: 600;
+}
+
+.picode-setup-nudge-step.current .picode-setup-nudge-badge {
+	background: var(--picode-nudge-tone);
+	color: var(--vscode-button-foreground, #fff);
+}
+
+.picode-setup-nudge-step.done .picode-setup-nudge-badge {
+	background: var(--vscode-testing-iconPassed, #3fb950);
+	color: #fff;
+}
+
+.monaco-enable-motion .picode-setup-nudge-step.done .picode-setup-nudge-badge .codicon {
+	animation: picode-nudge-tick 320ms cubic-bezier(0.2, 0.8, 0.2, 1.4);
+}
+
+@keyframes picode-nudge-tick {
+	from { transform: scale(0); }
+	to { transform: scale(1); }
+}
+
+.picode-setup-nudge-words {
+	display: flex;
+	flex-direction: column;
+	flex: 1;
+	min-width: 0;
+}
+
+.picode-setup-nudge-words strong {
+	font-size: 12.5px;
+	font-weight: 600;
+}
+
+.picode-setup-nudge-step.done .picode-setup-nudge-words strong {
+	text-decoration: line-through;
+	text-decoration-color: color-mix(in srgb, var(--vscode-foreground) 40%, transparent);
+}
+
+.picode-setup-nudge-words span {
+	font-size: 11.5px;
+	color: var(--vscode-descriptionForeground);
+}
+
+.picode-setup-nudge-action {
+	flex: none;
+	padding: 4px 14px;
+	border: none;
+	border-radius: 999px;
+	background: var(--vscode-button-background);
+	color: var(--vscode-button-foreground);
+	font-size: 12px;
+	font-weight: 500;
+	cursor: pointer;
+}
+
+.picode-setup-nudge-action:hover {
+	background: var(--vscode-button-hoverBackground);
+}
+
+.picode-setup-nudge-action:disabled {
+	opacity: 0.45;
+	cursor: default;
+	pointer-events: none;
+}
+
+.picode-setup-nudge-foot {
+	display: flex;
+	justify-content: flex-end;
+	margin-top: 8px;
+}
+
+.picode-setup-nudge-link {
+	padding: 2px 4px;
+	border: none;
+	background: transparent;
+	color: var(--vscode-textLink-foreground);
+	font-size: 11.5px;
+	cursor: pointer;
+}
+
+.picode-setup-nudge-link:hover {
+	text-decoration: underline;
+}
+
+/* A narrow chat: each step's button drops under its words instead of squeezing them. */
+.picode-setup-nudge {
+	container-type: inline-size;
+}
+
+@container (max-width: 360px) {
+	.picode-setup-nudge-step {
+		flex-wrap: wrap;
+	}
+
+	.picode-setup-nudge-words {
+		flex-basis: calc(100% - 32px);
+	}
+
+	.picode-setup-nudge-action {
+		margin-left: 32px;
+	}
+
+	.picode-setup-nudge-text p {
+		font-size: 11.5px;
+	}
+}

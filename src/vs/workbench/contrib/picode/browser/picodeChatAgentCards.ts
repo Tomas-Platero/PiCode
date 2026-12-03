@@ -151,7 +151,7 @@ function renderAgentsCard(text: string, complete: boolean, commandService: IComm
 	let disposed = false;
 	const header = append(element, $('.picode-agents-card-header'));
 	const list = append(element, $('.picode-agents-card-list', { role: 'list' }));
-	const openTasks = () => { void commandService.executeCommand(SHOW_STATUS_COMMAND); };
+	const openTasks = () => { void commandService.executeCommand(SHOW_STATUS_COMMAND, 'tasks'); };
 
 	// What one drawing listens to, dropped by the next one.
 	const drawn = store.add(new DisposableStore());
@@ -180,8 +180,10 @@ function renderAgentsCard(text: string, complete: boolean, commandService: IComm
 			const item = append(list, $('.picode-agents-card-row', { role: 'listitem', tabIndex: 0 }));
 			item.dataset.state = row.state;
 			item.title = `${row.title} — ${stateLabel(row.state)}`;
-			const badge = append(item, $(`span.picode-agents-card-state${ThemeIcon.asCSSSelector(stateIcon(row.state))}`));
+			// The badge stays still; only the icon inside it turns, so a running agent does not spin its whole square.
+			const badge = append(item, $('span.picode-agents-card-state'));
 			badge.setAttribute('aria-label', stateLabel(row.state));
+			append(badge, $(`span${ThemeIcon.asCSSSelector(stateIcon(row.state))}`)).setAttribute('aria-hidden', 'true');
 			const body = append(item, $('.picode-agents-card-body'));
 			const name = append(body, $('.picode-agents-card-name'));
 			append(name, $('span.picode-agents-card-task')).textContent = row.title;

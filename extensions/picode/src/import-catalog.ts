@@ -7,6 +7,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSyn
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { isLeftBehindPackage, packageNameOf } from './left-behind-packages';
+import { normalizedServerEntry } from './mcpServers';
 import { isProductPackage } from './product-packages';
 import { importProfile, type ImportSelection } from './profile-import';
 import { readEditorSettings, stripJsonComments, writeEditorSettings, type SetupPaths } from './onboarding-settings';
@@ -275,7 +276,11 @@ function mergeMapEntries(from: string, to: string, mapKey: string, ids: readonly
 	const patch: Record<string, unknown> = {};
 	for (const id of ids) {
 		if (Object.prototype.hasOwnProperty.call(map, id)) {
-			patch[id] = (map as Record<string, unknown>)[id];
+			const entry = (map as Record<string, unknown>)[id];
+			// An MCP server comes over in the shape this pi starts (`npx -y foo` split, old keys repaired).
+			patch[id] = mapKey === 'mcpServers' && typeof entry === 'object' && entry !== null && !Array.isArray(entry)
+				? normalizedServerEntry(entry as Record<string, unknown>, isProgramFile)
+				: entry;
 		}
 	}
 	const target = readJsonObject(to) ?? {};
@@ -287,6 +292,15 @@ function mergeMapEntries(from: string, to: string, mapKey: string, ids: readonly
 		return failed(category, 'the target could not be written');
 	}
 	return outcome(category, result.added, result.skipped);
+}
+
+/** Whether an imported server's command is a program file on disk (a path with spaces stays whole). */
+function isProgramFile(candidate: string): boolean {
+	try {
+		return statSync(candidate).isFile();
+	} catch {
+		return false;
+	}
 }
 
 /** Copies the chosen skill folders without replacing a folder PiCode already has. */

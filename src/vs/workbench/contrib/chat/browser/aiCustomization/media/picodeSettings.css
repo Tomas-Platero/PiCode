@@ -505,6 +505,12 @@ input.picode-set-input:focus {
 	background: var(--vscode-button-hoverBackground);
 }
 
+.picode-set-button:disabled {
+	opacity: 0.5;
+	cursor: default;
+	pointer-events: none;
+}
+
 .picode-set-button:focus-visible {
 	outline: 1px solid var(--vscode-focusBorder);
 	outline-offset: 1px;

@@ -68,3 +68,12 @@ test('the model and thinking level still come from their entries', () => {
 	assert.equal(usage.model, 'omni/deepseek');
 	assert.equal(usage.thinkingLevel, 'high');
 });
+
+test('usage an extension records (a subagent) counts in the cost, never in the context', () => {
+	const subagent = { type: 'usage', kind: 'subagent', provider: 'anthropic', model: 'claude', usage: { input: 5000, output: 800, cacheRead: 0, cacheWrite: 0, cost: { total: 0.4 } } };
+	const usage = summariseSessionUsage([answer(0.5), subagent]);
+	assert.ok(Math.abs((usage.cost ?? 0) - 0.9) < 1e-9);
+	assert.equal(usage.costEstimated, true);
+	assert.equal(usage.input, 100);
+	assert.equal(usage.ctxTokens, 160);
+});

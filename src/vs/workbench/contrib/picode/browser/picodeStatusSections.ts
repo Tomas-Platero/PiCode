@@ -113,6 +113,22 @@ function toggleFolded(storage: IStorageService, id: PicodeStatusSectionId): void
 	write(storage, state);
 }
 
+/** Makes one section visible and unfolded, so a button that points at it lands on something you can see. */
+export function revealStatusSection(storage: IStorageService, id: PicodeStatusSectionId): void {
+	const state = read(storage);
+	const folded = FOLDED_BY_DEFAULT.has(id) !== state.flipped.has(id);
+	if (!state.hidden.has(id) && !(folded && !NOT_FOLDABLE.has(id))) {
+		return;
+	}
+	state.hidden.delete(id);
+	if (folded && !NOT_FOLDABLE.has(id)) {
+		if (!state.flipped.delete(id)) {
+			state.flipped.add(id);
+		}
+	}
+	write(storage, state);
+}
+
 export function showAllStatusSections(storage: IStorageService): void {
 	setHidden(storage, sectionLabels().map(([id]) => id), false);
 }

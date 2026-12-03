@@ -85,6 +85,8 @@ export interface McpServerSwitch {
 	 * answer cannot be had (the profile's sign-ins are off-limits). Left out when `off`.
 	 */
 	readonly signIn?: 'ok' | 'needed' | 'unknown';
+	/** `true` when the entry asks for MCP's newest revision (`"protocol": "2026-07-28"`). */
+	readonly latestProtocol?: boolean;
 	/**
 	 * Where this row comes from: `profile` — the profile's own `mcp.json` (the list the
 	 * settings form edits); `project` — the workspace's `.pi/mcp.json`, which pi loads for

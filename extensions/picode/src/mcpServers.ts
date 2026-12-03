@@ -80,6 +80,38 @@ export function splitArguments(args: string): string[] {
 	return pieces;
 }
 
+/** pi's published schema for `mcp.json` (pi 1.8): editors validate and complete the file against it. */
+export const MCP_SCHEMA_URL = 'https://pi.dev/schemas/mcp.schema.json';
+
+/** MCP's stateless revision (pi 1.8): pi falls back to it on its own; `"protocol"` asks for it from the start. */
+export const LATEST_MCP_PROTOCOL = '2026-07-28';
+
+/** The file's root with its `$schema` first, as pi documents it; one the owner set is kept. */
+export function withMcpSchema(root: Record<string, unknown>): Record<string, unknown> {
+	const { $schema, ...rest } = root;
+	return { $schema: typeof $schema === 'string' && $schema.length > 0 ? $schema : MCP_SCHEMA_URL, ...rest };
+}
+
+/** A command that names one program file, spaces and all (`C:\Program Files\node\node.exe`). */
+const PROGRAM_FILE = /\.(exe|cmd|bat|com|ps1|js|mjs|cjs|py|sh)$/i;
+
+/**
+ * A local server's command with its arguments apart.
+ *
+ * pi spawns `command` as one program: since pi 1.8 (cross-spawn 7.1.2) that holds on Windows too,
+ * so `"command": "npx -y foo"` with no `args` stops starting there, as it never started on Linux.
+ * The command is split only when `args` is empty and it is not a program path on its own — one
+ * that ends like a program file, or one `isFile` finds on disk — so a path with spaces is kept.
+ */
+export function splitStdioCommand(command: string, args: readonly string[], isFile: (candidate: string) => boolean = () => false): { command: string; args: string[] } {
+	const trimmed = command.trim();
+	if (args.length > 0 || PROGRAM_FILE.test(trimmed) || isFile(trimmed)) {
+		return { command: trimmed, args: [...args] };
+	}
+	const pieces = splitArguments(trimmed);
+	return pieces.length > 1 ? { command: pieces[0], args: pieces.slice(1) } : { command: trimmed, args: [...args] };
+}
+
 /** Whether the row describes a server pi could use. */
 export function isUsableServer(server: McpServerSetting | undefined | null): boolean {
 	return !!server
@@ -101,7 +133,7 @@ export function mcpServerEntry(server: McpServerSetting): McpServerEntry {
 	const key = typeof server.key === 'string' ? server.key.trim() : '';
 	const headers = key.length === 0 ? undefined : { Authorization: `Bearer ${key}` };
 	if (server.transport === 'stdio') {
-		return { command: server.target.trim(), args: splitArguments(typeof server.args === 'string' ? server.args : '') };
+		return splitStdioCommand(server.target, splitArguments(typeof server.args === 'string' ? server.args : ''));
 	}
 	return headers === undefined
 		? { type: 'http', url: server.target.trim(), oauth: {} }
@@ -132,8 +164,18 @@ export type FileServerEntry = Record<string, unknown>;
  * dropped, which is what makes the entry usable at all; a server that then has no `Authorization`
  * header will be asked to sign in the first time pi uses it.
  */
-export function normalizedServerEntry(entry: FileServerEntry): FileServerEntry {
+export function normalizedServerEntry(entry: FileServerEntry, isFile?: (candidate: string) => boolean): FileServerEntry {
 	const next: FileServerEntry = { ...entry };
+	// A local server written as one line (`npx -y foo`) gets its arguments apart: pi 1.8 no longer
+	// starts it otherwise (`splitStdioCommand`). Arguments already given are never touched.
+	const args = next['args'];
+	if (typeof next['command'] === 'string' && (args === undefined || (Array.isArray(args) && args.length === 0))) {
+		const split = splitStdioCommand(next['command'], [], isFile);
+		if (split.args.length > 0) {
+			next['command'] = split.command;
+			next['args'] = split.args;
+		}
+	}
 	const auth = next['auth'];
 	if (auth !== undefined && !(isRecord(auth) && typeof auth['provider'] === 'string')) {
 		const wantedSignIn = auth === 'oauth' || next['oauth'] === true;
@@ -158,14 +200,14 @@ export function normalizedServerEntry(entry: FileServerEntry): FileServerEntry {
  * repaired by the next write instead of staying half-readable. A file that is not an object, or
  * whose `mcpServers` is not one, comes back untouched: there is nothing to normalize.
  */
-export function normalizedServersFile(parsed: Record<string, unknown>): Record<string, unknown> {
+export function normalizedServersFile(parsed: Record<string, unknown>, isFile?: (candidate: string) => boolean): Record<string, unknown> {
 	const servers = parsed['mcpServers'];
 	if (!isRecord(servers)) {
 		return parsed;
 	}
 	const normalized: Record<string, unknown> = {};
 	for (const [name, entry] of Object.entries(servers)) {
-		normalized[name] = isRecord(entry) ? normalizedServerEntry(entry) : entry;
+		normalized[name] = isRecord(entry) ? normalizedServerEntry(entry, isFile) : entry;
 	}
 	return { ...parsed, mcpServers: normalized };
 }
@@ -254,7 +296,7 @@ export function mcpServersFile(existing: unknown, servers: readonly McpServerSet
 	}
 
 	root.mcpServers = merged;
-	return root;
+	return withMcpSchema(root);
 }
 
 /** What is written, as text: two-space indentation and a final newline, like the rest of the profile. */

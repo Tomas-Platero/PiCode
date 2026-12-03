@@ -6,7 +6,7 @@
 
 ## 📊 Status
 
-- **24** folders documented · **21** without a README.
+- **27** folders documented · **22** without a README.
 - Root files described: 13.
 
 ## 🌳 Tree
@@ -257,9 +257,7 @@
 │   │   ├── update-all-grammars.ts
 │   │   ├── update-distro.ts
 │   │   └── update-localization-extension.ts
-│   ├── release-notes/ — La descripción que encima del changelog en cada página de release, una por canal. El resumen agrupado por tipo de cambio (novedades, arreglos,…
-│   │   ├── beta.md
-│   │   ├── experimental.md
+│   ├── release-notes/ — La descripción que va encima del changelog en cada página de release. El resumen agrupado por tipo de cambio (novedades, arreglos, rendimiento…) lo…
 │   │   ├── README.md
 │   │   └── stable.md
 │   ├── rspack/ — ⚠️ no README
@@ -358,15 +356,21 @@
 │   └── … 50 files in total
 ├── cli/ — Carpeta upstream: aquí no se documenta fichero a fichero. Es el código fuente del comando code (VS Code CLI) tal como desciende de… · ⬆️ upstream, no breakdown
 ├── docs/ — Los papeles que deciden cómo se junta todo. Las palabras del dueño viven en AGENTS.md; la cara pública (README, wiki) se escribe desde aquí, no al…
+│   ├── examples/ — Ejemplos que se pueden ejecutar tal cual para probar funciones de PiCode desde fuera del editor.
+│   │   ├── README.md
+│   │   └── start-pi-session.ps1
 │   ├── AGENT-PROFILES.md
 │   ├── AJUSTES.md
 │   ├── ARCHITECTURE.md
+│   ├── ARTEFACTOS.md
+│   ├── BIENESTAR.md
 │   ├── CI.md
 │   ├── CUENTA.md
 │   ├── DECISIONS.md
 │   ├── DISENO.md
 │   ├── DISTRIBUTION.md
 │   ├── ENGRAM.md
+│   ├── ENTRADA-LOCAL.md
 │   ├── GITHUB.md
 │   ├── HARNESS.md
 │   ├── HOTFIX.md
@@ -377,12 +381,21 @@
 │   ├── README.md
 │   ├── RELEASES.md
 │   ├── RENDIMIENTO.md
+│   ├── SESION-NUEVA.md
 │   ├── SETTINGS.md
 │   ├── TAREAS.md
+│   ├── UN-CANAL.md
 │   ├── VISION.md
-│   └── VOZ.md
+│   ├── VOZ.md
+│   └── VSCODE-1148.md
+│   └── … 29 files in total
 ├── extensions/ — Casi todo lo que hay aquí es upstream: las extensiones que VS Code trae de serie (git, json, markdown, typescript-language-features…), tal como…
 │   ├── picode/ — La pieza que hace que el chat exista. Es el puente entre el editor y pi: registra al agente en el chat, descubre proveedores y modelos, entrega MCP,…
+│   │   ├── askpass/ — El ayudante al que git, ssh y sudo -A piden la contraseña cuando un comando de pi la necesita: se la pregunta a la ventana de PiCode, que la pide en…
+│   │   │   ├── picode-askpass.cmd
+│   │   │   ├── picode-askpass.js
+│   │   │   ├── picode-askpass.sh
+│   │   │   └── README.md
 │   │   ├── l10n/ — Todo lo que el conector dice al usuario, en los 13 idiomas de PiCode. El código pide la frase con vscode.l10n.t(''); el editor busca esa frase en el…
 │   │   │   ├── bundle.l10n.cs.json
 │   │   │   ├── bundle.l10n.de.json
@@ -405,6 +418,8 @@
 │   │   │   ├── picode-status.svg
 │   │   │   └── picode.svg
 │   │   ├── skills/ — Skills that PiCode gives pi on top of the ones in its profile, one folder each with its SKILL.md. They travel inside the editor and pi loads them for…
+│   │   │   ├── chat-visuals/
+│   │   │   │   └── SKILL.md
 │   │   │   ├── go-testing/
 │   │   │   │   ├── references/
 │   │   │   │   │   └── examples.md
@@ -415,6 +430,8 @@
 │   │   │   │   └── SKILL.md
 │   │   │   └── README.md
 │   │   ├── src/
+│   │   │   ├── agent-bridge-task.ts
+│   │   │   ├── agent-cards.ts
 │   │   │   ├── agent-profiles-live.ts
 │   │   │   ├── agent-profiles-ui.ts
 │   │   │   ├── agent-profiles.ts
@@ -424,6 +441,8 @@
 │   │   │   ├── agent-transcript.ts
 │   │   │   ├── agent.ts
 │   │   │   ├── agents.ts
+│   │   │   ├── artifacts.ts
+│   │   │   ├── askpass.ts
 │   │   │   ├── background-cards.ts
 │   │   │   ├── background-jobs.ts
 │   │   │   ├── bundled-skills.ts
@@ -456,6 +475,7 @@
 │   │   │   ├── gentle-models.ts
 │   │   │   ├── gentle-review-runtime.ts
 │   │   │   ├── gentle-settings.ts
+│   │   │   ├── image-generation.ts
 │   │   │   ├── import-catalog.ts
 │   │   │   ├── import-extensions.ts
 │   │   │   ├── import-project.ts
@@ -480,6 +500,8 @@
 │   │   │   ├── memory-view.ts
 │   │   │   ├── model-info.ts
 │   │   │   ├── models-cache.ts
+│   │   │   ├── new-session-offer-ui.ts
+│   │   │   ├── new-session-offer.ts
 │   │   │   ├── npm-run.ts
 │   │   │   ├── onboarding-host.ts
 │   │   │   ├── onboarding-settings.ts
@@ -497,6 +519,8 @@
 │   │   │   ├── piConfig.ts
 │   │   │   ├── piLocate.ts
 │   │   │   ├── piSdk.ts
+│   │   │   ├── plan-mode-ui.ts
+│   │   │   ├── plan-mode.ts
 │   │   │   ├── product-env.ts
 │   │   │   ├── product-mcp.ts
 │   │   │   ├── product-packages.ts
@@ -509,6 +533,7 @@
 │   │   │   ├── providers-list.ts
 │   │   │   ├── providers.ts
 │   │   │   ├── runtime.ts
+│   │   │   ├── schedule-tool.ts
 │   │   │   ├── session-actions.ts
 │   │   │   ├── session-branch-commands.ts
 │   │   │   ├── session-cwd.ts
@@ -544,16 +569,21 @@
 │   │   │   ├── voice-install.ts
 │   │   │   ├── voice-session.ts
 │   │   │   ├── voice-worker.ts
+│   │   │   ├── wellbeing-report.ts
 │   │   │   ├── wizard-models.ts
 │   │   │   └── workspace-area.ts
-│   │   │   └── … 131 files in total
+│   │   │   └── … 142 files in total
 │   │   ├── test/
+│   │   │   ├── agent-bridge-task.test.ts
+│   │   │   ├── agent-cards.test.ts
 │   │   │   ├── agent-profiles-live.test.ts
 │   │   │   ├── agent-profiles.test.ts
 │   │   │   ├── agent-progress-live.test.ts
 │   │   │   ├── agent-todo.test.ts
 │   │   │   ├── agent-transcript.test.ts
 │   │   │   ├── agents.test.ts
+│   │   │   ├── artifacts.test.ts
+│   │   │   ├── askpass.test.ts
 │   │   │   ├── background-cards.test.ts
 │   │   │   ├── background-jobs.test.ts
 │   │   │   ├── bundled-skills.test.ts
@@ -576,10 +606,12 @@
 │   │   │   ├── engram-runtime.test.ts
 │   │   │   ├── engram.test.ts
 │   │   │   ├── extension-notices.test.ts
+│   │   │   ├── generated-images.test.ts
 │   │   │   ├── gentle-agents-store.test.ts
 │   │   │   ├── gentle-models.test.ts
 │   │   │   ├── gentle-review-runtime.test.ts
 │   │   │   ├── gentle-settings.test.ts
+│   │   │   ├── image-generation.test.ts
 │   │   │   ├── import-catalog.test.ts
 │   │   │   ├── intercom-config.test.ts
 │   │   │   ├── late-turn.test.ts
@@ -597,6 +629,7 @@
 │   │   │   ├── memory-paging.test.ts
 │   │   │   ├── model-info.test.ts
 │   │   │   ├── models-cache.test.ts
+│   │   │   ├── new-session-offer.test.ts
 │   │   │   ├── npm-run.test.ts
 │   │   │   ├── onboarding-settings.test.ts
 │   │   │   ├── packages-data.test.ts
@@ -616,6 +649,7 @@
 │   │   │   ├── picode-issue-prompt.test.ts
 │   │   │   ├── picode-issue-sources.test.ts
 │   │   │   ├── pin-sync.test.ts
+│   │   │   ├── plan-mode.test.ts
 │   │   │   ├── product-mcp.test.ts
 │   │   │   ├── product-packages.test.ts
 │   │   │   ├── progress.test.ts
@@ -624,6 +658,7 @@
 │   │   │   ├── provider-gallery.test.ts
 │   │   │   ├── provider-stream.test.ts
 │   │   │   ├── providers-list.test.ts
+│   │   │   ├── schedule-tool.test.ts
 │   │   │   ├── session-cwd.test.ts
 │   │   │   ├── session-folder.test.ts
 │   │   │   ├── session-git.test.ts
@@ -647,14 +682,14 @@
 │   │   │   ├── updates-check.test.ts
 │   │   │   ├── usage-data.test.ts
 │   │   │   ├── usage-history.test.ts
-│   │   │   ├── usage-sharing-env.test.ts
 │   │   │   ├── user-data-path.test.ts
 │   │   │   ├── voice-controller.test.ts
 │   │   │   ├── voice-engine.test.ts
 │   │   │   ├── voice-install.test.ts
 │   │   │   ├── voice-session.test.ts
+│   │   │   ├── wellbeing-report.test.ts
 │   │   │   └── workspace-area.test.ts
-│   │   │   └── … 106 files in total
+│   │   │   └── … 115 files in total
 │   │   ├── package.json
 │   │   ├── package.nls.cs.json
 │   │   ├── package.nls.de.json
@@ -711,6 +746,8 @@
 │   │   │   │       ├── plans.ts
 │   │   │   │       ├── quota.ts
 │   │   │   │       ├── retention.ts
+│   │   │   │       ├── share-policy.ts
+│   │   │   │       ├── shares.ts
 │   │   │   │       ├── stats-auth.ts
 │   │   │   │       ├── store.ts
 │   │   │   │       ├── usage-store.ts
@@ -724,6 +761,7 @@
 │   │   │   │   ├── manifest.test.ts
 │   │   │   │   ├── plans.test.ts
 │   │   │   │   ├── retention.test.ts
+│   │   │   │   ├── share-policy.test.ts
 │   │   │   │   └── usage.test.ts
 │   │   │   ├── firebase.json
 │   │   │   ├── firestore.indexes.json
@@ -790,7 +828,7 @@
 ├── scripts/ · ⬆️ upstream, no breakdown
 ├── src/ — Carpeta upstream: aquí no se documenta fichero a fichero. Son los 9.400 ficheros del editor de VS Code tal como descienden de… · ⬆️ upstream, no breakdown
 ├── updates/ — The static documents the editor's updater reads. They are served from this directory by raw.githubusercontent.com; the editor reaches them through…
-│   ├── experimental/ — Los documentos estáticos que lee el actualizador del editor para el canal experimental, servidos tal cual desde raw.githubusercontent.com (por eso no…
+│   ├── beta/ — Los documentos que lee el actualizador de una instalación PiCode Beta. Su última versión es el puente que instala PiCode y se lleva los datos…
 │   │   ├── win32/
 │   │   │   └── x64/
 │   │   │       ├── archive/
@@ -798,6 +836,23 @@
 │   │   │       └── user/
 │   │   │           └── latest.json
 │   │   ├── README.md
+│   │   └── whats-new.json
+│   ├── experimental/ — Los documentos que lee el actualizador de una instalación PiCode Experimental. Su última versión es el puente que instala PiCode y se lleva los datos…
+│   │   ├── win32/
+│   │   │   └── x64/
+│   │   │       ├── archive/
+│   │   │       │   └── latest.json
+│   │   │       └── user/
+│   │   │           └── latest.json
+│   │   ├── README.md
+│   │   └── whats-new.json
+│   ├── stable/ — ⚠️ no README
+│   │   ├── win32/
+│   │   │   └── x64/
+│   │   │       ├── archive/
+│   │   │       │   └── latest.json
+│   │   │       └── user/
+│   │   │           └── latest.json
 │   │   └── whats-new.json
 │   └── README.md
 ├── _typos.toml — False positives of the `typos` spell checker.
@@ -807,7 +862,6 @@
 ├── CODE_OF_CONDUCT.md — 🤝 The repository's code of conduct.
 ├── CONTRIBUTING.md — 🤝 How to contribute and how the tree of our own is published.
 ├── gulpfile.mjs
-├── HANDOFF-2.3.0.md
 ├── LICENSE — The product's MIT license.
 ├── package-lock.json
 ├── package.json
@@ -841,6 +895,7 @@
 - `build/npm/gyp/`
 - `build/rspack/`
 - `build/vite/`
+- `updates/stable/`
 
 ## 📖 How the documentation is organized
 

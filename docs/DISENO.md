@@ -42,6 +42,12 @@ El chat indica cuándo se está generando una imagen y muestra el resultado de l
 
 Dónde vive: `extensions/picode/src/plan-mode.ts` (la extensión que lleva cada chat, con sus pruebas), `plan-mode-ui.ts` (dónde se guarda y cómo se abre) y `picodeChatPlanChip.ts` (el interruptor).
 
+> *"pero no quiero una viso predeterminado quiero algo con mejor diseño algo que avise al usuario que se ha saltado esa opción del setup y para que el chat funcione necesita un proveedor y elegir modelo"* — 2026-12-03
+
+**🚀 Preparar el chat, en el propio chat.** Si falta un proveedor o un modelo, una tarjeta flota justo encima del cuadro de escribir (en *Agent* y en *Editor*; `picodeSetupNudge.ts`). Si se saltó el asistente lo dice (*You skipped this part of the setup*; el asistente deja `skipped: true` en `onboarding.json`). Lleva dos pasos, *Connect a provider* y *Choose a model*, que se marcan solos en cuanto se cumplen, se hagan desde donde se hagan; *Or run the setup again* abre el asistente y la ✕ la esconde hasta que el chat vuelva a quedarse sin proveedor. Con los dos pasos hechos dice *All set!* un momento y se va. Sin animaciones con *Reduce motion*.
+
+**📅 Enviar más tarde**, con el icono de su cabecera en su propia caja y textos más cercanos (*Keep going*, *A fresh chat each time*, *All set! pi will get it…*).
+
 El asistente ofrece los proveedores desde el principio y prepara Pi en segundo plano. Si se elige Agent, el primer arranque muestra la marca mientras se prepara esa vista. Al cambiar entre Agent y Editor, la vista actual permanece visible hasta que la nueva está preparada y ambas se funden. La opción de reducir movimiento elimina el fundido.
 
 > Cómo ha de ser el producto, hasta donde sabemos hoy. Las frases del dueño viven en

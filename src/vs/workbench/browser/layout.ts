@@ -734,6 +734,14 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 		});
 
 		this._register(this.stateModel.onDidChangeState(change => {
+			// PiCode: the Agent / Editor layout writes its settings per window as soon as the window
+			// opens, which can be before the parts and the grid exist. The new value is already in
+			// the state model, and creating the grid reads it from there; moving parts that do not
+			// exist yet threw half-way and left the layout neither one nor the other.
+			if (!this.workbenchGrid) {
+				return;
+			}
+
 			if (change.key === LayoutStateKeys.ACTIVITYBAR_HIDDEN) {
 				this.setActivityBarHidden(change.value as boolean);
 			}

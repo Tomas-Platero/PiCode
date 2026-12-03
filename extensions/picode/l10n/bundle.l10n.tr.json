@@ -1,6 +1,8 @@
 {
 	" · resets {0} {1}": " · {1} {0} tarihinde sıfırlanır",
+	"\"{0}\" is back to automatic: pi picks the MCP version that works.": "\"{0}\" yeniden otomatikte: pi çalışan MCP sürümünü seçer.",
 	"\"{0}\" is not a http or https URL.": "\"{0}\" bir http veya https adresi değil.",
+	"\"{0}\" will use the newest MCP version from now on.": "\"{0}\" bundan sonra en yeni MCP sürümünü kullanacak.",
 	"# Memory check": "# Hafıza denetimi",
 	"# Memory check\n\nEverything checked out: {0} checks, no problems.\n": "# Hafıza denetimi\n\nHer şey yerinde: {0} denetim, sorun yok.\n",
 	"# Model comparison": "# Model karşılaştırması",
@@ -298,6 +300,7 @@
 	"PiCode updated. Reload the window to start using the new version.": "PiCode güncellendi. Yeni sürümü kullanmaya başlamak için pencereyi yeniden yükleyin.",
 	"PiCode updated. Reload the window to use the new pi packages; the new memory engine starts the next time PiCode opens.": "PiCode güncellendi. Yeni pi paketlerini kullanmak için pencereyi yeniden yükleyin; yeni hafıza motoru PiCode bir dahaki açılışta başlar.",
 	"PiCode updates": "PiCode güncellemeleri",
+	"PiCode: \"{0}\" could not be changed ({1}).": "PiCode: \"{0}\" değiştirilemedi ({1}).",
 	"PiCode: \"{0}\" could not be signed in ({1}).": "PiCode: \"{0}\" için oturum açılamadı ({1}).",
 	"PiCode: \"{0}\" could not be signed in — pi's own command line was not found in this installation.": "PiCode: \"{0}\" için oturum açılamadı — bu kurulumda pi'nin kendi komut satırı bulunamadı.",
 	"PiCode: \"{0}\" could not be switched ({1}).": "PiCode: \"{0}\" değiştirilemedi ({1}).",

@@ -313,13 +313,26 @@
 /* The provider filter, beside the search: same height, same border as the panel's other fields. */
 .picode-pm-select {
 	flex-shrink: 0;
-	padding: 3px 6px;
+	padding: 3px 24px 3px 8px;
 	border: 1px solid var(--vscode-dropdown-border, var(--vscode-widget-border, rgba(128, 128, 128, 0.3)));
-	border-radius: 4px;
-	background: var(--vscode-dropdown-background, var(--vscode-input-background));
+	border-radius: 6px;
+	background-color: var(--vscode-dropdown-background, var(--vscode-input-background));
+	/* The workbench strips every select's native arrow: this one says "this opens a list". */
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath fill='%239d9d9d' d='M3.15 5.65a.5.5 0 0 1 .7 0L8 9.8l4.15-4.15a.5.5 0 0 1 .7.7l-4.5 4.5a.5.5 0 0 1-.7 0l-4.5-4.5a.5.5 0 0 1 0-.7z'/%3E%3C/svg%3E");
+	background-repeat: no-repeat;
+	background-position: right 6px center;
+	-webkit-appearance: none;
+	appearance: none;
 	color: var(--vscode-dropdown-foreground, var(--vscode-foreground));
 	font-size: var(--vscode-agents-fontSize-label1, 12px);
 	max-width: 220px;
+	cursor: pointer;
+}
+
+.picode-pm-select:hover:not(:disabled),
+.picode-pm-select:focus {
+	border-color: var(--vscode-focusBorder);
+	outline: none;
 }
 
 /* ------------------------------------------------- models: chips and compact rows */
@@ -734,6 +747,43 @@ button.picode-pv-tile:focus-within .picode-pv-alt {
 	border-radius: 999px;
 	font-size: 11px;
 	font-weight: 600;
+}
+
+/* How many models a provider offers: opens the Models tab filtered by it. */
+.picode-pv-models {
+	flex-shrink: 0;
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 2px 8px;
+	border: 1px solid transparent;
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--vscode-textLink-foreground) 14%, transparent);
+	color: var(--vscode-textLink-foreground);
+	font: inherit;
+	font-size: 11px;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.picode-pv-models .codicon {
+	font-size: 12px;
+}
+
+button.picode-pv-models:hover,
+button.picode-pv-models:focus-visible {
+	border-color: var(--vscode-focusBorder);
+	outline: none;
+}
+
+.picode-pv-models.empty {
+	background: color-mix(in srgb, var(--vscode-foreground) 8%, transparent);
+	color: var(--vscode-descriptionForeground);
+	cursor: default;
+}
+
+.monaco-enable-motion .picode-pv-models {
+	transition: border-color 120ms ease, background-color 120ms ease;
 }
 
 .picode-pv-status.account {
@@ -1458,4 +1508,27 @@ button.picode-pv-tile:focus-within .picode-pv-alt {
 /* On the Agents page the profiles come alone: no header, no tab row of their own. */
 .picode-pm.profiles-only .picode-pm-tabs {
 	display: none;
+}
+
+/* A profile's own picture, where its icon would be: round, and cropped to fill. */
+img.picode-profile-image {
+	display: inline-block;
+	flex: none;
+	border-radius: 50%;
+	object-fit: cover;
+}
+
+img.picode-ap-profile-icon {
+	width: 16px;
+	height: 16px;
+}
+
+.picode-ap-choose-icon {
+	overflow: hidden;
+}
+
+img.picode-ap-choose-mark {
+	width: 100%;
+	height: 100%;
+	border-radius: 8px;
 }

@@ -1,6 +1,8 @@
 {
 	" · resets {0} {1}": " · odnowi się {1} {0}",
+	"\"{0}\" is back to automatic: pi picks the MCP version that works.": "„{0}” wraca do trybu automatycznego: pi wybierze wersję MCP, która działa.",
 	"\"{0}\" is not a http or https URL.": "„{0}” nie jest adresem http ani https.",
+	"\"{0}\" will use the newest MCP version from now on.": "„{0}” będzie odtąd używać najnowszej wersji MCP.",
 	"# Memory check": "# Sprawdzenie pamięci",
 	"# Memory check\n\nEverything checked out: {0} checks, no problems.\n": "# Sprawdzenie pamięci\n\nWszystko w porządku: {0} sprawdzeń, bez problemów.\n",
 	"# Model comparison": "# Porównanie modeli",
@@ -298,6 +300,7 @@
 	"PiCode updated. Reload the window to start using the new version.": "PiCode zaktualizowany. Przeładuj okno, żeby zacząć używać nowej wersji.",
 	"PiCode updated. Reload the window to use the new pi packages; the new memory engine starts the next time PiCode opens.": "PiCode zaktualizowany. Przeładuj okno, żeby używać nowych pakietów pi; nowy silnik pamięci uruchomi się przy następnym otwarciu PiCode.",
 	"PiCode updates": "Aktualizacje PiCode",
+	"PiCode: \"{0}\" could not be changed ({1}).": "PiCode: nie udało się zmienić „{0}” ({1}).",
 	"PiCode: \"{0}\" could not be signed in ({1}).": "PiCode: nie udało się zalogować do „{0}” ({1}).",
 	"PiCode: \"{0}\" could not be signed in — pi's own command line was not found in this installation.": "PiCode: nie udało się zalogować do „{0}” — w tej instalacji nie znaleziono wiersza poleceń pi.",
 	"PiCode: \"{0}\" could not be switched ({1}).": "PiCode: nie udało się przełączyć „{0}” ({1}).",

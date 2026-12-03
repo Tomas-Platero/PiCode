@@ -18,7 +18,7 @@ import { connectSubscription } from './login';
 import { registerProviderAuthCommands } from './provider-auth';
 import { mcpServersFrom, mcpCliEntryOf, mcpLoginArgs, mcpLoginEnv, storedDiscoveryOf, type McpConfigFile, type PiMcpServer } from './mcp-provider';
 import { mcpServersText, mcpServersTextWithOAuthScope, normalizedServersFile, splitArguments, type McpServerSetting } from './mcpServers';
-import { mcpServersTextWithAdded, mcpServersTextWithEdited, mcpServersTextWithRemoved, mcpServersTextWithToggled, parseKeyValueLines, serverEntry, serverFileEntry, serverNames, validateDraft, validateServerName, type AddServerDraft, type McpServerFileEntry } from './mcp-add';
+import { mcpServersTextWithAdded, mcpServersTextWithEdited, mcpServersTextWithRemoved, mcpServersTextWithProtocol, mcpServersTextWithToggled, parseKeyValueLines, serverEntry, serverFileEntry, serverNames, validateDraft, validateServerName, type AddServerDraft, type McpServerFileEntry } from './mcp-add';
 import { cacheKey, cachedModels, deserialiseCache, sameIds, serialiseCache, singleFlight, storeModels, type CacheEntry } from './models-cache';
 import { installPackage, packagePreviews, searchPackages } from './packages-registry';
 import { checkPackageUpdates, clearPackageUpdateCache, updateCheckableSource, updatePackage, type PackageUpdateStatusRow } from './packages-updates';
@@ -278,10 +278,19 @@ function readJsonFile(file: string): Record<string, unknown> | undefined {
 	try {
 		const parsed: unknown = JSON.parse(fs.readFileSync(file, 'utf8'));
 		return typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)
-			? normalizedServersFile(parsed as Record<string, unknown>)
+			? normalizedServersFile(parsed as Record<string, unknown>, isExistingFile)
 			: undefined;
 	} catch {
 		return undefined;
+	}
+}
+
+/** Whether a local server's command is a program file on disk (a path with spaces stays whole). */
+function isExistingFile(candidate: string): boolean {
+	try {
+		return fs.statSync(candidate).isFile();
+	} catch {
+		return false;
 	}
 }
 
@@ -740,6 +749,8 @@ export const REMOVE_MCP_SERVER_COMMAND = 'picode.mcp.removeServer';
  * **contract** like {@link CHECK_MCP_SERVER_COMMAND}.
  */
 export const TOGGLE_MCP_SERVER_COMMAND = 'picode.mcp.toggleServer';
+/** Asks one server for MCP's newest revision from the start, or hands the choice back to pi. */
+export const MCP_PROTOCOL_COMMAND = 'picode.mcp.setProtocol';
 
 /**
  * The MCP sign-in, run from the status panel's "needs sign-in" row and the MCP page's Sign in
@@ -1457,6 +1468,35 @@ function registerCustomizations(globalState: vscode.Memento): vscode.Disposable[
 			// Answered so the MCP page can move its own row with what was just written, rather
 			// than re-reading the whole status (git included) to learn one boolean.
 			return { name: server, on: toggled.on };
+		}
+		void vscode.window.showErrorMessage(vscode.l10n.t('PiCode: "{0}" is not one of pi\'s servers any more.', server));
+		return undefined;
+	}));
+
+	// The newest MCP version for one server, from the MCP page's menu: only `protocol` moves in the file
+	// that holds the entry, the same file the switch above writes.
+	disposables.push(vscode.commands.registerCommand(MCP_PROTOCOL_COMMAND, (name?: string): { name: string; latest: boolean } | undefined => {
+		const server = (name ?? '').trim();
+		if (server.length === 0) {
+			return undefined;
+		}
+		for (const file of mcpConfigFiles(profileInForce())) {
+			const changed = mcpServersTextWithProtocol(readJsonFile(file.path), server);
+			if (changed === undefined) {
+				continue;
+			}
+			try {
+				fs.writeFileSync(file.path, changed.text, { mode: 0o600 });
+			} catch (error) {
+				const message = error instanceof Error ? error.message : String(error);
+				void vscode.window.showErrorMessage(vscode.l10n.t('PiCode: "{0}" could not be changed ({1}).', server, message));
+				return undefined;
+			}
+			fire();
+			void vscode.window.showInformationMessage(changed.latest
+				? vscode.l10n.t('"{0}" will use the newest MCP version from now on.', server)
+				: vscode.l10n.t('"{0}" is back to automatic: pi picks the MCP version that works.', server));
+			return { name: server, latest: changed.latest };
 		}
 		void vscode.window.showErrorMessage(vscode.l10n.t('PiCode: "{0}" is not one of pi\'s servers any more.', server));
 		return undefined;

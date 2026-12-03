@@ -147,9 +147,20 @@ export function picodeLayoutOf(configurationService: IConfigurationService): Pic
 	return configurationService.getValue<string>(PICODE_LAYOUT_SETTING) === 'agent' ? 'agent' : 'editor';
 }
 
+/** How many of PiCode's own writes of the Agent settings are under way. */
+let ownSettingWrites = 0;
+
 /** The Agent layout's workbench settings, for this window only (or given back to the user's own values). */
-function applyAgentSettings(configurationService: IConfigurationService, on: boolean): Promise<unknown> {
-	return Promise.all(AGENT_SETTINGS.map(([key, value]) => configurationService.updateValue(key, on ? value : undefined, ConfigurationTarget.MEMORY)));
+async function applyAgentSettings(configurationService: IConfigurationService, on: boolean): Promise<void> {
+	// Each write fires its change event at once, while the others are still to come: those events are
+	// PiCode's own and must not be read as the window losing its settings (that restored them in the
+	// middle of a switch, which wrote again, and so on until the stack overflowed).
+	ownSettingWrites++;
+	try {
+		await Promise.all(AGENT_SETTINGS.map(([key, value]) => configurationService.updateValue(key, on ? value : undefined, ConfigurationTarget.MEMORY)));
+	} finally {
+		ownSettingWrites--;
+	}
 }
 
 /**
@@ -245,7 +256,7 @@ class PicodeLayoutContribution extends Disposable implements IWorkbenchContribut
 				}
 				this.windowLayout = next;
 				void this.layoutChanges.queue(() => this.switchLayout(next));
-			} else if (this.windowLayout === 'agent' && AGENT_SETTINGS.some(([key]) => e.affectsConfiguration(key)) && !this.agentSettingsInPlace()) {
+			} else if (ownSettingWrites === 0 && this.windowLayout === 'agent' && AGENT_SETTINGS.some(([key]) => e.affectsConfiguration(key)) && !this.agentSettingsInPlace()) {
 				this.restoreWindowSettings().catch(onUnexpectedError);
 			}
 		}));

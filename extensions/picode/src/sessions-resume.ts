@@ -178,7 +178,9 @@ async function resumedSessionOf(file: string, deps: AgentDeps): Promise<ResumedS
 	// The transcript carries its own model and thinking level in its header; pi restores them
 	// (and reports a fallback when the saved model is gone). The editor's MCP servers ride along
 	// as custom tools, exactly as the live chat gives them.
-	const sessionManager = loaded.sdk.SessionManager.open(file, undefined, cwd);
+	// The transcript's own folder as the session directory: since pi 1.8 an `open` without one files
+	// `/new`, `/fork` and `/clone` in the default folder of `cwd`, away from the conversation they came from.
+	const sessionManager = loaded.sdk.SessionManager.open(file, path.dirname(file), cwd);
 	const settings = readPiChatSettings(key => vscode.workspace.getConfiguration('picode').get(key));
 	const created = await loaded.sdk.createAgentSessionFromServices({
 		services,

@@ -23,3 +23,44 @@ export function profileIcon(storage: IStorageService, name: string | undefined, 
 	const id = name === undefined ? undefined : readProfileIcons(storage)[name];
 	return PROFILE_ICONS.find(icon => icon.id === id) ?? (mode === 'full-delegation' ? Codicon.organization : Codicon.robot);
 }
+
+/** A picture chosen for a profile, as a small PNG data URL; it wins over the icon when present. */
+export const PROFILE_IMAGES_KEY = 'picode.agentProfileImages';
+
+export function readProfileImages(storage: IStorageService): Record<string, string> {
+	try {
+		const value: unknown = JSON.parse(storage.get(PROFILE_IMAGES_KEY, StorageScope.PROFILE, '{}'));
+		if (!value || typeof value !== 'object' || Array.isArray(value)) {
+			return {};
+		}
+		// Only pictures this editor made: a data URL of an image, nothing that could point elsewhere.
+		const images: Record<string, string> = {};
+		for (const [name, url] of Object.entries(value)) {
+			if (typeof url === 'string' && url.startsWith('data:image/png;base64,')) {
+				images[name] = url;
+			}
+		}
+		return images;
+	} catch {
+		return {};
+	}
+}
+
+export function profileImage(storage: IStorageService, name: string | undefined): string | undefined {
+	return name === undefined ? undefined : readProfileImages(storage)[name];
+}
+
+/** The profile's picture when it has one, else its icon: one element for every place a profile is shown. */
+export function profileMark(storage: IStorageService, name: string | undefined, mode: string | undefined, className: string): HTMLElement {
+	const image = profileImage(storage, name);
+	if (image !== undefined) {
+		const element = document.createElement('img');
+		element.className = `${className} picode-profile-image`;
+		element.src = image;
+		element.alt = '';
+		return element;
+	}
+	const element = document.createElement('span');
+	element.className = `${className} ${ThemeIcon.asClassName(profileIcon(storage, name, mode))}`;
+	return element;
+}
