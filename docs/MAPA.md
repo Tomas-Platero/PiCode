@@ -6,7 +6,7 @@
 
 ## 📊 Status
 
-- **27** folders documented · **22** without a README.
+- **28** folders documented · **22** without a README.
 - Root files described: 13.
 
 ## 🌳 Tree
@@ -417,6 +417,11 @@
 │   │   │   ├── picode-light.svg
 │   │   │   ├── picode-status.svg
 │   │   │   └── picode.svg
+│   │   ├── schemas/ — Los esquemas JSON que pi publica para sus ficheros (mcp.json, models.json, settings.json), copiados tal cual del paquete de pi fijado en…
+│   │   │   ├── mcp.schema.json
+│   │   │   ├── models.schema.json
+│   │   │   ├── README.md
+│   │   │   └── settings.schema.json
 │   │   ├── skills/ — Skills that PiCode gives pi on top of the ones in its profile, one folder each with its SKILL.md. They travel inside the editor and pi loads them for…
 │   │   │   ├── chat-visuals/
 │   │   │   │   └── SKILL.md
@@ -618,6 +623,7 @@
 │   │   │   ├── learned-commands.test.ts
 │   │   │   ├── left-behind-packages.test.ts
 │   │   │   ├── mcp-add.test.ts
+│   │   │   ├── mcp-command.test.ts
 │   │   │   ├── mcp-cwd.test.ts
 │   │   │   ├── mcp-discovered.test.ts
 │   │   │   ├── mcp-notice.test.ts
@@ -642,6 +648,7 @@
 │   │   │   ├── permissions.test.ts
 │   │   │   ├── pi-locate.test.ts
 │   │   │   ├── pi-notices.test.ts
+│   │   │   ├── pi-schemas.test.ts
 │   │   │   ├── pi-sdk-builtins.test.ts
 │   │   │   ├── picode-auth-callback.test.ts
 │   │   │   ├── picode-connector-auth.test.ts
@@ -689,7 +696,7 @@
 │   │   │   ├── voice-session.test.ts
 │   │   │   ├── wellbeing-report.test.ts
 │   │   │   └── workspace-area.test.ts
-│   │   │   └── … 115 files in total
+│   │   │   └── … 117 files in total
 │   │   ├── package.json
 │   │   ├── package.nls.cs.json
 │   │   ├── package.nls.de.json

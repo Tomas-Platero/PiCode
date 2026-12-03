@@ -184,3 +184,35 @@
 	white-space: nowrap;
 	text-overflow: ellipsis;
 }
+
+/* -- a roomier chat box ---------------------------------------------------------------------- */
+
+/* More air around what you type, so the box reads as the place to write. */
+.monaco-workbench .interactive-session .interactive-input-part:not(.compact) .chat-input-container {
+	padding: 10px 10px 8px;
+}
+
+.monaco-workbench .interactive-session .interactive-input-part:not(.compact) .chat-editor-container {
+	padding-bottom: 10px;
+}
+
+/* The toolbar's icons at the size of the rest of the editor (they were drawn at 11-12px). */
+.monaco-workbench .interactive-session .interactive-input-part:not(.compact) .chat-input-toolbars .action-item .action-label.codicon {
+	box-sizing: border-box;
+	width: 28px;
+	height: 28px;
+	padding: 6px;
+	font-size: 16px !important;
+	line-height: 16px;
+	border-radius: 8px;
+}
+
+/* And the chips beside them (model, reasoning, plan, profile) a touch larger. */
+.monaco-workbench .interactive-session .interactive-input-part:not(.compact) .chat-input-toolbars .action-item .action-label:not(.codicon) {
+	font-size: 12.5px;
+	min-height: 28px;
+}
+
+.monaco-workbench .interactive-session .interactive-input-part:not(.compact) .chat-input-toolbars .action-item .action-label:not(.codicon) .codicon {
+	font-size: 14px !important;
+}

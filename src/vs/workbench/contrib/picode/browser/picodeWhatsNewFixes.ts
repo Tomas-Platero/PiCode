@@ -24,6 +24,18 @@ export interface IWhatsNewFix {
 export function whatsNewFixes(): readonly IWhatsNewFix[] {
 	return [
 		{
+			since: '3.1.11',
+			text: localize('picodeWhatsNew.fix.roomierChat', "**A roomier chat box.** The box where you write is taller, and its buttons and choices are bigger and easier to hit. They play their own little scene too, like the icons in Status."),
+		},
+		{
+			since: '3.1.11',
+			text: localize('picodeWhatsNew.fix.playfulIcons', "**Icons come alive.** Point at an icon in Settings, the top bar, the side tabs or the sessions column and it plays its own little scene: the sliders slide, the brush paints the palette, the pages turn, the side bar slides in. Don't want it? Turn off *Playful animations* in Accessibility, and the chat's robot stays still too."),
+		},
+		{
+			since: '3.1.11',
+			text: localize('picodeWhatsNew.fix.waveHello', "**PiCode says hello.** When you start a new chat, the little robot hops in, floats and blinks, and waves at you, again whenever you point at it. With Reduce motion on, it stays still."),
+		},
+		{
 			since: '3.1.10',
 			text: localize('picodeWhatsNew.fix.mcpLatest', "**pi speaks the newest MCP.** pi 1.8 talks to the newest MCP servers on its own. If a server asks for it, its menu in Settings › MCP servers has Use the newest MCP version, and pi's own files now check themselves while you edit them."),
 		},

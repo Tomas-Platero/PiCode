@@ -857,3 +857,29 @@ input.picode-set-input.picode-set-keys-search {
 .monaco-enable-motion .picode-agents-profiles {
 	animation: picode-settings-page-in 220ms var(--picode-settings-ease);
 }
+
+/* ---- Side list icons come alive --------------------------------------------------------- */
+
+/*
+ * Each page icon is one of PiCode's drawn icons (`picode/browser/picodeIcons.ts`, motion in
+ * `picodeIcons.css`). Pages still on a codicon get a small lift.
+ */
+.picode-settings-nav-item .picode-icon {
+	flex: 0 0 auto;
+	color: var(--vscode-descriptionForeground);
+}
+
+.picode-settings-nav-item.selected .picode-icon {
+	color: var(--vscode-foreground);
+}
+
+body:not(.picode-still) .monaco-enable-motion .picode-settings-nav-item:hover .codicon {
+	animation: picode-nav-lift 0.45s var(--picode-settings-ease);
+}
+
+body:not(.picode-still) .monaco-enable-motion .picode-settings-nav-item[data-section="editorPreferences"]:hover .codicon {
+	animation: picode-nav-stretch 0.5s ease-in-out;
+}
+
+@keyframes picode-nav-lift { 50% { transform: translateY(-3px); } }
+@keyframes picode-nav-stretch { 40% { transform: scaleX(1.25); } 70% { transform: scaleX(0.92); } }

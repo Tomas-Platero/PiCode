@@ -76,8 +76,67 @@ div.chat-welcome-view {
 	}
 
 	& > .chat-welcome-view-icon.picode-mark .product-logo-svg {
-		width: 56px;
-		height: 56px;
+		width: 80px;
+		height: 80px;
+		overflow: visible;
+	}
+
+	/*
+	 * PiCode's mark comes alive in the greeting: it pops in, floats, blinks and its antenna
+	 * glows; then it waves hello (dip, arm up, forearm waving from the elbow, happy eyes, a
+	 * lean and two motion lines) once on entry and whenever the pointer reaches it. The
+	 * parts come from `buildPicodeProductLogo({ animated: true })`; Reduce motion stills it.
+	 */
+	& > .chat-welcome-view-icon.picode-mark {
+		animation: picode-mark-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+	}
+
+	& > .chat-welcome-view-icon.picode-mark :is(.logo-body, .logo-arm, .logo-forearm) {
+		transform-box: view-box;
+	}
+
+	& > .chat-welcome-view-icon.picode-mark .logo-float {
+		animation: picode-mark-float 4s ease-in-out infinite;
+	}
+
+	& > .chat-welcome-view-icon.picode-mark .logo-body {
+		transform-origin: 512px 650px;
+	}
+
+	& > .chat-welcome-view-icon.picode-mark .logo-arm {
+		transform-origin: 664px 432px;
+	}
+
+	& > .chat-welcome-view-icon.picode-mark .logo-forearm {
+		transform-origin: 756px 432px;
+		transform: scale(0);
+	}
+
+	& > .chat-welcome-view-icon.picode-mark :is(.logo-eye, .logo-antenna) {
+		transform-box: fill-box;
+		transform-origin: center;
+	}
+
+	& > .chat-welcome-view-icon.picode-mark .logo-eye {
+		animation: picode-mark-blink 5s infinite;
+	}
+
+	& > .chat-welcome-view-icon.picode-mark .logo-antenna {
+		animation: picode-mark-glow 2.4s ease-in-out infinite;
+	}
+
+	& > .chat-welcome-view-icon.picode-mark :is(.logo-happy-eye, .logo-wave-lines) {
+		opacity: 0;
+	}
+
+	& > .chat-welcome-view-icon.picode-mark.waving {
+		.logo-body { animation: picode-mark-lean 1.9s ease-in-out; }
+		.logo-arm { animation: picode-mark-arm 1.9s cubic-bezier(0.45, 0, 0.3, 1); }
+		.logo-forearm { animation: picode-mark-forearm 1.9s ease-in-out; }
+		.logo-eye { animation: picode-mark-eyes-hide 1.9s; }
+		.logo-happy-eye { animation: picode-mark-eyes-show 1.9s; }
+		.logo-wave-lines { animation: picode-mark-lines 1.9s; }
+		.logo-antenna { animation: picode-mark-hop 1.9s ease-out; }
 	}
 
 	& > .chat-welcome-view-icon.large-icon {
@@ -275,4 +334,87 @@ div.chat-welcome-view {
 
 .chat-welcome-view .chat-welcome-view-suggestion .codicon {
 	color: var(--vscode-descriptionForeground);
+}
+
+/* PiCode: the greeting mark's motion (see `.picode-mark` above). */
+@keyframes picode-mark-pop {
+	from { opacity: 0; transform: scale(0.4) translateY(8px); }
+}
+
+@keyframes picode-mark-float {
+	50% { transform: translateY(-40px); }
+}
+
+@keyframes picode-mark-blink {
+	0%, 92%, 100% { transform: scaleY(1); }
+	95% { transform: scaleY(0.1); }
+}
+
+@keyframes picode-mark-glow {
+	50% { opacity: 0.45; transform: scale(1.25); }
+}
+
+@keyframes picode-mark-lean {
+	0% { transform: none; }
+	10% { transform: scale(1.03, 0.95); }
+	26% { transform: rotate(5deg); }
+	82% { transform: rotate(4deg); }
+	100% { transform: none; }
+}
+
+@keyframes picode-mark-arm {
+	0% { transform: rotate(0); }
+	10% { transform: rotate(10deg); }
+	24% { transform: rotate(-24deg); }
+	30%, 84% { transform: rotate(-16deg); }
+	100% { transform: rotate(0); }
+}
+
+@keyframes picode-mark-forearm {
+	0%, 14% { transform: scale(0) rotate(0); }
+	26% { transform: scale(1) rotate(-75deg); }
+	38% { transform: scale(1) rotate(-45deg); }
+	50% { transform: scale(1) rotate(-78deg); }
+	62% { transform: scale(1) rotate(-45deg); }
+	74% { transform: scale(1) rotate(-75deg); }
+	86% { transform: scale(1) rotate(-55deg); }
+	100% { transform: scale(0) rotate(0); }
+}
+
+@keyframes picode-mark-eyes-hide {
+	0%, 12% { opacity: 1; }
+	18%, 86% { opacity: 0; }
+	92%, 100% { opacity: 1; }
+}
+
+@keyframes picode-mark-eyes-show {
+	0%, 12% { opacity: 0; }
+	18%, 86% { opacity: 1; }
+	92%, 100% { opacity: 0; }
+}
+
+@keyframes picode-mark-lines {
+	0%, 30% { opacity: 0; }
+	38%, 70% { opacity: 1; }
+	80%, 100% { opacity: 0; }
+}
+
+@keyframes picode-mark-hop {
+	0%, 20% { transform: none; }
+	28% { transform: translateY(-40px) scale(1.15); }
+	40% { transform: none; }
+}
+
+.monaco-reduce-motion .chat-welcome-view-icon.picode-mark,
+.monaco-reduce-motion .chat-welcome-view-icon.picode-mark *,
+.picode-still .chat-welcome-view-icon.picode-mark,
+.picode-still .chat-welcome-view-icon.picode-mark * {
+	animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.chat-welcome-view-icon.picode-mark,
+	.chat-welcome-view-icon.picode-mark * {
+		animation: none !important;
+	}
 }
