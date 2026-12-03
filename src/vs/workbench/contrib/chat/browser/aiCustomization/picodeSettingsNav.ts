@@ -15,6 +15,7 @@ import { ThemeIcon } from '../../../../../base/common/themables.js';
 import { localize } from '../../../../../nls.js';
 import { settingsMatches } from '../../../picode/browser/settings/picodeSettingsData.js';
 import { AICustomizationManagementSection, PicodeSettingsGroup, picodeSettingsGroupOf } from '../../common/aiCustomizationWorkspaceService.js';
+import { renderPicodeIcon } from '../../../picode/browser/picodeIcons.js';
 
 const $ = DOM.$;
 
@@ -111,7 +112,8 @@ export class PicodeSettingsNav extends Disposable {
 		const footer = DOM.append(this.element, $('.picode-settings-nav-footer'));
 		const all = DOM.append(footer, $('button.picode-settings-nav-item')) as HTMLButtonElement;
 		all.type = 'button';
-		all.appendChild(renderIcon(Codicon.listFlat));
+		all.dataset.section = 'all';
+		all.appendChild(renderPicodeIcon('all') ?? renderIcon(Codicon.listFlat));
 		DOM.append(all, $('span.picode-settings-nav-label')).textContent = localize('picodeSettingsAllSettings', "All settings");
 		this._register(DOM.addDisposableListener(all, DOM.EventType.CLICK, () => this.options.openAllSettings(this.searchInput.value.trim() || undefined)));
 
@@ -184,7 +186,9 @@ export class PicodeSettingsNav extends Disposable {
 		button.type = 'button';
 		button.setAttribute('role', 'tab');
 		button.title = item.description;
-		button.appendChild(renderIcon(item.icon));
+		// Each page's icon is drawn in parts and plays its own little scene under the pointer (picodeSettings.css).
+		button.dataset.section = item.id;
+		button.appendChild(renderPicodeIcon(item.id) ?? renderIcon(item.icon));
 		DOM.append(button, $('span.picode-settings-nav-label')).textContent = item.label;
 		if (item.count > 0) {
 			DOM.append(button, $('span.picode-settings-nav-count')).textContent = String(item.count);

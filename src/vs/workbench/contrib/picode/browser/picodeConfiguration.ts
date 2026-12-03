@@ -22,6 +22,8 @@ import './picodeChatLateTurn.js';
 import './picodeChatAgentCards.js';
 import './picodeNewSessionOffer.js';
 import './picodeWellbeing.js';
+import './picodePlayfulMotion.js';
+import './picodeIconSwap.js';
 import './account/issues/picodeIssuesView.js';
 import './picodeMcpSection.js';
 import './picodeProvidersModelsSection.js';

@@ -13,7 +13,7 @@ import { renderIcon } from '../../../../../base/browser/ui/iconLabel/iconLabels.
 import { Event } from '../../../../../base/common/event.js';
 import { StringSHA1 } from '../../../../../base/common/hash.js';
 import { IMarkdownString } from '../../../../../base/common/htmlContent.js';
-import { Disposable, DisposableStore } from '../../../../../base/common/lifecycle.js';
+import { Disposable, DisposableStore, toDisposable } from '../../../../../base/common/lifecycle.js';
 import { IObservable, ISettableObservable, observableValue } from '../../../../../base/common/observable.js';
 import { ThemeIcon } from '../../../../../base/common/themables.js';
 import { URI } from '../../../../../base/common/uri.js';
@@ -171,8 +171,9 @@ export class ChatViewWelcomePart extends Disposable {
 					const iconElement = renderIcon(content.icon);
 					icon.appendChild(iconElement);
 				} else if (content.picodeMark) {
-					icon.appendChild(buildPicodeProductLogo());
+					icon.appendChild(buildPicodeProductLogo({ animated: true }));
 					icon.classList.add('picode-mark');
+					this.registerPicodeWave(icon);
 				} else if (URI.isUri(content.icon)) {
 					const cssUrl = asCSSUrl(content.icon);
 					const hash = new StringSHA1();
@@ -227,6 +228,29 @@ export class ChatViewWelcomePart extends Disposable {
 		} catch (err) {
 			this.logService.error('Failed to render chat view welcome content', err);
 		}
+	}
+
+	/**
+	 * PiCode: the mark waves hello once it has popped in, and again whenever the pointer
+	 * reaches it. The motion itself is CSS (`chatViewWelcome.css`), which also stills it
+	 * under Reduce motion; this only toggles the class for one wave at a time.
+	 */
+	private registerPicodeWave(icon: HTMLElement): void {
+		const WAVE_MS = 1900;
+		let endTimer: Timeout | undefined;
+		const wave = () => {
+			if (icon.classList.contains('waving')) {
+				return;
+			}
+			icon.classList.add('waving');
+			endTimer = setTimeout(() => icon.classList.remove('waving'), WAVE_MS);
+		};
+		const startTimer = setTimeout(wave, 450);
+		this._register(dom.addDisposableListener(icon, dom.EventType.MOUSE_ENTER, wave));
+		this._register(toDisposable(() => {
+			clearTimeout(startTimer);
+			clearTimeout(endTimer);
+		}));
 	}
 
 	public needsRerender(content: IChatViewWelcomeContent): boolean {

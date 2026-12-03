@@ -1,0 +1,519 @@
+/*---------------------------------------------------------------------------------------------
+ *  Copyright (c) PiCode. All rights reserved.
+ *  Licensed under the MIT License. See License.txt in the project root for license information.
+ *--------------------------------------------------------------------------------------------*/
+
+/*
+ * PiCode's drawn icons (`picodeIcons.ts`): each plays its own short scene once when the pointer
+ * reaches its row or button. Off under Reduce motion (no `.monaco-enable-motion`) and with
+ * "Playful animations" off (`.picode-still`, see `picodePlayfulMotion.ts`).
+ */
+
+.picode-icon {
+	width: 16px;
+	height: 16px;
+	overflow: visible;
+}
+
+/* A codicon that carries a drawing (`picodeIconSwap.ts`): the drawing takes the glyph's place. */
+.codicon.picode-drawn::before {
+	content: none !important;
+}
+
+.codicon.picode-drawn > .picode-icon {
+	display: block;
+	width: 1em;
+	height: 1em;
+	margin: auto;
+	pointer-events: none;
+}
+
+/*
+ * PiCode's own view tabs (explorer, search, source control, run, extensions) are masked labels,
+ * not codicons. Drawn, they lose the mask (`picodeIconSwap.ts`) and the drawing takes the colour
+ * the bar gave the tab, or the bar's hover colour while pointed at.
+ */
+/* Some of them also paint a glyph of their own (the gear at the foot of the sessions column). */
+.uri-icon.picode-drawn::before {
+	content: none !important;
+}
+
+.uri-icon.picode-drawn {
+	display: flex !important;
+	padding: 0 !important; /* the activity bar pads its labels by their width to hide their text */
+	align-items: center;
+	justify-content: center;
+}
+
+.uri-icon.picode-drawn > .picode-icon {
+	width: var(--activity-bar-icon-size, 16px);
+	height: var(--activity-bar-icon-size, 16px);
+	flex: none;
+	color: var(--picode-ink, currentColor);
+	pointer-events: none;
+}
+
+.monaco-workbench .part > :is(.title, .header-or-footer) .action-item:is(:hover, :focus) .uri-icon.picode-drawn > .picode-icon {
+	color: var(--vscode-activityBarTop-foreground);
+}
+
+.monaco-workbench .activitybar .action-item:is(:hover, :focus, .active) .uri-icon.picode-drawn > .picode-icon {
+	color: var(--vscode-activityBar-foreground);
+}
+
+/* ---- Rest state ---- */
+
+.picode-icon :is(.k1, .k2, .k3, .well, .brush-tip, .eye, .key, .heart, .echo, .person-head, .star, .twinkle, .led, .line, .bar, .item, .shield, .bulb, .rays, .sparkle, .spark, .box, .slash, .node, .triangle, .mark, .plus, .book, .drop, .funnel, .piece, .paper) {
+	transform-box: fill-box;
+	transform-origin: center;
+}
+
+.picode-icon :is(.front, .needle, .spin, .lid, .wrench, .cog, .spin-refresh, .hand-m, .hand-h) {
+	transform-box: view-box;
+}
+
+.picode-icon .front { transform-origin: 3px 9px; }
+.picode-icon .needle { transform-origin: 8px 11.5px; }
+.picode-icon .spin { transform-origin: 8.3px 10.5px; }
+.picode-icon .lid { transform-origin: 1.8px 6.5px; }
+.picode-icon .wrench { transform-origin: 10.6px 5.2px; }
+.picode-icon :is(.cog, .spin-refresh, .hand-m, .hand-h) { transform-origin: 8px 8px; }
+.picode-icon :is(.sign, .capsule, .arrow-up, .half-l, .half-r, .dot3, .corners, .arrow-l, .arrow-r, .plus-in, .back-card) { transform-box: fill-box; transform-origin: center; }
+.picode-icon :is(.line, .item) { transform-origin: left center; }
+.picode-icon :is(.bar, .book) { transform-origin: center bottom; }
+.picode-icon .b3 { transform-origin: left bottom; }
+.picode-icon .funnel { transform-origin: center top; }
+.picode-icon .pn-area { transform-box: fill-box; }
+.picode-icon .pn-area-left { transform-origin: left center; }
+.picode-icon .pn-area-right { transform-origin: right center; }
+.picode-icon .pn-area-bottom { transform-origin: center bottom; }
+.picode-icon :is(.legs-l, .legs-r) { transform-box: fill-box; }
+.picode-icon .legs-l { transform-origin: right center; }
+.picode-icon .legs-r { transform-origin: left center; }
+.picode-icon :is(.back-full, .echo, .rays, .spark, .sparkle, .ghost, .paper, .drop, .waves) { opacity: 0; }
+.picode-icon :is(.tick, .branch, .bubble, .beat) { stroke-dasharray: 1; }
+
+/* ---- The scenes ---- */
+
+body:not(.picode-still) .monaco-enable-motion :is(.picode-settings-nav-item, .action-item, .picode-sessions-row, .picode-projects-row, .picode-overview-row, .chat-welcome-view-suggestion, .monaco-button, .picode-drawn):hover .picode-icon {
+	&[data-picode-icon="general"] {
+		.k1 { animation: pn-slide-r 0.9s ease-in-out; }
+		.k2 { animation: pn-slide-l 0.9s 0.08s ease-in-out both; }
+		.k3 { animation: pn-slide-r 0.9s 0.16s ease-in-out both; }
+	}
+
+	&[data-picode-icon="themes"] {
+		.brush { animation: pn-brush 1.4s ease-in-out; }
+		.brush-tip { animation: pn-brush-tip 1.4s ease-in-out; }
+		.w1 { animation: pn-paint-red 1.4s ease-in-out; }
+		.w2 { animation: pn-paint-yellow 1.4s ease-in-out; }
+		.w3 { animation: pn-paint-blue 1.4s ease-in-out; }
+	}
+
+	&:is([data-picode-icon="files"], [data-picode-icon="explorer"]) {
+		.front { animation: pn-page-turn 1.4s ease-in-out; }
+		.back-corner { animation: pn-page-back-corner 1.4s ease-in-out; }
+		.back-full { animation: pn-page-back-full 1.4s ease-in-out; }
+	}
+
+	&:is([data-picode-icon="chatAgent"], [data-picode-icon="layoutAgent"]) {
+		.head { animation: pn-bob 1.1s ease-in-out; }
+		.eye { animation: pn-blink-twice 1.1s ease-in-out; }
+		.antenna { animation: pn-antenna 1.1s ease-in-out; }
+	}
+
+	&:is([data-picode-icon="terminal"], [data-picode-icon="terminalView"], [data-picode-icon="debugConsole"]) {
+		.prompt { animation: pn-prompt 1.2s ease-in-out; }
+		.cursor { animation: pn-type 1.2s ease-out; transform-box: fill-box; transform-origin: left center; }
+	}
+
+	&[data-picode-icon="memory"] {
+		.d1 { animation: pn-disc 0.7s ease-in-out; }
+		.d2 { animation: pn-disc 0.7s 0.15s ease-in-out; }
+		.d3 { animation: pn-disc 0.7s 0.3s ease-in-out; }
+	}
+
+	&[data-picode-icon="updates"] .arrow { animation: pn-drop-twice 1.3s ease-in; }
+
+	&[data-picode-icon="accessibility"] {
+		.pupil { animation: pn-look 1.4s ease-in-out; }
+		.lid { animation: pn-eyelid 1.4s ease-in-out; transform-box: fill-box; transform-origin: center; }
+	}
+
+	&[data-picode-icon="keyboard"] {
+		.k1 { animation: pn-press 0.32s ease-in-out; }
+		.k2 { animation: pn-press 0.32s 0.1s ease-in-out; }
+		.k3 { animation: pn-press 0.32s 0.2s ease-in-out; }
+		.k4 { animation: pn-press 0.32s 0.3s ease-in-out; }
+		.space { animation: pn-press 0.4s 0.45s ease-in-out; }
+	}
+
+	&[data-picode-icon="wellbeing"] {
+		.heart { animation: pn-heartbeat 1s ease-in-out; }
+		.echo { animation: pn-echo 1s ease-out; }
+	}
+
+	&[data-picode-icon="import"] {
+		.arrow { animation: pn-come-in 0.9s cubic-bezier(0.2, 0.8, 0.2, 1); }
+		.box { animation: pn-bump 0.9s ease-in-out; }
+	}
+
+	&[data-picode-icon="account"] .person-head { animation: pn-nod 1s ease-in-out; }
+
+	&[data-picode-icon="cloudSync"] .spin { animation: pn-spin 0.9s cubic-bezier(0.2, 0.8, 0.2, 1); }
+
+	&[data-picode-icon="connections"] {
+		.plug { animation: pn-plug 1.2s ease-in-out; }
+		.socket { animation: pn-socket 1.2s ease-in-out; }
+		.spark { animation: pn-spark 1.2s ease-out; }
+	}
+
+	&[data-picode-icon="privacy"] {
+		.tick { animation: pn-tick 1.1s ease-in-out; }
+		.shield { animation: pn-guard 1.1s ease-in-out; }
+	}
+
+	&[data-picode-icon="status"] .needle { animation: pn-needle 1.2s ease-in-out; }
+
+	&[data-picode-icon="providersModels"] {
+		.l1 { animation: pn-write 0.4s ease-out both; }
+		.l2 { animation: pn-write 0.45s 0.2s ease-out both; }
+		.l3 { animation: pn-write 0.3s 0.45s ease-out both; }
+	}
+
+	&[data-picode-icon="agents"] {
+		.b1 { animation: pn-hop 0.55s ease-out; }
+		.b2 { animation: pn-hop 0.55s 0.3s ease-out both; }
+	}
+
+	&[data-picode-icon="gentle"] {
+		.star { animation: pn-star 0.9s ease-in-out; }
+		.t1 { animation: pn-twinkle 0.8s 0.1s ease-in-out both; }
+		.t2 { animation: pn-twinkle 0.8s 0.3s ease-in-out both; }
+	}
+
+	&[data-picode-icon="skills"] {
+		.bulb { animation: pn-light 1.2s ease-in-out; }
+		.rays { animation: pn-rays 1.2s ease-out; }
+	}
+
+	&[data-picode-icon="mcpServers"] {
+		.led1 { animation: pn-led 1.1s ease-in-out; }
+		.led2 { animation: pn-led 1.1s 0.25s ease-in-out both; }
+	}
+
+	&[data-picode-icon="plugins"] {
+		.lid { animation: pn-lid 1.1s ease-in-out; }
+		.sparkle { animation: pn-sparkle 1.1s ease-out; }
+	}
+
+	&[data-picode-icon="tools"] .wrench { animation: pn-wrench 1s ease-in-out; }
+
+	&[data-picode-icon="usageLimits"] {
+		.bar1 { animation: pn-grow 0.5s ease-out both; }
+		.bar2 { animation: pn-grow 0.5s 0.12s ease-out both; }
+		.bar3 { animation: pn-grow 0.5s 0.24s ease-out both; }
+	}
+
+	&[data-picode-icon="all"] {
+		.i1 { animation: pn-slide-in 0.35s ease-out both; }
+		.i2 { animation: pn-slide-in 0.35s 0.08s ease-out both; }
+		.i3 { animation: pn-slide-in 0.35s 0.16s ease-out both; }
+	}
+
+	&[data-picode-icon="layoutEditor"] {
+		.bracket-l { animation: pn-open-l 0.7s ease-in-out; }
+		.bracket-r { animation: pn-open-r 0.7s ease-in-out; }
+		.slash { animation: pn-slash 0.7s ease-in-out; }
+	}
+
+	&:is([data-picode-icon="paneLeft"], [data-picode-icon="paneRight"]) .pn-area { animation: pn-pane-x 0.8s ease-in-out; }
+	&[data-picode-icon="paneBottom"] .pn-area { animation: pn-pane-y 0.8s ease-in-out; }
+	&:is([data-picode-icon="paneLeftOff"], [data-picode-icon="paneRightOff"]) .pn-area { animation: pn-peek-x 0.9s ease-in-out; }
+	&[data-picode-icon="paneBottomOff"] .pn-area { animation: pn-peek-y 0.9s ease-in-out; }
+
+	&[data-picode-icon="layoutGrid"] {
+		.col { animation: pn-col 1s ease-in-out; }
+		.row { animation: pn-row 1s ease-in-out; }
+	}
+
+	&[data-picode-icon="search"] {
+		.lens { animation: pn-scan 1.1s ease-in-out; }
+		.glint { animation: pn-glint 1.1s ease-in-out; }
+	}
+
+	&[data-picode-icon="sourceControl"] {
+		.branch { animation: pn-draw 1s ease-in-out; }
+		.n3 { animation: pn-pop 0.4s 0.55s ease-out both; }
+		.n2 { animation: pn-pop 0.4s 0.15s ease-out both; }
+	}
+
+	&[data-picode-icon="problems"] {
+		.triangle { animation: pn-shake 0.7s ease-in-out; }
+		.mark { animation: pn-alert 0.7s ease-in-out; }
+	}
+
+	&[data-picode-icon="output"] .scroll { animation: pn-scroll 1s ease-in-out; }
+
+	&[data-picode-icon="debug"] {
+		.bug { animation: pn-scurry 0.9s ease-in-out; }
+		.legs-l { animation: pn-legs 0.3s ease-in-out 3; }
+		.legs-r { animation: pn-legs 0.3s 0.15s ease-in-out 3; }
+	}
+
+	&[data-picode-icon="extensions"] .piece { animation: pn-slot 1.1s ease-in-out; }
+
+	&[data-picode-icon="add"] .plus { animation: pn-plus 0.55s ease-out; }
+
+	&[data-picode-icon="diff"] {
+		.half-l { animation: pn-split-l 0.8s ease-in-out; }
+		.half-r { animation: pn-split-r 0.8s ease-in-out; }
+		.sign { animation: pn-pop 0.5s 0.35s ease-out; }
+	}
+
+	&[data-picode-icon="pulse"] .beat { animation: pn-draw 1.1s ease-in-out; }
+
+	&[data-picode-icon="checklist"] {
+		.c1 { animation: pn-draw 0.9s ease-in-out; }
+		.c2 { animation: pn-draw 0.9s 0.15s ease-in-out both; }
+		.c3 { animation: pn-draw 0.9s 0.3s ease-in-out both; }
+	}
+
+	&[data-picode-icon="clock"] {
+		.hand-m { animation: pn-spin 0.9s cubic-bezier(0.3, 0.7, 0.3, 1); }
+		.hand-h { animation: pn-quarter 0.9s ease-in-out; }
+	}
+
+	&[data-picode-icon="mic"] {
+		.capsule { animation: pn-bump 0.8s ease-in-out; }
+		.waves { animation: pn-waves 0.9s ease-in-out; }
+	}
+
+	&[data-picode-icon="send"] .arrow-up { animation: pn-fly 0.7s ease-in-out; }
+
+	&[data-picode-icon="more"] {
+		.d1 { animation: pn-dot-hop 0.45s ease-out; }
+		.d2 { animation: pn-dot-hop 0.45s 0.1s ease-out; }
+		.d3 { animation: pn-dot-hop 0.45s 0.2s ease-out; }
+	}
+
+	&[data-picode-icon="maximize"] .corners { animation: pn-reach 0.7s ease-in-out; }
+	&[data-picode-icon="close"] .plus { animation: pn-plus 0.55s ease-out; }
+	&[data-picode-icon="back"] .arrow-l { animation: pn-step-l 0.6s ease-in-out; }
+	&[data-picode-icon="forward"] .arrow-r { animation: pn-step-r 0.6s ease-in-out; }
+	&[data-picode-icon="newFile"] .plus-in { animation: pn-plus-in 0.8s ease-out; }
+	&[data-picode-icon="collapse"] .back-card { animation: pn-tuck 0.8s ease-in-out; }
+
+	&[data-picode-icon="newSession"] {
+		.bubble { animation: pn-draw 1s ease-in-out; }
+		.plus { animation: pn-plus-in 0.9s ease-out; }
+	}
+
+	&[data-picode-icon="library"] {
+		.b1 { animation: pn-hop 0.5s ease-out; }
+		.b2 { animation: pn-hop 0.5s 0.15s ease-out both; }
+		.b3 { animation: pn-stand 1s ease-in-out; }
+	}
+
+	&[data-picode-icon="gear"] .cog { animation: pn-quarter 0.8s cubic-bezier(0.2, 0.8, 0.2, 1); }
+
+	&[data-picode-icon="folder"] .paper { animation: pn-peek-up 1s ease-in-out; }
+
+	&[data-picode-icon="refresh"] .spin-refresh { animation: pn-spin 0.8s cubic-bezier(0.2, 0.8, 0.2, 1); }
+
+	&[data-picode-icon="filter"] {
+		.funnel { animation: pn-squeeze 0.9s ease-in-out; }
+		.drop { animation: pn-drip 0.9s ease-in; }
+	}
+}
+
+/* The layout switch: the robot blinks when Agent turns on, the brackets open for Editor. */
+body:not(.picode-still) .monaco-enable-motion .checked > .picode-icon {
+	&[data-picode-icon="layoutAgent"] .eye { animation: pn-blink-twice 1.1s ease-in-out; }
+	&[data-picode-icon="layoutEditor"] .bracket-l { animation: pn-open-l 0.7s ease-in-out; }
+	&[data-picode-icon="layoutEditor"] .bracket-r { animation: pn-open-r 0.7s ease-in-out; }
+}
+
+/* ---- Keyframes ---- */
+
+@keyframes pn-slide-r { 50% { transform: translateX(5px); } }
+@keyframes pn-slide-l { 50% { transform: translateX(-5px); } }
+
+@keyframes pn-brush {
+	0%, 100% { transform: none; }
+	14% { transform: translate(-6px, -4px); }
+	22% { transform: translate(-5.6px, -3.4px); }
+	36% { transform: translate(-3.9px, -6.6px); }
+	44% { transform: translate(-3.6px, -6.1px); }
+	56% { transform: translate(-0.9px, -6.1px); }
+	64% { transform: translate(-0.6px, -5.6px); }
+	82% { transform: none; }
+}
+@keyframes pn-brush-tip {
+	0%, 14% { fill: currentColor; }
+	18%, 30% { fill: #ff6b6b; }
+	36%, 48% { fill: #fcc419; }
+	54%, 70% { fill: #4dabf7; }
+	82%, 100% { fill: currentColor; }
+}
+@keyframes pn-paint-red { 0%, 20% { fill: currentColor; } 24% { fill: #ff6b6b; transform: scale(1.4); } 30%, 88% { fill: #ff6b6b; transform: none; } 100% { fill: currentColor; } }
+@keyframes pn-paint-yellow { 0%, 40% { fill: currentColor; } 44% { fill: #fcc419; transform: scale(1.4); } 50%, 88% { fill: #fcc419; transform: none; } 100% { fill: currentColor; } }
+@keyframes pn-paint-blue { 0%, 60% { fill: currentColor; } 64% { fill: #4dabf7; transform: scale(1.4); } 70%, 88% { fill: #4dabf7; transform: none; } 100% { fill: currentColor; } }
+
+@keyframes pn-page-turn {
+	0% { transform: none; opacity: 1; }
+	32% { transform: scaleX(0); opacity: 1; }
+	33%, 55% { transform: translateX(-4px); opacity: 0; }
+	85%, 100% { transform: none; opacity: 1; }
+}
+@keyframes pn-page-back-corner { 0%, 28% { opacity: 1; } 32%, 80% { opacity: 0; } 88%, 100% { opacity: 1; } }
+@keyframes pn-page-back-full {
+	0%, 28% { opacity: 0; transform: none; }
+	32% { opacity: 1; transform: none; }
+	52%, 62% { opacity: 1; transform: translate(-3px, 2px); }
+	80% { opacity: 1; transform: none; }
+	88%, 100% { opacity: 0; transform: none; }
+}
+
+@keyframes pn-bob { 15% { transform: translateY(-1.5px); } 32% { transform: none; } }
+@keyframes pn-blink-twice { 0%, 25%, 40%, 62%, 78%, 100% { transform: none; } 32%, 70% { transform: scaleY(0.1); } }
+@keyframes pn-antenna { 0%, 100% { transform: none; } 20% { transform: translateY(-1.5px); } 38% { transform: none; } 52% { transform: translateY(-1px); } 66% { transform: none; } }
+
+@keyframes pn-prompt { 20% { transform: translateX(1.5px); } 40% { transform: none; } }
+@keyframes pn-type {
+	0% { transform: scaleX(0.15); opacity: 1; }
+	50% { transform: none; opacity: 1; }
+	60%, 70% { opacity: 0; }
+	65%, 80%, 100% { opacity: 1; }
+	75% { opacity: 0; }
+}
+
+@keyframes pn-disc { 40% { stroke: var(--vscode-textLink-foreground); stroke-width: 1.7; } }
+
+@keyframes pn-drop-twice {
+	0% { transform: none; opacity: 1; }
+	22% { transform: translateY(3px); opacity: 0; }
+	23% { transform: translateY(-4px); opacity: 0; }
+	45% { transform: none; opacity: 1; }
+	67% { transform: translateY(3px); opacity: 0; }
+	68% { transform: translateY(-4px); opacity: 0; }
+	90%, 100% { transform: none; opacity: 1; }
+}
+
+@keyframes pn-look {
+	0%, 100% { transform: none; }
+	18%, 34% { transform: translateX(-1.8px); }
+	48%, 62% { transform: translateX(1.8px); }
+	76% { transform: none; }
+}
+@keyframes pn-eyelid { 0%, 80%, 94%, 100% { transform: none; } 87% { transform: scaleY(0.1); } }
+
+@keyframes pn-press { 50% { transform: translateY(0.9px); stroke: var(--vscode-textLink-foreground); } }
+
+@keyframes pn-heartbeat {
+	0%, 100% { transform: none; fill: transparent; }
+	15% { transform: scale(1.2); fill: color-mix(in srgb, #ff6b8a 45%, transparent); stroke: #ff6b8a; }
+	30% { transform: none; }
+	45% { transform: scale(1.14); fill: color-mix(in srgb, #ff6b8a 45%, transparent); stroke: #ff6b8a; }
+	65% { transform: none; }
+}
+@keyframes pn-echo { 0%, 12% { opacity: 0; transform: none; } 16% { opacity: 0.7; } 70%, 100% { opacity: 0; transform: scale(1.7); } }
+
+@keyframes pn-come-in { 0% { transform: translateX(-5px); opacity: 0; } 45% { transform: none; opacity: 1; } 58% { transform: translateX(1.2px); } 72%, 100% { transform: none; } }
+@keyframes pn-bump { 0%, 50%, 80%, 100% { transform: none; } 62% { transform: scale(1.08); } }
+
+@keyframes pn-nod { 25% { transform: translateY(1.2px); } 45% { transform: none; } 65% { transform: translateY(1.2px); } 85% { transform: none; } }
+
+@keyframes pn-spin { to { transform: rotate(360deg); } }
+@keyframes pn-quarter { to { transform: rotate(90deg); } }
+
+@keyframes pn-plug { 0%, 100% { transform: none; } 20% { transform: translateX(-1px); } 45%, 80% { transform: translateX(0.7px); } }
+@keyframes pn-socket { 0%, 100% { transform: none; } 20% { transform: translateX(1px); } 45%, 80% { transform: translateX(-0.4px); } }
+@keyframes pn-spark { 0%, 42% { opacity: 0; transform: scale(0.5); } 50% { opacity: 1; transform: none; stroke: #fcc419; } 70%, 100% { opacity: 0; } }
+
+@keyframes pn-tick { 0% { stroke-dashoffset: 0; } 18% { stroke-dashoffset: 1; } 60%, 85% { stroke-dashoffset: 0; stroke: #51cf66; } 100% { stroke-dashoffset: 0; } }
+@keyframes pn-guard { 50% { transform: scale(1.08); stroke: var(--vscode-textLink-foreground); } }
+
+@keyframes pn-needle { 0%, 100% { transform: none; } 22% { transform: rotate(-20deg); } 58% { transform: rotate(95deg); } 78% { transform: rotate(55deg); } }
+
+@keyframes pn-write { from { transform: scaleX(0); } }
+
+@keyframes pn-hop { 0%, 100% { transform: none; } 40% { transform: translateY(-2.2px); } 70% { transform: scale(1.06, 0.92); } }
+
+@keyframes pn-star { 50% { transform: rotate(90deg) scale(1.15); stroke: var(--vscode-textLink-foreground); } 100% { transform: rotate(90deg); } }
+@keyframes pn-twinkle { 0%, 100% { transform: none; opacity: 1; } 30% { transform: scale(0); opacity: 0; } 65% { transform: scale(1.45); opacity: 1; } }
+
+@keyframes pn-light { 30%, 80% { fill: color-mix(in srgb, #fcc419 40%, transparent); stroke: #fcc419; } }
+@keyframes pn-rays { 0%, 20% { opacity: 0; transform: scale(0.6); } 45%, 75% { opacity: 1; transform: none; stroke: #fcc419; } 100% { opacity: 0; } }
+
+@keyframes pn-led { 0%, 50%, 100% { fill: currentColor; } 15%, 35%, 65%, 85% { fill: #51cf66; } }
+
+@keyframes pn-lid { 0%, 100% { transform: none; } 30%, 62% { transform: translateY(-1.2px) rotate(-22deg); } }
+@keyframes pn-sparkle { 0%, 25% { opacity: 0; transform: translateY(1.5px); } 45%, 65% { opacity: 1; transform: none; stroke: #fcc419; } 100% { opacity: 0; } }
+
+@keyframes pn-wrench { 0%, 100% { transform: none; } 25% { transform: rotate(-35deg); } 50% { transform: rotate(5deg); } 75% { transform: rotate(-25deg); } }
+
+@keyframes pn-grow { 0% { transform: scaleY(0); } 70% { transform: scaleY(1.1); } 100% { transform: none; } }
+
+@keyframes pn-slide-in { from { transform: translateX(-4px); opacity: 0; } }
+
+@keyframes pn-open-l { 45% { transform: translateX(-1.4px); } }
+@keyframes pn-open-r { 45% { transform: translateX(1.4px); } }
+@keyframes pn-slash { 45% { transform: rotate(18deg); } }
+
+@keyframes pn-pane-x { 0%, 100% { transform: none; } 40% { transform: scaleX(0); } }
+@keyframes pn-pane-y { 0%, 100% { transform: none; } 40% { transform: scaleY(0); } }
+@keyframes pn-peek-x { 0%, 100% { opacity: 0; transform: scaleX(0); } 45%, 65% { opacity: 0.6; transform: none; } }
+@keyframes pn-peek-y { 0%, 100% { opacity: 0; transform: scaleY(0); } 45%, 65% { opacity: 0.6; transform: none; } }
+
+@keyframes pn-col { 0%, 100% { transform: none; } 35%, 55% { transform: translateX(2.5px); } }
+@keyframes pn-row { 0%, 100% { transform: none; } 45%, 75% { transform: translateY(2.5px); } }
+
+@keyframes pn-scan {
+	0%, 100% { transform: none; }
+	25% { transform: translate(-1px, -1px); }
+	50% { transform: translate(1px, -1px); }
+	75% { transform: translate(1px, 1px); }
+}
+@keyframes pn-glint { 0%, 100% { opacity: 1; } 40% { opacity: 0.2; } 60% { opacity: 1; stroke: var(--vscode-textLink-foreground); } }
+
+@keyframes pn-draw { 0% { stroke-dashoffset: 0; } 20% { stroke-dashoffset: 1; } 70%, 100% { stroke-dashoffset: 0; } }
+@keyframes pn-pop { 50% { transform: scale(1.45); stroke: var(--vscode-textLink-foreground); } }
+
+@keyframes pn-shake { 0%, 100% { transform: none; } 20% { transform: rotate(-9deg); } 40% { transform: rotate(8deg); } 60% { transform: rotate(-5deg); } 80% { transform: rotate(3deg); } }
+@keyframes pn-alert { 0%, 100% { transform: none; } 35% { transform: translateY(-1.2px); stroke: var(--vscode-editorWarning-foreground); fill: var(--vscode-editorWarning-foreground); } 60% { transform: none; } }
+
+@keyframes pn-scroll { 0%, 100% { transform: none; opacity: 1; } 40% { transform: translateY(-2px); opacity: 0; } 41% { transform: translateY(2px); opacity: 0; } 75% { transform: none; opacity: 1; } }
+
+@keyframes pn-scurry { 0%, 100% { transform: none; } 25% { transform: translateX(-1px); } 50% { transform: translateX(1px); } 75% { transform: translateX(-0.5px); } }
+@keyframes pn-legs { 50% { transform: rotate(14deg); } }
+
+@keyframes pn-slot { 0%, 100% { transform: none; } 40%, 65% { transform: translate(-2.8px, 2.7px); } }
+
+@keyframes pn-plus { 35% { transform: scale(0.65); } 70% { transform: scale(1.18); } }
+@keyframes pn-plus-in { 0%, 35% { transform: scale(0); } 70% { transform: scale(1.3); stroke: var(--vscode-textLink-foreground); } 100% { transform: scale(1); } }
+
+@keyframes pn-stand { 0%, 100% { transform: none; } 35%, 65% { transform: rotate(-16deg); } }
+
+@keyframes pn-peek-up { 0%, 100% { opacity: 0; transform: none; } 35%, 70% { opacity: 1; transform: translateY(-3px); } }
+
+@keyframes pn-squeeze { 0%, 100% { transform: none; } 30% { transform: scaleX(0.82); } 55% { transform: scaleX(1.05); } }
+@keyframes pn-drip { 0%, 35% { opacity: 0; transform: none; } 45% { opacity: 1; } 90%, 100% { opacity: 0; transform: translateY(2.4px); } }
+@keyframes pn-split-l { 40%, 60% { transform: translateX(-1.4px); } }
+@keyframes pn-split-r { 40%, 60% { transform: translateX(1.4px); } }
+@keyframes pn-waves { 0%, 100% { opacity: 0; transform: none; } 30%, 60% { opacity: 1; } 80% { opacity: 0; transform: scaleY(1.4); } }
+@keyframes pn-fly { 40% { transform: translateY(-4px); opacity: 0; } 41% { transform: translateY(4px); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@keyframes pn-dot-hop { 45% { transform: translateY(-2.2px); } }
+@keyframes pn-reach { 40%, 55% { transform: scale(1.18); } }
+@keyframes pn-step-l { 40% { transform: translateX(-2px); } }
+@keyframes pn-step-r { 40% { transform: translateX(2px); } }
+@keyframes pn-tuck { 40%, 55% { transform: translate(-2.5px, 2.5px); opacity: 0.35; } }
+@keyframes pn-brand-hop { 30% { transform: translateY(-3px); } 55% { transform: none; } 72% { transform: translateY(-1px); } 100% { transform: none; } }
+@keyframes pn-avatar { 45% { transform: scale(1.12) rotate(-6deg); } }
+
+/* PiCode's own mark in the activity bar is not redrawn (it is the brand): it hops as a whole.
+   The account's picture gives a little nod. */
+body:not(.picode-still) .monaco-enable-motion .action-item:hover {
+	& > .action-label.uri-icon[class*="activity-workbench-view-extension-picode"] { animation: pn-brand-hop 0.7s ease-out; }
+	& .accounts-avatar { animation: pn-avatar 0.6s ease-in-out; }
+}

@@ -22,6 +22,7 @@ import { IThemeService } from '../../../../../platform/theme/common/themeService
 import { aiCustomizationManagementSectionRegistry } from '../../../chat/browser/aiCustomization/aiCustomizationManagementSectionRegistry.js';
 import { AICustomizationManagementSection } from '../../../chat/common/aiCustomizationWorkspaceService.js';
 import { IWorkbenchThemeService } from '../../../../services/themes/common/workbenchThemeService.js';
+import { PICODE_PLAYFUL_ANIMATIONS_SETTING } from '../picodePlayfulMotion.js';
 import { PicodeSettingsPage } from './picodeSettingsRows.js';
 
 /** What the connector's status reading says about versions and dictation; the rest is unused here. */
@@ -737,6 +738,12 @@ registerPage({
 				{ value: 'off', label: localize('picodeSetMotionOff', "Off") },
 				{ value: 'on', label: localize('picodeSetMotionOn', "On") },
 			],
+		});
+		page.switchRow({
+			key: PICODE_PLAYFUL_ANIMATIONS_SETTING,
+			name: localize('picodeSetPlayful', "Playful animations"),
+			description: localize('picodeSetPlayfulDesc', "The chat's robot waves hello, and the icons in Settings, the top bar, the side tabs and the sessions column move when you point at them. Turn it off to keep things still and save a little power."),
+			keywords: 'animation motion icons robot wave battery',
 		});
 		page.switchRow({ key: 'window.autoDetectHighContrast', name: localize('picodeSetContrast', "Auto-detect high contrast"), description: localize('picodeSetContrastDesc', "Use a high-contrast theme when your system does.") });
 		page.segmentedRow({
