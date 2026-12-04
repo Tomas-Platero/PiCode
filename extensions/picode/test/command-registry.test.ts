@@ -153,7 +153,7 @@ test('the prompt file carries the description, and the hint as argument-hint fro
 	);
 	assert.strictEqual(
 		promptFileText({ name: 'quiet' }),
-		"---\ndescription: pi's /quiet command\n---\n\nThe message text reaches pi as its /quiet command, with any arguments typed after it.\n",
+		"---\ndescription: the /quiet command\n---\n\nThe message text reaches pi as its /quiet command, with any arguments typed after it.\n",
 	);
 });
 

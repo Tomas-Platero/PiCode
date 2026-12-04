@@ -262,7 +262,7 @@ test("the update reinstalls the runtime with npm, then updates the packages with
 test("a failed update carries the last meaningful line of the command's stderr", async () => {
 	const spawn = spawnAnswering({ ok: false, stderr: 'npm warn deprecated\nnpm error code EACCES\n' });
 	const result = await runPiUpdate({ cliEntry: '/cli.js', runtimeDir: '/runtime', profileDir: '/profile', spawn });
-	assert.deepStrictEqual(result, { ok: false, message: 'PiCode could not update pi: npm error code EACCES' });
+	assert.deepStrictEqual(result, { ok: false, message: 'PiCode could not update its agent: npm error code EACCES' });
 });
 
 test('a spawn that throws is a failed update, not a rejection the window sees', async () => {
