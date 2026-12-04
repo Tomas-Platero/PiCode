@@ -473,6 +473,7 @@ const PREVIEWS: Record<WhatsNewPreview, (parent: HTMLElement, store: DisposableS
 	wellbeing: wellbeingPreview,
 	newSessionOffer: newSessionOfferPreview,
 	askPermission: askPermissionPreview,
+	enhance: enhancePreview,
 };
 
 /** A caption for the demo, and a button that plays it again. */
@@ -2156,6 +2157,36 @@ function askPermissionPreview(parent: HTMLElement, store: DisposableStore): void
 		const again = append(chips, $('button.picode-whatsnew-chip', { type: 'button' }));
 		again.textContent = localize('picodeWhatsNew.askPermission.demoAgain', "Ask again");
 		drawStore.add(addDisposableListener(again, EventType.CLICK, () => { choice = 'ask'; draw(); }));
+	};
+	draw();
+}
+
+function enhancePreview(parent: HTMLElement, store: DisposableStore): void {
+	// A quick draft, the ✨, and the clear request that comes back. Nothing is sent anywhere.
+	demoBar(parent, localize('picodeWhatsNew.enhance.demo', "Tap ✨ to improve the draft."), store);
+	const list = append(parent, $('.picode-whatsnew-list'));
+	let improved = false;
+	const drawStore = store.add(new DisposableStore());
+	const row = (icon: ThemeIcon, label: string, detail = '', head = false) => {
+		const line = append(list, $(head ? '.picode-whatsnew-row.head' : '.picode-whatsnew-row'));
+		append(line, $(`span.picode-whatsnew-row-icon${ThemeIcon.asCSSSelector(icon)}`));
+		append(line, $('span.picode-whatsnew-row-label')).textContent = label;
+		append(line, $('span.picode-whatsnew-row-detail')).textContent = detail;
+	};
+	const draw = () => {
+		drawStore.clear();
+		clearNode(list);
+		row(Codicon.commentDiscussion, localize('picodeWhatsNew.enhance.demoChat', "Chat: the login form"), '', true);
+		row(Codicon.error, localize('picodeWhatsNew.enhance.demoEarlier', "Earlier: the tests failed with \"user is undefined\" in login.ts"));
+		if (improved) {
+			row(Codicon.sparkle, localize('picodeWhatsNew.enhance.demoImproved', "Fix the \"user is undefined\" error in src/login.ts when the form is sent empty, show a message under the field, and run the login tests until they pass."), localize('picodeWhatsNew.enhance.demoInBox', "In the box"));
+		} else {
+			row(Codicon.edit, localize('picodeWhatsNew.enhance.demoDraft', "fix the login thing"), localize('picodeWhatsNew.enhance.demoInBox', "In the box"));
+		}
+		const chips = append(list, $('.picode-whatsnew-chips'));
+		const button = append(chips, $('button.picode-whatsnew-chip.active', { type: 'button' }));
+		button.textContent = improved ? localize('picodeWhatsNew.enhance.demoUndo', "Undo (Ctrl+Z)") : localize('picodeWhatsNew.enhance.demoButton', "✨ Improve");
+		drawStore.add(addDisposableListener(button, EventType.CLICK, () => { improved = !improved; draw(); }));
 	};
 	draw();
 }

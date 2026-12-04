@@ -738,5 +738,8 @@
 	"🧠 Thinking set to **{0}**.": "🧠 Nachdenken auf **{0}** gesetzt.",
 	"🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.": "🧠 Nachdenken: **{0}**. Wähle mit `/thinking <level>` eine: {1}.",
 	"Let PiCode look outside this project?": "Darf PiCode außerhalb dieses Projekts nachsehen?",
-	"PiCode wants to open {0}. Allow it once and it will not ask again about this place in this chat.": "PiCode möchte {0} öffnen. Erlaube es einmal, dann fragt es in diesem Chat nicht mehr nach diesem Ort."
+	"PiCode wants to open {0}. Allow it once and it will not ask again about this place in this chat.": "PiCode möchte {0} öffnen. Erlaube es einmal, dann fragt es in diesem Chat nicht mehr nach diesem Ort.",
+	"PiCode could not improve this message: {0}": "PiCode konnte diese Nachricht nicht verbessern: {0}",
+	"PiCode is not set up yet.": "PiCode ist noch nicht eingerichtet.",
+	"Pick a model for this chat first.": "Wähle zuerst ein Modell für diesen Chat."
 }

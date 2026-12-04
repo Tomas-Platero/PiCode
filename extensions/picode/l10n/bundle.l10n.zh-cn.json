@@ -738,5 +738,8 @@
 	"🧠 Thinking set to **{0}**.": "🧠 思考强度已设为 **{0}**。",
 	"🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.": "🧠 思考强度: **{0}**。可使用 `/thinking <level>` 选择: {1}。",
 	"Let PiCode look outside this project?": "允许 PiCode 查看此项目之外的内容吗？",
-	"PiCode wants to open {0}. Allow it once and it will not ask again about this place in this chat.": "PiCode 想要打开 {0}。允许一次后，在此聊天中不会再就这个位置询问你。"
+	"PiCode wants to open {0}. Allow it once and it will not ask again about this place in this chat.": "PiCode 想要打开 {0}。允许一次后，在此聊天中不会再就这个位置询问你。",
+	"PiCode could not improve this message: {0}": "PiCode 无法改进这条消息：{0}",
+	"PiCode is not set up yet.": "PiCode 尚未设置。",
+	"Pick a model for this chat first.": "请先为这个聊天选择一个模型。"
 }

@@ -738,5 +738,8 @@
 	"🧠 Thinking set to **{0}**.": "🧠 Düşünme **{0}** olarak ayarlandı.",
 	"🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.": "🧠 Düşünme: **{0}**. `/thinking <düzey>` ile birini seçin: {1}.",
 	"Let PiCode look outside this project?": "PiCode bu projenin dışına baksın mı?",
-	"PiCode wants to open {0}. Allow it once and it will not ask again about this place in this chat.": "PiCode {0} konumunu açmak istiyor. Bir kez izin verirseniz bu sohbette bu konum için bir daha sormaz."
+	"PiCode wants to open {0}. Allow it once and it will not ask again about this place in this chat.": "PiCode {0} konumunu açmak istiyor. Bir kez izin verirseniz bu sohbette bu konum için bir daha sormaz.",
+	"PiCode could not improve this message: {0}": "PiCode bu mesajı iyileştiremedi: {0}",
+	"PiCode is not set up yet.": "PiCode henüz kurulmadı.",
+	"Pick a model for this chat first.": "Önce bu sohbet için bir model seçin."
 }

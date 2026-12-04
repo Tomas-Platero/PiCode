@@ -738,5 +738,8 @@
 	"🧠 Thinking set to **{0}**.": "🧠 Уровень рассуждений: **{0}**.",
 	"🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.": "🧠 Уровень рассуждений: **{0}**. Выберите командой `/thinking <level>`: {1}.",
 	"Let PiCode look outside this project?": "Разрешить PiCode заглянуть за пределы этого проекта?",
-	"PiCode wants to open {0}. Allow it once and it will not ask again about this place in this chat.": "PiCode хочет открыть {0}. Разрешите один раз, и в этом чате он больше не будет спрашивать об этом месте."
+	"PiCode wants to open {0}. Allow it once and it will not ask again about this place in this chat.": "PiCode хочет открыть {0}. Разрешите один раз, и в этом чате он больше не будет спрашивать об этом месте.",
+	"PiCode could not improve this message: {0}": "PiCode не удалось улучшить это сообщение: {0}",
+	"PiCode is not set up yet.": "PiCode ещё не настроен.",
+	"Pick a model for this chat first.": "Сначала выберите модель для этого чата."
 }
