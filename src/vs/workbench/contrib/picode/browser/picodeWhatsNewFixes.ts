@@ -45,11 +45,11 @@ export function whatsNewFixes(): readonly IWhatsNewFix[] {
 		},
 		{
 			since: '3.1.12',
-			text: localize('picodeWhatsNew.fix.readableAnswers', "**Answers that read like a chat.** pi starts with the outcome, keeps paragraphs short, and uses lists and bold where they help, instead of one long block of text."),
+			text: localize('picodeWhatsNew.fix.readableAnswers', "**Answers that are easier to read.** pi gets to the point first, then uses short paragraphs and lists, so you see what happened at a glance."),
 		},
 		{
 			since: '3.1.12',
-			text: localize('picodeWhatsNew.fix.gluedSentences', "**No more glued sentences.** When pi wrote, used a tool and wrote again, the pieces ran together (\"…once it completes.The build…\"). Each one now starts its own paragraph."),
+			text: localize('picodeWhatsNew.fix.gluedSentences', "**No more run-together sentences.** Every idea in pi's answers gets its own paragraph, so nothing blurs together."),
 		},
 		{
 			since: '3.1.11',
