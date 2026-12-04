@@ -273,7 +273,7 @@ async function runLogin(run: ActiveRun, deps: ConnectSubscriptionDeps): Promise<
 		return;
 	}
 	if (typeof runtime !== 'object' || 'failed' in runtime || runtime.login === undefined) {
-		update(run, { phase: 'failed', error: vscode.l10n.t('PiCode could not reach its pi to connect this provider.') });
+		update(run, { phase: 'failed', error: vscode.l10n.t('PiCode could not reach its agent to connect this provider.') });
 		return;
 	}
 	try {

@@ -103,7 +103,7 @@ class PicodeWellbeing extends Disposable implements IWorkbenchContribution {
 		const minutes = streakMinutes(this.state, now);
 		this.notificationService.prompt(
 			Severity.Info,
-			localize('picodeWellbeingBreakMessage', "You've been at it with pi for {0}. How about a short break? Stretch, grab some water, rest your eyes. Your chats will be right here.", wellbeingDuration(minutes)),
+			localize('picodeWellbeingBreakMessage', "You've been at it with PiCode for {0}. How about a short break? Stretch, grab some water, rest your eyes. Your chats will be right here.", wellbeingDuration(minutes)),
 			[
 				{
 					label: localize('picodeWellbeingSnooze', "Snooze {0}", wellbeingDuration(SNOOZE_MINUTES)),
@@ -132,7 +132,7 @@ class PicodeWellbeing extends Disposable implements IWorkbenchContribution {
 		this.storageService.store(QUIET_REMINDED_KEY, stretch, StorageScope.APPLICATION, StorageTarget.MACHINE);
 		this.notificationService.prompt(
 			Severity.Info,
-			localize('picodeWellbeingQuietMessage', "It's your quiet time, until {0}. pi is happy to help, but this can probably wait. Rest well!", formatClock(quiet.end)),
+			localize('picodeWellbeingQuietMessage', "It's your quiet time, until {0}. PiCode is happy to help, but this can probably wait. Rest well!", formatClock(quiet.end)),
 			[{ label: localize('picodeWellbeingChangeQuiet', "Change quiet hours"), run: () => this.openSettings() }],
 		);
 	}

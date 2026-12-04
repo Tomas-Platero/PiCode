@@ -74,18 +74,17 @@ class PicodeAccountPrivacySection extends Disposable {
 		const text = DOM.append(hero, $('.picode-sync-hero-text'));
 		DOM.append(text, $('strong')).textContent = localize('picodePrivacyHeroTitle.warm', "Your code and your chats stay with you");
 		DOM.append(text, $('span')).textContent = sharing
-			? localize('picodePrivacyHeroSharing.warm', "We only count, anonymously, how many people use PiCode, so we know where to focus. Thank you for helping!")
+			? localize('picodePrivacyHeroSharing.warm', "We only count, anonymously, how many people use PiCode, so we know where to focus. Thanks for helping!")
 			: localize('picodePrivacyHeroNothing.warm', "You're not sharing anything right now. That's completely fine.");
 	}
 
 	private renderUsage(page: HTMLElement): void {
-		this.groupHead(page, localize('picodePrivacyUsageGroup.warm', "Help make PiCode better"));
 		const card = DOM.append(page, $('.picode-sync-card'));
 		const sharing = this.sharing();
 		this.toggleRow(card, {
 			icon: Codicon.graph, color: 'blue',
 			title: localize('picodeAccountShareUsage.warm', "Help make PiCode better"),
-			description: localize('picodePrivacyUsageWhy.warm', "An anonymous count of how many people use PiCode, so we know what to improve."),
+			description: localize('picodePrivacyUsageWhy.warm', "Switch it off whenever you like. PiCode works just the same."),
 			on: sharing,
 			set: value => this.update(SHARE_USAGE_SETTING, value),
 		});
@@ -144,10 +143,6 @@ class PicodeAccountPrivacySection extends Disposable {
 		for (const value of values) {
 			DOM.append(list, $('span.picode-privacy-chip')).textContent = value;
 		}
-	}
-
-	private groupHead(page: HTMLElement, label: string): void {
-		DOM.append(DOM.append(page, $('.picode-sync-head')), $('h3')).textContent = label;
 	}
 
 	private icon(parent: HTMLElement, icon: ThemeIcon, color: string): void {

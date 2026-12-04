@@ -98,7 +98,7 @@ CommandsRegistry.registerCommand({
 MenuRegistry.appendMenuItem(MenuId.CommandPalette, {
 	command: {
 		id: PICODE_OPEN_IMPORT_COMMAND_ID,
-		title: localize('picode.import.title', "Import from Pi or {0}", 'VS Code' /* an argument, so the build's rebranding leaves it */),
+		title: localize('picode.import.title', "Import from your agent or {0}", 'VS Code' /* an argument, so the build's rebranding leaves it */),
 		category: localize('picode.category', "PiCode"),
 	},
 });

@@ -235,7 +235,9 @@ class PicodeThemesPage extends Disposable {
 			return;
 		}
 		for (const theme of visible.slice(0, this.shown)) {
-			const card = this.card(theme.label, theme.extensionData?.extensionPublisher ?? localize('picodeThemesBuiltIn', "Built-in"), theme.settingsId);
+			// Themes that come with PiCode are published as "vscode": that is where they come from, not who to thank.
+			const publisher = theme.extensionData?.extensionPublisher;
+			const card = this.card(theme.label, publisher === undefined || publisher === 'vscode' ? localize('picodeThemesBuiltIn', "Built-in") : publisher, theme.settingsId);
 			const preview = card.querySelector<HTMLElement>('.picode-theme-preview')!;
 			void this.paintInstalledPreview(preview, theme);
 			const restore = async () => {

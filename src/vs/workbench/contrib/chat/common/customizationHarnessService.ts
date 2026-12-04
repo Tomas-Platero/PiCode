@@ -420,7 +420,7 @@ const EMPTY_DESCRIPTOR: IHarnessDescriptor = {
 export function createVSCodeHarnessDescriptor(): IHarnessDescriptor {
 	return {
 		id: SessionType.Local,
-		label: localize('harness.local', "PiCode (Pi)"),
+		label: localize('harness.local', "PiCode"),
 		icon: ThemeIcon.fromId(Codicon.vm.id),
 		supportsTroubleshoot: true,
 		// PiCode: Tools is shown again. It used to list the Copilot CLI's tools; it now lists pi's own

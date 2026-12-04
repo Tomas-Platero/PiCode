@@ -712,8 +712,8 @@ function settingsPreview(parent: HTMLElement, store: DisposableStore): void {
 		{
 			id: 'preferences', label: localize('picodeSettingsGroupPreferences', "Preferences"), pages: [
 				{ icon: Codicon.settings, label: localize('picodePrefGeneral', "General"), detail: localize('picodeWhatsNew.settings.general', "Theme, layout, language and zoom") },
-				{ icon: Codicon.robot, label: localize('picodePrefChat', "Chat and agent"), detail: localize('picodeWhatsNew.settings.chat', "How hard pi thinks and what it is told") },
-				{ icon: Codicon.cloudDownload, label: localize('picodePrefUpdates', "Updates"), detail: localize('picodeWhatsNew.settings.updates', "PiCode, pi and its packages, in one place") },
+				{ icon: Codicon.robot, label: localize('picodePrefChat', "Chat and agent"), detail: localize('picodeWhatsNew.settings.chat', "How hard PiCode thinks and what it is told") },
+				{ icon: Codicon.cloudDownload, label: localize('picodePrefUpdates', "Updates"), detail: localize('picodeWhatsNew.settings.updates', "PiCode, its agent and packages, in one place") },
 			]
 		},
 		{
@@ -726,7 +726,7 @@ function settingsPreview(parent: HTMLElement, store: DisposableStore): void {
 		{
 			id: 'agent', label: localize('picodeSettingsGroupAgent', "Agent"), pages: [
 				{ icon: Codicon.vm, label: localize('picodeWhatsNew.settings.providersLabel', "Providers and models"), detail: localize('picodeWhatsNew.settings.providers', "Your providers, models and agent profiles") },
-				{ icon: Codicon.tools, label: localize('picodeToolsLabel', "Tools"), detail: localize('picodeWhatsNew.settings.tools', "Turn off what pi should not use") },
+				{ icon: Codicon.tools, label: localize('picodeToolsLabel', "Tools"), detail: localize('picodeWhatsNew.settings.tools', "Turn off what PiCode should not use") },
 				{ icon: Codicon.graph, label: localize('picodeUsageLimitsSectionLabel', "Usage limits"), detail: localize('picodeWhatsNew.settings.limits', "How much of each plan is left") },
 			]
 		},
@@ -766,7 +766,7 @@ function settingsPreview(parent: HTMLElement, store: DisposableStore): void {
 function importPreview(parent: HTMLElement, store: DisposableStore): void {
 	demoBar(parent, localize('picodeWhatsNew.import.demo', "Tick a few items. Nothing is really imported here."), store);
 	const sources = [
-		{ id: 'pi', label: localize('picodeWhatsNew.import.tabPi', "Your other pi"), items: ['gentle-pi', 'pi-plan-widget', 'pi-tools', 'pi-search'] },
+		{ id: 'pi', label: localize('picodeWhatsNew.import.tabPi', "Your terminal agent"), items: ['gentle-pi', 'pi-plan-widget', 'pi-tools', 'pi-search'] },
 		{ id: 'code', label: localize('picodeWhatsNew.import.tabCode', "VS Code"), items: ['dracula-theme.theme-dracula', 'esbenp.prettier-vscode', 'editor.fontSize'] },
 	];
 	const ticked = new Map<string, Set<string>>(sources.map(source => [source.id, new Set(source.items.slice(0, 1))]));
@@ -1250,9 +1250,9 @@ function contextPreview(parent: HTMLElement, store: DisposableStore): void {
 	const reserve = 16_000;
 	const fixed = [
 		{ id: 'project', label: localize('picode.overview.contextProject', "Project instructions"), tokens: 6_000 },
-		{ id: 'pi', label: localize('picode.overview.contextPi', "pi instructions"), tokens: 4_000 },
+		{ id: 'pi', label: localize('picode.overview.contextPi', "PiCode instructions"), tokens: 4_000 },
 		{ id: 'skills', label: localize('picode.overview.contextSkills', "Skills"), tokens: 3_000 },
-		{ id: 'tools', label: localize('picode.overview.contextTools', "pi tools"), tokens: 9_000 },
+		{ id: 'tools', label: localize('picode.overview.contextTools', "PiCode tools"), tokens: 9_000 },
 		{ id: 'mcp', label: localize('picode.overview.contextMcp', "MCP tools"), tokens: 12_000 },
 	];
 	let messages = 118_000;
@@ -1390,7 +1390,7 @@ function browserPreview(parent: HTMLElement, store: DisposableStore): void {
 			}
 		});
 	});
-	demoBar(parent, localize('picodeWhatsNew.browser.demo', "Watch pi check its own change."), store, play);
+	demoBar(parent, localize('picodeWhatsNew.browser.demo', "Watch PiCode check its own change."), store, play);
 	list = append(parent, $('.picode-whatsnew-list'));
 	play();
 }
@@ -1500,7 +1500,7 @@ function sessionBranchesPreview(parent: HTMLElement, store: DisposableStore): vo
 function setupPreview(parent: HTMLElement, store: DisposableStore): void {
 	// The five steps as the setup's rail shows them: pick one to see what it asks.
 	const steps = [
-		{ icon: Codicon.account, label: localize('picodeWhatsNew.setup.stepWelcome', "Welcome"), detail: localize('picodeWhatsNew.setup.stepWelcomeDetail', "Sign in or sign up, or bring your settings from pi or VS Code.") },
+		{ icon: Codicon.account, label: localize('picodeWhatsNew.setup.stepWelcome', "Welcome"), detail: localize('picodeWhatsNew.setup.stepWelcomeDetail', "Sign in or sign up, or bring your settings from your agent or VS Code.") },
 		{ icon: Codicon.layout, label: localize('picodeWhatsNew.setup.stepLayout', "Layout"), detail: localize('picodeWhatsNew.setup.stepLayoutDetail', "Agent or Editor, each drawn with its parts named.") },
 		{ icon: Codicon.hubot, label: localize('picodeWhatsNew.setup.stepAgent', "Agent"), detail: localize('picodeWhatsNew.setup.stepAgentDetail', "Connect a provider and pick a model, with a search box.") },
 		{ icon: Codicon.symbolColor, label: localize('picodeWhatsNew.setup.stepLook', "Look"), detail: localize('picodeWhatsNew.setup.stepLookDetail', "Pick a theme and see it beside the grid.") },
@@ -1650,7 +1650,7 @@ function schedulePreview(parent: HTMLElement, store: DisposableStore): void {
 		{ icon: Codicon.sync, label: localize('picodeWhatsNew.sendLater.demoDaily', "Every day at 9:00"), detail: localize('picodeWhatsNew.sendLater.demoAutomation', "Automation") },
 	];
 	const picked = new Set<number>();
-	demoBar(parent, localize('picodeWhatsNew.sendLater.demo', "Pick when pi should get it."), store);
+	demoBar(parent, localize('picodeWhatsNew.sendLater.demo', "Pick when PiCode should get it."), store);
 	const compose = append(parent, $('.picode-whatsnew-compose'));
 	append(compose, $('.picode-whatsnew-compose-text')).textContent = localize('picodeWhatsNew.sendLater.demoMessage', "Check whether last night's build passed and tell me what failed.");
 	const chips = append(compose, $('.picode-whatsnew-chips'));
@@ -1864,7 +1864,7 @@ function askPasswordPreview(parent: HTMLElement, store: DisposableStore): void {
 		append(head, $('span.picode-whatsnew-row-label')).textContent = localize('picodeWhatsNew.safeWork.demoAsk', "git needs your password");
 		append(box, $('.picode-whatsnew-field.masked')).textContent = '•'.repeat([0, 0, 5, 10][step]);
 		append(box, $('.picode-whatsnew-row-detail')).textContent = step === 3
-			? localize('picodeWhatsNew.safeWork.demoSent', "Sent only to git. pi and the chat never see it.")
+			? localize('picodeWhatsNew.safeWork.demoSent', "Sent only to git. It never reaches the chat.")
 			: localize('picodeWhatsNew.safeWork.demoHidden', "What you type stays hidden.");
 	});
 	demoBar(parent, localize('picodeWhatsNew.safeWork.demo', "Watch a password go only where it's needed."), store, play);
@@ -1874,7 +1874,7 @@ function askPasswordPreview(parent: HTMLElement, store: DisposableStore): void {
 	const awake = append(parent, $('.picode-whatsnew-list.picode-whatsnew-awake'));
 	const head = append(awake, $('.picode-whatsnew-row.head'));
 	append(head, $(`span${ThemeIcon.asCSSSelector(Codicon.coffee)}`));
-	append(head, $('span.picode-whatsnew-row-label')).textContent = localize('picodeWhatsNew.safeWork.demoAwake', "Keep the computer awake while pi works");
+	append(head, $('span.picode-whatsnew-row-label')).textContent = localize('picodeWhatsNew.safeWork.demoAwake', "Keep the computer awake while PiCode works");
 	const chips = append(awake, $('.picode-whatsnew-chips'));
 	const options = [
 		localize('picodeWhatsNew.safeWork.demoPlugged', "When plugged in"),
@@ -1892,7 +1892,7 @@ function askPasswordPreview(parent: HTMLElement, store: DisposableStore): void {
 
 function wellbeingPreview(parent: HTMLElement, store: DisposableStore): void {
 	// Quiet days to pick, then an hour with pi in a few seconds, ending in the break reminder.
-	demoBar(parent, localize('picodeWhatsNew.wellbeing.demo', "Pick your quiet days, then watch an hour with pi fly by."), store, () => play());
+	demoBar(parent, localize('picodeWhatsNew.wellbeing.demo', "Pick your quiet days, then watch an hour with PiCode fly by."), store, () => play());
 	const days = append(parent, $('.picode-wb-days.picode-whatsnew-wb-days'));
 	const names = new Intl.DateTimeFormat(platformLanguage, { weekday: 'narrow' });
 	const chosen = new Set([1, 2, 3, 4, 5]);
@@ -1910,7 +1910,7 @@ function wellbeingPreview(parent: HTMLElement, store: DisposableStore): void {
 	const list = append(parent, $('.picode-whatsnew-list'));
 	const clock = append(list, $('.picode-whatsnew-row.head'));
 	append(clock, $(`span${ThemeIcon.asCSSSelector(Codicon.watch)}`));
-	append(clock, $('span.picode-whatsnew-row-label')).textContent = localize('picodeWhatsNew.wellbeing.demoChatting', "Chatting with pi");
+	append(clock, $('span.picode-whatsnew-row-label')).textContent = localize('picodeWhatsNew.wellbeing.demoChatting', "Chatting with PiCode");
 	const minutes = append(clock, $('span.picode-whatsnew-row-detail'));
 	const reminder = append(list, $('.picode-whatsnew-row.step'));
 	const steps = 7;
@@ -2112,7 +2112,7 @@ function newSessionOfferPreview(parent: HTMLElement, store: DisposableStore): vo
 
 function askPermissionPreview(parent: HTMLElement, store: DisposableStore): void {
 	// pi wants to stop a running server: answer the card and see what it does next.
-	demoBar(parent, localize('picodeWhatsNew.askPermission.demo', "Answer pi's card."), store);
+	demoBar(parent, localize('picodeWhatsNew.askPermission.demo', "Answer PiCode's card."), store);
 	const list = append(parent, $('.picode-whatsnew-list'));
 	let choice: 'ask' | 'allow' | 'deny' | 'reply' = 'ask';
 	const drawStore = store.add(new DisposableStore());

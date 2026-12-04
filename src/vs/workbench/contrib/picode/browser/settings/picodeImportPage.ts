@@ -39,7 +39,7 @@ aiCustomizationManagementSectionRegistry.register({
 	id: AICustomizationManagementSection.Import,
 	label: localize('picodeImportLabel', "Import"),
 	icon: Codicon.cloudDownload,
-	description: localize('picodeImportDesc', "Bring your things over from pi or {0}.", VSCODE),
+	description: localize('picodeImportDesc', "Bring your things over from the agent on your computer or {0}.", VSCODE),
 	keywords: ['import', 'migrate', 'vs code', 'vscodium', 'pi', 'extensions', 'themes', 'keybindings', 'snippets', 'packages'],
 	supportsHarness: () => true,
 	create: (instantiationService, container) => instantiationService.invokeFunction(accessor => {
@@ -52,8 +52,8 @@ aiCustomizationManagementSectionRegistry.register({
 			{
 				icon: Codicon.sparkle,
 				tone: 'pi',
-				title: localize('picodeImportFromPi', "From pi"),
-				lead: localize('picodeImportFromPiLead', "The pi you use in the terminal."),
+				title: localize('picodeImportFromPi', "From your terminal agent"),
+				lead: localize('picodeImportFromPiLead', "The agent you use in the terminal."),
 				items: [
 					[Codicon.package, localize('picodeImportPiPackages', "Packages")],
 					[Codicon.server, localize('picodeImportPiProviders', "Providers and models")],

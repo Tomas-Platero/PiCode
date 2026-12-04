@@ -385,7 +385,7 @@ async function addMcpServer(profile: string): Promise<void> {
 	}
 	if (serverNames(existing).includes(name)) {
 		const overwrite = await vscode.window.showQuickPick([vscode.l10n.t('Overwrite it'), vscode.l10n.t('Cancel')], {
-			placeHolder: vscode.l10n.t('An MCP server named "{0}" is already in pi\'s profile', name),
+			placeHolder: vscode.l10n.t('An MCP server named "{0}" is already in your profile', name),
 		});
 		if (overwrite !== vscode.l10n.t('Overwrite it')) {
 			return;
@@ -448,7 +448,7 @@ async function addMcpServer(profile: string): Promise<void> {
 
 	// The list repaints itself through the file watcher: pi reads the server from the file, so
 	// nothing else has to be told that one was added.
-	void vscode.window.showInformationMessage(vscode.l10n.t('MCP server {0} added to pi. It will appear in the list.', name));
+	void vscode.window.showInformationMessage(vscode.l10n.t('MCP server {0} added to PiCode. It will appear in the list.', name));
 }
 
 /** Every file the MCP section's pi servers can live in, in the order `mcpServersFrom` reads them: profile first, then each folder. */
@@ -563,7 +563,7 @@ async function editMcpServer(file: string, name: string): Promise<void> {
 		return;
 	}
 	fs.writeFileSync(file, text, { mode: 0o600 });
-	void vscode.window.showInformationMessage(vscode.l10n.t('MCP server {0} updated in pi. It will appear in the list.', name));
+	void vscode.window.showInformationMessage(vscode.l10n.t('MCP server {0} updated in PiCode. It will appear in the list.', name));
 }
 
 /** The command's entry point: the page hands the server's name over; without one, the owner picks it. */
@@ -583,8 +583,8 @@ async function removeMcpServerCommand(profile: string, name?: string): Promise<v
 	const inProject = path.basename(path.dirname(file)) === '.pi';
 	const removeLabel = vscode.l10n.t('Remove');
 	const confirmed = await vscode.window.showWarningMessage(inProject
-		? vscode.l10n.t('Remove the MCP server "{0}" from pi? It is declared in this project.', picked)
-		: vscode.l10n.t('Remove the MCP server "{0}" from pi? It is declared in your profile.', picked), { modal: true }, removeLabel);
+		? vscode.l10n.t('Remove the MCP server "{0}" from PiCode? It is declared in this project.', picked)
+		: vscode.l10n.t('Remove the MCP server "{0}" from PiCode? It is declared in your profile.', picked), { modal: true }, removeLabel);
 	if (confirmed !== removeLabel) {
 		return;
 	}
@@ -595,7 +595,7 @@ async function removeMcpServerCommand(profile: string, name?: string): Promise<v
 		return;
 	}
 	fs.writeFileSync(file, text, { mode: 0o600 });
-	void vscode.window.showInformationMessage(vscode.l10n.t('MCP server {0} removed from pi.', picked));
+	void vscode.window.showInformationMessage(vscode.l10n.t('MCP server {0} removed from PiCode.', picked));
 }
 
 /** Every server name the files hold, in the order pi reads them, for the pick that runs without a name. */
@@ -829,7 +829,7 @@ function externalProfileRefusal(): string | undefined {
 	if (readRuntimeMode() !== 'external') {
 		return undefined;
 	}
-	return vscode.l10n.t('Your own pi keeps its own packages, and this editor never writes to them. Manage them where that pi lives.');
+	return vscode.l10n.t('The agent installed on your computer keeps its own packages, and PiCode never writes to them. Manage them there.');
 }
 
 /**
@@ -1320,7 +1320,7 @@ function registerCustomizations(globalState: vscode.Memento): vscode.Disposable[
 		}
 		const cliEntry = path.join(distributionRoot(requireProfileUri()), 'resources', 'pi-runtime', 'node_modules', '@earendil-works', 'pi-coding-agent', 'dist', 'cli.js');
 		if (!fs.existsSync(cliEntry)) {
-			return { ok: false, message: vscode.l10n.t('pi is missing from this installation.') };
+			return { ok: false, message: vscode.l10n.t('The agent is missing from this installation.') };
 		}
 		return installPackage(typeof target === 'string' ? target : '', { cliEntry, profileDir: profileInForce() });
 	}));
@@ -1345,7 +1345,7 @@ function registerCustomizations(globalState: vscode.Memento): vscode.Disposable[
 		});
 		writeDisabledRecord(result.record);
 		fire();
-		return { ok: true, message: vscode.l10n.t('Package {0} disabled. It is out of pi\'s settings; its files are untouched.', target) };
+		return { ok: true, message: vscode.l10n.t('Package {0} turned off. Its files are untouched.', target) };
 	}));
 
 	// Enable: the declaration back into the profile settings, the record cleaned, and — when
@@ -1372,7 +1372,7 @@ function registerCustomizations(globalState: vscode.Memento): vscode.Disposable[
 		if (!installed.some(file => fs.existsSync(file))) {
 			const cliEntry = piCliEntry();
 			if (!fs.existsSync(cliEntry)) {
-				return { ok: false, message: vscode.l10n.t('pi is missing from this installation.') };
+				return { ok: false, message: vscode.l10n.t('The agent is missing from this installation.') };
 			}
 			const reinstall = await installPackage(target, { cliEntry, profileDir });
 			if (!reinstall.ok) {
@@ -1396,7 +1396,7 @@ function registerCustomizations(globalState: vscode.Memento): vscode.Disposable[
 		}
 		const cliEntry = piCliEntry();
 		if (!fs.existsSync(cliEntry)) {
-			return { ok: false, message: vscode.l10n.t('pi is missing from this installation.') };
+			return { ok: false, message: vscode.l10n.t('The agent is missing from this installation.') };
 		}
 		const result = await removePackage(target, { cliEntry, profileDir: profileInForce() });
 		if (result.ok) {
@@ -1469,7 +1469,7 @@ function registerCustomizations(globalState: vscode.Memento): vscode.Disposable[
 			// than re-reading the whole status (git included) to learn one boolean.
 			return { name: server, on: toggled.on };
 		}
-		void vscode.window.showErrorMessage(vscode.l10n.t('PiCode: "{0}" is not one of pi\'s servers any more.', server));
+		void vscode.window.showErrorMessage(vscode.l10n.t("PiCode: \"{0}\" is not one of PiCode's servers any more.", server));
 		return undefined;
 	}));
 
@@ -1495,10 +1495,10 @@ function registerCustomizations(globalState: vscode.Memento): vscode.Disposable[
 			fire();
 			void vscode.window.showInformationMessage(changed.latest
 				? vscode.l10n.t('"{0}" will use the newest MCP version from now on.', server)
-				: vscode.l10n.t('"{0}" is back to automatic: pi picks the MCP version that works.', server));
+				: vscode.l10n.t('"{0}" is back to automatic: PiCode picks the MCP version that works.', server));
 			return { name: server, latest: changed.latest };
 		}
-		void vscode.window.showErrorMessage(vscode.l10n.t('PiCode: "{0}" is not one of pi\'s servers any more.', server));
+		void vscode.window.showErrorMessage(vscode.l10n.t("PiCode: \"{0}\" is not one of PiCode's servers any more.", server));
 		return undefined;
 	}));
 
@@ -1524,7 +1524,7 @@ function registerCustomizations(globalState: vscode.Memento): vscode.Disposable[
 		const candidates = sdkCandidates(distributionRoot(requireProfileUri()));
 		const entry = candidates.map(mcpCliEntryOf).find(file => fs.existsSync(file));
 		if (entry === undefined) {
-			void vscode.window.showErrorMessage(vscode.l10n.t('PiCode: "{0}" could not be signed in — pi\'s own command line was not found in this installation.', server));
+			void vscode.window.showErrorMessage(vscode.l10n.t("PiCode: \"{0}\" could not be signed in — the agent's command line is missing from this installation.", server));
 			return;
 		}
 		// The sign-in is repaired before it starts: a credential the server cannot renew is one it
@@ -2369,13 +2369,13 @@ function registerUpdateChecks(context: vscode.ExtensionContext): void {
 		// (or the status-bar item it left) must not be able to talk this flow into writing there.
 		if (readRuntimeMode() === 'external') {
 			if (!quiet) {
-				void vscode.window.showInformationMessage(vscode.l10n.t('PiCode: your own pi and its packages update where they live — this editor never writes to them.'));
+				void vscode.window.showInformationMessage(vscode.l10n.t('PiCode: the agent installed on your computer and its packages update where they live. PiCode never writes to them.'));
 			}
 			return false;
 		}
 		const cliEntry = piCliEntry();
 		if (!fs.existsSync(cliEntry)) {
-			tell(vscode.l10n.t('PiCode could not be updated: pi is missing from this installation.'));
+			tell(vscode.l10n.t('PiCode could not be updated: its agent is missing from this installation.'));
 			return false;
 		}
 		const targets = readUpdatesSnapshot(context.globalState)?.targets ?? [];
@@ -2442,7 +2442,7 @@ function registerUpdateChecks(context: vscode.ExtensionContext): void {
 		void vscode.window.showInformationMessage(
 			engine === undefined || engineRestarted
 				? vscode.l10n.t('PiCode updated. Reload the window to start using the new version.')
-				: vscode.l10n.t('PiCode updated. Reload the window to use the new pi packages; the new memory engine starts the next time PiCode opens.'),
+				: vscode.l10n.t('PiCode updated. Reload the window to use the new packages; the new memory engine starts the next time PiCode opens.'),
 			reloadLabel,
 		).then(choice => {
 			if (choice === reloadLabel) {
@@ -2675,11 +2675,11 @@ export function activate(context: vscode.ExtensionContext): void {
 	// that program (`askpass.ts`). Off in Settings, the commands fail as they did before.
 	if (vscode.workspace.getConfiguration().get<boolean>('picode.chat.askForPasswords') !== false) {
 		void startAskpassServer(async (prompt, kind) => vscode.window.showInputBox({
-			title: vscode.l10n.t('A command pi is running is asking'),
+			title: vscode.l10n.t('A command PiCode is running is asking'),
 			prompt,
 			password: kind === 'secret',
 			ignoreFocusOut: true,
-			placeHolder: kind === 'secret' ? vscode.l10n.t('Only this command receives it. pi and the chat never see it.') : undefined,
+			placeHolder: kind === 'secret' ? vscode.l10n.t('Only this command receives it. It never reaches the chat.') : undefined,
 		})).then(server => {
 			Object.assign(process.env, askpassEnv(server, path.join(context.extensionPath, 'askpass'), process.execPath));
 			context.subscriptions.push(server);

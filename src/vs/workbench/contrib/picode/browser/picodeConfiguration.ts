@@ -120,7 +120,7 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration).regis
 			type: 'boolean',
 			default: false,
 			scope: ConfigurationScope.MACHINE,
-			description: localize('picode.agentBridge.enabled', "Let apps you run on this computer open a project and start a pi chat. Only your Windows account on this computer can connect."),
+			description: localize('picode.agentBridge.enabled', "Let apps you run on this computer open a project and start a PiCode chat. Only your Windows account on this computer can connect."),
 		},
 		'picode.sessions.autoName': {
 			type: 'boolean',
@@ -132,19 +132,19 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration).regis
 			type: 'string',
 			enum: ['whenPluggedIn', 'always', 'never'],
 			enumDescriptions: [
-				localize('picode.chat.keepAwake.whenPluggedIn', "While pi works and the computer is plugged in."),
-				localize('picode.chat.keepAwake.always', "While pi works, also on battery."),
+				localize('picode.chat.keepAwake.whenPluggedIn', "While PiCode works and the computer is plugged in."),
+				localize('picode.chat.keepAwake.always', "While PiCode works, also on battery."),
 				localize('picode.chat.keepAwake.never', "Never: the computer sleeps as usual."),
 			],
 			default: 'whenPluggedIn',
 			scope: ConfigurationScope.MACHINE,
-			description: localize('picode.chat.keepAwake', "Keep the computer from going to sleep while pi is answering or running background tasks."),
+			description: localize('picode.chat.keepAwake', "Keep the computer from going to sleep while PiCode is answering or running background tasks."),
 		},
 		// Read by the connector when it starts (`extensions/picode/src/askpass.ts`).
 		'picode.chat.askForPasswords': {
 			type: 'boolean',
 			default: true,
-			description: localize('picodeAskPasswordsDesc', "When a command pi runs needs a password (git, ssh, sudo -A), ask for it in a masked box. It goes only to that command, never to pi or the chat. Takes effect after a reload."),
+			description: localize('picodeAskPasswordsDesc', "When something PiCode runs needs a password, like git or ssh, it asks you in a private box. Only that command sees it; it never reaches the chat. Takes effect after a reload."),
 		},
 		'picode.editor.newTabButton': {
 			type: 'boolean',
@@ -156,7 +156,7 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration).regis
 			type: 'number',
 			enum: [0, 30, 45, 60, 90, 120],
 			default: 0,
-			description: localize('picodeWellbeingBreakAfterDesc', "Minutes of chatting with pi before a gentle reminder to take a break. 0 turns reminders off."),
+			description: localize('picodeWellbeingBreakAfterDesc', "Minutes of chatting with PiCode before a gentle reminder to take a break. 0 turns reminders off."),
 		},
 		'picode.wellbeing.breakReminders.every': {
 			type: 'number',
@@ -168,7 +168,7 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration).regis
 			type: 'array',
 			items: { type: 'number', minimum: 0, maximum: 6 },
 			default: [],
-			description: localize('picodeWellbeingQuietDaysDesc', "The days with quiet hours, 0 for Sunday to 6 for Saturday. When you send a message to pi in your quiet hours, PiCode gives you a friendly reminder."),
+			description: localize('picodeWellbeingQuietDaysDesc', "The days with quiet hours, 0 for Sunday to 6 for Saturday. When you send a message to PiCode in your quiet hours, PiCode gives you a friendly reminder."),
 		},
 		'picode.wellbeing.quietHours.start': {
 			type: 'string',
@@ -187,7 +187,7 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration).regis
 		'picode.chat.suggestNewSessions': {
 			type: 'boolean',
 			default: true,
-			description: localize('picodeSuggestNewSessionsDesc', "When you ask for something unrelated in the middle of a chat, pi offers to start it in a new session so this conversation stays focused."),
+			description: localize('picodeSuggestNewSessionsDesc', "When you ask for something unrelated in the middle of a chat, PiCode offers to start it in a new session so this conversation stays focused."),
 		},
 		'picode.chat.confirmClose': {
 			type: 'boolean',
@@ -240,7 +240,7 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration).regis
 					},
 					key: {
 						type: 'string',
-						description: localize('picode.providers.key', "The provider's key. Leave it empty when the endpoint needs none. To keep the key out of your settings, write `$NAME` instead — pi then reads it from an environment variable called NAME when it runs."),
+						description: localize('picode.providers.key', "The provider's key. Leave it empty when the endpoint needs none. To keep the key out of your settings, write `$NAME` instead — PiCode then reads it from an environment variable called NAME when it runs."),
 					},
 				},
 			},
@@ -251,7 +251,7 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration).regis
 			included: false,
 			markdownDescription: localize(
 				'picode.providers',
-				"Model providers for PiCode. Each row is one provider: its name, its address, the dialect it speaks and its key. [Connect a subscription](command:picode.connectProvider) opens the providers pi can log in with your own account (ChatGPT, Claude, Copilot…)."
+				"Model providers for PiCode. Each row is one provider: its name, its address, the dialect it speaks and its key. [Connect a subscription](command:picode.connectProvider) opens the providers PiCode can log in with your own account (ChatGPT, Claude, Copilot…)."
 			),
 		},
 
@@ -264,30 +264,30 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration).regis
 			type: 'string',
 			enum: ['internal', 'external'],
 			enumDescriptions: [
-				localize('picode.pi.runtime.internal', "PiCode's own pi, kept inside the editor. PiCode keeps its settings up to date."),
-				localize('picode.pi.runtime.external', "Your own pi, installed on your computer. PiCode uses it and never changes it."),
+				localize('picode.pi.runtime.internal', "PiCode's built-in agent. PiCode keeps it up to date."),
+				localize('picode.pi.runtime.external', "The agent installed on your computer. PiCode uses it and never changes it."),
 			],
 			default: 'internal',
 			scope: ConfigurationScope.APPLICATION,
 			order: 1,
-			markdownDescription: localize('picode.pi.runtime', "Which pi answers in the chat. Your machine's pi keeps its own settings, so subscriptions you connect stay with the pi inside PiCode. The choice applies to new conversations, and it is the first step of [Set up PiCode](command:picode.setup)."),
+			markdownDescription: localize('picode.pi.runtime', "Which agent answers in the chat. The one installed on your computer keeps its own settings, so subscriptions you connect stay with PiCode's built-in agent. The choice applies to new conversations, and it is the first step of [Set up PiCode](command:picode.setup)."),
 		},
 		[PICODE_THINKING_LEVEL_SETTING]: {
 			type: 'string',
 			enum: ['default', 'off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'],
 			enumDescriptions: [
-				localize('picode.pi.thinkingLevel.default', "Whatever pi itself is set to."),
+				localize('picode.pi.thinkingLevel.default', "Whatever the agent itself is set to."),
 				localize('picode.pi.thinkingLevel.off', "No thinking at all."),
 				localize('picode.pi.thinkingLevel.minimal', "Barely any thinking: the fastest."),
 				localize('picode.pi.thinkingLevel.low', "A little thinking."),
-				localize('picode.pi.thinkingLevel.medium', "pi's own default."),
+				localize('picode.pi.thinkingLevel.medium', "The agent's own default."),
 				localize('picode.pi.thinkingLevel.high', "More thinking, for harder work."),
 				localize('picode.pi.thinkingLevel.xhigh', "A lot of thinking. Slow and thorough."),
 				localize('picode.pi.thinkingLevel.max', "As much as the model allows. The slowest."),
 			],
 			default: 'default',
 			order: 3,
-			markdownDescription: localize('picode.pi.thinkingLevel', "How hard pi thinks before answering. Its own setting is used when this is left alone."),
+			markdownDescription: localize('picode.pi.thinkingLevel', "How hard PiCode thinks before answering. Its own setting is used when this is left alone."),
 		},
 		// Not APPLICATION on purpose: each editor profile keeps its own, which is the point of it.
 		'picode.agents.profile': {
@@ -380,15 +380,15 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration).regis
 			type: 'string',
 			enum: ['auto', 'workspace', 'folder'],
 			enumDescriptions: [
-				localize('picode.pi.projectMode.auto', "One folder open: pi works in that folder. Several folders open: pi works across the whole workspace area."),
-				localize('picode.pi.projectMode.workspace', "The whole workspace area: pi sees and works across every open folder."),
+				localize('picode.pi.projectMode.auto', "One folder open: PiCode works in that folder. Several folders open: PiCode works across the whole workspace area."),
+				localize('picode.pi.projectMode.workspace', "The whole workspace area: PiCode sees and works across every open folder."),
 				localize('picode.pi.projectMode.folder', "The first open folder only, whatever else is open beside it."),
 			],
 			default: 'auto',
 			order: 2,
 			// A window is what a workspace area belongs to, and a folder cannot be chosen per editor tab.
 			scope: ConfigurationScope.WINDOW,
-			markdownDescription: localize('picode.pi.projectMode', "How much of your workspace pi works on: only the first folder, or every folder of the workspace area together. A change here applies to new conversations."),
+			markdownDescription: localize('picode.pi.projectMode', "How much of your workspace PiCode works on: only the first folder, or every folder of the workspace area together. A change here applies to new conversations."),
 		},
 		// Written by the setup window, read and cleared by the account contribution. Nobody sets it
 		// by hand: it exists so the first sign-in can be asked for before the editor exists.
@@ -438,7 +438,7 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration).regis
 		[PICODE_CONTEXT_ATTACH_SETTING]: {
 			type: 'boolean',
 			default: true,
-			markdownDescription: localize('picode.context.attach', "Send the folder, the file you have open and what is selected in it with every message, so \"fix this\" needs no explaining. The selection is capped: pi can read the rest of the file itself when it needs it."),
+			markdownDescription: localize('picode.context.attach', "Send the folder, the file you have open and what is selected in it with every message, so \"fix this\" needs no explaining. The selection is capped: PiCode can read the rest of the file itself when it needs it."),
 		},
 		[PICODE_CONTEXT_MODE_SETTING]: {
 			type: 'string',

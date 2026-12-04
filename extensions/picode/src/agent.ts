@@ -1129,7 +1129,7 @@ function permissionQuestion(toolName: string, input: unknown): vscode.ChatQuesti
 	return new vscode.ChatQuestion(
 		PERMISSION_QUESTION_ID,
 		vscode.ChatQuestionType.SingleSelect,
-		vscode.l10n.t('pi wants to run {0}', toolName),
+		vscode.l10n.t('PiCode wants to run {0}', toolName),
 		{
 			message: describeToolCall(toolName, input),
 			options: [
@@ -1663,8 +1663,8 @@ async function judgeCommandRun(session: PiSession, name: string, args: string, w
 	const command = piCommandsOfRunner(session).find(candidate => candidate.name === name);
 	await learnedCommands.learn(name, command?.source, verdict.message);
 	stream.markdown(watched.shown
-		? `\n\n${vscode.l10n.t('ℹ️ /{0} only works in pi’s terminal, so the chat will not offer it any more.', name)}`
-		: vscode.l10n.t('ℹ️ /{0} shows nothing in the editor: it only works in pi’s terminal, so the chat will not offer it any more.', name));
+		? `\n\n${vscode.l10n.t('ℹ️ /{0} only works in the terminal, so the chat will not offer it any more.', name)}`
+		: vscode.l10n.t('ℹ️ /{0} shows nothing in the editor: it only works in the terminal, so the chat will not offer it any more.', name));
 	return true;
 }
 
@@ -1698,7 +1698,7 @@ async function runEditorCommand(name: string, args: string, session: PiSession, 
 	switch (name) {
 		case 'compact': {
 			if (typeof session.compact !== 'function') {
-				stream.markdown(vscode.l10n.t('This pi cannot compact a conversation.'));
+				stream.markdown(vscode.l10n.t("This version of the agent can't compact a conversation."));
 				return false;
 			}
 			stream.progress(vscode.l10n.t('Compacting the conversation…'));
@@ -1755,7 +1755,7 @@ async function runEditorCommand(name: string, args: string, session: PiSession, 
 		case 'export': {
 			const jsonl = conversationExportFormat(args) === 'jsonl';
 			if (jsonl ? typeof session.exportToJsonl !== 'function' : typeof session.exportToHtml !== 'function') {
-				stream.markdown(jsonl ? vscode.l10n.t('This pi cannot export a conversation as JSONL.') : vscode.l10n.t('This pi cannot save a conversation as a web page.'));
+				stream.markdown(jsonl ? vscode.l10n.t("This version of the agent can't export a conversation as JSONL.") : vscode.l10n.t("This version of the agent can't save a conversation as a web page."));
 				return false;
 			}
 			stream.progress(vscode.l10n.t('Saving the conversation…'));
@@ -2615,7 +2615,7 @@ const handler: vscode.ChatRequestHandler = async (request, _context, stream, tok
 		}
 		const loaded = await loadSdk(deps.distributionRoot, deps.log);
 		if (loaded === undefined) {
-			stream.markdown(vscode.l10n.t('PiCode: this editor has no pi to talk to. [Set up PiCode](command:picode.setup) so the agent can answer.'));
+			stream.markdown(vscode.l10n.t("PiCode: there's no agent to talk to yet. [Set up PiCode](command:picode.setup) so it can answer."));
 			return {};
 		}
 

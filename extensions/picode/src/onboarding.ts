@@ -507,10 +507,10 @@ export function registerSetupCommands(deps: SetupDeps): vscode.Disposable[] {
 				throw new Error(`PiCode: the external pi's conversations could not be brought in — ${sessions?.reason ?? 'the copy reported nothing for them'}.`);
 			}
 			if (sessions.status === 'absent' || (sessions.files ?? 0) === 0) {
-				void vscode.window.showInformationMessage(vscode.l10n.t('PiCode: your external pi has no conversations to bring in.'));
+				void vscode.window.showInformationMessage(vscode.l10n.t('PiCode: the agent on your computer has no conversations to bring in.'));
 				return;
 			}
-			void vscode.window.showInformationMessage(vscode.l10n.t('PiCode: your external pi\'s {0} conversation files are in this profile now, and the panel lists them. Nothing was moved or deleted.', sessions.files ?? 0));
+			void vscode.window.showInformationMessage(vscode.l10n.t('PiCode: the {0} conversation files from the agent on your computer are in this profile now, and the panel lists them. Nothing was moved or deleted.', sessions.files ?? 0));
 		}),
 		vscode.commands.registerCommand(IMPORT_LOG_COMMAND, (): { running: boolean; lines: string[]; step: number; total: number } => ({ ...importLog, lines: [...importLog.lines] })),
 	];

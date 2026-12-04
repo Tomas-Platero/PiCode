@@ -158,7 +158,7 @@ class PicodeArtifactsEditor extends EditorPane {
 		const page = append(this.root, $('.picode-artifacts-page'));
 		const header = append(page, $('.picode-artifacts-header'));
 		append(header, $('h1.picode-artifacts-title')).textContent = localize('picode.artifacts.title', "Artifacts");
-		append(header, $('p.picode-artifacts-subtitle')).textContent = localize('picode.artifacts.subtitle', "Everything pi made for you: documents, pages and pictures, ready to open or share.");
+		append(header, $('p.picode-artifacts-subtitle')).textContent = localize('picode.artifacts.subtitle', "Everything PiCode made for you: documents, pages and pictures, ready to open or share.");
 
 		const bar = append(page, $('.picode-artifacts-bar'));
 		this.tabsHost = append(bar, $('.picode-artifacts-tabs', { role: 'tablist' }));
@@ -322,7 +322,7 @@ class PicodeArtifactsEditor extends EditorPane {
 			? localize('picode.artifacts.empty.filteredHint', "Try another word or show everything.")
 			: this.tab === 'shared'
 				? localize('picode.artifacts.empty.sharedHint', "Use the link button on any card to send it to anyone.")
-				: localize('picode.artifacts.empty.hint', "Ask pi for a report, a web page or a picture, and it will show up here.");
+				: localize('picode.artifacts.empty.hint', "Ask PiCode for a report, a web page or a picture, and it will show up here.");
 		if (!filtered && this.tab !== 'shared') {
 			const button = append(empty, $('button.picode-artifacts-primary', { type: 'button' }));
 			button.textContent = localize('picode.artifacts.empty.new', "New session");

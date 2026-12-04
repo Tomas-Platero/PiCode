@@ -49,7 +49,7 @@ aiCustomizationManagementSectionRegistry.register({
 	id: AICustomizationManagementSection.Wellbeing,
 	label: localize('picodeWellbeingLabel', "Wellbeing"),
 	icon: Codicon.heart,
-	description: localize('picodeWellbeingDesc', "Breaks, quiet time and a look back at how you work with pi."),
+	description: localize('picodeWellbeingDesc', "Breaks, quiet time and a look back at how you work with PiCode."),
 	keywords: ['break', 'reminder', 'quiet hours', 'report', 'focus', 'rest', 'time'],
 	supportsHarness: () => true,
 	create: (instantiationService, container) => instantiationService.invokeFunction(accessor => {
@@ -57,7 +57,7 @@ aiCustomizationManagementSectionRegistry.register({
 		const commandService = accessor.get(ICommandService);
 		const page = instantiationService.createInstance(PicodeSettingsPage, container,
 			localize('picodeWellbeingLabel', "Wellbeing"),
-			localize('picodeWellbeingLead', "Little habits that help you do your best work with pi, and rest well too. Everything here stays on this computer."));
+			localize('picodeWellbeingLead', "Little habits that help you do your best work with PiCode, and rest well too. Everything here stays on this computer."));
 		const save = (key: string, value: unknown) => configurationService.updateValue(key, value, ConfigurationTarget.USER);
 
 		// ---- Time and focus ----
@@ -66,7 +66,7 @@ aiCustomizationManagementSectionRegistry.register({
 			key: BREAK_AFTER_SETTING,
 			icon: Codicon.coffee,
 			name: localize('picodeWellbeingBreaks', "Break reminders"),
-			description: localize('picodeWellbeingBreaksDesc', "A friendly nudge to step away after a while with pi. Snooze it or change it whenever you like."),
+			description: localize('picodeWellbeingBreaksDesc', "A friendly nudge to step away after a while with PiCode. Snooze it or change it whenever you like."),
 			keywords: 'break pause rest',
 			choices: BREAK_AFTER_CHOICES.map(value => ({ value, label: minutesChoice(value) })),
 		});
@@ -89,7 +89,7 @@ aiCustomizationManagementSectionRegistry.register({
 		const quietControl = page.row({
 			icon: Codicon.bellSlash,
 			name: localize('picodeWellbeingQuiet', "Quiet hours"),
-			description: localize('picodeWellbeingQuietDesc', "Pick the times you'd rather step away. If you message pi then, PiCode gives you a gentle reminder. It never stops you."),
+			description: localize('picodeWellbeingQuietDesc', "Pick the times you'd rather step away. If you message PiCode then, PiCode gives you a gentle reminder. It never stops you."),
 			keywords: 'quiet night sleep weekend days hours',
 		});
 		const quietTag = DOM.append(quietControl, $('span.picode-set-tag'));
@@ -168,7 +168,7 @@ aiCustomizationManagementSectionRegistry.register({
 			{
 				icon: Codicon.graph,
 				name: localize('picodeWellbeingReport', "Your report"),
-				description: localize('picodeWellbeingReportDesc', "Look back at what you used pi for and how you worked together. It's made on this computer from your conversations."),
+				description: localize('picodeWellbeingReportDesc', "Look back at what you used PiCode for and how you worked together. It's made on this computer from your conversations."),
 				keywords: 'report summary stats reflection',
 			},
 			localize('picodeWellbeingView', "View"),
@@ -201,7 +201,7 @@ class ReportView {
 	) {
 		box.classList.add('open');
 		const head = DOM.append(box, $('.picode-wb-report-head'));
-		DOM.append(head, $('span.picode-wb-report-title')).textContent = localize('picodeWellbeingReportPeriod', "Your time with pi");
+		DOM.append(head, $('span.picode-wb-report-title')).textContent = localize('picodeWellbeingReportPeriod', "Your time with PiCode");
 		const switcher = DOM.append(head, $('.picode-wb-period'));
 		switcher.setAttribute('role', 'radiogroup');
 		const periods: readonly [number, string][] = [
@@ -250,11 +250,11 @@ class ReportView {
 		}
 		DOM.clearNode(this.body);
 		if (!report) {
-			this.note(Codicon.info, localize('picodeWellbeingUnavailable', "Your report isn't available right now. It appears once pi is running."));
+			this.note(Codicon.info, localize('picodeWellbeingUnavailable', "Your report isn't available right now. It appears once PiCode's agent is running."));
 			return;
 		}
 		if (report.sessions === 0) {
-			this.note(Codicon.sparkle, localize('picodeWellbeingEmpty', "Nothing to look back on yet. Your report fills in as you chat with pi."));
+			this.note(Codicon.sparkle, localize('picodeWellbeingEmpty', "Nothing to look back on yet. Your report fills in as you chat with PiCode."));
 			return;
 		}
 		this.render(report);
@@ -277,7 +277,7 @@ class ReportView {
 		tile(Codicon.commentDiscussion, String(report.sessions), localize('picodeWellbeingConversations', "Conversations"));
 		tile(Codicon.watch, wellbeingDuration(report.activeMinutes), localize('picodeWellbeingActiveTime', "Time together"));
 		tile(Codicon.send, String(report.messages), localize('picodeWellbeingMessages', "Messages you sent"));
-		tile(Codicon.calendar, localize('picodeWellbeingDaysOf', "{0} of {1}", report.activeDays, report.days), localize('picodeWellbeingActiveDays', "Days with pi"));
+		tile(Codicon.calendar, localize('picodeWellbeingDaysOf', "{0} of {1}", report.activeDays, report.days), localize('picodeWellbeingActiveDays', "Days with PiCode"));
 
 		// Day by day.
 		const days = this.section(Codicon.pulse, localize('picodeWellbeingDayByDay', "Day by day"));
@@ -317,7 +317,7 @@ class ReportView {
 		const summary = DOM.append(hours, $('.picode-wb-hours-summary'));
 		if (busiest !== undefined) {
 			summary.textContent = late > 0
-				? localize('picodeWellbeingBusiestLate', "You're most active around {0}. {1}% of your time with pi was late at night.", formatClock(busiest * 60), late)
+				? localize('picodeWellbeingBusiestLate', "You're most active around {0}. {1}% of your time with PiCode was late at night.", formatClock(busiest * 60), late)
 				: localize('picodeWellbeingBusiest', "You're most active around {0}.", formatClock(busiest * 60));
 		}
 		if (late >= 20) {

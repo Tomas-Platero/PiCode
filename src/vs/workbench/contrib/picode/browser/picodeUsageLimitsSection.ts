@@ -13,6 +13,7 @@ import { Disposable, DisposableMap, DisposableStore } from '../../../../base/com
 import { ThemeIcon } from '../../../../base/common/themables.js';
 import { URI } from '../../../../base/common/uri.js';
 import { localize } from '../../../../nls.js';
+import { language } from '../../../../base/common/platform.js';
 import { ICommandService } from '../../../../platform/commands/common/commands.js';
 import { IOpenerService } from '../../../../platform/opener/common/opener.js';
 import { IStorageService, StorageScope } from '../../../../platform/storage/common/storage.js';
@@ -109,6 +110,25 @@ function windowName(label: string): string {
 	return label.length > 0 ? label[0].toUpperCase() + label.slice(1) : label;
 }
 
+/** A day as people say it: "Today", "Yesterday", then "Mon, Dec 1" in the editor's language. */
+function dayName(isoDay: string): string {
+	const [year, month, day] = isoDay.split('-').map(Number);
+	if (!year || !month || !day) {
+		return isoDay;
+	}
+	const date = new Date(year, month - 1, day);
+	const today = new Date();
+	today.setHours(0, 0, 0, 0);
+	const daysAgo = Math.round((today.getTime() - date.getTime()) / 86_400_000);
+	if (daysAgo === 0) {
+		return localize('picodeUsageToday', "Today");
+	}
+	if (daysAgo === 1) {
+		return localize('picodeUsageYesterday', "Yesterday");
+	}
+	return date.toLocaleDateString(language, { weekday: 'short', day: 'numeric', month: 'short' });
+}
+
 /** Tokens as people read them: `3.00B`, `299M`, `12k`. */
 function tokens(value: number): string {
 	if (value >= 1e9) {
@@ -174,6 +194,7 @@ export class PicodeUsageLimitsSection extends Disposable implements IAICustomiza
 
 		const head = DOM.append(this.root, $('.picode-limits-head'));
 		const intro = DOM.append(head, $('.picode-limits-intro'));
+		DOM.append(intro, $('h2.picode-set-title')).textContent = localize('picodeUsageLimitsSectionLabel', "Usage limits");
 		DOM.append(intro, $('.picode-limits-description')).textContent = localize('picodeUsageLimitsDescription', "How much of each plan you have used, and when it resets.");
 		this.updatedLabel = DOM.append(intro, $('.picode-limits-updated'));
 		this.refreshButton = this._register(new Button(head, { ...defaultButtonStyles, secondary: true, supportIcons: true, title: localize('picodeUsageLimitsRefreshTitle', "Read the limits again") }));
@@ -237,7 +258,7 @@ export class PicodeUsageLimitsSection extends Disposable implements IAICustomiza
 		for (const day of [...history.byDay].reverse()) {
 			const row = DOM.append(days, $('.picode-limits-history-row'));
 			row.appendChild(renderIcon(Codicon.calendar));
-			DOM.append(row, $('span')).textContent = day.day;
+			DOM.append(row, $('span')).textContent = dayName(day.day);
 			DOM.append(row, $('strong')).textContent = tokens(day.tokens);
 		}
 	}

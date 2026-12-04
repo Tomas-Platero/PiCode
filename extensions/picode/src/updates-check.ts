@@ -427,7 +427,7 @@ export async function runPiUpdate(context: UpdateRunContext): Promise<{ ok: bool
 			shell: npmPlan.shell,
 		});
 		if (!runtime.ok) {
-			return failed(runtime, l10n.t('PiCode could not update pi.'), reason => l10n.t('PiCode could not update pi: {0}', reason));
+			return failed(runtime, l10n.t('PiCode could not update its agent.'), reason => l10n.t('PiCode could not update its agent: {0}', reason));
 		}
 		if (context.skipPackages === true) {
 			return { ok: true, message: l10n.t('PiCode updated.') };

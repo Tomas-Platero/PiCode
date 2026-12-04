@@ -136,11 +136,11 @@ export class PicodeMcpServersWidget extends Disposable implements IAICustomizati
 		const title = DOM.append(headerText, $('h2.picode-mcp-title'));
 		title.textContent = localize('picodeMcpSectionTitle', "MCP Servers");
 		const description = DOM.append(headerText, $('p.picode-mcp-subtitle'));
-		description.textContent = localize('picodeMcpSectionDescription', "External tools and APIs that Pi can query. You will be prompted before any tool executes.");
+		description.textContent = localize('picodeMcpSectionDescription', "Services that give PiCode extra tools, like GitHub, Jira or your database. PiCode uses them on its own when a task needs them.");
 
 		const addButton = this._register(new Button(header, { ...defaultButtonStyles, supportIcons: true }));
 		addButton.label = `$(${Codicon.add.id}) ${localize('picodeMcpSectionAdd', "Add MCP Server")}`;
-		addButton.setTitle(localize('picodeMcpSectionAddTooltip', "Connect an MCP server to pi"));
+		addButton.setTitle(localize('picodeMcpSectionAddTooltip', "Connect an MCP server to PiCode"));
 		this._register(addButton.onDidClick(() => { void this.runCommand(ADD_SERVER_COMMAND); }));
 
 		this.emptyContainer = DOM.append(this.root, $('.picode-mcp-empty'));
@@ -269,9 +269,9 @@ export class PicodeMcpServersWidget extends Disposable implements IAICustomizati
 		const subtitle = DOM.append(text, $('.picode-mcp-card-sub'));
 		subtitle.textContent = subtitleParts.join(' · ');
 		subtitle.title = row.origin === 'project'
-			? localize('picodeMcpSectionProjectTooltip', "Declared in this project's .pi/mcp.json. pi loads it for trusted projects; edit it in the project, not here.")
+			? localize('picodeMcpSectionProjectTooltip', "Declared in this project's .pi/mcp.json. PiCode loads it for trusted projects; edit it in the project, not here.")
 			: row.origin === 'discovered'
-				? localize('picodeMcpSectionDiscoveredTooltip', "Connected into the live session by a pi extension or plugin. It has no entry here to edit or remove.")
+				? localize('picodeMcpSectionDiscoveredTooltip', "Added to the live session by an extension or package. It has no entry here to edit or remove.")
 				: subtitle.textContent;
 
 		// The badge says one of three things, and nothing else.
@@ -280,18 +280,18 @@ export class PicodeMcpServersWidget extends Disposable implements IAICustomizati
 		if (row.on === undefined) {
 			badge.classList.add('muted');
 			badge.textContent = localize('picodeMcpSectionUnknown', "Unknown");
-			badge.title = localize('picodeMcpSectionUnknownTooltip', "pi's state for this server could not be read.");
+			badge.title = localize('picodeMcpSectionUnknownTooltip', "We couldn't read this server's state.");
 		} else if (!row.on) {
 			badge.classList.add('muted');
 			badge.textContent = localize('picodeMcpSectionBadgeDisabled', "Disabled");
 		} else if (row.signIn === 'needed') {
 			badge.classList.add('warn');
 			badge.textContent = localize('picodeMcpSectionBadgeSignIn', "Needs Sign-In");
-			badge.title = localize('picodeMcpSectionNeedsSignInTooltip', "pi has no sign-in stored for this server, so pi cannot use it. Use Sign in: a browser window opens, and the credential is stored in PiCode's own profile.");
+			badge.title = localize('picodeMcpSectionNeedsSignInTooltip', "PiCode has no sign-in stored for this server, so it can't use it yet. Use Sign in: a browser window opens, and the sign-in stays in PiCode.");
 		} else if (row.signIn === 'unknown') {
 			badge.classList.add('muted');
 			badge.textContent = localize('picodeMcpSectionBadgeUnknownSignIn', "Active · sign-in unknown");
-			badge.title = localize('picodeMcpSectionSignInUnknownTooltip', "Whether pi can sign in to this server could not be read, so the row does not claim either way.");
+			badge.title = localize('picodeMcpSectionSignInUnknownTooltip', "We couldn't tell whether PiCode can sign in to this server.");
 		} else {
 			badge.classList.add('ok');
 			badge.textContent = localize('picodeMcpSectionBadgeActive', "Active");
@@ -311,13 +311,13 @@ export class PicodeMcpServersWidget extends Disposable implements IAICustomizati
 		if (row.on !== false && row.signIn === 'needed') {
 			const signInButton = disposables.add(new Button(actions, defaultButtonStyles));
 			signInButton.label = localize('picodeMcpSectionSignIn', "Sign in");
-			signInButton.setTitle(localize('picodeMcpSectionSignInTooltip', "Start pi's sign-in for this server: a browser window opens, and the credential is stored in PiCode's own profile."));
+			signInButton.setTitle(localize('picodeMcpSectionSignInTooltip', "Sign in to this server: a browser window opens, and the sign-in stays in PiCode."));
 			disposables.add(signInButton.onDidClick(() => { void this.runCommand(SIGN_IN_SERVER_COMMAND, row.name); }));
 		} else if (row.on !== undefined) {
 			const toggle = DOM.append(actions, $('label.picode-mcp-switch'));
 			toggle.title = row.on
-				? localize('picodeMcpSectionDisableTooltip', "pi stops starting this server. It stays in the list.")
-				: localize('picodeMcpSectionEnableTooltip', "pi starts this server again.");
+				? localize('picodeMcpSectionDisableTooltip', "PiCode stops starting this server. It stays in the list.")
+				: localize('picodeMcpSectionEnableTooltip', "PiCode starts this server again.");
 			const input = DOM.append(toggle, $('input')) as HTMLInputElement;
 			input.type = 'checkbox';
 			input.checked = row.on;
@@ -346,7 +346,7 @@ export class PicodeMcpServersWidget extends Disposable implements IAICustomizati
 					}
 					const protocol = new Action('picode.mcp.protocol', localize('picodeMcpSectionUseLatest', "Use the newest MCP version"), undefined, true, () => this.runCommand(MCP_PROTOCOL_COMMAND, row.name));
 					protocol.checked = row.latestProtocol === true;
-					protocol.tooltip = localize('picodeMcpSectionUseLatestTooltip', "Some newer servers only speak the latest version. pi already switches on its own; turn this on only if a server asks for it.");
+					protocol.tooltip = localize('picodeMcpSectionUseLatestTooltip', "Some newer servers only speak the latest version. PiCode already switches on its own; turn this on only if a server asks for it.");
 					entries.push(protocol);
 					entries.push(new Action('picode.mcp.remove', localize('picodeMcpSectionRemove', "Remove server"), undefined, true, () => this.runCommand(REMOVE_SERVER_COMMAND, row.name)));
 					return entries;
@@ -392,7 +392,7 @@ const contribution: IAICustomizationManagementSectionContribution = {
 	id: AICustomizationManagementSection.McpServers,
 	label: localize('picodeMcpSectionLabel', "MCP Servers"),
 	icon: Codicon.server,
-	description: localize('picodeMcpSectionNavigationDescription', "The MCP servers pi uses. You are asked before one of their tools runs."),
+	description: localize('picodeMcpSectionNavigationDescription', "Services that give PiCode extra tools."),
 	supportsHarness: () => true,
 	create: (instantiationService, container) => instantiationService.createInstance(PicodeMcpServersWidget, container),
 };

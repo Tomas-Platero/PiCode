@@ -110,18 +110,18 @@ const REVIEW_UNAVAILABLE: UnavailableCommand = { message: l10n.t('Review is unav
 
 export const TERMINAL_ONLY_COMMANDS: ReadonlyMap<string, UnavailableCommand> = new Map<string, UnavailableCommand>([
 	// pi's own terminal commands.
-	['tree', { message: l10n.t('Moving between branches of a conversation is only available in pi’s terminal.') }],
-	['fork', { message: l10n.t('Branching a conversation is only available in pi’s terminal.') }],
-	['clone', { message: l10n.t('Duplicating a conversation is only available in pi’s terminal.') }],
-	['import', { message: l10n.t('Importing a conversation file is only available in pi’s terminal.'), action: 'sessions' }],
+	['tree', { message: l10n.t('Moving between branches of a conversation is only available in the terminal.') }],
+	['fork', { message: l10n.t('Branching a conversation is only available in the terminal.') }],
+	['clone', { message: l10n.t('Duplicating a conversation is only available in the terminal.') }],
+	['import', { message: l10n.t('Importing a conversation file is only available in the terminal.'), action: 'sessions' }],
 	['scoped-models', { message: l10n.t('Model cycling is a terminal shortcut; choose the model from the chat’s model picker.') }],
-	['share', { message: l10n.t('Sharing a conversation is only available in pi’s terminal. Use /export to save it as a web page.') }],
-	['bug', { message: l10n.t('Reporting a bug to pi’s developers is only available in pi’s terminal.') }],
-	['changelog', { message: l10n.t('pi’s changelog is only shown in its terminal. Updates are listed under Updates.') }],
+	['share', { message: l10n.t('Sharing a conversation is only available in the terminal. Use /export to save it as a web page.') }],
+	['bug', { message: l10n.t('Reporting a bug to the agent’s developers is only available in the terminal.') }],
+	['changelog', { message: l10n.t('The agent’s changelog is only shown in the terminal. Updates are listed under Updates.') }],
 	['quit', { message: l10n.t('Close the chat or the window to quit.') }],
 	// Extension commands that draw a terminal panel.
-	['intercom', { message: l10n.t('The intercom panel is only available in pi’s terminal. Use /intercom-pool, /alias or /handover here.') }],
-	['gentle:review-session-permission', { message: l10n.t('Review permissions are only available in pi’s terminal.') }],
+	['intercom', { message: l10n.t('The intercom panel is only available in the terminal. Use /intercom-pool, /alias or /handover here.') }],
+	['gentle:review-session-permission', { message: l10n.t('Review permissions are only available in the terminal.') }],
 	// Only a session with the verified runtime can open Gentle's review controls.
 	...Array.from(GENTLE_REVIEW_COMMANDS, name => [name, REVIEW_UNAVAILABLE] as const),
 	['gentle:telemetry', { message: l10n.t('Gentle AI telemetry is off in PiCode.') }],
@@ -140,7 +140,7 @@ export interface SlashContext {
 }
 
 /** What the chat says for a command it learned only works in pi's terminal. */
-export const LEARNED_TERMINAL_ONLY: UnavailableCommand = { message: l10n.t('This command only works in pi’s terminal.') };
+export const LEARNED_TERMINAL_ONLY: UnavailableCommand = { message: l10n.t('This command only works in the terminal.') };
 
 export type SlashRoute =
 	| { readonly kind: 'editor'; readonly name: string; readonly args: string }
