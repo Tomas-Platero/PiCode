@@ -56,7 +56,11 @@ Escribes una nota rápida en el chat, pulsas ✨ y PiCode la convierte en un enc
 - **`~/.pi`:** nada se instala ni se guarda ahí.
 - **El terminal (Alt+E) y `/enhance`:** el chat del editor es la superficie. `/enhance` puede llegar después si se echa de menos.
 
+## Probado
+
+- En la build local (2026-12-04): el ✨ sale solo con texto, gira mientras trabaja, Esc lo para y deja el borrador, Ctrl+Alt+E hace lo mismo y un Ctrl+Z devuelve el borrador.
+- Sin probar a mano: ocultar el botón desde *Settings*.
+
 ## Pendiente
 
-- Probar en la build: el botón al escribir, el giro y Esc, y Ctrl+Z.
 - Una mejora sobre otra no recuerda la anterior: cada pulsación parte de lo que hay en la caja.
