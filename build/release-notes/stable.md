@@ -3,7 +3,7 @@
 Built from the `master` branch, and offered by the updater on its own: no opting in, nothing
 to switch on.
 
-**What it is:** the whole editor — with **pi** as its agent, the provider and model settings,
+**What it is:** the whole editor — with its built-in AI agent, the provider and model settings,
 MCP servers, the sessions panel and the theme gallery. Extensions from Open VSX install here
 exactly as they do anywhere else.
 
