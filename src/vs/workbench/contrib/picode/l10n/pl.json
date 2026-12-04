@@ -550,7 +550,7 @@
 	"picodeGentlePermYolo": "YOLO",
 	"picodeGentlePermissions": "Uprawnienia nowych czatów",
 	"picodeGentlePermissionsBroken": "Nie udało się odczytać zapisanych uprawnień. Usuń plik i spróbuj ponownie.",
-	"picodeGentlePermissionsDesc": "Normal pyta, zanim coś zrobi. Auto pozwala zdecydować drugiemu modelowi, co kosztuje trochę więcej. YOLO sam załatwia codzienne kroki, a przed czymkolwiek destrukcyjnym i tak zapyta.",
+	"picodeGentlePermissionsDesc": "Normal pyta, zanim coś zrobi. Auto pozwala zdecydować drugiemu modelowi, co kosztuje trochę więcej. YOLO sam załatwia codzienne kroki, a przed czymkolwiek destrukcyjnym i tak zapyta. Super YOLO nigdy nie pyta, chyba że ma dotknąć prywatnych plików, takich jak klucze i hasła.",
 	"picodeGentlePersona": "Jak mówi",
 	"picodeGentlePersonaDesc": "Gentleman jest bezpośredni i tłumaczy, po co jest każdy krok. Neutral mówi prosto i profesjonalnie.",
 	"picodeGentlePersonaGentleman": "Gentleman",
@@ -3123,5 +3123,9 @@
 	"vs/workbench/services/policies/browser/accountPolicyGateContribution#managedSettingsUpdate.notificationWithMinimumVersion": "Twoja wersja {0} nie może egzekwować ustawień zarządzanych przez Twoją organizację. Zaktualizuj {0} do wersji {1} lub nowszej, żeby dalej korzystać z funkcji AI.",
 	"vs/workbench/services/policies/common/accountPolicyService#chatAccountPolicyGateActive": "Prawda, gdy polityka konta albo zgodności ustawień zarządzanych blokuje temu klientowi korzystanie z funkcji AI.",
 	"vs/workbench/services/userDataProfile/browser/userDataProfileManagement#reload message": "Przełączenie profilu wymaga ponownego wczytania PiCode.",
-	"vs/workbench/services/userDataSync/common/userDataSync#pi profile": "Agenci"
+	"vs/workbench/services/userDataSync/common/userDataSync#pi profile": "Agenci",
+	"picodeWhatsNew.fix.settingsReview": "**Ustawienia, które mówią jasno.** Przejrzeliśmy każdą stronę Ustawień: każda opcja mówi teraz, co robi, nic technicznego nie przeszkadza, a wszystko brzmi naturalnie w Twoim języku.",
+	"picodeWhatsNew.fix.outsideFolder": "**Koniec ze stosem próśb o zgodę.** Gdy w obszarze roboczym masz kilka projektów, PiCode zagląda do każdego bez pytania. O inne foldery pyta tylko raz, nawet jeśli kilka kroków potrzebuje tego samego miejsca.",
+	"picodeGentlePermSuperYolo": "Super YOLO",
+	"picodeWhatsNew.fix.superYolo": "**Super YOLO jednym kliknięciem.** Ustawienia › Gentle AI oferują teraz Super YOLO dla nowych czatów: PiCode nigdy nie pyta, chyba że ma dotknąć prywatnych plików, takich jak klucze i hasła."
 }

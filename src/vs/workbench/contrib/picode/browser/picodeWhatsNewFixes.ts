@@ -24,6 +24,18 @@ export interface IWhatsNewFix {
 export function whatsNewFixes(): readonly IWhatsNewFix[] {
 	return [
 		{
+			since: '3.1.14',
+			text: localize('picodeWhatsNew.fix.superYolo', "**Super YOLO, one click away.** Settings › Gentle AI now offers Super YOLO for new chats: PiCode never asks, except before touching private files like keys and passwords."),
+		},
+		{
+			since: '3.1.14',
+			text: localize('picodeWhatsNew.fix.outsideFolder', "**No more pile of permission cards.** When your workspace has several projects, PiCode looks into any of them without asking. For other folders it asks once, even if several steps need the same place."),
+		},
+		{
+			since: '3.1.14',
+			text: localize('picodeWhatsNew.fix.settingsReview', "**Settings that speak plainly.** We went through every Settings page: each option now says what it does, nothing technical gets in the way, and it all reads naturally in your language."),
+		},
+		{
 			since: '3.1.13',
 			text: localize('picodeWhatsNew.fix.thinkingColor', "**Thinking and answers, easy to tell apart.** PiCode's thinking now reads in a soft amber with a thin line beside it, so it never looks like the answer."),
 		},

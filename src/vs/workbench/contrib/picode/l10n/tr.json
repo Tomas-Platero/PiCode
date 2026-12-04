@@ -550,7 +550,7 @@
 	"picodeGentlePermYolo": "YOLO",
 	"picodeGentlePermissions": "Yeni sohbetlerin izinleri",
 	"picodeGentlePermissionsBroken": "Kayıtlı izinler okunamadı. Dosyayı silip yeniden deneyin.",
-	"picodeGentlePermissionsDesc": "Normal harekete geçmeden önce sorar. Auto kararı ikinci bir modele bırakır, bu biraz daha pahalıdır. YOLO günlük adımları kendisi halleder ve yıkıcı bir şeyden önce yine de sorar.",
+	"picodeGentlePermissionsDesc": "Normal harekete geçmeden önce sorar. Auto kararı ikinci bir modele bırakır, bu biraz daha pahalıdır. YOLO günlük adımları kendisi halleder ve yıkıcı bir şeyden önce yine de sorar. Super YOLO hiç sormaz; yalnızca anahtarlar ve parolalar gibi özel dosyalara dokunmadan önce sorar.",
 	"picodeGentlePersona": "Konuşma tarzı",
 	"picodeGentlePersonaDesc": "Gentleman doğrudandır ve her adımın nedenini anlatır. Neutral sade ve profesyoneldir.",
 	"picodeGentlePersonaGentleman": "Gentleman",
@@ -3123,5 +3123,9 @@
 	"vs/workbench/services/policies/browser/accountPolicyGateContribution#managedSettingsUpdate.notificationWithMinimumVersion": "{0} sürümünüz kuruluşunuzun yönetilen ayarlarını uygulayamıyor. Yapay zeka özelliklerini kullanmaya devam etmek için {0} sürümünü {1} ya da üstüne güncelleyin.",
 	"vs/workbench/services/policies/common/accountPolicyService#chatAccountPolicyGateActive": "Hesap ya da yönetilen ayar uyumluluk ilkesi bu istemcinin yapay zeka özelliklerini kullanmasını engellediğinde doğrudur.",
 	"vs/workbench/services/userDataProfile/browser/userDataProfileManagement#reload message": "Profil değiştirmek PiCode'un yeniden yüklenmesini gerektirir.",
-	"vs/workbench/services/userDataSync/common/userDataSync#pi profile": "Ajanlar"
+	"vs/workbench/services/userDataSync/common/userDataSync#pi profile": "Ajanlar",
+	"picodeWhatsNew.fix.settingsReview": "**Açık konuşan ayarlar.** Ayarlar'daki her sayfayı gözden geçirdik: her seçenek artık ne yaptığını söylüyor, teknik ayrıntılar araya girmiyor ve her şey kendi dilinizde doğal okunuyor.",
+	"picodeWhatsNew.fix.outsideFolder": "**İzin kartı yığını yok artık.** Çalışma alanınızda birden fazla proje varsa PiCode sormadan hepsine bakar. Diğer klasörler için, aynı yere birkaç adım ihtiyaç duysa bile yalnızca bir kez sorar.",
+	"picodeGentlePermSuperYolo": "Super YOLO",
+	"picodeWhatsNew.fix.superYolo": "**Tek tıkla Super YOLO.** Ayarlar › Gentle AI artık yeni sohbetler için Super YOLO sunuyor: PiCode hiç sormaz; yalnızca anahtarlar ve parolalar gibi özel dosyalara dokunmadan önce sorar."
 }

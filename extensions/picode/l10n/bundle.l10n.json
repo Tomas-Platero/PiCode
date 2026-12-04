@@ -736,5 +736,7 @@
 	"🤖 Answers": "🤖 Answers",
 	"🧠 Model": "🧠 Model",
 	"🧠 Thinking set to **{0}**.": "🧠 Thinking set to **{0}**.",
-	"🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.": "🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}."
+	"🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.": "🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.",
+	"Let PiCode look outside this project?": "Let PiCode look outside this project?",
+	"PiCode wants to open {0}. Allow it once and it will not ask again about this place in this chat.": "PiCode wants to open {0}. Allow it once and it will not ask again about this place in this chat."
 }

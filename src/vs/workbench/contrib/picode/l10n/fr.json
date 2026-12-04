@@ -550,7 +550,7 @@
 	"picodeGentlePermYolo": "YOLO",
 	"picodeGentlePermissions": "Permissions des nouveaux chats",
 	"picodeGentlePermissionsBroken": "Les permissions enregistrées n'ont pas pu être lues. Supprimez le fichier et réessayez.",
-	"picodeGentlePermissionsDesc": "Normal demande avant d’agir. Auto laisse un second modèle décider, ce qui coûte un peu plus. YOLO gère seul les étapes courantes et demande quand même avant toute action destructive.",
+	"picodeGentlePermissionsDesc": "Normal demande avant d’agir. Auto laisse un second modèle décider, ce qui coûte un peu plus. YOLO gère seul les étapes courantes et demande quand même avant toute action destructive. Super YOLO ne demande jamais rien, sauf avant de toucher à des fichiers privés comme les clés et les mots de passe.",
 	"picodeGentlePersona": "Sa façon de parler",
 	"picodeGentlePersonaDesc": "Gentleman est direct et t’explique le pourquoi de chaque étape. Neutral reste simple et professionnel.",
 	"picodeGentlePersonaGentleman": "Gentleman",
@@ -3123,5 +3123,9 @@
 	"vs/workbench/services/policies/browser/accountPolicyGateContribution#managedSettingsUpdate.notificationWithMinimumVersion": "Votre version de {0} ne peut pas appliquer les réglages gérés par votre organisation. Mettez {0} à jour vers la version {1} ou une version ultérieure pour continuer à utiliser les fonctions d'IA.",
 	"vs/workbench/services/policies/common/accountPolicyService#chatAccountPolicyGateActive": "Vrai quand une règle de compte ou de compatibilité des réglages gérés empêche ce client d'utiliser les fonctions d'IA.",
 	"vs/workbench/services/userDataProfile/browser/userDataProfileManagement#reload message": "Changer de profil demande de recharger PiCode.",
-	"vs/workbench/services/userDataSync/common/userDataSync#pi profile": "Agents"
+	"vs/workbench/services/userDataSync/common/userDataSync#pi profile": "Agents",
+	"picodeWhatsNew.fix.settingsReview": "**Des paramètres qui parlent clairement.** Nous avons relu chaque page des paramètres : chaque option dit ce qu'elle fait, rien de technique ne vous gêne et tout se lit naturellement dans votre langue.",
+	"picodeWhatsNew.fix.outsideFolder": "**Fini la pile de demandes d'autorisation.** Si votre espace de travail contient plusieurs projets, PiCode regarde dans chacun sans demander. Pour les autres dossiers, il ne demande qu'une fois, même si plusieurs étapes ont besoin du même endroit.",
+	"picodeGentlePermSuperYolo": "Super YOLO",
+	"picodeWhatsNew.fix.superYolo": "**Super YOLO, en un clic.** Paramètres › Gentle AI propose désormais Super YOLO pour les nouveaux chats : PiCode ne demande jamais rien, sauf avant de toucher à des fichiers privés comme les clés et les mots de passe."
 }

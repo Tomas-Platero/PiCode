@@ -736,5 +736,7 @@
 	"🤖 Answers": "🤖 回答",
 	"🧠 Model": "🧠 模型",
 	"🧠 Thinking set to **{0}**.": "🧠 思考强度已设为 **{0}**。",
-	"🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.": "🧠 思考强度: **{0}**。可使用 `/thinking <level>` 选择: {1}。"
+	"🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.": "🧠 思考强度: **{0}**。可使用 `/thinking <level>` 选择: {1}。",
+	"Let PiCode look outside this project?": "允许 PiCode 查看此项目之外的内容吗？",
+	"PiCode wants to open {0}. Allow it once and it will not ask again about this place in this chat.": "PiCode 想要打开 {0}。允许一次后，在此聊天中不会再就这个位置询问你。"
 }
