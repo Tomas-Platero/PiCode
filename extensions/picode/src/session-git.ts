@@ -305,3 +305,12 @@ export function titleOfSession(sessionId: string): string | undefined {
 	const profileDir = profileOfRecords?.();
 	return profileDir === undefined ? undefined : readSessionGitStore(profileDir)[sessionId]?.title;
 }
+
+/** The files with uncommitted changes, as git names them; empty outside a repository. */
+export async function changedFiles(cwd: string, max = 40): Promise<readonly string[]> {
+	const status = await git(cwd, ['status', '--porcelain', '--untracked-files=normal']);
+	return (status ?? '').split('\n')
+		.map(line => line.replace(/^[ MADRCTU?!]{1,2} /, '').trim())
+		.filter(line => line.length > 0)
+		.slice(0, max);
+}

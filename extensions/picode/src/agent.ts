@@ -9,7 +9,7 @@ import { GENTLE_REVIEW_SETTING, hasUnmanagedGentleRuntime, prepareGentleReview }
 import * as vscode from 'vscode';
 import { withContext } from './context';
 import { isInsideAnyFolder, parseOutsidePathRequest, SharedAsks } from './outside-path';
-import { currentBranch, noteTurnBranch, renameRecordedBranch, updateSessionGitStore, withTitle } from './session-git';
+import { changedFiles, currentBranch, noteTurnBranch, renameRecordedBranch, updateSessionGitStore, withTitle } from './session-git';
 import { writeNamedTranscript } from './session-transcript';
 import { branchSlugOf, isPlaceholderBranch, openWorktree, placeholderBranch, renameBranch, repoRootOf, setActiveChatFolder } from './session-worktree';
 import { contextBlockFor } from './editor-context';
@@ -98,6 +98,7 @@ import { chatStyleExtension } from './chat-style';
 import { ASK_PERMISSION_TOOL, askPermissionExtension, type PermissionResultDetails } from './ask-permission';
 import { imageGenerationExtension } from './image-generation';
 import { summariseSessionUsage, type SessionUsage } from './session-usage';
+import { cleanEnhanced, ENHANCE_CANCEL_COMMAND, ENHANCE_COMMAND, ENHANCE_SYSTEM_PROMPT, enhanceRequest, matchingMemories, projectInstructions, referencedPaths, type EnhanceFile } from './prompt-enhance';
 export type { SessionUsage };
 
 /**
@@ -3094,6 +3095,101 @@ const handler: vscode.ChatRequestHandler = async (request, _context, stream, tok
 		const document = await vscode.workspace.openTextDocument({ language: 'markdown', content: renderComparison(question, answers) });
 		await vscode.window.showTextDocument(document, { preview: false });
 		await vscode.commands.executeCommand('markdown.showPreviewToSide');
+	}));
+
+	// "Enhance": the ✨ button of the chat input rewrites the draft into a clear message for the agent,
+	// grounded in this chat, the project's memories and the files the draft names (`prompt-enhance.ts`).
+	// The rewrite runs in a throwaway session with no tools, on the model the chat has picked; it never
+	// enters the conversation, only its cost does.
+	const enhancing = new Map<string, AbortController>();
+	context.subscriptions.push(vscode.commands.registerCommand(ENHANCE_CANCEL_COMMAND, (chatKey: unknown) => {
+		if (typeof chatKey === 'string') {
+			enhancing.get(chatKey)?.abort();
+		}
+	}));
+	context.subscriptions.push(vscode.commands.registerCommand(ENHANCE_COMMAND, async (chatKey: unknown, draft: unknown, picked: unknown): Promise<string | undefined> => {
+		if (typeof chatKey !== 'string' || typeof draft !== 'string' || draft.trim().length === 0 || draft.length > 50_000) {
+			return undefined;
+		}
+		enhancing.get(chatKey)?.abort();
+		const controller = new AbortController();
+		enhancing.set(chatKey, controller);
+		try {
+			const loaded = await loadSdk(deps.distributionRoot, deps.log);
+			if (loaded === undefined) {
+				throw new Error(vscode.l10n.t('PiCode is not set up yet.'));
+			}
+			const chat = chats.get(chatKey);
+			const folders = resolveProjectScope().folders;
+			const cwd = chat?.worktree ?? chat?.sessionFolder ?? resolveSessionCwd(folders, os.homedir()).cwd;
+			const agentDir = chatAgentDir(deps.distributionRoot);
+			let services = chat?.services;
+			if (services === undefined) {
+				pinAgentDir(agentDir);
+				services = await loaded.sdk.createAgentSessionServices({ cwd, ...(agentDir === undefined ? {} : { agentDir }), ...settingsForFolder(loaded.sdk, cwd, agentDir) });
+			}
+			const ref = modelRefOf(typeof picked === 'object' && picked !== null ? picked as { vendor?: string; id: string } : undefined, VENDOR);
+			const model = (ref === undefined ? undefined : services.modelRuntime.getModel(ref.providerId, ref.modelId)) ?? chat?.session?.model;
+			if (model === undefined) {
+				throw new Error(vscode.l10n.t('Pick a model for this chat first.'));
+			}
+			const files: EnhanceFile[] = [];
+			for (const named of referencedPaths(draft)) {
+				const full = path.resolve(cwd, named);
+				try {
+					if (fs.statSync(full).size <= 512 * 1024) {
+						files.push({ path: named, text: fs.readFileSync(full, 'utf8') });
+					}
+				} catch {
+					// A name that is not a file stays in the draft as written.
+				}
+			}
+			const [branch, changed, memories] = await Promise.all([
+				currentBranch(cwd),
+				changedFiles(cwd),
+				matchingMemories(draft, folders.length > 0 ? folders.map(folder => path.basename(folder)) : [path.basename(cwd)], controller.signal),
+			]);
+			const instructions = projectInstructions(cwd, file => {
+				try {
+					return fs.readFileSync(file, 'utf8');
+				} catch {
+					return undefined;
+				}
+			});
+			const request = enhanceRequest({ draft, messages: chat?.session?.messages ?? [], ...(branch === undefined ? {} : { branch }), instructions, changedFiles: changed, files, memories });
+			// One plain request with its own short system prompt: a pi session would send pi's whole
+			// system prompt (every skill and the full AGENTS.md) on every tap, for a one-paragraph answer.
+			const answer = await services.modelRuntime.completeSimple(model, {
+				systemPrompt: ENHANCE_SYSTEM_PROMPT,
+				messages: [{ role: 'user', content: request, timestamp: Date.now() }],
+			}, { signal: controller.signal });
+			if (controller.signal.aborted) {
+				return undefined;
+			}
+			if (answer.stopReason === 'error' || answer.stopReason === 'aborted') {
+				throw new Error(answer.errorMessage ?? vscode.l10n.t('It did not answer.'));
+			}
+			// What the rewrite cost goes into this chat's spend, as pi records spend outside the conversation.
+			try {
+				chat?.sessionManager?.appendUsage?.('enhance', answer.provider, answer.model, answer.usage, 'Enhance');
+			} catch (error) {
+				deps.log(`enhance: could not record usage: ${error instanceof Error ? error.message : String(error)}`);
+			}
+			const text = answer.content.map(block => block.type === 'text' ? block.text : '').join('');
+			return cleanEnhanced(text, draft);
+		} catch (error) {
+			if (controller.signal.aborted) {
+				return undefined;
+			}
+			const message = error instanceof Error ? error.message : String(error);
+			deps.log(`enhance failed: ${message}`);
+			void vscode.window.showWarningMessage(vscode.l10n.t('PiCode could not improve this message: {0}', message));
+			return undefined;
+		} finally {
+			if (enhancing.get(chatKey) === controller) {
+				enhancing.delete(chatKey);
+			}
+		}
 	}));
 
 	const participant = vscode.chat.createChatParticipant(PI_PARTICIPANT, handler);

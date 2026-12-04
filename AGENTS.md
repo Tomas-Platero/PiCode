@@ -264,6 +264,16 @@ Si algo cambia en el proyecto, se actualiza la frase o se añade una nueva, pero
 * **Lo que sigue al trabajo nunca pregunta:** continuaciones, correcciones, el primer mensaje. Ante la duda, aquí.
 * **La opción:** *Settings › Chat and agent › Suggest new sessions for unrelated tasks*, encendida de serie. Detalle: [`docs/SESION-NUEVA.md`](docs/SESION-NUEVA.md) · decisión: ADR-052.
 
+### Mejorar el mensaje antes de enviarlo
+>
+> *"Sobre lo primero, mola, podríamos integrarlo."* — 2026-12-04, sobre pi-prompt-enhancer
+>
+> *"Esto siempre se vería, es normall?; piensa en el usuario."*
+
+* **Un ✨ que aparece al escribir:** junto a *Send*, solo cuando hay texto; lo convierte en un encargo claro con lo que PiCode ya sabe del chat y del proyecto. Se oculta en *Settings › Chat and agent*; Ctrl+Alt+E funciona siempre.
+* **Nunca se envía solo:** el resultado queda en la caja y Ctrl+Z devuelve tu borrador.
+* **Con el modelo del chat y barato:** una petición corta, no una sesión de pi; engram hace de buscador. Detalle: [`docs/ENHANCE.md`](docs/ENHANCE.md) · decisión: ADR-053.
+
 ---
 
 ## 6. Modelo de Negocio y Nube
@@ -726,3 +736,4 @@ Si algo cambia en el proyecto, se actualiza la frase o se añade una nueva, pero
 * **2026-12-04** · En pantalla se dice PiCode, no pi («no hables de pi si no de PiCode pi es solo el agente», «no digas "pi" di "PiCode"»): el editor, el conector, el asistente de primer arranque, *What's New* y la web hablan de PiCode; donde hace falta nombrar el motor, *the built-in agent* o *the agent installed on your computer* (`docs/AJUSTES.md`, S16).
 * **2026-12-04** · Sin montón de tarjetas de permiso («mira lo que me acaba de pasar»): gentle-pi pregunta cada vez que el agente mira fuera de la carpeta del chat, y con varios proyectos en el área de trabajo, y varias búsquedas a la vez, salían cinco tarjetas iguales. Ahora PiCode da por buenas las carpetas abiertas en la ventana (toda carpeta es de confianza) y, para las demás, pregunta una sola vez con un texto claro. Sale en la 3.1.14.
 * **2026-12-04** · *Super YOLO* en *Settings › Gentle AI* («Ese super-yolo no me aparece en la config», «si»): el cuarto modo de permisos de gentle-pi, que no pregunta nunca salvo por ficheros privados, se elige junto a Normal, Auto y YOLO. Como YOLO, gentle-pi solo lo aplica al agente principal: los subagentes siguen en modo normal. Sale en la 3.1.14.
+* **2026-12-04** · Mejorar el mensaje (Enhance) («Sobre lo primero, mola, podríamos integrarlo», «Esto siempre se vería, es normall?; piensa en el usuario»): un ✨ junto a *Send* que solo sale al escribir convierte el borrador en un encargo claro con la conversación, lo que hizo el agente, AGENTS.md, git, los `@ficheros` y engram. Nunca se envía solo, Ctrl+Z lo deshace y se oculta en *Settings › Chat and agent* (Ctrl+Alt+E sigue). Usa el modelo del chat en una petición corta, no en una sesión de pi: medido, ~0,05 céntimos frente a ~9 (ADR-053, [`docs/ENHANCE.md`](docs/ENHANCE.md)).

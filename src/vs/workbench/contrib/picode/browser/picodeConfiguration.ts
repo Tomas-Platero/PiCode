@@ -36,6 +36,7 @@ import './picodeUsageMeter.js';
 import './picodeChatBranchChip.js';
 import './picodeChatProfileChip.js';
 import './picodeChatPlanChip.js';
+import './picodeChatEnhance.js';
 import './picodeUsageAlerts.js';
 import './picodeUsageSharingNotice.js';
 import './picodeAgentStatusPill.js';
@@ -188,6 +189,12 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration).regis
 			type: 'boolean',
 			default: true,
 			description: localize('picodeSuggestNewSessionsDesc', "When you ask for something unrelated in the middle of a chat, PiCode offers to start it in a new session so this conversation stays focused."),
+		},
+		// Read by the ✨ button of the chat input (`picodeChatEnhance.ts`); the shortcut works either way.
+		'picode.chat.enhanceButton': {
+			type: 'boolean',
+			default: true,
+			description: localize('picodeEnhanceButtonDesc', "Show ✨ next to Send once you start typing. It rewrites your message into a clearer one using what PiCode knows about this chat and project, and leaves it for you to review. The keyboard shortcut works even when the button is hidden."),
 		},
 		'picode.chat.confirmClose': {
 			type: 'boolean',

@@ -2289,3 +2289,24 @@ para desconectar, ni una forma de ver cuánto y cómo se usa pi.
 **Reversión.** Si los modelos preguntan de más aun afinando la descripción, se apaga de serie.
 
 Detalle: [`SESION-NUEVA.md`](SESION-NUEVA.md).
+
+## ADR-053 — Mejorar el mensaje antes de enviarlo (Enhance)
+
+> *"Sobre lo primero, mola, podríamos integrarlo."* — 2026-12-04, sobre pi-prompt-enhancer
+
+**Punto de partida.** El paquete pi-prompt-enhancer añade a pi un botón que reescribe el borrador con el contexto de la sesión. Lo hace en el terminal, con la CLI de Claude Code, se instala en `~/.pi` y busca con otro programa (Selene). Nada de eso encaja en PiCode.
+
+**Qué se decide.**
+- **Un ✨ junto a *Send* que solo aparece al escribir**, con su interruptor en *Settings › Chat and agent* (encendido de serie) y Ctrl+Alt+E, que funciona siempre. Un botón fijo estorba en una barra que ya está llena.
+- **Nunca se envía:** el resultado sustituye al borrador en la caja y Ctrl+Z lo devuelve. Si el usuario siguió escribiendo, gana su texto.
+- **El modelo del chat, en una petición directa** (`modelRuntime.completeSimple`) con un *system prompt* corto, no en una sesión de pi. La sesión mandaba el *system prompt* entero de pi en cada pulsación: medido, unas 180 veces más caro.
+- **El contexto es el que PiCode ya tiene:** la conversación, lo que hizo el agente, AGENTS.md/CLAUDE.md, git, los `@ficheros` y engram en lugar de Selene. Cada fuente lleva su límite.
+- **El coste cuenta:** se apunta en la sesión del chat como gasto fuera de la conversación.
+
+**Consecuencias.**
+- Cada pulsación es una llamada al modelo y se paga; no se dispara sola.
+- Un chat sin modelo elegido no puede mejorar; lo dice con un aviso.
+
+**Reversión.** Ocultar el botón por defecto si molesta; el atajo y el comando de la paleta siguen.
+
+Detalle: [`ENHANCE.md`](ENHANCE.md).
