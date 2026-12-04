@@ -24,6 +24,10 @@ export interface IWhatsNewFix {
 export function whatsNewFixes(): readonly IWhatsNewFix[] {
 	return [
 		{
+			since: '3.1.14',
+			text: localize('picodeWhatsNew.fix.settingsReview', "**Settings that speak plainly.** We went through every Settings page: each option now says what it does, nothing technical gets in the way, and it all reads naturally in your language."),
+		},
+		{
 			since: '3.1.13',
 			text: localize('picodeWhatsNew.fix.thinkingColor', "**Thinking and answers, easy to tell apart.** PiCode's thinking now reads in a soft amber with a thin line beside it, so it never looks like the answer."),
 		},

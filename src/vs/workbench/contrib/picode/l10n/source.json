@@ -3123,5 +3123,6 @@
 	"vs/workbench/services/policies/browser/accountPolicyGateContribution#managedSettingsUpdate.notificationWithMinimumVersion": "Your version of {0} cannot enforce your organization's managed settings. Update {0} to version {1} or later to continue using AI features.",
 	"vs/workbench/services/policies/common/accountPolicyService#chatAccountPolicyGateActive": "True when account or managed-settings compatibility policy prevents this client from using AI features.",
 	"vs/workbench/services/userDataProfile/browser/userDataProfileManagement#reload message": "Switching a profile requires reloading PiCode.",
-	"vs/workbench/services/userDataSync/common/userDataSync#pi profile": "Agents"
+	"vs/workbench/services/userDataSync/common/userDataSync#pi profile": "Agents",
+	"picodeWhatsNew.fix.settingsReview": "**Settings that speak plainly.** We went through every Settings page: each option now says what it does, nothing technical gets in the way, and it all reads naturally in your language."
 }

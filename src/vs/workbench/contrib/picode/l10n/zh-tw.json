@@ -3123,5 +3123,6 @@
 	"vs/workbench/services/policies/browser/accountPolicyGateContribution#managedSettingsUpdate.notificationWithMinimumVersion": "您的 {0} 版本無法強制執行貴組織的受管理設定。請將 {0} 更新至 {1} 或更新版本以繼續使用 AI 功能。",
 	"vs/workbench/services/policies/common/accountPolicyService#chatAccountPolicyGateActive": "當帳戶或受管理設定相容性原則使此用戶端無法使用 AI 功能時為 True。",
 	"vs/workbench/services/userDataProfile/browser/userDataProfileManagement#reload message": "切換設定檔需要重新載入 PiCode。",
-	"vs/workbench/services/userDataSync/common/userDataSync#pi profile": "代理程式"
+	"vs/workbench/services/userDataSync/common/userDataSync#pi profile": "代理程式",
+	"picodeWhatsNew.fix.settingsReview": "**說人話的設定。** 我們逐頁檢查了設定：每個選項都會說明它的作用，不再有技術細節礙事，用你的語言讀起來也很自然。"
 }

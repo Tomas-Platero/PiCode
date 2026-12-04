@@ -3123,5 +3123,6 @@
 	"vs/workbench/services/policies/browser/accountPolicyGateContribution#managedSettingsUpdate.notificationWithMinimumVersion": "이 {0} 버전으로는 조직의 관리 설정을 적용할 수 없습니다. AI 기능을 계속 쓰려면 {0}을(를) {1} 이상으로 업데이트하세요.",
 	"vs/workbench/services/policies/common/accountPolicyService#chatAccountPolicyGateActive": "계정 정책이나 관리 설정 호환성 정책 때문에 이 클라이언트가 AI 기능을 쓰지 못하면 참입니다.",
 	"vs/workbench/services/userDataProfile/browser/userDataProfileManagement#reload message": "프로필을 바꾸려면 PiCode를 다시 불러와야 합니다.",
-	"vs/workbench/services/userDataSync/common/userDataSync#pi profile": "에이전트"
+	"vs/workbench/services/userDataSync/common/userDataSync#pi profile": "에이전트",
+	"picodeWhatsNew.fix.settingsReview": "**알기 쉬워진 설정.** 설정의 모든 페이지를 다시 살펴봤습니다. 이제 각 옵션이 무엇을 하는지 알려 주고, 기술적인 내용은 보이지 않으며, 어떤 언어로든 자연스럽게 읽힙니다."
 }

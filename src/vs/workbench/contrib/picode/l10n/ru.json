@@ -3123,5 +3123,6 @@
 	"vs/workbench/services/policies/browser/accountPolicyGateContribution#managedSettingsUpdate.notificationWithMinimumVersion": "Ваша версия {0} не может применять управляемые параметры вашей организации. Обновите {0} до версии {1} или новее, чтобы продолжить использовать функции ИИ.",
 	"vs/workbench/services/policies/common/accountPolicyService#chatAccountPolicyGateActive": "True, если политика совместимости учётной записи или управляемых параметров не позволяет этому клиенту использовать функции ИИ.",
 	"vs/workbench/services/userDataProfile/browser/userDataProfileManagement#reload message": "Для переключения профиля требуется перезагрузка PiCode.",
-	"vs/workbench/services/userDataSync/common/userDataSync#pi profile": "Агенты"
+	"vs/workbench/services/userDataSync/common/userDataSync#pi profile": "Агенты",
+	"picodeWhatsNew.fix.settingsReview": "**Понятные настройки.** Мы прошлись по каждой странице настроек: теперь у каждого параметра сказано, что он делает, ничего технического не мешает, и всё естественно читается на вашем языке."
 }

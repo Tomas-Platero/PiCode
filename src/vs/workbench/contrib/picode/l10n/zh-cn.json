@@ -3123,5 +3123,6 @@
 	"vs/workbench/services/policies/browser/accountPolicyGateContribution#managedSettingsUpdate.notificationWithMinimumVersion": "您的 {0} 版本无法强制执行您组织的托管设置。请将 {0} 更新到 {1} 或更高版本以继续使用 AI 功能。",
 	"vs/workbench/services/policies/common/accountPolicyService#chatAccountPolicyGateActive": "当账户或托管设置兼容性策略阻止此客户端使用 AI 功能时为 True。",
 	"vs/workbench/services/userDataProfile/browser/userDataProfileManagement#reload message": "切换配置文件需要重新加载 PiCode。",
-	"vs/workbench/services/userDataSync/common/userDataSync#pi profile": "智能体"
+	"vs/workbench/services/userDataSync/common/userDataSync#pi profile": "智能体",
+	"picodeWhatsNew.fix.settingsReview": "**说人话的设置。** 我们逐页检查了设置：每个选项都会说明它的作用，不再有技术细节碍事，用你的语言读起来也很自然。"
 }

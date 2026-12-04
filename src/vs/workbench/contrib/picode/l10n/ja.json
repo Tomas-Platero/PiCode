@@ -3123,5 +3123,6 @@
 	"vs/workbench/services/policies/browser/accountPolicyGateContribution#managedSettingsUpdate.notificationWithMinimumVersion": "お使いの{0}のバージョンでは、組織の管理設定を適用できません。AI機能を使い続けるには{0}をバージョン{1}以降に更新してください。",
 	"vs/workbench/services/policies/common/accountPolicyService#chatAccountPolicyGateActive": "アカウントや管理設定との互換性のポリシーにより、このクライアントがAI機能を使えないとき真になります。",
 	"vs/workbench/services/userDataProfile/browser/userDataProfileManagement#reload message": "プロファイルの切り替えにはPiCodeの再読み込みが必要です。",
-	"vs/workbench/services/userDataSync/common/userDataSync#pi profile": "エージェント"
+	"vs/workbench/services/userDataSync/common/userDataSync#pi profile": "エージェント",
+	"picodeWhatsNew.fix.settingsReview": "**わかりやすくなった設定。** 設定のすべてのページを見直しました。各オプションが何をするかが書かれ、技術的な情報は表に出ず、どの言語でも自然に読めます。"
 }
