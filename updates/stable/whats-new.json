@@ -1,6 +1,10 @@
 {
 	"versions": [
 		{
+			"version": "3.1.15",
+			"notes": "### ✨ New\n\n- **Say it quickly, PiCode makes it clear.** Start typing and a ✨ appears next to Send. Tap it and PiCode turns your quick note into a clear request, bringing in the files, errors and decisions from this chat and your project's memory, so you don't have to repeat them.\n- **Your words stay yours.** Nothing is sent: the new version waits in the box for you to read and change, and Ctrl+Z brings your words back. Prefer a cleaner box? Hide the button in *Settings › Chat and agent* and keep using Ctrl+Alt+E."
+		},
+		{
 			"version": "3.1.14",
 			"notes": "### 🐛 Fixed\n\n- **No more pile of permission cards.** When your workspace has several projects, PiCode looks into any of them without asking. For other folders it asks once, in plain words, even if several steps need the same place.\n- **Super YOLO, one click away.** *Settings › Gentle AI* now offers Super YOLO for new chats: PiCode never asks, except before touching private files like keys and passwords.\n- **Settings that speak plainly.** We went through every Settings page: each option now says what it does, nothing technical gets in the way, and it all reads naturally in your language.\n- **PiCode, everywhere.** The editor, the setup, What's New and the website now simply say PiCode. When the agent behind it needs a mention, it is the built-in agent or the one on your computer."
 		},
