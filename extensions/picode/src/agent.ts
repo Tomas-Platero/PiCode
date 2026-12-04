@@ -86,10 +86,10 @@ import { isAgentModelsCommand } from './gentle-models';
 import { isExpectedHelperNotice, isStartupHousekeepingNotice, styledExtensionNotice } from './extension-notices';
 import { recordUsageHeaders } from './subscription-usage';
 import { CHAT_MODEL_ENV } from './subagent-model-fallback';
-import { conversationExportFormat, displayedCustomText, EDITOR_COMMANDS, editorCommandDestination, isListedCommand, LEARNED_TERMINAL_ONLY, panelText, parseSlash, routeSlash, sessionStatsMarkdown, type SlashContext, type UnavailableCommand } from './chat-commands';
+import { conversationExportFormat, displayedCustomText, EDITOR_COMMANDS, editorCommandDestination, isKnownCommand, isListedCommand, LEARNED_TERMINAL_ONLY, panelText, parseSlash, routeSlash, sessionStatsMarkdown, type SlashContext, type UnavailableCommand, withColonForm } from './chat-commands';
 import { LearnedCommands, terminalOnlyVerdict } from './learned-commands';
 import { EXIT_PLAN_TOOL, PRESENT_PLAN_TOOL, isPlanning, planModeExtension, setPlanning, type PlanResultDetails } from './plan-mode';
-import { OPEN_PLAN_COMMAND, planLabels, plansDirOf, showChatPlan } from './plan-mode-ui';
+import { OPEN_PLAN_COMMAND, planLabels, plansDirOf, recordPlanSteps, showChatPlan } from './plan-mode-ui';
 import { PROPOSE_NEW_SESSION_TOOL, newSessionOfferExtension, type NewSessionResultDetails } from './new-session-offer';
 import { OPEN_CHAT_SESSION_COMMAND, newSessionLabels, newSessionOffersEnabled, permissionLabels, startSessionWithBrief } from './new-session-offer-ui';
 import { pieceSeparator } from './answer-text';
@@ -2076,6 +2076,7 @@ function watchAgentWork(session: PiSession): void {
 			const list = todoFromResult(event.result);
 			if (list !== undefined) {
 				agentTodos.set(list, Date.now());
+				recordPlanSteps(session.sessionId, list);
 				notifyAgentStatus();
 			}
 			return;
@@ -2862,8 +2863,9 @@ const handler: vscode.ChatRequestHandler = async (request, _context, stream, tok
 
 			// A slash command pi's session would not understand is answered here, or rewritten into the
 			// form pi does understand (a skill as `/skill:name`); see `chat-commands.ts`.
-			let prompt = planPrompt ?? request.prompt;
-			const route = planPrompt === undefined && isSlashCommand(prompt) ? routeSlash(prompt, slashContextOf(chat.session, chat.gentleReviewAvailable)) : undefined;
+			const slashContext = slashContextOf(chat.session, chat.gentleReviewAvailable);
+			let prompt = planPrompt ?? withColonForm(request.prompt, name => isKnownCommand(name, slashContext));
+			const route = planPrompt === undefined && isSlashCommand(prompt) ? routeSlash(prompt, slashContext) : undefined;
 			if (route?.kind === 'unavailable') {
 				answerUnavailable(stream, route.command);
 				return {};

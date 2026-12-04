@@ -36,6 +36,15 @@ test('the agents are the profile\'s agent files, without the review agents, in o
 	assert.deepEqual(listAgents(path.join(dir, 'nowhere')), []);
 });
 
+test('an agent profile also lists the review agents, after the rest', () => {
+	const dir = profile();
+	fs.mkdirSync(path.join(dir, 'agents'));
+	for (const name of ['review-risk.md', 'gentle-ai-worker.md', 'review-readability.md', 'gentle-ai-explore.md']) {
+		fs.writeFileSync(path.join(dir, 'agents', name), '');
+	}
+	assert.deepEqual(listAgents(dir, { review: true }), ['gentle-ai-explore', 'gentle-ai-worker', 'review-readability', 'review-risk']);
+});
+
 test('a profile with no file has nothing assigned, and a file that is not an object is invalid', () => {
 	const dir = profile();
 	assert.deepEqual(readAgentModels(dir), { status: 'ok', models: {} });

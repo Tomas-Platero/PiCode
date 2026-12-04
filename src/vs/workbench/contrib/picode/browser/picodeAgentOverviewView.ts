@@ -58,6 +58,8 @@ function isLoading(kind: string): boolean {
  */
 const MCP_SERVERS_COMMAND = 'picode.setup.mcpServers';
 const DIFF_STAT_COMMAND = 'picode.git.diffStat';
+/** Opens the agent's latest step list in full (`extensions/picode/src/plan-mode-ui.ts`). */
+const OPEN_PLAN_STEPS_COMMAND = 'picode.plan.openSteps';
 
 /** How often the panel re-reads what has no event of its own (context use, pi's connectors). */
 const REFRESH_MS = 4000;
@@ -792,10 +794,15 @@ export class PicodeAgentOverview extends Disposable {
 		if (todos) {
 			const plan = this.row(section, Codicon.checklist, localize('picode.overview.plan', "Plan"));
 			append(plan, $('span.picode-overview-value')).textContent = todos.progress;
+			// The rows are cut to the column's width: the whole plan opens as a document.
+			const openPlan = () => void this.commandService.executeCommand(OPEN_PLAN_STEPS_COMMAND);
+			plan.title = localize('picode.overview.planOpen', "Read the whole plan");
+			this.clickable(plan, openPlan);
 			for (const step of todos.rows) {
 				const row = this.row(section, ThemeIcon.fromId(step.icon), step.title, step.detail);
 				row.classList.add('nested', `todo-${step.status}`);
 				row.title = step.detail ? `${step.title}\n${step.detail}` : step.title;
+				this.clickable(row, openPlan);
 				if (step.working) {
 					row.classList.add('running');
 				}

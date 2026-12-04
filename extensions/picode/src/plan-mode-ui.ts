@@ -12,10 +12,23 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
+import type { TodoRow } from './agent-todo';
 import { existingPlan, isPlanning, onDidChangePlanning, setPlanning } from './plan-mode';
+import { savedSteps, StepsRecorder } from './plan-steps';
 import { chatAgentDir } from './runtime';
 
 export const OPEN_PLAN_COMMAND = 'picode.plan.open';
+/** Opens the agent's latest step list in full: the Status column's and the Tasks view's *Plan* row. */
+export const OPEN_STEPS_COMMAND = 'picode.plan.openSteps';
+
+/** Where each step list is saved; set once plan mode registers, so the lists live beside the plans. */
+let stepsDir: (() => string) | undefined;
+const steps = new StepsRecorder(() => stepsDir?.());
+
+/** Saves a step list the agent wrote with its conversation. */
+export function recordPlanSteps(sessionId: string, tasks: readonly TodoRow[]): void {
+	steps.record(sessionId, tasks, Date.now());
+}
 const PLAN_STATE_COMMAND = 'picode.plan.state';
 const PLAN_TOGGLE_COMMAND = 'picode.plan.toggle';
 const OPEN_SESSION_PLAN_COMMAND = 'picode.session.openPlan';
@@ -131,7 +144,16 @@ function sessionIdOf(item: unknown): string | undefined {
 
 export function registerPlanMode(context: vscode.ExtensionContext, distributionRoot: string): vscode.Disposable {
 	const plansDir = (): string => plansDirOf(chatAgentDir(distributionRoot), context.globalStorageUri.fsPath);
+	stepsDir = plansDir;
 	return vscode.Disposable.from(
+		vscode.commands.registerCommand(OPEN_STEPS_COMMAND, async () => {
+			const file = steps.latest();
+			if (file === undefined) {
+				void vscode.window.showInformationMessage(vscode.l10n.t('There’s no plan to show yet. It appears here as soon as the agent writes its steps.'));
+				return;
+			}
+			await openPlanFile(file);
+		}),
 		vscode.commands.registerCommand(OPEN_PLAN_COMMAND, (file: unknown) => typeof file === 'string' ? showChatPlan(focusedChat, file) : undefined),
 		vscode.commands.registerCommand(PLAN_FOCUS_CHAT_COMMAND, (chatKey: unknown) => focusChat(typeof chatKey === 'string' && chatKey.length > 0 ? chatKey : undefined)),
 		// A plan tab you close yourself stays closed when you come back to its session.
@@ -159,12 +181,25 @@ export function registerPlanMode(context: vscode.ExtensionContext, distributionR
 		}),
 		vscode.commands.registerCommand(OPEN_SESSION_PLAN_COMMAND, async (item: unknown) => {
 			const id = sessionIdOf(item);
-			const file = id === undefined ? undefined : existingPlan(plansDir(), id);
-			if (file === undefined) {
+			const plan = id === undefined ? undefined : existingPlan(plansDir(), id);
+			const lists = id === undefined ? [] : savedSteps(plansDir(), id);
+			if (plan === undefined && lists.length === 0) {
 				void vscode.window.showInformationMessage(vscode.l10n.t('This session doesn’t have a plan yet. Turn on Plan in the chat to make one.'));
 				return;
 			}
-			await showChatPlan(sessionKeyOf(item) ?? focusedChat, file);
+			if (lists.length === 0 && plan !== undefined) {
+				await showChatPlan(sessionKeyOf(item) ?? focusedChat, plan);
+				return;
+			}
+			// Several plans: the one made in Plan mode first, then every step list, newest first.
+			const picks: (vscode.QuickPickItem & { file: string })[] = [
+				...(plan === undefined ? [] : [{ label: `$(book) ${path.basename(plan, '.md')}`, description: vscode.l10n.t('Plan'), file: plan }]),
+				...lists.map(file => ({ label: `$(checklist) ${path.basename(file, '.md').slice(17) || vscode.l10n.t('Steps')}`, description: path.basename(file).slice(0, 16).replace(/-(\d\d)$/, ':$1'), file })),
+			];
+			const picked = picks.length === 1 ? picks[0] : await vscode.window.showQuickPick(picks, { placeHolder: vscode.l10n.t('Which plan do you want to open?') });
+			if (picked !== undefined) {
+				await showChatPlan(sessionKeyOf(item) ?? focusedChat, picked.file);
+			}
 		}),
 		onDidChangePlanning(() => {
 			void Promise.resolve(vscode.commands.executeCommand(PLAN_CHIP_REFRESH_COMMAND)).catch(() => undefined);

@@ -198,7 +198,8 @@ class TasksProvider implements vscode.TreeDataProvider<TasksNode> {
 					item.description = this.todos === undefined ? String(node.count) : todoProgress(this.todos.tasks);
 					item.iconPath = new vscode.ThemeIcon('checklist');
 					item.contextValue = 'picode.tasks.group';
-					item.tooltip = vscode.l10n.t('The steps the agent plans for what you asked, and how far it got.');
+					item.tooltip = vscode.l10n.t('The steps the agent plans for what you asked, and how far it got. Click to read the whole plan.');
+					item.command = { command: 'picode.plan.openSteps', title: vscode.l10n.t('Open plan') };
 					return item;
 				}
 				const running = node.group === 'running';

@@ -124,10 +124,12 @@ export function readAgentModels(profileDir: string): ReadModels {
 }
 
 /**
- * The agents whose model can be chosen: Gentle's agent files in the profile, without the review
- * agents, which only run inside Gentle's own code review.
+ * The agents whose model can be chosen: Gentle's agent files in the profile. The review agents
+ * (`review-*`) only run inside Gentle's own code review: the older per-agent models page leaves them
+ * out, while an agent profile lists them after the rest, because the review reads their models from
+ * the profile in use and does not start without them.
  */
-export function listAgents(profileDir: string): string[] {
+export function listAgents(profileDir: string, options: { readonly review?: boolean } = {}): string[] {
 	let names: string[];
 	try {
 		names = fs.readdirSync(path.join(profileDir, 'agents'));
@@ -137,8 +139,8 @@ export function listAgents(profileDir: string): string[] {
 	return names
 		.filter(name => name.endsWith('.md'))
 		.map(name => name.slice(0, -'.md'.length))
-		.filter(name => !name.startsWith('review-'))
-		.sort((a, b) => a.localeCompare(b));
+		.filter(name => options.review === true || !name.startsWith('review-'))
+		.sort((a, b) => Number(a.startsWith('review-')) - Number(b.startsWith('review-')) || a.localeCompare(b));
 }
 
 /**
@@ -223,5 +225,6 @@ export function setAgentModel(profileDir: string, request: unknown): AgentModels
 
 /** Whether a chat message is the request to choose the agents' models (gentle-pi now calls it `/gentle:profiles`; both names open the same pickers). */
 export function isAgentModelsCommand(prompt: string): boolean {
-	return /^\/gentle:(?:models|profiles)\s*$/.test(prompt.trim());
+	// The slash list inserts `/gentle profiles`; typed by hand it is `/gentle:profiles`.
+	return /^\/gentle[: ](?:models|profiles)\s*$/.test(prompt.trim());
 }
