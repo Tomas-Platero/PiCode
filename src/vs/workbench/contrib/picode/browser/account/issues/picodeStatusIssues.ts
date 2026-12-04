@@ -319,7 +319,7 @@ ${issue.key}`;
 		this.clickable(item, () => void (project
 			? this.commandService.executeCommand(PICODE_OPEN_ISSUES_COMMAND, issue.source, project, issue.key)
 			: this.openerService.open(URI.parse(issue.url), { openExternal: true })));
-		const fixLabel = localize('picodeIssueFix', "Fix with pi");
+		const fixLabel = localize('picodeIssueFix', "Fix with PiCode");
 		const fix = append(item, $('button.picode-issue-fix', { type: 'button', 'aria-label': fixLabel })) as HTMLButtonElement;
 		append(fix, $(`span${ThemeIcon.asCSSSelector(Codicon.sparkle)}`));
 		fix.title = fixLabel;

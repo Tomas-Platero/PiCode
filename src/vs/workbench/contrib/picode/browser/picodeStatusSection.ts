@@ -40,7 +40,6 @@ const LAST_STATUS_KEY = 'picode.status.last';
 let lastStatus: IStatusData | undefined;
 let lastStatusText: string | undefined;
 const RESTART_COMMAND = 'picode.pi.restart';
-const OPEN_PROFILE_COMMAND = 'picode.pi.openProfile';
 const OPEN_PROVIDERS_COMMAND = 'picode.providersModels.open';
 const REFRESH_MS = 5_000;
 
@@ -171,6 +170,8 @@ export class PicodeStatusSection extends Disposable implements IAICustomizationM
 
 		// The filter sits on top, where a search box is looked for, and survives every refresh; the
 		// way into the settings sits beside it, the one action that is about none of the cards.
+		DOM.append(this.root, $('h2.picode-set-title')).textContent = localize('picodeAgentStatusLabel', "Status");
+		DOM.append(this.root, $('p.picode-set-lead')).textContent = localize('picodeAgentOverviewDescription', "Which agent is answering, its model and the providers it can use.");
 		const toolbar = DOM.append(this.root, $('.picode-status-toolbar'));
 		const filterRow = DOM.append(toolbar, $('.picode-status-filter'));
 		const magnifier = DOM.append(filterRow, $('.picode-status-filter-icon'));
@@ -303,31 +304,21 @@ export class PicodeStatusSection extends Disposable implements IAICustomizationM
 		const external = data.runtime === 'external';
 		this.renderHero(data);
 
-		// pi: where it runs and the profile it reads; its version is in the figures above.
-		this.renderCard(localize('picodeStatusCardHost', "Host"), Codicon.server, card => {
+		// pi: which one answers (its version is in the figures above) and the way to start it afresh.
+		this.renderCard('pi', Codicon.terminal, card => {
 			this.addFacts(card, [
 				{
-					label: localize('picodeStatusRuntime', "Runtime"),
-					value: external ? localize('picodeStatusExternal', "External (on the PATH)") : localize('picodeStatusInternal', "Internal (bundled)"),
+					label: localize('picodeStatusRuntime', "Which agent"),
+					value: external ? localize('picodeStatusExternal', "Your own") : localize('picodeStatusInternal', "Built in"),
 					title: external
-						? localize('picodeStatusRuntimeExternalTitle', "pi runs from the machine's PATH, not from the copy PiCode ships.")
-						: localize('picodeStatusRuntimeInternalTitle', "pi runs from the copy that ships inside PiCode."),
-				},
-				{
-					label: localize('picodeStatusProfile', "Profile"),
-					value: external
-						? localize('picodeStatusProfileMachineShort', "Machine profile")
-						: localize('picodeStatusProfileOwnShort', "Own profile"),
-					title: external
-						? localize('picodeStatusProfileExternal', "the machine's pi profile")
-						: localize('picodeStatusProfileInternal', "PiCode's own profile"),
+						? localize('picodeStatusRuntimeExternalTitle', "The agent installed on your computer is answering. Change it in Chat and agent.")
+						: localize('picodeStatusRuntimeInternalTitle', "PiCode's built-in agent is answering. Change it in Chat and agent."),
 				},
 			]);
 		}, {
 			accent: 'blue',
 			actions: [
-				{ label: localize('picodeStatusOpenProfileShort', "Open profile"), icon: Codicon.folderOpened, title: localize('picodeStatusOpenProfileDescription', "Reveal the profile in force in the file explorer."), command: OPEN_PROFILE_COMMAND },
-				{ label: localize('picodeStatusRestartShort', "Restart pi"), icon: Codicon.debugRestart, title: localize('picodeStatusRestartDescription', "Reset the chat session and reload the window."), command: RESTART_COMMAND },
+				{ label: localize('picodeStatusRestartShort', "Restart agent"), icon: Codicon.debugRestart, title: localize('picodeStatusRestartDescription', "Start the agent afresh if it gets stuck. The window reloads."), command: RESTART_COMMAND },
 			],
 		});
 
@@ -355,7 +346,7 @@ export class PicodeStatusSection extends Disposable implements IAICustomizationM
 				accent: 'purple',
 				actions: [
 					{ label: localize('picodeStatusAgentModelsShort', "Agent models"), icon: Codicon.hubot, title: localize('picodeStatusAgentModelsDescription', "The model each agent answers with."), command: OPEN_PROVIDERS_COMMAND, args: ['agents'] },
-					{ label: localize('picodeStatusManageProviders', "Manage"), icon: Codicon.gear, title: localize('picodeStatusManageProvidersTitle', "Add, sign in to or remove providers."), command: OPEN_PROVIDERS_COMMAND, args: ['providers'] },
+					{ label: localize('picodeStatusManageProviders', "Manage"), icon: Codicon.gear, title: localize('picodeStatusManageProvidersTitle', "Add a provider, sign in or remove one."), command: OPEN_PROVIDERS_COMMAND, args: ['providers'] },
 				],
 			});
 		}
@@ -388,8 +379,7 @@ export class PicodeStatusSection extends Disposable implements IAICustomizationM
 			return element;
 		};
 
-		tile(Codicon.terminal, 'blue', localize('picodeStatusPiVersion', "pi version"), data.piVersion ?? '—',
-			data.runtime === 'external' ? localize('picodeStatusExternalShort', "On the PATH") : localize('picodeStatusInternalShort', "Bundled"));
+		tile(Codicon.terminal, 'blue', localize('picodeStatusPiVersion', "Agent version"), data.piVersion ?? '—');
 
 		const model = data.model ?? data.defaultModel;
 		if (model !== undefined) {
@@ -501,7 +491,7 @@ const contribution: IAICustomizationManagementSectionContribution = {
 	id: AICustomizationManagementSection.Status,
 	label: localize('picodeAgentStatusLabel', "Status"),
 	icon: Codicon.dashboard,
-	description: localize('picodeAgentOverviewDescription', "The pi in force, its model and the providers it can use."),
+	description: localize('picodeAgentOverviewDescription', "Which agent is answering, its model and the providers it can use."),
 	keywords: ['status', 'pi', 'version', 'restart', 'profile', 'model', 'providers'],
 	supportsHarness: () => true,
 	create: (instantiationService, container) => instantiationService.createInstance(PicodeStatusSection, container),

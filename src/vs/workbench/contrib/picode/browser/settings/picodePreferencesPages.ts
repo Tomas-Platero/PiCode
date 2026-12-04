@@ -203,7 +203,7 @@ registerPage({
 			value => void commandService.executeCommand(value === 'agent' ? 'picode.appearance.useAgentLayout' : 'picode.appearance.useEditorLayout'),
 			['picode.appearance.layout'],
 		);
-		page.selectRow<string>({ key: 'picode.appearance.agentStartView', name: localize('picodeAgentStartView', "First review tab in Agent layout"), choices: [
+		page.selectRow<string>({ key: 'picode.appearance.agentStartView', name: localize('picodeAgentStartView', "Tab shown first in Agent"), description: localize('picodeAgentStartViewDesc', "What the right-hand side shows when PiCode opens in the Agent layout."), choices: [
 			{ value: 'status', label: localize('picodeAgentStartStatus', "Status") },
 			{ value: 'files', label: localize('picodeMoreFiles', "Files") },
 			{ value: 'search', label: localize('picodeAgentStartSearch', "Search") },
@@ -247,7 +247,7 @@ registerPage({
 			description: localize('picodeSetRestoreDesc', "What reopens when PiCode starts."),
 			choices: [
 				{ value: 'all', label: localize('picodeSetRestoreAll', "All windows") },
-				{ value: 'preserve', label: localize('picodeSetRestorePreserve', "Always all windows") },
+				{ value: 'preserve', label: localize('picodeSetRestorePreserve', "All windows, even when opening a file") },
 				{ value: 'folders', label: localize('picodeSetRestoreFolders', "Folders only") },
 				{ value: 'one', label: localize('picodeSetRestoreOne', "Last window") },
 				{ value: 'none', label: localize('picodeSetRestoreNone', "None") },
@@ -283,7 +283,7 @@ registerPage({
 		page.numberRow({ key: 'editor.tabSize', name: localize('picodeSetTabSize', "Tab size"), description: localize('picodeSetTabSizeDesc', "Number of spaces per tab."), min: 1, max: 16, keywords: 'indent' });
 		page.switchRow({ key: 'editor.insertSpaces', name: localize('picodeNewInsertSpaces', "Indent with spaces"), description: localize('picodeNewInsertSpacesDesc', "Use spaces instead of tabs when indenting.") });
 		page.switchRow({ key: 'editor.detectIndentation', name: localize('picodeNewDetectIndent', "Detect indentation"), description: localize('picodeNewDetectIndentDesc', "Follow each file's existing indentation when opening it.") });
-		page.selectRow<string>({ key: 'editor.renderWhitespace', name: localize('picodeNewWhitespace', "Show whitespace"), choices: [
+		page.selectRow<string>({ key: 'editor.renderWhitespace', name: localize('picodeNewWhitespace', "Show whitespace"), description: localize('picodeNewWhitespaceDesc', "Dots for spaces and arrows for tabs, so you can tell them apart."), choices: [
 			{ value: 'none', label: localize('picodePrefOff', "Off") },
 			{ value: 'selection', label: localize('picodeNewSelection', "Selection") },
 			{ value: 'boundary', label: localize('picodeNewBoundary', "Between and around text") },
@@ -295,6 +295,7 @@ registerPage({
 		page.selectRow<string>({
 			key: 'editor.wordWrap',
 			name: localize('picodeSetWrap', "Word wrap"),
+			description: localize('picodeSetWrapDesc', "Break long lines so they fit on screen."),
 			choices: [
 				{ value: 'off', label: localize('picodeSetWrapOff', "Off") },
 				{ value: 'on', label: localize('picodeSetWrapOn', "On") },
@@ -324,7 +325,7 @@ registerPage({
 				{ value: 'onWindowChange', label: localize('picodeSetAutoSaveWindow', "On window change") },
 			],
 		});
-		page.numberRow({ key: 'files.autoSaveDelay', name: localize('picodeNewSaveDelay', "Auto save delay (ms)"), description: localize('picodeNewSaveDelayDesc', "Wait this long before saving when auto save is set to After delay."), min: 0, max: 600000, step: 100 });
+		page.numberRow({ key: 'files.autoSaveDelay', name: localize('picodeNewSaveDelay', "Auto save wait (ms)"), description: localize('picodeNewSaveDelayDesc', "How long PiCode waits before saving on its own, when Auto save is set to After delay."), min: 0, max: 600000, step: 100 });
 		page.switchRow({ key: 'editor.formatOnSave', name: localize('picodePrefFormatOnSave', "Format on save"), description: localize('picodeSetFormatOnSaveDesc', "Format the file each time it's saved.") });
 		page.switchRow({ key: 'editor.formatOnPaste', name: localize('picodeNewPasteFormat', "Format on paste"), description: localize('picodeNewPasteFormatDesc', "Format pasted code when a formatter is available.") });
 		page.switchRow({ key: 'files.trimTrailingWhitespace', name: localize('picodeMoreTrim', "Remove trailing spaces on save"), description: localize('picodeMoreTrimDesc', "Remove spaces at the ends of lines when saving files.") });
@@ -343,21 +344,21 @@ registerPage({
 			{ value: 'beforeWhitespace', label: localize('picodeExtraBeforeSpace', "Before whitespace") },
 			{ value: 'never', label: localize('picodePrefOff', "Off") },
 		] });
-		page.switchRow({ key: 'editor.hover.enabled', name: localize('picodeExtraHover', "Show code information on hover") });
-		page.switchRow({ key: 'editor.selectionHighlight', name: localize('picodeExtraSelection', "Highlight matching selections") });
-		page.selectRow<string>({ key: 'editor.occurrencesHighlight', name: localize('picodeExtraOccurrences', "Highlight matching symbols"), choices: [
+		page.switchRow({ key: 'editor.hover.enabled', name: localize('picodeExtraHover', "Show code information on hover"), description: localize('picodeExtraHoverDesc', "Point at a name to see what it is and how to use it.") });
+		page.switchRow({ key: 'editor.selectionHighlight', name: localize('picodeExtraSelection', "Highlight matching selections"), description: localize('picodeExtraSelectionDesc', "Mark the other places with the same text you selected.") });
+		page.selectRow<string>({ key: 'editor.occurrencesHighlight', name: localize('picodeExtraOccurrences', "Highlight matching symbols"), description: localize('picodeExtraOccurrencesDesc', "Mark everywhere the name under the cursor is used."), choices: [
 			{ value: 'off', label: localize('picodePrefOff', "Off") },
 			{ value: 'singleFile', label: localize('picodeSetContextFile', "Current file") },
 			{ value: 'multiFile', label: localize('picodeExtraOpenFiles', "Open files") },
 		] });
-		page.switchRow({ key: 'editor.linkedEditing', name: localize('picodeMoreLinked', "Edit matching tags together"), description: localize('picodeMoreLinkedDesc', "Update the matching tag while editing, when supported by the language.") });
+		page.switchRow({ key: 'editor.linkedEditing', name: localize('picodeMoreLinked', "Edit matching tags together"), description: localize('picodeMoreLinkedDesc', "Rename an opening HTML tag and its closing tag changes with it.") });
 		page.selectRow<string>({ key: 'editor.quickSuggestions', name: localize('picodeMoreSuggestions', "Suggestions while typing"), choices: [
 			{ value: 'on', label: localize('picodePrefOn', "On") },
 			{ value: 'off', label: localize('picodePrefOff', "Off") },
 			{ value: 'inline', label: localize('picodeMoreInline', "Inline") },
 			{ value: 'offWhenInlineCompletions', label: localize('picodeMoreSuggestionInline', "Off when inline suggestions appear") },
 		], read: value => typeof value === 'string' ? value : value === true ? 'on' : value === false ? 'off' : 'custom' });
-		page.numberRow({ key: 'editor.quickSuggestionsDelay', name: localize('picodeMoreSuggestDelay', "Suggestion delay (ms)"), min: 0, max: 10000, step: 50 });
+		page.numberRow({ key: 'editor.quickSuggestionsDelay', name: localize('picodeMoreSuggestDelay', "Suggestion wait (ms)"), description: localize('picodeMoreSuggestDelayDesc', "How long to wait before suggestions show up."), min: 0, max: 10000, step: 50 });
 		page.switchRow({ key: 'workbench.editor.restoreViewState', name: localize('picodeMoreRestorePosition', "Remember file position"), description: localize('picodeMoreRestorePositionDesc', "Restore the cursor and scroll position when reopening a file.") });
 		page.group(localize('picodeMoreTabs', "Tabs"));
 		page.selectRow<string>({ key: 'workbench.editor.tabSizing', name: localize('picodeMoreTabSize', "Tab width"), choices: [
@@ -365,13 +366,13 @@ registerPage({
 			{ value: 'shrink', label: localize('picodeMoreShrink', "Shrink to fit") },
 			{ value: 'fixed', label: localize('picodeMoreFixed', "Fixed") },
 		] });
-		page.switchRow({ key: 'workbench.editor.wrapTabs', name: localize('picodeMoreWrapTabs', "Wrap tabs onto multiple rows") });
-		page.switchRow({ key: 'workbench.editor.highlightModifiedTabs', name: localize('picodeMoreHighlightModified', "Highlight modified tabs") });
-		page.selectRow<string>({ key: 'workbench.editor.preventPinnedEditorClose', name: localize('picodeMoreProtectPinned', "Protect pinned tabs"), choices: [
+		page.switchRow({ key: 'workbench.editor.wrapTabs', name: localize('picodeMoreWrapTabs', "Wrap tabs onto multiple rows"), description: localize('picodeMoreWrapTabsDesc', "When there are many tabs, show them all instead of scrolling.") });
+		page.switchRow({ key: 'workbench.editor.highlightModifiedTabs', name: localize('picodeMoreHighlightModified', "Highlight unsaved tabs"), description: localize('picodeMoreHighlightModifiedDesc', "A line on top of each tab with changes you haven't saved.") });
+		page.selectRow<string>({ key: 'workbench.editor.preventPinnedEditorClose', name: localize('picodeMoreProtectPinned', "Protect pinned tabs"), description: localize('picodeMoreProtectPinnedDesc', "Keep pinned tabs from closing by accident."), choices: [
 			{ value: 'keyboardAndMouse', label: localize('picodeMoreKeyboardMouse', "Keyboard and mouse") },
-			{ value: 'keyboard', label: localize('picodePrefKeyboard', "Keyboard") },
-			{ value: 'mouse', label: localize('picodeMoreMouse', "Mouse") },
-			{ value: 'never', label: localize('picodeNewNothing', "Nothing") },
+			{ value: 'keyboard', label: localize('picodeMorePinnedKeyboard', "Keyboard only") },
+			{ value: 'mouse', label: localize('picodeMorePinnedMouse', "Mouse only") },
+			{ value: 'never', label: localize('picodePrefOff', "Off") },
 		] });
 	},
 });
@@ -385,7 +386,7 @@ registerPage({
 	description: localize('picodeMoreFilesDesc', "How files and folders appear and behave."),
 	keywords: ['files', 'folders', 'explorer', 'delete', 'move', 'trash', 'sort'],
 	build: (page, { commandService }) => {
-		page.buttonRow({ name: localize('picodeFilesExcluded', "Hidden files and folders") }, localize('picodePrefManage', "Manage"), () => commandService.executeCommand('workbench.action.openSettings2', { query: '@id:files.exclude' }));
+		page.buttonRow({ name: localize('picodeFilesExcluded', "Hidden files and folders"), description: localize('picodeFilesExcludedDesc', "Choose what stays out of the explorer and search.") }, localize('picodePrefManage', "Manage"), () => commandService.executeCommand('workbench.action.openSettings2', { query: '@id:files.exclude' }));
 		page.switchRow({ key: 'explorer.confirmDelete', name: localize('picodeMoreConfirmDelete', "Confirm before deleting") });
 		page.switchRow({ key: 'explorer.confirmDragAndDrop', name: localize('picodeMoreConfirmMove', "Confirm before moving by drag and drop") });
 		page.switchRow({ key: 'files.enableTrash', name: localize('picodeMoreTrash', "Move deleted files to trash"), description: localize('picodeMoreTrashDesc', "Use the system trash when available.") });
@@ -395,7 +396,7 @@ registerPage({
 			{ value: 'focusNoScroll', label: localize('picodeMoreNoScroll', "Select without scrolling") },
 		], read: value => value === true ? 'on' : value === false ? 'off' : String(value), write: value => value === 'on' ? true : value === 'off' ? false : value });
 		page.switchRow({ key: 'explorer.compactFolders', name: localize('picodeMoreCompactFolders', "Compact single folders"), description: localize('picodeMoreCompactFoldersDesc', "Show folders with a single child together.") });
-		page.switchRow({ key: 'explorer.fileNesting.enabled', name: localize('picodeExtraNest', "Group related files") });
+		page.switchRow({ key: 'explorer.fileNesting.enabled', name: localize('picodeExtraNest', "Group related files"), description: localize('picodeExtraNestDesc', "Tuck files like package-lock.json under the file they belong to.") });
 		page.selectRow<string>({ key: 'explorer.sortOrder', name: localize('picodeMoreSort', "Sort files"), choices: [
 			{ value: 'default', label: localize('picodeMoreFoldersFirst', "Name, folders first") },
 			{ value: 'mixed', label: localize('picodeMoreMixed', "Name, mixed") },
@@ -413,34 +414,58 @@ registerPage({
 	id: AICustomizationManagementSection.ChatAgent,
 	label: localize('picodePrefChat', "Chat and agent"),
 	icon: Codicon.robot,
-	description: localize('picodeSetChatDesc', "Model behavior and the context pi receives."),
+	description: localize('picodeSetChatDesc', "How you talk with PiCode, and what it sees and tells you."),
 	keywords: ['pi', 'thinking', 'reasoning', 'context', 'project', 'tools', 'voice', 'dictation', 'ai'],
 	build: (page, { commandService }) => {
-		page.switchRow({ key: 'picode.chat.confirmSend', name: localize('picodeChatConfirmSetting', "Confirm before sending") });
 		page.switchRow({ key: 'picode.chat.enterToSend', name: localize('picodeChatEnterSetting', "Send with Enter"), description: localize('picodeChatEnterSettingDesc', "Turn off to use Ctrl+Enter or Cmd+Enter to send.") });
-		page.switchRow({ key: 'picode.chat.suggestNewSessions', name: localize('picodeSuggestNewSessionsSetting', "Suggest new sessions for unrelated tasks"), description: localize('picodeSuggestNewSessionsDesc', "When you ask for something unrelated in the middle of a chat, pi offers to start it in a new session so this conversation stays focused.") });
+		page.switchRow({ key: 'picode.chat.confirmSend', name: localize('picodeChatConfirmSetting', "Confirm before sending"), description: localize('picodeChatConfirmSettingDesc', "Take one last look before your message goes to PiCode.") });
+		page.switchRow({ key: 'picode.sessions.autoName', name: localize('picodeSessionAutoNameSetting', "Name sessions automatically"), description: localize('picodeSessionAutoNameDescription', "Name new sessions from their first message. Turn off to choose a name.") });
+		page.switchRow({ key: 'picode.chat.suggestNewSessions', name: localize('picodeSuggestNewSessionsSetting', "Suggest new sessions for unrelated tasks"), description: localize('picodeSuggestNewSessionsDesc', "When you ask for something unrelated in the middle of a chat, PiCode offers to start it in a new session so this conversation stays focused.") });
 		page.switchRow({ key: 'picode.chat.confirmClose', name: localize('picodeChatConfirmCloseSetting', "Confirm before closing an active chat"), description: localize('picodeChatConfirmCloseDescription', "Ask before closing a window while a chat is responding.") });
-		page.switchRow({ key: 'picode.chat.askForPasswords', name: localize('picodeAskPasswords', "Ask for passwords in PiCode"), description: localize('picodeAskPasswordsDesc', "When a command pi runs needs a password (git, ssh, sudo -A), ask for it in a masked box. It goes only to that command, never to pi or the chat. Takes effect after a reload.") });
-		page.selectRow<string>({ key: 'picode.chat.keepAwake', name: localize('picodeKeepAwakeSetting', "Keep the computer awake while pi works"), description: localize('picodeKeepAwakeSettingDesc', "Long tasks keep going when you step away. The screen can still turn off."), choices: [
+
+		page.group(localize('picodeSetChatLook', "In the chat"));
+		page.numberRow({ key: 'chat.fontSize', name: localize('picodeExtraChatFont', "Chat text size"), min: 8, max: 40 });
+		page.switchRow({
+			key: 'picode.pi.reasoning',
+			name: localize('picodeSetReasoning', "Show thinking"),
+			description: localize('picodeSetReasoningDesc', "Show the model's reasoning above its answer."),
+			read: stored => stored !== 'hide',
+			write: on => on ? 'show' : 'hide',
+		});
+		page.selectRow<string>({ key: 'chat.agent.thinking.collapsedTools', name: localize('picodeExtraToolsView', "Group agent actions"), description: localize('picodeExtraToolsViewDesc', "Fold the steps PiCode takes into one line you can open."), choices: [
+			{ value: 'off', label: localize('picodePrefOff', "Off") },
+			{ value: 'withThinking', label: localize('picodeExtraWithThinking', "With thinking") },
+			{ value: 'always', label: localize('picodeNewAll', "Always") },
+		] });
+		page.selectRow<string>({ key: 'chat.notifyWindowOnResponseReceived', name: localize('picodeExtraNotify', "Notify when a response arrives"), description: localize('picodeExtraNotifyDesc', "So you can do something else while PiCode answers."), choices: [
+			{ value: 'off', label: localize('picodePrefOff', "Off") },
+			{ value: 'windowNotFocused', label: localize('picodeExtraUnfocused', "When the window is inactive") },
+			{ value: 'always', label: localize('picodeNewAll', "Always") },
+		] });
+
+		page.group(localize('picodeSetWhileWorking', "While PiCode works"));
+		page.selectRow<string>({ key: 'picode.chat.keepAwake', name: localize('picodeKeepAwakeSetting', "Keep the computer awake while PiCode works"), description: localize('picodeKeepAwakeSettingDesc', "Long tasks keep going when you step away. The screen can still turn off."), choices: [
 			{ value: 'whenPluggedIn', label: localize('picodeKeepAwakePlugged', "When plugged in") },
 			{ value: 'always', label: localize('picodeKeepAwakeAlways', "Always") },
 			{ value: 'never', label: localize('picodeKeepAwakeNever', "Never") },
 		] });
-		page.switchRow({ key: 'picode.agentBridge.enabled', name: localize('picodeAgentBridgeSetting', "Let other apps start chats"), description: localize('picodeAgentBridgeSettingDesc', "Apps you run on this computer can open a project and start a chat with pi. Only your Windows account on this computer can connect.") });
-		page.switchRow({ key: 'picode.sessions.autoName', name: localize('picodeSessionAutoNameSetting', "Name sessions automatically"), description: localize('picodeSessionAutoNameDescription', "Name new sessions from their first message. Turn off to choose a name.") });
+		page.switchRow({ key: 'picode.chat.askForPasswords', name: localize('picodeAskPasswords', "Ask for passwords in PiCode"), description: localize('picodeAskPasswordsDesc', "When something PiCode runs needs a password, like git or ssh, it asks you in a private box. Only that command sees it; it never reaches the chat. Takes effect after a reload.") });
+		page.switchRow({ key: 'picode.agentBridge.enabled', name: localize('picodeAgentBridgeSetting', "Let other apps start chats"), description: localize('picodeAgentBridgeSettingDesc', "Apps you run on this computer can open a project and start a chat with PiCode. Only your Windows account on this computer can connect.") });
+
+		page.group(localize('picodeSetModelGroup', "Model"));
 		const runtime = page.segmentedRow({
 			key: 'picode.pi.runtime',
-			name: localize('picodeSetRuntime', "pi runtime"),
-			description: localize('picodeSetRuntimeDesc', "Use the version bundled with PiCode or the one installed on your system. Applies to new chats."),
+			name: localize('picodeSetRuntime', "Which agent to use"),
+			description: localize('picodeSetRuntimeDesc', "The one that comes with PiCode, or the one installed on your computer. Applies to new chats."),
 			choices: [
-				{ value: 'internal', label: localize('picodeSetRuntimeInternal', "Bundled") },
-				{ value: 'external', label: localize('picodeSetRuntimeExternal', "System") },
+				{ value: 'internal', label: localize('picodeSetRuntimeInternal', "Built in") },
+				{ value: 'external', label: localize('picodeSetRuntimeExternal', "Your own") },
 			],
 		});
 		// System only makes sense when this computer has its own pi: without one the option is locked.
 		void commandService.executeCommand<{ readonly found: boolean }>('picode.setup.probeExternal').then(probe => {
 			if (probe && !probe.found) {
-				page.lockChoice(runtime, 'external', localize('picodeSetRuntimeNoSystem', "There's no pi installed on this computer yet. Install it to use your own."));
+				page.lockChoice(runtime, 'external', localize('picodeSetRuntimeNoSystem', "There's no agent installed on this computer yet."));
 			}
 		}, () => { /* the connector is not running (AI off): nothing to say */ });
 		page.selectRow<string>({
@@ -459,31 +484,13 @@ registerPage({
 				{ value: 'max', label: localize('picodeSetThinkingMax', "Max") },
 			],
 		});
-		page.switchRow({
-			key: 'picode.pi.reasoning',
-			name: localize('picodeSetReasoning', "Show thinking"),
-			description: localize('picodeSetReasoningDesc', "Show the model's reasoning above its answer."),
-			read: stored => stored !== 'hide',
-			write: on => on ? 'show' : 'hide',
-		});
-		page.group(localize('picodePiNotices', "Notices"));
-		page.switchRow({ key: 'picode.pi.notices.cacheMisses', name: localize('picodePiNoticeCacheMisses', "Cache misses"), description: localize('picodePiNoticeCacheMissesDesc', "Notify when a request cannot reuse much of the prompt cache.") });
-		page.switchRow({ key: 'picode.pi.notices.cacheWarming', name: localize('picodePiNoticeCacheWarming', "Cache refreshes"), description: localize('picodePiNoticeCacheWarmingDesc', "Show the cost when the prompt cache is refreshed.") });
-		page.switchRow({ key: 'picode.pi.notices.compactionCosts', name: localize('picodePiNoticeCompactionCosts', "Compaction costs"), description: localize('picodePiNoticeCompactionCostsDesc', "Show the cost when a conversation is compacted.") });
-		page.switchRow({ key: 'picode.pi.notices.reasoningDrops', name: localize('picodePiNoticeReasoningDrops', "Omitted reasoning"), description: localize('picodePiNoticeReasoningDropsDesc', "Notify when a provider omits earlier reasoning.") });
+		page.group(localize('picodePiNotices', "Notices in the chat"));
+		page.switchRow({ key: 'picode.pi.notices.cacheMisses', name: localize('picodePiNoticeCacheMisses', "When a message costs more than usual"), description: localize('picodePiNoticeCacheMissesDesc', "Let you know when PiCode couldn't reuse what it had already sent, so the message cost more.") });
+		page.switchRow({ key: 'picode.pi.notices.cacheWarming', name: localize('picodePiNoticeCacheWarming', "Keeping the conversation ready"), description: localize('picodePiNoticeCacheWarmingDesc', "Show what it costs when PiCode refreshes the conversation so your next message stays cheap.") });
+		page.switchRow({ key: 'picode.pi.notices.compactionCosts', name: localize('picodePiNoticeCompactionCosts', "Summing up long conversations"), description: localize('picodePiNoticeCompactionCostsDesc', "Show what it costs when PiCode shortens a long conversation to keep going.") });
+		page.switchRow({ key: 'picode.pi.notices.reasoningDrops', name: localize('picodePiNoticeReasoningDrops', "Lost reasoning"), description: localize('picodePiNoticeReasoningDropsDesc', "Let you know when a provider drops PiCode's earlier reasoning.") });
 
 		page.group(localize('picodeSetContext', "Context"));
-		page.numberRow({ key: 'chat.fontSize', name: localize('picodeExtraChatFont', "Chat text size"), min: 8, max: 40 });
-		page.selectRow<string>({ key: 'chat.notifyWindowOnResponseReceived', name: localize('picodeExtraNotify', "Notify when a response arrives"), choices: [
-			{ value: 'off', label: localize('picodePrefOff', "Off") },
-			{ value: 'windowNotFocused', label: localize('picodeExtraUnfocused', "When the window is inactive") },
-			{ value: 'always', label: localize('picodeNewAll', "Always") },
-		] });
-		page.selectRow<string>({ key: 'chat.agent.thinking.collapsedTools', name: localize('picodeExtraToolsView', "Group agent actions"), choices: [
-			{ value: 'off', label: localize('picodePrefOff', "Off") },
-			{ value: 'withThinking', label: localize('picodeExtraWithThinking', "With thinking") },
-			{ value: 'always', label: localize('picodeNewAll', "Always") },
-		] });
 		page.switchRow({
 			key: 'picode.context.attach',
 			name: localize('picodeSetAttach', "Include editor context"),
@@ -492,6 +499,7 @@ registerPage({
 		page.selectRow<string>({
 			key: 'picode.context.mode',
 			name: localize('picodeSetContextMode', "Context scope"),
+			description: localize('picodeSetContextModeDesc', "How much of the editor goes with each message."),
 			choices: [
 				{ value: 'project', label: localize('picodeSetContextProject', "Workspace") },
 				{ value: 'file', label: localize('picodeSetContextFile', "Current file") },
@@ -500,8 +508,8 @@ registerPage({
 		});
 		page.selectRow<string>({
 			key: 'picode.pi.projectMode',
-			name: localize('picodeSetProjectMode', "Working directory"),
-			description: localize('picodeSetProjectModeDesc', "Used when several folders are open."),
+			name: localize('picodeSetProjectMode', "Working folder"),
+			description: localize('picodeSetProjectModeDesc', "Where PiCode works when several folders are open."),
 			choices: [
 				{ value: 'auto', label: localize('picodeSetProjectAuto', "Automatic") },
 				{ value: 'workspace', label: localize('picodeSetProjectWorkspace', "All folders") },
@@ -516,7 +524,7 @@ registerPage({
 			() => commandService.executeCommand('aiCustomization.openManagementEditor', AICustomizationManagementSection.Agents),
 		);
 		page.buttonRow(
-			{ name: localize('picodePrefTools', "Tools"), description: localize('picodeSetToolsDesc', "Choose which tools pi can use."), keywords: 'bash edit write' },
+			{ name: localize('picodePrefTools', "Tools"), description: localize('picodeSetToolsDesc', "Choose which tools PiCode can use."), keywords: 'bash edit write' },
 			localize('picodePrefManage', "Manage"),
 			() => commandService.executeCommand('aiCustomization.openManagementEditor', AICustomizationManagementSection.Tools),
 		);
@@ -571,11 +579,11 @@ registerPage({
 			() => commandService.executeCommand('workbench.action.terminal.selectDefaultShell'),
 		);
 		page.numberRow({ key: 'terminal.integrated.fontSize', name: localize('picodePrefTerminalFont', "Font size"), min: 6, max: 40 });
-		page.switchRow({ key: 'terminal.integrated.enablePersistentSessions', name: localize('picodeExtraTerminalRestore', "Restore terminals after restarting") });
-		page.selectRow<string>({ key: 'terminal.integrated.confirmOnKill', name: localize('picodeExtraTerminalConfirm', "Confirm before closing running terminals"), choices: [
+		page.switchRow({ key: 'terminal.integrated.enablePersistentSessions', name: localize('picodeExtraTerminalRestore', "Restore terminals after restarting"), description: localize('picodeExtraTerminalRestoreDesc', "Your terminals come back the way you left them.") });
+		page.selectRow<string>({ key: 'terminal.integrated.confirmOnKill', name: localize('picodeExtraTerminalConfirm', "Confirm before closing running terminals"), description: localize('picodeExtraTerminalConfirmDesc', "Ask before closing a terminal that's still busy."), choices: [
 			{ value: 'never', label: localize('picodePrefOff', "Off") },
-			{ value: 'editor', label: localize('picodePrefEditor', "Editor") },
-			{ value: 'panel', label: localize('picodeExtraPanel', "Panel") },
+			{ value: 'editor', label: localize('picodeExtraTerminalInEditor', "Terminals in the editor") },
+			{ value: 'panel', label: localize('picodeExtraTerminalInPanel', "Terminals in the panel") },
 			{ value: 'always', label: localize('picodeNewAll', "Always") },
 		] });
 		page.textRow({ key: 'terminal.integrated.fontFamily', name: localize('picodeSetFont', "Font family"), description: localize('picodeNewTerminalFontDesc', "Leave empty to use the editor font.") });
@@ -607,19 +615,19 @@ registerPage({
 	id: AICustomizationManagementSection.Memory,
 	label: localize('picodePrefMemory', "Memory"),
 	icon: Codicon.database,
-	description: localize('picodeSetMemoryDesc', "What pi remembers across chats."),
+	description: localize('picodeSetMemoryDesc', "What PiCode remembers across chats."),
 	keywords: ['engram', 'remember'],
 	build: (page, { commandService }) => {
 		page.switchRow({
 			key: 'picode.memory.enabled',
 			name: localize('picodeSetMemoryOn', "Enable memory"),
-			description: localize('picodeSetMemoryOnDesc', "Let pi save decisions and learnings and recall them in later chats."),
+			description: localize('picodeSetMemoryOnDesc', "Let PiCode save decisions and learnings and recall them in later chats."),
 		});
-		page.switchRow({ key: 'picode.memory.confirmSave', name: localize('picodeMemoryConfirmSetting', "Confirm before saving memories"), description: localize('picodeMemoryConfirmSettingDesc', "Ask before memory tools save or change a memory in chat.") });
+		page.switchRow({ key: 'picode.memory.confirmSave', name: localize('picodeMemoryConfirmSetting', "Confirm before saving memories"), description: localize('picodeMemoryConfirmSettingDesc', "PiCode asks you first, right in the chat, before it saves or changes a memory.") });
 		// The check runs here and its answer appears right below, instead of in a document of its own.
 		let result: HTMLElement | undefined;
 		const checkButton = page.buttonRow(
-			{ name: localize('picodePrefMemoryCheck', "Check memory"), description: localize('picodeSetMemoryCheckDesc', "Check memory for problems.") },
+			{ name: localize('picodePrefMemoryCheck', "Check memory"), description: localize('picodeSetMemoryCheckDesc', "Make sure PiCode's memory is working well.") },
 			localize('picodePrefCheck', "Check"),
 			async () => {
 				const row = checkButton.closest('.picode-set-row');
@@ -671,7 +679,7 @@ registerPage({
 				agentDesc.textContent = !status?.updates
 					? localize('picodeMcpSectionUnknown', "Unknown")
 					: targets.length === 0
-					? localize('picodeSetAgentCurrent', "pi {0}, packages and memory are up to date.", status.piVersion ?? '')
+					? localize('picodeSetAgentCurrent', "Agent {0}, packages and memory are up to date.", status.piVersion ?? '')
 					: targets.map(t => `${t.name} ${t.installed} → ${t.latest}`).join(' · ');
 			}
 			if (targets.length > 0) {
@@ -688,7 +696,7 @@ registerPage({
 		page.segmentedRow({
 			key: 'update.mode',
 			name: localize('picodeSetUpdateMode', "Update mode"),
-			description: localize('picodeSetUpdateModeDesc', "Automatic keeps everything up to date for you: PiCode, pi, its packages and your extensions."),
+			description: localize('picodeSetUpdateModeDesc', "Automatic keeps everything up to date for you: PiCode, its agent, packages and your extensions."),
 			choices: [
 				{ value: 'default', label: localize('picodePrefUpdateAuto', "Automatic") },
 				{ value: 'start', label: localize('picodeSetUpdateStart', "On startup") },
@@ -696,7 +704,7 @@ registerPage({
 				{ value: 'none', label: localize('picodePrefUpdateNone', "Off") },
 			],
 		});
-		page.switchRow({ key: 'picode.updates.check', name: localize('picodeSetAgentUpdates', "Check for agent updates"), description: localize('picodeSetAgentUpdatesDesc', "pi, its packages and memory, in the background.") });
+		page.switchRow({ key: 'picode.updates.check', name: localize('picodeSetAgentUpdates', "Check for agent updates"), description: localize('picodeSetAgentUpdatesDesc', "The agent, its packages and memory, in the background.") });
 		page.switchRow({
 			key: 'extensions.autoUpdate',
 			name: localize('picodeSetExtensionAutoUpdate', "Update extensions automatically"),
@@ -742,13 +750,14 @@ registerPage({
 		page.switchRow({
 			key: PICODE_PLAYFUL_ANIMATIONS_SETTING,
 			name: localize('picodeSetPlayful', "Playful animations"),
-			description: localize('picodeSetPlayfulDesc', "The chat's robot waves hello, and the icons in Settings, the top bar, the side tabs and the sessions column move when you point at them. Turn it off to keep things still and save a little power."),
+			description: localize('picodeSetPlayfulDesc', "Little touches of life: the chat's robot waves and icons move when you point at them. Turn them off to keep things still and save a little power."),
 			keywords: 'animation motion icons robot wave battery',
 		});
 		page.switchRow({ key: 'window.autoDetectHighContrast', name: localize('picodeSetContrast', "Auto-detect high contrast"), description: localize('picodeSetContrastDesc', "Use a high-contrast theme when your system does.") });
 		page.segmentedRow({
 			key: 'editor.accessibilitySupport',
 			name: localize('picodePrefScreenReader', "Screen reader support"),
+			description: localize('picodePrefScreenReaderDesc', "Adapts PiCode so your screen reader can follow along."),
 			choices: [
 				{ value: 'auto', label: localize('picodePrefSystem', "System") },
 				{ value: 'on', label: localize('picodePrefOn', "On") },

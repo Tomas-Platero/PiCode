@@ -158,7 +158,7 @@ class PicodeSetupNudgeContribution extends Disposable implements IWorkbenchContr
 			append(head, $('.picode-setup-nudge-mark')).appendChild(renderIcon(Codicon.check));
 			const text = append(head, $('.picode-setup-nudge-text'));
 			append(text, $('h3')).textContent = localize('picodeNudge.readyTitle', "All set!");
-			append(text, $('p')).textContent = localize('picodeNudge.readyLead', "pi is ready. Say hello whenever you like.");
+			append(text, $('p')).textContent = localize('picodeNudge.readyLead', "PiCode is ready. Say hello whenever you like.");
 			return;
 		}
 
@@ -168,7 +168,7 @@ class PicodeSetupNudgeContribution extends Disposable implements IWorkbenchContr
 		append(text, $('h3')).textContent = this.skipped
 			? localize('picodeNudge.skippedTitle', "You skipped this part of the setup")
 			: localize('picodeNudge.title', "Let's get the chat ready");
-		append(text, $('p')).textContent = localize('picodeNudge.lead', "To chat with pi you need two things: a provider, the service that runs the AI, and a model to talk to. It only takes a minute.");
+		append(text, $('p')).textContent = localize('picodeNudge.lead', "To chat with PiCode you need two things: a provider, the service that runs the AI, and a model to talk to. It only takes a minute.");
 		const close = append(head, $('button.picode-setup-nudge-close')) as HTMLButtonElement;
 		close.type = 'button';
 		close.title = localize('picodeNudge.notNow', "Not now");
@@ -209,7 +209,7 @@ class PicodeSetupNudgeContribution extends Disposable implements IWorkbenchContr
 			() => void this.commandService.executeCommand(PROVIDERS_COMMAND, 'providers'));
 		step(2, false, providerDone,
 			localize('picodeNudge.modelTitle', "Choose a model"),
-			localize('picodeNudge.modelHint', "Pick the one pi will talk with. You can change it any time."),
+			localize('picodeNudge.modelHint', "Pick the one PiCode will talk with. You can change it any time."),
 			localize('picodeNudge.modelAction', "Choose"),
 			() => void this.commandService.executeCommand(PROVIDERS_COMMAND, 'models'));
 

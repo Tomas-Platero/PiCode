@@ -1786,10 +1786,10 @@ export class ProviderListSettingWidget extends AbstractListSettingWidget<IProvid
 			deleteActionTooltip: localize('picode.removeProvider', "Remove provider"),
 			editActionTooltip: localize('picode.editProvider', "Edit provider"),
 			addButtonLabel: localize('picode.addProvider', "Add provider"),
-			profileSeparatorLabel: localize('picode.profileProviders', "From your pi profile"),
+			profileSeparatorLabel: localize('picode.profileProviders', "From your profile"),
 			profileModels: localize('picode.profileProviderModels', "models"),
 			profileCredential: localize('picode.profileProviderCredential', "sign-in"),
-			profileRowTooltip: localize('picode.profileProviderTooltip', "pi knows this provider from its own profile — a package, a subscription. It has no row in this form to edit; the status view shows it in full."),
+			profileRowTooltip: localize('picode.profileProviderTooltip', "PiCode knows this provider from its own profile — a package, a subscription. It has no row in this form to edit; the status view shows it in full."),
 		};
 	}
 }

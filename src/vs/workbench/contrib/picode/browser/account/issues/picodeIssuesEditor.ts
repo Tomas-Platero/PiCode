@@ -662,7 +662,7 @@ export class PicodeIssuesEditor extends EditorPane {
 		const actions = append(main, $('.picode-issues-detail-actions'));
 		const fix = append(actions, $('button.picode-issues-primary', { type: 'button' })) as HTMLButtonElement;
 		append(fix, $(`span${ThemeIcon.asCSSSelector(Codicon.sparkle)}`));
-		append(fix, $('span')).textContent = localize('picodeIssueFix', "Fix with pi");
+		append(fix, $('span')).textContent = localize('picodeIssueFix', "Fix with PiCode");
 		this.dialogStore.add(addDisposableListener(fix, EventType.CLICK, () => void this.actions.fix(this.currentIssue(issue.key) ?? issue)));
 		const blocked = this.actions.fixBlockedReason(issue, this.workspaceRepo);
 		if (blocked) {

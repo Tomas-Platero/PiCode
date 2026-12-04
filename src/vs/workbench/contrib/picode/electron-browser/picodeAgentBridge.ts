@@ -110,7 +110,7 @@ class PicodeAgentBridgeWindow extends Disposable implements IWorkbenchContributi
 				return { kind: 'not_sent', reason: 'failed', message: 'PiCode could not open the folder.' };
 			}
 			const trusted = await this.workspaceTrustRequestService.requestWorkspaceTrust({
-				message: localize('picodeAgentBridgeTrust', "An app on this computer wants pi to work in this folder. Trust it to start the chat."),
+				message: localize('picodeAgentBridgeTrust', "An app on this computer wants PiCode to work in this folder. Trust it to start the chat."),
 			});
 			if (!trusted) {
 				return { kind: 'not_sent', reason: 'folder_not_trusted', message: 'The folder was not trusted, so the chat did not start.' };

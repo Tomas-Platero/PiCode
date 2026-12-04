@@ -25,11 +25,11 @@ export function whatsNewFixes(): readonly IWhatsNewFix[] {
 	return [
 		{
 			since: '3.1.13',
-			text: localize('picodeWhatsNew.fix.thinkingColor', "**Thinking and answers, easy to tell apart.** pi's thinking now reads in a soft amber with a thin line beside it, so it never looks like the answer."),
+			text: localize('picodeWhatsNew.fix.thinkingColor', "**Thinking and answers, easy to tell apart.** PiCode's thinking now reads in a soft amber with a thin line beside it, so it never looks like the answer."),
 		},
 		{
 			since: '3.1.13',
-			text: localize('picodeWhatsNew.fix.colonCommands', "**/gentle:profiles works from the list.** Picking a command like /gentle:profiles from the slash list wrote \"/gentle profiles\", which pi didn't know. Both ways work now."),
+			text: localize('picodeWhatsNew.fix.colonCommands', "**/gentle:profiles works from the list.** Picking a command like /gentle:profiles from the slash list wrote \"/gentle profiles\", which PiCode didn't know. Both ways work now."),
 		},
 		{
 			since: '3.1.13',
@@ -45,11 +45,11 @@ export function whatsNewFixes(): readonly IWhatsNewFix[] {
 		},
 		{
 			since: '3.1.12',
-			text: localize('picodeWhatsNew.fix.readableAnswers', "**Answers that are easier to read.** pi gets to the point first, then uses short paragraphs and lists, so you see what happened at a glance."),
+			text: localize('picodeWhatsNew.fix.readableAnswers', "**Answers that are easier to read.** PiCode gets to the point first, then uses short paragraphs and lists, so you see what happened at a glance."),
 		},
 		{
 			since: '3.1.12',
-			text: localize('picodeWhatsNew.fix.gluedSentences', "**No more run-together sentences.** Every idea in pi's answers gets its own paragraph, so nothing blurs together."),
+			text: localize('picodeWhatsNew.fix.gluedSentences', "**No more run-together sentences.** Every idea in PiCode's answers gets its own paragraph, so nothing blurs together."),
 		},
 		{
 			since: '3.1.11',
@@ -65,7 +65,7 @@ export function whatsNewFixes(): readonly IWhatsNewFix[] {
 		},
 		{
 			since: '3.1.10',
-			text: localize('picodeWhatsNew.fix.mcpLatest', "**pi speaks the newest MCP.** pi 1.8 talks to the newest MCP servers on its own. If a server asks for it, its menu in Settings › MCP servers has Use the newest MCP version, and pi's own files now check themselves while you edit them."),
+			text: localize('picodeWhatsNew.fix.mcpLatest', "**PiCode speaks the newest MCP.** It talks to the newest MCP servers on its own. If a server asks for it, its menu in Settings › MCP servers has Use the newest MCP version, and the agent's own files now check themselves while you edit them."),
 		},
 		{
 			since: '3.1.10',
@@ -73,7 +73,7 @@ export function whatsNewFixes(): readonly IWhatsNewFix[] {
 		},
 		{
 			since: '3.1.10',
-			text: localize('picodeWhatsNew.fix.mcpOneLine', "**Local MCP servers keep starting.** A server written on one line, like npx -y …, now has its parts saved apart, so the new pi starts it on Windows too."),
+			text: localize('picodeWhatsNew.fix.mcpOneLine', "**Local MCP servers keep starting.** A server written on one line, like npx -y …, now has its parts saved apart, so PiCode starts it on Windows too."),
 		},
 		{
 			since: '3.1.9',
@@ -85,11 +85,11 @@ export function whatsNewFixes(): readonly IWhatsNewFix[] {
 		},
 		{
 			since: '3.1.7',
-			text: localize('picodeWhatsNew.fix.agentsCard', "**Your agents, at a glance.** When pi hands work to other agents, the chat shows one card with each of them, what it's doing in plain words and how long it's been at it. Open in Tasks takes you to the full detail."),
+			text: localize('picodeWhatsNew.fix.agentsCard', "**Your agents, at a glance.** When PiCode hands work to other agents, the chat shows one card with each of them, what it's doing in plain words and how long it's been at it. Open in Tasks takes you to the full detail."),
 		},
 		{
 			since: '3.1.7',
-			text: localize('picodeWhatsNew.fix.carriedOn', "**What pi does on its own reads like it.** When pi picks up again after a background job, the chat shows a quiet line across the conversation instead of a message that looked like yours, with the job, its folded steps and what pi wrote."),
+			text: localize('picodeWhatsNew.fix.carriedOn', "**What PiCode does on its own reads like it.** When PiCode picks up again after a background job, the chat shows a quiet line across the conversation instead of a message that looked like yours, with the job, its folded steps and what PiCode wrote."),
 		},
 		{
 			since: '3.1.7',
@@ -97,11 +97,11 @@ export function whatsNewFixes(): readonly IWhatsNewFix[] {
 		},
 		{
 			since: '3.1.7',
-			text: localize('picodeWhatsNew.fix.inputCorners', "**The chat box keeps its rounded corners** while pi is working."),
+			text: localize('picodeWhatsNew.fix.inputCorners', "**The chat box keeps its rounded corners** while PiCode is working."),
 		},
 		{
 			since: '3.1.6',
-			text: localize('picodeWhatsNew.fix.artifactsNotes', "**Artifacts shows what pi made for you.** The notes pi writes to organise its own work, like its task lists and plans, no longer appear as cards in Artifacts."),
+			text: localize('picodeWhatsNew.fix.artifactsNotes', "**Artifacts shows what PiCode made for you.** The notes PiCode writes to organise its own work, like its task lists and plans, no longer appear as cards in Artifacts."),
 		},
 		{
 			since: '3.1.5',
@@ -121,11 +121,11 @@ export function whatsNewFixes(): readonly IWhatsNewFix[] {
 		},
 		{
 			since: '3.1.4',
-			text: localize('picodeWhatsNew.fix.packagesList', "**Packages fill the page and read at a glance.** The list in Settings › Packages now uses all the room it has instead of stopping after a few rows. Each package shows its initial on a colour of its own when it has no picture, and its state has a colour: green when pi loads it, amber when it does not."),
+			text: localize('picodeWhatsNew.fix.packagesList', "**Packages fill the page and read at a glance.** The list in Settings › Packages now uses all the room it has instead of stopping after a few rows. Each package shows its initial on a colour of its own when it has no picture, and its state has a colour: green when PiCode loads it, amber when it does not."),
 		},
 		{
 			since: '3.1.3',
-			text: localize('picodeWhatsNew.fix.sessionTransport', "**No more \"Session transport startup failed\" in the chat.** If you came over from beta or experimental, a folder pi uses to let your chats reach each other was copied without its private permissions, so every new chat warned about it. PiCode now sets it up again, and your chats can message each other as before."),
+			text: localize('picodeWhatsNew.fix.sessionTransport', "**No more \"Session transport startup failed\" in the chat.** If you came over from beta or experimental, a folder PiCode uses to let your chats reach each other was copied without its private permissions, so every new chat warned about it. PiCode now sets it up again, and your chats can message each other as before."),
 		},
 		{
 			since: '3.1.2',
@@ -141,7 +141,7 @@ export function whatsNewFixes(): readonly IWhatsNewFix[] {
 		},
 		{
 			since: '3.0.3',
-			text: localize('picodeWhatsNew.fix.pi170', "**pi 1.7.0 and a newer JavaScript debugger come built in.** If a model file has a typo, the chat now tells you instead of just saying the model was not found. pi no longer sends its own install report, so Help make PiCode better is now only about PiCode."),
+			text: localize('picodeWhatsNew.fix.pi170', "**A newer agent and JavaScript debugger come built in.** If a model file has a typo, the chat now tells you instead of just saying the model was not found. The agent no longer sends its own install report, so Help make PiCode better is now only about PiCode."),
 		},
 		{
 			since: '3.0.2',
@@ -161,7 +161,7 @@ export function whatsNewFixes(): readonly IWhatsNewFix[] {
 		},
 		{
 			since: '3.0.1',
-			text: localize('picodeWhatsNew.fix.moveToStable', "**Moving to the one PiCode brings everything along.** If you had tried the stable version before, coming over from beta or experimental now brings your account, your layout and your pi setup in full. The old stable copy is kept aside, nothing is deleted."),
+			text: localize('picodeWhatsNew.fix.moveToStable', "**Moving to the one PiCode brings everything along.** If you had tried the stable version before, coming over from beta or experimental now brings your account, your layout and your agent setup in full. The old stable copy is kept aside, nothing is deleted."),
 		},
 		{
 			since: '2.4.15',
@@ -177,7 +177,7 @@ export function whatsNewFixes(): readonly IWhatsNewFix[] {
 		},
 		{
 			since: '2.4.5',
-			text: localize('picodeWhatsNew.fix.fasterStart', "**pi gets going much sooner.** Opening a window used to get pi ready up to three times over, and everything froze while it did. Now it gets ready once, and your model list and slash commands appear right away."),
+			text: localize('picodeWhatsNew.fix.fasterStart', "**PiCode gets going much sooner.** Opening a window used to get the agent ready up to three times over, and everything froze while it did. Now it gets ready once, and your model list and slash commands appear right away."),
 		},
 		{
 			since: '2.4.5',
@@ -185,7 +185,7 @@ export function whatsNewFixes(): readonly IWhatsNewFix[] {
 		},
 		{
 			since: '2.4.4',
-			text: localize('picodeWhatsNew.fix.autoEverything', "**Automatic really means everything.** PiCode, pi, its packages and your extensions now update on their own, quietly, without a single console window popping up. And never in the middle of an answer."),
+			text: localize('picodeWhatsNew.fix.autoEverything', "**Automatic really means everything.** PiCode, its agent, packages and your extensions now update on their own, quietly, without a single console window popping up. And never in the middle of an answer."),
 		},
 		{
 			since: '2.4.4',
@@ -205,7 +205,7 @@ export function whatsNewFixes(): readonly IWhatsNewFix[] {
 		},
 		{
 			since: '2.4.4',
-			text: localize('picodeWhatsNew.fix.noDeadEnds', "**No dead ends.** Using your own pi is greyed out until there's one on your computer, and it tells you why."),
+			text: localize('picodeWhatsNew.fix.noDeadEnds', "**No dead ends.** Using your own agent is greyed out until there's one on your computer, and it tells you why."),
 		},
 		{
 			since: '2.4.3',
@@ -217,7 +217,7 @@ export function whatsNewFixes(): readonly IWhatsNewFix[] {
 		},
 		{
 			since: '2.4.2',
-			text: localize('picodeWhatsNew.fix.piProblems.warm', "**pi lets you know when something's off.** If an extension can't load or a saved chat can't get its model back, you'll see a short note in the chat instead of wondering what happened."),
+			text: localize('picodeWhatsNew.fix.piProblems.warm', "**PiCode lets you know when something's off.** If an extension can't load or a saved chat can't get its model back, you'll see a short note in the chat instead of wondering what happened."),
 		},
 		{
 			since: '2.4.2',
@@ -225,7 +225,7 @@ export function whatsNewFixes(): readonly IWhatsNewFix[] {
 		},
 		{
 			since: '2.4.2',
-			text: localize('picodeWhatsNew.fix.toolsReal.warm', "**Tools shows pi's real tools.** Each one has its own switch, and turning it off really turns it off."),
+			text: localize('picodeWhatsNew.fix.toolsReal.warm', "**Tools shows PiCode's real tools.** Each one has its own switch, and turning it off really turns it off."),
 		},
 		{
 			since: '2.4.2',
@@ -241,7 +241,7 @@ export function whatsNewFixes(): readonly IWhatsNewFix[] {
 		},
 		{
 			since: '2.3.2',
-			text: localize('picodeWhatsNew.fix.questionFreeze', "**The chat no longer freezes when pi asks you something.** A question or a confirmation arriving while pi was answering could hang the whole window before the question was shown. It now appears and waits for your answer."),
+			text: localize('picodeWhatsNew.fix.questionFreeze', "**The chat no longer freezes when PiCode asks you something.** A question or a confirmation arriving while PiCode was answering could hang the whole window before the question was shown. It now appears and waits for your answer."),
 		},
 		{
 			since: '2.3.1',
@@ -281,7 +281,7 @@ export function whatsNewFixes(): readonly IWhatsNewFix[] {
 		},
 		{
 			since: '2.0.4',
-			text: localize('picodeWhatsNew.fix.cacheCost', "**The cost in Status counts the cache warm-ups.** What pi spends between turns to keep the prompt cache warm is now added, so the total is no longer too low."),
+			text: localize('picodeWhatsNew.fix.cacheCost', "**The cost in Status counts the cache warm-ups.** What PiCode spends between turns to keep the prompt cache warm is now added, so the total is no longer too low."),
 		},
 		{
 			since: '2.0.3',

@@ -857,7 +857,7 @@ export class GettingStartedPage extends EditorPane {
 		// questions are asked in a window of their own **before** this page exists. So this column
 		// does not grow a second set of them: it says what the setup covers and gives the one
 		// action that reopens it.
-		const setupDetail = localize('welcome.setup.detail', "which pi runs, which model answers and how it looks");
+		const setupDetail = localize('welcome.setup.detail', "which agent runs, which model answers and how it looks");
 		const setupButton = $('button.welcome-action.button-link', { tabindex: 0, title: setupDetail },
 			$('span.codicon.codicon-settings-gear'),
 			$('span.welcome-action-text', {},
@@ -869,7 +869,7 @@ export class GettingStartedPage extends EditorPane {
 			void this.commandService.executeCommand(PICODE_OPEN_SETUP_COMMAND_ID);
 		}));
 		const welcomeColumn = $('.categories-column.categories-column-left', {},
-			$('p.welcome-intro.description', {}, localize('welcome.intro', "PiCode is your editor and your coding agent in one: pi, your providers and your themes are all part of it.")),
+			$('p.welcome-intro.description', {}, localize('welcome.intro', "PiCode is your editor and your coding agent in one: the agent, your providers and your themes are all part of it.")),
 			$('ul.welcome-actions', {},
 				this.welcomeAction('openFolder', 'folder', localize('welcome.openFolder', "Open Folder"), undefined),
 				$('li', {}, setupButton),

@@ -73,7 +73,7 @@ class PicodeAppWindowCapture extends Disposable implements IWorkbenchContributio
 			const title = append(titles, $('h3'));
 			title.textContent = localize('picodeAppWindowTitle', "Attach a window");
 			backdrop.setAttribute('aria-label', title.textContent);
-			append(titles, $('p')).textContent = localize('picodeAppWindowSubtitle', "Pick the app you want pi to see. You can mark the picture up before sending.");
+			append(titles, $('p')).textContent = localize('picodeAppWindowSubtitle', "Pick the app you want PiCode to see. You can mark the picture up before sending.");
 			const close = append(header, $(`button.picode-appwin-close${ThemeIcon.asCSSSelector(Codicon.close)}`, { type: 'button', title: localize('picodeAppWindowClose', "Close"), 'aria-label': localize('picodeAppWindowClose', "Close") }));
 			disposables.add(addDisposableListener(close, EventType.CLICK, () => finish(undefined)));
 

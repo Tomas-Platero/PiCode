@@ -500,5 +500,5 @@ export async function removePackage(rawSource: string, context: InstallContext):
 				: l10n.t('Package {0} could not be removed: {1}', source, reason),
 		};
 	}
-	return { ok: true, message: l10n.t('Package {0} removed with pi.', source) };
+	return { ok: true, message: l10n.t('Package {0} removed.', source) };
 }

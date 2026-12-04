@@ -80,7 +80,7 @@ export class OpenThinkingPickerAction extends Action2 {
 
 		const defaultItem: IThinkingLevelPickItem = {
 			label: localize('thinkingLevel.default', "Default"),
-			description: localize('thinkingLevel.defaultDescription', "pi's own level"),
+			description: localize('thinkingLevel.defaultDescription', "The agent's own level"),
 			level: undefined,
 		};
 		const levelItems: IThinkingLevelPickItem[] = THINKING_LEVELS.map(level => ({
@@ -90,7 +90,7 @@ export class OpenThinkingPickerAction extends Action2 {
 		const items = [defaultItem, ...levelItems];
 
 		const quickPick = quickInputService.createQuickPick<IThinkingLevelPickItem>();
-		quickPick.placeholder = localize('thinkingLevel.placeHolder', "How hard pi thinks before answering");
+		quickPick.placeholder = localize('thinkingLevel.placeHolder', "How hard PiCode thinks before answering");
 		quickPick.items = items;
 		quickPick.activeItems = items.filter(item => item.level === currentLevel);
 		quickPick.show();
@@ -158,7 +158,7 @@ export class ThinkingPickerActionItem extends ChatInputPickerActionViewItem {
 					await _configurationService.updateValue(PICODE_THINKING_LEVEL_SETTING, level, ConfigurationTarget.USER);
 				};
 				const entries: { level: string | undefined; label: string; detail?: string }[] = [
-					{ level: undefined, label: localize('thinkingLevel.default', "Default"), detail: localize('thinkingLevel.defaultDescription', "pi's own level") },
+					{ level: undefined, label: localize('thinkingLevel.default', "Default"), detail: localize('thinkingLevel.defaultDescription', "The agent's own level") },
 					...THINKING_LEVELS.map(level => ({ level, label: capitalize(level) })),
 				];
 				return entries.map(entry => {

@@ -607,7 +607,7 @@ async function runEnsure(options: EnsureProfilePackagesOptions): Promise<Package
 		const familyWork = scanRuntimeFamily(npmRoot, family, io);
 		declareFamilyInManifest(npmProject, familyWork.declared, io);
 		if (familyWork.specs.length > 0) {
-			log(l10n.t('Updating this profile’s pi packages so they match the version PiCode runs…'));
+			log(l10n.t('Updating this profile’s packages so they match the version PiCode runs…'));
 			const familyPlan = planNpmRun(['install', '--save-exact', '--no-audit', '--no-fund', ...familyWork.specs], { npmCli: options.npmCli });
 			try {
 				const outcome = await spawn(familyPlan.file, familyPlan.args, {
@@ -621,11 +621,11 @@ async function runEnsure(options: EnsureProfilePackagesOptions): Promise<Package
 					throw new Error(reasonOf(outcome.stderr));
 				}
 				log(familyWork.specs.length === 1
-					? l10n.t('Updated {0} pi package in this profile.', familyWork.specs.length)
-					: l10n.t('Updated {0} pi packages in this profile.', familyWork.specs.length));
+					? l10n.t('Updated {0} package in this profile.', familyWork.specs.length)
+					: l10n.t('Updated {0} packages in this profile.', familyWork.specs.length));
 			} catch (error) {
 				failed += familyWork.specs.length;
-				log(l10n.t('This profile’s pi packages could not be updated ({0}), so they stay on the version already installed.', error instanceof Error ? error.message : String(error)));
+				log(l10n.t('This profile’s packages could not be updated ({0}), so they stay on the version already installed.', error instanceof Error ? error.message : String(error)));
 			}
 		}
 	}

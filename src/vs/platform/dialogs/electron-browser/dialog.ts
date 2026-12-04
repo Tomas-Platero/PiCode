@@ -39,7 +39,7 @@ export function createNativeAboutDialogDetails(
 			localize('aboutChromium', "Chromium: {0}", process.versions['chrome']),
 			localize('aboutNode', "Node.js: {0}", process.versions['node']),
 			localize('aboutV8', "V8: {0}", process.versions['v8']),
-			localize('aboutPi', "pi: {0}", agents?.piVersion || 'Unknown'),
+			localize('aboutPi', "Agent: {0}", agents?.piVersion || 'Unknown'),
 		];
 		lines.push(localize('aboutOs', "OS: {0}", `${osProps.type} ${osProps.arch} ${osProps.release}${isLinuxSnap ? ' snap' : ''}`));
 		return lines.join('\n');

@@ -113,7 +113,7 @@ function resumePermissionExtension(log: (line: string) => void): PiInlineExtensi
 					const answer = await stream.questionCarousel([new vscode.ChatQuestion(
 						PERMISSION_QUESTION_ID,
 						vscode.ChatQuestionType.SingleSelect,
-						confirmMemory ? vscode.l10n.t('Save this memory?') : vscode.l10n.t('pi wants to run {0}', event.toolName),
+						confirmMemory ? vscode.l10n.t('Save this memory?') : vscode.l10n.t('PiCode wants to run {0}', event.toolName),
 						{
 							message: confirmMemory ? memoryCard(event.toolName, event.input)?.running : undefined,
 							options: [

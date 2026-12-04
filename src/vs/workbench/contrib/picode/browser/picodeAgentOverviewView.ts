@@ -169,10 +169,10 @@ function contextPartLabel(id: ContextPartId): string {
 	switch (id) {
 		case 'messages': return localize('picode.overview.contextMessages', "Messages");
 		case 'project': return localize('picode.overview.contextProject', "Project instructions");
-		case 'pi': return localize('picode.overview.contextPi', "pi instructions");
+		case 'pi': return localize('picode.overview.contextPi', "PiCode instructions");
 		case 'skills': return localize('picode.overview.contextSkills', "Skills");
 		case 'other': return localize('picode.overview.contextOther', "Other instructions");
-		case 'tools': return localize('picode.overview.contextTools', "pi tools");
+		case 'tools': return localize('picode.overview.contextTools', "PiCode tools");
 		case 'mcp': return localize('picode.overview.contextMcp', "MCP tools");
 	}
 }

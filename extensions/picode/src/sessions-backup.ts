@@ -534,7 +534,7 @@ export function registerAutomaticSessionsBackup(deps: SessionsBackupDeps): vscod
 export function registerSessionsBackupCommands(deps: SessionsBackupDeps): vscode.Disposable[] {
 	return [
 		vscode.commands.registerCommand(BACKUP_SESSIONS_COMMAND, () => vscode.window.withProgress(
-			{ location: vscode.ProgressLocation.Notification, title: vscode.l10n.t('Backing up pi sessions to PiCode Cloud…') },
+			{ location: vscode.ProgressLocation.Notification, title: vscode.l10n.t('Backing up your conversations to PiCode Cloud…') },
 			async (progress: vscode.Progress<{ message?: string }>) => {
 				let report: BackupReport;
 				try {
@@ -556,7 +556,7 @@ export function registerSessionsBackupCommands(deps: SessionsBackupDeps): vscode
 				if (report.failures.length > 0) {
 					parts.push(vscode.l10n.t('{0} failed', report.failures.length));
 				}
-				const finished = vscode.l10n.t('PiCode: pi session backup finished — {0}.', parts.join(', '));
+				const finished = vscode.l10n.t('PiCode: conversation backup finished — {0}.', parts.join(', '));
 				const skipped = tooLargeSentence(report.skippedTooLarge);
 				void vscode.window.showInformationMessage(skipped === undefined ? finished : `${finished} ${skipped}`);
 				if (report.failures.length > 0) {
@@ -565,7 +565,7 @@ export function registerSessionsBackupCommands(deps: SessionsBackupDeps): vscode
 			},
 		)),
 		vscode.commands.registerCommand(RESTORE_SESSIONS_COMMAND, () => vscode.window.withProgress(
-			{ location: vscode.ProgressLocation.Notification, title: vscode.l10n.t('Reading pi sessions from PiCode Cloud…') },
+			{ location: vscode.ProgressLocation.Notification, title: vscode.l10n.t('Reading your conversations from PiCode Cloud…') },
 			async (progress: vscode.Progress<{ message?: string }>) => {
 				let plan: RestorePlan;
 				try {
@@ -582,8 +582,8 @@ export function registerSessionsBackupCommands(deps: SessionsBackupDeps): vscode
 				}
 				if (plan.files.size === 0) {
 					void vscode.window.showInformationMessage(plan.unreadableRefs > 0
-						? vscode.l10n.t('PiCode: the cloud holds no pi sessions to restore. ({0} unreadable refs were skipped.)', plan.unreadableRefs)
-						: vscode.l10n.t('PiCode: the cloud holds no pi sessions to restore.'));
+						? vscode.l10n.t('PiCode: the cloud holds no conversations to restore. ({0} unreadable ones were skipped.)', plan.unreadableRefs)
+						: vscode.l10n.t('PiCode: the cloud holds no conversations to restore.'));
 					return;
 				}
 				const changed = countChangedSessions(plan, deps.sessionsDir);
@@ -594,8 +594,8 @@ export function registerSessionsBackupCommands(deps: SessionsBackupDeps): vscode
 				const restore = vscode.l10n.t('Restore');
 				const confirmed = await vscode.window.showWarningMessage(
 					changed === 1
-						? vscode.l10n.t('Restore {0} pi session file from PiCode Cloud? Files that differ from what this machine holds will be overwritten.', changed)
-						: vscode.l10n.t('Restore {0} pi session files from PiCode Cloud? Files that differ from what this machine holds will be overwritten.', changed),
+						? vscode.l10n.t('Restore {0} conversation file from PiCode Cloud? Files that differ from what this computer holds will be overwritten.', changed)
+						: vscode.l10n.t('Restore {0} conversation files from PiCode Cloud? Files that differ from what this computer holds will be overwritten.', changed),
 					{ modal: true },
 					restore,
 				);
@@ -605,8 +605,8 @@ export function registerSessionsBackupCommands(deps: SessionsBackupDeps): vscode
 				const { written, identical } = applySessionsRestore(plan, deps.sessionsDir);
 				void vscode.window.showInformationMessage(
 					written === 1
-						? vscode.l10n.t('PiCode: restored {0} pi session file ({1} already up to date).', written, identical)
-						: vscode.l10n.t('PiCode: restored {0} pi session files ({1} already up to date).', written, identical));
+						? vscode.l10n.t('PiCode: restored {0} conversation file ({1} already up to date).', written, identical)
+						: vscode.l10n.t('PiCode: restored {0} conversation files ({1} already up to date).', written, identical));
 			},
 		)),
 	];

@@ -42,7 +42,7 @@ export function stateMessage(result: IPicodeIssuesResult, name: string): string 
 	}
 }
 
-/** What "Fix with pi" does and when it is off. Shared by the Status panels. */
+/** What "Fix with PiCode" does and when it is off. Shared by the Status panels. */
 export class PicodeIssueActions {
 
 	constructor(

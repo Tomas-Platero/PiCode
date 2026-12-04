@@ -165,6 +165,34 @@ const ORCHESTRATOR = 'orchestrator';
 
 const THINKING_LEVELS = ['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'];
 
+/** A reasoning level in words, as the Chat and agent page names them. */
+function thinkingLabel(level: string): string {
+	switch (level) {
+		case 'off': return localize('picodePrefThinkingOff', "Off");
+		case 'minimal': return localize('picodePrefThinkingMinimal', "Minimal");
+		case 'low': return localize('picodePrefThinkingLow', "Low");
+		case 'medium': return localize('picodePrefThinkingMedium', "Medium");
+		case 'high': return localize('picodePrefThinkingHigh', "High");
+		case 'xhigh': return localize('picodeSetThinkingXhigh', "Extra high");
+		case 'max': return localize('picodeSetThinkingMax', "Max");
+		default: return level;
+	}
+}
+
+/**
+ * An agent's name as a person reads it: Gentle's own agents lose their package prefix
+ * ("gentle-ai-explore" is Explore, "review-risk" under Code review is Risk). The agents someone
+ * wrote keep the name they gave them.
+ */
+function agentLabel(agent: string): string {
+	const match = /^(?:gentle-ai|review)-(.+)$/.exec(agent);
+	if (!match) {
+		return agent;
+	}
+	const words = match[1].replace(/[-_]+/g, ' ');
+	return words.charAt(0).toLocaleUpperCase() + words.slice(1);
+}
+
 /**
  * The tab a caller asked this panel to open on.
  *
@@ -259,7 +287,7 @@ export class PiCodeProvidersModelsSection extends Disposable implements IAICusto
 		append(headerText, $('h2.picode-pm-title')).textContent = localize('picodePm.title', "Providers & Models");
 		append(headerText, $('p.picode-pm-subtitle')).textContent = localize(
 			'picodePm.subtitle',
-			"The services PiCode can talk to, and the models they offer. Everything here is stored in this installation's own profile.",
+			"The services PiCode can talk to, and the models they offer. What you set up here stays in PiCode.",
 		);
 
 		this.tabsBar = append(this.root, $('.picode-pm-tabs'));
@@ -558,13 +586,13 @@ export class PiCodeProvidersModelsSection extends Disposable implements IAICusto
 		append(box, $(`span${ThemeIcon.asCSSSelector(Codicon.info)}`));
 		const text = append(box, $('span'));
 		if (problem === 'external') {
-			text.textContent = localize('picodePv.external', "The external pi keeps its own sign-ins, and PiCode never writes to it. Switch to PiCode's own pi to connect providers here.");
+			text.textContent = localize('picodePv.external', "The agent installed on your computer keeps its own sign-ins, and PiCode never writes to it. Switch to the built-in agent to connect providers here.");
 			const setup = this.listStore.add(new Button(box, { ...defaultButtonStyles, secondary: true }));
 			setup.label = localize('picodePv.setUp', "Set up PiCode");
 			this.listStore.add(setup.onDidClick(() => void this.commandService.executeCommand('picode.setup')));
 			return;
 		}
-		text.textContent = localize('picodePv.catalogFailed', "PiCode could not ask its pi which providers it can connect.");
+		text.textContent = localize('picodePv.catalogFailed', "PiCode couldn't get the list of providers it can connect.");
 		const retry = this.listStore.add(new Button(box, { ...defaultButtonStyles, secondary: true }));
 		retry.label = localize('picodePv.retry', "Try again");
 		this.listStore.add(retry.onDidClick(() => {
@@ -666,11 +694,16 @@ export class PiCodeProvidersModelsSection extends Disposable implements IAICusto
 		mark.appendChild(createServiceLogo(entry.id));
 		const text = append(tile, $('.picode-pv-text'));
 		append(text, $('span.picode-pv-name')).textContent = entry.name;
-		append(text, $('span.picode-pv-sub')).textContent = entry.needsAttention
-			? localize('picodePv.credentialUnavailable', "Saved credential could not be used")
-			: method === 'oauth'
-			? (entry.note ?? localize('picodePv.yourAccount', "Your account"))
-			: localize('picodePv.apiKey', "API key");
+		// The section title already says "account" or "API key": a line under the name only when it adds
+		// something, such as the plan an account sign-in needs.
+		const sub = entry.needsAttention
+			? localize('picodePv.credentialUnavailable', "We couldn't use the saved sign-in. Connect again.")
+			: method === 'oauth' && entry.note !== undefined && entry.note !== entry.name
+				? entry.note
+				: undefined;
+		if (sub !== undefined) {
+			append(text, $('span.picode-pv-sub')).textContent = sub;
+		}
 		const go = append(tile, $('span.picode-pv-go'));
 		go.textContent = entry.needsAttention ? localize('picodePv.reconnectCredential', "Reconnect") : method === 'oauth' ? localize('picodePv.signIn', "Sign in") : localize('picodePv.addKey', "Add key");
 		tile.title = method === 'oauth'
@@ -1127,7 +1160,7 @@ export class PiCodeProvidersModelsSection extends Disposable implements IAICusto
 			item.setAttribute('aria-pressed', profile.name === selected?.name ? 'true' : 'false');
 			const title = append(item, $('.picode-ap-item-title'));
 			title.appendChild(profileMark(this.storageService, profile.name, profile.mode, 'picode-ap-profile-icon'));
-			append(title, $('span.picode-ap-item-name')).textContent = profile.name;
+			append(title, $('span.picode-ap-item-name')).textContent = view.unsaved ? localize('picodePm.unsavedProfileName', "Your current setup") : profile.name;
 			const marks = append(item, $('.picode-ap-marks'));
 			const mark = (text: string, kind: string, tooltip?: string) => {
 				const element = append(marks, $(`span.picode-ap-mark.${kind}`));
@@ -1167,7 +1200,7 @@ export class PiCodeProvidersModelsSection extends Disposable implements IAICusto
 		icon.setAttribute('aria-label', icon.title);
 		this.store.add(addDisposableListener(icon, 'click', () => void this.chooseProfileIcon(profile)));
 		if (view.unsaved) {
-			append(name, $('span')).textContent = profile.name;
+			append(name, $('span')).textContent = localize('picodePm.unsavedProfileName', "Your current setup");
 		} else {
 			const rename = append(name, $<HTMLButtonElement>('button.picode-ap-rename'));
 			rename.type = 'button';
@@ -1277,7 +1310,7 @@ export class PiCodeProvidersModelsSection extends Disposable implements IAICusto
 			select.setAttribute('aria-label', localize('picodePm.agentThinking', "How much it thinks"));
 			select.append(new Option(localize('picodePm.agentThinkingDefault', "Default effort"), ''));
 			for (const level of THINKING_LEVELS) {
-				select.append(new Option(level, level));
+				select.append(new Option(thinkingLabel(level), level));
 			}
 			select.value = current;
 			return select;
@@ -1320,12 +1353,16 @@ export class PiCodeProvidersModelsSection extends Disposable implements IAICusto
 			const label = append(line, $('.picode-pm-agent-name'));
 			const main = agent === ORCHESTRATOR;
 			append(label, $('span' + ThemeIcon.asCSSSelector(main ? Codicon.star : agent.startsWith('review-') ? Codicon.eye : Codicon.hubot)));
-			append(label, $('span')).textContent = main ? localize('picodePm.mainAgent', "Main agent") : agent;
+			const shown = append(label, $('span'));
+			shown.textContent = main ? localize('picodePm.mainAgent', "Main agent") : agentLabel(agent);
+			if (!main) {
+				shown.title = agent;
+			}
 			// A review agent has no fallback: the review only starts once each of them has its own model.
 			const review = agent.startsWith('review-');
 			const model = modelSelect(route.model ?? '', main ? localize('picodePm.mainAgentModel', "The chat's model") : review ? localize('picodePm.reviewAgentUnset', "Choose a model") : localize('picodePm.agentSame', "Same model as the rest"));
 			line.classList.toggle('picode-pm-agent-unset', review && !route.model);
-			model.setAttribute('aria-label', localize('picodePm.agentModelLabel', "Model for {0}", main ? localize('picodePm.mainAgent', "Main agent") : agent));
+			model.setAttribute('aria-label', localize('picodePm.agentModelLabel', "Model for {0}", main ? localize('picodePm.mainAgent', "Main agent") : agentLabel(agent)));
 			const thinking = thinkingSelect(route.thinking ?? '');
 			const fastLabel = $('label.picode-ap-fast');
 			const fast = append(fastLabel, $<HTMLInputElement>('input'));
@@ -1334,7 +1371,7 @@ export class PiCodeProvidersModelsSection extends Disposable implements IAICusto
 			append(fastLabel, $('span')).textContent = localize('picodePm.fast', "Fast");
 			fastLabel.title = localize('picodePm.fastTip', "Fast mode, where the model offers it. It uses more of your plan.");
 			line.append(model, thinking, fastLabel);
-			backupsButton(line, agent, main ? localize('picodePm.mainAgent', "Main agent") : agent);
+			backupsButton(line, agent, main ? localize('picodePm.mainAgent', "Main agent") : agentLabel(agent));
 			const save = () => {
 				void this.editProfiles({ type: 'route', name: profile.name, agent, model: model.value, thinking: thinking.value, ...(fast.checked ? { tier: 'fast' } : {}) }, this.savedNote(view, profile));
 			};
@@ -1825,7 +1862,7 @@ export class PiCodeProvidersModelsSection extends Disposable implements IAICusto
 
 		const makeDefault = this.store.add(new Button(actions, { ...defaultButtonStyles, secondary: true, supportIcons: true }));
 		makeDefault.label = `$(${Codicon.star.id})`;
-		makeDefault.setTitle(localize('picodePm.makeDefaultTooltip', "Make this the default in the pi profile, so every new session starts on it"));
+		makeDefault.setTitle(localize('picodePm.makeDefaultTooltip', "Make this your default, so every new session starts on it"));
 		this.store.add(makeDefault.onDidClick(async () => {
 			try {
 				await this.commandService.executeCommand('picode.setup.modelDefault', row.ref.replace(/^picode\//, ''));

@@ -239,7 +239,7 @@ export async function connectSubscription(deps: ConnectSubscriptionDeps): Promis
 		// The sentence explains the boundary; the button is the way out of it. A notification cannot
 		// render a command link, so the action is an item, which is what the owner can press.
 		void vscode.window.showErrorMessage(
-			vscode.l10n.t('PiCode: the external pi keeps its own credentials, which this editor never writes to. Use a provider key instead, or set up PiCode\'s own pi.'),
+			vscode.l10n.t("PiCode: the agent installed on your computer keeps its own sign-ins, and PiCode never writes to them. Use a provider key instead, or switch to the built-in agent."),
 			vscode.l10n.t('Set up PiCode'),
 		).then(choice => {
 			if (choice !== undefined) {
@@ -275,13 +275,13 @@ export async function connectSubscription(deps: ConnectSubscriptionDeps): Promis
 		});
 		runtime = services.modelRuntime;
 	} catch (error) {
-		void vscode.window.showErrorMessage(vscode.l10n.t('PiCode: pi could not be asked for its providers: {0}', messageOf(error)));
+		void vscode.window.showErrorMessage(vscode.l10n.t("PiCode: couldn't get the list of providers: {0}", messageOf(error)));
 		return;
 	}
 
 	if (typeof runtime.login !== 'function') {
 		void vscode.window.showErrorMessage(
-			vscode.l10n.t('PiCode: this pi cannot log a provider in. Updating pi is what brings the feature.'),
+			vscode.l10n.t("PiCode: this version of the agent can't sign in to a provider. Updating the agent brings it."),
 			vscode.l10n.t('Show updates'),
 		).then(choice => {
 			if (choice !== undefined) {
@@ -293,7 +293,7 @@ export async function connectSubscription(deps: ConnectSubscriptionDeps): Promis
 
 	const rows = subscriptionRows(runtime.getProviders(), providerId => runtime.hasConfiguredAuth(providerId));
 	if (rows.length === 0) {
-		void vscode.window.showInformationMessage(vscode.l10n.t('PiCode: this pi offers no provider that can be connected with a subscription.'));
+		void vscode.window.showInformationMessage(vscode.l10n.t('PiCode: this agent offers no provider that can be connected with a subscription.'));
 		return;
 	}
 

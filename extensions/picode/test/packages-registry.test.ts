@@ -243,7 +243,7 @@ test("an install runs pi's CLI as Node, into the profile in force, with the npm:
 	const spawn = spawnAnswering({ ok: true, stderr: '' });
 	const result = await installPackage('sample-pi', { cliEntry: '/runtime/cli.js', profileDir: '/profile', spawn });
 
-	assert.deepStrictEqual(result, { ok: true, message: 'Package sample-pi installed with pi.' });
+	assert.deepStrictEqual(result, { ok: true, message: 'Package sample-pi installed.' });
 	assert.strictEqual(spawn.calls.length, 1);
 	const { file, args, options } = spawn.calls[0];
 	// The editor's executable, the CLI entry, and the target as **one argv element** — no shell.
@@ -299,8 +299,8 @@ test('installs queue one at a time and each caller gets its own package and resu
 
 	const results = await Promise.all([first, second]);
 	assert.deepStrictEqual(results, [
-		{ ok: true, message: 'Package first installed with pi.' },
-		{ ok: true, message: 'Package second installed with pi.' },
+		{ ok: true, message: 'Package first installed.' },
+		{ ok: true, message: 'Package second installed.' },
 	]);
 });
 
@@ -315,7 +315,7 @@ test('a failed install does not fail the ones queued after it', async () => {
 	const results = await Promise.all([first, second]);
 	assert.strictEqual(results[0].ok, false);
 	assert.strictEqual(results[1].ok, true);
-	assert.strictEqual(results[1].message, 'Package works installed with pi.');
+	assert.strictEqual(results[1].message, 'Package works installed.');
 });
 
 test('npmInstallSpec turns pi package sources into npm specs', () => {

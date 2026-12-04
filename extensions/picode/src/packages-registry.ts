@@ -436,7 +436,7 @@ async function runInstall(rawTarget: string, context: InstallContext): Promise<I
 				: l10n.t('Package {0} could not be installed: {1}', target, reason),
 		};
 	}
-	return { ok: true, message: l10n.t('Package {0} installed with pi.', target) };
+	return { ok: true, message: l10n.t('Package {0} installed.', target) };
 }
 
 /**

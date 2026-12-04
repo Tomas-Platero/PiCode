@@ -243,11 +243,11 @@ function showComposer(accessor: ServicesAccessor, options: { readonly prompt?: s
 	const { card, disposables, close } = modal(accessor,
 		options.automation ? localize('picodeSchedNewAutomation', "New automation") : localize('picodeSchedSendLater', "Send later"),
 		options.automation
-			? localize('picodeSchedAutomationSubtitle', "pi takes care of this for you on a schedule, for as long as PiCode is open.")
-			: localize('picodeSchedSendLaterSubtitle', "Write it now and pi will pick it up at the time you choose, just as if you had sent it then."),
+			? localize('picodeSchedAutomationSubtitle', "PiCode takes care of this for you on a schedule, for as long as PiCode is open.")
+			: localize('picodeSchedSendLaterSubtitle', "Write it now and PiCode will pick it up at the time you choose, just as if you had sent it then."),
 		options.automation ? Codicon.sync : Codicon.clock);
 
-	const text = append(card, $('textarea.picode-sched-text', { rows: '4', placeholder: localize('picodeSchedPlaceholder', "What should pi do? For example: check whether the build passed and tell me what failed") })) as HTMLTextAreaElement;
+	const text = append(card, $('textarea.picode-sched-text', { rows: '4', placeholder: localize('picodeSchedPlaceholder', "What should PiCode do? For example: check whether the build passed and tell me what failed") })) as HTMLTextAreaElement;
 	text.value = options.prompt ?? '';
 
 	let at = quickTimes(Date.now())[0].at;
@@ -341,8 +341,8 @@ function showComposer(accessor: ServicesAccessor, options: { readonly prompt?: s
 		}
 		close();
 		notificationService.info(repeatMs
-			? localize('picodeSchedSavedAutomation', "All set! pi starts {0}.", whenLabel(at).toLowerCase())
-			: localize('picodeSchedSaved', "All set! pi will get it {0}.", whenLabel(at).toLowerCase()));
+			? localize('picodeSchedSavedAutomation', "All set! PiCode starts {0}.", whenLabel(at).toLowerCase())
+			: localize('picodeSchedSaved', "All set! PiCode will get it {0}.", whenLabel(at).toLowerCase()));
 	}));
 	setTimeout(() => (options.prompt ? save : text).focus());
 }
@@ -353,7 +353,7 @@ function showList(accessor: ServicesAccessor): void {
 	const instantiationService = accessor.get(IInstantiationService);
 	const { card, disposables, close } = modal(accessor,
 		localize('picodeSchedListTitle', "Scheduled messages"),
-		localize('picodeSchedListSubtitle', "Everything pi has waiting for later, and what it does for you on its own. They run while PiCode is open on this computer."),
+		localize('picodeSchedListSubtitle', "Everything PiCode has waiting for later, and what it does for you on its own. They run while PiCode is open on this computer."),
 		Codicon.clock);
 	const list = append(card, $('.picode-sched-list'));
 	const render = () => {

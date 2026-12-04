@@ -356,7 +356,7 @@ class PluginPiPackageRowRenderer implements IListRenderer<IPluginPiPackageItemEn
 		const updateButton = new Button(actions, { ...defaultButtonStyles, supportIcons: true, title: updateTooltip, ariaLabel: updateTooltip });
 		updateButton.label = `$(${Codicon.arrowUp.id}) ${localize('updatePackageAction', "Update")}`;
 		updateButton.element.classList.add('pi-package-row-action', 'update');
-		const reinstallTooltip = localize('reinstallPackageTooltip', "Install it again so pi can use it");
+		const reinstallTooltip = localize('reinstallPackageTooltip', "Install it again so PiCode can use it");
 		const reinstallButton = new Button(actions, { ...defaultButtonStyles, supportIcons: true, title: reinstallTooltip, ariaLabel: reinstallTooltip });
 		reinstallButton.label = `$(${Codicon.refresh.id}) ${localize('reinstallPackageAction', "Reinstall")}`;
 		reinstallButton.element.classList.add('pi-package-row-action');
@@ -449,7 +449,7 @@ class PluginPiPackageRowRenderer implements IListRenderer<IPluginPiPackageItemEn
 		if (row.source === undefined) {
 			// A package the disk scan found without pi's settings spelling it: pi never loads
 			// it, so the one thing to offer is installing it again.
-			templateData.stateText.title = localize('packageNotLoadedTitle', "pi can't use this one right now. Reinstalling it usually fixes it.");
+			templateData.stateText.title = localize('packageNotLoadedTitle', "PiCode can't use this one right now. Reinstalling it usually fixes it.");
 			templateData.toggle.style.display = 'none';
 			templateData.uninstallButton.element.style.display = 'none';
 			templateData.reinstallButton.element.style.display = '';
@@ -461,8 +461,8 @@ class PluginPiPackageRowRenderer implements IListRenderer<IPluginPiPackageItemEn
 		templateData.reinstallButton.element.style.display = 'none';
 		templateData.toggle.checked = !disabled;
 		templateData.toggle.title = disabled
-			? localize('enablePackageTooltip', "Off: pi won't use it until you turn it back on. Nothing is deleted.")
-			: localize('disablePackageTooltip', "On: pi uses this package");
+			? localize('enablePackageTooltip', "Off: PiCode won't use it until you turn it back on. Nothing is deleted.")
+			: localize('disablePackageTooltip', "On: PiCode uses this package");
 		templateData.toggle.setAttribute('aria-label', localize('packageSwitchLabel', "Use {0}", row.name));
 		templateData.disposables.add(DOM.addDisposableListener(templateData.toggle, DOM.EventType.CHANGE, () => this.onToggle(row)));
 		templateData.disposables.add(templateData.updateButton.onDidClick(() => this.onUpdate(row)));
@@ -696,7 +696,7 @@ async function installPackageViaConnector(
 	try {
 		result = await commandService.executeCommand<IPackageInstallResult>(PACKAGES_INSTALL_COMMAND, installTarget);
 	} catch {
-		await dialogService.warn(localize('packagesConnectorUnavailableInstall', "pi isn't answering right now, so the package can't be added. Give it a moment and try again."));
+		await dialogService.warn(localize('packagesConnectorUnavailableInstall', "The agent isn't answering right now, so the package can't be added. Give it a moment and try again."));
 		return;
 	}
 	if (result?.ok) {
@@ -830,7 +830,7 @@ export class PluginListWidget extends Disposable {
 		sectionTitle.textContent = localize('plugins', "Packages");
 		const sectionTitleDescription = DOM.append(this.sectionTitleHeader, $('p.section-title-description'));
 		const sectionTitleDescriptionText = DOM.append(sectionTitleDescription, $('span.section-title-description-text'));
-		sectionTitleDescriptionText.textContent = localize('pluginsDescription', "Packages give pi new abilities: extra tools, skills, prompts and connections. Turn each one on or off whenever you like.");
+		sectionTitleDescriptionText.textContent = localize('pluginsDescription', "Packages give PiCode new abilities: extra tools, skills, prompts and connections. Turn each one on or off whenever you like.");
 		// Real whitespace text node between description and link so the gap collapses
 		// when the link wraps to a new line (a CSS margin-left would push it inward).
 		sectionTitleDescription.appendChild(document.createTextNode(' '));
@@ -1208,7 +1208,7 @@ export class PluginListWidget extends Disposable {
 				row.source,
 			);
 		} catch {
-			await this.dialogService.warn(localize('packagesConnectorUnavailableManage', "pi isn't answering right now, so nothing was changed. Give it a moment and try again."));
+			await this.dialogService.warn(localize('packagesConnectorUnavailableManage', "The agent isn't answering right now, so nothing was changed. Give it a moment and try again."));
 			return;
 		}
 		if (result && !result.ok) {
@@ -1228,7 +1228,7 @@ export class PluginListWidget extends Disposable {
 		}
 		const { confirmed } = await this.dialogService.confirm({
 			message: localize('uninstallPackageTitle', "Remove {0}?", row.name),
-			detail: localize('uninstallPackageDetail', "pi will stop using it in PiCode. You can add it back any time from Find packages."),
+			detail: localize('uninstallPackageDetail', "PiCode will stop using it. You can add it back any time from Find packages."),
 			primaryButton: localize('uninstallPackageButton', "Remove"),
 			type: 'question',
 		});
@@ -1239,7 +1239,7 @@ export class PluginListWidget extends Disposable {
 		try {
 			result = await this.commandService.executeCommand<IPackageInstallResult>(PACKAGES_UNINSTALL_COMMAND, row.source);
 		} catch {
-			await this.dialogService.warn(localize('packagesConnectorUnavailableManage', "pi isn't answering right now, so nothing was changed. Give it a moment and try again."));
+			await this.dialogService.warn(localize('packagesConnectorUnavailableManage', "The agent isn't answering right now, so nothing was changed. Give it a moment and try again."));
 			return;
 		}
 		if (result && !result.ok) {
@@ -1535,7 +1535,7 @@ export class PluginListWidget extends Disposable {
 				this.emptyContainer.style.display = 'flex';
 				this.listContainer.style.display = 'none';
 				this.emptyText.textContent = localize('marketplaceError', "We couldn't load the packages");
-				this.emptySubtext.textContent = localize('packagesConnectorUnavailableListing', "pi isn't answering right now. Give it a moment and try again.");
+				this.emptySubtext.textContent = localize('packagesConnectorUnavailableListing', "The agent isn't answering right now. Give it a moment and try again.");
 			}
 		}
 		this.updateTableHeaderVisibility();
@@ -1697,7 +1697,7 @@ export class PluginListWidget extends Disposable {
 				this.emptySubtext.textContent = localize('addRemotePlugins', "Use the toolbar to add remote plugins or install plugins from a source.");
 			} else {
 				this.emptyText.textContent = localize('noPlugins', "No packages yet.");
-				this.emptySubtext.textContent = localize('browseToAdd', "Use Find packages to discover what else pi can do.");
+				this.emptySubtext.textContent = localize('browseToAdd', "Use Find packages to discover what else PiCode can do.");
 			}
 		} else {
 			this.emptyContainer.style.display = 'none';
@@ -1839,7 +1839,7 @@ export class PluginListWidget extends Disposable {
 		try {
 			result = await this.commandService.executeCommand<IPackageInstallResult>(PACKAGES_UPDATE_COMMAND, row.source);
 		} catch {
-			await this.dialogService.warn(localize('packagesConnectorUnavailableManage', "pi isn't answering right now, so nothing was changed. Give it a moment and try again."));
+			await this.dialogService.warn(localize('packagesConnectorUnavailableManage', "The agent isn't answering right now, so nothing was changed. Give it a moment and try again."));
 			return;
 		}
 		if (!result) {
