@@ -1,6 +1,10 @@
 {
 	"versions": [
 		{
+			"version": "3.1.13",
+			"notes": "### 🐛 Fixed\n\n- **Thinking and answers, easy to tell apart.** pi's thinking now reads in a soft amber with a thin line beside it, so it never looks like the answer.\n- **/gentle:profiles works from the list.** Picking a command like /gentle:profiles from the slash list wrote \"/gentle profiles\", which pi didn't know. Both ways work now.\n- **Code review agents in your profiles.** Agent profiles now list the agents that review your changes, under *Code review*. Give each one a model and reviews can start.\n- **Read every plan in full.** Click the plan in Status or Tasks to open it as a document. Each plan is kept with its conversation, and *Open Plan* on a session lists them all.\n- **Issues only when connected.** GitHub and Jira issues no longer take room in Status until you connect them in *Account › Connections*."
+		},
+		{
 			"version": "3.1.12",
 			"notes": "### ✨ New\n\n- **pi asks before it acts.** When pi needs your go-ahead, like stopping a running server or deleting something, a card in the chat asks: *Allow*, *Don't allow*, or write what you'd rather it did. pi carries on with your answer straight away, without waiting for a new message. Closing the card counts as a no.\n\n### 💬 Chat\n\n- **Answers that read like a chat.** pi starts with the outcome, keeps paragraphs short, and uses lists and bold where they help, instead of one long block of text.\n- **No more glued sentences.** When pi wrote, used a tool and wrote again, the pieces ran together. Each one now starts its own paragraph."
 		},
@@ -115,10 +119,6 @@
 		{
 			"version": "2.3.2",
 			"notes": "### 🐛 Fixed\n\n- **The chat no longer freezes when pi asks you something.** A question or a confirmation that arrived while pi was answering could hang the whole window before the question was even shown. It now appears and waits for your answer."
-		},
-		{
-			"version": "2.3.1",
-			"notes": "### 🐛 Fixed\n\n- **Usage alerts belong to each window.** Every limit (5-hour, weekly, billing period…) now has its own bell beside it. Set an alert on the weekly window without the 5-hour one going off too, and the cards no longer repeat the same alerts block under every model. The alerts you had are copied to each window of their model.\n- **Update all no longer spins its cloud.** While PiCode updates, the button shows a progress spinner, and the memory engine restarts once instead of twice.\n- **What's New icons stay still.** The step you pick in a demo kept its icon turning; now only progress spinners turn."
 		}
 	]
 }
