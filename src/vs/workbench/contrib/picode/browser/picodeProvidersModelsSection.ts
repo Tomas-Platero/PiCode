@@ -1305,14 +1305,26 @@ export class PiCodeProvidersModelsSection extends Disposable implements IAICusto
 		backupsButton(everyone, EVERY_AGENT, localize('picodePm.everyAgent', "every agent"));
 
 		const list = append(detail, $('.picode-pm-models'));
+		let reviewHeading = false;
 		for (const agent of view.agents) {
 			const route = profile.routes[agent] ?? {};
+			// The code review's own agents come last, under their own heading.
+			if (!reviewHeading && agent.startsWith('review-')) {
+				reviewHeading = true;
+				const heading = append(list, $('.picode-pm-agent-group'));
+				append(heading, $('span' + ThemeIcon.asCSSSelector(Codicon.checklist)));
+				append(heading, $('span')).textContent = localize('picodePm.reviewAgents', "Code review");
+				heading.title = localize('picodePm.reviewAgentsTip', "The agents that review your changes. Each one needs its own model for reviews to run.");
+			}
 			const line = append(list, $('.picode-pm-agent'));
 			const label = append(line, $('.picode-pm-agent-name'));
 			const main = agent === ORCHESTRATOR;
-			append(label, $('span' + ThemeIcon.asCSSSelector(main ? Codicon.star : Codicon.hubot)));
+			append(label, $('span' + ThemeIcon.asCSSSelector(main ? Codicon.star : agent.startsWith('review-') ? Codicon.eye : Codicon.hubot)));
 			append(label, $('span')).textContent = main ? localize('picodePm.mainAgent', "Main agent") : agent;
-			const model = modelSelect(route.model ?? '', main ? localize('picodePm.mainAgentModel', "The chat's model") : localize('picodePm.agentSame', "Same model as the rest"));
+			// A review agent has no fallback: the review only starts once each of them has its own model.
+			const review = agent.startsWith('review-');
+			const model = modelSelect(route.model ?? '', main ? localize('picodePm.mainAgentModel', "The chat's model") : review ? localize('picodePm.reviewAgentUnset', "Choose a model") : localize('picodePm.agentSame', "Same model as the rest"));
+			line.classList.toggle('picode-pm-agent-unset', review && !route.model);
 			model.setAttribute('aria-label', localize('picodePm.agentModelLabel', "Model for {0}", main ? localize('picodePm.mainAgent', "Main agent") : agent));
 			const thinking = thinkingSelect(route.thinking ?? '');
 			const fastLabel = $('label.picode-ap-fast');

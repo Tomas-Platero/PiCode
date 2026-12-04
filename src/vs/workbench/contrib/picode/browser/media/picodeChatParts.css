@@ -18,15 +18,31 @@
 }
 
 /* One step of the reasoning: the thought, in a calm voice, with room between steps. */
+/* The reasoning reads in its own soft amber, so it never looks like the answer. */
+.monaco-workbench {
+	--picode-thinking-foreground: #e6d49a;
+}
+
+.monaco-workbench.vs {
+	--picode-thinking-foreground: #8a6514;
+}
+
+.monaco-workbench.hc-black,
+.monaco-workbench.hc-light {
+	--picode-thinking-foreground: var(--vscode-descriptionForeground);
+}
+
 .monaco-workbench .interactive-session .interactive-response .value .chat-thinking-collapsible {
 	display: flex;
 	flex-direction: column;
 	gap: 6px;
 	padding-block: 4px;
+	padding-inline-start: 10px;
+	border-inline-start: 2px solid color-mix(in srgb, var(--picode-thinking-foreground) 45%, transparent);
 }
 
 .monaco-workbench .interactive-session .interactive-response .value .chat-thinking-item.markdown-content {
-	color: var(--vscode-descriptionForeground);
+	color: var(--picode-thinking-foreground);
 	font-size: 12.5px;
 	line-height: 1.55;
 }

@@ -24,6 +24,26 @@ export interface IWhatsNewFix {
 export function whatsNewFixes(): readonly IWhatsNewFix[] {
 	return [
 		{
+			since: '3.1.13',
+			text: localize('picodeWhatsNew.fix.thinkingColor', "**Thinking and answers, easy to tell apart.** pi's thinking now reads in a soft amber with a thin line beside it, so it never looks like the answer."),
+		},
+		{
+			since: '3.1.13',
+			text: localize('picodeWhatsNew.fix.colonCommands', "**/gentle:profiles works from the list.** Picking a command like /gentle:profiles from the slash list wrote \"/gentle profiles\", which pi didn't know. Both ways work now."),
+		},
+		{
+			since: '3.1.13',
+			text: localize('picodeWhatsNew.fix.reviewAgents', "**Code review agents in your profiles.** Agent profiles now list the agents that review your changes, under Code review. Give each one a model and reviews can start."),
+		},
+		{
+			since: '3.1.13',
+			text: localize('picodeWhatsNew.fix.readPlans', "**Read every plan in full.** Click the plan in Status or Tasks to open it as a document. Each plan is kept with its conversation, and Open Plan on a session lists them all."),
+		},
+		{
+			since: '3.1.13',
+			text: localize('picodeWhatsNew.fix.quietIssues', "**Issues only when connected.** GitHub and Jira issues no longer take room in Status until you connect them in Account › Connections."),
+		},
+		{
 			since: '3.1.12',
 			text: localize('picodeWhatsNew.fix.readableAnswers', "**Answers that read like a chat.** pi starts with the outcome, keeps paragraphs short, and uses lists and bold where they help, instead of one long block of text."),
 		},

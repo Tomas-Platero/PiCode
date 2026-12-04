@@ -1532,3 +1532,22 @@ img.picode-ap-choose-mark {
 	height: 100%;
 	border-radius: 8px;
 }
+
+/* The heading over the code review's own agents in an agent profile. */
+.picode-pm-agent-group {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	margin: 12px 0 4px;
+	padding-inline: 8px;
+	font-size: 11px;
+	font-weight: 600;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+	color: var(--vscode-descriptionForeground);
+}
+
+/* A review agent without a model: reviews cannot start until it has one. */
+.picode-pm-agent.picode-pm-agent-unset select:first-of-type {
+	border-color: var(--vscode-editorWarning-foreground);
+}

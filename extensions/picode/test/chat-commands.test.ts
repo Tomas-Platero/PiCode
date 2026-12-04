@@ -13,7 +13,8 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { conversationExportFormat, editorCommandDestination } from '../src/chat-commands.ts';
+import { conversationExportFormat, editorCommandDestination, withColonForm } from '../src/chat-commands.ts';
+import { isAgentModelsCommand } from '../src/gentle-models.ts';
 
 test('provider and model commands open their matching PiCode settings', () => {
 	assert.deepEqual(editorCommandDestination('login'), { command: 'picode.providersModels.open', args: ['providers'] });
@@ -141,4 +142,23 @@ test('/session shows only the figures it knows', () => {
 	assert.match(markdown, /\$0\.0123/);
 	assert.doesNotMatch(markdown, /Tool calls/);
 	assert.match(sessionStatsMarkdown({}), /no messages/);
+});
+
+test('the space form the slash list inserts goes back to the colon form pi knows', () => {
+	const known = new Set(['gentle:profiles', 'gentle:jobs', 'compact']);
+	const isKnown = (name: string) => known.has(name);
+	assert.equal(withColonForm('/gentle profiles', isKnown), '/gentle:profiles');
+	assert.equal(withColonForm('/gentle jobs now please', isKnown), '/gentle:jobs now please');
+	// Already in colon form, an unknown pair, or a known command with arguments: left as typed.
+	assert.equal(withColonForm('/gentle:profiles', isKnown), '/gentle:profiles');
+	assert.equal(withColonForm('/gentle nothing', isKnown), '/gentle nothing');
+	assert.equal(withColonForm('/compact soon', isKnown), '/compact soon');
+	assert.equal(withColonForm('hello /gentle profiles', isKnown), 'hello /gentle profiles');
+});
+
+test('both forms of /gentle:profiles open the agent profiles', () => {
+	assert.equal(isAgentModelsCommand('/gentle:profiles'), true);
+	assert.equal(isAgentModelsCommand('/gentle profiles'), true);
+	assert.equal(isAgentModelsCommand('/gentle models '), true);
+	assert.equal(isAgentModelsCommand('/gentle profiles x'), false);
 });

@@ -156,6 +156,26 @@ export function parseSlash(prompt: string): { readonly name: string; readonly ar
 }
 
 /**
+ * The command as pi knows it. The editor's slash list shows a `group:name` command as `/group name`
+ * and inserts it that way, which pi does not understand: when `group:name` is a known command,
+ * the space form is turned back into the colon form. Anything else is left as typed.
+ */
+export function withColonForm(prompt: string, isKnown: (name: string) => boolean): string {
+	const match = /^(\s*)\/([A-Za-z0-9][\w.-]*)[ \t]+([A-Za-z0-9][\w.-]*)(?=\s|$)([\s\S]*)$/.exec(prompt);
+	if (match === null) {
+		return prompt;
+	}
+	const [, lead, group, name, rest] = match;
+	const joined = `${group}:${name}`;
+	return isKnown(group) || !isKnown(joined) ? prompt : `${lead}/${joined}${rest}`;
+}
+
+/** Whether a command name is one the chat knows: the editor's own, pi's or a skill. */
+export function isKnownCommand(name: string, context: SlashContext): boolean {
+	return EDITOR_COMMAND_NAMES.has(name) || TERMINAL_ONLY_COMMANDS.has(name) || GENTLE_REVIEW_COMMANDS.has(name) || context.extensionCommands.has(name) || context.skills.has(name);
+}
+
+/**
  * Where a request goes.
  *
  * An extension command wins over the editor's own answer of the same name — it is what pi itself

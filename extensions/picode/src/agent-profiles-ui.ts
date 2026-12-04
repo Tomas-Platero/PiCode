@@ -49,7 +49,7 @@ function view(profileDir: string, chatKey?: string): AgentProfilesView {
 	const chat = frontChatProfile(chatKey);
 	return {
 		...state,
-		agents: [ORCHESTRATOR, ...listAgents(profileDir)],
+		agents: [ORCHESTRATOR, ...listAgents(profileDir, { review: true })],
 		resolved: resolvedProfile(state),
 		...(editorProfile === undefined ? {} : { editorProfile }),
 		live: hasLiveSession(chatKey),
