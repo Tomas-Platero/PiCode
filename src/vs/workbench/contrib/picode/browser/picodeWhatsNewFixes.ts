@@ -24,6 +24,14 @@ export interface IWhatsNewFix {
 export function whatsNewFixes(): readonly IWhatsNewFix[] {
 	return [
 		{
+			since: '3.1.12',
+			text: localize('picodeWhatsNew.fix.readableAnswers', "**Answers that read like a chat.** pi starts with the outcome, keeps paragraphs short, and uses lists and bold where they help, instead of one long block of text."),
+		},
+		{
+			since: '3.1.12',
+			text: localize('picodeWhatsNew.fix.gluedSentences', "**No more glued sentences.** When pi wrote, used a tool and wrote again, the pieces ran together (\"…once it completes.The build…\"). Each one now starts its own paragraph."),
+		},
+		{
 			since: '3.1.11',
 			text: localize('picodeWhatsNew.fix.roomierChat', "**A roomier chat box.** The box where you write is taller, and its buttons and choices are bigger and easier to hit. They play their own little scene too, like the icons in Status."),
 		},

@@ -91,7 +91,10 @@ import { LearnedCommands, terminalOnlyVerdict } from './learned-commands';
 import { EXIT_PLAN_TOOL, PRESENT_PLAN_TOOL, isPlanning, planModeExtension, setPlanning, type PlanResultDetails } from './plan-mode';
 import { OPEN_PLAN_COMMAND, planLabels, plansDirOf, showChatPlan } from './plan-mode-ui';
 import { PROPOSE_NEW_SESSION_TOOL, newSessionOfferExtension, type NewSessionResultDetails } from './new-session-offer';
-import { OPEN_CHAT_SESSION_COMMAND, newSessionLabels, newSessionOffersEnabled, startSessionWithBrief } from './new-session-offer-ui';
+import { OPEN_CHAT_SESSION_COMMAND, newSessionLabels, newSessionOffersEnabled, permissionLabels, startSessionWithBrief } from './new-session-offer-ui';
+import { pieceSeparator } from './answer-text';
+import { chatStyleExtension } from './chat-style';
+import { ASK_PERMISSION_TOOL, askPermissionExtension, type PermissionResultDetails } from './ask-permission';
 import { imageGenerationExtension } from './image-generation';
 import { summariseSessionUsage, type SessionUsage } from './session-usage';
 export type { SessionUsage };
@@ -514,7 +517,7 @@ function pushToolCard(
  * twice.
  */
 function hasOwnToolCard(toolName: string, args: unknown): boolean {
-	return isBackgroundTool(toolName) || isSubagentTool(toolName) || isMemoryWriteCall(toolName, args) || toolName === PRESENT_PLAN_TOOL || toolName === EXIT_PLAN_TOOL || toolName === PROPOSE_NEW_SESSION_TOOL;
+	return isBackgroundTool(toolName) || isSubagentTool(toolName) || isMemoryWriteCall(toolName, args) || toolName === PRESENT_PLAN_TOOL || toolName === EXIT_PLAN_TOOL || toolName === PROPOSE_NEW_SESSION_TOOL || toolName === ASK_PERMISSION_TOOL;
 }
 
 /**
@@ -572,6 +575,35 @@ function pushNewSessionCard(stream: vscode.ChatResponseStream, toolCallId: strin
 		}
 	} catch (error) {
 		log(`new session card failed: ${error instanceof Error ? error.message : String(error)}`);
+	}
+}
+
+/**
+ * The row a permission request leaves once it is answered: what was asked and what the user said.
+ * The question itself is the chat's own card, with Allow, Don't allow and room to write.
+ */
+function pushPermissionCard(stream: vscode.ChatResponseStream, toolCallId: string, result: unknown, isError: boolean, log: (line: string) => void): void {
+	try {
+		const details = (result as { details?: PermissionResultDetails } | undefined)?.details;
+		const running = result === undefined;
+		if (!running && (details === undefined || details.outcome === 'skipped') && !isError) {
+			return;
+		}
+		const action = details?.action ?? '';
+		const part = new vscode.ChatToolInvocationPart(ASK_PERMISSION_TOOL, toolCallId);
+		part.invocationMessage = vscode.l10n.t('Asking for your permission…');
+		part.pastTenseMessage = details?.outcome === 'allowed'
+			? vscode.l10n.t('Allowed: {0}', action)
+			: details?.outcome === 'answered'
+				? vscode.l10n.t('You replied: {0}', details.answer ?? '')
+				: vscode.l10n.t('Not allowed: {0}', action);
+		part.toolSpecificData = { input: '', output: action };
+		part.enablePartialUpdate = true;
+		part.isComplete = !running;
+		part.isError = !running && isError;
+		stream.push(part);
+	} catch (error) {
+		log(`permission card failed: ${error instanceof Error ? error.message : String(error)}`);
 	}
 }
 
@@ -754,6 +786,8 @@ export async function runTurn(session: PiSession, prompt: string, stream: vscode
 	let answer = '';
 	// Whether this answer already drew its agents card: every agent the turn launches lands on that one.
 	let agentsCardShown = false;
+	// Whether the next text is a new piece of the answer (a new message or text block).
+	let newPiece = false;
 	sessionsInChatTurn.add(session);
 	await new Promise<void>((resolve, reject) => {
 		let settled = false;
@@ -765,11 +799,21 @@ export async function runTurn(session: PiSession, prompt: string, stream: vscode
 				agentRunBegan = true;
 				noteCommandShown(turn);
 			}
+			if (event.type === 'message_start') {
+				newPiece = true;
+			}
 			if (event.type === 'message_update') {
 				const delta = event.assistantMessageEvent;
+				if (delta?.type === 'text_start') {
+					newPiece = true;
+					return;
+				}
 				if (delta?.type === 'text_delta' && typeof delta.delta === 'string') {
-					answer += delta.delta;
-					stream.markdown(delta.delta);
+					// A piece written after a tool call starts its own paragraph instead of gluing on.
+					const text = newPiece ? pieceSeparator(answer) + delta.delta : delta.delta;
+					newPiece = false;
+					answer += text;
+					stream.markdown(text);
 					return;
 				}
 				if (delta?.type === 'thinking_delta' && typeof delta.delta === 'string' && showReasoning) {
@@ -848,6 +892,8 @@ export async function runTurn(session: PiSession, prompt: string, stream: vscode
 					pushPlanCard(stream, event.toolCallId, event.result, event.isError === true, log);
 				} else if (event.toolName === PROPOSE_NEW_SESSION_TOOL) {
 					pushNewSessionCard(stream, event.toolCallId, event.result, event.isError === true, log);
+				} else if (event.toolName === ASK_PERMISSION_TOOL) {
+					pushPermissionCard(stream, event.toolCallId, event.result, event.isError === true, log);
 				} else if (!hasOwnToolCard(event.toolName, endArgs)) {
 					pushToolCard(stream, event.toolName, event.toolCallId, endArgs, event.result, event.isError === true, log);
 				}
@@ -2667,7 +2713,7 @@ const handler: vscode.ChatRequestHandler = async (request, _context, stream, tok
 								extensions: base.extensions.filter(extension => !/[\\/]gentle-pi[\\/]extensions[\\/]gentle-ai\.ts$/i.test(extension.path)),
 							}),
 						} : {}),
-						extensionFactories: [...loaded.builtins, permissionExtension(deps.log, chat.turn), usageHeadersExtension(), chatModelExtension(), agentProfilesExtension(chat.key, agentDir) as unknown as PiInlineExtension, planModeExtension(chat.key, { plansDir: plansDirOf(agentDir, plansFallbackRoot), open: file => showChatPlan(chat.key, file), labels: planLabels() }) as unknown as PiInlineExtension, newSessionOfferExtension({ enabled: newSessionOffersEnabled, start: (_title, brief) => startSessionWithBrief(brief), labels: newSessionLabels() }) as unknown as PiInlineExtension, imageGenerationExtension({ imagesDir: path.join(agentDir ?? plansFallbackRoot, 'images') }) as unknown as PiInlineExtension, agentProgressExtension((agents, source) => gentleAgents.publishProgress(agents, chat.key, source), source => gentleAgents.beginProgress(chat.key, source), source => gentleAgents.endProgress(chat.key, source)) as unknown as PiInlineExtension],
+						extensionFactories: [...loaded.builtins, permissionExtension(deps.log, chat.turn), usageHeadersExtension(), chatModelExtension(), agentProfilesExtension(chat.key, agentDir) as unknown as PiInlineExtension, planModeExtension(chat.key, { plansDir: plansDirOf(agentDir, plansFallbackRoot), open: file => showChatPlan(chat.key, file), labels: planLabels() }) as unknown as PiInlineExtension, newSessionOfferExtension({ enabled: newSessionOffersEnabled, start: (_title, brief) => startSessionWithBrief(brief), labels: newSessionLabels() }) as unknown as PiInlineExtension, chatStyleExtension() as unknown as PiInlineExtension, askPermissionExtension({ ask: async (title, message, options) => selectAnswerText(await askExtensionInChat(chat.turn, 'select', title, message, options, deps.log)), labels: permissionLabels() }) as unknown as PiInlineExtension, imageGenerationExtension({ imagesDir: path.join(agentDir ?? plansFallbackRoot, 'images') }) as unknown as PiInlineExtension, agentProgressExtension((agents, source) => gentleAgents.publishProgress(agents, chat.key, source), source => gentleAgents.beginProgress(chat.key, source), source => gentleAgents.endProgress(chat.key, source)) as unknown as PiInlineExtension],
 						// PiCode's own skills (`skills/`), next to the profile's; `out/` is one level down.
 						additionalSkillPaths: bundledSkillPaths(path.join(__dirname, '..')),
 						// The editor has no terminal for git or npm to write to or ask a password in: their
