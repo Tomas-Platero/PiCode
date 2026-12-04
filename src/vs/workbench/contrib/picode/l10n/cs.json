@@ -550,7 +550,7 @@
 	"picodeGentlePermYolo": "YOLO",
 	"picodeGentlePermissions": "Oprávnění nových chatů",
 	"picodeGentlePermissionsBroken": "Uložená oprávnění se nepodařilo přečíst. Smažte soubor a zkuste to znovu.",
-	"picodeGentlePermissionsDesc": "Normal se ptá, než něco udělá. Auto nechá rozhodnout druhý model, což stojí trochu víc. YOLO zvládne běžné kroky sám a před čímkoli destruktivním se stejně zeptá.",
+	"picodeGentlePermissionsDesc": "Normal se ptá, než něco udělá. Auto nechá rozhodnout druhý model, což stojí trochu víc. YOLO zvládne běžné kroky sám a před čímkoli destruktivním se stejně zeptá. Super YOLO se neptá nikdy, kromě chvíle, kdy má sáhnout na soukromé soubory, jako jsou klíče a hesla.",
 	"picodeGentlePersona": "Jak mluví",
 	"picodeGentlePersonaDesc": "Gentleman je přímý a vysvětlí, proč dělá každý krok. Neutral mluví jednoduše a profesionálně.",
 	"picodeGentlePersonaGentleman": "Gentleman",
@@ -3125,5 +3125,7 @@
 	"vs/workbench/services/userDataProfile/browser/userDataProfileManagement#reload message": "Přepnutí profilu vyžaduje znovunačtení PiCode.",
 	"vs/workbench/services/userDataSync/common/userDataSync#pi profile": "Agenti",
 	"picodeWhatsNew.fix.settingsReview": "**Nastavení, kterému rozumíte.** Prošli jsme každou stránku Nastavení: u každé volby teď stojí, co dělá, nic technického nepřekáží a vše se ve vašem jazyce čte přirozeně.",
-	"picodeWhatsNew.fix.outsideFolder": "**Už žádná hromada žádostí o povolení.** Když máte v pracovním prostoru víc projektů, PiCode do kteréhokoli z nich nahlédne bez ptaní. U ostatních složek se zeptá jen jednou, i když totéž místo potřebuje víc kroků."
+	"picodeWhatsNew.fix.outsideFolder": "**Už žádná hromada žádostí o povolení.** Když máte v pracovním prostoru víc projektů, PiCode do kteréhokoli z nich nahlédne bez ptaní. U ostatních složek se zeptá jen jednou, i když totéž místo potřebuje víc kroků.",
+	"picodeGentlePermSuperYolo": "Super YOLO",
+	"picodeWhatsNew.fix.superYolo": "**Super YOLO na jedno kliknutí.** Nastavení › Gentle AI teď nabízí pro nové chaty Super YOLO: PiCode se neptá nikdy, kromě chvíle, kdy má sáhnout na soukromé soubory, jako jsou klíče a hesla."
 }

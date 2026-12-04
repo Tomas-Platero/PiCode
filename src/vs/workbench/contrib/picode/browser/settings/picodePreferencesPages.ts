@@ -855,7 +855,7 @@ function listShortcuts(keybindingService: IKeybindingService): IShortcut[] {
 /** Gentle's own preferences as the connector reads them from the profile (`gentle-settings.ts`). */
 interface IGentleSettings {
 	readonly persona: 'gentleman' | 'neutral';
-	readonly permissions: 'normal' | 'auto' | 'yolo';
+	readonly permissions: 'normal' | 'auto' | 'yolo' | 'super-yolo';
 	readonly permissionsBroken: boolean;
 	readonly background: boolean;
 }
@@ -890,11 +890,12 @@ registerPage({
 			[],
 		));
 		repaint.push(page.customSegmentedRow<IGentleSettings['permissions']>(
-			{ name: localize('picodeGentlePermissions', "Permissions for new chats"), description: localize('picodeGentlePermissionsDesc', "Normal asks before acting. Auto lets a second model decide, which costs a little extra. YOLO handles everyday steps on its own and still asks before anything destructive."), keywords: 'permissions mode normal auto yolo ask' },
+			{ name: localize('picodeGentlePermissions', "Permissions for new chats"), description: localize('picodeGentlePermissionsDesc', "Normal asks before acting. Auto lets a second model decide, which costs a little extra. YOLO handles everyday steps on its own and still asks before anything destructive. Super YOLO never asks, except before touching private files like keys and passwords."), keywords: 'permissions mode normal auto yolo super ask' },
 			[
 				{ value: 'normal', label: localize('picodeGentlePermNormal', "Normal") },
 				{ value: 'auto', label: localize('picodeGentlePermAuto', "Auto") },
 				{ value: 'yolo', label: localize('picodeGentlePermYolo', "YOLO") },
+				{ value: 'super-yolo', label: localize('picodeGentlePermSuperYolo', "Super YOLO") },
 			],
 			() => state.permissions,
 			(value, saved) => void save('permissions', value, saved),
@@ -944,7 +945,7 @@ registerPage({
 				repaint.forEach(paint => paint());
 				if (read.permissionsBroken) {
 					// The saved permissions could not be read: replacing them is a person's call, not ours.
-					for (const value of ['normal', 'auto', 'yolo']) {
+					for (const value of ['normal', 'auto', 'yolo', 'super-yolo']) {
 						page.lockChoice(permissionsRow, value, localize('picodeGentlePermissionsBroken', "Your saved permissions couldn't be read. Delete the file and try again."));
 					}
 				}

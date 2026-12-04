@@ -22,10 +22,10 @@ import * as path from 'node:path';
 import { l10n } from './l10n.ts';
 
 export type Persona = 'gentleman' | 'neutral';
-export type Permissions = 'normal' | 'auto' | 'yolo';
+export type Permissions = 'normal' | 'auto' | 'yolo' | 'super-yolo';
 
 export const PERSONAS: readonly Persona[] = ['gentleman', 'neutral'];
-export const PERMISSIONS: readonly Permissions[] = ['normal', 'auto', 'yolo'];
+export const PERMISSIONS: readonly Permissions[] = ['normal', 'auto', 'yolo', 'super-yolo'];
 
 /** The first line of the permissions file, which gentle refuses to read without. */
 const PERMISSIONS_SCHEMA = 'gentle-pi.permission-mode/v1';
@@ -60,7 +60,7 @@ export function isPersona(value: unknown): value is Persona {
 }
 
 export function isPermissions(value: unknown): value is Permissions {
-	return value === 'normal' || value === 'auto' || value === 'yolo';
+	return value === 'normal' || value === 'auto' || value === 'yolo' || value === 'super-yolo';
 }
 
 function readJson(file: string): { readonly found: boolean; readonly value: unknown } {

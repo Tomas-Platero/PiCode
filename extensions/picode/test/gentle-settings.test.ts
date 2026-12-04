@@ -83,3 +83,11 @@ test('a background file gentle would not accept reads as off, as gentle fails cl
 	}
 	assert.throws(() => setGentleSetting(dir, { key: 'background', value: true }));
 });
+
+test('super YOLO is saved and read back in the shape gentle writes with /gentle:mode default super-yolo', () => {
+	const dir = profile();
+	assert.equal(setGentleSetting(dir, { key: 'permissions', value: 'super-yolo' }).permissions, 'super-yolo');
+	assert.deepEqual(JSON.parse(fs.readFileSync(home(dir, 'permission-mode.json'), 'utf8')), { schema: 'gentle-pi.permission-mode/v1', mode: 'super-yolo' });
+	assert.equal(gentleSettings(dir).permissions, 'super-yolo');
+	assert.equal(gentleSettings(dir).permissionsBroken, false);
+});

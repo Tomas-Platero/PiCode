@@ -25,6 +25,10 @@ export function whatsNewFixes(): readonly IWhatsNewFix[] {
 	return [
 		{
 			since: '3.1.14',
+			text: localize('picodeWhatsNew.fix.superYolo', "**Super YOLO, one click away.** Settings › Gentle AI now offers Super YOLO for new chats: PiCode never asks, except before touching private files like keys and passwords."),
+		},
+		{
+			since: '3.1.14',
 			text: localize('picodeWhatsNew.fix.outsideFolder', "**No more pile of permission cards.** When your workspace has several projects, PiCode looks into any of them without asking. For other folders it asks once, even if several steps need the same place."),
 		},
 		{

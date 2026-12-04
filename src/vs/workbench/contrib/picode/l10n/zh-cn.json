@@ -550,7 +550,7 @@
 	"picodeGentlePermYolo": "YOLO",
 	"picodeGentlePermissions": "新聊天的权限",
 	"picodeGentlePermissionsBroken": "无法读取已保存的权限。请删除该文件后重试。",
-	"picodeGentlePermissionsDesc": "Normal 在执行前先询问。Auto 交给第二个模型判断，费用会稍高一些。YOLO 会自行处理日常步骤，遇到任何破坏性操作前仍会询问。",
+	"picodeGentlePermissionsDesc": "Normal 在执行前先询问。Auto 交给第二个模型判断，费用会稍高一些。YOLO 会自行处理日常步骤，遇到任何破坏性操作前仍会询问。Super YOLO 从不询问，只有在动到密钥、密码这类私密文件之前才会问一下。",
 	"picodeGentlePersona": "说话方式",
 	"picodeGentlePersonaDesc": "Gentleman 直截了当，会讲清每一步的原因。Neutral 简洁而专业。",
 	"picodeGentlePersonaGentleman": "Gentleman",
@@ -3125,5 +3125,7 @@
 	"vs/workbench/services/userDataProfile/browser/userDataProfileManagement#reload message": "切换配置文件需要重新加载 PiCode。",
 	"vs/workbench/services/userDataSync/common/userDataSync#pi profile": "智能体",
 	"picodeWhatsNew.fix.settingsReview": "**说人话的设置。** 我们逐页检查了设置：每个选项都会说明它的作用，不再有技术细节碍事，用你的语言读起来也很自然。",
-	"picodeWhatsNew.fix.outsideFolder": "**不再堆满权限卡片。** 当工作区里有多个项目时，PiCode 会直接查看其中任何一个，不再询问。对于其他文件夹，即使多个步骤需要同一个位置，也只问一次。"
+	"picodeWhatsNew.fix.outsideFolder": "**不再堆满权限卡片。** 当工作区里有多个项目时，PiCode 会直接查看其中任何一个，不再询问。对于其他文件夹，即使多个步骤需要同一个位置，也只问一次。",
+	"picodeGentlePermSuperYolo": "Super YOLO",
+	"picodeWhatsNew.fix.superYolo": "**一键开启 Super YOLO。** 设置 › Gentle AI 现在可以为新聊天选择 Super YOLO：PiCode 从不询问，只有在动到密钥、密码这类私密文件之前才会问一下。"
 }

@@ -550,7 +550,7 @@
 	"picodeGentlePermYolo": "YOLO",
 	"picodeGentlePermissions": "新しいチャットの権限",
 	"picodeGentlePermissionsBroken": "保存された権限を読み取れませんでした。ファイルを削除してもう一度お試しください。",
-	"picodeGentlePermissionsDesc": "Normal は実行前に確認します。Auto は別のモデルに判断させるため、少し費用がかかります。YOLO は日常的な作業を自分で進め、破壊的な操作の前には確認します。",
+	"picodeGentlePermissionsDesc": "Normal は実行前に確認します。Auto は別のモデルに判断させるため、少し費用がかかります。YOLO は日常的な作業を自分で進め、破壊的な操作の前には確認します。Super YOLO は一切確認しません。ただし、キーやパスワードなどの非公開ファイルに触れる前だけは確認します。",
 	"picodeGentlePersona": "話し方",
 	"picodeGentlePersonaDesc": "Gentleman は率直で、各ステップの理由まで説明します。Neutral はシンプルでプロフェッショナルです。",
 	"picodeGentlePersonaGentleman": "Gentleman",
@@ -3125,5 +3125,7 @@
 	"vs/workbench/services/userDataProfile/browser/userDataProfileManagement#reload message": "プロファイルの切り替えにはPiCodeの再読み込みが必要です。",
 	"vs/workbench/services/userDataSync/common/userDataSync#pi profile": "エージェント",
 	"picodeWhatsNew.fix.settingsReview": "**わかりやすくなった設定。** 設定のすべてのページを見直しました。各オプションが何をするかが書かれ、技術的な情報は表に出ず、どの言語でも自然に読めます。",
-	"picodeWhatsNew.fix.outsideFolder": "**許可カードが山積みにならなくなりました。** ワークスペースに複数のプロジェクトがあるとき、PiCode はどのプロジェクトも確認なしで参照します。それ以外のフォルダーは、複数のステップが同じ場所を使っても一度だけ尋ねます。"
+	"picodeWhatsNew.fix.outsideFolder": "**許可カードが山積みにならなくなりました。** ワークスペースに複数のプロジェクトがあるとき、PiCode はどのプロジェクトも確認なしで参照します。それ以外のフォルダーは、複数のステップが同じ場所を使っても一度だけ尋ねます。",
+	"picodeGentlePermSuperYolo": "Super YOLO",
+	"picodeWhatsNew.fix.superYolo": "**Super YOLO をワンクリックで。** 設定 › Gentle AI で、新しいチャットに Super YOLO を選べるようになりました。PiCode は一切確認しません。ただし、キーやパスワードなどの非公開ファイルに触れる前だけは確認します。"
 }

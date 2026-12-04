@@ -550,7 +550,7 @@
 	"picodeGentlePermYolo": "YOLO",
 	"picodeGentlePermissions": "새 채팅의 권한",
 	"picodeGentlePermissionsBroken": "저장된 권한을 읽을 수 없습니다. 파일을 삭제하고 다시 시도하세요.",
-	"picodeGentlePermissionsDesc": "Normal은 실행 전에 물어봐요. Auto는 두 번째 모델이 판단해서 비용이 조금 더 들어요. YOLO는 일상적인 단계를 알아서 처리하고, 파괴적인 작업 전에는 여전히 물어봐요.",
+	"picodeGentlePermissionsDesc": "Normal은 실행 전에 물어봐요. Auto는 두 번째 모델이 판단해서 비용이 조금 더 들어요. YOLO는 일상적인 단계를 알아서 처리하고, 파괴적인 작업 전에는 여전히 물어봐요. Super YOLO는 아무것도 묻지 않아요. 단, 키나 비밀번호 같은 개인 파일을 건드리기 전에는 물어봐요.",
 	"picodeGentlePersona": "말투",
 	"picodeGentlePersonaDesc": "Gentleman은 직설적이고 각 단계의 이유까지 설명해요. Neutral은 간결하고 전문적이에요.",
 	"picodeGentlePersonaGentleman": "Gentleman",
@@ -3125,5 +3125,7 @@
 	"vs/workbench/services/userDataProfile/browser/userDataProfileManagement#reload message": "프로필을 바꾸려면 PiCode를 다시 불러와야 합니다.",
 	"vs/workbench/services/userDataSync/common/userDataSync#pi profile": "에이전트",
 	"picodeWhatsNew.fix.settingsReview": "**알기 쉬워진 설정.** 설정의 모든 페이지를 다시 살펴봤습니다. 이제 각 옵션이 무엇을 하는지 알려 주고, 기술적인 내용은 보이지 않으며, 어떤 언어로든 자연스럽게 읽힙니다.",
-	"picodeWhatsNew.fix.outsideFolder": "**권한 카드가 쌓이지 않습니다.** 작업 영역에 프로젝트가 여러 개 있으면 PiCode는 묻지 않고 어느 프로젝트든 살펴봅니다. 다른 폴더는 여러 단계가 같은 위치를 필요로 해도 한 번만 묻습니다."
+	"picodeWhatsNew.fix.outsideFolder": "**권한 카드가 쌓이지 않습니다.** 작업 영역에 프로젝트가 여러 개 있으면 PiCode는 묻지 않고 어느 프로젝트든 살펴봅니다. 다른 폴더는 여러 단계가 같은 위치를 필요로 해도 한 번만 묻습니다.",
+	"picodeGentlePermSuperYolo": "Super YOLO",
+	"picodeWhatsNew.fix.superYolo": "**클릭 한 번으로 Super YOLO.** 이제 설정 › Gentle AI에서 새 채팅에 Super YOLO를 고를 수 있어요. PiCode는 아무것도 묻지 않고, 키나 비밀번호 같은 개인 파일을 건드리기 전에만 물어봐요."
 }

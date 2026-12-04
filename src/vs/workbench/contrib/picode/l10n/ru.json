@@ -550,7 +550,7 @@
 	"picodeGentlePermYolo": "YOLO",
 	"picodeGentlePermissions": "Разрешения для новых чатов",
 	"picodeGentlePermissionsBroken": "Не удалось прочитать сохранённые разрешения. Удалите файл и повторите попытку.",
-	"picodeGentlePermissionsDesc": "Normal спрашивает перед действием. Auto даёт решать второй модели — это чуть дороже. YOLO сам выполняет обычные шаги, но перед чем-либо разрушительным всё равно спросит.",
+	"picodeGentlePermissionsDesc": "Normal спрашивает перед действием. Auto даёт решать второй модели — это чуть дороже. YOLO сам выполняет обычные шаги, но перед чем-либо разрушительным всё равно спросит. Super YOLO не спрашивает никогда, кроме случаев, когда нужно тронуть личные файлы вроде ключей и паролей.",
 	"picodeGentlePersona": "Манера речи",
 	"picodeGentlePersonaDesc": "Gentleman говорит прямо и объясняет смысл каждого шага. Neutral — просто и профессионально.",
 	"picodeGentlePersonaGentleman": "Gentleman",
@@ -3125,5 +3125,7 @@
 	"vs/workbench/services/userDataProfile/browser/userDataProfileManagement#reload message": "Для переключения профиля требуется перезагрузка PiCode.",
 	"vs/workbench/services/userDataSync/common/userDataSync#pi profile": "Агенты",
 	"picodeWhatsNew.fix.settingsReview": "**Понятные настройки.** Мы прошлись по каждой странице настроек: теперь у каждого параметра сказано, что он делает, ничего технического не мешает, и всё естественно читается на вашем языке.",
-	"picodeWhatsNew.fix.outsideFolder": "**Больше никакой стопки запросов разрешения.** Если в рабочей области несколько проектов, PiCode заглядывает в любой из них без вопросов. Про другие папки он спрашивает один раз, даже если одно и то же место нужно нескольким шагам."
+	"picodeWhatsNew.fix.outsideFolder": "**Больше никакой стопки запросов разрешения.** Если в рабочей области несколько проектов, PiCode заглядывает в любой из них без вопросов. Про другие папки он спрашивает один раз, даже если одно и то же место нужно нескольким шагам.",
+	"picodeGentlePermSuperYolo": "Super YOLO",
+	"picodeWhatsNew.fix.superYolo": "**Super YOLO в один клик.** В Настройки › Gentle AI теперь можно выбрать Super YOLO для новых чатов: PiCode не спрашивает никогда, кроме случаев, когда нужно тронуть личные файлы вроде ключей и паролей."
 }

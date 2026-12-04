@@ -550,7 +550,7 @@
 	"picodeGentlePermYolo": "YOLO",
 	"picodeGentlePermissions": "Permissões dos novos chats",
 	"picodeGentlePermissionsBroken": "Não foi possível ler as permissões salvas. Exclua o arquivo e tente novamente.",
-	"picodeGentlePermissionsDesc": "Normal pergunta antes de agir. Auto deixa um segundo modelo decidir, o que custa um pouco mais. YOLO cuida sozinho dos passos do dia a dia e ainda pergunta antes de qualquer coisa destrutiva.",
+	"picodeGentlePermissionsDesc": "Normal pergunta antes de agir. Auto deixa um segundo modelo decidir, o que custa um pouco mais. YOLO cuida sozinho dos passos do dia a dia e ainda pergunta antes de qualquer coisa destrutiva. Super YOLO nunca pergunta, exceto antes de mexer em arquivos privados, como chaves e senhas.",
 	"picodeGentlePersona": "Como fala",
 	"picodeGentlePersonaDesc": "Gentleman é direto e explica o porquê de cada passo. Neutral é simples e profissional.",
 	"picodeGentlePersonaGentleman": "Gentleman",
@@ -3125,5 +3125,7 @@
 	"vs/workbench/services/userDataProfile/browser/userDataProfileManagement#reload message": "Alternar de perfil requer recarregar o PiCode.",
 	"vs/workbench/services/userDataSync/common/userDataSync#pi profile": "Agentes",
 	"picodeWhatsNew.fix.settingsReview": "**Configurações que falam claro.** Revisamos cada página de Configurações: cada opção diz o que faz, nada técnico atrapalha e tudo soa natural no seu idioma.",
-	"picodeWhatsNew.fix.outsideFolder": "**Chega de pilha de cartões de permissão.** Quando seu espaço de trabalho tem vários projetos, o PiCode olha qualquer um deles sem perguntar. Para outras pastas, pergunta uma vez só, mesmo que vários passos precisem do mesmo lugar."
+	"picodeWhatsNew.fix.outsideFolder": "**Chega de pilha de cartões de permissão.** Quando seu espaço de trabalho tem vários projetos, o PiCode olha qualquer um deles sem perguntar. Para outras pastas, pergunta uma vez só, mesmo que vários passos precisem do mesmo lugar.",
+	"picodeGentlePermSuperYolo": "Super YOLO",
+	"picodeWhatsNew.fix.superYolo": "**Super YOLO a um clique.** Configurações › Gentle AI agora oferece Super YOLO para novos chats: o PiCode nunca pergunta, exceto antes de mexer em arquivos privados, como chaves e senhas."
 }

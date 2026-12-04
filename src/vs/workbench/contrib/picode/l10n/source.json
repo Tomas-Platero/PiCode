@@ -550,7 +550,7 @@
 	"picodeGentlePermYolo": "YOLO",
 	"picodeGentlePermissions": "Permissions for new chats",
 	"picodeGentlePermissionsBroken": "Your saved permissions couldn't be read. Delete the file and try again.",
-	"picodeGentlePermissionsDesc": "Normal asks before acting. Auto lets a second model decide, which costs a little extra. YOLO handles everyday steps on its own and still asks before anything destructive.",
+	"picodeGentlePermissionsDesc": "Normal asks before acting. Auto lets a second model decide, which costs a little extra. YOLO handles everyday steps on its own and still asks before anything destructive. Super YOLO never asks, except before touching private files like keys and passwords.",
 	"picodeGentlePersona": "How it talks",
 	"picodeGentlePersonaDesc": "Gentleman is direct and explains the why behind each step. Neutral keeps it plain and professional.",
 	"picodeGentlePersonaGentleman": "Gentleman",
@@ -3125,5 +3125,7 @@
 	"vs/workbench/services/userDataProfile/browser/userDataProfileManagement#reload message": "Switching a profile requires reloading PiCode.",
 	"vs/workbench/services/userDataSync/common/userDataSync#pi profile": "Agents",
 	"picodeWhatsNew.fix.settingsReview": "**Settings that speak plainly.** We went through every Settings page: each option now says what it does, nothing technical gets in the way, and it all reads naturally in your language.",
-	"picodeWhatsNew.fix.outsideFolder": "**No more pile of permission cards.** When your workspace has several projects, PiCode looks into any of them without asking. For other folders it asks once, even if several steps need the same place."
+	"picodeWhatsNew.fix.outsideFolder": "**No more pile of permission cards.** When your workspace has several projects, PiCode looks into any of them without asking. For other folders it asks once, even if several steps need the same place.",
+	"picodeGentlePermSuperYolo": "Super YOLO",
+	"picodeWhatsNew.fix.superYolo": "**Super YOLO, one click away.** Settings › Gentle AI now offers Super YOLO for new chats: PiCode never asks, except before touching private files like keys and passwords."
 }
