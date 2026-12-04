@@ -8,6 +8,7 @@ import { agentProgressExtension } from './agent-progress-live';
 import { GENTLE_REVIEW_SETTING, hasUnmanagedGentleRuntime, prepareGentleReview } from './gentle-review-runtime';
 import * as vscode from 'vscode';
 import { withContext } from './context';
+import { isInsideAnyFolder, parseOutsidePathRequest, SharedAsks } from './outside-path';
 import { currentBranch, noteTurnBranch, renameRecordedBranch, updateSessionGitStore, withTitle } from './session-git';
 import { writeNamedTranscript } from './session-transcript';
 import { branchSlugOf, isPlaceholderBranch, openWorktree, placeholderBranch, renameBranch, repoRootOf, setActiveChatFolder } from './session-worktree';
@@ -1426,11 +1427,29 @@ function showSessionProblems(turn: TurnHolder, problems: readonly SessionProblem
 	}
 }
 
+/** gentle-pi outside-the-folder questions waiting for an answer, shared by identical calls. */
+const outsidePathAsks = new SharedAsks<boolean>();
+
 function extensionUiContext(log: (line: string) => void, turn: TurnHolder, chatKey?: string): PiExtensionUiContext {
 	const noop = (): void => { /* the chat owns this surface */ };
 	return {
-		confirm: async (title: string, message: string): Promise<boolean> =>
-			(await askExtensionInChat(turn, 'select', title, message, [ALLOW_ANSWER, DENY_ANSWER], log)) === ALLOW_ANSWER,
+		confirm: async (title: string, message: string): Promise<boolean> => {
+			const outside = parseOutsidePathRequest(title, message);
+			if (outside === undefined) {
+				return (await askExtensionInChat(turn, 'select', title, message, [ALLOW_ANSWER, DENY_ANSWER], log)) === ALLOW_ANSWER;
+			}
+			// Every folder open in this window is trusted: looking in another project of the workspace
+			// needs no question. Anything else is asked once, however many tool calls wait on it.
+			const folders = (vscode.workspace.workspaceFolders ?? []).map(folder => folder.uri.fsPath);
+			if (isInsideAnyFolder(outside.target, folders)) {
+				log(`outside-folder access approved for an open folder: ${outside.tool} ${outside.target}`);
+				return true;
+			}
+			return outsidePathAsks.ask(`${chatKey ?? ""}|${outside.target}`, async () => (await askExtensionInChat(turn, 'select',
+				vscode.l10n.t('Let PiCode look outside this project?'),
+				vscode.l10n.t('PiCode wants to open {0}. Allow it once and it will not ask again about this place in this chat.', outside.target),
+				[ALLOW_ANSWER, DENY_ANSWER], log)) === ALLOW_ANSWER);
+		},
 		select: async (title: string, options: string[]): Promise<string | undefined> => {
 			return selectAnswerText(await askExtensionInChat(turn, 'select', title, undefined, options, log));
 		},

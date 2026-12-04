@@ -3124,5 +3124,6 @@
 	"vs/workbench/services/policies/common/accountPolicyService#chatAccountPolicyGateActive": "Platí, když zásada kompatibility účtu nebo spravovaného nastavení brání tomuto klientovi používat funkce AI.",
 	"vs/workbench/services/userDataProfile/browser/userDataProfileManagement#reload message": "Přepnutí profilu vyžaduje znovunačtení PiCode.",
 	"vs/workbench/services/userDataSync/common/userDataSync#pi profile": "Agenti",
-	"picodeWhatsNew.fix.settingsReview": "**Nastavení, kterému rozumíte.** Prošli jsme každou stránku Nastavení: u každé volby teď stojí, co dělá, nic technického nepřekáží a vše se ve vašem jazyce čte přirozeně."
+	"picodeWhatsNew.fix.settingsReview": "**Nastavení, kterému rozumíte.** Prošli jsme každou stránku Nastavení: u každé volby teď stojí, co dělá, nic technického nepřekáží a vše se ve vašem jazyce čte přirozeně.",
+	"picodeWhatsNew.fix.outsideFolder": "**Už žádná hromada žádostí o povolení.** Když máte v pracovním prostoru víc projektů, PiCode do kteréhokoli z nich nahlédne bez ptaní. U ostatních složek se zeptá jen jednou, i když totéž místo potřebuje víc kroků."
 }

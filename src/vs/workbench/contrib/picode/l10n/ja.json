@@ -3124,5 +3124,6 @@
 	"vs/workbench/services/policies/common/accountPolicyService#chatAccountPolicyGateActive": "アカウントや管理設定との互換性のポリシーにより、このクライアントがAI機能を使えないとき真になります。",
 	"vs/workbench/services/userDataProfile/browser/userDataProfileManagement#reload message": "プロファイルの切り替えにはPiCodeの再読み込みが必要です。",
 	"vs/workbench/services/userDataSync/common/userDataSync#pi profile": "エージェント",
-	"picodeWhatsNew.fix.settingsReview": "**わかりやすくなった設定。** 設定のすべてのページを見直しました。各オプションが何をするかが書かれ、技術的な情報は表に出ず、どの言語でも自然に読めます。"
+	"picodeWhatsNew.fix.settingsReview": "**わかりやすくなった設定。** 設定のすべてのページを見直しました。各オプションが何をするかが書かれ、技術的な情報は表に出ず、どの言語でも自然に読めます。",
+	"picodeWhatsNew.fix.outsideFolder": "**許可カードが山積みにならなくなりました。** ワークスペースに複数のプロジェクトがあるとき、PiCode はどのプロジェクトも確認なしで参照します。それ以外のフォルダーは、複数のステップが同じ場所を使っても一度だけ尋ねます。"
 }

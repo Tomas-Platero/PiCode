@@ -736,5 +736,7 @@
 	"🤖 Answers": "🤖 Odpovědi",
 	"🧠 Model": "🧠 Model",
 	"🧠 Thinking set to **{0}**.": "🧠 Úroveň uvažování: **{0}**.",
-	"🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.": "🧠 Úroveň uvažování: **{0}**. Vyberte ji přes `/thinking <level>`: {1}."
+	"🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.": "🧠 Úroveň uvažování: **{0}**. Vyberte ji přes `/thinking <level>`: {1}.",
+	"Let PiCode look outside this project?": "Smí PiCode nahlédnout mimo tento projekt?",
+	"PiCode wants to open {0}. Allow it once and it will not ask again about this place in this chat.": "PiCode chce otevřít {0}. Stačí to povolit jednou a v tomto chatu se na toto místo už ptát nebude."
 }

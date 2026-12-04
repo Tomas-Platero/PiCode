@@ -3124,5 +3124,6 @@
 	"vs/workbench/services/policies/common/accountPolicyService#chatAccountPolicyGateActive": "當帳戶或受管理設定相容性原則使此用戶端無法使用 AI 功能時為 True。",
 	"vs/workbench/services/userDataProfile/browser/userDataProfileManagement#reload message": "切換設定檔需要重新載入 PiCode。",
 	"vs/workbench/services/userDataSync/common/userDataSync#pi profile": "代理程式",
-	"picodeWhatsNew.fix.settingsReview": "**說人話的設定。** 我們逐頁檢查了設定：每個選項都會說明它的作用，不再有技術細節礙事，用你的語言讀起來也很自然。"
+	"picodeWhatsNew.fix.settingsReview": "**說人話的設定。** 我們逐頁檢查了設定：每個選項都會說明它的作用，不再有技術細節礙事，用你的語言讀起來也很自然。",
+	"picodeWhatsNew.fix.outsideFolder": "**不再堆滿權限卡片。** 當工作區裡有多個專案時，PiCode 會直接查看其中任何一個，不再詢問。對於其他資料夾，即使多個步驟需要同一個位置，也只問一次。"
 }
