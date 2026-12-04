@@ -22,6 +22,7 @@ Los papeles que deciden **cómo se junta todo**. Las palabras del dueño viven e
 | [CUENTA.md](CUENTA.md) | 👤 La ventana Account: plan, sync en la nube y todo lo Pro, y cómo se añade una función nueva | ES |
 | [ENGRAM.md](ENGRAM.md) | 📚 La memoria del producto: pi y engram, decisiones y tareas punto por punto | ES |
 | [SESION-NUEVA.md](SESION-NUEVA.md) | 🧭 Cuando pides algo distinto a mitad de un chat: la tarjeta *New session / Do it here*, sus reglas y el ajuste | ES |
+| [PERMISOS.md](PERMISOS.md) | ✋ Cuando pi necesita permiso: la tarjeta *Allow / Don't allow* con respuesta escrita, y el texto de las respuestas sin frases pegadas | ES |
 | [IDIOMAS.md](IDIOMAS.md) | 🌍 Los 13 idiomas: las cuatro superficies traducidas, la herramienta que las mantiene y las reglas al escribir texto | ES |
 | [MAPA.md](MAPA.md) | 🗺️ **Qué hace cada carpeta y cada fichero de la raíz** — generado a partir de los README de cada carpeta | ES |
 

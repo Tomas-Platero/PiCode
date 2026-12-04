@@ -10,6 +10,7 @@
 
 import * as vscode from 'vscode';
 import { SUGGEST_NEW_SESSIONS_SETTING, type NewSessionLabels } from './new-session-offer';
+import type { PermissionLabels } from './ask-permission';
 
 /** Registered by the editor (`picodeNewSessionOffer.ts`): opens a new chat and sends it a message. */
 export const START_SESSION_WITH_BRIEF_COMMAND = 'picode.chat.startSessionWithBrief';
@@ -34,4 +35,14 @@ export function newSessionLabels(): NewSessionLabels {
 export async function startSessionWithBrief(brief: string): Promise<string | undefined> {
 	const resource = await vscode.commands.executeCommand<string | undefined>(START_SESSION_WITH_BRIEF_COMMAND, brief);
 	return typeof resource === 'string' && resource.length > 0 ? resource : undefined;
+}
+
+/** The permission card's question and buttons (`ask-permission.ts`), in the editor's language. */
+export function permissionLabels(): PermissionLabels {
+	return {
+		// pi writes the action in its own language, so the question mark is not localized around it.
+		question: action => `${action}?`,
+		allow: vscode.l10n.t('Allow'),
+		deny: vscode.l10n.t('Don\'t allow'),
+	};
 }

@@ -472,6 +472,7 @@ const PREVIEWS: Record<WhatsNewPreview, (parent: HTMLElement, store: DisposableS
 	imageGen: imageGenPreview,
 	wellbeing: wellbeingPreview,
 	newSessionOffer: newSessionOfferPreview,
+	askPermission: askPermissionPreview,
 };
 
 /** A caption for the demo, and a button that plays it again. */
@@ -2104,6 +2105,56 @@ function newSessionOfferPreview(parent: HTMLElement, store: DisposableStore): vo
 		const chips = append(list, $('.picode-whatsnew-chips'));
 		const again = append(chips, $('button.picode-whatsnew-chip', { type: 'button' }));
 		again.textContent = localize('picodeWhatsNew.newSessionOffer.demoAgain', "Ask again");
+		drawStore.add(addDisposableListener(again, EventType.CLICK, () => { choice = 'ask'; draw(); }));
+	};
+	draw();
+}
+
+function askPermissionPreview(parent: HTMLElement, store: DisposableStore): void {
+	// pi wants to stop a running server: answer the card and see what it does next.
+	demoBar(parent, localize('picodeWhatsNew.askPermission.demo', "Answer pi's card."), store);
+	const list = append(parent, $('.picode-whatsnew-list'));
+	let choice: 'ask' | 'allow' | 'deny' | 'reply' = 'ask';
+	const drawStore = store.add(new DisposableStore());
+	const row = (icon: ThemeIcon, label: string, detail = '', head = false) => {
+		const line = append(list, $(head ? '.picode-whatsnew-row.head' : '.picode-whatsnew-row'));
+		append(line, $(`span.picode-whatsnew-row-icon${ThemeIcon.asCSSSelector(icon)}`));
+		append(line, $('span.picode-whatsnew-row-label')).textContent = label;
+		append(line, $('span.picode-whatsnew-row-detail')).textContent = detail;
+	};
+	const draw = () => {
+		drawStore.clear();
+		clearNode(list);
+		row(Codicon.commentDiscussion, localize('picodeWhatsNew.askPermission.demoChat', "Chat: update the dependencies"), '', true);
+		row(Codicon.account, localize('picodeWhatsNew.askPermission.demoAsk', "Update the packages and check the build."));
+		if (choice === 'ask') {
+			row(Codicon.shield, localize('picodeWhatsNew.askPermission.demoQuestion', "Stop the dev server on port 3000? It locks a file the update has to replace."));
+			const chips = append(list, $('.picode-whatsnew-chips'));
+			const answers: readonly (readonly ['allow' | 'deny' | 'reply', string, boolean])[] = [
+				['allow', localize('picodeWhatsNew.askPermission.demoAllow', "Allow"), true],
+				['deny', localize('picodeWhatsNew.askPermission.demoDeny', "Don't allow"), false],
+				['reply', localize('picodeWhatsNew.askPermission.demoReply', "Write: \"stop it, then start it again\""), false],
+			];
+			for (const [value, label, active] of answers) {
+				const chip = append(chips, $(active ? 'button.picode-whatsnew-chip.active' : 'button.picode-whatsnew-chip', { type: 'button' }));
+				chip.textContent = label;
+				drawStore.add(addDisposableListener(chip, EventType.CLICK, () => { choice = value; draw(); }));
+			}
+			return;
+		}
+		if (choice === 'allow') {
+			row(Codicon.check, localize('picodeWhatsNew.askPermission.demoAllowed', "Allowed: Stop the dev server on port 3000"));
+			row(Codicon.loading, localize('picodeWhatsNew.askPermission.demoInstalling', "Updating the packages"), localize('picodeWhatsNew.askPermission.demoWorking', "Working"));
+		} else if (choice === 'deny') {
+			row(Codicon.circleSlash, localize('picodeWhatsNew.askPermission.demoDenied', "Not allowed: Stop the dev server on port 3000"));
+			row(Codicon.info, localize('picodeWhatsNew.askPermission.demoLeft', "The update waits until the server is stopped."));
+		} else {
+			row(Codicon.comment, localize('picodeWhatsNew.askPermission.demoReplied', "You replied: stop it, then start it again"));
+			row(Codicon.loading, localize('picodeWhatsNew.askPermission.demoRestart', "Updating, then starting the server again"), localize('picodeWhatsNew.askPermission.demoWorking', "Working"));
+		}
+		const chips = append(list, $('.picode-whatsnew-chips'));
+		const again = append(chips, $('button.picode-whatsnew-chip', { type: 'button' }));
+		again.textContent = localize('picodeWhatsNew.askPermission.demoAgain', "Ask again");
 		drawStore.add(addDisposableListener(again, EventType.CLICK, () => { choice = 'ask'; draw(); }));
 	};
 	draw();

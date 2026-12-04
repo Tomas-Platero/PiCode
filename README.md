@@ -87,6 +87,8 @@
 
 Ask for a review or a refactor and PiCode can hand it to a specialist agent. Each one gets a card in the chat that says what it's doing, in plain words, and for how long — and you can keep chatting in the meantime. When pi picks up again on its own after a background job, a quiet line says so, and Sessions marks the conversations still at work.
 
+**✋ It asks before it acts.** When the agent needs your go-ahead — stopping a running server, deleting something — a card in the chat asks: *Allow*, *Don't allow*, or write what you'd rather it did. It carries on with your answer straight away, and its replies read like a chat: the outcome first, short paragraphs, lists where they help.
+
 **🔌 From your other apps, too.** Turn on *Let other apps start chats* and a tool you run on your computer — a task board, a script — can open a project, hand pi a task and learn which chat took it. Only your Windows account on that computer can connect, and each task starts just once.
 
 <img src="./resources/picode/screenshots/chat.png" alt="A specialist agent reviewing code while the chat carries on" width="100%" />
