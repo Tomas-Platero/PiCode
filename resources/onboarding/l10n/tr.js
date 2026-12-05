@@ -226,6 +226,8 @@
 	impHintProviders: 'Bağladığınız model hizmetleri',
 	impCatMcp: 'Bağlantılar',
 	impHintMcp: 'PiCode\'un kullanabileceği araç sunucuları',
+	impCatInstructions: 'Talimatların',
+	impHintInstructions: 'PiCode\'un her sohbette aklında tuttukları. Seninkilerin ardından eklenir',
 	impCatSkills: 'Skills',
 	impHintSkills: 'Ajan için yeniden kullanılabilir bilgi',
 	impCatMemory: 'Bellek',

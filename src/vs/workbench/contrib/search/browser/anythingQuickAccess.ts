@@ -831,8 +831,14 @@ export class AnythingQuickAccessProvider extends PickerQuickAccessProvider<IAnyt
 			return []; // If there's a filter, we don't show the help
 		}
 
+		// PiCode: the Agent layout keeps the chat in the middle, so its short list leaves out
+		// debugging, tasks and quick chat. They are still one prefix (or "?") away.
+		const agentLayout = this.configurationService.getValue<string>('picode.appearance.layout') === 'agent';
+		const hiddenInAgentLayout = new Set(['debug ', 'task ']);
+
 		type IHelpAnythingQuickPickItem = IAnythingQuickPickItem & { commandCenterOrder: number };
 		const providers: IHelpAnythingQuickPickItem[] = this.lazyRegistry.value.getQuickAccessProviders(this.contextKeyService)
+			.filter(p => !(agentLayout && hiddenInAgentLayout.has(p.prefix)))
 			.filter(p => p.helpEntries.some(h => h.commandCenterOrder !== undefined))
 			.flatMap(provider => provider.helpEntries
 				.filter(h => h.commandCenterOrder !== undefined)
@@ -860,7 +866,7 @@ export class AnythingQuickAccessProvider extends PickerQuickAccessProvider<IAnyt
 
 		// TODO: There has to be a better place for this, but it's the first time we are adding a non-quick access provider
 		// to the command center, so for now, let's do this.
-		if (this.quickChatService.enabled) {
+		if (this.quickChatService.enabled && !agentLayout) {
 			providers.push({
 				label: localize('chat', "Open Quick Chat"),
 				commandCenterOrder: 30,

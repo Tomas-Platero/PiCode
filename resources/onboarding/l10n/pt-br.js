@@ -226,6 +226,8 @@
 	impHintProviders: 'Os serviços de modelos que você conectou',
 	impCatMcp: 'Conexões',
 	impHintMcp: 'Servidores de ferramentas que o PiCode pode usar',
+	impCatInstructions: 'Suas instruções',
+	impHintInstructions: 'O que o PiCode leva em conta em todo chat. Adicionadas depois das suas',
 	impCatSkills: 'Skills',
 	impHintSkills: 'Conhecimento reutilizável para o agente',
 	impCatMemory: 'Memória',

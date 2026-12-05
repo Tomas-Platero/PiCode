@@ -55,6 +55,7 @@ aiCustomizationManagementSectionRegistry.register({
 				title: localize('picodeImportFromPi', "From your terminal agent"),
 				lead: localize('picodeImportFromPiLead', "The agent you use in the terminal."),
 				items: [
+					[Codicon.sparkle, localize('picodeImportPiInstructions', "Your instructions")],
 					[Codicon.package, localize('picodeImportPiPackages', "Packages")],
 					[Codicon.server, localize('picodeImportPiProviders', "Providers and models")],
 					[Codicon.mcp, localize('picodeImportPiMcp', "MCP servers")],

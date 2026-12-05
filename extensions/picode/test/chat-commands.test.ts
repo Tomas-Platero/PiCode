@@ -38,6 +38,11 @@ test('provider and model commands open their matching PiCode settings', () => {
 	}
 });
 
+test('/instructions opens the instructions page', () => {
+	assert.deepEqual(editorCommandDestination('instructions'), { command: 'picode.instructions.open', args: [] });
+	assert.deepEqual(routeSlash('/instructions', { extensionCommands: new Set(), skills: new Set() }), { kind: 'editor', name: 'instructions', args: '' });
+});
+
 test('export chooses JSONL for a JSONL filename and HTML otherwise', () => {
 	assert.equal(conversationExportFormat('chat.JSONL'), 'jsonl');
 	assert.equal(conversationExportFormat('chat.html'), 'html');

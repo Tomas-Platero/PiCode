@@ -147,7 +147,7 @@ const MEMORY_UPDATE_COMMAND = 'picode.memory.updateEngine';
 const MEMORY_ENABLED_CONTEXT = 'picode.memory.enabled';
 
 /** Where a chat's context goes, as the connector estimates it (`context-breakdown.ts`). */
-type ContextPartId = 'messages' | 'project' | 'pi' | 'skills' | 'other' | 'tools' | 'mcp';
+type ContextPartId = 'messages' | 'project' | 'instructions' | 'pi' | 'skills' | 'other' | 'tools' | 'mcp';
 
 interface IContextBreakdown {
 	readonly window: number;
@@ -169,6 +169,7 @@ function contextPartLabel(id: ContextPartId): string {
 	switch (id) {
 		case 'messages': return localize('picode.overview.contextMessages', "Messages");
 		case 'project': return localize('picode.overview.contextProject', "Project instructions");
+		case 'instructions': return localize('picode.overview.contextYourInstructions', "Your instructions");
 		case 'pi': return localize('picode.overview.contextPi', "PiCode instructions");
 		case 'skills': return localize('picode.overview.contextSkills', "Skills");
 		case 'other': return localize('picode.overview.contextOther', "Other instructions");
@@ -615,10 +616,26 @@ export class PicodeAgentOverview extends Disposable {
 			append(row, $('span.picode-overview-label')).textContent = label;
 			append(row, $('span.picode-overview-value')).textContent = `${estimated ? '~' : ''}${compactTokens(tokens)}`;
 			append(row, $('span.picode-overview-context-share')).textContent = share(tokens);
+			return row;
 		};
 		for (const part of breakdown.parts) {
 			// The messages are exact when pi gave the total: they are what the other parts leave.
-			line(part.id, contextPartLabel(part.id), part.tokens, !(part.id === 'messages' && breakdown.exact));
+			const row = line(part.id, contextPartLabel(part.id), part.tokens, !(part.id === 'messages' && breakdown.exact));
+			if (part.id === 'instructions') {
+				// The owner's own text: one click away from where it is written (docs/INSTRUCCIONES.md).
+				row.classList.add('picode-overview-context-link');
+				row.tabIndex = 0;
+				row.setAttribute('role', 'button');
+				row.title = localize('picode.overview.contextEditInstructions', "Edit your instructions");
+				const open = () => void this.commandService.executeCommand('picode.instructions.open');
+				this.renderDisposables.add(addDisposableListener(row, EventType.CLICK, open));
+				this.renderDisposables.add(addDisposableListener(row, EventType.KEY_DOWN, event => {
+					if (event.key === 'Enter' || event.key === ' ') {
+						event.preventDefault();
+						open();
+					}
+				}));
+			}
 		}
 		line('reserve', localize('picode.overview.contextReserve', "Kept for compacting"), breakdown.reserve, false);
 		const free = append(section, $('.picode-overview-row.picode-overview-context-row'));

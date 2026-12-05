@@ -1,0 +1,166 @@
+/*---------------------------------------------------------------------------------------------
+ *  Copyright (c) PiCode. All rights reserved.
+ *  Licensed under the MIT License. See License.txt in the project root for license information.
+ *--------------------------------------------------------------------------------------------*/
+
+/* Settings › Agent › Instructions: one roomy text box, ideas in a click and a quiet counter. */
+
+.picode-instr-editor {
+	display: flex;
+	flex-direction: column;
+	border: 1px solid color-mix(in srgb, var(--vscode-foreground) 12%, transparent);
+	border-radius: 14px;
+	background: color-mix(in srgb, var(--vscode-input-background) 70%, transparent);
+	overflow: hidden;
+}
+
+.monaco-enable-motion .picode-instr-editor {
+	transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.picode-instr-editor:focus-within {
+	border-color: color-mix(in srgb, var(--vscode-focusBorder) 80%, transparent);
+	box-shadow: 0 0 0 3px color-mix(in srgb, var(--vscode-focusBorder) 18%, transparent);
+}
+
+.picode-instr-text {
+	box-sizing: border-box;
+	width: 100%;
+	min-height: 170px;
+	max-height: 60vh;
+	padding: 14px 16px;
+	border: none;
+	outline: none;
+	resize: vertical;
+	background: transparent;
+	color: var(--vscode-input-foreground);
+	font-family: var(--vscode-font-family);
+	font-size: 13px;
+	line-height: 1.6;
+}
+
+.picode-instr-text::placeholder {
+	color: var(--vscode-input-placeholderForeground);
+}
+
+.picode-instr-text:disabled {
+	opacity: 0.6;
+	cursor: not-allowed;
+}
+
+.picode-instr-footer {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px 12px;
+	padding: 10px 12px;
+	border-top: 1px solid color-mix(in srgb, var(--vscode-foreground) 8%, transparent);
+}
+
+.picode-instr-chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+
+.picode-instr-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 3px 10px 3px 7px;
+	border: 1px solid color-mix(in srgb, var(--vscode-foreground) 14%, transparent);
+	border-radius: 999px;
+	background: transparent;
+	color: var(--vscode-foreground);
+	font-size: 12px;
+	cursor: pointer;
+}
+
+.picode-instr-chip[hidden],
+.picode-instr-chips[hidden] {
+	display: none;
+}
+
+.picode-instr-chip .codicon {
+	font-size: 12px;
+	color: var(--vscode-textLink-foreground);
+}
+
+.monaco-enable-motion .picode-instr-chip {
+	transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.picode-instr-chip:hover {
+	border-color: color-mix(in srgb, var(--vscode-textLink-foreground) 55%, transparent);
+	background: color-mix(in srgb, var(--vscode-textLink-foreground) 10%, transparent);
+}
+
+.picode-instr-meta {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	margin-left: auto;
+}
+
+.picode-instr-count {
+	color: var(--vscode-descriptionForeground);
+	font-size: 12px;
+	font-variant-numeric: tabular-nums;
+}
+
+.picode-instr-count.long {
+	color: var(--vscode-editorWarning-foreground);
+}
+
+.picode-instr-readonly {
+	display: flex;
+	align-items: flex-start;
+	gap: 8px;
+	margin-top: 10px;
+	padding: 10px 12px;
+	border-radius: 10px;
+	background: color-mix(in srgb, var(--vscode-editorInfo-foreground) 10%, transparent);
+	color: var(--vscode-foreground);
+	font-size: 12px;
+	line-height: 1.5;
+}
+
+.picode-instr-readonly[hidden] {
+	display: none;
+}
+
+.picode-instr-readonly .codicon {
+	color: var(--vscode-editorInfo-foreground);
+	margin-top: 1px;
+}
+
+.picode-instr-project {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 12px 14px;
+	border: 1px solid color-mix(in srgb, var(--vscode-foreground) 10%, transparent);
+	border-radius: 12px;
+}
+
+.picode-instr-project-name {
+	font-weight: 600;
+}
+
+.picode-instr-project-desc,
+.picode-instr-hint,
+.picode-instr-note {
+	color: var(--vscode-descriptionForeground);
+	font-size: 12px;
+	line-height: 1.5;
+}
+
+.picode-instr-hint {
+	margin: 0;
+}
+
+.picode-instr-note {
+	margin-top: 10px;
+}

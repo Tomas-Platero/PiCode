@@ -227,3 +227,37 @@ test('extensions show the name and icon of their store page, and settings their 
 		['prettier.semi', 'Prettier: Semi', 'Prettier - Code formatter'],
 	]);
 });
+
+test('your instructions are offered only for the lines PiCode does not have yet', () => {
+	const root = scratch();
+	const from = piProfile(root);
+	const own = join(root, 'own');
+	write(join(from, 'APPEND_SYSTEM.md'), 'Reply in Spanish.\n\nKeep answers short.\n');
+	write(join(own, 'APPEND_SYSTEM.md'), 'Keep answers short.\n');
+	const offered = scanPiProfile(from, own).categories.find(category => category.id === 'instructions');
+	assert.strictEqual(offered?.count, 1);
+	assert.strictEqual(offered?.bulk, true);
+
+	write(join(own, 'APPEND_SYSTEM.md'), 'Reply in Spanish.\nKeep answers short.\n');
+	assert.strictEqual(scanPiProfile(from, own).categories.some(category => category.id === 'instructions'), false);
+});
+
+test('imported instructions go after yours, and a line you already have is not repeated', () => {
+	const root = scratch();
+	const from = piProfile(root);
+	const to = join(root, 'picode');
+	write(join(from, 'APPEND_SYSTEM.md'), 'Reply in Spanish.\nKeep answers short.\n');
+	write(join(to, 'APPEND_SYSTEM.md'), 'Keep answers short.\nAsk before deleting files.\n');
+	const result = applyPiImport({ from, to, choice: { instructions: 'all' } });
+	assert.strictEqual(readFileSync(join(to, 'APPEND_SYSTEM.md'), 'utf8'), 'Keep answers short.\nAsk before deleting files.\nReply in Spanish.\n');
+	assert.deepStrictEqual(result.categories.find(category => category.category === 'instructions'), { category: 'instructions', status: 'partial', added: 1, skipped: 1 });
+});
+
+test('instructions are not touched when they are not ticked', () => {
+	const root = scratch();
+	const from = piProfile(root);
+	const to = join(root, 'picode');
+	write(join(from, 'APPEND_SYSTEM.md'), 'Reply in Spanish.\n');
+	applyPiImport({ from, to, choice: { skills: ['review'] } });
+	assert.ok(!existsSync(join(to, 'APPEND_SYSTEM.md')));
+});

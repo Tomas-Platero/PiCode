@@ -15,6 +15,7 @@ import { StringSHA1 } from '../../../../../base/common/hash.js';
 import { IMarkdownString } from '../../../../../base/common/htmlContent.js';
 import { Disposable, DisposableStore, toDisposable } from '../../../../../base/common/lifecycle.js';
 import { IObservable, ISettableObservable, observableValue } from '../../../../../base/common/observable.js';
+import { Codicon } from '../../../../../base/common/codicons.js';
 import { ThemeIcon } from '../../../../../base/common/themables.js';
 import { URI } from '../../../../../base/common/uri.js';
 import { IContextKeyService } from '../../../../../platform/contextkey/common/contextkey.js';
@@ -131,6 +132,18 @@ export interface IChatViewWelcomeContent {
 	readonly picodeMark?: boolean;
 	/** PiCode: one-click starting points shown under the greeting. */
 	readonly suggestions?: ReadonlyArray<IChatViewWelcomeSuggestion>;
+	/** PiCode: a quiet pointer under the suggestions, shown only once `visible` says so. */
+	readonly hint?: IChatViewWelcomeHint;
+}
+
+export interface IChatViewWelcomeHint {
+	readonly icon: ThemeIcon;
+	readonly label: string;
+	readonly dismissLabel: string;
+	readonly visible: Promise<boolean>;
+	readonly run: () => void;
+	/** Closed with its ✕: it never comes back. */
+	readonly dismiss: () => void;
 }
 
 export interface IChatViewWelcomeSuggestion {
@@ -224,6 +237,26 @@ export class ChatViewWelcomePart extends Disposable {
 					dom.append(button, $('span.chat-welcome-view-suggestion-label')).textContent = suggestion.label;
 					this._register(dom.addDisposableListener(button, dom.EventType.CLICK, () => suggestion.run()));
 				}
+			}
+
+			// PiCode: the hint waits hidden until it knows it applies, so it never flashes in and out.
+			if (content.hint) {
+				const hint = content.hint;
+				const box = dom.append(this.element, $('.chat-welcome-view-hint'));
+				box.hidden = true;
+				const open = dom.append(box, $('button.chat-welcome-view-hint-open', { type: 'button' }));
+				open.appendChild(renderIcon(hint.icon));
+				dom.append(open, $('span')).textContent = hint.label;
+				const close = dom.append(box, $('button.chat-welcome-view-hint-close', { type: 'button' }));
+				close.appendChild(renderIcon(Codicon.close));
+				close.title = hint.dismissLabel;
+				close.setAttribute('aria-label', hint.dismissLabel);
+				this._register(dom.addDisposableListener(open, dom.EventType.CLICK, () => hint.run()));
+				this._register(dom.addDisposableListener(close, dom.EventType.CLICK, () => {
+					box.remove();
+					hint.dismiss();
+				}));
+				hint.visible.then(visible => { box.hidden = !visible; }, () => { /* stays hidden */ });
 			}
 		} catch (err) {
 			this.logService.error('Failed to render chat view welcome content', err);

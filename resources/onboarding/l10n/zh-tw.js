@@ -226,6 +226,8 @@
 	impHintProviders: '你已連線的模型服務',
 	impCatMcp: '連線',
 	impHintMcp: 'PiCode 可以使用的工具伺服器',
+	impCatInstructions: '你的指示',
+	impHintInstructions: 'PiCode 在每次聊天中都會記住的內容。加在你的指示之後',
 	impCatSkills: '技能',
 	impHintSkills: '可重複使用的代理程式知識',
 	impCatMemory: '記憶',

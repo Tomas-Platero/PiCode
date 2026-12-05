@@ -70,6 +70,7 @@ const GROUPS: readonly IGroup[] = [
 	{
 		label: localize('picodeSyncGroupAgents', "Agents and chats"),
 		items: [
+			{ id: 'instructions', resource: SyncResource.PiProfile, part: 'instructions', icon: Codicon.sparkle, color: 'yellow', label: localize('picodeSyncPartInstructions', "Your instructions"), description: localize('picodeSyncPartInstructionsDetail', "What PiCode keeps in mind in every chat.") },
 			{ id: 'agents', resource: SyncResource.PiProfile, part: 'agents', icon: Codicon.robot, color: 'purple', label: localize('picodeSyncPartAgents', "Agents"), description: localize('picodeSyncPartAgentsDetail', "Your agents and the chains they run.") },
 			{ id: 'subagents', resource: SyncResource.PiProfile, part: 'subagents', icon: Codicon.organization, color: 'blue', label: localize('picodeSyncPartSubagents', "Subagents"), description: localize('picodeSyncPartSubagentsDetail', "The helpers your agents hand work to.") },
 			{ id: 'skills', resource: SyncResource.PiProfile, part: 'skills', icon: Codicon.mortarBoard, color: 'green', label: localize('picodeSyncPartSkills', "Skills"), description: localize('picodeSyncPartSkillsDetail', "What your agents know how to do.") },

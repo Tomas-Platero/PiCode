@@ -99,3 +99,12 @@ test('a context fuller than the window leaves nothing free and nothing until com
 	assert.equal(result.free, 0);
 	assert.equal(result.untilCompaction, 0);
 });
+
+test('your instructions (pi\'s addendum) are their own row, apart from the rest', () => {
+	const prompt = `${PROMPT}\n\n<addendum>\nReply in Spanish.\n</addendum>`;
+	const parts = splitSystemPrompt(prompt);
+	assert.ok(parts.instructions.includes('Reply in Spanish.'));
+	assert.ok(!parts.other.includes('Reply in Spanish.') && !parts.pi.includes('Reply in Spanish.'));
+	const breakdown = contextBreakdown({ systemPrompt: prompt, messages: [], tools: [], contextWindow: 1000, reserveTokens: 0 });
+	assert.equal(breakdown.parts.find(part => part.id === 'instructions')?.tokens, tokens('<addendum>\nReply in Spanish.\n</addendum>'));
+});

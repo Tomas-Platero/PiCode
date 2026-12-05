@@ -18,6 +18,7 @@ import { IWorkbenchLayoutService } from '../../../services/layout/browser/layout
 import { ACTION_ID_NEW_CHAT } from '../../chat/browser/actions/chatActions.js';
 import { IAgentSession } from '../../chat/browser/agentSessions/agentSessionsModel.js';
 import { openSession } from '../../chat/browser/agentSessions/agentSessionsOpener.js';
+import { RETIRED_SESSION_PROVIDERS } from '../../chat/browser/agentSessions/agentSessionsFilter.js';
 import { IAgentSessionsService } from '../../chat/browser/agentSessions/agentSessionsService.js';
 import { ChatSessionStatus } from '../../chat/common/chatSessionsService.js';
 
@@ -46,13 +47,29 @@ interface ISearchEntry {
 }
 
 /** When the session last moved: its last answer, else its last question, else its start. */
-function lastActivity(session: IAgentSession): number {
+export function lastActivity(session: IAgentSession): number {
 	return session.timing.lastRequestEnded ?? session.timing.lastRequestStarted ?? session.timing.created;
 }
 
 /** Waiting on the person: a question pending, still running, or an answer not yet read. */
-function needsAttention(session: IAgentSession): boolean {
+export function needsAttention(session: IAgentSession): boolean {
 	return session.status === ChatSessionStatus.NeedsInput || session.status === ChatSessionStatus.InProgress || !session.isRead();
+}
+
+/**
+ * A conversation the person would recognise: not archived, and not the editor's own record of a
+ * chat (the `Local` provider), which the sessions list hides too because PiCode's transcript
+ * already stands for it. Without this every chat showed up twice.
+ */
+export function isListedSession(session: IAgentSession): boolean {
+	return !session.isArchived() && !RETIRED_SESSION_PROVIDERS.includes(session.providerType);
+}
+
+/** The conversations to offer, most recently active first. */
+export function listOpenSessions(agentSessionsService: IAgentSessionsService): IAgentSession[] {
+	return agentSessionsService.model.sessions
+		.filter(isListedSession)
+		.sort((a, b) => lastActivity(b) - lastActivity(a));
 }
 
 function showSearchWindow(accessor: ServicesAccessor): void {
@@ -68,9 +85,7 @@ function showSearchWindow(accessor: ServicesAccessor): void {
 	const disposables = new DisposableStore();
 	const close = () => disposables.dispose();
 
-	const sessions = agentSessionsService.model.sessions
-		.filter(session => !session.isArchived())
-		.sort((a, b) => lastActivity(b) - lastActivity(a));
+	const sessions = listOpenSessions(agentSessionsService);
 	const entries: ISearchEntry[] = [
 		...sessions.map(session => ({
 			section: needsAttention(session) ? attention : recent,
@@ -80,7 +95,7 @@ function showSearchWindow(accessor: ServicesAccessor): void {
 			run: () => void instantiationService.invokeFunction(openSession, session),
 		})),
 		{ section: actions, icon: Codicon.add, label: localize('picode.agent.search.new', "New session"), run: () => void commandService.executeCommand(ACTION_ID_NEW_CHAT) },
-		{ section: actions, icon: PICODE_CUSTOMIZATION_ICON, label: localize('picode.agent.search.customization', "Customization"), run: () => void commandService.executeCommand(PICODE_CUSTOMIZATION_COMMAND_ID, 'status') },
+		{ section: actions, icon: PICODE_CUSTOMIZATION_ICON, label: localize('picode.agent.search.customization', "Customization"), run: () => void commandService.executeCommand(PICODE_CUSTOMIZATION_COMMAND_ID, 'personalInstructions') },
 	];
 	const order = [attention, recent, actions];
 

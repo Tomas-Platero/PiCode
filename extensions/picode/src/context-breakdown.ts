@@ -12,7 +12,7 @@
  * every row is an estimate. No `vscode` import: the tests load this file directly.
  */
 
-export type ContextPartId = 'messages' | 'project' | 'pi' | 'skills' | 'other' | 'tools' | 'mcp';
+export type ContextPartId = 'messages' | 'project' | 'instructions' | 'pi' | 'skills' | 'other' | 'tools' | 'mcp';
 
 export interface IContextPart {
 	readonly id: ContextPartId;
@@ -64,12 +64,14 @@ const PI_SECTIONS = new Set(['tools', 'rules', 'docs', 'cwd']);
 
 /**
  * Splits pi's system text into its own instructions (the preamble and the `tools`, `rules`, `docs`
- * and `cwd` sections), the project files (`project_context`), the skills list (`skills`) and the
- * rest (`addendum` and what extensions add). A text with no sections is all pi's own.
+ * and `cwd` sections), the project files (`project_context`), the owner's instructions
+ * (`addendum`, docs/INSTRUCCIONES.md), the skills list (`skills`) and the rest (what extensions
+ * add). A text with no sections is all pi's own.
  */
-export function splitSystemPrompt(prompt: string): { readonly pi: string; readonly project: string; readonly skills: string; readonly other: string } {
+export function splitSystemPrompt(prompt: string): { readonly pi: string; readonly project: string; readonly instructions: string; readonly skills: string; readonly other: string } {
 	let pi = '';
 	let project = '';
+	let instructions = '';
 	let skills = '';
 	let other = '';
 	const section = /<([a-z_][a-z0-9_-]*)>\n[\s\S]*?\n<\/\1>/g;
@@ -82,6 +84,8 @@ export function splitSystemPrompt(prompt: string): { readonly pi: string; readon
 			pi += match[0];
 		} else if (name === 'project_context') {
 			project += match[0];
+		} else if (name === 'addendum') {
+			instructions += match[0];
 		} else if (name === 'skills') {
 			skills += match[0];
 		} else {
@@ -89,7 +93,7 @@ export function splitSystemPrompt(prompt: string): { readonly pi: string; readon
 		}
 	}
 	pi += prompt.slice(last);
-	return { pi: pi.trim(), project, skills, other };
+	return { pi: pi.trim(), project, instructions, skills, other };
 }
 
 function isSystemMessage(message: unknown): boolean {
@@ -114,6 +118,7 @@ export function contextBreakdown(input: IContextInput): IContextBreakdown {
 	}
 	const fixed: IContextPart[] = [
 		{ id: 'project', tokens: estimateText(prompt.project) },
+		{ id: 'instructions', tokens: estimateText(prompt.instructions) },
 		{ id: 'pi', tokens: estimateText(prompt.pi) },
 		{ id: 'skills', tokens: estimateText(prompt.skills) },
 		{ id: 'other', tokens: estimateText(prompt.other) },

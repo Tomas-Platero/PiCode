@@ -57,6 +57,14 @@ interface IRecentlyClosedEditor {
 	readonly batchId: number;
 }
 
+/**
+ * PiCode: the live output of an agent's background job, which the agent writes to a temporary
+ * folder named `gentle-jobs-*`. Opening it from Tasks should not fill the recent files list.
+ */
+function isAgentJobOutput(resource: URI | undefined): boolean {
+	return !!resource && /\/gentle-jobs-[^/]+\/[^/]+$/.test(resource.path);
+}
+
 export class HistoryService extends Disposable implements IHistoryService {
 
 	declare readonly _serviceBrand: undefined;
@@ -945,6 +953,10 @@ export class HistoryService extends Disposable implements IHistoryService {
 	}
 
 	private includeInHistory(editor: EditorInput | IResourceEditorInput): boolean {
+		if (isAgentJobOutput(editor.resource)) {
+			return false; // PiCode: a background job's live output is not a file you worked on
+		}
+
 		if (isEditorInput(editor)) {
 			return true; // include any non files
 		}

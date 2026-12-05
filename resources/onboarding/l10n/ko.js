@@ -226,6 +226,8 @@
 	impHintProviders: '연결한 모델 서비스',
 	impCatMcp: '연결',
 	impHintMcp: 'PiCode가 쓸 수 있는 도구 서버',
+	impCatInstructions: '내 지침',
+	impHintInstructions: 'PiCode가 모든 채팅에서 기억하는 내용. 내 지침 뒤에 추가돼요',
 	impCatSkills: '스킬',
 	impHintSkills: '에이전트를 위한 재사용 가능한 노하우',
 	impCatMemory: '메모리',

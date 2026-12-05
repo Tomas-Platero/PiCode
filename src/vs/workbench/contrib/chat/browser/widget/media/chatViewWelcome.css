@@ -336,6 +336,63 @@ div.chat-welcome-view {
 	color: var(--vscode-descriptionForeground);
 }
 
+/* PiCode: the quiet pointer to "Your instructions", under the starting points. */
+.chat-welcome-view .chat-welcome-view-hint {
+	display: inline-flex;
+	align-items: center;
+	gap: 2px;
+	margin-top: 14px;
+	padding: 2px 2px 2px 4px;
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--vscode-textLink-foreground) 9%, transparent);
+}
+
+.chat-welcome-view .chat-welcome-view-hint[hidden] {
+	display: none;
+}
+
+.monaco-enable-motion .chat-welcome-view .chat-welcome-view-hint {
+	animation: picode-hint-in 260ms ease-out;
+}
+
+@keyframes picode-hint-in {
+	from { opacity: 0; transform: translateY(4px); }
+}
+
+.chat-welcome-view .chat-welcome-view-hint button {
+	display: inline-flex;
+	align-items: center;
+	border: none;
+	background: transparent;
+	color: var(--vscode-textLink-foreground);
+	font: inherit;
+	font-size: 12px;
+	cursor: pointer;
+}
+
+.chat-welcome-view .chat-welcome-view-hint-open {
+	gap: 6px;
+	padding: 3px 6px;
+}
+
+.chat-welcome-view .chat-welcome-view-hint-open:hover span {
+	text-decoration: underline;
+}
+
+.chat-welcome-view .chat-welcome-view-hint-close {
+	justify-content: center;
+	width: 20px;
+	height: 20px;
+	padding: 0;
+	border-radius: 50%;
+	color: var(--vscode-descriptionForeground);
+}
+
+.chat-welcome-view .chat-welcome-view-hint-close:hover {
+	background: color-mix(in srgb, var(--vscode-foreground) 10%, transparent);
+	color: var(--vscode-foreground);
+}
+
 /* PiCode: the greeting mark's motion (see `.picode-mark` above). */
 @keyframes picode-mark-pop {
 	from { opacity: 0; transform: scale(0.4) translateY(8px); }

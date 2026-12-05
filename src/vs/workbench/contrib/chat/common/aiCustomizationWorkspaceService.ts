@@ -73,6 +73,8 @@ export const AICustomizationManagementSection = {
 	Privacy: 'privacy',
 	/** PiCode: Gentle AI's own preferences — how it talks, its permissions and background jobs. */
 	Gentle: 'gentle',
+	/** PiCode: the owner's own instructions, kept in mind in every chat (docs/INSTRUCCIONES.md). */
+	PersonalInstructions: 'personalInstructions',
 } as const;
 
 /** The groups of the Settings side list, in order. */

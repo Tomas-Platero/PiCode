@@ -3,6 +3,7 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
+import { picodeInstructionsHint } from '../../../picode/browser/picodeInstructionsHint.js';
 import './media/chat.css';
 import './media/chatAgentHover.css';
 import './media/chatViewWelcome.css';
@@ -1567,6 +1568,8 @@ export class ChatWidget extends Disposable implements IChatWidget {
 					this.focusInput();
 				}
 			})),
+			// While there are no instructions yet: the way to tell PiCode how you like to work.
+			hint: this.instantiationService.invokeFunction(picodeInstructionsHint),
 			additionalMessage,
 		};
 	}

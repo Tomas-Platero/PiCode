@@ -226,6 +226,8 @@
 	impHintProviders: '接続済みのモデルサービス',
 	impCatMcp: '接続',
 	impHintMcp: 'PiCode が使えるツールサーバー',
+	impCatInstructions: 'あなたの指示',
+	impHintInstructions: 'PiCode がどのチャットでも覚えておくこと。あなたの指示のあとに追加されます',
 	impCatSkills: 'スキル',
 	impHintSkills: 'エージェント向けの再利用できるノウハウ',
 	impCatMemory: 'メモリ',

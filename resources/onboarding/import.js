@@ -15,6 +15,7 @@
 
 /** Icon and wording of each category, in the order they are shown. */
 const IMPORT_CATEGORIES = {
+	instructions: { icon: '✨', title: 'impCatInstructions', hint: 'impHintInstructions' },
 	packages: { icon: '📦', title: 'impCatPackages', hint: 'impHintPackages' },
 	preferences: { icon: '⚙️', title: 'impCatPreferences', hint: 'impHintPreferences' },
 	providers: { icon: '🔌', title: 'impCatProviders', hint: 'impHintProviders' },

@@ -334,12 +334,15 @@
 
 .picode-overview-context-piece.messages, .picode-overview-context-swatch.messages { background: var(--vscode-charts-blue); }
 .picode-overview-context-piece.project, .picode-overview-context-swatch.project { background: var(--vscode-charts-orange); }
+.picode-overview-context-piece.instructions, .picode-overview-context-swatch.instructions { background: var(--vscode-terminal-ansiCyan); }
 .picode-overview-context-piece.pi, .picode-overview-context-swatch.pi { background: var(--vscode-charts-purple); }
 .picode-overview-context-piece.skills, .picode-overview-context-swatch.skills { background: var(--vscode-charts-green); }
 .picode-overview-context-piece.tools, .picode-overview-context-swatch.tools { background: var(--vscode-charts-yellow); }
 .picode-overview-context-piece.mcp, .picode-overview-context-swatch.mcp { background: var(--vscode-charts-red); }
 .picode-overview-context-piece.other, .picode-overview-context-swatch.other { background: color-mix(in srgb, var(--vscode-foreground) 45%, transparent); }
 .picode-overview-context-piece.reserve, .picode-overview-context-swatch.reserve { background: color-mix(in srgb, var(--vscode-foreground) 25%, transparent); }
+.picode-overview-context-link { cursor: pointer; border-radius: 4px; }
+.picode-overview-context-link:hover, .picode-overview-context-link:focus-visible { background: var(--vscode-list-hoverBackground); outline: none; }
 .picode-overview-context-swatch.free { border: 1px solid color-mix(in srgb, var(--vscode-foreground) 25%, transparent); }
 
 .picode-overview-logo {

@@ -302,6 +302,8 @@ function actionLabel(action: WhatsNewAction, services: IWhatsNewWindowServices):
 			return localize('picodeWhatsNew.openArtifacts', "Open Artifacts");
 		case 'openWellbeing':
 			return localize('picodeWhatsNew.openWellbeing', "Open Wellbeing");
+		case 'openInstructions':
+			return localize('picodeWhatsNew.openInstructions', "Write your instructions");
 	}
 }
 
@@ -398,6 +400,10 @@ function runAction(action: WhatsNewAction, services: IWhatsNewWindowServices, cl
 			close();
 			void services.commandService.executeCommand('aiCustomization.openManagementEditor', 'wellbeing');
 			return;
+		case 'openInstructions':
+			close();
+			void services.commandService.executeCommand('aiCustomization.openManagementEditor', 'personalInstructions');
+			return;
 		case 'fileList':
 			// The window stays and its button says the new state.
 			void services.configurationService.updateValue(FILE_LIST_SETTING, !services.configurationService.getValue<boolean>(FILE_LIST_SETTING)).then(rerender);
@@ -474,6 +480,7 @@ const PREVIEWS: Record<WhatsNewPreview, (parent: HTMLElement, store: DisposableS
 	newSessionOffer: newSessionOfferPreview,
 	askPermission: askPermissionPreview,
 	enhance: enhancePreview,
+	instructions: instructionsPreview,
 };
 
 /** A caption for the demo, and a button that plays it again. */
@@ -2157,6 +2164,62 @@ function askPermissionPreview(parent: HTMLElement, store: DisposableStore): void
 		const again = append(chips, $('button.picode-whatsnew-chip', { type: 'button' }));
 		again.textContent = localize('picodeWhatsNew.askPermission.demoAgain', "Ask again");
 		drawStore.add(addDisposableListener(again, EventType.CLICK, () => { choice = 'ask'; draw(); }));
+	};
+	draw();
+}
+
+function instructionsPreview(parent: HTMLElement, store: DisposableStore): void {
+	// Add an idea, or say "from now on…" in the chat and answer the card. Nothing is saved anywhere.
+	demoBar(parent, localize('picodeWhatsNew.instructions.demo', "Add an idea, or answer PiCode's card."), store);
+	const list = append(parent, $('.picode-whatsnew-list'));
+	const ideas: readonly string[] = [
+		localize('picodeWhatsNew.instructions.demoIdea1', "Reply in the language I write in."),
+		localize('picodeWhatsNew.instructions.demoIdea2', "Explain things simply, without jargon."),
+	];
+	const proposed = localize('picodeWhatsNew.instructions.demoProposed', "Keep answers short.");
+	const lines: string[] = [];
+	let card: 'none' | 'asking' | 'saved' | 'declined' = 'none';
+	const drawStore = store.add(new DisposableStore());
+	const row = (icon: ThemeIcon, label: string, detail = '', head = false) => {
+		const line = append(list, $(head ? '.picode-whatsnew-row.head' : '.picode-whatsnew-row'));
+		append(line, $(`span.picode-whatsnew-row-icon${ThemeIcon.asCSSSelector(icon)}`));
+		append(line, $('span.picode-whatsnew-row-label')).textContent = label;
+		append(line, $('span.picode-whatsnew-row-detail')).textContent = detail;
+	};
+	const chip = (parentChips: HTMLElement, label: string, active: boolean, run: () => void) => {
+		const button = append(parentChips, $(active ? 'button.picode-whatsnew-chip.active' : 'button.picode-whatsnew-chip', { type: 'button' }));
+		button.textContent = label;
+		drawStore.add(addDisposableListener(button, EventType.CLICK, () => { run(); draw(); }));
+	};
+	const draw = () => {
+		drawStore.clear();
+		clearNode(list);
+		row(Codicon.note, localize('picodeWhatsNew.instructions.demoTitle', "Your instructions"), lines.length === 0
+			? localize('picodeWhatsNew.instructions.demoNone', "None yet")
+			: localize('picodeWhatsNew.instructions.demoCount', "Every chat"), true);
+		for (const line of lines) {
+			row(Codicon.check, line);
+		}
+		const ideaChips = append(list, $('.picode-whatsnew-chips'));
+		for (const idea of ideas.filter(idea => !lines.includes(idea))) {
+			chip(ideaChips, `+ ${idea}`, false, () => lines.push(idea));
+		}
+		row(Codicon.account, localize('picodeWhatsNew.instructions.demoSay', "From now on, keep your answers short."));
+		if (card === 'none') {
+			const ask = append(list, $('.picode-whatsnew-chips'));
+			chip(ask, localize('picodeWhatsNew.instructions.demoSend', "Send"), true, () => { card = lines.includes(proposed) ? 'saved' : 'asking'; });
+		} else if (card === 'asking') {
+			row(Codicon.sparkle, localize('picodeWhatsNew.instructions.demoQuestion', "Save to your instructions? “{0}”", proposed));
+			const answers = append(list, $('.picode-whatsnew-chips'));
+			chip(answers, localize('picodeWhatsNew.instructions.demoSave', "Save"), true, () => { lines.push(proposed); card = 'saved'; });
+			chip(answers, localize('picodeWhatsNew.instructions.demoNotNow', "Not now"), false, () => { card = 'declined'; });
+		} else {
+			row(card === 'saved' ? Codicon.check : Codicon.info, card === 'saved'
+				? localize('picodeWhatsNew.instructions.demoSaved', "Saved to your instructions: {0}", proposed)
+				: localize('picodeWhatsNew.instructions.demoDeclined', "Only for this chat. Your instructions are unchanged."));
+			const again = append(list, $('.picode-whatsnew-chips'));
+			chip(again, localize('picodeWhatsNew.instructions.demoAgain', "Start over"), false, () => { lines.length = 0; card = 'none'; });
+		}
 	};
 	draw();
 }

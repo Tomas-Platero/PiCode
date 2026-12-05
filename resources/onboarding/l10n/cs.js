@@ -226,6 +226,8 @@
 	impHintProviders: 'Služby modelů, které jste připojili',
 	impCatMcp: 'Připojení',
 	impHintMcp: 'Servery nástrojů, které PiCode může používat',
+	impCatInstructions: 'Vaše pokyny',
+	impHintInstructions: 'Na co PiCode myslí v každém chatu. Přidávají se za vaše',
 	impCatSkills: 'Skills',
 	impHintSkills: 'Znovupoužitelné know-how pro agenta',
 	impCatMemory: 'Paměť',

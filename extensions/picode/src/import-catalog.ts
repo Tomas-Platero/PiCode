@@ -10,6 +10,7 @@ import { isLeftBehindPackage, packageNameOf } from './left-behind-packages';
 import { normalizedServerEntry } from './mcpServers';
 import { isProductPackage } from './product-packages';
 import { importProfile, type ImportSelection } from './profile-import';
+import { INSTRUCTIONS_FILE, mergeInstructions, writeInstructions } from './instructions';
 import { readEditorSettings, stripJsonComments, writeEditorSettings, type SetupPaths } from './onboarding-settings';
 
 /**
@@ -250,8 +251,11 @@ export function scanPiProfile(profile: string, ownProfile?: string): SourceCatal
 	const skills = found ? listDirectory(skillsDir).filter(name => isDirectory(path.join(skillsDir, name)) && !own.skills.has(name)) : [];
 	const sessions = found ? countFiles(path.join(profile, 'sessions')) : 0;
 	const credentials = found && existsSync(path.join(profile, 'auth.json'));
+	// "Your instructions": only the lines PiCode's own text does not have yet.
+	const instructions = found ? mergeInstructions(readTextFile(path.join(ownProfile ?? '', INSTRUCTIONS_FILE), ownProfile), readTextFile(path.join(profile, INSTRUCTIONS_FILE), profile)).added : 0;
 
 	const categories: CatalogCategory[] = [
+		{ id: 'instructions', count: instructions, items: [], bulk: true },
 		{ id: 'packages', count: packages.length, items: packages },
 		{ id: 'preferences', count: preferences, items: preferences > 0 ? [{ id: 'settings', label: 'settings' }] : [], bulk: true },
 		{ id: 'providers', count: providers.length, items: providers.map(id => ({ id, label: id })) },
@@ -261,6 +265,18 @@ export function scanPiProfile(profile: string, ownProfile?: string): SourceCatal
 		{ id: 'logins', count: credentials ? 1 : 0, items: [], bulk: true, sensitive: true },
 	];
 	return { source: 'pi', product: 'pi', name: 'pi', found, categories: categories.filter(category => category.count > 0) };
+}
+
+/** A text file of a profile, or '' when the profile or the file is not there. */
+function readTextFile(file: string, profile: string | undefined): string {
+	if (profile === undefined) {
+		return '';
+	}
+	try {
+		return readFileSync(file, 'utf8');
+	} catch {
+		return '';
+	}
 }
 
 /** Merges chosen entries of a JSON map (`providers`, `mcpServers`) into the target file. */
@@ -409,6 +425,18 @@ export function applyPiImport(options: { from: string; to: string; choice: Impor
 		mergeMapEntries(path.join(from, 'models.json'), path.join(to, 'models.json'), 'providers', chosenIds(choice, 'providers'), 'providers'),
 		mergeMapEntries(path.join(from, 'mcp.json'), path.join(to, 'mcp.json'), 'mcpServers', chosenIds(choice, 'mcp'), 'mcp'),
 	].filter(result => result.status !== 'nothing' || result.reason !== undefined));
+
+	if (isWhole(choice, 'instructions')) {
+		try {
+			const merged = mergeInstructions(readTextFile(path.join(to, INSTRUCTIONS_FILE), to), readTextFile(path.join(from, INSTRUCTIONS_FILE), from));
+			if (merged.added > 0) {
+				writeInstructions(to, merged.text);
+			}
+			results.push(outcome('instructions', merged.added, merged.skipped));
+		} catch {
+			results.push(failed('instructions', 'the target could not be written'));
+		}
+	}
 
 	const skills = chosenIds(choice, 'skills');
 	if (skills.length > 0) {
