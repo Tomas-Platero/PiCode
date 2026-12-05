@@ -103,6 +103,8 @@ Turn on **Plan** in the chat (or type `/plan`) and the agent looks around withou
 
 **✨ Say it quickly, PiCode makes it clear.** Start typing and a ✨ appears next to Send. Tap it and your quick note becomes a clear request, with the files, errors and decisions from the chat and your project's memory. Nothing is sent until you say so, and Ctrl+Z brings your words back.
 
+**🧠 Watch it remember.** Whenever PiCode searches, reads or saves its memory, the chat shows a short row with a 🧠 saying what it did.
+
 ### 🗂️ Everything it made, in one place
 
 Reports, web pages, pictures and PDFs the agent creates wait on their own **Artifacts** page, as cards that open in the right viewer with a click. With Pro, share any of them with a link anyone can open in their browser.

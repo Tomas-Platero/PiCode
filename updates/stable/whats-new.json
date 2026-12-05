@@ -1,6 +1,10 @@
 {
 	"versions": [
 		{
+			"version": "3.1.16",
+			"notes": "### 🐛 Fixed\n\n- **See PiCode use its memory.** Every time PiCode searches, reads or saves its memory, the chat shows a row with a 🧠 that says what it did, like how many memories a search found.\n- **A livelier ✨ button.** The button that improves your message twirls when you point at it and keeps twinkling while it works, instead of turning into a plain spinner."
+		},
+		{
 			"version": "3.1.15",
 			"notes": "### ✨ New\n\n- **Say it quickly, PiCode makes it clear.** Start typing and a ✨ appears next to Send. Tap it and PiCode turns your quick note into a clear request, bringing in the files, errors and decisions from this chat and your project's memory, so you don't have to repeat them.\n- **Your words stay yours.** Nothing is sent: the new version waits in the box for you to read and change, and Ctrl+Z brings your words back. Prefer a cleaner box? Hide the button in *Settings › Chat and agent* and keep using Ctrl+Alt+E."
 		},
