@@ -3149,5 +3149,6 @@
 	"picodeEnhanceWorkingIcon": "「改進」按鈕在改進訊息時顯示的圖示。",
 	"picodeEnhanceIcon": "聊天中「改進」按鈕的圖示。",
 	"picodeWhatsNew.fix.memoryInChat": "**看見 PiCode 使用它的記憶。** 每當 PiCode 搜尋、讀取或儲存記憶時，聊天中都會出現一行帶 🧠 的提示，說明它做了什麼，例如一次搜尋找到多少筆記憶。",
-	"picodeWhatsNew.fix.enhanceSparkle": "**更生動的 ✨ 按鈕。** 改進訊息的按鈕在滑鼠指向時會轉一圈，運作時持續閃爍，而不再變成普通的載入圈。"
+	"picodeWhatsNew.fix.enhanceSparkle": "**更生動的 ✨ 按鈕。** 改進訊息的按鈕在滑鼠指向時會轉一圈，運作時持續閃爍，而不再變成普通的載入圈。",
+	"picodeWhatsNew.fix.profilesScroll": "**代理程式設定檔不再跳回頂端。** 變更模型或代理程式的思考程度時，頁面會停在原處，不會回到最上方。"
 }

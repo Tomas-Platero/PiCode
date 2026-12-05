@@ -3149,5 +3149,6 @@
 	"picodeEnhanceWorkingIcon": "Ícone do botão Melhorar enquanto ele melhora a mensagem.",
 	"picodeEnhanceIcon": "Ícone do botão Melhorar do chat.",
 	"picodeWhatsNew.fix.memoryInChat": "**Veja o PiCode usar a memória dele.** Sempre que o PiCode pesquisa, lê ou salva na memória, o chat mostra uma linha com um 🧠 que conta o que ele fez, como quantas lembranças uma pesquisa encontrou.",
-	"picodeWhatsNew.fix.enhanceSparkle": "**Um botão ✨ mais animado.** O botão que melhora sua mensagem dá um giro quando você passa o mouse e continua cintilando enquanto trabalha, em vez de virar um simples indicador de carregamento."
+	"picodeWhatsNew.fix.enhanceSparkle": "**Um botão ✨ mais animado.** O botão que melhora sua mensagem dá um giro quando você passa o mouse e continua cintilando enquanto trabalha, em vez de virar um simples indicador de carregamento.",
+	"picodeWhatsNew.fix.profilesScroll": "**Os perfis de agentes ficam onde você está.** Mude um modelo ou o quanto um agente pensa e a página fica no lugar, sem voltar ao topo."
 }

@@ -3149,5 +3149,6 @@
 	"picodeEnhanceWorkingIcon": "Ikona przycisku Ulepsz podczas ulepszania wiadomości.",
 	"picodeEnhanceIcon": "Ikona przycisku Ulepsz w czacie.",
 	"picodeWhatsNew.fix.memoryInChat": "**Zobacz, jak PiCode korzysta ze swojej pamięci.** Za każdym razem, gdy PiCode przeszukuje, odczytuje lub zapisuje pamięć, czat pokazuje wiersz z 🧠, który mówi, co zrobił – na przykład ile wspomnień znalazło wyszukiwanie.",
-	"picodeWhatsNew.fix.enhanceSparkle": "**Żywszy przycisk ✨.** Przycisk, który ulepsza wiadomość, obraca się po najechaniu kursorem i migocze podczas pracy, zamiast zmieniać się w zwykłe kółko ładowania."
+	"picodeWhatsNew.fix.enhanceSparkle": "**Żywszy przycisk ✨.** Przycisk, który ulepsza wiadomość, obraca się po najechaniu kursorem i migocze podczas pracy, zamiast zmieniać się w zwykłe kółko ładowania.",
+	"picodeWhatsNew.fix.profilesScroll": "**Profile agentów zostają tam, gdzie jesteś.** Zmień model albo to, ile agent myśli, a strona zostanie w miejscu, zamiast wracać na górę."
 }
