@@ -1190,6 +1190,8 @@ export interface IChatSimpleToolInvocationData {
 	kind: 'simpleToolInvocation';
 	input: string;
 	output: string;
+	/** PiCode: the call is one of the memory engine's, and the row wears the memory mark. */
+	memoryTool?: boolean;
 }
 
 export interface IChatSearchToolInvocationData {

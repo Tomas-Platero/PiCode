@@ -9,7 +9,7 @@ Escribes una nota rápida en el chat, pulsas ✨ y PiCode la convierte en un enc
 ## Qué ve el usuario
 
 1. Con la caja vacía no hay nada nuevo. Al escribir algo, aparece ✨ junto a *Send* (tooltip *Improve This Message*).
-2. Al pulsarlo (o con **Ctrl+Alt+E** en la caja), el ✨ pasa a ser un indicador que gira. **Esc** o un clic en él lo para y deja el texto como estaba.
+2. Al pulsarlo (o con **Ctrl+Alt+E** en la caja), el ✨ se queda en su sitio, en color, y se balancea y centellea en dorado mientras trabaja (2026-12-05: antes se cambiaba por el círculo de carga del editor, que no se parecía en nada). Al pasar el ratón por encima da una vuelta y suelta unos destellos. Son dibujos propios (`enhance` y `enhanceWorking` en `picodeIcons.ts`): con *Playful animations* apagado solo late suavemente mientras trabaja, y con *Reduce motion* se queda quieto. **Esc** o un clic en él lo para y deja el texto como estaba.
 3. Llega la versión mejorada y sustituye al borrador en la caja. **Ctrl+Z** devuelve el borrador original.
 4. Si mientras tanto has seguido escribiendo, tu texto gana: la mejora no se pone encima y un aviso lo dice.
 5. Si algo falla (sin modelo, sin red), un aviso dice qué pasó y el borrador no cambia.
@@ -58,6 +58,7 @@ Escribes una nota rápida en el chat, pulsas ✨ y PiCode la convierte en un enc
 
 ## Probado
 
+- En la build local (2026-12-05): la animación del ✨ al pasar el ratón y mientras trabaja, fotograma a fotograma; la mejora tardó unos 2 s.
 - En la build local (2026-12-04): el ✨ sale solo con texto, gira mientras trabaja, Esc lo para y deja el borrador, Ctrl+Alt+E hace lo mismo y un Ctrl+Z devuelve el borrador.
 - Sin probar a mano: ocultar el botón desde *Settings*.
 

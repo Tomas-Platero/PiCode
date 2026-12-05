@@ -32,6 +32,13 @@ const robot: readonly Node[] = [
 	]),
 ];
 
+const enhanceStars: readonly Node[] = [
+	path('M7 .5v1M7 11.8v1M.9 6.4h1M12.1 6.4h1', 'burst'),
+	path('M7 2.2c.4 2.7 1.5 3.8 4.2 4.2-2.7.4-3.8 1.5-4.2 4.2-.4-2.7-1.5-3.8-4.2-4.2 2.7-.4 3.8-1.5 4.2-4.2z', 'star'),
+	path('M12.4 9.7c.2 1.2.8 1.8 2 2-1.2.2-1.8.8-2 2-.2-1.2-.8-1.8-2-2 1.2-.2 1.8-.8 2-2z', 'twinkle t1'),
+	dot(3.3, 12.7, 0.75, 'twinkle t2'),
+];
+
 const pages: readonly Node[] = [
 	path('M6 2.5h5l2.5 2.5V11', 'back-corner'),
 	path('M6 2.5h5l2.5 2.5v8.5H6z', 'back-full'),
@@ -164,6 +171,10 @@ const ICONS: Readonly<Record<string, readonly Node[]>> = {
 		path('M12.4 9.7c.2 1.2.8 1.8 2 2-1.2.2-1.8.8-2 2-.2-1.2-.8-1.8-2-2 1.2-.2 1.8-.8 2-2z', 'twinkle t1'),
 		dot(3.3, 12.7, 0.75, 'twinkle t2'),
 	],
+	// The chat's Improve button: under the pointer the big star whirls and bursts into light; while it
+	// improves a message it keeps turning and breathing, its small stars twinkling in turn.
+	enhance: enhanceStars,
+	enhanceWorking: enhanceStars,
 	// A bulb that switches on and shines.
 	skills: [
 		path('M5.6 10.5a4.2 4.2 0 1 1 4.8 0c-.6.5-.9 1-.9 1.7h-3c0-.7-.3-1.2-.9-1.7z', 'bulb'),
@@ -379,6 +390,8 @@ export const PICODE_DRAWN_CODICONS: Readonly<Record<string, string>> = {
 	'bug': 'debug',
 	'add-compact': 'add',
 	'sparkle': 'gentle',
+	'picode-enhance': 'enhance',
+	'picode-enhance-working': 'enhanceWorking',
 	'chat-model-provider-generic': 'gentle',
 	'checklist': 'checklist',
 	'clock': 'clock',

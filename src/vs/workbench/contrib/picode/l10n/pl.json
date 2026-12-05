@@ -3145,5 +3145,9 @@
 	"picodeWhatsNew.enhance.demoInBox": "W polu",
 	"picodeWhatsNew.enhance.demoDraft": "popraw to z logowaniem",
 	"picodeWhatsNew.enhance.demoUndo": "Cofnij (Ctrl+Z)",
-	"picodeWhatsNew.enhance.demoButton": "✨ Ulepsz"
+	"picodeWhatsNew.enhance.demoButton": "✨ Ulepsz",
+	"picodeEnhanceWorkingIcon": "Ikona przycisku Ulepsz podczas ulepszania wiadomości.",
+	"picodeEnhanceIcon": "Ikona przycisku Ulepsz w czacie.",
+	"picodeWhatsNew.fix.memoryInChat": "**Zobacz, jak PiCode korzysta ze swojej pamięci.** Za każdym razem, gdy PiCode przeszukuje, odczytuje lub zapisuje pamięć, czat pokazuje wiersz z 🧠, który mówi, co zrobił – na przykład ile wspomnień znalazło wyszukiwanie.",
+	"picodeWhatsNew.fix.enhanceSparkle": "**Żywszy przycisk ✨.** Przycisk, który ulepsza wiadomość, obraca się po najechaniu kursorem i migocze podczas pracy, zamiast zmieniać się w zwykłe kółko ładowania."
 }

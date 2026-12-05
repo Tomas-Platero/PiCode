@@ -3145,5 +3145,9 @@
 	"picodeWhatsNew.enhance.demoInBox": "In the box",
 	"picodeWhatsNew.enhance.demoDraft": "fix the login thing",
 	"picodeWhatsNew.enhance.demoUndo": "Undo (Ctrl+Z)",
-	"picodeWhatsNew.enhance.demoButton": "✨ Improve"
+	"picodeWhatsNew.enhance.demoButton": "✨ Improve",
+	"picodeEnhanceWorkingIcon": "Icon of the Improve button while it is improving the message.",
+	"picodeEnhanceIcon": "Icon of the Improve button of the chat.",
+	"picodeWhatsNew.fix.memoryInChat": "**See PiCode use its memory.** Every time PiCode searches, reads or saves its memory, the chat shows a row with a 🧠 that says what it did, like how many memories a search found.",
+	"picodeWhatsNew.fix.enhanceSparkle": "**A livelier ✨ button.** The button that improves your message twirls when you point at it and keeps twinkling while it works, instead of turning into a plain spinner."
 }

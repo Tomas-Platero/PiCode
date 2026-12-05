@@ -15,7 +15,7 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CARD_TITLE_CHARS, isMemoryWriteCall, memoryCard } from '../src/memory-cards.ts';
+import { CARD_TITLE_CHARS, isMemoryTool, isMemoryWriteCall, memoryCard, memoryCardData, memoryToolCard } from '../src/memory-cards.ts';
 
 test('a save says what it kept, and where it landed', () => {
 	const args = { title: 'Pi is pinned in one place', content: 'because two numbers drift', project: 'picode', scope: 'decision' };
@@ -97,4 +97,37 @@ test('a tool name that is not a string is not a memory write', () => {
 	assert.equal(isMemoryWriteCall(undefined, { title: 'x' }), false);
 	assert.equal(isMemoryWriteCall(42, { title: 'x' }), false);
 	assert.equal(memoryCard(undefined, { title: 'x' }), undefined);
+});
+
+test('every memory row wears the brain, whatever it does', () => {
+	assert.deepEqual(memoryCardData('{"query":"x"}', ''), { input: '{"query":"x"}', output: '', memoryTool: true });
+	assert.equal(isMemoryTool('mem_search'), true);
+	assert.equal(isMemoryTool('mcp__engram__mem_context'), true);
+	assert.equal(isMemoryTool('bash'), false);
+	assert.equal(memoryToolCard('bash', { command: 'ls' }), undefined);
+});
+
+test('a memory search says what it looked for, and how much it found', () => {
+	const args = { query: 'Pi 1.8.0 MCP 2026-07-28' };
+	const card = memoryToolCard('mem_search', args, { content: [{ type: 'text', text: '…' }], details: { results: new Array(8).fill({}) } });
+
+	assert.ok(card);
+	assert.equal(card.running, 'Searching memory for "Pi 1.8.0 MCP 2026-07-28"…');
+	assert.equal(card.done, 'Searched memory for "Pi 1.8.0 MCP 2026-07-28" · 8 results');
+	assert.equal(memoryToolCard('mem_search', args, { details: { data: { results: [{}] } } })?.done, 'Searched memory for "Pi 1.8.0 MCP 2026-07-28" · 1 result');
+	assert.equal(memoryToolCard('mem_search', args, { details: [] })?.done, 'Searched memory for "Pi 1.8.0 MCP 2026-07-28" · nothing found');
+	assert.equal(memoryToolCard('mem_search', args)?.done, 'Searched memory for "Pi 1.8.0 MCP 2026-07-28"');
+	assert.equal(card.failed, 'Could not search memory');
+});
+
+test('reading, opening and summing up memory say so in words, never the tool name', () => {
+	assert.equal(memoryToolCard('mem_context', { project: 'picode' })?.done, 'Read recent memory');
+	assert.equal(memoryToolCard('mem_get_observation', { id: 42 })?.done, 'Opened #42 from memory');
+	assert.equal(memoryToolCard('mem_session_summary', { content: 'x' })?.done, 'Saved a summary of this session to memory');
+	assert.equal(memoryToolCard('mem_current_project', { cwd: 'D:/x' })?.done, 'Checked memory');
+});
+
+test('a memory write keeps its own sentence on the memory row', () => {
+	assert.equal(memoryToolCard('mem_save', { title: 'Pinned', project: 'picode' })?.done, 'Saved "Pinned" to memory · picode');
+	assert.equal(memoryToolCard('mem_consolidate', { new_title: 'x' })?.done, 'Checked memory');
 });

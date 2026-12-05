@@ -12,7 +12,6 @@
 
 import { Codicon } from '../../../../base/common/codicons.js';
 import { KeyCode, KeyMod } from '../../../../base/common/keyCodes.js';
-import { ThemeIcon } from '../../../../base/common/themables.js';
 import { localize, localize2 } from '../../../../nls.js';
 import { Action2, MenuId, registerAction2 } from '../../../../platform/actions/common/actions.js';
 import { ICommandService } from '../../../../platform/commands/common/commands.js';
@@ -20,6 +19,7 @@ import { ContextKeyExpr, IContextKeyService, RawContextKey } from '../../../../p
 import { ServicesAccessor } from '../../../../platform/instantiation/common/instantiation.js';
 import { KeybindingWeight } from '../../../../platform/keybinding/common/keybindingsRegistry.js';
 import { INotificationService } from '../../../../platform/notification/common/notification.js';
+import { registerIcon } from '../../../../platform/theme/common/iconRegistry.js';
 import { IChatWidget, IChatWidgetService } from '../../chat/browser/chat.js';
 import { ChatContextKeys } from '../../chat/common/actions/chatContextKeys.js';
 import { ChatAgentLocation } from '../../chat/common/constants.js';
@@ -32,8 +32,15 @@ const STOP_ACTION_ID = 'picode.chat.enhanceDraftStop';
 const CONNECTOR_ENHANCE = 'picode.chat.enhance';
 const CONNECTOR_CANCEL = 'picode.chat.enhanceCancel';
 
-/** True while a draft is being improved: the ✨ turns into a spinner that stops it. */
+/** True while a draft is being improved: the ✨ keeps turning and twinkling, and a click stops it. */
 const enhancingKey = new RawContextKey<boolean>('picodeChatEnhancing', false);
+
+/**
+ * Its own icon ids, so the button gets its own drawn scenes (`picodeIcons.ts`, `enhance` and
+ * `enhanceWorking`) instead of the sparkle every other ✨ shares.
+ */
+const ENHANCE_ICON = registerIcon('picode-enhance', Codicon.sparkle, localize('picodeEnhanceIcon', "Icon of the Improve button of the chat."));
+const ENHANCE_WORKING_ICON = registerIcon('picode-enhance-working', Codicon.sparkleFilled, localize('picodeEnhanceWorkingIcon', "Icon of the Improve button while it is improving the message."));
 
 /** The chat whose draft is being improved, so Stop reaches the right one. */
 let running: string | undefined;
@@ -90,7 +97,7 @@ registerAction2(class PicodeEnhanceDraftAction extends Action2 {
 			id: ENHANCE_ACTION_ID,
 			title: localize2('picodeEnhanceAction', "Improve This Message"),
 			category: localize2('picode.category', "PiCode"),
-			icon: Codicon.sparkle,
+			icon: ENHANCE_ICON,
 			f1: true,
 			precondition: ContextKeyExpr.and(ChatContextKeys.inputHasText, enhancingKey.negate()),
 			keybinding: {
@@ -124,7 +131,7 @@ registerAction2(class PicodeEnhanceDraftStopAction extends Action2 {
 			id: STOP_ACTION_ID,
 			title: localize2('picodeEnhanceStopAction', "Stop Improving the Message"),
 			category: localize2('picode.category', "PiCode"),
-			icon: ThemeIcon.modify(Codicon.loading, 'spin'),
+			icon: ENHANCE_WORKING_ICON,
 			precondition: enhancingKey,
 			keybinding: {
 				primary: KeyCode.Escape,
