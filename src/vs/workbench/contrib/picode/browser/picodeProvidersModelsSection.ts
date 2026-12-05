@@ -230,6 +230,8 @@ export class PiCodeProvidersModelsSection extends Disposable implements IAICusto
 	private readonly store = this._register(new DisposableStore());
 
 	private tab: PanelTab = 'providers';
+	/** The tab drawn last: a repaint of the same tab keeps where the person had scrolled to. */
+	private renderedTab: PanelTab | undefined;
 	/** The providers the **profile** has, as the connector reports them (`picode.setup.status`). */
 	private profileProviders: readonly IProfileProvider[] = [];
 	private profileLoaded = false;
@@ -398,6 +400,9 @@ export class PiCodeProvidersModelsSection extends Disposable implements IAICusto
 	}
 
 	private render(): void {
+		// Every edit repaints the panel from scratch; without this, each change sent the page back to the top.
+		const scroll = this.renderedTab === this.tab ? captureScroll(this.root, this.body) : undefined;
+		this.renderedTab = this.tab;
 		clearNode(this.tabsBar);
 		clearNode(this.body);
 
@@ -419,6 +424,7 @@ export class PiCodeProvidersModelsSection extends Disposable implements IAICusto
 		} else {
 			this.renderAgents();
 		}
+		scroll?.restore();
 	}
 
 	/* ------------------------------------------------------------------ providers */
@@ -1927,4 +1933,38 @@ function priceChip(input: number | undefined, output: number | undefined): strin
 	return input !== undefined
 		? localize('picodePm.factPriceIn', "{0} in", formatDollars(input))
 		: localize('picodePm.factPriceOut', "{0} out", formatDollars(output as number));
+}
+
+/**
+ * Remembers how far the panel's scrolling boxes were scrolled, its own and the window's around it,
+ * so a repaint can put them back. Boxes inside the panel are found again by their classes and order.
+ */
+function captureScroll(root: HTMLElement, body: HTMLElement): { restore(): void } {
+	const outer: [HTMLElement, number][] = [];
+	for (let element = root as HTMLElement | null; element !== null; element = element.parentElement) {
+		if (element.scrollTop > 0) {
+			outer.push([element, element.scrollTop]);
+		}
+	}
+	const keyOf = (element: Element) => Array.from(element.classList, name => '.' + CSS.escape(name)).join('') || element.tagName.toLowerCase();
+	const inner: [string, number, number][] = [];
+	for (const element of body.querySelectorAll<HTMLElement>('*')) {
+		if (element.scrollTop > 0) {
+			const key = keyOf(element);
+			inner.push([key, Array.from(body.querySelectorAll(key)).indexOf(element), element.scrollTop]);
+		}
+	}
+	return {
+		restore() {
+			for (const [element, top] of outer) {
+				element.scrollTop = top;
+			}
+			for (const [key, index, top] of inner) {
+				const element = body.querySelectorAll<HTMLElement>(key)[index];
+				if (element !== undefined) {
+					element.scrollTop = top;
+				}
+			}
+		},
+	};
 }

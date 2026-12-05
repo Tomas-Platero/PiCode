@@ -3149,5 +3149,6 @@
 	"picodeEnhanceWorkingIcon": "İyileştir düğmesinin mesajı iyileştirirken gösterdiği simge.",
 	"picodeEnhanceIcon": "Sohbetteki İyileştir düğmesinin simgesi.",
 	"picodeWhatsNew.fix.memoryInChat": "**PiCode’un belleğini kullandığını görün.** PiCode belleğinde her arama, okuma ya da kayıt yaptığında sohbette 🧠 ile bir satır çıkar ve ne yaptığını söyler; örneğin bir aramanın kaç anı bulduğunu.",
-	"picodeWhatsNew.fix.enhanceSparkle": "**Daha canlı bir ✨ düğmesi.** Mesajınızı iyileştiren düğme, üzerine geldiğinizde döner ve çalışırken sıradan bir yükleme simgesine dönüşmek yerine parıldamaya devam eder."
+	"picodeWhatsNew.fix.enhanceSparkle": "**Daha canlı bir ✨ düğmesi.** Mesajınızı iyileştiren düğme, üzerine geldiğinizde döner ve çalışırken sıradan bir yükleme simgesine dönüşmek yerine parıldamaya devam eder.",
+	"picodeWhatsNew.fix.profilesScroll": "**Ajan profilleri kaldığınız yerde kalır.** Bir modeli ya da bir ajanın ne kadar düşündüğünü değiştirdiğinizde sayfa en başa dönmez, olduğu yerde kalır."
 }

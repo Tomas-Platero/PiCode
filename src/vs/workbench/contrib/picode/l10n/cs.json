@@ -3149,5 +3149,6 @@
 	"picodeEnhanceWorkingIcon": "Ikona tlačítka Vylepšit, zatímco zprávu vylepšuje.",
 	"picodeEnhanceIcon": "Ikona tlačítka Vylepšit v chatu.",
 	"picodeWhatsNew.fix.memoryInChat": "**Uvidíte, jak PiCode používá svou paměť.** Kdykoli PiCode hledá, čte nebo ukládá do paměti, chat ukáže řádek s 🧠, který řekne, co udělal – třeba kolik vzpomínek hledání našlo.",
-	"picodeWhatsNew.fix.enhanceSparkle": "**Živější tlačítko ✨.** Tlačítko, které vylepšuje vaši zprávu, se při najetí myší zatočí a během práce třpytí, místo aby se změnilo v obyčejné kolečko načítání."
+	"picodeWhatsNew.fix.enhanceSparkle": "**Živější tlačítko ✨.** Tlačítko, které vylepšuje vaši zprávu, se při najetí myší zatočí a během práce třpytí, místo aby se změnilo v obyčejné kolečko načítání.",
+	"picodeWhatsNew.fix.profilesScroll": "**Profily agentů zůstanou, kde jste.** Když změníte model nebo to, jak moc agent přemýšlí, stránka zůstane na místě a neskočí zpět nahoru."
 }

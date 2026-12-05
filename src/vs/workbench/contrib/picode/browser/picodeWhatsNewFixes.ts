@@ -24,6 +24,10 @@ export interface IWhatsNewFix {
 export function whatsNewFixes(): readonly IWhatsNewFix[] {
 	return [
 		{
+			since: '3.1.17',
+			text: localize('picodeWhatsNew.fix.profilesScroll', "**Agent profiles stay where you are.** Change a model or how much an agent thinks, and the page keeps its place instead of jumping back to the top."),
+		},
+		{
 			since: '3.1.16',
 			text: localize('picodeWhatsNew.fix.memoryInChat', "**See PiCode use its memory.** Every time PiCode searches, reads or saves its memory, the chat shows a row with a 🧠 that says what it did, like how many memories a search found."),
 		},
