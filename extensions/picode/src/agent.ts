@@ -43,7 +43,7 @@ import {
 import { editorTools, toolSetSignature, type EditorToolInfo } from './mcpTools';
 import { toolInputText, toolOutputText, toolProgress } from './progress';
 import { piNotice, type PiNotices } from './pi-notices';
-import { isMemoryWriteCall, memoryCard, type MemoryCard } from './memory-cards';
+import { isMemoryTool, isMemoryWriteCall, memoryCard, memoryCardData, memoryToolCard, type MemoryCard, type MemoryCardState } from './memory-cards';
 import { LateTurnCollector, type LateTurnEvent } from './late-turn';
 import { AgentCardBook, agentsBlock, isSubagentTool, toolActivity, type AgentCardRow } from './agent-cards';
 import { TODO_TOOL_NAME, TodoTracker, todoFromResult, type TodoBoard } from './agent-todo';
@@ -383,7 +383,7 @@ function pushMemoryCard(
 	stream: vscode.ChatResponseStream,
 	toolCallId: string,
 	card: MemoryCard,
-	state: 'running' | 'done' | 'failed',
+	state: MemoryCardState,
 	args: unknown,
 	result: unknown,
 	log: (line: string) => void,
@@ -392,7 +392,7 @@ function pushMemoryCard(
 		const part = new vscode.ChatToolInvocationPart(card.toolName, toolCallId);
 		part.invocationMessage = card.running;
 		part.pastTenseMessage = state === 'failed' ? card.failed : card.done;
-		part.toolSpecificData = { input: toolInputText(args), output: toolOutputText(result) };
+		part.toolSpecificData = memoryCardData(toolInputText(args), toolOutputText(result));
 		part.enablePartialUpdate = true;
 		part.isComplete = state !== 'running';
 		part.isError = state === 'failed';
@@ -514,12 +514,12 @@ function pushToolCard(
 /**
  * Whether a tool already gets a card of its own.
  *
- * A background job and a memory write have richer cards (`background-cards.ts`,
+ * A background job and a memory call have richer cards (`background-cards.ts`,
  * `memory-cards.ts`), and a generic row beside them would say the same thing
  * twice.
  */
-function hasOwnToolCard(toolName: string, args: unknown): boolean {
-	return isBackgroundTool(toolName) || isSubagentTool(toolName) || isMemoryWriteCall(toolName, args) || toolName === PRESENT_PLAN_TOOL || toolName === EXIT_PLAN_TOOL || toolName === PROPOSE_NEW_SESSION_TOOL || toolName === ASK_PERMISSION_TOOL;
+function hasOwnToolCard(toolName: string): boolean {
+	return isBackgroundTool(toolName) || isSubagentTool(toolName) || isMemoryTool(toolName) || toolName === PRESENT_PLAN_TOOL || toolName === EXIT_PLAN_TOOL || toolName === PROPOSE_NEW_SESSION_TOOL || toolName === ASK_PERMISSION_TOOL;
 }
 
 /**
@@ -860,7 +860,7 @@ export async function runTurn(session: PiSession, prompt: string, stream: vscode
 				// Memory being kept says what is being kept, from the moment the store is written.
 				// The same card ends the sentence when the engine answers.
 				if (typeof event.toolCallId === 'string') {
-					const memory = memoryCard(event.toolName, event.args);
+					const memory = memoryToolCard(event.toolName, event.args);
 					if (memory !== undefined) {
 						pushMemoryCard(stream, event.toolCallId, memory, 'running', event.args, undefined, log);
 					}
@@ -870,7 +870,7 @@ export async function runTurn(session: PiSession, prompt: string, stream: vscode
 				snapshotToolTarget(ledger, event.toolName, event.args, sessionCwd);
 				// Any other tool keeps a row of its own in the transcript: the pill's line is
 				// gone the moment it ends, and the answer should still say what was run.
-				if (!hasOwnToolCard(event.toolName, event.args) && typeof event.toolCallId === 'string') {
+				if (!hasOwnToolCard(event.toolName) && typeof event.toolCallId === 'string') {
 					pushToolCard(stream, event.toolName, event.toolCallId, event.args, undefined, false, log);
 				}
 				return;
@@ -887,7 +887,7 @@ export async function runTurn(session: PiSession, prompt: string, stream: vscode
 					imagePreviews.push(generatedImagesOf(event.toolName, event.result));
 				}
 				// The call's own row, now with what the tool answered.
-				const memory = memoryCard(event.toolName, endArgs);
+				const memory = memoryToolCard(event.toolName, endArgs, event.result);
 				if (memory !== undefined) {
 					pushMemoryCard(stream, event.toolCallId, memory, event.isError === true ? 'failed' : 'done', endArgs, event.result, log);
 				} else if (event.toolName === PRESENT_PLAN_TOOL) {
@@ -896,7 +896,7 @@ export async function runTurn(session: PiSession, prompt: string, stream: vscode
 					pushNewSessionCard(stream, event.toolCallId, event.result, event.isError === true, log);
 				} else if (event.toolName === ASK_PERMISSION_TOOL) {
 					pushPermissionCard(stream, event.toolCallId, event.result, event.isError === true, log);
-				} else if (!hasOwnToolCard(event.toolName, endArgs)) {
+				} else if (!hasOwnToolCard(event.toolName)) {
 					pushToolCard(stream, event.toolName, event.toolCallId, endArgs, event.result, event.isError === true, log);
 				}
 				// A background job's call ends at once, when the job **starts**: its result is what names

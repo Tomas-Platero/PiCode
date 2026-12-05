@@ -120,6 +120,14 @@ Leyenda: `[x]` hecho y comprobado · `[~]` hecho sin comprobar · `[ ]` pendient
   recuerdo y dónde cayó — `Saved "…" to memory · picode`. Lo que solo *toca* la memoria (buscar,
   fijar, dictaminar, una consolidación en vista previa) mantiene la fila normal: anunciar un
   guardado que no ocurrió enseña a no leer los anuncios. 11 pruebas sobre la parte pura.
+- [x] **Cada uso de la memoria se ve en el chat, con su 🧠 (2026-12-05):** como en el terminal de
+  gentle-engram, toda llamada a la memoria deja su fila con el cerebro delante (el emoji, rosa en
+  Windows) y una frase que se entiende, no el nombre de la herramienta: `Searching memory for
+  "…"…` → `Searched memory for "…" · 8 results`, `Read recent memory`, `Opened #42 from memory`,
+  `Saved a summary of this session to memory`; el resto, `Checked memory`. Los guardados mantienen
+  su frase de arriba. El conector marca la fila (`memoryTool` en los datos de la herramienta) y el
+  editor pone el cerebro (`picodeChatMemoryMark.ts`), con un pequeño salto que *Reduce motion*
+  apaga. Antes, una búsqueda salía como `mem_search` a secas. Textos en los 13 idiomas.
 - [x] **Verificado hasta la puerta del chat:** el servidor declarado arranca, contesta
   `initialize`, lista sus 19 herramientas y `mem_search` / `mem_context` devuelven **tus recuerdos
   reales** (proyecto `picode`, 134 recuerdos). Falta verlo dentro de una conversación.
@@ -298,3 +306,4 @@ migrar memorias entre almacenes · el TUI y su tema · sus teclas.
   copia de la base, arranque, comprobación, vuelta atrás) y las notas de release.
 - **2026-10-25** · Durable sale del producto (ADR-030): el fichero `memory-protocol.md` que se escribía para él deja de escribirse; el chat sigue recibiendo el mismo protocolo en su prompt. La entrada de gentle-engram queda para el paso siguiente.
 - **2026-10-25** · gentle-engram 0.4.2 entra como paquete fijado (ADR-031): la declaración MCP de `engram` que escribía el producto se retira, el prompt `<memory>` propio también, y `ENGRAM_BIN` apunta al motor que viaja con la instalación antes de que pi cargue. Mismo almacén `~/.engram`, mismo panel Memory.
+- **2026-12-05** · Las interacciones con engram aparecen en el chat, como en el terminal: cada llamada a la memoria (buscar, leer, abrir, guardar, resumir) deja su fila con el 🧠 delante y una frase en palabras, con cuántos resultados dio una búsqueda. 4 pruebas nuevas sobre la parte pura.

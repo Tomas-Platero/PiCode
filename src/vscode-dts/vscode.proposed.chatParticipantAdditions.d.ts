@@ -300,6 +300,10 @@ declare module 'vscode' {
 		 * The output to display.
 		 */
 		output: string;
+		/**
+		 * PiCode: the call is one of the memory engine's, and the row wears the memory mark.
+		 */
+		memoryTool?: boolean;
 	}
 
 

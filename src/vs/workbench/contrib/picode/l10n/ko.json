@@ -3145,5 +3145,9 @@
 	"picodeWhatsNew.enhance.demoInBox": "입력창",
 	"picodeWhatsNew.enhance.demoDraft": "로그인 그거 고쳐줘",
 	"picodeWhatsNew.enhance.demoUndo": "실행 취소 (Ctrl+Z)",
-	"picodeWhatsNew.enhance.demoButton": "✨ 다듬기"
+	"picodeWhatsNew.enhance.demoButton": "✨ 다듬기",
+	"picodeEnhanceWorkingIcon": "메시지를 다듬는 동안 표시되는 다듬기 버튼 아이콘입니다.",
+	"picodeEnhanceIcon": "채팅의 다듬기 버튼 아이콘입니다.",
+	"picodeWhatsNew.fix.memoryInChat": "**PiCode가 기억을 쓰는 모습을 볼 수 있어요.** PiCode가 기억을 검색하거나 읽거나 저장할 때마다 채팅에 🧠가 붙은 줄이 나타나, 검색으로 기억을 몇 개 찾았는지처럼 무엇을 했는지 알려 줍니다.",
+	"picodeWhatsNew.fix.enhanceSparkle": "**더 생기 있는 ✨ 버튼.** 메시지를 다듬는 버튼에 마우스를 올리면 빙그르 돌고, 작업하는 동안에는 평범한 로딩 표시 대신 계속 반짝입니다."
 }

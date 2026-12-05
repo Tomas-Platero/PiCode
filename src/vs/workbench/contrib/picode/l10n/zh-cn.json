@@ -3145,5 +3145,9 @@
 	"picodeWhatsNew.enhance.demoInBox": "在输入框中",
 	"picodeWhatsNew.enhance.demoDraft": "修一下登录那个问题",
 	"picodeWhatsNew.enhance.demoUndo": "撤销 (Ctrl+Z)",
-	"picodeWhatsNew.enhance.demoButton": "✨ 改进"
+	"picodeWhatsNew.enhance.demoButton": "✨ 改进",
+	"picodeEnhanceWorkingIcon": "“改进”按钮在改进消息时显示的图标。",
+	"picodeEnhanceIcon": "聊天中“改进”按钮的图标。",
+	"picodeWhatsNew.fix.memoryInChat": "**看到 PiCode 使用它的记忆。** 每当 PiCode 搜索、读取或保存记忆时，聊天里都会出现一行带 🧠 的提示，说明它做了什么，比如一次搜索找到了多少条记忆。",
+	"picodeWhatsNew.fix.enhanceSparkle": "**更生动的 ✨ 按钮。** 改进消息的按钮在鼠标指向时会转一圈，工作时持续闪烁，而不再变成普通的加载圈。"
 }

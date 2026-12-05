@@ -63,7 +63,7 @@
 
 /* ---- Rest state ---- */
 
-.picode-icon :is(.k1, .k2, .k3, .well, .brush-tip, .eye, .key, .heart, .echo, .person-head, .star, .twinkle, .led, .line, .bar, .item, .shield, .bulb, .rays, .sparkle, .spark, .box, .slash, .node, .triangle, .mark, .plus, .book, .drop, .funnel, .piece, .paper) {
+.picode-icon :is(.k1, .k2, .k3, .well, .brush-tip, .eye, .key, .heart, .echo, .person-head, .star, .twinkle, .burst, .led, .line, .bar, .item, .shield, .bulb, .rays, .sparkle, .spark, .box, .slash, .node, .triangle, .mark, .plus, .book, .drop, .funnel, .piece, .paper) {
 	transform-box: fill-box;
 	transform-origin: center;
 }
@@ -90,7 +90,7 @@
 .picode-icon :is(.legs-l, .legs-r) { transform-box: fill-box; }
 .picode-icon .legs-l { transform-origin: right center; }
 .picode-icon .legs-r { transform-origin: left center; }
-.picode-icon :is(.back-full, .echo, .rays, .spark, .sparkle, .ghost, .paper, .drop, .waves) { opacity: 0; }
+.picode-icon :is(.back-full, .echo, .rays, .spark, .sparkle, .ghost, .paper, .drop, .waves, .burst) { opacity: 0; }
 .picode-icon :is(.tick, .branch, .bubble, .beat) { stroke-dasharray: 1; }
 
 /* ---- The scenes ---- */
@@ -190,6 +190,13 @@ body:not(.picode-still) .monaco-enable-motion :is(.picode-settings-nav-item, .ac
 		.star { animation: pn-star 0.9s ease-in-out; }
 		.t1 { animation: pn-twinkle 0.8s 0.1s ease-in-out both; }
 		.t2 { animation: pn-twinkle 0.8s 0.3s ease-in-out both; }
+	}
+
+	&[data-picode-icon="enhance"] {
+		.star { animation: pn-enhance-whirl 1s cubic-bezier(0.4, 0, 0.2, 1); }
+		.burst { animation: pn-enhance-burst 1s ease-out; }
+		.t1 { animation: pn-twinkle 0.8s 0.25s ease-in-out both; }
+		.t2 { animation: pn-twinkle 0.8s 0.45s ease-in-out both; }
 	}
 
 	&[data-picode-icon="skills"] {
@@ -327,6 +334,28 @@ body:not(.picode-still) .monaco-enable-motion :is(.picode-settings-nav-item, .ac
 	}
 }
 
+/*
+ * The Improve button while it improves a message: the star rocks, breathes and lights up in gold,
+ * and its small stars twinkle in turn, until the answer arrives. It is a state, so
+ * it does not wait for the pointer. With "Playful animations" off it only breathes; under Reduce
+ * motion it stays still, lit.
+ */
+.picode-icon[data-picode-icon="enhanceWorking"] {
+	color: var(--vscode-textLink-foreground);
+
+	.star { fill: color-mix(in srgb, currentColor 30%, transparent); }
+}
+
+body:not(.picode-still) .monaco-enable-motion .picode-icon[data-picode-icon="enhanceWorking"] {
+	.star { animation: pn-enhance-rock 1.4s ease-in-out infinite; }
+	.t1 { animation: pn-enhance-blink 1.4s ease-in-out infinite; }
+	.t2 { animation: pn-enhance-blink 1.4s 0.7s ease-in-out infinite both; }
+}
+
+body.picode-still .monaco-enable-motion .picode-icon[data-picode-icon="enhanceWorking"] {
+	animation: pn-enhance-breathe 1.6s ease-in-out infinite;
+}
+
 /* The layout switch: the robot blinks when Agent turns on, the brackets open for Editor. */
 body:not(.picode-still) .monaco-enable-motion .checked > .picode-icon {
 	&[data-picode-icon="layoutAgent"] .eye { animation: pn-blink-twice 1.1s ease-in-out; }
@@ -442,6 +471,19 @@ body:not(.picode-still) .monaco-enable-motion .checked > .picode-icon {
 
 @keyframes pn-star { 50% { transform: rotate(90deg) scale(1.15); stroke: var(--vscode-textLink-foreground); } 100% { transform: rotate(90deg); } }
 @keyframes pn-twinkle { 0%, 100% { transform: none; opacity: 1; } 30% { transform: scale(0); opacity: 0; } 65% { transform: scale(1.45); opacity: 1; } }
+
+@keyframes pn-enhance-whirl {
+	0% { transform: none; }
+	45% { transform: rotate(200deg) scale(1.3); stroke: #fcc419; fill: color-mix(in srgb, #fcc419 45%, transparent); }
+	100% { transform: rotate(360deg); }
+}
+@keyframes pn-enhance-burst { 0%, 30% { opacity: 0; transform: scale(0.4); } 50% { opacity: 1; transform: none; stroke: #fcc419; } 85%, 100% { opacity: 0; transform: scale(1.45); } }
+@keyframes pn-enhance-rock {
+	0%, 100% { transform: rotate(-14deg) scale(0.88); }
+	50% { transform: rotate(14deg) scale(1.12); stroke: #fcc419; fill: color-mix(in srgb, #fcc419 45%, transparent); }
+}
+@keyframes pn-enhance-blink { 0%, 100% { transform: scale(0.4); opacity: 0.3; } 50% { transform: scale(1.25); opacity: 1; stroke: #fcc419; fill: #fcc419; } }
+@keyframes pn-enhance-breathe { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
 
 @keyframes pn-light { 30%, 80% { fill: color-mix(in srgb, #fcc419 40%, transparent); stroke: #fcc419; } }
 @keyframes pn-rays { 0%, 20% { opacity: 0; transform: scale(0.6); } 45%, 75% { opacity: 1; transform: none; stroke: #fcc419; } 100% { opacity: 0; } }

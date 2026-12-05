@@ -17,6 +17,7 @@ import { IChatContentPartRenderContext } from '../chatContentParts.js';
 import { ChatCollapsibleInputOutputContentPart, ChatCollapsibleIOPart, IChatCollapsibleIOCodePart } from '../chatToolInputOutputContentPart.js';
 import { BaseChatToolInvocationSubPart } from './chatToolInvocationSubPart.js';
 import { getToolApprovalMessage, shouldShimmerForTool } from './chatToolPartUtilities.js';
+import { markMemoryRow } from '../../../../../picode/browser/picodeChatMemoryMark.js';
 
 export class ChatSimpleToolProgressPart extends BaseChatToolInvocationSubPart {
 	/** Remembers expanded tool parts on re-render */
@@ -97,6 +98,10 @@ export class ChatSimpleToolProgressPart extends BaseChatToolInvocationSubPart {
 		}
 
 		this.domNode = collapsibleListPart.domNode;
+		// PiCode: a memory row wears the brain, as in Gentle's terminal.
+		if (data.memoryTool) {
+			markMemoryRow(this.domNode);
+		}
 	}
 
 	private getAutoApprovalMessageContent() {

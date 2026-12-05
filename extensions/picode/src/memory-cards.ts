@@ -110,6 +110,30 @@ export interface MemoryCard {
 	readonly failed: string;
 }
 
+/** The state a memory card is pushed in. */
+export type MemoryCardState = 'running' | 'done' | 'failed';
+
+/** The body a memory card carries: the call's input and the engine's answer, plus the memory mark. */
+export interface MemoryCardData {
+	readonly input: string;
+	readonly output: string;
+	/**
+	 * The row wears the 🧠 — the mark Gentle's terminal puts on every memory tool, from the moment
+	 * the call starts. It says *this is memory*, not *this was saved*: the sentence says that.
+	 */
+	readonly memoryTool: true;
+}
+
+/** What a memory card carries under its sentence. */
+export function memoryCardData(input: string, output: string): MemoryCardData {
+	return { input, output, memoryTool: true };
+}
+
+/** Whether this tool is one of the memory engine's (`mem_search`, `mcp__engram__mem_save`…). */
+export function isMemoryTool(toolName: unknown): boolean {
+	return engineToolName(toolName)?.startsWith('mem_') === true;
+}
+
 /** Where a memory lands, said the one way the card says it: `picode`, or `picode · convention`. */
 function whereOf(args: unknown): string | undefined {
 	const project = textOf(args, 'project', 'expected_project');
@@ -172,4 +196,84 @@ export function memoryCard(toolName: unknown, args: unknown): MemoryCard | undef
 			: l10n.t('Saved {0} to memory · {1}', subject, where),
 		failed: l10n.t('Could not save {0} to memory', subject),
 	};
+}
+
+/** How many entries the engine answered with, read the way Gentle's terminal reads them. */
+function resultCount(result: unknown): number | undefined {
+	const details: unknown = recordOf(result)?.['details'];
+	const data: unknown = recordOf(details)?.['data'] ?? details ?? result;
+	const counted = (value: unknown): number | undefined => {
+		if (Array.isArray(value)) {
+			return value.length;
+		}
+		const fields = recordOf(value);
+		if (fields === undefined) {
+			return undefined;
+		}
+		for (const key of ['results', 'observations', 'sessions', 'prompts']) {
+			const list = fields[key];
+			if (Array.isArray(list)) {
+				return list.length;
+			}
+		}
+		return typeof fields['count'] === 'number' ? fields['count'] : undefined;
+	};
+	return counted(data);
+}
+
+/** "1 result", "8 results", or that nothing came back. */
+function resultsText(count: number): string {
+	if (count === 0) {
+		return l10n.t('nothing found');
+	}
+	return count === 1 ? l10n.t('1 result') : l10n.t('{0} results', count);
+}
+
+/**
+ * The card for any call to the memory engine, or `undefined` when this tool is not one.
+ *
+ * A write keeps its own sentences (`memoryCard`). Everything else says what was done with memory
+ * in words — a search names what it looked for and, once answered, how much it found — instead of
+ * the engine's tool name. `result` is the engine's answer, when there is one yet.
+ */
+export function memoryToolCard(toolName: unknown, args: unknown, result?: unknown): MemoryCard | undefined {
+	if (!isMemoryTool(toolName)) {
+		return undefined;
+	}
+	const write = memoryCard(toolName, args);
+	if (write !== undefined) {
+		return write;
+	}
+	const engineTool = engineToolName(toolName) ?? '';
+	const name = String(toolName);
+
+	if (engineTool === 'mem_search') {
+		const query = textOf(args, 'query');
+		const quoted = query === undefined ? undefined : `"${cappedTitle(query)}"`;
+		const searched = quoted === undefined ? l10n.t('Searched memory') : l10n.t('Searched memory for {0}', quoted);
+		const count = resultCount(result);
+		return {
+			toolName: name,
+			running: quoted === undefined ? l10n.t('Searching memory…') : l10n.t('Searching memory for {0}…', quoted),
+			done: count === undefined ? searched : `${searched} · ${resultsText(count)}`,
+			failed: l10n.t('Could not search memory'),
+		};
+	}
+	if (engineTool === 'mem_context') {
+		return { toolName: name, running: l10n.t('Reading recent memory…'), done: l10n.t('Read recent memory'), failed: l10n.t('Could not check memory') };
+	}
+	if (engineTool === 'mem_get_observation') {
+		const id = textOf(args, 'id') ?? (typeof recordOf(args)?.['id'] === 'number' ? String(recordOf(args)?.['id']) : undefined);
+		const subject = id === undefined ? l10n.t('the memory') : `#${id}`;
+		return { toolName: name, running: l10n.t('Opening {0} from memory…', subject), done: l10n.t('Opened {0} from memory', subject), failed: l10n.t('Could not check memory') };
+	}
+	if (engineTool === 'mem_session_summary') {
+		return {
+			toolName: name,
+			running: l10n.t('Saving a summary of this session to memory…'),
+			done: l10n.t('Saved a summary of this session to memory'),
+			failed: l10n.t('Could not save the session summary to memory'),
+		};
+	}
+	return { toolName: name, running: l10n.t('Checking memory…'), done: l10n.t('Checked memory'), failed: l10n.t('Could not check memory') };
 }

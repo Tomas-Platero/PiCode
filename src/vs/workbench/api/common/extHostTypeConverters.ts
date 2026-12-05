@@ -3081,7 +3081,8 @@ export namespace ChatToolInvocationPart {
 			return {
 				kind: 'simpleToolInvocation',
 				input: typeof data.input === 'string' ? data.input : '',
-				output: typeof data.output === 'string' ? data.output : ''
+				output: typeof data.output === 'string' ? data.output : '',
+				...(data.memoryTool === true ? { memoryTool: true } : {})
 			};
 		} else if (data && 'values' in data && Array.isArray(data.values)) {
 			// Convert extension API resources tool data to internal format

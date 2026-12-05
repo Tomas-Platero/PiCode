@@ -3145,5 +3145,9 @@
 	"picodeWhatsNew.enhance.demoInBox": "В поле ввода",
 	"picodeWhatsNew.enhance.demoDraft": "почини там с логином",
 	"picodeWhatsNew.enhance.demoUndo": "Отменить (Ctrl+Z)",
-	"picodeWhatsNew.enhance.demoButton": "✨ Улучшить"
+	"picodeWhatsNew.enhance.demoButton": "✨ Улучшить",
+	"picodeEnhanceWorkingIcon": "Значок кнопки «Улучшить», пока она улучшает сообщение.",
+	"picodeEnhanceIcon": "Значок кнопки «Улучшить» в чате.",
+	"picodeWhatsNew.fix.memoryInChat": "**Видно, как PiCode пользуется памятью.** Каждый раз, когда PiCode ищет, читает или сохраняет что-то в памяти, в чате появляется строка с 🧠, которая говорит, что произошло, — например, сколько воспоминаний нашёл поиск.",
+	"picodeWhatsNew.fix.enhanceSparkle": "**Более живая кнопка ✨.** Кнопка, которая улучшает сообщение, кружится при наведении и мерцает, пока работает, вместо обычного значка загрузки."
 }

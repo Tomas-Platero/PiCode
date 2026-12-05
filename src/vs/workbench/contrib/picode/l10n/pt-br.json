@@ -3145,5 +3145,9 @@
 	"picodeWhatsNew.enhance.demoInBox": "Na caixa",
 	"picodeWhatsNew.enhance.demoDraft": "arruma aquele lance do login",
 	"picodeWhatsNew.enhance.demoUndo": "Desfazer (Ctrl+Z)",
-	"picodeWhatsNew.enhance.demoButton": "✨ Melhorar"
+	"picodeWhatsNew.enhance.demoButton": "✨ Melhorar",
+	"picodeEnhanceWorkingIcon": "Ícone do botão Melhorar enquanto ele melhora a mensagem.",
+	"picodeEnhanceIcon": "Ícone do botão Melhorar do chat.",
+	"picodeWhatsNew.fix.memoryInChat": "**Veja o PiCode usar a memória dele.** Sempre que o PiCode pesquisa, lê ou salva na memória, o chat mostra uma linha com um 🧠 que conta o que ele fez, como quantas lembranças uma pesquisa encontrou.",
+	"picodeWhatsNew.fix.enhanceSparkle": "**Um botão ✨ mais animado.** O botão que melhora sua mensagem dá um giro quando você passa o mouse e continua cintilando enquanto trabalha, em vez de virar um simples indicador de carregamento."
 }

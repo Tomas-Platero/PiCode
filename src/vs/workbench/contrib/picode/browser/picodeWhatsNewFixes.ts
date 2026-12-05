@@ -24,6 +24,14 @@ export interface IWhatsNewFix {
 export function whatsNewFixes(): readonly IWhatsNewFix[] {
 	return [
 		{
+			since: '3.1.16',
+			text: localize('picodeWhatsNew.fix.memoryInChat', "**See PiCode use its memory.** Every time PiCode searches, reads or saves its memory, the chat shows a row with a 🧠 that says what it did, like how many memories a search found."),
+		},
+		{
+			since: '3.1.16',
+			text: localize('picodeWhatsNew.fix.enhanceSparkle', "**A livelier ✨ button.** The button that improves your message twirls when you point at it and keeps twinkling while it works, instead of turning into a plain spinner."),
+		},
+		{
 			since: '3.1.14',
 			text: localize('picodeWhatsNew.fix.superYolo', "**Super YOLO, one click away.** Settings › Gentle AI now offers Super YOLO for new chats: PiCode never asks, except before touching private files like keys and passwords."),
 		},
