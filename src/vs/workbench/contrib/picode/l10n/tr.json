@@ -3219,5 +3219,10 @@
 	"picodeChatInstructionsEdit": "Düzenle",
 	"picodeChatInstructionsNone": "Henüz yok",
 	"picodeChatInstructionsOne": "1 talimat",
-	"picodeChatInstructionsMany": "{0} talimat"
+	"picodeChatInstructionsMany": "{0} talimat",
+	"picodeWhatsNew.new": "Yeni",
+	"picodeWhatsNew.tag.latest": "{0} sürümünde yeni",
+	"picodeWhatsNew.fixes.latest": "{0} sürümünde yeni",
+	"picodeWhatsNew.fixes.earlier": "{0} sürümünde daha önce",
+	"picodeWhatsNew.fix.latestMarked": "**Bu güncellemenin neler getirdiğini bir bakışta görün.** Yenilikler penceresi bu sürümün yeniliklerini *Yeni* etiketiyle en başa koyar, düzeltmeler listesi de en yenileri önceki güncellemelerinkinden ayırır."
 }

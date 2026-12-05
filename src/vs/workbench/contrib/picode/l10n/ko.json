@@ -3219,5 +3219,10 @@
 	"picodeChatInstructionsEdit": "편집",
 	"picodeChatInstructionsNone": "아직 없음",
 	"picodeChatInstructionsOne": "지침 1개",
-	"picodeChatInstructionsMany": "지침 {0}개"
+	"picodeChatInstructionsMany": "지침 {0}개",
+	"picodeWhatsNew.new": "새 기능",
+	"picodeWhatsNew.tag.latest": "{0}의 새 기능",
+	"picodeWhatsNew.fixes.latest": "{0}의 새 항목",
+	"picodeWhatsNew.fixes.earlier": "{0} 이전 업데이트",
+	"picodeWhatsNew.fix.latestMarked": "**이번 업데이트 내용을 한눈에 확인하세요.** 새로운 기능 창에서 이 버전의 새 기능이 *새 기능* 표시와 함께 맨 앞에 나오고, 수정 목록은 최신 수정과 이전 업데이트의 수정을 나눠서 보여 줍니다."
 }

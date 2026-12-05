@@ -25,6 +25,10 @@ export function whatsNewFixes(): readonly IWhatsNewFix[] {
 	return [
 		{
 			since: '3.1.18',
+			text: localize('picodeWhatsNew.fix.latestMarked', "**See at a glance what this update brings.** What's New puts this version's news first with a *New* label, and the list of fixes shows the latest ones apart from those of earlier updates."),
+		},
+		{
+			since: '3.1.18',
 			text: localize('picodeWhatsNew.fix.quickOpen', "**Jump to any conversation with Ctrl+P.** Pick *Go to Session* (or type `session `) to reopen a chat from the keyboard. In the Agent layout the list keeps to what you use, and background job output no longer crowds your recent files."),
 		},
 		{

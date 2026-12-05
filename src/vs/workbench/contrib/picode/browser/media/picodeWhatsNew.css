@@ -459,6 +459,31 @@
 	font-size: 12px;
 }
 
+/* What this very version brings, apart from what a fix release keeps from earlier in its line. */
+.picode-whatsnew-tags {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+
+.picode-whatsnew-tag.latest {
+	color: var(--vscode-charts-blue);
+}
+
+.picode-whatsnew-new {
+	flex: none;
+	margin: 1px 0 0 auto;
+	padding: 0 6px;
+	border-radius: 999px;
+	background: var(--vscode-charts-blue);
+	color: var(--vscode-editor-background);
+	font-size: 10px;
+	font-weight: 700;
+	line-height: 16px;
+	letter-spacing: 0.03em;
+	text-transform: uppercase;
+}
+
 .picode-whatsnew-row.feature {
 	padding: 3px 0;
 }

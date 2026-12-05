@@ -3219,5 +3219,10 @@
 	"picodeChatInstructionsEdit": "編集",
 	"picodeChatInstructionsNone": "まだありません",
 	"picodeChatInstructionsOne": "指示 1 件",
-	"picodeChatInstructionsMany": "指示 {0} 件"
+	"picodeChatInstructionsMany": "指示 {0} 件",
+	"picodeWhatsNew.new": "新着",
+	"picodeWhatsNew.tag.latest": "{0} の新機能",
+	"picodeWhatsNew.fixes.latest": "{0} の新着",
+	"picodeWhatsNew.fixes.earlier": "{0} の以前の更新",
+	"picodeWhatsNew.fix.latestMarked": "**このアップデートの内容がひと目でわかります。** 新機能ウィンドウでは、このバージョンの新機能が *新着* ラベル付きで先頭に表示され、修正一覧では最新の修正と以前のアップデートの修正が分かれて表示されます。"
 }

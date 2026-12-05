@@ -3219,5 +3219,10 @@
 	"picodeChatInstructionsEdit": "Upravit",
 	"picodeChatInstructionsNone": "Zatím žádné",
 	"picodeChatInstructionsOne": "1 pokyn",
-	"picodeChatInstructionsMany": "Počet pokynů: {0}"
+	"picodeChatInstructionsMany": "Počet pokynů: {0}",
+	"picodeWhatsNew.new": "Nové",
+	"picodeWhatsNew.tag.latest": "Novinka ve {0}",
+	"picodeWhatsNew.fixes.latest": "Nové ve {0}",
+	"picodeWhatsNew.fixes.earlier": "Dříve ve {0}",
+	"picodeWhatsNew.fix.latestMarked": "**Hned uvidíte, co tahle aktualizace přináší.** Okno Co je nového dává novinky této verze na začátek se štítkem *Nové* a v seznamu oprav jsou ty nejnovější odděleně od oprav z dřívějších aktualizací."
 }

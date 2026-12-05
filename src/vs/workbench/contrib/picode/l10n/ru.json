@@ -3219,5 +3219,10 @@
 	"picodeChatInstructionsEdit": "Изменить",
 	"picodeChatInstructionsNone": "Пока нет",
 	"picodeChatInstructionsOne": "1 инструкция",
-	"picodeChatInstructionsMany": "Инструкций: {0}"
+	"picodeChatInstructionsMany": "Инструкций: {0}",
+	"picodeWhatsNew.new": "Новое",
+	"picodeWhatsNew.tag.latest": "Новое в {0}",
+	"picodeWhatsNew.fixes.latest": "Новое в {0}",
+	"picodeWhatsNew.fixes.earlier": "Ранее в {0}",
+	"picodeWhatsNew.fix.latestMarked": "**Сразу видно, что принесло это обновление.** Окно «Что нового» показывает новинки этой версии первыми с меткой *Новое*, а в списке исправлений последние отделены от исправлений прошлых обновлений."
 }
