@@ -59,7 +59,7 @@ const PI_PROFILE_SYNCED_FOLDERS = ['agents', 'subagents', 'skills', 'memory', 'c
 // bookkeeping for this machine (managed assets, scratch space).
 const GENTLE_SYNCED_FILES = ['profiles.json', 'profile-fallbacks.json', 'models.json', 'persona.json', 'permission-mode.json'].map(name => `gentle-ai/${name}`);
 // `mcp.json` (the MCP servers) travels without the keys written in it: see `piProfileContent.ts`.
-const PI_PROFILE_ROOT_FILES = ['settings.json', 'models.json', 'subagents.json', 'trust.json', 'mcp-adapter.json', 'mcp.json', ...GENTLE_SYNCED_FILES];
+const PI_PROFILE_ROOT_FILES = ['settings.json', 'models.json', 'subagents.json', 'trust.json', 'mcp-adapter.json', 'mcp.json', 'APPEND_SYSTEM.md', ...GENTLE_SYNCED_FILES];
 // Credentials are machine/session-bound (OAuth token rotation breaks across
 // machines) and never leave the device.
 const EXCLUDED_FILES = new Set(['auth.json', 'auth.json.bak-omniroute-only', 'crashes.json', 'models.json.bak-before-nan', 'models.json.bak-omniroute-only']);

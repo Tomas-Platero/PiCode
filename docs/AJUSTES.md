@@ -20,6 +20,7 @@ Objetivo: una ventana **Settings** al estilo de Claude Code que junta los ajuste
 - **S14** · (2026-12-03) «revisa el botón "Gestionar" en gentle ai no hace nada.» Estaba desactivado (revisión apagada) pero parecía activo: la fila *Review settings* solo sale con la revisión encendida, y los botones desactivados de *Settings* se ven como tal.
 - **S15** · (2026-12-04) «Revisa bien las settings de picode, revisa que esté todo en su sitio bien y los textos que sean cálidos y entendibles para el usuario.» Cada fila con su explicación, sin datos internos en pantalla, sin repeticiones y con los textos traducidos sin calcar a los 13 idiomas.
 - **S16** · (2026-12-04) «no hables de pi si no de PiCode pi es solo el agente y se menciona como algo que es interno», «no digas "pi" di "PiCode"». En pantalla el sujeto es PiCode; pi solo aparece en documentación y código.
+- **S17** · (2026-12-05) «Piensa bien como debería estar en ajustes, como debería estar en todos lados». Página *Instructions* en el grupo *Agent*, debajo de *Status* («no pongas instrucciones por encima de estado ponlo debajo si quieres o en otro lado»): caja de texto con guardado solo, ideas de un clic, contador, bloque *This project* (su `AGENTS.md`) y el interruptor *Suggest saving preferences*. *Chat and agent* lleva una fila *Your instructions* que solo resume y enlaza. Detalle: [`INSTRUCCIONES.md`](INSTRUCCIONES.md), ADR-054.
 
 ## Tasks
 
@@ -36,6 +37,7 @@ Objetivo: una ventana **Settings** al estilo de Claude Code que junta los ajuste
 | T9 | S10–S14 | inline | hecho | `feat/settings-setup-polish` |
 | T10 | S15 | inline | hecho (ver L14) | `fix/settings-review` |
 | T11 | S16 | inline | hecho (ver L15) | `fix/settings-review` |
+| T12 | S17 | inline | hecho, sin commit (ver `INSTRUCCIONES.md`) | `feat/quick-access-layouts` |
 
 ## Log
 

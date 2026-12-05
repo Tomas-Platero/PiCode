@@ -2310,3 +2310,25 @@ Detalle: [`SESION-NUEVA.md`](SESION-NUEVA.md).
 **Reversión.** Ocultar el botón por defecto si molesta; el atajo y el comando de la paleta siguen.
 
 Detalle: [`ENHANCE.md`](ENHANCE.md).
+
+## ADR-054 — Tus instrucciones: lo que PiCode tiene en cuenta en todos los chats
+
+> *"Como podríamos incluirlo y que la gente pueda editarlo fácilmente o la propia ia de picode lo vaya editando?"* — 2026-12-05, sobre `APPEND_SYSTEM.md`
+
+**Punto de partida.** pi lee un `APPEND_SYSTEM.md` de su perfil y lo añade al final de su *system prompt*. En PiCode nadie sabía que existía (había que buscar `data/pi-agent` a mano), y pi solo lee **uno**: si el proyecto trae `.pi/APPEND_SYSTEM.md`, el del perfil desaparece sin avisar.
+
+**Qué se decide.**
+- **Una página propia, *Settings › Agent › Instructions*, justo debajo de *Status*** («no pongas instrucciones por encima de estado ponlo debajo»). Caja de texto con guardado solo, ideas de un clic y un contador de tokens; las del proyecto se editan en su `AGENTS.md`, con un botón. Se llega desde la ficha del chat vacío, `/instructions`, la paleta, *Customization* y una fila en *Chat and agent*.
+- **Lo personal y lo del proyecto se suman:** PiCode pasa a pi los dos ficheros (`appendSystemPrompt`), primero el personal. Ya no se pisan.
+- **Viaja y se importa:** parte *Your instructions* en la sincronización en la nube; categoría en *Import*, que solo añade las líneas que faltan, después de las tuyas.
+- **Se ve en *Status › Context*** como su propia fila (la sección `<addendum>` de pi), que abre la página.
+- **La IA propone y la persona decide:** herramienta `propose_instruction` con tarjeta *Save* / *Not now* cuando alguien dice «a partir de ahora…». Nunca escribe sin la tarjeta; se apaga con *Suggest saving preferences*.
+- **Con el pi del ordenador, solo lectura:** sus ficheros no se tocan.
+
+**Consecuencias.**
+- Cada mensaje lleva el texto entero: el contador se pone ámbar pasados ~1.500 tokens.
+- Una línea guardada por la IA a mitad de chat no cambia el *system prompt* de esa conversación (no se reinicia a mitad de turno); vale para ella por lo hablado y para los chats nuevos por el fichero.
+
+**Reversión.** Quitar la página y dejar de pasar `appendSystemPrompt`: pi vuelve a leer su fichero como antes.
+
+Detalle: [`INSTRUCCIONES.md`](INSTRUCCIONES.md).

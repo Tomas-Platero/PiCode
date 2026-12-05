@@ -274,6 +274,17 @@ Si algo cambia en el proyecto, se actualiza la frase o se añade una nueva, pero
 * **Nunca se envía solo:** el resultado queda en la caja y Ctrl+Z devuelve tu borrador.
 * **Con el modelo del chat y barato:** una petición corta, no una sesión de pi; engram hace de buscador. Detalle: [`docs/ENHANCE.md`](docs/ENHANCE.md) · decisión: ADR-053.
 
+### Tus instrucciones, en todos los chats
+>
+> *"Como podríamos incluirlo y que la gente pueda editarlo fácilmente o la propia ia de picode lo vaya editando?"* — 2026-12-05, sobre `APPEND_SYSTEM.md`
+>
+> *"Piensa bien como debería estar en ajustes, como debería estar en todos lados"* · *"puede ser fácil de encontrar?"*
+
+* **Una página, *Settings › Agent › Instructions*:** lo que escribes ahí lo tiene en cuenta PiCode en todos los chats. Se llega desde el chat vacío, `/instructions`, la paleta, *Customization* y *Chat and agent*.
+* **Lo tuyo y lo del proyecto se suman,** nunca se pisan; lo del proyecto se edita en su `AGENTS.md`.
+* **PiCode propone, tú decides:** si dices «a partir de ahora…», sale una tarjeta *Save* / *Not now*; nada se guarda sin ella. Se apaga con *Suggest saving preferences*.
+* **Viaja con la nube y se importa** del pi del ordenador sin pisar lo tuyo. Detalle: [`docs/INSTRUCCIONES.md`](docs/INSTRUCCIONES.md) · decisión: ADR-054.
+
 ---
 
 ## 6. Modelo de Negocio y Nube
@@ -740,3 +751,5 @@ Si algo cambia en el proyecto, se actualiza la frase o se añade una nueva, pero
 * **2026-12-05** · Las interacciones de engram aparecen en el chat, con su 🧠, como en el terminal de pi + engram («quiero que las intereacciones de engram aparezca en el chat»): cada vez que PiCode busca, lee, abre o guarda en la memoria, el chat enseña una fila con el cerebro delante y una frase que se entiende («Searched memory for "…" · 8 results», «Saved "…" to memory»), no el nombre de la herramienta. Respeta *Reduce motion* y está en los 13 idiomas ([`docs/ENGRAM.md`](docs/ENGRAM.md)).
 * **2026-12-05** · El ✨ de *Enhance* tiene su propia animación («cambia de las sparks por ese micro dando vueltas, queda feo», «dale una buena animación personal a ese botón»): mientras mejora el mensaje ya no se cambia por el círculo de carga, sino que la ✨ se balancea y centellea en dorado; al pasar el ratón da una vuelta y suelta destellos. Quieta con *Reduce motion*; con *Animaciones divertidas* apagado solo late. Sale en la 3.1.16 junto al 🧠 de la memoria, con sus notas en *What's New*, en «Bugs fixed» ([`docs/ENHANCE.md`](docs/ENHANCE.md)).
 * **2026-12-05** · Los perfiles de agentes no saltan arriba («cada vez que modifico algo redibuja la página y se va al principio», «Sí, saca la 3.1.17»): cada cambio volvía a pintar la página entera; ahora guarda dónde estabas y te devuelve ahí. Vale también para *Providers* y *Models*. Sale en la 3.1.17, con su nota en *What's New*, en «Bugs fixed».
+* **2026-12-05** · Ctrl+P según el diseño («Revisa estos comandos y si hace falta añadir algo más o si necesitamos quitar algo o cambiar para las vistas de agentes / editor»): la lista del buscador de arriba gana *Ir a la sesión* (o `session `), con las conversaciones agrupadas como en *Search*, en los dos diseños; en *Agent* deja fuera *Iniciar depuración*, *Ejecutar tarea* y *Abrir chat rápido* (el chat ya está en el centro), que siguen a un prefijo o en «?»; en *Editor* el chat rápido se queda porque responde con PiCode. Y lo que escriben los trabajos en segundo plano (`gentle-jobs-*`) ya no entra en «abiertos recientemente». Su nota va en *What's New*, en «Bugs fixed».
+* **2026-12-05** · Tus instrucciones («Como podríamos incluirlo y que la gente pueda editarlo fácilmente o la propia ia de picode lo vaya editando?», «Piensa bien como debería estar en ajustes, como debería estar en todos lados», «puede ser fácil de encontrar?»): el `APPEND_SYSTEM.md` de pi pasa a ser *Settings › Agent › Instructions*, con ideas de un clic, contador y las reglas del proyecto en su `AGENTS.md`; las dos se suman. Se llega desde el chat vacío, `/instructions`, la paleta y *Customization*; viaja con la nube, se importa, tiene su fila en *Contexto*, y PiCode ofrece guardar lo que dices «a partir de ahora» con una tarjeta *Save* / *Not now*. Su página en *What's New*, en los 13 idiomas (ADR-054, [`docs/INSTRUCCIONES.md`](docs/INSTRUCCIONES.md)).

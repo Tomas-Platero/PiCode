@@ -52,6 +52,7 @@ import { absolutePathOfBeforeUriPath, beforeContentFor, PICODE_BEFORE_SCHEME } f
 import { registerPiCommandPromptFiles } from './commands';
 import { registerWizardModelCommands } from './wizard-models';
 import { AGENT_MODELS_COMMAND, registerAgentModelsStateCommands } from './gentle-models-ui';
+import { registerInstructionsCommands } from './instructions-ui';
 import { registerPiSessionsProvider } from './sessions-register';
 import { setSessionGitProfile } from './session-git';
 import { registerSessionBranchCommands } from './session-branch-commands';
@@ -2780,6 +2781,8 @@ export function activate(context: vscode.ExtensionContext): void {
 	// the same page the chat's `/gentle:profiles` opens.
 	context.subscriptions.push(vscode.commands.registerCommand(AGENT_MODELS_COMMAND, () => vscode.commands.executeCommand('picode.providersModels.open', 'agents')));
 	context.subscriptions.push(...registerAgentModelsStateCommands(profileDirectory(context.extensionUri), resetChatSession));
+	// Settings › Agent › Instructions: the owner's own instructions, read and saved for the chat's agent.
+	context.subscriptions.push(...registerInstructionsCommands(() => chatAgentDir(distributionRoot(context.extensionUri)), resetChatSession));
 	// Gentle's agent profiles: the settings page, the chat's chip and each editor profile's own choice.
 	context.subscriptions.push(...registerAgentProfilesCommands(profileDirectory(context.extensionUri)));
 	const piParticipant = registerPiAgent(context, {

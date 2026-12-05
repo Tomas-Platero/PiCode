@@ -94,8 +94,11 @@ import { OPEN_PLAN_COMMAND, planLabels, plansDirOf, recordPlanSteps, showChatPla
 import { PROPOSE_NEW_SESSION_TOOL, newSessionOfferExtension, type NewSessionResultDetails } from './new-session-offer';
 import { OPEN_CHAT_SESSION_COMMAND, newSessionLabels, newSessionOffersEnabled, permissionLabels, startSessionWithBrief } from './new-session-offer-ui';
 import { pieceSeparator } from './answer-text';
+import { appendSystemSources } from './instructions';
 import { chatStyleExtension } from './chat-style';
 import { ASK_PERMISSION_TOOL, askPermissionExtension, type PermissionResultDetails } from './ask-permission';
+import { PROPOSE_INSTRUCTION_TOOL, instructionProposalExtension, type InstructionResultDetails } from './instruction-proposal';
+import { instructionLabels, instructionProposalsEnabled } from './instructions-ui';
 import { imageGenerationExtension } from './image-generation';
 import { summariseSessionUsage, type SessionUsage } from './session-usage';
 import { cleanEnhanced, ENHANCE_CANCEL_COMMAND, ENHANCE_COMMAND, ENHANCE_SYSTEM_PROMPT, enhanceRequest, matchingMemories, projectInstructions, referencedPaths, type EnhanceFile } from './prompt-enhance';
@@ -519,7 +522,7 @@ function pushToolCard(
  * twice.
  */
 function hasOwnToolCard(toolName: string): boolean {
-	return isBackgroundTool(toolName) || isSubagentTool(toolName) || isMemoryTool(toolName) || toolName === PRESENT_PLAN_TOOL || toolName === EXIT_PLAN_TOOL || toolName === PROPOSE_NEW_SESSION_TOOL || toolName === ASK_PERMISSION_TOOL;
+	return isBackgroundTool(toolName) || isSubagentTool(toolName) || isMemoryTool(toolName) || toolName === PRESENT_PLAN_TOOL || toolName === EXIT_PLAN_TOOL || toolName === PROPOSE_NEW_SESSION_TOOL || toolName === ASK_PERMISSION_TOOL || toolName === PROPOSE_INSTRUCTION_TOOL;
 }
 
 /**
@@ -577,6 +580,39 @@ function pushNewSessionCard(stream: vscode.ChatResponseStream, toolCallId: strin
 		}
 	} catch (error) {
 		log(`new session card failed: ${error instanceof Error ? error.message : String(error)}`);
+	}
+}
+
+/**
+ * The row a proposal to save a preference leaves once it is answered (`instruction-proposal.ts`),
+ * with a way to the page when something was written. The question itself is the chat's own card.
+ */
+function pushInstructionCard(stream: vscode.ChatResponseStream, toolCallId: string, result: unknown, isError: boolean, log: (line: string) => void): void {
+	try {
+		const details = (result as { details?: InstructionResultDetails } | undefined)?.details;
+		const running = result === undefined;
+		// A proposal that was never shown (setting off, already saved, asked before) leaves no trace.
+		if (!running && (details === undefined || details.outcome === 'skipped') && !isError) {
+			return;
+		}
+		const line = details?.line ?? '';
+		const part = new vscode.ChatToolInvocationPart(PROPOSE_INSTRUCTION_TOOL, toolCallId);
+		part.invocationMessage = vscode.l10n.t('Asking about your instructions…');
+		part.pastTenseMessage = details?.outcome === 'saved'
+			? vscode.l10n.t('Saved to your instructions: {0}', line)
+			: details?.outcome === 'removed'
+				? vscode.l10n.t('Removed from your instructions: {0}', line)
+				: vscode.l10n.t('Your instructions are unchanged');
+		part.toolSpecificData = { input: '', output: line };
+		part.enablePartialUpdate = true;
+		part.isComplete = !running;
+		part.isError = !running && isError;
+		stream.push(part);
+		if (!running && (details?.outcome === 'saved' || details?.outcome === 'removed')) {
+			stream.button({ command: 'picode.instructions.open', arguments: [], title: vscode.l10n.t('$(edit) Edit your instructions') });
+		}
+	} catch (error) {
+		log(`instruction card failed: ${error instanceof Error ? error.message : String(error)}`);
 	}
 }
 
@@ -896,6 +932,8 @@ export async function runTurn(session: PiSession, prompt: string, stream: vscode
 					pushNewSessionCard(stream, event.toolCallId, event.result, event.isError === true, log);
 				} else if (event.toolName === ASK_PERMISSION_TOOL) {
 					pushPermissionCard(stream, event.toolCallId, event.result, event.isError === true, log);
+				} else if (event.toolName === PROPOSE_INSTRUCTION_TOOL) {
+					pushInstructionCard(stream, event.toolCallId, event.result, event.isError === true, log);
 				} else if (!hasOwnToolCard(event.toolName)) {
 					pushToolCard(stream, event.toolName, event.toolCallId, endArgs, event.result, event.isError === true, log);
 				}
@@ -2728,13 +2766,17 @@ const handler: vscode.ChatRequestHandler = async (request, _context, stream, tok
 					...(agentDir === undefined ? {} : { agentDir }),
 					...settingsForFolder(loaded.sdk, cwd, agentDir),
 					resourceLoaderOptions: {
+						// The owner's instructions and the project's, both and in that order: pi on its own
+						// reads one file and the project's would shadow the owner's (docs/INSTRUCCIONES.md).
+						// The agent installed on the computer keeps pi's own choice.
+						...(agentDir === undefined ? {} : { appendSystemPrompt: appendSystemSources(agentDir, cwd) }),
 						...(omitUnmanagedGentle ? {
 							extensionsOverride: base => ({
 								...base,
 								extensions: base.extensions.filter(extension => !/[\\/]gentle-pi[\\/]extensions[\\/]gentle-ai\.ts$/i.test(extension.path)),
 							}),
 						} : {}),
-						extensionFactories: [...loaded.builtins, permissionExtension(deps.log, chat.turn), usageHeadersExtension(), chatModelExtension(), agentProfilesExtension(chat.key, agentDir) as unknown as PiInlineExtension, planModeExtension(chat.key, { plansDir: plansDirOf(agentDir, plansFallbackRoot), open: file => showChatPlan(chat.key, file), labels: planLabels() }) as unknown as PiInlineExtension, newSessionOfferExtension({ enabled: newSessionOffersEnabled, start: (_title, brief) => startSessionWithBrief(brief), labels: newSessionLabels() }) as unknown as PiInlineExtension, chatStyleExtension() as unknown as PiInlineExtension, askPermissionExtension({ ask: async (title, message, options) => selectAnswerText(await askExtensionInChat(chat.turn, 'select', title, message, options, deps.log)), labels: permissionLabels() }) as unknown as PiInlineExtension, imageGenerationExtension({ imagesDir: path.join(agentDir ?? plansFallbackRoot, 'images') }) as unknown as PiInlineExtension, agentProgressExtension((agents, source) => gentleAgents.publishProgress(agents, chat.key, source), source => gentleAgents.beginProgress(chat.key, source), source => gentleAgents.endProgress(chat.key, source)) as unknown as PiInlineExtension],
+						extensionFactories: [...loaded.builtins, permissionExtension(deps.log, chat.turn), usageHeadersExtension(), chatModelExtension(), agentProfilesExtension(chat.key, agentDir) as unknown as PiInlineExtension, planModeExtension(chat.key, { plansDir: plansDirOf(agentDir, plansFallbackRoot), open: file => showChatPlan(chat.key, file), labels: planLabels() }) as unknown as PiInlineExtension, newSessionOfferExtension({ enabled: newSessionOffersEnabled, start: (_title, brief) => startSessionWithBrief(brief), labels: newSessionLabels() }) as unknown as PiInlineExtension, chatStyleExtension() as unknown as PiInlineExtension, askPermissionExtension({ ask: async (title, message, options) => selectAnswerText(await askExtensionInChat(chat.turn, 'select', title, message, options, deps.log)), labels: permissionLabels() }) as unknown as PiInlineExtension, instructionProposalExtension({ enabled: instructionProposalsEnabled, profileDir: () => agentDir, ask: async (title, options) => selectAnswerText(await askExtensionInChat(chat.turn, 'select', title, undefined, options, deps.log)), labels: instructionLabels() }) as unknown as PiInlineExtension, imageGenerationExtension({ imagesDir: path.join(agentDir ?? plansFallbackRoot, 'images') }) as unknown as PiInlineExtension, agentProgressExtension((agents, source) => gentleAgents.publishProgress(agents, chat.key, source), source => gentleAgents.beginProgress(chat.key, source), source => gentleAgents.endProgress(chat.key, source)) as unknown as PiInlineExtension],
 						// PiCode's own skills (`skills/`), next to the profile's; `out/` is one level down.
 						additionalSkillPaths: bundledSkillPaths(path.join(__dirname, '..')),
 						// The editor has no terminal for git or npm to write to or ask a password in: their

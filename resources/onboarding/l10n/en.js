@@ -230,6 +230,8 @@
 	impHintProviders: 'The model services you connected',
 	impCatMcp: 'Connections',
 	impHintMcp: 'Tool servers PiCode can use',
+	impCatInstructions: 'Your instructions',
+	impHintInstructions: 'What PiCode keeps in mind in every chat. Added after yours',
 	impCatSkills: 'Skills',
 	impHintSkills: 'Reusable know-how for the agent',
 	impCatMemory: 'Memory',

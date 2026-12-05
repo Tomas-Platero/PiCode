@@ -103,6 +103,7 @@ suite('PiProfileContent', () => {
 			['models.json', 'models'],
 			['settings.json', 'agentSettings'], ['trust.json', 'agentSettings'], ['gentle-ai/persona.json', 'agentSettings'], ['gentle-ai/permission-mode.json', 'agentSettings'],
 			['memory/daily/2026-10-07.md', 'memory'],
+			['APPEND_SYSTEM.md', 'instructions'],
 		];
 		for (const [key, part] of cases) {
 			assert.strictEqual(piProfilePartOf(key), part, key);

@@ -23,6 +23,8 @@ import { aiCustomizationManagementSectionRegistry } from '../../../chat/browser/
 import { AICustomizationManagementSection } from '../../../chat/common/aiCustomizationWorkspaceService.js';
 import { IWorkbenchThemeService } from '../../../../services/themes/common/workbenchThemeService.js';
 import { PICODE_PLAYFUL_ANIMATIONS_SETTING } from '../picodePlayfulMotion.js';
+import { instructionCount, IPicodeInstructionsState } from '../picodeInstructionsData.js';
+import { OPEN_INSTRUCTIONS_COMMAND } from './picodeInstructionsPage.js';
 import { PicodeSettingsPage } from './picodeSettingsRows.js';
 
 /** What the connector's status reading says about versions and dictation; the rest is unused here. */
@@ -415,8 +417,24 @@ registerPage({
 	label: localize('picodePrefChat', "Chat and agent"),
 	icon: Codicon.robot,
 	description: localize('picodeSetChatDesc', "How you talk with PiCode, and what it sees and tells you."),
-	keywords: ['pi', 'thinking', 'reasoning', 'context', 'project', 'tools', 'voice', 'dictation', 'ai'],
+	keywords: ['pi', 'thinking', 'reasoning', 'context', 'project', 'tools', 'voice', 'dictation', 'ai', 'instructions'],
 	build: (page, { commandService }) => {
+		// The owner's instructions live on their own page; here, only where they stand and the way there.
+		const instructions = page.row({
+			name: localize('picodeChatInstructionsRow', "Your instructions"),
+			description: localize('picodeChatInstructionsRowDesc', "What PiCode keeps in mind in every chat."),
+			icon: Codicon.note,
+		});
+		const instructionsTag = DOM.append(instructions, DOM.$('span.picode-set-tag'));
+		page.button(instructions, localize('picodeChatInstructionsEdit', "Edit"), () => commandService.executeCommand(OPEN_INSTRUCTIONS_COMMAND));
+		void commandService.executeCommand<IPicodeInstructionsState>('picode.instructions.state').then(state => {
+			const count = state === undefined ? 0 : instructionCount(state.text);
+			instructionsTag.textContent = count === 0
+				? localize('picodeChatInstructionsNone', "None yet")
+				: count === 1
+					? localize('picodeChatInstructionsOne', "1 instruction")
+					: localize('picodeChatInstructionsMany', "{0} instructions", count);
+		});
 		page.switchRow({ key: 'picode.chat.enterToSend', name: localize('picodeChatEnterSetting', "Send with Enter"), description: localize('picodeChatEnterSettingDesc', "Turn off to use Ctrl+Enter or Cmd+Enter to send.") });
 		page.switchRow({ key: 'picode.chat.confirmSend', name: localize('picodeChatConfirmSetting', "Confirm before sending"), description: localize('picodeChatConfirmSettingDesc', "Take one last look before your message goes to PiCode.") });
 		page.switchRow({ key: 'picode.sessions.autoName', name: localize('picodeSessionAutoNameSetting', "Name sessions automatically"), description: localize('picodeSessionAutoNameDescription', "Name new sessions from their first message. Turn off to choose a name.") });

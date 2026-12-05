@@ -71,8 +71,10 @@ class AICustomizationWorkspaceService implements IAICustomizationWorkspaceServic
 		AICustomizationManagementSection.CloudSync,
 		AICustomizationManagementSection.Connections,
 		AICustomizationManagementSection.Privacy,
-		// Agent: pi itself and what it can use.
+		// Agent: pi itself and what it can use. The owner's instructions come first: the page people
+		// look for when they want to tell PiCode how they like to work (docs/INSTRUCCIONES.md).
 		AICustomizationManagementSection.Status,
+		AICustomizationManagementSection.PersonalInstructions,
 		// Providers and models together, right after the agent's own overview.
 		AICustomizationManagementSection.ProvidersModels,
 		AICustomizationManagementSection.Agents,

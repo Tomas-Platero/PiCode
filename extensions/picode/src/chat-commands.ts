@@ -47,6 +47,7 @@ export const EDITOR_COMMANDS: readonly ChatSlashCommand[] = [
 	{ name: 'login', description: l10n.t('Connect a provider'), argumentHint: '[provider]' },
 	{ name: 'logout', description: l10n.t('Disconnect a provider') },
 	{ name: 'settings', description: l10n.t('Open PiCode’s settings') },
+	{ name: 'instructions', description: l10n.t('Edit what PiCode keeps in mind in every chat') },
 	{ name: 'trust', description: l10n.t('Manage workspace trust') },
 	{ name: 'hotkeys', description: l10n.t('Open keyboard shortcuts') },
 	{ name: 'mcp', description: l10n.t('Manage MCP servers') },
@@ -62,6 +63,9 @@ export function editorCommandDestination(name: string, args = ''): { readonly co
 	}
 	if (name === 'model') {
 		return { command: 'picode.providersModels.open', args: ['models'] };
+	}
+	if (name === 'instructions') {
+		return { command: 'picode.instructions.open', args: [] };
 	}
 	if (name === 'settings') {
 		return { command: 'aiCustomization.openManagementEditor', args: ['general'] };

@@ -14,6 +14,7 @@ import { Registry } from '../../../../platform/registry/common/platform.js';
 import './picodeAccount.js';
 import './picodeAutoTrust.js';
 import './settings/picodeImportPage.js';
+import './settings/picodeInstructionsPage.js';
 import './picodeSetupNudge.js';
 import './account/picodeAccount.contribution.js';
 import './account/issues/picodeIssues.contribution.js';
@@ -49,6 +50,7 @@ import './picodeAgentOverviewView.js';
 import './picodeStatusView.js';
 import './picodeAgentSessionsView.js';
 import './picodeAgentSearch.js';
+import './picodeSessionsQuickAccess.js';
 import './picodeArtifacts.js';
 import './picodeImageViewer.js';
 import './picodeNewTabButton.js';
@@ -189,6 +191,13 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration).regis
 			type: 'boolean',
 			default: true,
 			description: localize('picodeSuggestNewSessionsDesc', "When you ask for something unrelated in the middle of a chat, PiCode offers to start it in a new session so this conversation stays focused."),
+		},
+		// Read by the connector on every proposal (`extensions/picode/src/instruction-proposal.ts`). On by
+		// default: the card only asks, and nothing is saved unless the owner picks Save.
+		'picode.chat.suggestInstructions': {
+			type: 'boolean',
+			default: true,
+			description: localize('picodeSuggestInstructionsDesc', "When you tell PiCode how you like things done from now on, it offers to save that to your instructions. Nothing is saved unless you say so."),
 		},
 		// Read by the ✨ button of the chat input (`picodeChatEnhance.ts`); the shortcut works either way.
 		'picode.chat.enhanceButton': {

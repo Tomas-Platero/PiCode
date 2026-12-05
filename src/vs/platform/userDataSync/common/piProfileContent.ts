@@ -20,7 +20,7 @@
  */
 
 /** The parts of the agents' sync, in the order the page lists them. */
-export const PI_PROFILE_PARTS = ['agents', 'subagents', 'skills', 'agentProfiles', 'mcp', 'models', 'agentSettings', 'memory'] as const;
+export const PI_PROFILE_PARTS = ['agents', 'subagents', 'skills', 'agentProfiles', 'mcp', 'models', 'agentSettings', 'memory', 'instructions'] as const;
 export type PiProfilePart = typeof PI_PROFILE_PARTS[number];
 
 /** The setting that lists the parts switched off (`picode.sync.agentsSkip`). */
@@ -45,6 +45,9 @@ export function piProfilePartOf(key: string): PiProfilePart {
 			return 'agentSettings';
 		case 'memory':
 			return 'memory';
+		case 'APPEND_SYSTEM.md':
+			// "Your instructions" (docs/INSTRUCCIONES.md).
+			return 'instructions';
 		case 'gentle-ai':
 			return key === 'gentle-ai/persona.json' || key === 'gentle-ai/permission-mode.json' ? 'agentSettings' : 'agentProfiles';
 		default:

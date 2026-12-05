@@ -103,6 +103,8 @@ Turn on **Plan** in the chat (or type `/plan`) and the agent looks around withou
 
 **✨ Say it quickly, PiCode makes it clear.** Start typing and a ✨ appears next to Send. Tap it and your quick note becomes a clear request, with the files, errors and decisions from the chat and your project's memory. Nothing is sent until you say so, and Ctrl+Z brings your words back.
 
+**📝 Tell it once how you like to work.** Write your instructions in Settings › Instructions (the language you want, how short answers should be, what to check with you first) and PiCode keeps them in mind in every chat. Say "from now on…" and it offers to save it for you; a project can add rules of its own in its `AGENTS.md`.
+
 **🧠 Watch it remember.** Whenever PiCode searches, reads or saves its memory, the chat shows a short row with a 🧠 saying what it did.
 
 ### 🗂️ Everything it made, in one place
