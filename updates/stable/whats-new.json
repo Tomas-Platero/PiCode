@@ -1,6 +1,10 @@
 {
 	"versions": [
 		{
+			"version": "3.1.17",
+			"notes": "### 🐛 Fixed\n\n- **Agent profiles stay where you are.** Change a model or how much an agent thinks, and the page keeps its place instead of jumping back to the top."
+		},
+		{
 			"version": "3.1.16",
 			"notes": "### 🐛 Fixed\n\n- **See PiCode use its memory.** Every time PiCode searches, reads or saves its memory, the chat shows a row with a 🧠 that says what it did, like how many memories a search found.\n- **A livelier ✨ button.** The button that improves your message twirls when you point at it and keeps twinkling while it works, instead of turning into a plain spinner."
 		},
