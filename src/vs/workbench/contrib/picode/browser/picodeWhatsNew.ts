@@ -53,7 +53,13 @@ async function showWhatsNew(version: string, last: string, accessor: { readonly 
 	const { requestService, productService, services } = accessor;
 	// Inside one line of versions (2.0.0 to 2.0.2) the window keeps the line's pages and lists every fix the line brought, in the person's language.
 	const fixesOnly = !manual && sameVersionLine(last, version);
-	const changes = fixesOnly ? Promise.resolve(fixesMarkdown(whatsNewFixes(), version)) : (async () => {
+	// The fixes this version brings come first, apart from those earlier in its line.
+	const plain = version.replace(/-.*$/, '');
+	const fixHeadings = {
+		latest: localize('picodeWhatsNew.fixes.latest', "New in {0}", plain),
+		earlier: localize('picodeWhatsNew.fixes.earlier', "Earlier in {0}", plain.replace(/^(\d+\.\d+).*$/, '$1')),
+	};
+	const changes = fixesOnly ? Promise.resolve(fixesMarkdown(whatsNewFixes(), version, fixHeadings)) : (async () => {
 		const [notes, history] = await Promise.all([fetchNotes(requestService, version), fetchHistory(requestService, productService.quality)]);
 		// Asked for by hand (Help menu), a version without its own summary shows the newest one the
 		// channel has, so the window is never empty when something is on record.

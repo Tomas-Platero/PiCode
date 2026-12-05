@@ -107,10 +107,22 @@ export function inVersionLine<T extends { readonly since: string }>(all: readonl
 
 /**
  * The fixes of the line up to `current`, as a Markdown list. Undefined when there are none.
+ *
+ * With `headings`, the fixes `current` itself brings come first under their own heading and the
+ * rest of the line under another, so a fix release says what it adds to the ones before it.
  */
-export function fixesMarkdown(fixes: readonly { readonly since: string; readonly text: string }[], current: string): string | undefined {
-	const list = inVersionLine(fixes, current).map(fix => `- ${fix.text}`);
-	return list.length > 0 ? list.join('\n') : undefined;
+export function fixesMarkdown(fixes: readonly { readonly since: string; readonly text: string }[], current: string, headings?: { readonly latest: string; readonly earlier: string }): string | undefined {
+	const line = inVersionLine(fixes, current);
+	if (line.length === 0) {
+		return undefined;
+	}
+	const items = (list: readonly { readonly text: string }[]) => list.map(fix => `- ${fix.text}`).join('\n');
+	const latest = line.filter(fix => compareVersions(fix.since, current) === 0);
+	const earlier = line.filter(fix => compareVersions(fix.since, current) !== 0);
+	if (!headings || latest.length === 0 || earlier.length === 0) {
+		return items(line);
+	}
+	return `### ${headings.latest}\n\n${items(latest)}\n\n### ${headings.earlier}\n\n${items(earlier)}`;
 }
 
 /**

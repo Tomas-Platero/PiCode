@@ -26,6 +26,7 @@ import { IWorkbenchLayoutService } from '../../../services/layout/browser/layout
 import { IPaneCompositePartService } from '../../../services/panecomposite/browser/panecomposite.js';
 import { getProFeatures, IPicodeProEntitlement } from './account/picodeProEntitlement.js';
 import { PICODE_LAYOUT_SETTING, picodeLayoutOf } from './picodeLayoutStyle.js';
+import { compareVersions } from './picodeWhatsNewData.js';
 import { IWhatsNewHighlight, WhatsNewAction, WhatsNewPreview } from './picodeWhatsNewHighlights.js';
 
 export interface IWhatsNewWindowOptions {
@@ -103,9 +104,16 @@ export function showWhatsNewWindow(options: IWhatsNewWindowOptions, services: IW
 	back.textContent = localize('picodeWhatsNew.back', "Back");
 	const next = append(footer, $('button.picode-whatsnew-button', { type: 'button' }));
 
-	const highlights = [...options.highlights.filter(h => h.plan === 'pro'), ...options.highlights.filter(h => h.plan === 'free')];
+	// What this very version brings is marked "New" and comes first in its group, so the pages a
+	// fix release keeps from earlier in its line do not hide what changed today.
+	const isLatest = (highlight: IWhatsNewHighlight) => compareVersions(highlight.since, options.version) === 0;
+	const inGroup = (plan: IWhatsNewHighlight['plan']) => {
+		const group = options.highlights.filter(h => h.plan === plan);
+		return [...group.filter(isLatest), ...group.filter(h => !isLatest(h))];
+	};
+	const highlights = [...inGroup('pro'), ...inGroup('free')];
 	let changes: string | undefined;
-	let active = 0;
+	let active = Math.max(0, highlights.findIndex(isLatest));
 	const changesTitle = () => options.fixesOnly ? localize('picodeWhatsNew.bugsFixed', "Bugs fixed") : localize('picodeWhatsNew.allChanges', "All changes");
 	const pageCount = () => highlights.length + (changes ? 1 : 0);
 
@@ -119,17 +127,20 @@ export function showWhatsNewWindow(options: IWhatsNewWindowOptions, services: IW
 				append(heading, $(`span${ThemeIcon.asCSSSelector(group === 'pro' ? Codicon.star : Codicon.heart)}`));
 				append(heading, $('span')).textContent = group === 'pro' ? localize('picodeWhatsNew.group.pro', "PiCode Pro") : localize('picodeWhatsNew.group.free', "Free for everyone");
 			}
-			navRow(highlight.icon, highlight.title, index);
+			navRow(highlight.icon, highlight.title, index, isLatest(highlight));
 		});
 		if (changes) {
 			navRow(Codicon.listUnordered, changesTitle(), highlights.length);
 		}
 	};
-	const navRow = (icon: ThemeIcon, label: string, index: number) => {
+	const navRow = (icon: ThemeIcon, label: string, index: number, latest = false) => {
 		const row = append(nav, $('button.picode-whatsnew-nav-row', { type: 'button', role: 'tab', 'aria-selected': String(index === active) }));
 		row.classList.toggle('active', index === active);
 		append(row, $(`span${ThemeIcon.asCSSSelector(icon)}`));
 		append(row, $('span.picode-whatsnew-nav-label')).textContent = label;
+		if (latest) {
+			append(row, $('span.picode-whatsnew-new')).textContent = localize('picodeWhatsNew.new', "New");
+		}
 		pageStore.add(addDisposableListener(row, EventType.CLICK, () => go(index)));
 	};
 
@@ -145,7 +156,7 @@ export function showWhatsNewWindow(options: IWhatsNewWindowOptions, services: IW
 		clearNode(page);
 		const highlight = highlights[active];
 		if (highlight) {
-			renderHighlight(page, highlight, pageStore, services, close, render);
+			renderHighlight(page, highlight, isLatest(highlight) ? options.version : undefined, pageStore, services, close, render);
 		} else if (changes) {
 			append(page, $('h2.picode-whatsnew-page-title')).textContent = changesTitle();
 			const rendered = services.markdownRendererService.render(new MarkdownString(changes));
@@ -214,8 +225,14 @@ export function showWhatsNewWindow(options: IWhatsNewWindowOptions, services: IW
 	card.focus();
 }
 
-function renderHighlight(page: HTMLElement, highlight: IWhatsNewHighlight, store: DisposableStore, services: IWhatsNewWindowServices, close: () => void, rerender: () => void): void {
-	const tag = append(page, $(`.picode-whatsnew-tag.${highlight.plan}`));
+function renderHighlight(page: HTMLElement, highlight: IWhatsNewHighlight, latest: string | undefined, store: DisposableStore, services: IWhatsNewWindowServices, close: () => void, rerender: () => void): void {
+	const tags = append(page, $('.picode-whatsnew-tags'));
+	if (latest) {
+		const fresh = append(tags, $('.picode-whatsnew-tag.latest'));
+		append(fresh, $(`span${ThemeIcon.asCSSSelector(Codicon.sparkle)}`));
+		append(fresh, $('span')).textContent = localize('picodeWhatsNew.tag.latest', "New in {0}", latest.replace(/-.*$/, ''));
+	}
+	const tag = append(tags, $(`.picode-whatsnew-tag.${highlight.plan}`));
 	append(tag, $(`span${ThemeIcon.asCSSSelector(highlight.plan === 'pro' ? Codicon.star : Codicon.heart)}`));
 	append(tag, $('span')).textContent = highlight.plan === 'free'
 		? localize('picodeWhatsNew.group.free', "Free for everyone")

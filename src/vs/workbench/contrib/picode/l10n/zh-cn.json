@@ -3219,5 +3219,10 @@
 	"picodeChatInstructionsEdit": "编辑",
 	"picodeChatInstructionsNone": "暂无",
 	"picodeChatInstructionsOne": "1 条指令",
-	"picodeChatInstructionsMany": "{0} 条指令"
+	"picodeChatInstructionsMany": "{0} 条指令",
+	"picodeWhatsNew.new": "新",
+	"picodeWhatsNew.tag.latest": "{0} 新增",
+	"picodeWhatsNew.fixes.latest": "{0} 新增",
+	"picodeWhatsNew.fixes.earlier": "{0} 早前更新",
+	"picodeWhatsNew.fix.latestMarked": "**一眼看出这次更新带来了什么。** “新功能”窗口会把本版本的新内容放在最前面并标上 *新*，修复列表也会把最新的修复与之前更新的修复分开显示。"
 }

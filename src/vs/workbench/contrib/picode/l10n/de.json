@@ -3219,5 +3219,10 @@
 	"picodeChatInstructionsEdit": "Bearbeiten",
 	"picodeChatInstructionsNone": "Noch keine",
 	"picodeChatInstructionsOne": "1 Anweisung",
-	"picodeChatInstructionsMany": "{0} Anweisungen"
+	"picodeChatInstructionsMany": "{0} Anweisungen",
+	"picodeWhatsNew.new": "Neu",
+	"picodeWhatsNew.tag.latest": "Neu in {0}",
+	"picodeWhatsNew.fixes.latest": "Neu in {0}",
+	"picodeWhatsNew.fixes.earlier": "Früher in {0}",
+	"picodeWhatsNew.fix.latestMarked": "**Auf einen Blick sehen, was dieses Update bringt.** „Neuigkeiten“ zeigt die Neuerungen dieser Version zuerst mit dem Hinweis *Neu*, und die Liste der Korrekturen trennt die neuesten von denen früherer Updates."
 }
