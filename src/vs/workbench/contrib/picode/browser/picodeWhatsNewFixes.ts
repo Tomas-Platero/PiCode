@@ -24,6 +24,10 @@ export interface IWhatsNewFix {
 export function whatsNewFixes(): readonly IWhatsNewFix[] {
 	return [
 		{
+			since: '3.1.18',
+			text: localize('picodeWhatsNew.fix.quickOpen', "**Jump to any conversation with Ctrl+P.** Pick *Go to Session* (or type `session `) to reopen a chat from the keyboard. In the Agent layout the list keeps to what you use, and background job output no longer crowds your recent files."),
+		},
+		{
 			since: '3.1.17',
 			text: localize('picodeWhatsNew.fix.profilesScroll', "**Agent profiles stay where you are.** Change a model or how much an agent thinks, and the page keeps its place instead of jumping back to the top."),
 		},

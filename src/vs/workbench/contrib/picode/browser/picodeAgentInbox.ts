@@ -21,6 +21,7 @@ import { IAgentSessionsService } from '../../chat/browser/agentSessions/agentSes
 import { IChatWidget, IChatWidgetService } from '../../chat/browser/chat.js';
 import { IChatService } from '../../chat/common/chatService/chatService.js';
 import { ChatSessionStatus } from '../../chat/common/chatSessionsService.js';
+import { isListedSession } from './picodeAgentSearch.js';
 import { addDraft, inboxSessions, type IDraft, readDrafts, readSeen } from './picodeInboxData.js';
 
 const SEEN_KEY = 'picode.sessions.seen';
@@ -148,7 +149,7 @@ export class PicodeAgentInbox extends Disposable {
 		clearNode(this.draftsList);
 
 		const seen = readSeen(this.storageService.get(SEEN_KEY, StorageScope.PROFILE));
-		const sessions = this.agentSessionsService.model.sessions.filter(session => !session.isArchived());
+		const sessions = this.agentSessionsService.model.sessions.filter(isListedSession);
 		const byId = new Map(sessions.map(session => [session.resource.toString(), session]));
 		const waiting = inboxSessions(sessions.map(session => ({
 			id: session.resource.toString(),

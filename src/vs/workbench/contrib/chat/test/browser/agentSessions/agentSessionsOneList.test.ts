@@ -8,6 +8,8 @@ import { ensureNoDisposablesAreLeakedInTestSuite } from '../../../../../../base/
 import { AgentSessionProviders } from '../../../browser/agentSessions/agentSessions.js';
 import { AgentSessionStatus } from '../../../browser/agentSessions/agentSessionsModel.js';
 import { DEFAULT_EXCLUDES, normalizedExcludes, PI_TRANSCRIPT_SESSION_PROVIDER, RETIRED_SESSION_PROVIDERS } from '../../../browser/agentSessions/agentSessionsFilter.js';
+import { IAgentSession } from '../../../browser/agentSessions/agentSessionsModel.js';
+import { isListedSession } from '../../../../picode/browser/picodeAgentSearch.js';
 
 /**
  * The owner retired the whole question of which list the panel shows.
@@ -55,5 +57,15 @@ suite('Agent Sessions Filter — one list, no filter', () => {
 		assert.strictEqual(stored.archived, false);
 		assert.strictEqual(stored.read, true);
 		assert.strictEqual(stored.repositoryGroupCapped, false);
+	});
+
+	test('search, Ctrl+P and the inbox list each conversation once', () => {
+		// Every chat has a pi transcript and the editor's own `Local` record; only the transcript is listed.
+		const session = (providerType: string, archived = false) => ({ providerType, isArchived: () => archived }) as unknown as IAgentSession;
+		assert.strictEqual(isListedSession(session(PI_TRANSCRIPT_SESSION_PROVIDER)), true);
+		for (const retired of RETIRED_SESSION_PROVIDERS) {
+			assert.strictEqual(isListedSession(session(retired)), false);
+		}
+		assert.strictEqual(isListedSession(session(PI_TRANSCRIPT_SESSION_PROVIDER, true)), false);
 	});
 });
