@@ -22,9 +22,10 @@ import {
 	nanAccountMeters,
 	nanModelUsage,
 	nanUsageSummary,
-	parseNanQuota,
+	parseNanUsage,
 	resolveNanApiKey,
-	NAN_QUOTA_URL,
+	NAN_USAGE_URL,
+	NAN_SHARED_METER,
 	type NanFetch,
 	type NanUsage,
 } from '../src/usage-data.ts';
@@ -32,111 +33,116 @@ import {
 /** A fixed instant, so reset math never depends on the day the test runs. */
 const NOW = 1_800_000_000_000;
 
-/** The payload the dashboard answers with, reduced to the fields this reader uses. */
-function quotaPayload(models: ReadonlyArray<Record<string, unknown>>, periodEnd?: string): Record<string, unknown> {
-	return { ...(periodEnd === undefined ? {} : { periodEnd }), models };
+/**
+ * The usage report `GET /v1/usage` answers with, reduced to the fields this reader uses. Shaped on a
+ * real answer read on 2026-12-06: NaN bills chat in credits, one allowance for the whole account.
+ */
+function usagePayload(credits: Record<string, unknown> | undefined): Record<string, unknown> {
+	return {
+		object: 'usage.report',
+		totals: { total_tokens: 3_084_978_265, credits: 2671.3, by_model: [] },
+		...(credits === undefined ? {} : { credits }),
+	};
 }
 
-test('parseNanQuota reads the period allowance and the rolling window', () => {
-	const payload = quotaPayload(
-		[{
-			model: 'glm5.3-flash',
-			cap: 600,
-			fullCap: 600,
-			tokensUsed: 120,
-			windowTokensUsed: 132_000_000,
-			fullWindowTokens: 400_000_000,
-			windowHours: 4,
-		}],
-		new Date(NOW + 25 * 3_600_000).toISOString(),
-	);
+/** The account's credits block, with the real answer's figures unless a test says otherwise. */
+function credits(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+	return {
+		period_start: '2026-11-19T08:45:32Z',
+		period_end: new Date(NOW + 25 * 3_600_000).toISOString(),
+		allowance: 14000,
+		used: 2224.8,
+		remaining: 11775.2,
+		pack_credits: 0,
+		frozen: false,
+		model_limits: [
+			{ model: 'deepseek-v4-flash', used_credits: 1463, limit_credits: null, limit_reached: false },
+			{ model: 'glm5.3', used_credits: 308.1, limit_credits: null, limit_reached: false },
+		],
+		...overrides,
+	};
+}
 
-	const usage = parseNanQuota(payload, NOW);
+test('parseNanUsage reads the account credits as one shared billing-period meter', () => {
+	const usage = parseNanUsage(usagePayload(credits()), NOW);
 
+	// Models without a limit of their own add no meter: the allowance is the account's.
 	assert.strictEqual(usage.limits.length, 1);
-	const [limit] = usage.limits;
-	assert.strictEqual(limit.name, 'glm5.3-flash');
-	assert.strictEqual(limit.limitReached, false);
-	assert.strictEqual(limit.windows.length, 2);
+	const [account] = usage.limits;
+	assert.strictEqual(account.shared, true);
+	assert.strictEqual(account.limitReached, false);
+	assert.strictEqual(account.windows.length, 1);
 
-	const [period, rolling] = limit.windows;
-	// 120 of 600 is 20%, and the period carries the raw numbers so a surface can aggregate.
-	assert.strictEqual(period.usedPercent, 20);
-	assert.strictEqual(period.used, 120);
-	assert.strictEqual(period.budget, 600);
+	const [period] = account.windows;
+	// 2224.8 of 14000 credits is 15.9%.
+	assert.ok(Math.abs(period.usedPercent - 15.891_428) < 0.001);
+	assert.strictEqual(period.used, 2224.8);
+	assert.strictEqual(period.budget, 14000);
+	assert.strictEqual(period.unit, 'credits');
 	assert.strictEqual(period.label, '');
 	assert.strictEqual(period.windowSeconds, 25 * 3_600);
-
-	// 132M of 400M is 33%, named by its own length.
-	assert.strictEqual(rolling.label, '4h');
-	assert.strictEqual(rolling.usedPercent, 33);
-	assert.strictEqual(rolling.windowSeconds, 4 * 3_600);
-	assert.strictEqual(rolling.resetAt, null);
-
-	assert.strictEqual(nanUsageSummary(usage, 'glm5.3-flash'), 'glm5.3-flash: 33% of the 4-hour window · 20% of the billing period');
+	assert.strictEqual(usage.periodStart, Date.parse('2026-11-19T08:45:32Z'));
 });
 
-test('parseNanQuota fails the whole read when a metered model reports no usage', () => {
-	const usage = parseNanQuota(quotaPayload([{ model: 'glm5.3-flash', fullCap: 600 }]), NOW);
+test('parseNanUsage counts pack credits as part of what can be spent', () => {
+	const usage = parseNanUsage(usagePayload(credits({ used: 1500, allowance: 1000, pack_credits: 1000 })), NOW);
 
-	// Not a skipped model: a metered allowance whose usage cannot be read would understate
-	// every number that follows it, so nothing is returned at all.
-	assert.deepStrictEqual(usage.limits, []);
+	assert.strictEqual(usage.limits[0].windows[0].budget, 2000);
+	assert.strictEqual(usage.limits[0].windows[0].usedPercent, 75);
+	assert.strictEqual(usage.limits[0].limitReached, false);
 });
 
-test('parseNanQuota skips a model that reports no allowance at all', () => {
-	const usage = parseNanQuota(quotaPayload([{ model: 'glm5.3-flash', tokensUsed: 120 }]), NOW);
-
-	assert.deepStrictEqual(usage.limits, []);
+test('parseNanUsage marks the account spent when it runs out or NaN freezes it', () => {
+	assert.strictEqual(parseNanUsage(usagePayload(credits({ used: 14000 })), NOW).limits[0].limitReached, true);
+	assert.strictEqual(parseNanUsage(usagePayload(credits({ frozen: true })), NOW).limits[0].limitReached, true);
 });
 
-test('parseNanQuota uses the published rolling defaults when the payload names none', () => {
-	const payload = quotaPayload([{ model: 'glm5.3-flash', fullCap: 600, tokensUsed: 120, windowTokensUsed: 132_000_000 }]);
+test('parseNanUsage adds a meter for a model with a credit limit of its own', () => {
+	const usage = parseNanUsage(usagePayload(credits({
+		model_limits: [
+			{ model: 'glm5.3', used_credits: 300, limit_credits: 400, limit_reached: false },
+			{ model: 'deepseek-v4-pro', used_credits: 50, limit_credits: 50, limit_reached: true },
+			{ model: 'deepseek-v4-flash', used_credits: 1463, limit_credits: null, limit_reached: false },
+		],
+	})), NOW);
 
-	const usage = parseNanQuota(payload, NOW);
-	const rolling = usage.limits[0].windows[1];
-
-	// 400M of budget and 4h of window: the defaults the dashboard itself falls back to.
-	assert.strictEqual(rolling.label, '4h');
-	assert.strictEqual(rolling.windowSeconds, 4 * 3_600);
-	assert.strictEqual(rolling.usedPercent, 33);
+	assert.deepStrictEqual(usage.limits.map(limit => limit.name), [NAN_SHARED_METER, 'glm5.3', 'deepseek-v4-pro']);
+	const glm = usage.limits[1];
+	assert.strictEqual(glm.shared, undefined);
+	assert.strictEqual(glm.windows[0].usedPercent, 75);
+	assert.strictEqual(glm.windows[0].unit, 'credits');
+	assert.strictEqual(glm.limitReached, false);
+	assert.strictEqual(usage.limits[2].limitReached, true);
 });
 
-test('parseNanQuota refuses a payload that carries no models at all', () => {
-	assert.deepStrictEqual(parseNanQuota(undefined, NOW).limits, []);
-	assert.deepStrictEqual(parseNanQuota({ models: 'not a list' }, NOW).limits, []);
+test('parseNanUsage refuses a report without a readable credits block', () => {
+	assert.deepStrictEqual(parseNanUsage(undefined, NOW).limits, []);
+	assert.deepStrictEqual(parseNanUsage(usagePayload(undefined), NOW).limits, []);
+	assert.deepStrictEqual(parseNanUsage(usagePayload(credits({ allowance: 'lots' })), NOW).limits, []);
+	assert.deepStrictEqual(parseNanUsage(usagePayload(credits({ used: undefined })), NOW).limits, []);
+	// The frozen per-model token counters of the old dashboard answer are not read at all.
+	assert.deepStrictEqual(parseNanUsage({ models: [{ model: 'glm5.3', tokensUsed: 668_141, cap: 3_000_000_000 }] }, NOW).limits, []);
 });
 
-test('nanModelUsage picks by model id, by the single meter, or not at all', () => {
-	const one = parseNanQuota(quotaPayload([{ model: 'glm5.3-flash', fullCap: 600, tokensUsed: 120 }]), NOW);
-	const two = parseNanQuota(quotaPayload([
-		{ model: 'glm5.3-flash', fullCap: 600, tokensUsed: 120 },
-		{ model: 'glm5.2', fullCap: 600, tokensUsed: 300 },
-	]), NOW);
+test('nanModelUsage picks the model own meter, else the shared account meter', () => {
+	const shared = parseNanUsage(usagePayload(credits()), NOW);
+	const withOwn = parseNanUsage(usagePayload(credits({
+		model_limits: [{ model: 'glm5.3', used_credits: 300, limit_credits: 400, limit_reached: false }],
+	})), NOW);
 
-	assert.strictEqual(nanModelUsage(two, 'glm5.2')?.name, 'glm5.2');
-	// A payload naming one meter is that meter even when the session's id differs.
-	assert.strictEqual(nanModelUsage(one, 'renamed-by-the-provider')?.name, 'glm5.3-flash');
-	// Several meters, none of them this model: no honest answer.
-	assert.strictEqual(nanModelUsage(two, 'gpt-5'), undefined);
-	// No model id at all still resolves a single-meter payload.
-	assert.strictEqual(nanModelUsage(one, undefined)?.name, 'glm5.3-flash');
-	assert.strictEqual(nanModelUsage(two, undefined), undefined);
+	assert.strictEqual(nanModelUsage(shared, 'deepseek-v4-flash')?.shared, true);
+	assert.strictEqual(nanModelUsage(shared, undefined)?.shared, true);
+	assert.strictEqual(nanModelUsage(withOwn, 'glm5.3')?.name, 'glm5.3');
+	// A model with no limit of its own spends the shared allowance.
+	assert.strictEqual(nanModelUsage(withOwn, 'deepseek-v4-flash')?.shared, true);
+	assert.strictEqual(nanModelUsage({ fetchedAt: 0, limits: [] }, 'glm5.3'), undefined);
 });
 
-test('nanUsageSummary prints tightest window first, and nothing without a meter', () => {
-	const usage = parseNanQuota(quotaPayload([{
-		model: 'glm5.3-flash',
-		fullCap: 600,
-		tokensUsed: 72,
-		windowTokensUsed: 200_000_000,
-		fullWindowTokens: 400_000_000,
-	}]), NOW);
+test('nanUsageSummary speaks of the shared allowance in credits', () => {
+	const usage = parseNanUsage(usagePayload(credits({ used: 1750 })), NOW);
 
-	assert.strictEqual(nanUsageSummary(usage, 'glm5.3-flash'), 'glm5.3-flash: 50% of the 4-hour window · 12% of the billing period');
-
-	// The fail-whole payload carries no meter, so the row has nothing to say.
-	assert.strictEqual(nanUsageSummary(parseNanQuota(quotaPayload([{ model: 'glm5.3-flash', fullCap: 600 }]), NOW), 'glm5.3-flash'), undefined);
+	assert.strictEqual(nanUsageSummary(usage, 'deepseek-v4-flash'), 'All models: 13% of the billing period');
+	assert.strictEqual(nanUsageSummary({ fetchedAt: 0, limits: [] }, 'deepseek-v4-flash'), undefined);
 });
 
 test('isNanProvider recognizes NaN by id or by address', () => {
@@ -190,22 +196,22 @@ test('fetchNanUsage sends the key, refuses redirects and reads nothing from the 
 	let seen: { url: string; init: Parameters<NanFetch>[1] } | undefined;
 	const fetchFn: NanFetch = async (url, init) => {
 		seen = { url, init };
-		return { ok: true, json: async () => quotaPayload([{ model: 'glm5.3-flash', fullCap: 600, tokensUsed: 120 }]) };
+		return { ok: true, json: async () => usagePayload(credits()) };
 	};
 
 	const usage = await fetchNanUsage('secret-key', fetchFn, NOW);
 
-	assert.strictEqual(seen?.url, NAN_QUOTA_URL);
+	assert.strictEqual(seen?.url, NAN_USAGE_URL);
 	assert.strictEqual(seen?.init.headers['Authorization'], 'Bearer secret-key');
 	assert.strictEqual(seen?.init.redirect, 'error');
 	assert.strictEqual(seen?.init.cache, 'no-store');
-	assert.strictEqual(usage?.limits[0].name, 'glm5.3-flash');
+	assert.strictEqual(usage?.limits[0].shared, true);
 });
 
 test('fetchNanUsage answers undefined for every failure, and never throws', async () => {
 	const notOk: NanFetch = async () => ({ ok: false, json: async () => ({}) });
 	const throws: NanFetch = async () => { throw new Error('offline'); };
-	const empty: NanFetch = async () => ({ ok: true, json: async () => quotaPayload([{ model: 'glm5.3-flash', fullCap: 600 }]) });
+	const empty: NanFetch = async () => ({ ok: true, json: async () => usagePayload(undefined) });
 
 	assert.strictEqual(await fetchNanUsage('k', notOk, NOW), undefined);
 	assert.strictEqual(await fetchNanUsage('k', throws, NOW), undefined);
@@ -218,7 +224,7 @@ test('the cache reuses a good snapshot for 60s and refetches after it', async ()
 	let calls = 0;
 	const fetchFn: NanFetch = async () => {
 		calls += 1;
-		return { ok: true, json: async () => quotaPayload([{ model: `glm5.3-flash`, fullCap: 600, tokensUsed: 120 }]) };
+		return { ok: true, json: async () => usagePayload(credits()) };
 	};
 
 	const first = await getCachedNanUsage('ttl-key', NOW, fetchFn);
@@ -242,7 +248,7 @@ test('a failed refresh keeps the last good snapshot and says it is stale', async
 	let failedCalls = 0;
 	const good: NanFetch = async () => {
 		calls += 1;
-		return { ok: true, json: async () => quotaPayload([{ model: 'glm5.3-flash', fullCap: 600, tokensUsed: 120 }]) };
+		return { ok: true, json: async () => usagePayload(credits()) };
 	};
 	const bad: NanFetch = async () => {
 		failedCalls += 1;
@@ -264,7 +270,7 @@ test('a failed refresh keeps the last good snapshot and says it is stale', async
 });
 
 test('the cache keeps providers apart by their key', async () => {
-	const fetchFn: NanFetch = async () => ({ ok: true, json: async () => quotaPayload([{ model: 'glm5.3-flash', fullCap: 600, tokensUsed: 120 }]) });
+	const fetchFn: NanFetch = async () => ({ ok: true, json: async () => usagePayload(credits()) });
 
 	const one = await getCachedNanUsage('provider-one', NOW, fetchFn);
 	const other = await getCachedNanUsage('provider-two', NOW, fetchFn);
@@ -295,6 +301,18 @@ test('the account meters list every metered model, the one in use first', () => 
 	assert.deepStrictEqual(nanAccountMeters({ fetchedAt: 0, limits: [] }, 'b-model'), []);
 });
 
+test('the account meters lead with the shared meter for a model without its own', () => {
+	const usage: NanUsage = {
+		fetchedAt: 0,
+		limits: [
+			{ name: 'glm5.3', windows: [], limitReached: false },
+			{ name: NAN_SHARED_METER, windows: [], limitReached: false, shared: true },
+		],
+	};
+	assert.deepStrictEqual(nanAccountMeters(usage, 'deepseek-v4-flash').map(limit => limit.name), [NAN_SHARED_METER, 'glm5.3']);
+	assert.deepStrictEqual(nanAccountMeters(usage, 'glm5.3').map(limit => limit.name), ['glm5.3', NAN_SHARED_METER]);
+});
+
 test('the first NaN provider is found whichever model is active', () => {
 	const refs = [
 		{ id: 'omni', baseUrl: 'http://192.168.1.5:20128/v1' },
@@ -306,9 +324,3 @@ test('the first NaN provider is found whichever model is active', () => {
 	assert.strictEqual(firstNanProvider([]), undefined);
 });
 
-test('parseNanQuota keeps the billing period start, when the payload names one', () => {
-	const now = Date.parse('2026-10-26T12:00:00Z');
-	const withStart = parseNanQuota({ periodStart: '2026-10-01', models: [{ model: 'mimo-v2.6-flash', tokensUsed: 3, cap: 10, periodEnd: '2026-11-01T00:00:00Z' }] }, now);
-	assert.strictEqual(withStart.periodStart, Date.parse('2026-10-01'));
-	assert.strictEqual(parseNanQuota({ models: [] }, now).periodStart, null);
-});

@@ -46,6 +46,7 @@ interface IWindow {
 	readonly resetAt: number | null;
 	readonly used?: number;
 	readonly cap?: number;
+	readonly unit?: 'tokens' | 'credits';
 }
 
 interface IMeter {
@@ -127,6 +128,11 @@ function dayName(isoDay: string): string {
 		return localize('picodeUsageYesterday', "Yesterday");
 	}
 	return date.toLocaleDateString(language, { weekday: 'short', day: 'numeric', month: 'short' });
+}
+
+/** Credits as people read them: `2,224.8`, `14,000`. */
+function credits(value: number): string {
+	return value.toLocaleString(undefined, { maximumFractionDigits: 1 });
 }
 
 /** Tokens as people read them: `3.00B`, `299M`, `12k`. */
@@ -613,7 +619,9 @@ export class PicodeUsageLimitsSection extends Disposable implements IAICustomiza
 			const foot = DOM.append(row, $('.picode-limits-window-foot'));
 			const left = DOM.append(foot, $('span'));
 			if (window.used !== undefined && window.cap !== undefined && window.cap > 0) {
-				left.textContent = localize('picodeUsageLimitsTokens', "{0} of {1} tokens", tokens(window.used), tokens(window.cap));
+				left.textContent = window.unit === 'credits'
+					? localize('picodeUsageLimitsCredits', "{0} of {1} credits", credits(window.used), credits(window.cap))
+					: localize('picodeUsageLimitsTokens', "{0} of {1} tokens", tokens(window.used), tokens(window.cap));
 			} else {
 				left.textContent = localize('picodeUsageLimitsLeft', "{0}% left", 100 - percent);
 			}

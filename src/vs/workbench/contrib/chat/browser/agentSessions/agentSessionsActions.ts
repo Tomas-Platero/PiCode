@@ -1099,7 +1099,7 @@ abstract class UpdateChatViewWidthAction extends Action2 {
 		const sideBySideMinWidth = chatViewDefaultWidth + sessionsViewDefaultWidth + 1;	// account for possible theme border
 
 		if (
-			(newOrientation === AgentSessionsViewerOrientation.SideBySide && currentSize.width >= sideBySideMinWidth) ||													// already wide enough to show side by side
+			(newOrientation === AgentSessionsViewerOrientation.SideBySide && currentSize.width >= sideBySideMinWidth && chatView.isSessionsViewerVisible()) ||			// already wide enough and showing side by side (PiCode: a wide bar alone is not enough, the list may still be hidden)
 			(newOrientation === AgentSessionsViewerOrientation.Stacked && chatLocation === ViewContainerLocation.AuxiliaryBar && layoutService.isAuxiliaryBarMaximized()) 	// try to not leave maximized state if maximized
 		) {
 			return;

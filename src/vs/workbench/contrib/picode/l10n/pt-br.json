@@ -1509,6 +1509,7 @@
 	"picodeUsageLimitsStatOk": "com folga",
 	"picodeUsageLimitsStatWarn": "perto do limite",
 	"picodeUsageLimitsTokens": "{0} de {1} tokens",
+	"picodeUsageLimitsCredits": "{0} de {1} créditos",
 	"picodeUsageLimitsUnavailable": "Seus limites ainda não estão disponíveis — eles aparecerão em instantes.",
 	"picodeUsageLimitsUpdatedAgo": "Atualizado há {0} min",
 	"picodeUsageLimitsUpdatedNow": "Atualizado agora mesmo",
@@ -3225,5 +3226,9 @@
 	"picodeWhatsNew.fixes.latest": "Novo na {0}",
 	"picodeWhatsNew.fixes.earlier": "Antes, na {0}",
 	"picodeWhatsNew.fix.latestMarked": "**Veja num relance o que esta atualização traz.** As novidades desta versão aparecem primeiro com a etiqueta *Novo*, e a lista de correções separa as mais recentes das de atualizações anteriores.",
-	"picodeWhatsNew.fix.mcpSignIn": "**Atlassian e Vercel continuam conectados.** O PiCode não pede mais que você entre toda vez que o abre: ele renova o acesso sozinho. No Vercel, entre mais uma vez depois desta atualização e, a partir daí, tudo continua funcionando."
+	"picodeWhatsNew.fix.mcpSignIn": "**Atlassian e Vercel continuam conectados.** O PiCode não pede mais que você entre toda vez que o abre: ele renova o acesso sozinho. No Vercel, entre mais uma vez depois desta atualização e, a partir daí, tudo continua funcionando.",
+	"picodeWhatsNew.fix.settingsEscape": "**Esc fecha as Configurações.** Aperte Esc e a janela fecha, mesmo logo depois de abrir. Se houver texto na busca, o primeiro Esc o apaga.",
+	"picodeWhatsNew.fix.layoutKeepsChat": "**Trocar de layout mantém sua conversa.** Passar entre Agent e Editor não abre mais um chat novo: continua o que você tinha.",
+	"picodeWhatsNew.fix.editorSessionsList": "**A lista de sessões abre no Editor.** O botão que mostra suas sessões ao lado do chat agora sempre as abre.",
+	"picodeWhatsNew.fix.nanCredits": "**O consumo da NaN voltou a bater.** A NaN agora cobra em créditos, e Limites de uso e o anel de consumo mostram quanto você realmente gastou dos créditos da sua conta e quando eles renovam."
 }

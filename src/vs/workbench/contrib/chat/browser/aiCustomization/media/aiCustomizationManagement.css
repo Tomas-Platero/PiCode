@@ -11,6 +11,11 @@
 	overflow: hidden;
 }
 
+/* PiCode: the container takes focus only so Escape closes the window; no ring for it. */
+.ai-customization-management-editor:focus {
+	outline: none;
+}
+
 /* Inset button focus rings so they aren't clipped by a widget's overflow:hidden edge. !important overrides button.css. */
 .ai-customization-management-editor .monaco-button:focus,
 .ai-customization-list-widget .monaco-button:focus,

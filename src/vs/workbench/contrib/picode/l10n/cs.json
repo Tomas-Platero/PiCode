@@ -1509,6 +1509,7 @@
 	"picodeUsageLimitsStatOk": "s rezervou",
 	"picodeUsageLimitsStatWarn": "blízko limitu",
 	"picodeUsageLimitsTokens": "{0} z {1} tokenů",
+	"picodeUsageLimitsCredits": "{0} z {1} kreditů",
 	"picodeUsageLimitsUnavailable": "Vaše limity zatím nejsou k dispozici — za chvíli se objeví.",
 	"picodeUsageLimitsUpdatedAgo": "Aktualizováno před {0} min",
 	"picodeUsageLimitsUpdatedNow": "Aktualizováno právě teď",
@@ -3225,5 +3226,9 @@
 	"picodeWhatsNew.fixes.latest": "Nové ve {0}",
 	"picodeWhatsNew.fixes.earlier": "Dříve ve {0}",
 	"picodeWhatsNew.fix.latestMarked": "**Hned uvidíte, co tahle aktualizace přináší.** Okno Co je nového dává novinky této verze na začátek se štítkem *Nové* a v seznamu oprav jsou ty nejnovější odděleně od oprav z dřívějších aktualizací.",
-	"picodeWhatsNew.fix.mcpSignIn": "**Atlassian a Vercel zůstanou přihlášené.** PiCode vás už nežádá o přihlášení při každém spuštění: přihlášení si obnoví sám. U Vercelu se po této aktualizaci přihlaste ještě jednou a od té doby to bude fungovat."
+	"picodeWhatsNew.fix.mcpSignIn": "**Atlassian a Vercel zůstanou přihlášené.** PiCode vás už nežádá o přihlášení při každém spuštění: přihlášení si obnoví sám. U Vercelu se po této aktualizaci přihlaste ještě jednou a od té doby to bude fungovat.",
+	"picodeWhatsNew.fix.settingsEscape": "**Esc zavře Nastavení.** Stiskni Esc a okno Nastavení se zavře, i hned po otevření. Když je ve vyhledávání text, první Esc ho smaže.",
+	"picodeWhatsNew.fix.layoutKeepsChat": "**Přepnutí rozložení zachová konverzaci.** Přechod mezi Agent a Editor už neotevře nový chat: zůstane ten, který jsi měl otevřený.",
+	"picodeWhatsNew.fix.editorSessionsList": "**Seznam relací se v Editoru otevře.** Tlačítko, které ukazuje tvé relace vedle chatu, je teď otevře vždy.",
+	"picodeWhatsNew.fix.nanCredits": "**Spotřeba NaN zase sedí.** NaN teď účtuje v kreditech a Limity využití i kroužek spotřeby ukazují, kolik kreditů účtu jsi opravdu utratil a kdy se obnoví."
 }

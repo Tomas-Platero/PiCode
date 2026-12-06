@@ -1662,6 +1662,22 @@ editor no tenía era su panel de consumo de suscripción: la tarjeta *Usage limi
   título de la fila). Un botón se queda ocupado mientras su orden corre y el estado se relee al acabar; una
   lectura que no cambió nada ya no reconstruye las tarjetas, que era lo que se comía algún clic.
 
+**Adenda 2 (2026-12-06) — NaN se mide en créditos.**
+
+> *"revisa la api de NAN pq los usage vienen mal"*
+
+- Desde el 2026-11-10 NaN cobra el chat en **créditos**: un saldo para toda la cuenta, que gastan todos
+  los modelos, y un límite propio opcional por modelo.
+- La página que se leía (`cloud-api.nan.builders/api/usage/quota`) se quedó congelada. Medido el
+  2026-12-06: glm5.3 seguía con los 668.141 tokens del 12 de noviembre y DeepSeek V4 Flash en 0, mientras
+  `GET https://api.nan.builders/v1/usage` daba 2.224,8 de 14.000 créditos gastados en el periodo.
+- PiCode lee ahora `/v1/usage` y su bloque `credits` (`usage-data.ts`). Un medidor *All models* con lo
+  usado sobre el saldo (más los créditos de packs), que se renueva en `period_end`. Los modelos con
+  `limit_credits` llevan además su propio medidor. La cuenta cuenta como agotada si NaN la congela
+  (`frozen`).
+- Fuera la ventana de 4 h y sus 400 M de tokens inventados para todo modelo: `/v1/usage` no trae ventanas.
+- *Usage limits* y el panel de la barra de estado enseñan créditos, no tokens, en este medidor.
+
 ## ADR-037 — Todos los comandos de pi y de Gentle AI, usables desde el chat del editor
 
 > *"revisa que todos los comandos de gentle-ai y pi estén usables y disponibles en el chat del editor"* — 2026-10-29

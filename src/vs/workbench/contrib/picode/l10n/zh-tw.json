@@ -1509,6 +1509,7 @@
 	"picodeUsageLimitsStatOk": "仍有餘裕",
 	"picodeUsageLimitsStatWarn": "接近上限",
 	"picodeUsageLimitsTokens": "{1} 個 token 中的 {0} 個",
+	"picodeUsageLimitsCredits": "已用 {0} / {1} 點數",
 	"picodeUsageLimitsUnavailable": "您的限制尚無法使用 — 稍後就會顯示。",
 	"picodeUsageLimitsUpdatedAgo": "{0} 分鐘前更新",
 	"picodeUsageLimitsUpdatedNow": "剛剛更新",
@@ -3225,5 +3226,9 @@
 	"picodeWhatsNew.fixes.latest": "{0} 新增",
 	"picodeWhatsNew.fixes.earlier": "{0} 先前更新",
 	"picodeWhatsNew.fix.latestMarked": "**一眼看出這次更新帶來了什麼。** 「新功能」視窗會把本版本的新內容放在最前面並標上 *新*，修正清單也會把最新的修正與先前更新的修正分開顯示。",
-	"picodeWhatsNew.fix.mcpSignIn": "**Atlassian 和 Vercel 保持登入。** PiCode 不再每次開啟都要你登入，而是自動續期。Vercel 的部分，更新後再登入一次，之後就能一直使用。"
+	"picodeWhatsNew.fix.mcpSignIn": "**Atlassian 和 Vercel 保持登入。** PiCode 不再每次開啟都要你登入，而是自動續期。Vercel 的部分，更新後再登入一次，之後就能一直使用。",
+	"picodeWhatsNew.fix.settingsEscape": "**按 Esc 關閉設定。** 按 Esc 即可關閉設定視窗，剛開啟時也一樣。搜尋框有文字時，第一次 Esc 會先清除。",
+	"picodeWhatsNew.fix.layoutKeepsChat": "**切換版面配置不會遺失對話。** 在 Agent 與 Editor 之間切換不再開啟新聊天，原本的對話會保留。",
+	"picodeWhatsNew.fix.editorSessionsList": "**Editor 中可以開啟工作階段清單。** 在聊天旁顯示工作階段的按鈕現在每次都能開啟清單。",
+	"picodeWhatsNew.fix.nanCredits": "**NaN 用量恢復正確。** NaN 現在以點數計費，「使用量限制」與用量圓環會顯示你實際用掉帳戶多少點數，以及何時續期。"
 }

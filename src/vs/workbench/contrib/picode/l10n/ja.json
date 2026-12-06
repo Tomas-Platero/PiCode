@@ -1509,6 +1509,7 @@
 	"picodeUsageLimitsStatOk": "余裕あり",
 	"picodeUsageLimitsStatWarn": "上限に近づいています",
 	"picodeUsageLimitsTokens": "{1}トークン中{0}",
+	"picodeUsageLimitsCredits": "{1} クレジット中 {0}",
 	"picodeUsageLimitsUnavailable": "上限はまだ取得できていません。まもなく表示されます。",
 	"picodeUsageLimitsUpdatedAgo": "{0}分前に更新",
 	"picodeUsageLimitsUpdatedNow": "たった今更新しました",
@@ -3225,5 +3226,9 @@
 	"picodeWhatsNew.fixes.latest": "{0} の新着",
 	"picodeWhatsNew.fixes.earlier": "{0} の以前の更新",
 	"picodeWhatsNew.fix.latestMarked": "**このアップデートの内容がひと目でわかります。** 新機能ウィンドウでは、このバージョンの新機能が *新着* ラベル付きで先頭に表示され、修正一覧では最新の修正と以前のアップデートの修正が分かれて表示されます。",
-	"picodeWhatsNew.fix.mcpSignIn": "**Atlassian と Vercel のサインインが続くように。** PiCode を開くたびにサインインを求められることはなくなり、サインインは自動で更新されます。Vercel はこの更新のあとにもう一度だけサインインすれば、その後はそのまま使えます。"
+	"picodeWhatsNew.fix.mcpSignIn": "**Atlassian と Vercel のサインインが続くように。** PiCode を開くたびにサインインを求められることはなくなり、サインインは自動で更新されます。Vercel はこの更新のあとにもう一度だけサインインすれば、その後はそのまま使えます。",
+	"picodeWhatsNew.fix.settingsEscape": "**Esc で設定が閉じます。** 開いた直後でも Esc で設定ウィンドウが閉じます。検索欄に文字があるときは、最初の Esc で消えます。",
+	"picodeWhatsNew.fix.layoutKeepsChat": "**レイアウトを切り替えても会話はそのまま。** Agent と Editor を行き来しても新しいチャットは開かず、開いていた会話が残ります。",
+	"picodeWhatsNew.fix.editorSessionsList": "**Editor でセッション一覧が開きます。** チャットの横にセッションを表示するボタンが、いつでも一覧を開くようになりました。",
+	"picodeWhatsNew.fix.nanCredits": "**NaN の使用量が正しくなりました。** NaN はクレジット課金になり、使用量の上限と使用量リングに、アカウントのクレジットを実際にどれだけ使ったかと更新日が表示されます。"
 }

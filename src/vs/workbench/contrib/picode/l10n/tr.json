@@ -1509,6 +1509,7 @@
 	"picodeUsageLimitsStatOk": "yer var",
 	"picodeUsageLimitsStatWarn": "sınıra yakın",
 	"picodeUsageLimitsTokens": "{1} belirtecin {0}",
+	"picodeUsageLimitsCredits": "{0} / {1} kredi",
 	"picodeUsageLimitsUnavailable": "Sınırlarınız henüz kullanılamıyor — birazdan görünecek.",
 	"picodeUsageLimitsUpdatedAgo": "{0} dk önce güncellendi",
 	"picodeUsageLimitsUpdatedNow": "Az önce güncellendi",
@@ -3225,5 +3226,9 @@
 	"picodeWhatsNew.fixes.latest": "{0} sürümünde yeni",
 	"picodeWhatsNew.fixes.earlier": "{0} sürümünde daha önce",
 	"picodeWhatsNew.fix.latestMarked": "**Bu güncellemenin neler getirdiğini bir bakışta görün.** Yenilikler penceresi bu sürümün yeniliklerini *Yeni* etiketiyle en başa koyar, düzeltmeler listesi de en yenileri önceki güncellemelerinkinden ayırır.",
-	"picodeWhatsNew.fix.mcpSignIn": "**Atlassian ve Vercel oturumu açık kalır.** PiCode artık her açılışta giriş yapmanızı istemiyor; oturumu kendisi yeniliyor. Vercel için bu güncellemeden sonra bir kez daha giriş yapın, sonrasında çalışmaya devam eder."
+	"picodeWhatsNew.fix.mcpSignIn": "**Atlassian ve Vercel oturumu açık kalır.** PiCode artık her açılışta giriş yapmanızı istemiyor; oturumu kendisi yeniliyor. Vercel için bu güncellemeden sonra bir kez daha giriş yapın, sonrasında çalışmaya devam eder.",
+	"picodeWhatsNew.fix.settingsEscape": "**Esc Ayarlar'ı kapatır.** Esc'ye bas, pencere açılır açılmaz bile kapanır. Aramada yazı varsa ilk Esc onu siler.",
+	"picodeWhatsNew.fix.layoutKeepsChat": "**Düzen değiştirmek sohbetini kaybetmez.** Agent ile Editor arasında geçmek artık yeni sohbet açmaz: açık olan kalır.",
+	"picodeWhatsNew.fix.editorSessionsList": "**Oturum listesi Editor'da açılır.** Oturumlarını sohbetin yanında gösteren düğme artık her zaman açar.",
+	"picodeWhatsNew.fix.nanCredits": "**NaN kullanımı yine doğru.** NaN artık kredi ile ücretlendiriyor; Kullanım sınırları ve kullanım halkası hesabının kredilerinden gerçekte ne kadar harcadığını ve ne zaman yenileneceğini gösteriyor."
 }

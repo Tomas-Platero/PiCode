@@ -438,6 +438,8 @@ export class AICustomizationManagementEditor extends EditorPane {
 		this.contributedSectionContainers.clear();
 		this.contributedSectionWidgets.clear();
 		this.container = DOM.append(parent, $('.ai-customization-management-editor'));
+		// PiCode: a click on a blank part of a page keeps focus in the modal, so Escape closes it.
+		this.container.tabIndex = -1;
 
 		this.createSplitView();
 		this.updateStyles();
@@ -2288,7 +2290,14 @@ export class AICustomizationManagementEditor extends EditorPane {
 		} else if (this.selectedSection === AICustomizationManagementSection.Tools) {
 			this.toolsListWidget?.focusSearch();
 		} else if (this.selectedSection && this.contributedSectionContainers.has(this.selectedSection)) {
-			this.ensureContributedSectionWidget(this.selectedSection)?.focus?.();
+			const widget = this.ensureContributedSectionWidget(this.selectedSection);
+			if (widget?.focus) {
+				widget.focus();
+			} else {
+				// PiCode: pages without their own focus target still need focus inside the
+				// modal, or Escape (closeModalEditor) never reaches it.
+				this.sectionsNav?.focusSelected();
+			}
 		} else {
 			this.listWidget?.focusSearch();
 		}

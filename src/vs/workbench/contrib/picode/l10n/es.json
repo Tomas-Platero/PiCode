@@ -1509,6 +1509,7 @@
 	"picodeUsageLimitsStatOk": "con margen",
 	"picodeUsageLimitsStatWarn": "cerca del límite",
 	"picodeUsageLimitsTokens": "{0} de {1} tokens",
+	"picodeUsageLimitsCredits": "{0} de {1} créditos",
 	"picodeUsageLimitsUnavailable": "Tus límites aún no están disponibles; aparecerán en un momento.",
 	"picodeUsageLimitsUpdatedAgo": "Actualizado hace {0} min",
 	"picodeUsageLimitsUpdatedNow": "Actualizado ahora mismo",
@@ -3225,5 +3226,9 @@
 	"picodeWhatsNew.fixes.latest": "Nuevo en la {0}",
 	"picodeWhatsNew.fixes.earlier": "Antes en la {0}",
 	"picodeWhatsNew.fix.latestMarked": "**Ve de un vistazo qué trae esta actualización.** Novedades pone primero lo de esta versión con la etiqueta *Nuevo*, y la lista de arreglos separa los últimos de los de actualizaciones anteriores.",
-	"picodeWhatsNew.fix.mcpSignIn": "**Atlassian y Vercel ya no cierran tu sesión.** PiCode deja de pedirte que entres cada vez que lo abres: renueva la sesión por su cuenta. En Vercel, entra una vez más tras esta actualización y a partir de ahí seguirá funcionando."
+	"picodeWhatsNew.fix.mcpSignIn": "**Atlassian y Vercel ya no cierran tu sesión.** PiCode deja de pedirte que entres cada vez que lo abres: renueva la sesión por su cuenta. En Vercel, entra una vez más tras esta actualización y a partir de ahí seguirá funcionando.",
+	"picodeWhatsNew.fix.settingsEscape": "**Esc cierra Ajustes.** Pulsa Esc y la ventana de Ajustes se cierra, también nada más abrirla. Si el buscador tiene texto, el primer Esc lo borra.",
+	"picodeWhatsNew.fix.layoutKeepsChat": "**Cambiar de diseño ya no pierde tu conversación.** Al pasar entre Agent y Editor ya no se abre un chat nuevo: sigue el que tenías.",
+	"picodeWhatsNew.fix.editorSessionsList": "**La lista de sesiones se abre en Editor.** El botón que enseña tus sesiones junto al chat ahora siempre las abre.",
+	"picodeWhatsNew.fix.nanCredits": "**El consumo de NaN vuelve a cuadrar.** NaN cobra ahora en créditos, y Límites de uso y el anillo de consumo enseñan lo que de verdad has gastado de los créditos de tu cuenta y cuándo se renuevan."
 }

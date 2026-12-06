@@ -1509,6 +1509,7 @@
 	"picodeUsageLimitsStatOk": "여유 있음",
 	"picodeUsageLimitsStatWarn": "한도에 근접",
 	"picodeUsageLimitsTokens": "토큰 {1}개 중 {0}개",
+	"picodeUsageLimitsCredits": "{1} 크레딧 중 {0}",
 	"picodeUsageLimitsUnavailable": "아직 한도를 볼 수 없습니다. 곧 표시됩니다.",
 	"picodeUsageLimitsUpdatedAgo": "{0}분 전 업데이트",
 	"picodeUsageLimitsUpdatedNow": "방금 업데이트됨",
@@ -3225,5 +3226,9 @@
 	"picodeWhatsNew.fixes.latest": "{0}의 새 항목",
 	"picodeWhatsNew.fixes.earlier": "{0} 이전 업데이트",
 	"picodeWhatsNew.fix.latestMarked": "**이번 업데이트 내용을 한눈에 확인하세요.** 새로운 기능 창에서 이 버전의 새 기능이 *새 기능* 표시와 함께 맨 앞에 나오고, 수정 목록은 최신 수정과 이전 업데이트의 수정을 나눠서 보여 줍니다.",
-	"picodeWhatsNew.fix.mcpSignIn": "**Atlassian과 Vercel 로그인이 유지됩니다.** 이제 PiCode를 열 때마다 로그인을 요청하지 않고, 로그인을 알아서 갱신합니다. Vercel은 이번 업데이트 후 한 번만 다시 로그인하면 그 뒤로는 계속 작동합니다."
+	"picodeWhatsNew.fix.mcpSignIn": "**Atlassian과 Vercel 로그인이 유지됩니다.** 이제 PiCode를 열 때마다 로그인을 요청하지 않고, 로그인을 알아서 갱신합니다. Vercel은 이번 업데이트 후 한 번만 다시 로그인하면 그 뒤로는 계속 작동합니다.",
+	"picodeWhatsNew.fix.settingsEscape": "**Esc로 설정이 닫힙니다.** 연 직후에도 Esc를 누르면 설정 창이 닫힙니다. 검색란에 글자가 있으면 첫 Esc가 지웁니다.",
+	"picodeWhatsNew.fix.layoutKeepsChat": "**레이아웃을 바꿔도 대화가 그대로입니다.** Agent와 Editor를 오가도 새 채팅이 열리지 않고 보던 대화가 남습니다.",
+	"picodeWhatsNew.fix.editorSessionsList": "**Editor에서 세션 목록이 열립니다.** 채팅 옆에 세션을 보여 주는 버튼이 이제 항상 목록을 엽니다.",
+	"picodeWhatsNew.fix.nanCredits": "**NaN 사용량이 다시 정확해졌습니다.** NaN이 이제 크레딧으로 청구하며, 사용 한도와 사용량 링이 계정 크레딧을 실제로 얼마나 썼는지와 갱신 시점을 보여 줍니다."
 }

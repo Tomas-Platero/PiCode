@@ -1509,6 +1509,7 @@
 	"picodeUsageLimitsStatOk": "z zapasem",
 	"picodeUsageLimitsStatWarn": "blisko limitu",
 	"picodeUsageLimitsTokens": "{0} z {1} tokenów",
+	"picodeUsageLimitsCredits": "{0} z {1} kredytów",
 	"picodeUsageLimitsUnavailable": "Twoje limity nie są jeszcze dostępne — pojawią się za chwilę.",
 	"picodeUsageLimitsUpdatedAgo": "Zaktualizowano {0} min temu",
 	"picodeUsageLimitsUpdatedNow": "Zaktualizowano przed chwilą",
@@ -3225,5 +3226,9 @@
 	"picodeWhatsNew.fixes.latest": "Nowe w {0}",
 	"picodeWhatsNew.fixes.earlier": "Wcześniej w {0}",
 	"picodeWhatsNew.fix.latestMarked": "**Od razu widać, co przynosi ta aktualizacja.** Okno Co nowego pokazuje nowości tej wersji na początku z etykietą *Nowość*, a lista poprawek oddziela najnowsze od tych z wcześniejszych aktualizacji.",
-	"picodeWhatsNew.fix.mcpSignIn": "**Atlassian i Vercel pozostają zalogowane.** PiCode nie prosi już o logowanie przy każdym uruchomieniu — sam odnawia sesję. W Vercelu zaloguj się jeszcze raz po tej aktualizacji, a potem wszystko będzie działać."
+	"picodeWhatsNew.fix.mcpSignIn": "**Atlassian i Vercel pozostają zalogowane.** PiCode nie prosi już o logowanie przy każdym uruchomieniu — sam odnawia sesję. W Vercelu zaloguj się jeszcze raz po tej aktualizacji, a potem wszystko będzie działać.",
+	"picodeWhatsNew.fix.settingsEscape": "**Esc zamyka Ustawienia.** Naciśnij Esc, a okno się zamknie, nawet zaraz po otwarciu. Jeśli w wyszukiwarce jest tekst, pierwszy Esc go czyści.",
+	"picodeWhatsNew.fix.layoutKeepsChat": "**Zmiana układu nie gubi rozmowy.** Przejście między Agent i Editor nie otwiera już nowego czatu: zostaje ten, który był otwarty.",
+	"picodeWhatsNew.fix.editorSessionsList": "**Lista sesji otwiera się w Editor.** Przycisk, który pokazuje twoje sesje obok czatu, teraz zawsze je otwiera.",
+	"picodeWhatsNew.fix.nanCredits": "**Zużycie NaN znów się zgadza.** NaN rozlicza teraz w kredytach, a Limity użycia i pierścień zużycia pokazują, ile kredytów konta naprawdę wydałeś i kiedy się odnowią."
 }
