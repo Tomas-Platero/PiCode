@@ -3230,5 +3230,8 @@
 	"picodeWhatsNew.fix.settingsEscape": "**按 Esc 关闭设置。** 按 Esc 即可关闭设置窗口，刚打开时也一样。搜索框里有文字时，第一次 Esc 会先清空它。",
 	"picodeWhatsNew.fix.layoutKeepsChat": "**切换布局不会丢失对话。** 在 Agent 和 Editor 之间切换不再打开新聊天，原来的对话会保留。",
 	"picodeWhatsNew.fix.editorSessionsList": "**Editor 中可以打开会话列表。** 在聊天旁显示会话的按钮现在每次都能打开列表。",
-	"picodeWhatsNew.fix.nanCredits": "**NaN 用量恢复准确。** NaN 现在按积分计费，“用量限制”和用量圆环会显示你实际用掉了账户多少积分，以及何时续期。"
+	"picodeWhatsNew.fix.nanCredits": "**NaN 用量恢复准确。** NaN 现在按积分计费，“用量限制”和用量圆环会显示你实际用掉了账户多少积分，以及何时续期。",
+	"picodeWhatsNew.fix.escapeFocus": "**按 Esc 立即关闭设置。** 打开设置后按 Esc 即可马上关闭，无需先在窗口里点一下。",
+	"picodeWhatsNew.fix.settingsPlain": "**更清爽的设置窗口。** 页面不再衬着灰色面板，“软件包”等列表与窗口融为一体。",
+	"picodeWhatsNew.fix.importKeepsYours": "**导入不会再拿走任何东西。** 从电脑上安装的代理导入提供商、模型、登录或设置时，只会添加你还没有的内容：你的登录、模型和默认模型保持不变，模型列表也会立即更新。"
 }

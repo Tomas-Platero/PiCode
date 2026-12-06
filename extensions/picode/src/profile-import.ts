@@ -6,7 +6,7 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { splitLeftBehindPackages } from './left-behind-packages';
+import { packageNameOf, splitLeftBehindPackages } from './left-behind-packages';
 import { l10n } from './l10n.ts';
 
 /**
@@ -266,6 +266,45 @@ export function filteredSettingsText(text: string, names?: readonly string[]): {
 	return { text: JSON.stringify(next, null, '\t'), leftBehind };
 }
 
+type JsonObject = Record<string, unknown>;
+
+const isJsonObject = (value: unknown): value is JsonObject => typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** The name a `packages` entry installs, in either spelling pi allows. */
+function packageIdentity(entry: unknown): string | undefined {
+	const source = typeof entry === 'string' ? entry : isJsonObject(entry) && typeof entry['source'] === 'string' ? entry['source'] : undefined;
+	return source !== undefined ? packageNameOf(source).toLowerCase() : undefined;
+}
+
+/**
+ * The target's file with what the source adds, never with less: every key the target already
+ * has keeps its value. `providers` (models.json) gains the providers it lacks, logins
+ * (auth.json) the providers not signed in yet, and the settings `packages` list the packages
+ * not installed yet. Importing must never sign the owner out or swap their default model.
+ */
+export function mergeKeepingOurs(item: ImportItem, ours: JsonObject, theirs: JsonObject): JsonObject {
+	const merged: JsonObject = { ...ours };
+	for (const [key, value] of Object.entries(theirs)) {
+		if (!Object.prototype.hasOwnProperty.call(ours, key)) {
+			merged[key] = value;
+			continue;
+		}
+		const mine = ours[key];
+		if (item === 'models' && key === 'providers' && isJsonObject(mine) && isJsonObject(value)) {
+			merged[key] = { ...value, ...mine };
+		} else if (item === 'settings' && key === 'packages' && Array.isArray(mine) && Array.isArray(value)) {
+			const known = new Set(mine.map(packageIdentity).filter(name => name !== undefined));
+			merged[key] = [...mine, ...value.filter(entry => {
+				const name = packageIdentity(entry);
+				if (name === undefined || known.has(name)) { return false; }
+				known.add(name);
+				return true;
+			})];
+		}
+	}
+	return merged;
+}
+
 function importFile(item: ImportItem, source: string, target: string, transform?: (text: string) => string): ImportItemReport {
 	if (!existsSync(source)) {
 		return { item, status: 'absent', path: target };
@@ -281,9 +320,19 @@ function importFile(item: ImportItem, source: string, target: string, transform?
 		return { item, status: 'failed', path: target, reason: l10n.t('the target already exists and is not a file') };
 	}
 	const existed = isFile(target);
+	const incoming = transform !== undefined ? transform(read.text) : read.text;
+	let text = incoming;
+	if (existed) {
+		// The target already holds the owner's own configuration: the import only adds.
+		const current = readJsonObjectForCopy(target);
+		if ('failure' in current) {
+			return { item, status: 'failed', path: target, reason: l10n.t('the target already exists and could not be read') };
+		}
+		text = JSON.stringify(mergeKeepingOurs(item, JSON.parse(current.text), JSON.parse(incoming)), null, '	');
+	}
 	try {
 		mkdirSync(path.dirname(target), { recursive: true });
-		writeFileSync(target, transform !== undefined ? transform(read.text) : read.text);
+		writeFileSync(target, text);
 	} catch {
 		return { item, status: 'failed', path: target, reason: l10n.t('the target could not be written') };
 	}

@@ -7,6 +7,7 @@ import * as vscode from 'vscode';
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import * as fs from 'node:fs';
+import { profileModelsSignature } from './profile-models-signature';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { agentRoots, coalesce, discoverAgents, discoverSkills, nodeFs, skillRoots, type ResourceRoot } from './customizations';
@@ -3059,6 +3060,29 @@ const setupDeps = {
 			onDidChangeModels.fire();
 		});
 	};
+
+	// Providers or logins changed on disk behind this window (an import, another window, the
+	// setup): the model list is read again. Token refreshes leave the signature as it was.
+	{
+		const profileDir = profileDirectory(context.extensionUri);
+		let signature = profileModelsSignature(profileDir);
+		let timer: ReturnType<typeof setTimeout> | undefined;
+		const recheck = () => {
+			clearTimeout(timer);
+			timer = setTimeout(() => {
+				const next = profileModelsSignature(profileDir);
+				if (next !== signature) {
+					signature = next;
+					refreshConnectedModels();
+				}
+			}, 1000);
+		};
+		for (const name of ['auth.json', 'models.json']) {
+			const watcher = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(vscode.Uri.file(profileDir), name));
+			context.subscriptions.push(watcher, watcher.onDidChange(recheck), watcher.onDidCreate(recheck), watcher.onDidDelete(recheck));
+		}
+		context.subscriptions.push(new vscode.Disposable(() => clearTimeout(timer)));
+	}
 
 	// The wizard's provider/model commands (the welcome page's model step).
 	context.subscriptions.push(...registerWizardModelCommands({

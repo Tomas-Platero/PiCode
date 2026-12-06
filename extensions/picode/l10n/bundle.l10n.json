@@ -675,6 +675,7 @@
 	"the source is not valid JSON": "the source is not valid JSON",
 	"the source path is not a directory": "the source path is not a directory",
 	"the source path is not a file": "the source path is not a file",
+	"the target already exists and could not be read": "the target already exists and could not be read",
 	"the target already exists and is not a file": "the target already exists and is not a file",
 	"the target could not be written": "the target could not be written",
 	"this memory": "this memory",

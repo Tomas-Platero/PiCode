@@ -3230,5 +3230,8 @@
 	"picodeWhatsNew.fix.settingsEscape": "**Esc chiude le Impostazioni.** Premi Esc e la finestra si chiude, anche appena aperta. Se la ricerca contiene testo, il primo Esc lo cancella.",
 	"picodeWhatsNew.fix.layoutKeepsChat": "**Cambiare layout non perde la conversazione.** Passare tra Agent ed Editor non apre più una nuova chat: resta quella che avevi.",
 	"picodeWhatsNew.fix.editorSessionsList": "**L'elenco delle sessioni si apre in Editor.** Il pulsante che mostra le tue sessioni accanto alla chat ora le apre sempre.",
-	"picodeWhatsNew.fix.nanCredits": "**Il consumo di NaN torna giusto.** NaN ora fattura in crediti, e Limiti di utilizzo e l'anello del consumo mostrano quanto hai davvero speso dei crediti del tuo account e quando si rinnovano."
+	"picodeWhatsNew.fix.nanCredits": "**Il consumo di NaN torna giusto.** NaN ora fattura in crediti, e Limiti di utilizzo e l'anello del consumo mostrano quanto hai davvero speso dei crediti del tuo account e quando si rinnovano.",
+	"picodeWhatsNew.fix.escapeFocus": "**Esc chiude subito le impostazioni.** Apri le impostazioni e premi Esc: si chiudono all’istante, senza dover prima fare clic nella finestra.",
+	"picodeWhatsNew.fix.settingsPlain": "**Una finestra delle impostazioni più pulita.** Le pagine non poggiano più su un pannello grigio: elenchi come Pacchetti si fondono con la finestra.",
+	"picodeWhatsNew.fix.importKeepsYours": "**Importare non ti toglie più niente.** Portando provider, modelli, accessi o impostazioni dall’agente installato sul tuo computer si aggiunge solo ciò che ti manca: i tuoi accessi, i tuoi modelli e il modello predefinito restano com’erano, e l’elenco dei modelli si aggiorna subito."
 }

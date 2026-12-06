@@ -3230,5 +3230,8 @@
 	"picodeWhatsNew.fix.settingsEscape": "**Esc cierra Ajustes.** Pulsa Esc y la ventana de Ajustes se cierra, también nada más abrirla. Si el buscador tiene texto, el primer Esc lo borra.",
 	"picodeWhatsNew.fix.layoutKeepsChat": "**Cambiar de diseño ya no pierde tu conversación.** Al pasar entre Agent y Editor ya no se abre un chat nuevo: sigue el que tenías.",
 	"picodeWhatsNew.fix.editorSessionsList": "**La lista de sesiones se abre en Editor.** El botón que enseña tus sesiones junto al chat ahora siempre las abre.",
-	"picodeWhatsNew.fix.nanCredits": "**El consumo de NaN vuelve a cuadrar.** NaN cobra ahora en créditos, y Límites de uso y el anillo de consumo enseñan lo que de verdad has gastado de los créditos de tu cuenta y cuándo se renuevan."
+	"picodeWhatsNew.fix.nanCredits": "**El consumo de NaN vuelve a cuadrar.** NaN cobra ahora en créditos, y Límites de uso y el anillo de consumo enseñan lo que de verdad has gastado de los créditos de tu cuenta y cuándo se renuevan.",
+	"picodeWhatsNew.fix.escapeFocus": "**Esc cierra los ajustes al momento.** Abre los ajustes y pulsa Esc: se cierran enseguida, sin tener que hacer clic antes dentro de la ventana.",
+	"picodeWhatsNew.fix.settingsPlain": "**Una ventana de ajustes más limpia.** Las páginas ya no van sobre un panel gris: listas como Paquetes se funden con la ventana.",
+	"picodeWhatsNew.fix.importKeepsYours": "**Importar ya no te quita nada.** Al traer proveedores, modelos, inicios de sesión o ajustes del agente instalado en tu ordenador, solo se añade lo que aún no tienes: tus inicios de sesión, tus modelos y tu modelo por defecto se quedan como estaban, y la lista de modelos se pone al día al momento."
 }

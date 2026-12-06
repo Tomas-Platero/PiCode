@@ -335,6 +335,8 @@ export class AICustomizationManagementEditor extends EditorPane {
 	private customizationMigrationRefreshSequence = 0;
 
 	private readonly editorDisposables = this._register(new DisposableStore());
+	/** PiCode: what keeps Escape closing the window while it is open. */
+	private readonly openDisposables = this._register(new DisposableStore());
 	private _editorContentChanged = false;
 	private _previousActiveHarnessId: string | undefined;
 
@@ -2211,6 +2213,42 @@ export class AICustomizationManagementEditor extends EditorPane {
 		if (this.dimension) {
 			this.layout(this.dimension);
 		}
+
+		this.keepEscapeClosing();
+	}
+
+	/**
+	 * PiCode: Escape closes the window as soon as it opens. The stock binding only fires with focus
+	 * inside the modal, and opening it from a menu or a button hands focus back to where it was after
+	 * the editor focused itself. So focus is put inside once the open has settled, and a keypress that
+	 * still lands outside the modal (the main window, the page body) closes it too. A menu, dropdown,
+	 * dialog or quick pick open on top keeps its own Escape.
+	 */
+	private keepEscapeClosing(): void {
+		this.openDisposables.clear();
+		const container = this.container;
+		if (!container) {
+			return;
+		}
+		const targetWindow = DOM.getWindow(container);
+		this.openDisposables.add(DOM.scheduleAtNextAnimationFrame(targetWindow, () => {
+			if (!DOM.isAncestorOfActiveElement(container)) {
+				this.focus();
+			}
+		}));
+		this.openDisposables.add(DOM.addDisposableListener(targetWindow.document, DOM.EventType.KEY_DOWN, e => {
+			if (e.key !== 'Escape' || e.defaultPrevented || !this.input || !this.isVisible()) {
+				return;
+			}
+			const active = targetWindow.document.activeElement;
+			const modal = container.closest('.monaco-modal-editor-block') ?? container;
+			if (active && (modal.contains(active) || active.closest('.context-view, .monaco-menu-container, .quick-input-widget, .monaco-dialog-box, .monaco-hover'))) {
+				return;
+			}
+			e.preventDefault();
+			e.stopPropagation();
+			this.group.closeEditor(this.input);
+		}, true));
 	}
 
 	override clearInput(): void {
@@ -2221,6 +2259,7 @@ export class AICustomizationManagementEditor extends EditorPane {
 		}
 
 		this.inEditorContextKey.set(false);
+		this.openDisposables.clear();
 		if (this.viewMode === 'editor') {
 			this.goBackToList();
 		}

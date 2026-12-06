@@ -3230,5 +3230,8 @@
 	"picodeWhatsNew.fix.settingsEscape": "**Esc schließt die Einstellungen.** Drück Esc und das Fenster schließt sich, auch direkt nach dem Öffnen. Steht Text in der Suche, löscht ihn das erste Esc.",
 	"picodeWhatsNew.fix.layoutKeepsChat": "**Beim Layoutwechsel bleibt dein Gespräch.** Zwischen Agent und Editor zu wechseln öffnet keinen neuen Chat mehr: Der offene bleibt.",
 	"picodeWhatsNew.fix.editorSessionsList": "**Die Sitzungsliste öffnet sich im Editor.** Die Schaltfläche, die deine Sitzungen neben dem Chat zeigt, öffnet sie jetzt immer.",
-	"picodeWhatsNew.fix.nanCredits": "**Der NaN-Verbrauch stimmt wieder.** NaN rechnet jetzt in Credits ab, und Nutzungslimits und der Verbrauchsring zeigen, wie viele Credits deines Kontos du wirklich verbraucht hast und wann sie sich erneuern."
+	"picodeWhatsNew.fix.nanCredits": "**Der NaN-Verbrauch stimmt wieder.** NaN rechnet jetzt in Credits ab, und Nutzungslimits und der Verbrauchsring zeigen, wie viele Credits deines Kontos du wirklich verbraucht hast und wann sie sich erneuern.",
+	"picodeWhatsNew.fix.escapeFocus": "**Esc schließt die Einstellungen sofort.** Einstellungen öffnen, Esc drücken: Das Fenster schließt sich gleich, ohne dass du vorher hineinklicken musst.",
+	"picodeWhatsNew.fix.settingsPlain": "**Ein aufgeräumteres Einstellungsfenster.** Die Seiten liegen nicht mehr auf einer grauen Fläche: Listen wie Pakete gehen in das Fenster über.",
+	"picodeWhatsNew.fix.importKeepsYours": "**Importieren nimmt dir nichts mehr weg.** Wenn du Anbieter, Modelle, Anmeldungen oder Einstellungen vom Agenten auf deinem Computer übernimmst, kommt nur hinzu, was dir noch fehlt: deine Anmeldungen, Modelle und dein Standardmodell bleiben, wie sie waren, und die Modellliste ist gleich danach aktuell."
 }

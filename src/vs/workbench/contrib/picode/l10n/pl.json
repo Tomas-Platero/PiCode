@@ -3230,5 +3230,8 @@
 	"picodeWhatsNew.fix.settingsEscape": "**Esc zamyka Ustawienia.** Naciśnij Esc, a okno się zamknie, nawet zaraz po otwarciu. Jeśli w wyszukiwarce jest tekst, pierwszy Esc go czyści.",
 	"picodeWhatsNew.fix.layoutKeepsChat": "**Zmiana układu nie gubi rozmowy.** Przejście między Agent i Editor nie otwiera już nowego czatu: zostaje ten, który był otwarty.",
 	"picodeWhatsNew.fix.editorSessionsList": "**Lista sesji otwiera się w Editor.** Przycisk, który pokazuje twoje sesje obok czatu, teraz zawsze je otwiera.",
-	"picodeWhatsNew.fix.nanCredits": "**Zużycie NaN znów się zgadza.** NaN rozlicza teraz w kredytach, a Limity użycia i pierścień zużycia pokazują, ile kredytów konta naprawdę wydałeś i kiedy się odnowią."
+	"picodeWhatsNew.fix.nanCredits": "**Zużycie NaN znów się zgadza.** NaN rozlicza teraz w kredytach, a Limity użycia i pierścień zużycia pokazują, ile kredytów konta naprawdę wydałeś i kiedy się odnowią.",
+	"picodeWhatsNew.fix.escapeFocus": "**Esc od razu zamyka ustawienia.** Otwórz ustawienia i naciśnij Esc: okno zamknie się natychmiast, bez wcześniejszego klikania w nie.",
+	"picodeWhatsNew.fix.settingsPlain": "**Czystsze okno ustawień.** Strony nie leżą już na szarym panelu: listy takie jak Pakiety zlewają się z oknem.",
+	"picodeWhatsNew.fix.importKeepsYours": "**Import niczego już nie zabiera.** Przenosząc dostawców, modele, logowania lub ustawienia z agenta zainstalowanego na komputerze, dodajesz tylko to, czego jeszcze nie masz: twoje logowania, modele i domyślny model zostają bez zmian, a lista modeli od razu się odświeża."
 }

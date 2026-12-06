@@ -3230,5 +3230,8 @@
 	"picodeWhatsNew.fix.settingsEscape": "**Esc で設定が閉じます。** 開いた直後でも Esc で設定ウィンドウが閉じます。検索欄に文字があるときは、最初の Esc で消えます。",
 	"picodeWhatsNew.fix.layoutKeepsChat": "**レイアウトを切り替えても会話はそのまま。** Agent と Editor を行き来しても新しいチャットは開かず、開いていた会話が残ります。",
 	"picodeWhatsNew.fix.editorSessionsList": "**Editor でセッション一覧が開きます。** チャットの横にセッションを表示するボタンが、いつでも一覧を開くようになりました。",
-	"picodeWhatsNew.fix.nanCredits": "**NaN の使用量が正しくなりました。** NaN はクレジット課金になり、使用量の上限と使用量リングに、アカウントのクレジットを実際にどれだけ使ったかと更新日が表示されます。"
+	"picodeWhatsNew.fix.nanCredits": "**NaN の使用量が正しくなりました。** NaN はクレジット課金になり、使用量の上限と使用量リングに、アカウントのクレジットを実際にどれだけ使ったかと更新日が表示されます。",
+	"picodeWhatsNew.fix.escapeFocus": "**Esc ですぐに設定を閉じられます。** 設定を開いて Esc を押すだけで、先にウィンドウ内をクリックしなくてもすぐ閉じます。",
+	"picodeWhatsNew.fix.settingsPlain": "**すっきりした設定ウィンドウ。** ページの背後の灰色のパネルがなくなり、パッケージなどの一覧がウィンドウになじみます。",
+	"picodeWhatsNew.fix.importKeepsYours": "**インポートで何かが消えることはもうありません。** パソコンにインストールされたエージェントからプロバイダー、モデル、サインイン、設定を取り込むと、まだないものだけが追加されます。あなたのサインイン、モデル、既定のモデルはそのままで、モデルの一覧もすぐに更新されます。"
 }
