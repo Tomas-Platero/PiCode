@@ -68,6 +68,35 @@ test('a url server whose stored token expired needs a sign-in again', () => {
 	assert.strictEqual(stateOf(rows, 'sentry'), 'needed');
 });
 
+test('a url server whose expired token can be renewed is still usable', () => {
+	// What `atlassian-rovo-mcp` holds after its 8-hour token runs out: pi renews it on connect.
+	const stored = JSON.stringify({
+		'mcp__atlassian_rovo_mcp|https://mcp.atlassian.com/v2/mcp': {
+			tokens: { access_token: 'at', refresh_token: 'rt' },
+			tokensExpireAt: 500,
+		},
+	});
+	const rows = mcpServerStates(
+		servers({ 'atlassian-rovo-mcp': { url: 'https://mcp.atlassian.com/v2/mcp' } }),
+		{ text: stored },
+		1000,
+	);
+
+	assert.strictEqual(stateOf(rows, 'atlassian-rovo-mcp'), 'ok');
+});
+
+test('a url server whose expired token has an empty refresh token needs a sign-in again', () => {
+	const stored = JSON.stringify({
+		'mcp__vercel|https://mcp.vercel.com/': {
+			tokens: { access_token: 'at', refresh_token: '' },
+			tokensExpireAt: 500,
+		},
+	});
+	const rows = mcpServerStates(servers({ vercel: { url: 'https://mcp.vercel.com/' } }), { text: stored }, 1000);
+
+	assert.strictEqual(stateOf(rows, 'vercel'), 'needed');
+});
+
 test('a url server with no stored sign-in and no headers needs a sign-in', () => {
 	const rows = mcpServerStates(
 		servers({ vercel: { type: 'http', url: 'https://mcp.vercel.com' } }),

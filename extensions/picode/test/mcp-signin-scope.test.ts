@@ -15,7 +15,7 @@
 
 import assert from 'assert';
 import { test } from 'node:test';
-import { offlineAccessScope, scopeTokens } from '../src/mcp-scopes.ts';
+import { offlineAccessScope, scopeTokens, signsInWithOAuth } from '../src/mcp-scopes.ts';
 import { mcpServersFile, mcpServersTextWithOAuthScope, mergedServerEntry } from '../src/mcpServers.ts';
 
 /** The discovery pi caches for one server, as `mcp-auth.json` holds it. */
@@ -56,6 +56,19 @@ test('no discovery is no decision', () => {
 	assert.strictEqual(offlineAccessScope('openid', undefined), undefined);
 	assert.strictEqual(offlineAccessScope('openid', 'not a record'), undefined);
 	assert.strictEqual(offlineAccessScope('openid', { resourceMetadata: {} }), undefined);
+});
+
+test('a remote entry with empty headers still signs in through OAuth', () => {
+	// The settings form writes `headers: {}` for `vercel`; an empty record authenticates nothing.
+	assert.strictEqual(signsInWithOAuth({ url: 'https://mcp.vercel.com', headers: {} }), true);
+	assert.strictEqual(signsInWithOAuth({ url: 'https://mcp.vercel.com', headers: { Authorization: '' } }), true);
+	assert.strictEqual(signsInWithOAuth({ url: 'https://mcp.atlassian.com/v2/mcp' }), true);
+});
+
+test('an entry that authenticates itself, or is not remote, does not sign in through OAuth', () => {
+	assert.strictEqual(signsInWithOAuth({ url: 'https://api.githubcopilot.com/mcp/', headers: { Authorization: 'Bearer ${GITHUB_TOKEN}' } }), false);
+	assert.strictEqual(signsInWithOAuth({ command: 'npx', args: ['-y', 'server'] }), false);
+	assert.strictEqual(signsInWithOAuth(undefined), false);
 });
 
 test('without a scope that would be requested anyway, nothing is changed', () => {

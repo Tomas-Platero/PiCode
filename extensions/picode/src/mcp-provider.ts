@@ -366,7 +366,8 @@ export function storedDiscoveryOf(authFile: McpAuthFile | undefined, name: strin
  * Whether pi can use one remote server.
  *
  * That bridge decides the same question before every request (`storedMcpAuth` + `ownHeaders`):
- * a stored sign-in whose token is still valid is used; an expired one fails fast; without a
+ * a stored sign-in whose token is still valid is used; an expired one is renewed when it carries
+ * a refresh token and fails otherwise; without a
  * stored sign-in, an entry that carries its own non-empty `headers` authenticates itself
  * (`github` reaches the API with its configured `Authorization` header), and one with neither
  * needs a sign-in — whatever `enabled` says. The connector cannot import that module, so the
@@ -383,10 +384,13 @@ function httpSignInState(name: string, entry: PiHttpEntry, authFile: McpAuthFile
 	const stored = storedServerState(authFile, name, entry.url);
 	const token = stored?.['tokens'];
 	if (isRecord(token) && typeof token['access_token'] === 'string' && token['access_token'].length > 0) {
-		// An expired stored sign-in fails fast in the bridge (`storedMcpAuth`), so it is not a
-		// usable one here either: the row asks for the sign-in again rather than promising "On".
+		// pi renews an expired access token with the stored refresh token when it connects
+		// (`pi-mcp/dist/oauth/auth-provider.js`), so only an expired token with nothing to renew it
+		// with needs the sign-in again.
 		const expiresAt = stored?.['tokensExpireAt'];
-		return typeof expiresAt === 'number' && expiresAt <= now ? 'needed' : 'ok';
+		const expired = typeof expiresAt === 'number' && expiresAt <= now;
+		const renewable = typeof token['refresh_token'] === 'string' && token['refresh_token'].length > 0;
+		return expired && !renewable ? 'needed' : 'ok';
 	}
 	if (ownHeaders) {
 		// No stored sign-in, but the entry authenticates itself.

@@ -43,6 +43,20 @@ function advertisedScopes(value: unknown): string[] {
 		: [];
 }
 
+/**
+ * Whether an `mcp.json` entry signs in through pi's OAuth flow: a remote server that does not
+ * authenticate itself. An entry authenticates itself only with a header that has a value; an empty
+ * `headers: {}` (which the settings form writes) authenticates nothing, so it still signs in.
+ */
+export function signsInWithOAuth(entry: unknown): boolean {
+	if (!isRecord(entry) || typeof entry['url'] !== 'string') {
+		return false;
+	}
+	const headers = entry['headers'];
+	const ownHeaders = isRecord(headers) && Object.values(headers).some(value => typeof value === 'string' && value.length > 0);
+	return !ownHeaders;
+}
+
 /** The scope that asks for a refresh token. */
 const OFFLINE_ACCESS = 'offline_access';
 

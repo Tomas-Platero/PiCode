@@ -3224,5 +3224,6 @@
 	"picodeWhatsNew.tag.latest": "{0} の新機能",
 	"picodeWhatsNew.fixes.latest": "{0} の新着",
 	"picodeWhatsNew.fixes.earlier": "{0} の以前の更新",
-	"picodeWhatsNew.fix.latestMarked": "**このアップデートの内容がひと目でわかります。** 新機能ウィンドウでは、このバージョンの新機能が *新着* ラベル付きで先頭に表示され、修正一覧では最新の修正と以前のアップデートの修正が分かれて表示されます。"
+	"picodeWhatsNew.fix.latestMarked": "**このアップデートの内容がひと目でわかります。** 新機能ウィンドウでは、このバージョンの新機能が *新着* ラベル付きで先頭に表示され、修正一覧では最新の修正と以前のアップデートの修正が分かれて表示されます。",
+	"picodeWhatsNew.fix.mcpSignIn": "**Atlassian と Vercel のサインインが続くように。** PiCode を開くたびにサインインを求められることはなくなり、サインインは自動で更新されます。Vercel はこの更新のあとにもう一度だけサインインすれば、その後はそのまま使えます。"
 }

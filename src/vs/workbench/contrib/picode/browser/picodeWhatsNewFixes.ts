@@ -24,6 +24,10 @@ export interface IWhatsNewFix {
 export function whatsNewFixes(): readonly IWhatsNewFix[] {
 	return [
 		{
+			since: '3.1.19',
+			text: localize('picodeWhatsNew.fix.mcpSignIn', "**Atlassian and Vercel stay signed in.** PiCode no longer asks you to sign in to them each time you open it: it renews the sign-in on its own. For Vercel, sign in once more after this update and it keeps working from then on."),
+		},
+		{
 			since: '3.1.18',
 			text: localize('picodeWhatsNew.fix.latestMarked', "**See at a glance what this update brings.** What's New puts this version's news first with a *New* label, and the list of fixes shows the latest ones apart from those of earlier updates."),
 		},

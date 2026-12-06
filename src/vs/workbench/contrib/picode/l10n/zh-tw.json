@@ -3224,5 +3224,6 @@
 	"picodeWhatsNew.tag.latest": "{0} 新增",
 	"picodeWhatsNew.fixes.latest": "{0} 新增",
 	"picodeWhatsNew.fixes.earlier": "{0} 先前更新",
-	"picodeWhatsNew.fix.latestMarked": "**一眼看出這次更新帶來了什麼。** 「新功能」視窗會把本版本的新內容放在最前面並標上 *新*，修正清單也會把最新的修正與先前更新的修正分開顯示。"
+	"picodeWhatsNew.fix.latestMarked": "**一眼看出這次更新帶來了什麼。** 「新功能」視窗會把本版本的新內容放在最前面並標上 *新*，修正清單也會把最新的修正與先前更新的修正分開顯示。",
+	"picodeWhatsNew.fix.mcpSignIn": "**Atlassian 和 Vercel 保持登入。** PiCode 不再每次開啟都要你登入，而是自動續期。Vercel 的部分，更新後再登入一次，之後就能一直使用。"
 }

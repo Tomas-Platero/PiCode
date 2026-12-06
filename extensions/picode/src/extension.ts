@@ -38,7 +38,7 @@ import {
 import { packageSkillDirs, parsePackageSource, parseSettings, piPackages, projectPackageScope, userPackageScope, type PackageReadResult, type PiPackage } from './packages-data';
 import { loadPiSdk, mcpOauthModuleOf, importPiModule, sdkCandidates, type OfficialSdk } from './piSdk';
 import { settingsForFolder } from './folder-trust';
-import { offlineAccessScope } from './mcp-scopes';
+import { offlineAccessScope, signsInWithOAuth } from './mcp-scopes';
 import { externalProfileDir } from './profile-import';
 import {
 	CONNECT_PROVIDER_COMMAND,
@@ -328,10 +328,10 @@ async function ensureSignInCanBeRenewed(profile: string, server: string, sdkEntr
 		const entry = servers !== undefined && isRecord(servers[server]) ? servers[server] : undefined;
 		// A local server, or one that authenticates itself with its own headers, has no OAuth sign-in
 		// to make durable — pi would not even open a browser for it.
-		if (entry === undefined || typeof entry['url'] !== 'string' || isRecord(entry['headers'])) {
+		if (entry === undefined || !signsInWithOAuth(entry)) {
 			return;
 		}
-		const url = entry['url'];
+		const url = entry['url'] as string;
 		let authText: string | undefined;
 		try {
 			authText = fs.readFileSync(path.join(profile, 'mcp-auth.json'), 'utf8');

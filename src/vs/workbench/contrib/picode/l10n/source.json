@@ -3224,5 +3224,6 @@
 	"picodeWhatsNew.tag.latest": "New in {0}",
 	"picodeWhatsNew.fixes.latest": "New in {0}",
 	"picodeWhatsNew.fixes.earlier": "Earlier in {0}",
-	"picodeWhatsNew.fix.latestMarked": "**See at a glance what this update brings.** What's New puts this version's news first with a *New* label, and the list of fixes shows the latest ones apart from those of earlier updates."
+	"picodeWhatsNew.fix.latestMarked": "**See at a glance what this update brings.** What's New puts this version's news first with a *New* label, and the list of fixes shows the latest ones apart from those of earlier updates.",
+	"picodeWhatsNew.fix.mcpSignIn": "**Atlassian and Vercel stay signed in.** PiCode no longer asks you to sign in to them each time you open it: it renews the sign-in on its own. For Vercel, sign in once more after this update and it keeps working from then on."
 }

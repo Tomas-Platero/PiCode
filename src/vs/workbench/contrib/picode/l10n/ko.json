@@ -3224,5 +3224,6 @@
 	"picodeWhatsNew.tag.latest": "{0}의 새 기능",
 	"picodeWhatsNew.fixes.latest": "{0}의 새 항목",
 	"picodeWhatsNew.fixes.earlier": "{0} 이전 업데이트",
-	"picodeWhatsNew.fix.latestMarked": "**이번 업데이트 내용을 한눈에 확인하세요.** 새로운 기능 창에서 이 버전의 새 기능이 *새 기능* 표시와 함께 맨 앞에 나오고, 수정 목록은 최신 수정과 이전 업데이트의 수정을 나눠서 보여 줍니다."
+	"picodeWhatsNew.fix.latestMarked": "**이번 업데이트 내용을 한눈에 확인하세요.** 새로운 기능 창에서 이 버전의 새 기능이 *새 기능* 표시와 함께 맨 앞에 나오고, 수정 목록은 최신 수정과 이전 업데이트의 수정을 나눠서 보여 줍니다.",
+	"picodeWhatsNew.fix.mcpSignIn": "**Atlassian과 Vercel 로그인이 유지됩니다.** 이제 PiCode를 열 때마다 로그인을 요청하지 않고, 로그인을 알아서 갱신합니다. Vercel은 이번 업데이트 후 한 번만 다시 로그인하면 그 뒤로는 계속 작동합니다."
 }

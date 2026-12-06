@@ -3224,5 +3224,6 @@
 	"picodeWhatsNew.tag.latest": "Nouveau dans la {0}",
 	"picodeWhatsNew.fixes.latest": "Nouveau dans la {0}",
 	"picodeWhatsNew.fixes.earlier": "Avant, dans la {0}",
-	"picodeWhatsNew.fix.latestMarked": "**Voyez d’un coup d’œil ce qu’apporte cette mise à jour.** Les nouveautés de cette version passent en premier avec l’étiquette *Nouveau*, et la liste des corrections sépare les plus récentes de celles des mises à jour précédentes."
+	"picodeWhatsNew.fix.latestMarked": "**Voyez d’un coup d’œil ce qu’apporte cette mise à jour.** Les nouveautés de cette version passent en premier avec l’étiquette *Nouveau*, et la liste des corrections sépare les plus récentes de celles des mises à jour précédentes.",
+	"picodeWhatsNew.fix.mcpSignIn": "**Atlassian et Vercel restent connectés.** PiCode ne vous demande plus de vous connecter à chaque ouverture : il renouvelle la connexion tout seul. Pour Vercel, connectez-vous une dernière fois après cette mise à jour, et tout fonctionnera ensuite."
 }
