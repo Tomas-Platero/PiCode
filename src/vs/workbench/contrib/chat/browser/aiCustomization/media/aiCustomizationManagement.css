@@ -236,8 +236,9 @@
 	flex: 1 1 auto;
 	min-height: 0;
 	padding: 40px 40px 16px;
-	background: var(--vscode-agentsPanel-background);
-	border: 1px solid var(--vscode-agentsPanel-border);
+	/* PiCode: the page sits on the window itself, without a grey panel behind it. */
+	background: transparent;
+	border: 1px solid transparent;
 	border-radius: 6px;
 	box-sizing: border-box;
 }
@@ -901,8 +902,9 @@ per-word capitalization does not survive translation. */
 	display: flex;
 	flex-direction: column;
 	padding: 40px 40px 16px;
-	background: var(--vscode-agentsPanel-background);
-	border: 1px solid var(--vscode-agentsPanel-border);
+	/* PiCode: the page sits on the window itself, without a grey panel behind it. */
+	background: transparent;
+	border: 1px solid transparent;
 	border-radius: 6px;
 	overflow: hidden;
 	box-sizing: border-box;
@@ -1378,8 +1380,9 @@ per-word capitalization does not survive translation. */
 	flex-direction: column;
 	min-height: 0;
 	padding: 16px;
-	background: var(--vscode-agentsPanel-background);
-	border: 1px solid var(--vscode-agentsPanel-border);
+	/* PiCode: the page sits on the window itself, without a grey panel behind it. */
+	background: transparent;
+	border: 1px solid transparent;
 	border-radius: 6px;
 	overflow: hidden;
 	box-sizing: border-box;
@@ -1400,8 +1403,9 @@ per-word capitalization does not survive translation. */
 	flex-direction: column;
 	min-height: 0;
 	padding: 16px;
-	background: var(--vscode-agentsPanel-background);
-	border: 1px solid var(--vscode-agentsPanel-border);
+	/* PiCode: the page sits on the window itself, without a grey panel behind it. */
+	background: transparent;
+	border: 1px solid transparent;
 	border-radius: 6px;
 	overflow: hidden;
 	box-sizing: border-box;
@@ -1884,8 +1888,9 @@ per-word capitalization does not survive translation. */
 	display: flex;
 	flex-direction: column;
 	padding: 0;
-	background: var(--vscode-agentsPanel-background);
-	border: 1px solid var(--vscode-agentsPanel-border);
+	/* PiCode: the page sits on the window itself, without a grey panel behind it. */
+	background: transparent;
+	border: 1px solid transparent;
 	border-radius: 6px;
 	overflow: hidden;
 	box-sizing: border-box;

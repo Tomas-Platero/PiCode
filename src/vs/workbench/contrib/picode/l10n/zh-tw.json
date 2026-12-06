@@ -3230,5 +3230,8 @@
 	"picodeWhatsNew.fix.settingsEscape": "**按 Esc 關閉設定。** 按 Esc 即可關閉設定視窗，剛開啟時也一樣。搜尋框有文字時，第一次 Esc 會先清除。",
 	"picodeWhatsNew.fix.layoutKeepsChat": "**切換版面配置不會遺失對話。** 在 Agent 與 Editor 之間切換不再開啟新聊天，原本的對話會保留。",
 	"picodeWhatsNew.fix.editorSessionsList": "**Editor 中可以開啟工作階段清單。** 在聊天旁顯示工作階段的按鈕現在每次都能開啟清單。",
-	"picodeWhatsNew.fix.nanCredits": "**NaN 用量恢復正確。** NaN 現在以點數計費，「使用量限制」與用量圓環會顯示你實際用掉帳戶多少點數，以及何時續期。"
+	"picodeWhatsNew.fix.nanCredits": "**NaN 用量恢復正確。** NaN 現在以點數計費，「使用量限制」與用量圓環會顯示你實際用掉帳戶多少點數，以及何時續期。",
+	"picodeWhatsNew.fix.escapeFocus": "**按 Esc 立即關閉設定。** 開啟設定後按 Esc 就會馬上關閉，不必先在視窗裡點一下。",
+	"picodeWhatsNew.fix.settingsPlain": "**更清爽的設定視窗。** 頁面不再襯著灰色面板，「套件」等清單與視窗融為一體。",
+	"picodeWhatsNew.fix.importKeepsYours": "**匯入不會再拿走任何東西。** 從電腦上安裝的代理匯入提供者、模型、登入或設定時，只會加入你還沒有的內容：你的登入、模型和預設模型維持原樣，模型清單也會立即更新。"
 }

@@ -3230,5 +3230,8 @@
 	"picodeWhatsNew.fix.settingsEscape": "**Esc fecha as Configurações.** Aperte Esc e a janela fecha, mesmo logo depois de abrir. Se houver texto na busca, o primeiro Esc o apaga.",
 	"picodeWhatsNew.fix.layoutKeepsChat": "**Trocar de layout mantém sua conversa.** Passar entre Agent e Editor não abre mais um chat novo: continua o que você tinha.",
 	"picodeWhatsNew.fix.editorSessionsList": "**A lista de sessões abre no Editor.** O botão que mostra suas sessões ao lado do chat agora sempre as abre.",
-	"picodeWhatsNew.fix.nanCredits": "**O consumo da NaN voltou a bater.** A NaN agora cobra em créditos, e Limites de uso e o anel de consumo mostram quanto você realmente gastou dos créditos da sua conta e quando eles renovam."
+	"picodeWhatsNew.fix.nanCredits": "**O consumo da NaN voltou a bater.** A NaN agora cobra em créditos, e Limites de uso e o anel de consumo mostram quanto você realmente gastou dos créditos da sua conta e quando eles renovam.",
+	"picodeWhatsNew.fix.escapeFocus": "**Esc fecha as configurações na hora.** Abra as configurações e aperte Esc: elas fecham na mesma hora, sem precisar clicar na janela antes.",
+	"picodeWhatsNew.fix.settingsPlain": "**Uma janela de configurações mais limpa.** As páginas não ficam mais sobre um painel cinza: listas como Pacotes se misturam à janela.",
+	"picodeWhatsNew.fix.importKeepsYours": "**Importar não tira mais nada de você.** Trazer provedores, modelos, logins ou configurações do agente instalado no seu computador só acrescenta o que você ainda não tem: seus logins, modelos e modelo padrão continuam como estavam, e a lista de modelos se atualiza na hora."
 }

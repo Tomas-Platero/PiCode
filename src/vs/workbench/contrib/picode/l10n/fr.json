@@ -3230,5 +3230,8 @@
 	"picodeWhatsNew.fix.settingsEscape": "**Échap ferme les Paramètres.** Appuie sur Échap et la fenêtre se ferme, même juste après l'avoir ouverte. S'il y a du texte dans la recherche, le premier Échap l'efface.",
 	"picodeWhatsNew.fix.layoutKeepsChat": "**Changer de disposition garde ta conversation.** Passer d'Agent à Editor n'ouvre plus un nouveau chat : celui que tu avais reste.",
 	"picodeWhatsNew.fix.editorSessionsList": "**La liste des sessions s'ouvre dans Editor.** Le bouton qui montre tes sessions à côté du chat les ouvre maintenant à chaque fois.",
-	"picodeWhatsNew.fix.nanCredits": "**La consommation NaN est de nouveau juste.** NaN facture désormais en crédits, et Limites d'utilisation et l'anneau de consommation montrent ce que tu as vraiment dépensé des crédits de ton compte et quand ils se renouvellent."
+	"picodeWhatsNew.fix.nanCredits": "**La consommation NaN est de nouveau juste.** NaN facture désormais en crédits, et Limites d'utilisation et l'anneau de consommation montrent ce que tu as vraiment dépensé des crédits de ton compte et quand ils se renouvellent.",
+	"picodeWhatsNew.fix.escapeFocus": "**Échap ferme les réglages tout de suite.** Ouvrez les réglages et appuyez sur Échap : la fenêtre se ferme aussitôt, sans devoir cliquer dedans avant.",
+	"picodeWhatsNew.fix.settingsPlain": "**Une fenêtre de réglages plus nette.** Les pages ne reposent plus sur un panneau gris : les listes comme Paquets se fondent dans la fenêtre.",
+	"picodeWhatsNew.fix.importKeepsYours": "**Importer ne vous retire plus rien.** Récupérer des fournisseurs, modèles, connexions ou réglages depuis l’agent installé sur votre ordinateur n’ajoute que ce qui vous manque : vos connexions, vos modèles et votre modèle par défaut restent tels quels, et la liste des modèles se met à jour aussitôt."
 }

@@ -3230,5 +3230,8 @@
 	"picodeWhatsNew.fix.settingsEscape": "**Esc zavře Nastavení.** Stiskni Esc a okno Nastavení se zavře, i hned po otevření. Když je ve vyhledávání text, první Esc ho smaže.",
 	"picodeWhatsNew.fix.layoutKeepsChat": "**Přepnutí rozložení zachová konverzaci.** Přechod mezi Agent a Editor už neotevře nový chat: zůstane ten, který jsi měl otevřený.",
 	"picodeWhatsNew.fix.editorSessionsList": "**Seznam relací se v Editoru otevře.** Tlačítko, které ukazuje tvé relace vedle chatu, je teď otevře vždy.",
-	"picodeWhatsNew.fix.nanCredits": "**Spotřeba NaN zase sedí.** NaN teď účtuje v kreditech a Limity využití i kroužek spotřeby ukazují, kolik kreditů účtu jsi opravdu utratil a kdy se obnoví."
+	"picodeWhatsNew.fix.nanCredits": "**Spotřeba NaN zase sedí.** NaN teď účtuje v kreditech a Limity využití i kroužek spotřeby ukazují, kolik kreditů účtu jsi opravdu utratil a kdy se obnoví.",
+	"picodeWhatsNew.fix.escapeFocus": "**Esc zavře Nastavení hned.** Otevřete Nastavení a stiskněte Esc: okno se hned zavře, aniž byste do něj museli nejdřív kliknout.",
+	"picodeWhatsNew.fix.settingsPlain": "**Přehlednější okno Nastavení.** Stránky už neleží na šedém panelu: seznamy jako Balíčky splývají s oknem.",
+	"picodeWhatsNew.fix.importKeepsYours": "**Import nikdy nic neodebere.** Převzetí poskytovatelů, modelů, přihlášení nebo nastavení z agenta ve vašem počítači jen doplní, co ještě nemáte: vaše přihlášení, modely i výchozí model zůstanou, jak byly, a seznam modelů se hned obnoví."
 }

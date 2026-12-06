@@ -24,6 +24,18 @@ export interface IWhatsNewFix {
 export function whatsNewFixes(): readonly IWhatsNewFix[] {
 	return [
 		{
+			since: '3.1.21',
+			text: localize('picodeWhatsNew.fix.escapeFocus', "**Escape closes Settings straight away.** Open Settings and press Esc: it closes at once, with no need to click inside the window first."),
+		},
+		{
+			since: '3.1.21',
+			text: localize('picodeWhatsNew.fix.settingsPlain', "**A cleaner Settings window.** Pages no longer sit on a grey panel: lists like Packages blend with the window."),
+		},
+		{
+			since: '3.1.21',
+			text: localize('picodeWhatsNew.fix.importKeepsYours', "**Importing never takes anything away.** Bringing providers, models, sign-ins or settings over from the agent installed on your computer only adds what you don't have yet: your own sign-ins, models and default model stay as they were, and the model list updates right after."),
+		},
+		{
 			since: '3.1.20',
 			text: localize('picodeWhatsNew.fix.settingsEscape', "**Escape closes Settings.** Press Esc and the Settings window closes, even right after opening it. With text in its search box, the first Esc clears it."),
 		},
