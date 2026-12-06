@@ -879,6 +879,116 @@ interface IGentleSettings {
 	readonly background: boolean;
 }
 
+/** What the connector answers about the review switch (`review-mode.ts`). */
+interface IReviewModeState {
+	readonly available: boolean;
+	readonly everywhere: boolean;
+	readonly project?: { readonly name: string; readonly on: boolean };
+}
+
+/** The agent profile the chat uses, as far as this card needs it: the reviewers' models. */
+interface IReviewProfiles {
+	readonly profiles: readonly { readonly name: string; readonly routes: Readonly<Record<string, { readonly model?: string }>> }[];
+	readonly resolved?: { readonly name?: string };
+}
+
+/** The four reviewers, in the order Gentle runs them, with the words and icons people read. */
+const REVIEWERS: readonly { readonly agent: string; readonly icon: ThemeIcon; readonly tone: string; readonly label: () => string }[] = [
+	{ agent: 'review-risk', icon: Codicon.lock, tone: 'risk', label: () => localize('picodeReviewRisk', "Security") },
+	{ agent: 'review-resilience', icon: Codicon.zap, tone: 'resilience', label: () => localize('picodeReviewResilience', "When things fail") },
+	{ agent: 'review-reliability', icon: Codicon.beaker, tone: 'reliability', label: () => localize('picodeReviewReliability', "Tests") },
+	{ agent: 'review-readability', icon: Codicon.book, tone: 'readability', label: () => localize('picodeReviewReadability', "Readability") },
+];
+
+/**
+ * Settings › Gentle AI › Code review: one switch for every project, the open project as an
+ * exception (Gentle lets a project turn reviews off, never force them on), and the four reviewers
+ * with their models, since a reviewer without one stops the review from starting.
+ */
+function buildReviewCard(page: PicodeSettingsPage, commandService: ICommandService): void {
+	const card = page.block('picode-review-card');
+	card.dataset.picodeSettingRow = 'review code rdd project reviewers models';
+	const head = DOM.append(card, DOM.$('.picode-review-head'));
+	DOM.append(head, DOM.$('.picode-review-mark')).appendChild(renderIcon(Codicon.shield));
+	const text = DOM.append(head, DOM.$('.picode-review-text'));
+	DOM.append(text, DOM.$('.picode-set-row-name')).textContent = localize('picodeGentleCodeReview', "Code review");
+	DOM.append(text, DOM.$('.picode-set-row-desc')).textContent = localize('picodeReviewDesc', "Before PiCode calls an important change done, a second agent checks it and shows you what it finds.");
+	const main = DOM.append(head, DOM.$('input.picode-set-switch')) as HTMLInputElement;
+	main.type = 'checkbox';
+	main.setAttribute('role', 'switch');
+	main.setAttribute('aria-label', localize('picodeGentleCodeReview', "Code review"));
+
+	const body = DOM.append(card, DOM.$('.picode-review-body'));
+	const project = DOM.append(body, DOM.$('.picode-review-line'));
+	project.appendChild(renderIcon(Codicon.folder));
+	const projectText = DOM.append(project, DOM.$('.picode-review-line-text'));
+	const projectName = DOM.append(projectText, DOM.$('.picode-review-line-name'));
+	const projectNote = DOM.append(projectText, DOM.$('.picode-set-row-desc'));
+	const here = DOM.append(project, DOM.$('input.picode-set-switch')) as HTMLInputElement;
+	here.type = 'checkbox';
+	here.setAttribute('role', 'switch');
+	here.setAttribute('aria-label', localize('picodeReviewHereLabel', "Code review in this project"));
+
+	const reviewers = DOM.append(body, DOM.$('.picode-review-reviewers'));
+	const reviewersHead = DOM.append(reviewers, DOM.$('.picode-review-reviewers-head'));
+	DOM.append(reviewersHead, DOM.$('span')).textContent = localize('picodeReviewReviewers', "Reviewers");
+	page.button(reviewersHead, localize('picodeReviewChooseModels', "Choose models"), async () => {
+		await commandService.executeCommand('picode.providersModels.open', 'agents');
+	}, { icon: Codicon.settingsGear });
+	const grid = DOM.append(reviewers, DOM.$('.picode-review-grid'));
+	const lens = REVIEWERS.map(reviewer => {
+		const item = DOM.append(grid, DOM.$(`.picode-review-lens.${reviewer.tone}`));
+		DOM.append(item, DOM.$('.picode-review-lens-icon')).appendChild(renderIcon(reviewer.icon));
+		const words = DOM.append(item, DOM.$('.picode-review-lens-text'));
+		DOM.append(words, DOM.$('.picode-review-lens-name')).textContent = reviewer.label();
+		return { item, model: DOM.append(words, DOM.$('.picode-review-lens-model')) };
+	});
+
+	let state: IReviewModeState = { available: true, everywhere: false };
+	const paint = () => {
+		card.classList.toggle('unavailable', !state.available);
+		main.checked = state.everywhere;
+		main.disabled = !state.available;
+		body.classList.toggle('off', !state.everywhere);
+		project.style.display = state.project ? '' : 'none';
+		if (state.project) {
+			projectName.textContent = localize('picodeReviewHere', "In this project · {0}", state.project.name);
+			here.checked = state.everywhere && state.project.on;
+			here.disabled = !state.everywhere;
+			projectNote.textContent = !state.everywhere
+				? localize('picodeReviewHereOff', "Turn on code review to choose here")
+				: state.project.on
+					? localize('picodeReviewHereFollows', "Follows your choice for all projects")
+					: localize('picodeReviewHereException', "Off here, on in your other projects");
+		}
+	};
+	const apply = async (change: { scope: 'everywhere' | 'project'; on: boolean }) => {
+		try {
+			state = await commandService.executeCommand<IReviewModeState>('picode.review.setMode', change) ?? state;
+		} catch {
+			// Not changed: the switches go back to what is really stored.
+		}
+		paint();
+	};
+	page.register(DOM.addDisposableListener(main, DOM.EventType.CHANGE, () => void apply({ scope: 'everywhere', on: main.checked })));
+	page.register(DOM.addDisposableListener(here, DOM.EventType.CHANGE, () => void apply({ scope: 'project', on: here.checked })));
+	paint();
+	void commandService.executeCommand<IReviewModeState>('picode.review.mode').then(read => {
+		if (read) {
+			state = read;
+			paint();
+		}
+	}, () => { /* the connector is not running (AI off) */ });
+	void commandService.executeCommand<IReviewProfiles>('picode.agentProfiles.state').then(view => {
+		const profile = view?.profiles.find(candidate => candidate.name === view.resolved?.name) ?? view?.profiles[0];
+		REVIEWERS.forEach((reviewer, index) => {
+			const model = profile?.routes[reviewer.agent]?.model;
+			lens[index].item.classList.toggle('unset', !model);
+			lens[index].model.textContent = model ? model.slice(model.lastIndexOf('/') + 1) : localize('picodeReviewNoModel', "No model yet");
+		});
+	}, () => { /* no profiles to read: the names stay without models */ });
+}
+
 registerPage({
 	id: AICustomizationManagementSection.Gentle,
 	label: localize('picodeGentlePage', "Gentle AI"),
@@ -928,36 +1038,7 @@ registerPage({
 			(on, saved) => void save('background', on ? 'on' : 'off', saved),
 			[],
 		));
-		page.switchRow({
-			key: 'picode.review.enabled',
-			name: localize('picodeGentleCodeReview', "Code review"),
-			description: localize('picode.review.enabled', "Make Gentle code review available in PiCode chats."),
-			keywords: 'review code rdd',
-		});
-		const reviewOptions = page.buttonRow(
-			{
-				name: localize('picodeGentleReviewOptions', "Review settings"),
-				description: localize('picodeGentleReviewOptionsDesc', "Choose whether reviews are enabled for this project or across PiCode."),
-				keywords: 'review project scope',
-			},
-			localize('picodePrefManage', "Manage"),
-			async () => {
-				await commandService.executeCommand('workbench.action.closeModalEditor');
-				await commandService.executeCommand('workbench.action.chat.open', { query: '@picode /gentle:rdd', preserveInput: true, mode: 'agent' });
-			},
-			{ icon: Codicon.settingsGear },
-		);
-		// Only there while reviews are on: a disabled button looked clickable and did nothing.
-		const reviewOptionsRow = reviewOptions.closest<HTMLElement>('.picode-set-row');
-		const updateReviewOptions = () => {
-			const on = configurationService.getValue<boolean>('picode.review.enabled') === true;
-			reviewOptions.disabled = !on;
-			if (reviewOptionsRow) {
-				reviewOptionsRow.style.display = on ? '' : 'none';
-			}
-		};
-		updateReviewOptions();
-		page.onSettingChange('picode.review.enabled', updateReviewOptions);
+		buildReviewCard(page, commandService);
 		void commandService.executeCommand<IGentleSettings>('picode.gentle.settings').then(read => {
 			if (read) {
 				state = read;

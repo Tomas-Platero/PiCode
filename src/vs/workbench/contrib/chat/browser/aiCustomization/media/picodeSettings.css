@@ -883,3 +883,125 @@ body:not(.picode-still) .monaco-enable-motion .picode-settings-nav-item[data-sec
 
 @keyframes picode-nav-lift { 50% { transform: translateY(-3px); } }
 @keyframes picode-nav-stretch { 40% { transform: scaleX(1.25); } 70% { transform: scaleX(0.92); } }
+
+/* ---- Code review card (Settings › Gentle AI) ---------------------------------------- */
+
+.picode-review-card {
+	margin: 12px 0 4px;
+	padding: 16px;
+	border-radius: 10px;
+	border: 1px solid color-mix(in srgb, var(--vscode-panel-border) 80%, transparent);
+	background: color-mix(in srgb, var(--vscode-foreground) 3%, transparent);
+}
+
+.picode-review-head {
+	display: flex;
+	align-items: flex-start;
+	gap: 12px;
+}
+
+.picode-review-mark,
+.picode-review-lens-icon {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	flex: none;
+	width: 32px;
+	height: 32px;
+	border-radius: 8px;
+	color: var(--vscode-textLink-foreground);
+	background: color-mix(in srgb, var(--vscode-textLink-foreground) 14%, transparent);
+}
+
+.picode-review-text,
+.picode-review-line-text {
+	flex: 1;
+	min-width: 0;
+}
+
+.picode-review-body {
+	margin-top: 14px;
+	transition: opacity 0.2s ease;
+}
+
+.picode-review-body.off {
+	opacity: 0.5;
+}
+
+.picode-review-line {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding: 12px 0;
+	border-top: 1px solid color-mix(in srgb, var(--vscode-panel-border) 70%, transparent);
+}
+
+.picode-review-line > .codicon {
+	color: var(--vscode-descriptionForeground);
+}
+
+.picode-review-reviewers {
+	padding-top: 12px;
+	border-top: 1px solid color-mix(in srgb, var(--vscode-panel-border) 70%, transparent);
+}
+
+.picode-review-reviewers-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	margin-bottom: 10px;
+}
+
+.picode-review-grid {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 8px;
+}
+
+.picode-review-lens {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 8px 10px;
+	border-radius: 8px;
+	border: 1px solid color-mix(in srgb, var(--vscode-panel-border) 80%, transparent);
+}
+
+.picode-review-lens-icon {
+	width: 28px;
+	height: 28px;
+}
+
+.picode-review-lens.risk .picode-review-lens-icon { color: var(--vscode-charts-red); background: color-mix(in srgb, var(--vscode-charts-red) 14%, transparent); }
+.picode-review-lens.resilience .picode-review-lens-icon { color: var(--vscode-charts-orange); background: color-mix(in srgb, var(--vscode-charts-orange) 14%, transparent); }
+.picode-review-lens.reliability .picode-review-lens-icon { color: var(--vscode-charts-green); background: color-mix(in srgb, var(--vscode-charts-green) 14%, transparent); }
+
+.picode-review-lens-text {
+	min-width: 0;
+}
+
+.picode-review-lens-model {
+	font-size: 12px;
+	color: var(--vscode-descriptionForeground);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.picode-review-lens.unset {
+	border-color: color-mix(in srgb, var(--vscode-charts-yellow) 55%, transparent);
+}
+
+.picode-review-lens.unset .picode-review-lens-model {
+	color: var(--vscode-charts-yellow);
+}
+
+.picode-review-card.unavailable .picode-review-body {
+	display: none;
+}
+
+@media (max-width: 560px) {
+	.picode-review-grid {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
