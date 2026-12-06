@@ -1,6 +1,10 @@
 {
 	"versions": [
 		{
+			"version": "3.1.22",
+			"notes": "### 🐛 Fixed\n\n- **Code review in one place.** Settings › Gentle AI now has a single Code review card: one switch for all your projects, an exception for the project you have open, and your four reviewers with their models, with a warning when one is missing. Changes apply right away, without opening a chat.\n- **Chat commands keep their name.** Picking a command like `/gentle:yolo` from the `/` menu now writes it as it is, with its colon, instead of `/gentle yolo`."
+		},
+		{
 			"version": "3.1.21",
 			"notes": "### 🐛 Fixed\n\n- **Importing never takes anything away.** Bringing providers, models, sign-ins or settings over from the agent installed on your computer only adds what you don't have yet: your own sign-ins, models and default model stay as they were, and the model list updates right after.\n- **Escape closes Settings straight away.** Open Settings and press Esc: it closes at once, with no need to click inside the window first.\n- **A cleaner Settings window.** Pages no longer sit on a grey panel: lists like Packages blend with the window."
 		},
