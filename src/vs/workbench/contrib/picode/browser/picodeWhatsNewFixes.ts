@@ -24,6 +24,14 @@ export interface IWhatsNewFix {
 export function whatsNewFixes(): readonly IWhatsNewFix[] {
 	return [
 		{
+			since: '3.1.22',
+			text: localize('picodeWhatsNew.fix.reviewCard', "**Code review in one place.** Settings › Gentle AI now has a single Code review card: one switch for all your projects, an exception for the project you have open, and your four reviewers with their models, with a warning when one is missing. Changes apply right away, without opening a chat."),
+		},
+		{
+			since: '3.1.22',
+			text: localize('picodeWhatsNew.fix.commandColon', "**Chat commands keep their name.** Picking a command like `/gentle:yolo` from the `/` menu now writes it as it is, with its colon, instead of `/gentle yolo`."),
+		},
+		{
 			since: '3.1.21',
 			text: localize('picodeWhatsNew.fix.escapeFocus', "**Escape closes Settings straight away.** Open Settings and press Esc: it closes at once, with no need to click inside the window first."),
 		},

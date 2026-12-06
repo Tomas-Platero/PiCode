@@ -8,6 +8,7 @@ import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import * as fs from 'node:fs';
 import { profileModelsSignature } from './profile-models-signature';
+import { changeReviewMode, readReviewMode, REVIEW_MODE_COMMAND, REVIEW_MODE_SET_COMMAND, type ReviewModeChange, type ReviewModeState } from './review-mode';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { agentRoots, coalesce, discoverAgents, discoverSkills, nodeFs, skillRoots, type ResourceRoot } from './customizations';
@@ -2782,6 +2783,29 @@ export function activate(context: vscode.ExtensionContext): void {
 	// the same page the chat's `/gentle:profiles` opens.
 	context.subscriptions.push(vscode.commands.registerCommand(AGENT_MODELS_COMMAND, () => vscode.commands.executeCommand('picode.providersModels.open', 'agents')));
 	context.subscriptions.push(...registerAgentModelsStateCommands(profileDirectory(context.extensionUri), resetChatSession));
+	// Settings › Gentle AI › Code review: one switch for every project, and the open project's exception.
+	// "Everywhere" also turns PiCode's own review setting on or off, so there is one switch, not two.
+	{
+		const reviewFolder = () => vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
+		const reviewRuntime = () => piRuntimeRoot(distributionRoot(context.extensionUri));
+		const readMode = async (): Promise<ReviewModeState> => {
+			const state = await readReviewMode(reviewRuntime(), profileDirectory(context.extensionUri), reviewFolder());
+			const enabled = vscode.workspace.getConfiguration().get<boolean>(GENTLE_REVIEW_SETTING) === true;
+			return { ...state, everywhere: enabled && state.everywhere };
+		};
+		context.subscriptions.push(
+			vscode.commands.registerCommand(REVIEW_MODE_COMMAND, readMode),
+			vscode.commands.registerCommand(REVIEW_MODE_SET_COMMAND, async (change: ReviewModeChange): Promise<ReviewModeState> => {
+				if (change?.scope === 'everywhere') {
+					await vscode.workspace.getConfiguration().update(GENTLE_REVIEW_SETTING, change.on === true, vscode.ConfigurationTarget.Global);
+				}
+				if (change?.scope === 'everywhere' || change?.scope === 'project') {
+					await changeReviewMode(reviewRuntime(), profileDirectory(context.extensionUri), reviewFolder(), { scope: change.scope, on: change.on === true });
+				}
+				return readMode();
+			}),
+		);
+	}
 	// Settings › Agent › Instructions: the owner's own instructions, read and saved for the chat's agent.
 	context.subscriptions.push(...registerInstructionsCommands(() => chatAgentDir(distributionRoot(context.extensionUri)), resetChatSession));
 	// Gentle's agent profiles: the settings page, the chat's chip and each editor profile's own choice.

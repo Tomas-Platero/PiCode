@@ -272,16 +272,17 @@ class SlashCommandCompletions extends Disposable {
 					suggestions: userInvocableCommands.map((c, i): CompletionItem => {
 						const colonLabel = `/${c.name}`;
 						const hasSubcommand = c.name.includes(':');
-						const displayLabel = hasSubcommand ? `/${c.name.replace(/:/g, ' ')}` : colonLabel;
+						// PiCode: commands keep the colon form (`/gentle:yolo`), the one PiCode's agent runs and the
+						// one people see in its docs; the space form stays only as a filter match.
+						const displayLabel = colonLabel;
 						const description = c.description;
 						return {
 							label: { label: displayLabel, description },
 							insertText: `${displayLabel} `,
 							documentation: c.description,
 							range,
-							// Allow matching by either the space form (what the user sees) or the
-							// colon form (so legacy `/chronicle:tips` typing still filters).
-							filterText: hasSubcommand ? `${colonLabel} ${displayLabel}` : undefined,
+							// Typing either `/gentle:yolo` or `/gentle yolo` still finds it.
+							filterText: hasSubcommand ? `${colonLabel} /${c.name.replace(/:/g, ' ')}` : undefined,
 							sortText: 'a'.repeat(i + 1),
 							kind: CompletionItemKind.Text, // The icons are disabled here anyway,
 						};
