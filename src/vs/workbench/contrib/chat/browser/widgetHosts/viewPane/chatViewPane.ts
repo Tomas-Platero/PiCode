@@ -106,6 +106,9 @@ type ChatViewPaneOpenedClassification = {
 
 export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 
+	/** PiCode: the fresh-start clear of the persisted session runs once per window. */
+	private static clearedForFreshStart = false;
+
 	private readonly memento: Memento<IChatViewPaneState>;
 	private readonly viewState: IChatViewPaneState;
 
@@ -180,7 +183,11 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 		// but some other strictly per-model state will require a separate memento.
 		this.memento = new Memento(`interactive-session-view-${CHAT_PROVIDER_ID}`, this.storageService);
 		this.viewState = this.memento.getMemento(StorageScope.WORKSPACE, StorageTarget.MACHINE);
+		// PiCode: clear the persisted session once per window, not once per pane instance.
+		// Moving the chat container (Agent / Editor layout switch, or a drag) builds a new
+		// pane, and clearing again there dropped the conversation that was open.
 		if (
+			!ChatViewPane.clearedForFreshStart &&
 			lifecycleService.startupKind !== StartupKind.ReloadedWindow &&
 			this.configurationService.getValue<boolean>(ChatConfiguration.RestoreLastPanelSession) === false
 		) {
@@ -188,6 +195,7 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 			this.viewState.sessionId = undefined;
 			this.viewState.sessionResource = undefined;
 		}
+		ChatViewPane.clearedForFreshStart = true;
 		this.sessionsViewerVisible = false; // will be updated from layout code
 		this.sessionsViewerSidebarWidth = Math.max(ChatViewPane.SESSIONS_SIDEBAR_MIN_WIDTH, this.viewState.sessionsSidebarWidth ?? ChatViewPane.SESSIONS_SIDEBAR_DEFAULT_WIDTH);
 
@@ -960,6 +968,11 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 		}));
 
 		return sessionsControl;
+	}
+
+	/** PiCode: whether the sessions list is on screen right now. */
+	isSessionsViewerVisible(): boolean {
+		return this.sessionsViewerVisible;
 	}
 
 	getSessionsViewerOrientation(): AgentSessionsViewerOrientation {

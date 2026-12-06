@@ -1509,6 +1509,7 @@
 	"picodeUsageLimitsStatOk": "con margine",
 	"picodeUsageLimitsStatWarn": "vicino al limite",
 	"picodeUsageLimitsTokens": "{0} di {1} token",
+	"picodeUsageLimitsCredits": "{0} di {1} crediti",
 	"picodeUsageLimitsUnavailable": "I tuoi limiti non sono ancora disponibili: compariranno tra un istante.",
 	"picodeUsageLimitsUpdatedAgo": "Aggiornato {0} min fa",
 	"picodeUsageLimitsUpdatedNow": "Aggiornato adesso",
@@ -3225,5 +3226,9 @@
 	"picodeWhatsNew.fixes.latest": "Nuovo nella {0}",
 	"picodeWhatsNew.fixes.earlier": "Prima, nella {0}",
 	"picodeWhatsNew.fix.latestMarked": "**Vedi a colpo d’occhio cosa porta questo aggiornamento.** Le novità di questa versione vengono prima con l’etichetta *Novità*, e l’elenco delle correzioni separa le più recenti da quelle degli aggiornamenti precedenti.",
-	"picodeWhatsNew.fix.mcpSignIn": "**Atlassian e Vercel restano collegati.** PiCode non ti chiede più di accedere ogni volta che lo apri: rinnova l'accesso da solo. Per Vercel, accedi ancora una volta dopo questo aggiornamento e da lì in poi funzionerà."
+	"picodeWhatsNew.fix.mcpSignIn": "**Atlassian e Vercel restano collegati.** PiCode non ti chiede più di accedere ogni volta che lo apri: rinnova l'accesso da solo. Per Vercel, accedi ancora una volta dopo questo aggiornamento e da lì in poi funzionerà.",
+	"picodeWhatsNew.fix.settingsEscape": "**Esc chiude le Impostazioni.** Premi Esc e la finestra si chiude, anche appena aperta. Se la ricerca contiene testo, il primo Esc lo cancella.",
+	"picodeWhatsNew.fix.layoutKeepsChat": "**Cambiare layout non perde la conversazione.** Passare tra Agent ed Editor non apre più una nuova chat: resta quella che avevi.",
+	"picodeWhatsNew.fix.editorSessionsList": "**L'elenco delle sessioni si apre in Editor.** Il pulsante che mostra le tue sessioni accanto alla chat ora le apre sempre.",
+	"picodeWhatsNew.fix.nanCredits": "**Il consumo di NaN torna giusto.** NaN ora fattura in crediti, e Limiti di utilizzo e l'anello del consumo mostrano quanto hai davvero speso dei crediti del tuo account e quando si rinnovano."
 }

@@ -24,6 +24,22 @@ export interface IWhatsNewFix {
 export function whatsNewFixes(): readonly IWhatsNewFix[] {
 	return [
 		{
+			since: '3.1.20',
+			text: localize('picodeWhatsNew.fix.settingsEscape', "**Escape closes Settings.** Press Esc and the Settings window closes, even right after opening it. With text in its search box, the first Esc clears it."),
+		},
+		{
+			since: '3.1.20',
+			text: localize('picodeWhatsNew.fix.layoutKeepsChat', "**Switching layouts keeps your conversation.** Going between Agent and Editor no longer opens a new chat: the one you had open stays."),
+		},
+		{
+			since: '3.1.20',
+			text: localize('picodeWhatsNew.fix.editorSessionsList', "**The sessions list opens in Editor.** The button that shows your sessions next to the chat now always opens them."),
+		},
+		{
+			since: '3.1.20',
+			text: localize('picodeWhatsNew.fix.nanCredits', "**NaN usage is right again.** NaN now bills in credits, and Usage limits and the usage ring show what you really spent of your account's credits, and when they renew."),
+		},
+		{
 			since: '3.1.19',
 			text: localize('picodeWhatsNew.fix.mcpSignIn', "**Atlassian and Vercel stay signed in.** PiCode no longer asks you to sign in to them each time you open it: it renews the sign-in on its own. For Vercel, sign in once more after this update and it keeps working from then on."),
 		},

@@ -349,20 +349,24 @@ function toSubscriptionStatus(limit: NanUsageLimit, fresh: boolean): Subscriptio
 	const labelled = limit.windows.filter(window => window.label.length > 0).sort((left, right) => left.windowSeconds - right.windowSeconds);
 	const unlabelled = limit.windows.filter(window => window.label.length === 0);
 	return {
-		meter: limit.name,
+		meter: limit.shared ? vscode.l10n.t('All models') : limit.name,
 		windows: [...labelled, ...unlabelled].map(window => ({
 			label: window.label.length > 0 ? vscode.l10n.t('{0} window', spokenWindowLabel(window.label)) : vscode.l10n.t('billing period'),
 			usedPercent: window.usedPercent,
 			resetAt: window.resetAt,
 			...(window.used === undefined || window.budget === undefined ? {} : { used: window.used, cap: window.budget }),
+			...(window.unit === undefined ? {} : { unit: window.unit }),
 		})),
 		limitReached: limit.limitReached,
 		fresh,
 	};
 }
 
-/** NaN's quota for the account the profile holds a key for, or `undefined` when there is none. */
-async function readNanAccount(profileDir: string): Promise<CachedNanUsage | undefined> {
+/**
+ * NaN's usage for the account the profile holds a key for, with the provider id NaN is declared
+ * under (`nan`, or another such as `omni`), or `undefined` when there is none.
+ */
+async function readNanAccount(profileDir: string): Promise<(CachedNanUsage & { readonly providerId: string }) | undefined> {
 	const declared = declarationsFromSetting(vscode.workspace.getConfiguration('picode').get('providers'));
 	const carried = readJsonObject(path.join(profileDir, 'models.json'))?.['providers'];
 	const refs: { id: string; baseUrl: string; key?: string }[] = [
@@ -390,7 +394,12 @@ async function readNanAccount(profileDir: string): Promise<CachedNanUsage | unde
 	if (apiKey === undefined) {
 		return undefined;
 	}
-	return getCachedNanUsage(apiKey, Date.now());
+	return { ...await getCachedNanUsage(apiKey, Date.now()), providerId: provider.id };
+}
+
+/** Whether the chat's model is NaN's, under whichever id NaN is declared. */
+function isOnNan(provider: string | undefined, nanProviderId: string | undefined): boolean {
+	return provider !== undefined && (provider === NAN_PROVIDER_ID || provider === nanProviderId);
 }
 
 /**
@@ -405,11 +414,14 @@ async function readNanAccount(profileDir: string): Promise<CachedNanUsage | unde
 async function readAccountSubscriptions(profileDir: string, model: string | undefined): Promise<readonly SubscriptionStatus[] | undefined> {
 	const current = currentModelRef(model);
 	const cached = await readNanAccount(profileDir);
+	const onNan = isOnNan(current?.provider, cached?.providerId);
+	// The meter the chat's model spends: its own credit limit, or the shared allowance.
+	const nanActive = cached?.value === undefined || !onNan ? undefined : nanModelUsage(cached.value, current?.model);
 	const nan = cached?.value === undefined
 		? []
-		: nanAccountMeters(cached.value, current?.model)
+		: nanAccountMeters(cached.value, onNan ? current?.model : undefined)
 			.filter(limit => limit.windows.length > 0)
-			.map(limit => toSubscriptionStatus(limit, cached.fresh));
+			.map(limit => ({ ...toSubscriptionStatus(limit, cached.fresh), current: limit === nanActive }));
 	const groups: { provider: string; meters: SubscriptionStatus[] }[] = [
 		{ provider: NAN_PROVIDER_ID, meters: nan },
 		{ provider: CODEX_PROVIDER, meters: await readCodexMeters(profileDir) },
@@ -420,8 +432,8 @@ async function readAccountSubscriptions(profileDir: string, model: string | unde
 	const meters = ordered.flatMap(group => group.meters.map(meter => ({
 		...meter,
 		provider: group.provider,
-		// NaN may be declared under another id (`omni`), so its meter is matched by the model name.
-		current: group.provider === NAN_PROVIDER_ID ? meter.meter === current?.model : group.provider === current?.provider,
+		// NaN may be declared under another id (`omni`), so its meter says itself whether the chat spends it.
+		current: group.provider === NAN_PROVIDER_ID ? meter.current === true : group.provider === current?.provider,
 	})));
 	return meters.length > 0 ? meters : undefined;
 }
@@ -456,7 +468,9 @@ export async function readUsagePanel(distributionRoot: string): Promise<UsagePan
 	if (cached?.value === undefined) {
 		return undefined;
 	}
-	const modelId = currentModelRef(getSessionUsage()?.model ?? readDefaultModel(profileDir))?.model;
+	const ref = currentModelRef(getSessionUsage()?.model ?? readDefaultModel(profileDir));
+	const modelId = isOnNan(ref?.provider, cached.providerId) ? ref?.model : undefined;
+	const active = modelId === undefined ? undefined : nanModelUsage(cached.value, modelId);
 	const models = nanAccountMeters(cached.value, modelId).flatMap((limit): UsagePanelModel[] => {
 		const period = limit.windows.find(window => window.label.length === 0);
 		if (period?.used === undefined || period.budget === undefined) {
@@ -464,14 +478,15 @@ export async function readUsagePanel(distributionRoot: string): Promise<UsagePan
 		}
 		const rolling = limit.windows.find(window => window.label.length > 0);
 		return [{
-			name: limit.name,
+			name: limit.shared ? vscode.l10n.t('All models') : limit.name,
 			used: period.used,
 			cap: period.budget,
+			...(period.unit === undefined ? {} : { unit: period.unit }),
 			usedPercent: period.usedPercent,
 			resetAt: period.resetAt,
 			...(rolling === undefined ? {} : { window: { label: vscode.l10n.t('{0} window', spokenWindowLabel(rolling.label)), usedPercent: rolling.usedPercent, resetAt: rolling.resetAt } }),
 			limitReached: limit.limitReached,
-			current: limit.name === modelId,
+			current: limit === active,
 		}];
 	});
 	return models.length === 0 ? undefined : { models, periodStart: cached.value.periodStart ?? null, fresh: cached.fresh, fetchedAt: cached.value.fetchedAt };

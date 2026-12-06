@@ -36,9 +36,11 @@ export interface SubscriptionWindowRow {
 	readonly usedPercent: number;
 	/** When the window resets, in epoch ms; `null` when the provider did not say. */
 	readonly resetAt: number | null;
-	/** Tokens used and allowed in the window, when the provider counts in tokens. */
+	/** What was used and allowed in the window, when the provider counts it. */
 	readonly used?: number;
 	readonly cap?: number;
+	/** What `used` and `cap` count; tokens when absent. */
+	readonly unit?: 'tokens' | 'credits';
 }
 
 /**
@@ -183,15 +185,17 @@ export interface StatusData {
 	error?: string;
 }
 
-/** What the status-bar usage panel reads: the whole NaN account, one row per metered model. */
+/** What the status-bar usage panel reads: the whole NaN account, its shared allowance and any model with its own. */
 export const USAGE_PANEL_COMMAND = 'picode.usage.read';
 
 /** One metered model of the account, as the usage panel draws it. */
 export interface UsagePanelModel {
 	readonly name: string;
-	/** Tokens used and allowed over the billing period. */
+	/** What was used and allowed over the billing period. */
 	readonly used: number;
 	readonly cap: number;
+	/** What `used` and `cap` count; tokens when absent. */
+	readonly unit?: 'tokens' | 'credits';
 	readonly usedPercent: number;
 	/** When this model's period resets, in epoch ms; `null` when the provider did not say. */
 	readonly resetAt: number | null;

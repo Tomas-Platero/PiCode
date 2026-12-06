@@ -1509,6 +1509,7 @@
 	"picodeUsageLimitsStatOk": "avec de la marge",
 	"picodeUsageLimitsStatWarn": "proche de la limite",
 	"picodeUsageLimitsTokens": "{0} sur {1} jetons",
+	"picodeUsageLimitsCredits": "{0} sur {1} crédits",
 	"picodeUsageLimitsUnavailable": "Vos limites ne sont pas encore disponibles — elles apparaîtront dans un instant.",
 	"picodeUsageLimitsUpdatedAgo": "Mis à jour il y a {0} min",
 	"picodeUsageLimitsUpdatedNow": "Mis à jour à l'instant",
@@ -3225,5 +3226,9 @@
 	"picodeWhatsNew.fixes.latest": "Nouveau dans la {0}",
 	"picodeWhatsNew.fixes.earlier": "Avant, dans la {0}",
 	"picodeWhatsNew.fix.latestMarked": "**Voyez d’un coup d’œil ce qu’apporte cette mise à jour.** Les nouveautés de cette version passent en premier avec l’étiquette *Nouveau*, et la liste des corrections sépare les plus récentes de celles des mises à jour précédentes.",
-	"picodeWhatsNew.fix.mcpSignIn": "**Atlassian et Vercel restent connectés.** PiCode ne vous demande plus de vous connecter à chaque ouverture : il renouvelle la connexion tout seul. Pour Vercel, connectez-vous une dernière fois après cette mise à jour, et tout fonctionnera ensuite."
+	"picodeWhatsNew.fix.mcpSignIn": "**Atlassian et Vercel restent connectés.** PiCode ne vous demande plus de vous connecter à chaque ouverture : il renouvelle la connexion tout seul. Pour Vercel, connectez-vous une dernière fois après cette mise à jour, et tout fonctionnera ensuite.",
+	"picodeWhatsNew.fix.settingsEscape": "**Échap ferme les Paramètres.** Appuie sur Échap et la fenêtre se ferme, même juste après l'avoir ouverte. S'il y a du texte dans la recherche, le premier Échap l'efface.",
+	"picodeWhatsNew.fix.layoutKeepsChat": "**Changer de disposition garde ta conversation.** Passer d'Agent à Editor n'ouvre plus un nouveau chat : celui que tu avais reste.",
+	"picodeWhatsNew.fix.editorSessionsList": "**La liste des sessions s'ouvre dans Editor.** Le bouton qui montre tes sessions à côté du chat les ouvre maintenant à chaque fois.",
+	"picodeWhatsNew.fix.nanCredits": "**La consommation NaN est de nouveau juste.** NaN facture désormais en crédits, et Limites d'utilisation et l'anneau de consommation montrent ce que tu as vraiment dépensé des crédits de ton compte et quand ils se renouvellent."
 }

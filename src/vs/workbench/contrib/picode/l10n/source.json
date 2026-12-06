@@ -1509,6 +1509,7 @@
 	"picodeUsageLimitsStatOk": "with room",
 	"picodeUsageLimitsStatWarn": "near the limit",
 	"picodeUsageLimitsTokens": "{0} of {1} tokens",
+	"picodeUsageLimitsCredits": "{0} of {1} credits",
 	"picodeUsageLimitsUnavailable": "Your limits are not available yet — they will appear in a moment.",
 	"picodeUsageLimitsUpdatedAgo": "Updated {0} min ago",
 	"picodeUsageLimitsUpdatedNow": "Updated just now",
@@ -3225,5 +3226,9 @@
 	"picodeWhatsNew.fixes.latest": "New in {0}",
 	"picodeWhatsNew.fixes.earlier": "Earlier in {0}",
 	"picodeWhatsNew.fix.latestMarked": "**See at a glance what this update brings.** What's New puts this version's news first with a *New* label, and the list of fixes shows the latest ones apart from those of earlier updates.",
-	"picodeWhatsNew.fix.mcpSignIn": "**Atlassian and Vercel stay signed in.** PiCode no longer asks you to sign in to them each time you open it: it renews the sign-in on its own. For Vercel, sign in once more after this update and it keeps working from then on."
+	"picodeWhatsNew.fix.mcpSignIn": "**Atlassian and Vercel stay signed in.** PiCode no longer asks you to sign in to them each time you open it: it renews the sign-in on its own. For Vercel, sign in once more after this update and it keeps working from then on.",
+	"picodeWhatsNew.fix.settingsEscape": "**Escape closes Settings.** Press Esc and the Settings window closes, even right after opening it. With text in its search box, the first Esc clears it.",
+	"picodeWhatsNew.fix.layoutKeepsChat": "**Switching layouts keeps your conversation.** Going between Agent and Editor no longer opens a new chat: the one you had open stays.",
+	"picodeWhatsNew.fix.editorSessionsList": "**The sessions list opens in Editor.** The button that shows your sessions next to the chat now always opens them.",
+	"picodeWhatsNew.fix.nanCredits": "**NaN usage is right again.** NaN now bills in credits, and Usage limits and the usage ring show what you really spent of your account's credits, and when they renew."
 }

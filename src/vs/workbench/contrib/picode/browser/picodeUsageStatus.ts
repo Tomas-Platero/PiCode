@@ -39,6 +39,8 @@ interface IUsageModel {
 	readonly name: string;
 	readonly used: number;
 	readonly cap: number;
+	/** What `used` and `cap` count; tokens when absent. */
+	readonly unit?: 'tokens' | 'credits';
 	readonly usedPercent: number;
 	readonly resetAt: number | null;
 	readonly window?: IUsageWindow;
@@ -66,6 +68,11 @@ function isUsageData(value: unknown): value is IUsageData {
 }
 
 /** Tokens as people read them: `3.00B`, `299M`, `12k`. */
+/** Credits as people read them: `2,224.8`, `14,000`. */
+function credits(value: number): string {
+	return value.toLocaleString(undefined, { maximumFractionDigits: 1 });
+}
+
 function tokens(value: number): string {
 	if (value >= 1e9) {
 		return `${(value / 1e9).toFixed(2)}B`;
@@ -233,8 +240,9 @@ class UsagePanel extends Disposable {
 				append(nameCell, $('span.picode-usage-dot')).title = localize('picodeUsageInUse', "In use in the chat");
 			}
 			append(nameCell, $('span')).textContent = model.name;
-			append(row, $('td.picode-usage-num')).textContent = tokens(model.used);
-			append(row, $('td.picode-usage-num')).textContent = tokens(model.cap);
+			const amount = model.unit === 'credits' ? credits : tokens;
+			append(row, $('td.picode-usage-num')).textContent = amount(model.used);
+			append(row, $('td.picode-usage-num')).textContent = amount(model.cap);
 			const usageCell = append(row, $('td.picode-usage-meter'));
 			const bar = append(usageCell, $('.picode-usage-bar'));
 			const fill = append(bar, $('.picode-usage-fill'));
