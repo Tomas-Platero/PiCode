@@ -1,6 +1,10 @@
 {
 	"versions": [
 		{
+			"version": "3.1.19",
+			"notes": "### 🐛 Fixed\n\n- **Atlassian and Vercel stay signed in.** PiCode no longer asks you to sign in to them each time you open it: it renews the sign-in on its own. For Vercel, sign in once more after this update and it keeps working from then on."
+		},
+		{
 			"version": "3.1.18",
 			"notes": "### ✨ New\n\n- **Tell PiCode how you like to work.** Write it once in *Settings › Instructions* and PiCode keeps it in mind in every chat: the language you want, how long answers should be, what to check with you first. Say \"from now on…\" in a chat and PiCode offers to save it for you, with *Save* or *Not now*. Your instructions travel with Cloud sync, can be brought over from the agent in your terminal and show up in *Status › Context*.\n- **Jump to any conversation with Ctrl+P.** Pick *Go to Session* (or type `session `) to reopen a chat from the keyboard. In the Agent layout the list keeps to what you use, and background job output no longer crowds your recent files.\n\n### 🐛 Fixed\n\n- **See at a glance what an update brings.** What's New puts this version's news first with a *New* label, and the list of fixes shows the latest ones apart from those of earlier updates."
 		},
