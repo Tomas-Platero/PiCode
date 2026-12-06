@@ -3224,5 +3224,6 @@
 	"picodeWhatsNew.tag.latest": "Nuevo en la {0}",
 	"picodeWhatsNew.fixes.latest": "Nuevo en la {0}",
 	"picodeWhatsNew.fixes.earlier": "Antes en la {0}",
-	"picodeWhatsNew.fix.latestMarked": "**Ve de un vistazo qué trae esta actualización.** Novedades pone primero lo de esta versión con la etiqueta *Nuevo*, y la lista de arreglos separa los últimos de los de actualizaciones anteriores."
+	"picodeWhatsNew.fix.latestMarked": "**Ve de un vistazo qué trae esta actualización.** Novedades pone primero lo de esta versión con la etiqueta *Nuevo*, y la lista de arreglos separa los últimos de los de actualizaciones anteriores.",
+	"picodeWhatsNew.fix.mcpSignIn": "**Atlassian y Vercel ya no cierran tu sesión.** PiCode deja de pedirte que entres cada vez que lo abres: renueva la sesión por su cuenta. En Vercel, entra una vez más tras esta actualización y a partir de ahí seguirá funcionando."
 }

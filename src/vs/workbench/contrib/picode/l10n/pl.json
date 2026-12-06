@@ -3224,5 +3224,6 @@
 	"picodeWhatsNew.tag.latest": "Nowość w {0}",
 	"picodeWhatsNew.fixes.latest": "Nowe w {0}",
 	"picodeWhatsNew.fixes.earlier": "Wcześniej w {0}",
-	"picodeWhatsNew.fix.latestMarked": "**Od razu widać, co przynosi ta aktualizacja.** Okno Co nowego pokazuje nowości tej wersji na początku z etykietą *Nowość*, a lista poprawek oddziela najnowsze od tych z wcześniejszych aktualizacji."
+	"picodeWhatsNew.fix.latestMarked": "**Od razu widać, co przynosi ta aktualizacja.** Okno Co nowego pokazuje nowości tej wersji na początku z etykietą *Nowość*, a lista poprawek oddziela najnowsze od tych z wcześniejszych aktualizacji.",
+	"picodeWhatsNew.fix.mcpSignIn": "**Atlassian i Vercel pozostają zalogowane.** PiCode nie prosi już o logowanie przy każdym uruchomieniu — sam odnawia sesję. W Vercelu zaloguj się jeszcze raz po tej aktualizacji, a potem wszystko będzie działać."
 }

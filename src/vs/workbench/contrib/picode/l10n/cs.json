@@ -3224,5 +3224,6 @@
 	"picodeWhatsNew.tag.latest": "Novinka ve {0}",
 	"picodeWhatsNew.fixes.latest": "Nové ve {0}",
 	"picodeWhatsNew.fixes.earlier": "Dříve ve {0}",
-	"picodeWhatsNew.fix.latestMarked": "**Hned uvidíte, co tahle aktualizace přináší.** Okno Co je nového dává novinky této verze na začátek se štítkem *Nové* a v seznamu oprav jsou ty nejnovější odděleně od oprav z dřívějších aktualizací."
+	"picodeWhatsNew.fix.latestMarked": "**Hned uvidíte, co tahle aktualizace přináší.** Okno Co je nového dává novinky této verze na začátek se štítkem *Nové* a v seznamu oprav jsou ty nejnovější odděleně od oprav z dřívějších aktualizací.",
+	"picodeWhatsNew.fix.mcpSignIn": "**Atlassian a Vercel zůstanou přihlášené.** PiCode vás už nežádá o přihlášení při každém spuštění: přihlášení si obnoví sám. U Vercelu se po této aktualizaci přihlaste ještě jednou a od té doby to bude fungovat."
 }

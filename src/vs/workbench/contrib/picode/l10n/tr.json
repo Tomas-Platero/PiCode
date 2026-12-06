@@ -3224,5 +3224,6 @@
 	"picodeWhatsNew.tag.latest": "{0} sürümünde yeni",
 	"picodeWhatsNew.fixes.latest": "{0} sürümünde yeni",
 	"picodeWhatsNew.fixes.earlier": "{0} sürümünde daha önce",
-	"picodeWhatsNew.fix.latestMarked": "**Bu güncellemenin neler getirdiğini bir bakışta görün.** Yenilikler penceresi bu sürümün yeniliklerini *Yeni* etiketiyle en başa koyar, düzeltmeler listesi de en yenileri önceki güncellemelerinkinden ayırır."
+	"picodeWhatsNew.fix.latestMarked": "**Bu güncellemenin neler getirdiğini bir bakışta görün.** Yenilikler penceresi bu sürümün yeniliklerini *Yeni* etiketiyle en başa koyar, düzeltmeler listesi de en yenileri önceki güncellemelerinkinden ayırır.",
+	"picodeWhatsNew.fix.mcpSignIn": "**Atlassian ve Vercel oturumu açık kalır.** PiCode artık her açılışta giriş yapmanızı istemiyor; oturumu kendisi yeniliyor. Vercel için bu güncellemeden sonra bir kez daha giriş yapın, sonrasında çalışmaya devam eder."
 }
