@@ -192,14 +192,18 @@ export async function transcriptHtml(transcript: Transcript, render: RenderMarkd
 				steps.push(`<li class="says"><div class="body">${await markdown(step.text)}</div></li>`);
 				break;
 			case 'thinking':
-				steps.push(`<li class="thinks"><details><summary>${escapeHtml(l10n.t('Thinking'))}</summary><div class="body">${await markdown(step.text)}</div></details></li>`);
+				// The reasoning stays open, in the chat's own soft amber; tools fold under their name.
+				steps.push(`<li class="thinks"><div class="label">${escapeHtml(l10n.t('Thinking'))}</div><div class="body">${await markdown(step.text)}</div></li>`);
 				break;
 			case 'note':
 				steps.push(`<li class="note">${escapeHtml(step.text)}</li>`);
 				break;
 			case 'tool': {
 				const state = step.isError ? 'error' : step.running ? 'running' : 'done';
-				steps.push(`<li class="tool ${state}"><div class="call"><span class="name">${escapeHtml(step.name)}</span>${step.args.length > 0 ? `<code class="args">${escapeHtml(step.args)}</code>` : ''}</div>${step.output.length > 0 ? `<details><summary>${escapeHtml(l10n.t('Output'))}</summary><pre>${escapeHtml(step.output)}</pre></details>` : ''}</li>`);
+				const call = step.args.length > 0 ? `<pre class="args">${escapeHtml(step.args)}</pre>` : '';
+				const output = step.output.length > 0 ? `<div class="label">${escapeHtml(l10n.t('Output'))}</div><pre class="output">${escapeHtml(step.output)}</pre>` : '';
+				const name = `<span class="name">${escapeHtml(step.name)}</span>`;
+				steps.push(call || output ? `<li class="tool ${state}"><details><summary>${name}</summary>${call}${output}</details></li>` : `<li class="tool ${state}"><div class="call">${name}</div></li>`);
 				break;
 			}
 		}
@@ -252,14 +256,21 @@ details > summary { cursor: pointer; color: var(--vscode-descriptionForeground);
 .timeline > li.note::before, .timeline > li.thinks::before { opacity: .5; }
 .says .body > :first-child, .answer .body > :first-child, .task .body > :first-child { margin-top: 0; }
 .says .body > :last-child, .answer .body > :last-child, .task .body > :last-child { margin-bottom: 0; }
-.thinks { color: var(--vscode-descriptionForeground); }
-.thinks .body { font-style: italic; padding: 6px 0 0; }
+.thinks { --thinking: #e6d49a; color: var(--thinking); }
+body.vscode-light .thinks { --thinking: #8a6514; }
+body.vscode-high-contrast .thinks, body.vscode-high-contrast-light .thinks { --thinking: var(--vscode-descriptionForeground); }
+.thinks .body { font-style: italic; margin: 4px 0 0; padding-inline-start: 10px; border-inline-start: 2px solid color-mix(in srgb, var(--thinking) 45%, transparent); }
+.label { font-size: 12px; color: var(--vscode-descriptionForeground); margin: 8px 0 0; }
+.thinks .label { color: inherit; margin: 0; }
 .note { color: var(--vscode-descriptionForeground); font-size: 12px; font-style: italic; }
 .tool .call { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .tool.error .name { color: var(--vscode-testing-iconFailed, #f85149); }
 .tool .name { font-weight: 600; font-family: var(--vscode-editor-font-family); }
-.tool .args { font-family: var(--vscode-editor-font-family); font-size: 12px; color: var(--vscode-descriptionForeground); word-break: break-all; background: none; padding: 0; }
-.tool details { margin: 4px 0 0; }
+.tool summary .name { color: var(--vscode-foreground); font-size: 13px; }
+.tool.error summary .name { color: var(--vscode-testing-iconFailed, #f85149); }
+.tool pre.args { color: var(--vscode-foreground); white-space: pre-wrap; word-break: break-all; }
+.tool.done pre.output { background: color-mix(in srgb, var(--vscode-testing-iconPassed, #3fb950) 12%, var(--vscode-editor-background)); }
+.tool.error pre.output { background: color-mix(in srgb, var(--vscode-testing-iconFailed, #f85149) 12%, var(--vscode-editor-background)); }
 pre { background: var(--vscode-textCodeBlock-background); border-radius: 6px; padding: 10px 12px; overflow-x: auto; font-family: var(--vscode-editor-font-family); font-size: 12px; max-height: 320px; margin: 6px 0 0; }
 .answer { border: 1px solid var(--vscode-focusBorder, var(--vscode-widget-border)); border-radius: 10px; padding: 4px 18px 14px; background: var(--vscode-textBlockQuote-background); }
 .answer h2 { color: var(--vscode-foreground); }

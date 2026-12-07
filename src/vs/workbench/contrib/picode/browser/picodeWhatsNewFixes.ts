@@ -24,6 +24,14 @@ export interface IWhatsNewFix {
 export function whatsNewFixes(): readonly IWhatsNewFix[] {
 	return [
 		{
+			since: '3.1.24',
+			text: localize('picodeWhatsNew.fix.agentPage', "**See what an agent thought.** Opening an agent from its card shows its reasoning right away, in the same soft amber as the chat. Each tool folds under its name, and inside it the command and its output, on light green when it worked and light red when it failed."),
+		},
+		{
+			since: '3.1.24',
+			text: localize('picodeWhatsNew.fix.syncFileIcons', "**Each file with its own icon.** In Cloud sync › Earlier copies, files no longer show a folder icon beside their own."),
+		},
+		{
 			since: '3.1.23',
 			text: localize('picodeWhatsNew.fix.syncBackups', "**Earlier copies open again.** In Settings › Cloud sync › Earlier copies, opening a saved copy no longer shows an error: you can look through what each copy holds again."),
 		},
