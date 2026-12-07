@@ -3248,5 +3248,6 @@
 	"picodeWhatsNew.fix.syncBackups": "**As cópias anteriores abrem de novo.** Em Configurações › Sincronização na nuvem › Cópias anteriores, abrir uma cópia salva não mostra mais um erro: você pode ver de novo o que cada cópia guarda.",
 	"picodeWhatsNew.fix.syncRows": "**Uma lista de sincronização mais limpa.** As linhas que nunca teriam nada, os servidores MCP próprios do editor e os arquivos de prompts, saíram: seus servidores MCP já viajam com Agentes. E os ícones de pasta da lista não aparecem mais quebrados.",
 	"picodeWhatsNew.fix.agentPage": "**Veja o que um agente pensou.** Ao abrir um agente pelo seu cartão, o raciocínio dele aparece na hora, no mesmo âmbar suave do chat. Cada ferramenta fica recolhida sob o seu nome e, dentro, o comando e a saída, em fundo verde-claro quando deu certo e vermelho-claro quando falhou.",
-	"picodeWhatsNew.fix.syncFileIcons": "**Cada arquivo com o seu ícone.** Em Sincronização na nuvem › Cópias anteriores, os arquivos não mostram mais um ícone de pasta ao lado do seu."
+	"picodeWhatsNew.fix.syncFileIcons": "**Cada arquivo com o seu ícone.** Em Sincronização na nuvem › Cópias anteriores, os arquivos não mostram mais um ícone de pasta ao lado do seu.",
+	"picodeWhatsNew.fix.leanAgents": "**Os agentes começam mais cedo.** Cada agente agora inicia só com o que precisa, então fica pronto para trabalhar em cerca de metade do tempo de antes."
 }

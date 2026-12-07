@@ -1340,6 +1340,14 @@ play. Unverified in a running editor.
   error.
 - **Probado:** el pi del editor arrancado como subagente sobre NaN agotado: el primer intento da 402,
   cambia a Omni y responde en el mismo trabajo.
+- **2026-12-07 · Subagentes ligeros** (*"noto los subagentes muy lentos… hay retraso entre acción y
+  acción"*, *"Sí, hazlo"*): medido un subagente de 47 s, ~17 s se iban en arrancar; entre acciones los tiempos
+  eran normales (modelo 2–3 s, herramientas 0,4–1,6 s). Cada hijo cargaba todos los paquetes del perfil
+  (~8,5 s hasta estar listo; 3,8 s sin ellos). Ni el ejecutable del editor frente a Node ni los MCP cambiaban
+  nada. Ahora la señal lleva `noExtensions: true` y solo lo que usan los agentes de gentle: su lista corta,
+  `quiet-tools.ts` (`codemode`), `gentle-engram` (`mem_save` del worker) y nuestro fallback; las
+  herramientas web las añade gentle-pi solo cuando el agente las pide. Medido: ~3,7–3,8 s. Coste aceptado:
+  un agente propio que pida herramientas de otro paquete, de intercom o de un MCP, ya no las tiene en el hijo.
 
 ### Adenda 6 (2026-11-21) · Lo que Gentle AI instala para pi y gentle-pi no trae
 

@@ -76,24 +76,34 @@ export function pointChildPiAtThisPi(cliEntry: string, exists: (path: string) =>
 /** gentle-pi's signal for the extensions every subagent loads with `--extension`. */
 export const CHILD_INJECTION_ENV = 'GENTLE_SHELL_CHILD_PACKAGE_INJECTION';
 
-/** What gentle-pi hands its subagents when no signal is set; the signal replaces it, so it is repeated. */
-const GENTLE_CHILD_EXTENSIONS = ['child-context.ts', 'child-safety.ts', 'nan-provider.ts'];
+/**
+ * The gentle-pi files every subagent loads: its own short list (`child-context.ts`,
+ * `child-safety.ts`, `nan-provider.ts`, which the signal replaces, so it is repeated) and
+ * `quiet-tools.ts`, which gives the agents their `codemode` tool.
+ */
+const GENTLE_CHILD_EXTENSIONS = ['child-context.ts', 'child-safety.ts', 'nan-provider.ts', 'quiet-tools.ts'];
+
+/** The memory package, beside gentle-pi: its `mem_save` is in the worker agent's tools. */
+const MEMORY_PACKAGE = 'gentle-engram';
 
 /**
- * Adds one extension of PiCode's to every gentle-pi subagent: the model fallback
- * (`subagent-model-fallback.ts`). gentle-pi forwards the extensions named in its injection signal
- * to each child instead of its own short list, so that list — the ones of its files that exist —
- * goes first. Nothing is set when the fallback file is missing.
+ * Starts every gentle-pi subagent with only what its agents use, plus one extension of PiCode's:
+ * the model fallback (`subagent-model-fallback.ts`). gentle-pi forwards the extensions named in its
+ * injection signal to each child. With `noExtensions` the child skips the rest of the profile's
+ * packages — loading them all made each subagent take ~8.5 s to start instead of ~3.7 s. The web
+ * tools still arrive: gentle-pi adds pi-web-access itself to an agent that asks for them. Nothing
+ * is set when the fallback file is missing.
  */
 export function subagentInjectionEnv(gentlePiDir: string, fallbackExtension: string, exists: (path: string) => boolean): Readonly<Record<string, string>> {
 	if (!exists(fallbackExtension)) {
 		return {};
 	}
 	const extensionPaths = [
-		...GENTLE_CHILD_EXTENSIONS.map(name => path.join(gentlePiDir, 'extensions', name)).filter(exists),
-		fallbackExtension,
-	];
-	return { [CHILD_INJECTION_ENV]: JSON.stringify({ version: 1, noExtensions: false, extensionPaths }) };
+		...GENTLE_CHILD_EXTENSIONS.map(name => path.join(gentlePiDir, 'extensions', name)),
+		path.join(path.dirname(gentlePiDir), MEMORY_PACKAGE),
+	].filter(exists);
+	extensionPaths.push(fallbackExtension);
+	return { [CHILD_INJECTION_ENV]: JSON.stringify({ version: 1, noExtensions: true, extensionPaths }) };
 }
 
 /** `env` with the product's variables laid over it; the product's values win. */
