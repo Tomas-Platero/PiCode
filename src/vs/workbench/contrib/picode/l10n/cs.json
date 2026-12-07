@@ -1342,8 +1342,6 @@
 	"picodeSyncConflicts": "Části ({0}) se změnily tady i v cloudu. Vyberte, které ponechat.",
 	"picodeSyncCount": "{0} z {1}",
 	"picodeSyncDescription": "Vaše nastavení na každém počítači, kde se přihlásíte.",
-	"picodeSyncEditorMcp": "Servery MCP editoru",
-	"picodeSyncEditorMcpDetail": "Servery MCP, které jste přidali přímo do editoru.",
 	"picodeSyncExtensions": "Rozšíření",
 	"picodeSyncExtensionsDescription": "Rozšíření, která jste nainstalovali.",
 	"picodeSyncFlowOthers": "Další počítače: {0}",
@@ -3246,5 +3244,7 @@
 	"picodeReviewHereException": "Zde vypnuto, v ostatních projektech zapnuto",
 	"picodeReviewNoModel": "Zatím bez modelu",
 	"picodeWhatsNew.fix.reviewCard": "**Kontrola kódu na jednom místě.** V Nastavení › Gentle AI je teď jediná karta Kontrola kódu: jeden přepínač pro všechny projekty, výjimka pro otevřený projekt a čtyři kontroloři s modely, s upozorněním, když některý chybí. Změny platí hned, bez otevírání chatu.",
-	"picodeWhatsNew.fix.commandColon": "**Příkazy chatu si ponechají název.** Když z nabídky `/` vyberete příkaz jako `/gentle:yolo`, zapíše se tak, jak je, s dvojtečkou, a ne `/gentle yolo`."
+	"picodeWhatsNew.fix.commandColon": "**Příkazy chatu si ponechají název.** Když z nabídky `/` vyberete příkaz jako `/gentle:yolo`, zapíše se tak, jak je, s dvojtečkou, a ne `/gentle yolo`.",
+	"picodeWhatsNew.fix.syncBackups": "**Starší kopie se znovu otevírají.** V Nastavení › Cloudová synchronizace › Starší kopie už otevření uložené kopie nehlásí chybu: znovu si můžete prohlédnout, co každá kopie obsahuje.",
+	"picodeWhatsNew.fix.syncRows": "**Přehlednější seznam synchronizace.** Řádky, které nikdy nemohly nic obsahovat, tedy vlastní servery MCP editoru a soubory s pokyny, zmizely: vaše servery MCP už putují s Agenty. A ikony složek v seznamu už nejsou rozbité."
 }

@@ -1342,8 +1342,6 @@
 	"picodeSyncConflicts": "Części zmienione tutaj i w chmurze: {0}. Wybierz, które zachować.",
 	"picodeSyncCount": "{0} z {1}",
 	"picodeSyncDescription": "Twoja konfiguracja na każdym komputerze, na którym się zalogujesz.",
-	"picodeSyncEditorMcp": "Serwery MCP edytora",
-	"picodeSyncEditorMcpDetail": "Serwery MCP dodane bezpośrednio do edytora.",
 	"picodeSyncExtensions": "Rozszerzenia",
 	"picodeSyncExtensionsDescription": "Rozszerzenia, które zainstalowałeś.",
 	"picodeSyncFlowOthers": "Inne komputery: {0}",
@@ -3246,5 +3244,7 @@
 	"picodeReviewHereException": "Tu wyłączony, w pozostałych projektach włączony",
 	"picodeReviewNoModel": "Jeszcze bez modelu",
 	"picodeWhatsNew.fix.reviewCard": "**Przegląd kodu w jednym miejscu.** Ustawienia › Gentle AI mają teraz jedną kartę Przegląd kodu: jeden przełącznik dla wszystkich projektów, wyjątek dla otwartego projektu i czterech recenzentów z ich modelami, z ostrzeżeniem, gdy któregoś brakuje. Zmiany działają od razu, bez otwierania czatu.",
-	"picodeWhatsNew.fix.commandColon": "**Polecenia czatu zachowują nazwę.** Wybranie z menu `/` polecenia takiego jak `/gentle:yolo` wpisuje je teraz bez zmian, z dwukropkiem, zamiast `/gentle yolo`."
+	"picodeWhatsNew.fix.commandColon": "**Polecenia czatu zachowują nazwę.** Wybranie z menu `/` polecenia takiego jak `/gentle:yolo` wpisuje je teraz bez zmian, z dwukropkiem, zamiast `/gentle yolo`.",
+	"picodeWhatsNew.fix.syncBackups": "**Wcześniejsze kopie znów się otwierają.** W Ustawienia › Synchronizacja w chmurze › Wcześniejsze kopie otwarcie zapisanej kopii nie pokazuje już błędu: znów możesz przejrzeć, co zawiera każda kopia.",
+	"picodeWhatsNew.fix.syncRows": "**Bardziej przejrzysta lista synchronizacji.** Zniknęły wiersze, które nigdy nie mogły nic zawierać, czyli własne serwery MCP edytora i pliki z promptami: Twoje serwery MCP i tak są synchronizowane z Agentami. A ikony folderów na liście nie wyświetlają się już jako uszkodzone."
 }
