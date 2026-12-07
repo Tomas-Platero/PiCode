@@ -69,6 +69,13 @@ test('the page shows each part in order, with the steps as a timeline', async ()
 	assert.doesNotMatch(html, /Updating as it works/);
 });
 
+test('the reasoning stays open and each tool folds under its name', async () => {
+	const html = await transcriptHtml(transcriptOf(record)!, plain, 0);
+	assert.match(html, /<li class="thinks"><div class="label">Thinking<\/div><div class="body">/, 'the reasoning is not folded');
+	assert.match(html, /<li class="tool done"><details><summary><span class="name">find<\/span><\/summary><pre class="args">/, 'the call folds under the tool name');
+	assert.match(html, /<li class="tool error"><details><summary>/, 'a failed tool folds too');
+});
+
 test('text from an agent can never become markup of the page', async () => {
 	const hostile = { task: { agent: '<b>a</b>', label: '<img src=x>', status: 'failed', error: '<script>1</script>' }, thread: { items: [{ kind: 'tool', name: '<i>', args: '<u>', output: '<script>2</script>' }, { kind: 'note', text: '<em>n</em>' }] } };
 	const html = await transcriptHtml(transcriptOf(hostile)!, plain, 0);

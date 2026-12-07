@@ -88,7 +88,7 @@ export function parsePiProfileSyncContent(syncData: ISyncData): IStringDictionar
  * Development and tests fall back to the data folder that belongs to the running instance,
  * which is the same layout the portable distribution uses.
  */
-function resolvePiProfileFolder(environmentService: INativeEnvironmentService): string {
+export function resolvePiProfileFolder(environmentService: INativeEnvironmentService): string {
 	if (execPath && /picode/i.test(execPath)) {
 		// Packaged PiCode: dirname(PiCode.exe) is the distribution root.
 		return join(dirname(execPath), ...PI_PROFILE_DISTRIBUTION_SUBPATH);

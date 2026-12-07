@@ -127,7 +127,7 @@ function sync(element: Element): void {
 }
 
 function syncTree(root: Element): void {
-	if (root.matches(ICONS_SELECTOR)) {
+	if (root.matches(ICONS_SELECTOR) || root.querySelector(':scope > .picode-icon')) {
 		sync(root);
 	}
 	for (const element of root.querySelectorAll(ICONS_SELECTOR)) {
@@ -169,7 +169,9 @@ class PicodeIconSwapContribution extends Disposable implements IWorkbenchContrib
 			for (const record of records) {
 				if (record.type === 'attributes') {
 					const target = record.target as Element;
-					if (target.matches(ICONS_SELECTOR) || target.classList.contains(DRAWN_CLASS)) {
+					// A reused list row can drop every icon class at once (a folder row now showing a
+					// file): it still carries the old drawing, which has to go.
+					if (target.matches(ICONS_SELECTOR) || target.classList.contains(DRAWN_CLASS) || target.querySelector(':scope > .picode-icon')) {
 						pending.add(target);
 					}
 				} else {

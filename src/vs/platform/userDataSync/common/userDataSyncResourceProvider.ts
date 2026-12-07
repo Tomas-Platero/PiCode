@@ -20,7 +20,8 @@ import { getKeybindingsContentFromSyncContent } from './keybindingsSync.js';
 import { IConfigurationService } from '../../configuration/common/configuration.js';
 import { getTasksContentFromSyncContent } from './tasksSync.js';
 import { getMcpContentFromSyncContent } from './mcpSync.js';
-import { parsePiProfileSyncContent } from './piProfileSync.js';
+import { parsePiProfileSyncContent, resolvePiProfileFolder } from './piProfileSync.js';
+import { hasSecrets } from './piProfileContent.js';
 import { LocalExtensionsProvider, parseExtensions, stringify as stringifyExtensions } from './extensionsSync.js';
 import { LocalGlobalStateProvider, stringify as stringifyGlobalState } from './globalStateSync.js';
 import { IInstantiationService } from '../../instantiation/common/instantiation.js';
@@ -566,9 +567,12 @@ export class UserDataSyncResourceProviderService implements IUserDataSyncResourc
 			if (syncData) {
 				const files = parsePiProfileSyncContent(syncData);
 				if (files) {
+					// The cloud copy is compared with PiCode's own agent profile, never with `~/.pi/agent`
+					// (the PATH pi's). Files that hold keys have no local side: the diff would show them.
+					const folder = URI.file(resolvePiProfileFolder(this.environmentService));
 					return Object.keys(files).map(key => ({
 						resource: this.extUri.joinPath(uri, key),
-						comparableResource: profile?.isDefault ? this.extUri.joinPath(this.environmentService.userHome, '.pi', 'agent', key) : this.extUri.joinPath(uri, UserDataSyncResourceProviderService.NOT_EXISTING_RESOURCE)
+						comparableResource: profile?.isDefault && !hasSecrets(key) ? this.extUri.joinPath(folder, key) : this.extUri.joinPath(uri, UserDataSyncResourceProviderService.NOT_EXISTING_RESOURCE)
 					}));
 				}
 			}
