@@ -1,6 +1,10 @@
 {
 	"versions": [
 		{
+			"version": "3.1.25",
+			"notes": "### 🐛 Fixed\n\n- **Agents start sooner.** Each agent now starts with only what it needs, so it's ready to work in about half the time it took before."
+		},
+		{
 			"version": "3.1.24",
 			"notes": "### 🐛 Fixed\n\n- **See what an agent thought.** Opening an agent from its card shows its reasoning right away, in the same soft amber as the chat. Each tool folds under its name, and inside it the command and its output, on light green when it worked and light red when it failed.\n- **Each file with its own icon.** In Cloud sync › Earlier copies, files no longer show a folder icon beside their own."
 		},
