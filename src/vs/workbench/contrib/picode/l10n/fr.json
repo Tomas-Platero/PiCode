@@ -1342,8 +1342,6 @@
 	"picodeSyncConflicts": "{0} éléments ont changé ici et dans le cloud. Choisissez lesquels garder.",
 	"picodeSyncCount": "{0} sur {1}",
 	"picodeSyncDescription": "Votre configuration sur chaque ordinateur où vous vous connectez.",
-	"picodeSyncEditorMcp": "Serveurs MCP de l'éditeur",
-	"picodeSyncEditorMcpDetail": "Serveurs MCP que vous avez ajoutés à l'éditeur lui-même.",
 	"picodeSyncExtensions": "Extensions",
 	"picodeSyncExtensionsDescription": "Les extensions que vous avez installées.",
 	"picodeSyncFlowOthers": "{0} autres ordinateurs",
@@ -3246,5 +3244,7 @@
 	"picodeReviewHereException": "Désactivée ici, activée dans vos autres projets",
 	"picodeReviewNoModel": "Pas encore de modèle",
 	"picodeWhatsNew.fix.reviewCard": "**La revue de code au même endroit.** Réglages › Gentle AI n’a plus qu’une carte Revue de code : un interrupteur pour tous vos projets, une exception pour le projet ouvert et vos quatre relecteurs avec leur modèle, avec un avertissement s’il en manque un. Les changements s’appliquent aussitôt, sans ouvrir de chat.",
-	"picodeWhatsNew.fix.commandColon": "**Les commandes du chat gardent leur nom.** Choisir une commande comme `/gentle:yolo` dans le menu `/` l’écrit désormais telle quelle, avec ses deux-points, au lieu de `/gentle yolo`."
+	"picodeWhatsNew.fix.commandColon": "**Les commandes du chat gardent leur nom.** Choisir une commande comme `/gentle:yolo` dans le menu `/` l’écrit désormais telle quelle, avec ses deux-points, au lieu de `/gentle yolo`.",
+	"picodeWhatsNew.fix.syncBackups": "**Les copies précédentes s'ouvrent à nouveau.** Dans Paramètres › Synchronisation cloud › Copies précédentes, ouvrir une copie enregistrée n'affiche plus d'erreur : vous pouvez de nouveau voir ce que contient chaque copie.",
+	"picodeWhatsNew.fix.syncRows": "**Une liste de synchronisation plus claire.** Les lignes qui ne pouvaient jamais rien contenir, les serveurs MCP propres à l'éditeur et les fichiers d'instructions, ont disparu : vos serveurs MCP voyagent déjà avec Agents. Et les icônes de dossier de la liste ne s'affichent plus cassées."
 }

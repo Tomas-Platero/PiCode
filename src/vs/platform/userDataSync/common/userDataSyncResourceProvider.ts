@@ -161,6 +161,8 @@ export class UserDataSyncResourceProviderService implements IUserDataSyncResourc
 			case SyncResource.Profiles: return this.getProfilesAssociatedResources(uri, profile);
 			case SyncResource.PiProfile: return this.getPiProfileAssociatedResources(uri, profile);
 			case SyncResource.WorkspaceState: return [];
+			// A handle whose address could not be read back has no resource: nothing to list.
+			default: return [];
 		}
 	}
 

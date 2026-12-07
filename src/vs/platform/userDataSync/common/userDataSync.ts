@@ -179,7 +179,10 @@ export const enum SyncResource {
 	WorkspaceState = 'workspaceState',
 	PiProfile = 'piProfile',
 }
-export const ALL_SYNC_RESOURCES: SyncResource[] = [SyncResource.Settings, SyncResource.Keybindings, SyncResource.Snippets, SyncResource.Prompts, SyncResource.Tasks, SyncResource.Extensions, SyncResource.GlobalState, SyncResource.Profiles, SyncResource.Mcp, SyncResource.PiProfile];
+// PiCode: MCP servers live in the agent profile and travel with it (`PiProfile`). The editor's own
+// MCP list and Copilot's prompt files are not used, so `Mcp` and `Prompts` are not synced: they
+// would only show always-empty rows.
+export const ALL_SYNC_RESOURCES: SyncResource[] = [SyncResource.Settings, SyncResource.Keybindings, SyncResource.Snippets, SyncResource.Tasks, SyncResource.Extensions, SyncResource.GlobalState, SyncResource.Profiles, SyncResource.PiProfile];
 
 export function getPathSegments(collection: string | undefined, ...paths: string[]): string[] {
 	return collection ? [collection, ...paths] : paths;

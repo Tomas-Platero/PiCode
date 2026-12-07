@@ -1342,8 +1342,6 @@
 	"picodeSyncConflicts": "{0} parti sono cambiate qui e nel cloud. Scegli quali tenere.",
 	"picodeSyncCount": "{0} di {1}",
 	"picodeSyncDescription": "La tua configurazione su ogni computer in cui accedi.",
-	"picodeSyncEditorMcp": "Server MCP dell'editor",
-	"picodeSyncEditorMcpDetail": "Server MCP che hai aggiunto all'editor stesso.",
 	"picodeSyncExtensions": "Estensioni",
 	"picodeSyncExtensionsDescription": "Le estensioni che hai installato.",
 	"picodeSyncFlowOthers": "{0} altri computer",
@@ -3246,5 +3244,7 @@
 	"picodeReviewHereException": "Disattivata qui, attiva negli altri progetti",
 	"picodeReviewNoModel": "Nessun modello per ora",
 	"picodeWhatsNew.fix.reviewCard": "**La revisione del codice in un solo posto.** Impostazioni › Gentle AI ora ha un’unica scheda Revisione del codice: un interruttore per tutti i progetti, un’eccezione per il progetto aperto e i tuoi quattro revisori con il loro modello, con un avviso se ne manca uno. Le modifiche valgono subito, senza aprire una chat.",
-	"picodeWhatsNew.fix.commandColon": "**I comandi della chat mantengono il nome.** Scegliendo un comando come `/gentle:yolo` dal menu `/`, ora viene scritto così com’è, con i due punti, invece di `/gentle yolo`."
+	"picodeWhatsNew.fix.commandColon": "**I comandi della chat mantengono il nome.** Scegliendo un comando come `/gentle:yolo` dal menu `/`, ora viene scritto così com’è, con i due punti, invece di `/gentle yolo`.",
+	"picodeWhatsNew.fix.syncBackups": "**Le copie precedenti si riaprono.** In Impostazioni › Sincronizzazione cloud › Copie precedenti, aprire una copia salvata non mostra più un errore: puoi di nuovo vedere cosa contiene ogni copia.",
+	"picodeWhatsNew.fix.syncRows": "**Un elenco di sincronizzazione più ordinato.** Le righe che non potevano mai contenere nulla, i server MCP propri dell'editor e i file di prompt, non ci sono più: i tuoi server MCP viaggiano già con Agenti. E le icone delle cartelle nell'elenco non appaiono più rotte."
 }

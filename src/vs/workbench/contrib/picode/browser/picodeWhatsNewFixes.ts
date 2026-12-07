@@ -24,6 +24,14 @@ export interface IWhatsNewFix {
 export function whatsNewFixes(): readonly IWhatsNewFix[] {
 	return [
 		{
+			since: '3.1.23',
+			text: localize('picodeWhatsNew.fix.syncBackups', "**Earlier copies open again.** In Settings › Cloud sync › Earlier copies, opening a saved copy no longer shows an error: you can look through what each copy holds again."),
+		},
+		{
+			since: '3.1.23',
+			text: localize('picodeWhatsNew.fix.syncRows', "**A tidier Cloud sync list.** The rows that could never hold anything, the editor's own MCP servers and prompt files, are gone: your MCP servers already travel with Agents. And the list's folder icons no longer show a broken symbol."),
+		},
+		{
 			since: '3.1.22',
 			text: localize('picodeWhatsNew.fix.reviewCard', "**Code review in one place.** Settings › Gentle AI now has a single Code review card: one switch for all your projects, an exception for the project you have open, and your four reviewers with their models, with a warning when one is missing. Changes apply right away, without opening a chat."),
 		},

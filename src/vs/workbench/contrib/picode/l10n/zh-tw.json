@@ -1342,8 +1342,6 @@
 	"picodeSyncConflicts": "有 {0} 項在這裡和雲端都被變更了。請選擇保留哪些。",
 	"picodeSyncCount": "{0}/{1}",
 	"picodeSyncDescription": "在您登入的每部電腦上使用相同的設定。",
-	"picodeSyncEditorMcp": "編輯器 MCP 伺服器",
-	"picodeSyncEditorMcpDetail": "你新增到編輯器本身的 MCP 伺服器。",
 	"picodeSyncExtensions": "擴充功能",
 	"picodeSyncExtensionsDescription": "你安裝的擴充功能。",
 	"picodeSyncFlowOthers": "另外 {0} 部電腦",
@@ -3246,5 +3244,7 @@
 	"picodeReviewHereException": "此處關閉，其他專案開啟",
 	"picodeReviewNoModel": "尚無模型",
 	"picodeWhatsNew.fix.reviewCard": "**程式碼審查集中到一處。** 設定 › Gentle AI 現在只有一張「程式碼審查」卡片：一個適用於所有專案的開關、目前專案的例外，以及四位審查者和各自的模型（缺少時會提醒）。變更即時生效，不必開啟聊天。",
-	"picodeWhatsNew.fix.commandColon": "**聊天指令保留原名。** 在 `/` 選單中選擇 `/gentle:yolo` 這類指令時，現在會照原樣帶冒號寫入，而不是 `/gentle yolo`。"
+	"picodeWhatsNew.fix.commandColon": "**聊天指令保留原名。** 在 `/` 選單中選擇 `/gentle:yolo` 這類指令時，現在會照原樣帶冒號寫入，而不是 `/gentle yolo`。",
+	"picodeWhatsNew.fix.syncBackups": "**較早的副本又能開啟了。** 在 設定 › 雲端同步 › 較早的副本 中開啟已儲存的副本，不再出現錯誤：又可以查看每個副本裡存了什麼。",
+	"picodeWhatsNew.fix.syncRows": "**更清爽的雲端同步清單。** 移除了永遠不會有內容的列：編輯器自帶的 MCP 伺服器和提示檔案。你的 MCP 伺服器已經隨代理程式一起同步。清單中的資料夾圖示也不再顯示為損壞的符號。"
 }

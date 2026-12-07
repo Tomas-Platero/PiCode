@@ -1342,8 +1342,6 @@
 	"picodeSyncConflicts": "{0} Teile wurden hier und in der Cloud geändert. Wähle, welche bleiben sollen.",
 	"picodeSyncCount": "{0} von {1}",
 	"picodeSyncDescription": "Deine Einrichtung auf jedem Computer, auf dem du dich anmeldest.",
-	"picodeSyncEditorMcp": "MCP-Server des Editors",
-	"picodeSyncEditorMcpDetail": "MCP-Server, die du direkt zum Editor hinzugefügt hast.",
 	"picodeSyncExtensions": "Erweiterungen",
 	"picodeSyncExtensionsDescription": "Die Erweiterungen, die du installiert hast.",
 	"picodeSyncFlowOthers": "{0} andere Computer",
@@ -3246,5 +3244,7 @@
 	"picodeReviewHereException": "Hier aus, in deinen anderen Projekten an",
 	"picodeReviewNoModel": "Noch kein Modell",
 	"picodeWhatsNew.fix.reviewCard": "**Code-Review an einem Ort.** Einstellungen › Gentle AI hat jetzt eine einzige Karte Code-Review: ein Schalter für alle Projekte, eine Ausnahme für das offene Projekt und deine vier Prüfer mit ihren Modellen, mit einem Hinweis, wenn eines fehlt. Änderungen gelten sofort, ohne einen Chat zu öffnen.",
-	"picodeWhatsNew.fix.commandColon": "**Chat-Befehle behalten ihren Namen.** Wählst du einen Befehl wie `/gentle:yolo` im `/`-Menü, wird er jetzt so geschrieben, wie er ist, mit Doppelpunkt, statt `/gentle yolo`."
+	"picodeWhatsNew.fix.commandColon": "**Chat-Befehle behalten ihren Namen.** Wählst du einen Befehl wie `/gentle:yolo` im `/`-Menü, wird er jetzt so geschrieben, wie er ist, mit Doppelpunkt, statt `/gentle yolo`.",
+	"picodeWhatsNew.fix.syncBackups": "**Frühere Kopien lassen sich wieder öffnen.** Unter Einstellungen › Cloud-Sync › Frühere Kopien zeigt das Öffnen einer gespeicherten Kopie keinen Fehler mehr: Du kannst wieder ansehen, was jede Kopie enthält.",
+	"picodeWhatsNew.fix.syncRows": "**Eine aufgeräumte Cloud-Sync-Liste.** Die Zeilen, die nie etwas enthalten konnten – die eigenen MCP-Server des Editors und Prompt-Dateien –, sind weg: Deine MCP-Server reisen bereits mit Agenten mit. Und die Ordnersymbole der Liste sind nicht mehr kaputt."
 }

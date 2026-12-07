@@ -9,13 +9,14 @@ import { newWriteableBufferStream } from '../../../../base/common/buffer.js';
 import { CancellationToken } from '../../../../base/common/cancellation.js';
 import { Event } from '../../../../base/common/event.js';
 import { isWeb } from '../../../../base/common/platform.js';
+import { URI } from '../../../../base/common/uri.js';
 import { runWithFakedTimers } from '../../../../base/test/common/timeTravelScheduler.js';
 import { ensureNoDisposablesAreLeakedInTestSuite } from '../../../../base/test/common/utils.js';
 import { NullLogService } from '../../../log/common/log.js';
 import { IProductService } from '../../../product/common/productService.js';
 import { IRequestCompleteEvent, IRequestService } from '../../../request/common/request.js';
 import { IUserDataSyncStoreService, SyncResource, UserDataSyncErrorCode, UserDataSyncStoreError } from '../../common/userDataSync.js';
-import { RequestsSession, UserDataSyncStoreService } from '../../common/userDataSyncStoreService.js';
+import { refFromUrl, RequestsSession, UserDataSyncStoreService } from '../../common/userDataSyncStoreService.js';
 import { UserDataSyncClient, UserDataSyncTestServer } from './userDataSyncClient.js';
 
 suite('UserDataSyncStoreService', () => {
@@ -406,6 +407,21 @@ suite('UserDataSyncStoreService', () => {
 		assert.strictEqual(actual, expected);
 	});
 
+});
+
+suite('UserDataSyncStoreService refs', () => {
+
+	ensureNoDisposablesAreLeakedInTestSuite();
+
+	const resource = URI.parse('https://www.getpicode.app/api/v1/resource/piProfile');
+
+	test('a ref given as a path', () => {
+		assert.strictEqual(refFromUrl(resource, '/api/v1/resource/piProfile/ed67'), 'ed67');
+	});
+
+	test('a ref given as a full URL on another host', () => {
+		assert.strictEqual(refFromUrl(resource, 'https://picode-sync-api-taplatero.vercel.app/api/v1/resource/piProfile/ed67'), 'ed67');
+	});
 });
 
 suite('UserDataSyncRequestsSession', () => {

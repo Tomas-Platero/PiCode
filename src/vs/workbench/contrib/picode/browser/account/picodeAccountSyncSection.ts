@@ -92,7 +92,6 @@ const GROUPS: readonly IGroup[] = [
 			{ id: 'extensions', resource: SyncResource.Extensions, icon: Codicon.extensions, color: 'green', label: localize('picodeSyncExtensions', "Extensions"), description: localize('picodeSyncExtensionsDescription', "The extensions you installed.") },
 			{ id: 'snippets', resource: SyncResource.Snippets, icon: Codicon.symbolSnippet, color: 'yellow', label: localize('picodeSyncSnippets', "Snippets"), description: localize('picodeSyncSnippetsDescription', "Text you insert with a short word.") },
 			{ id: 'tasks', resource: SyncResource.Tasks, icon: Codicon.tasklist, color: 'red', label: localize('picodeSyncTasks', "Tasks"), description: localize('picodeSyncTasksDetail', "The tasks you set up to build or run your projects.") },
-			{ id: 'mcp', resource: SyncResource.Mcp, icon: Codicon.mcp, color: 'green', label: localize('picodeSyncEditorMcp', "Editor MCP servers"), description: localize('picodeSyncEditorMcpDetail', "MCP servers you added to the editor itself.") },
 			{ id: 'layout', resource: SyncResource.GlobalState, icon: Codicon.layout, color: 'orange', label: localize('picodeSyncLayout', "Layout"), description: localize('picodeSyncLayoutDescription', "How the editor looks and opens.") },
 		],
 	},

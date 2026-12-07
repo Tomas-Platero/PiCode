@@ -1342,8 +1342,6 @@
 	"picodeSyncConflicts": "{0} parts changed here and in the cloud. Choose which to keep.",
 	"picodeSyncCount": "{0} of {1}",
 	"picodeSyncDescription": "Your setup on every computer you sign in to.",
-	"picodeSyncEditorMcp": "Editor MCP servers",
-	"picodeSyncEditorMcpDetail": "MCP servers you added to the editor itself.",
 	"picodeSyncExtensions": "Extensions",
 	"picodeSyncExtensionsDescription": "The extensions you installed.",
 	"picodeSyncFlowOthers": "{0} other computers",
@@ -3246,5 +3244,7 @@
 	"picodeReviewHereException": "Off here, on in your other projects",
 	"picodeReviewNoModel": "No model yet",
 	"picodeWhatsNew.fix.reviewCard": "**Code review in one place.** Settings › Gentle AI now has a single Code review card: one switch for all your projects, an exception for the project you have open, and your four reviewers with their models, with a warning when one is missing. Changes apply right away, without opening a chat.",
-	"picodeWhatsNew.fix.commandColon": "**Chat commands keep their name.** Picking a command like `/gentle:yolo` from the `/` menu now writes it as it is, with its colon, instead of `/gentle yolo`."
+	"picodeWhatsNew.fix.commandColon": "**Chat commands keep their name.** Picking a command like `/gentle:yolo` from the `/` menu now writes it as it is, with its colon, instead of `/gentle yolo`.",
+	"picodeWhatsNew.fix.syncBackups": "**Earlier copies open again.** In Settings › Cloud sync › Earlier copies, opening a saved copy no longer shows an error: you can look through what each copy holds again.",
+	"picodeWhatsNew.fix.syncRows": "**A tidier Cloud sync list.** The rows that could never hold anything, the editor's own MCP servers and prompt files, are gone: your MCP servers already travel with Agents. And the list's folder icons no longer show a broken symbol."
 }

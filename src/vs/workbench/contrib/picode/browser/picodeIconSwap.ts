@@ -97,6 +97,12 @@ function sync(element: Element): void {
 	const isUri = element.classList.contains('uri-icon') && !element.closest('.picode-sessions-footer');
 	const current = element.querySelector(':scope > .picode-icon');
 	if (current?.getAttribute('data-picode-icon') === key) {
+		// A list row that is drawn again rewrites the icon's class names: the drawing stays, but the
+		// class that hides the glyph is gone, so both would show. Put it back (only when missing, as
+		// every class write wakes the observer again).
+		if (key && !element.classList.contains(DRAWN_CLASS)) {
+			element.classList.add(DRAWN_CLASS);
+		}
 		if (key && isUri) {
 			syncInk(element as HTMLElement);
 		}

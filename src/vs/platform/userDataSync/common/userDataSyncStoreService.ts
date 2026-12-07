@@ -50,6 +50,16 @@ export const REQUEST_SESSION_INTERVAL = 1000 * 60 * 5; /* 5 minutes */
 
 type UserDataSyncStore = IUserDataSyncStore & { defaultType: UserDataSyncStoreType };
 
+/**
+ * The ref of one revision in a resource's list. The list may give each revision as a path
+ * (`/v1/resource/settings/<ref>`) or, as PiCode's store does, as a full URL, possibly on another
+ * host than the store's. Only the path is compared, and the last segment is the fallback.
+ */
+export function refFromUrl(resourceUri: URI, url: string): string {
+	const path = /^[a-z][a-z0-9+.-]*:\/\//i.test(url) ? URI.parse(url).path : url;
+	return relativePath(resourceUri, resourceUri.with({ path })) ?? path.substring(path.lastIndexOf('/') + 1);
+}
+
 export abstract class AbstractUserDataSyncStoreManagementService extends Disposable implements IUserDataSyncStoreManagementService {
 
 	_serviceBrand: undefined;
@@ -316,7 +326,7 @@ export class UserDataSyncStoreClient extends Disposable {
 		const context = await this.request(uri.toString(), { type: 'GET', headers, callSite: 'userDataSync.getAllResourceRefs' }, [], CancellationToken.None);
 
 		const result = await asJson<{ url: string; created: number }[]>(context) || [];
-		return result.map(({ url, created }) => ({ ref: relativePath(uri, uri.with({ path: url }))!, created: created * 1000 /* Server returns in seconds */ }));
+		return result.map(({ url, created }) => ({ ref: refFromUrl(uri, url), created: created * 1000 /* Server returns in seconds */ }));
 	}
 
 	async resolveResourceContent(resource: ServerResource, ref: string, collection?: string, headers: IHeaders = {}): Promise<string | null> {

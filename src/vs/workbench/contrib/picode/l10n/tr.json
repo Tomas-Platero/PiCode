@@ -1342,8 +1342,6 @@
 	"picodeSyncConflicts": "{0} bölüm hem burada hem bulutta değişti. Hangilerini tutacağını seç.",
 	"picodeSyncCount": "{1} içinden {0}",
 	"picodeSyncDescription": "Oturum açtığınız her bilgisayarda kurulumunuz.",
-	"picodeSyncEditorMcp": "Düzenleyici MCP sunucuları",
-	"picodeSyncEditorMcpDetail": "Düzenleyicinin kendisine eklediğin MCP sunucuları.",
 	"picodeSyncExtensions": "Uzantılar",
 	"picodeSyncExtensionsDescription": "Yüklediğin uzantılar.",
 	"picodeSyncFlowOthers": "{0} başka bilgisayar",
@@ -3246,5 +3244,7 @@
 	"picodeReviewHereException": "Burada kapalı, diğer projelerinizde açık",
 	"picodeReviewNoModel": "Henüz model yok",
 	"picodeWhatsNew.fix.reviewCard": "**Kod incelemesi tek yerde.** Ayarlar › Gentle AI artık tek bir Kod incelemesi kartı içeriyor: tüm projeleriniz için bir anahtar, açık proje için bir istisna ve modelleriyle dört inceleyeniniz; biri eksikse uyarı verir. Değişiklikler sohbet açmadan hemen uygulanır.",
-	"picodeWhatsNew.fix.commandColon": "**Sohbet komutları adlarını korur.** `/` menüsünden `/gentle:yolo` gibi bir komut seçtiğinizde artık `/gentle yolo` yerine iki nokta üst üsteyle olduğu gibi yazılır."
+	"picodeWhatsNew.fix.commandColon": "**Sohbet komutları adlarını korur.** `/` menüsünden `/gentle:yolo` gibi bir komut seçtiğinizde artık `/gentle yolo` yerine iki nokta üst üsteyle olduğu gibi yazılır.",
+	"picodeWhatsNew.fix.syncBackups": "**Önceki kopyalar yeniden açılıyor.** Ayarlar › Bulut eşitleme › Önceki kopyalar bölümünde kayıtlı bir kopyayı açmak artık hata vermiyor: her kopyanın içinde ne olduğunu yeniden görebilirsin.",
+	"picodeWhatsNew.fix.syncRows": "**Daha düzenli bir bulut eşitleme listesi.** Hiçbir zaman bir şey içeremeyecek satırlar, yani düzenleyicinin kendi MCP sunucuları ve istem dosyaları kaldırıldı: MCP sunucuların zaten Ajanlar ile birlikte eşitleniyor. Listedeki klasör simgeleri de artık bozuk görünmüyor."
 }
