@@ -3248,5 +3248,6 @@
 	"picodeWhatsNew.fix.syncBackups": "**Earlier copies open again.** In Settings › Cloud sync › Earlier copies, opening a saved copy no longer shows an error: you can look through what each copy holds again.",
 	"picodeWhatsNew.fix.syncRows": "**A tidier Cloud sync list.** The rows that could never hold anything, the editor's own MCP servers and prompt files, are gone: your MCP servers already travel with Agents. And the list's folder icons no longer show a broken symbol.",
 	"picodeWhatsNew.fix.agentPage": "**See what an agent thought.** Opening an agent from its card shows its reasoning right away, in the same soft amber as the chat. Each tool folds under its name, and inside it the command and its output, on light green when it worked and light red when it failed.",
-	"picodeWhatsNew.fix.syncFileIcons": "**Each file with its own icon.** In Cloud sync › Earlier copies, files no longer show a folder icon beside their own."
+	"picodeWhatsNew.fix.syncFileIcons": "**Each file with its own icon.** In Cloud sync › Earlier copies, files no longer show a folder icon beside their own.",
+	"picodeWhatsNew.fix.leanAgents": "**Agents start sooner.** Each agent now starts with only what it needs, so it's ready to work in about half the time it took before."
 }

@@ -225,15 +225,17 @@ test('pi-deepseek-search leaves the profile: its web_search clashes with pi-web-
 	assert.deepEqual(JSON.parse(result.text ?? '{}').packages, ['npm:pi-lens']);
 });
 
-test('every subagent loads gentle-pi\'s own child extensions and then the model fallback', () => {
+test('every subagent loads only what its agents use: gentle-pi\'s child extensions, codemode, memory and the model fallback', () => {
 	const gentle = path.join('/profile', 'npm', 'node_modules', 'gentle-pi');
+	const engram = path.join('/profile', 'npm', 'node_modules', 'gentle-engram');
 	const fallback = path.join('/connector', 'out', 'subagent-model-fallback.js');
-	const present = new Set([fallback, path.join(gentle, 'extensions', 'child-context.ts'), path.join(gentle, 'extensions', 'nan-provider.ts')]);
+	const present = new Set([fallback, engram, ...['child-context.ts', 'nan-provider.ts', 'quiet-tools.ts'].map(name => path.join(gentle, 'extensions', name))]);
 	const env = subagentInjectionEnv(gentle, fallback, file => present.has(file));
 	assert.deepEqual(JSON.parse(env[CHILD_INJECTION_ENV]!), {
 		version: 1,
-		noExtensions: false,
-		extensionPaths: [path.join(gentle, 'extensions', 'child-context.ts'), path.join(gentle, 'extensions', 'nan-provider.ts'), fallback],
+		// The rest of the profile's packages stay out: loading them all cost each subagent ~5 s to start.
+		noExtensions: true,
+		extensionPaths: [path.join(gentle, 'extensions', 'child-context.ts'), path.join(gentle, 'extensions', 'nan-provider.ts'), path.join(gentle, 'extensions', 'quiet-tools.ts'), engram, fallback],
 	});
 	// Without the fallback file nothing changes: gentle-pi keeps its own list.
 	assert.deepEqual(subagentInjectionEnv(gentle, fallback, () => false), {});

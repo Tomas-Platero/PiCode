@@ -24,6 +24,10 @@ export interface IWhatsNewFix {
 export function whatsNewFixes(): readonly IWhatsNewFix[] {
 	return [
 		{
+			since: '3.1.25',
+			text: localize('picodeWhatsNew.fix.leanAgents', "**Agents start sooner.** Each agent now starts with only what it needs, so it's ready to work in about half the time it took before."),
+		},
+		{
 			since: '3.1.24',
 			text: localize('picodeWhatsNew.fix.agentPage', "**See what an agent thought.** Opening an agent from its card shows its reasoning right away, in the same soft amber as the chat. Each tool folds under its name, and inside it the command and its output, on light green when it worked and light red when it failed."),
 		},
