@@ -44,6 +44,17 @@ export const RESOURCE_NAME_PATTERN = /^[A-Za-z0-9_-]+$/;
 export const REF_PATTERN = /^[A-Za-z0-9-]+$/;
 
 /**
+ * A ref as the client sends it, without the HTTP framing it may still carry. Builds that stored
+ * the `ETag` header verbatim kept the quotes (`"<ref>"`, or `W/"<ref>"` once an intermediary
+ * weakened it) and then put them in the path. The quotes are delimiters, never part of the ref.
+ */
+export function normalizeRefParam(ref: string): string {
+  const trimmed = ref.trim();
+  const quoted = /^W\/"(.*)"$/i.exec(trimmed) ?? /^"(.*)"$/.exec(trimmed);
+  return quoted ? (quoted[1] ?? "") : trimmed;
+}
+
+/**
  * Coarse ceiling on the serialized request body. This only bounds what the
  * server is willing to buffer: it is NOT the storage contract, because the
  * request body is not what lands in Firestore. See

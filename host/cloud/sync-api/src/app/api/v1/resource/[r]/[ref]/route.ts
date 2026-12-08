@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { authenticateRequest, requirePro } from "@/lib/auth";
-import { REF_PATTERN } from "@/lib/contract";
+import { normalizeRefParam, REF_PATTERN } from "@/lib/contract";
 import {
   emptyResponse,
   errorResponse,
@@ -30,7 +30,8 @@ export async function GET(
 ): Promise<NextResponse> {
   try {
     assertResourceName(params.r);
-    if (!REF_PATTERN.test(params.ref)) {
+    const ref = normalizeRefParam(params.ref);
+    if (!REF_PATTERN.test(ref)) {
       return jsonResponse(
         { error: "BadRequest", message: "Invalid ref." },
         400,
@@ -38,7 +39,7 @@ export async function GET(
     }
     const context = await authenticateRequest(request);
     requirePro(context);
-    const data = await readResourceRef(context.uid, params.r, params.ref);
+    const data = await readResourceRef(context.uid, params.r, ref);
     if (!data) {
       return jsonResponse(
         { error: "NotFound", message: "Ref not found." },
@@ -64,7 +65,8 @@ export async function DELETE(
 ): Promise<NextResponse> {
   try {
     assertResourceName(params.r);
-    if (!REF_PATTERN.test(params.ref)) {
+    const ref = normalizeRefParam(params.ref);
+    if (!REF_PATTERN.test(ref)) {
       return jsonResponse(
         { error: "BadRequest", message: "Invalid ref." },
         400,
@@ -72,7 +74,7 @@ export async function DELETE(
     }
     const context = await authenticateRequest(request);
     requirePro(context);
-    await deleteResourceRef(context.uid, params.r, params.ref);
+    await deleteResourceRef(context.uid, params.r, ref);
     return emptyResponse(200);
   } catch (error) {
     return errorResponse(error);
