@@ -142,6 +142,20 @@ export function registerConfiguration(): IDisposable {
 
 export const NON_EXISTING_RESOURCE_REF = '0';
 
+/**
+ * A ref as the server minted it, without the HTTP framing it can arrive with. An `ETag` header
+ * carries `"<ref>"` (or `W/"<ref>"` when an intermediary weakens it), but the same ref is a path
+ * segment and a document id, and those quotes are not part of it.
+ */
+export function normalizeRef(ref: string | undefined): string | undefined {
+	if (!ref) {
+		return ref;
+	}
+	const trimmed = ref.trim();
+	const quoted = /^W\/"(.*)"$/i.exec(trimmed) ?? /^"(.*)"$/.exec(trimmed);
+	return quoted ? quoted[1] ?? '' : trimmed;
+}
+
 export interface IUserData {
 	ref: string;
 	content: string | null;

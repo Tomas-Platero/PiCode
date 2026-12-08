@@ -15,7 +15,7 @@ import { ensureNoDisposablesAreLeakedInTestSuite } from '../../../../base/test/c
 import { NullLogService } from '../../../log/common/log.js';
 import { IProductService } from '../../../product/common/productService.js';
 import { IRequestCompleteEvent, IRequestService } from '../../../request/common/request.js';
-import { IUserDataSyncStoreService, SyncResource, UserDataSyncErrorCode, UserDataSyncStoreError } from '../../common/userDataSync.js';
+import { IUserDataSyncStoreService, normalizeRef, SyncResource, UserDataSyncErrorCode, UserDataSyncStoreError } from '../../common/userDataSync.js';
 import { refFromUrl, RequestsSession, UserDataSyncStoreService } from '../../common/userDataSyncStoreService.js';
 import { UserDataSyncClient, UserDataSyncTestServer } from './userDataSyncClient.js';
 
@@ -421,6 +421,13 @@ suite('UserDataSyncStoreService refs', () => {
 
 	test('a ref given as a full URL on another host', () => {
 		assert.strictEqual(refFromUrl(resource, 'https://picode-sync-api-taplatero.vercel.app/api/v1/resource/piProfile/ed67'), 'ed67');
+	});
+
+	test('a ref that arrives framed as an ETag', () => {
+		assert.strictEqual(normalizeRef('"ed67"'), 'ed67');
+		assert.strictEqual(normalizeRef('W/"ed67"'), 'ed67');
+		assert.strictEqual(normalizeRef(' ed67 '), 'ed67');
+		assert.strictEqual(normalizeRef('ed67'), 'ed67');
 	});
 });
 

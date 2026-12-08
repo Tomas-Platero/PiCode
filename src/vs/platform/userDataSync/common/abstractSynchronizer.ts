@@ -33,7 +33,7 @@ import {
 	IUserDataSyncUtilService, MergeState, PREVIEW_DIR_NAME, SyncResource, SyncStatus, UserDataSyncError, UserDataSyncErrorCode,
 	USER_DATA_SYNC_CONFIGURATION_SCOPE, USER_DATA_SYNC_SCHEME, getPathSegments, IUserDataSyncResourceConflicts,
 	IUserDataSyncResource, IUserDataSyncResourcePreview,
-	NON_EXISTING_RESOURCE_REF,
+	NON_EXISTING_RESOURCE_REF, normalizeRef,
 } from './userDataSync.js';
 import { IUserDataProfile, IUserDataProfilesService } from '../../userDataProfile/common/userDataProfile.js';
 
@@ -598,7 +598,10 @@ export abstract class AbstractSynchroniser extends Disposable implements IUserDa
 			return null;
 		}
 
-		const lastSyncUserDataState: ILastSyncUserDataState = JSON.parse(storedLastSyncUserDataStateContent);
+		const storedLastSyncUserDataState: ILastSyncUserDataState = JSON.parse(storedLastSyncUserDataStateContent);
+		// Builds that stored the ETag verbatim carry `"<ref>"`, which is not a valid path for the
+		// server. Normalise on read so those installs heal without a manual reset.
+		const lastSyncUserDataState: ILastSyncUserDataState = { ...storedLastSyncUserDataState, ref: normalizeRef(storedLastSyncUserDataState.ref) ?? storedLastSyncUserDataState.ref };
 		const resourceSyncStateVersion = this.userDataSyncEnablementService.getResourceSyncStateVersion(this.resource);
 		this.hasSyncResourceStateVersionChanged = !!lastSyncUserDataState.version && !!resourceSyncStateVersion && lastSyncUserDataState.version !== resourceSyncStateVersion;
 		if (this.hasSyncResourceStateVersionChanged) {
