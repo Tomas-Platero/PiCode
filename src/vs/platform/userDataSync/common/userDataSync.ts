@@ -622,7 +622,7 @@ export interface IUserDataSyncService {
 	readonly onDidResetLocal: Event<void>;
 
 	createSyncTask(manifest: IUserDataManifest | null, disableCache?: boolean): Promise<IUserDataSyncTask>;
-	createManualSyncTask(): Promise<IUserDataManualSyncTask>;
+	createManualSyncTask(options?: { readonly strict?: boolean }): Promise<IUserDataManualSyncTask>;
 	resolveContent(resource: URI): Promise<string | null>;
 	accept(syncResource: IUserDataSyncResource, resource: URI, content: string | null | undefined, apply: boolean | { force: boolean }): Promise<void>;
 

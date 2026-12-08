@@ -10,12 +10,81 @@ import { ensureNoDisposablesAreLeakedInTestSuite } from '../../../../base/test/c
 import { IEnvironmentService } from '../../../environment/common/environment.js';
 import { IFileService } from '../../../files/common/files.js';
 import { IUserDataProfilesService } from '../../../userDataProfile/common/userDataProfile.js';
-import { IUserDataSyncEnablementService, IUserDataSyncService, SyncResource, SyncStatus } from '../../common/userDataSync.js';
+import { IUserDataSyncEnablementService, IUserDataSyncService, SyncResource, SyncStatus, UserDataSyncError, UserDataSyncErrorCode } from '../../common/userDataSync.js';
 import { UserDataSyncClient, UserDataSyncTestServer } from './userDataSyncClient.js';
 
 suite('UserDataSyncService', () => {
 
 	const disposableStore = ensureNoDisposablesAreLeakedInTestSuite();
+
+	test('strict initial sync rejects an individual resource merge failure', async () => {
+		const client = disposableStore.add(new UserDataSyncClient(new UserDataSyncTestServer()));
+		await client.setUp();
+		client.instantiationService.get(IUserDataSyncEnablementService).isEnabled = () => false;
+		const task = await client.instantiationService.get(IUserDataSyncService).createManualSyncTask({ strict: true });
+		const synchronizer = client.getSynchronizer(SyncResource.Keybindings);
+		const original = synchronizer.sync;
+		synchronizer.sync = async () => { throw new Error('test merge failure'); };
+		try {
+			await assert.rejects(task.merge(), /test merge failure/);
+		} finally {
+			synchronizer.sync = original;
+			await task.stop();
+		}
+	});
+
+	test('strict initial sync rejects an individual resource apply failure', async () => {
+		const client = disposableStore.add(new UserDataSyncClient(new UserDataSyncTestServer()));
+		await client.setUp();
+		client.instantiationService.get(IUserDataSyncEnablementService).isEnabled = () => false;
+		const task = await client.instantiationService.get(IUserDataSyncService).createManualSyncTask({ strict: true });
+		await task.merge();
+		const synchronizer = client.getSynchronizer(SyncResource.Keybindings);
+		const original = synchronizer.apply;
+		synchronizer.apply = async () => { throw new Error('test apply failure'); };
+		try {
+			await assert.rejects(task.apply(), /test apply failure/);
+		} finally {
+			synchronizer.apply = original;
+			await task.stop();
+		}
+	});
+
+	test('ordinary manual sync keeps reporting individual merge failures without rejecting', async () => {
+		const client = disposableStore.add(new UserDataSyncClient(new UserDataSyncTestServer()));
+		await client.setUp();
+		client.instantiationService.get(IUserDataSyncEnablementService).isEnabled = () => false;
+		const task = await client.instantiationService.get(IUserDataSyncService).createManualSyncTask();
+		const synchronizer = client.getSynchronizer(SyncResource.Keybindings);
+		const original = synchronizer.sync;
+		synchronizer.sync = async () => { throw new Error('test merge failure'); };
+		try {
+			await task.merge();
+		} finally {
+			synchronizer.sync = original;
+			await task.stop();
+		}
+	});
+
+	test('strict initial sync never cleans up remote data after an unsupported apply', async () => {
+		const server = new UserDataSyncTestServer();
+		const client = disposableStore.add(new UserDataSyncClient(server));
+		await client.setUp();
+		client.instantiationService.get(IUserDataSyncEnablementService).isEnabled = () => false;
+		const task = await client.instantiationService.get(IUserDataSyncService).createManualSyncTask({ strict: true });
+		await task.merge();
+		const synchronizer = client.getSynchronizer(SyncResource.Keybindings);
+		const original = synchronizer.apply;
+		synchronizer.apply = async () => { throw new UserDataSyncError('unsupported', UserDataSyncErrorCode.MethodNotFound); };
+		server.reset();
+		try {
+			await assert.rejects(task.apply(), /unsupported/);
+			assert.ok(server.requests.every(request => request.type !== 'DELETE'));
+		} finally {
+			synchronizer.apply = original;
+			await task.stop();
+		}
+	});
 
 	test('test first time sync ever', async () => {
 		// Setup the client
