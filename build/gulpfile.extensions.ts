@@ -70,6 +70,7 @@ const compilations = [
 	'extensions/media-preview/tsconfig.json',
 	'extensions/merge-conflict/tsconfig.json',
 	'extensions/npm/tsconfig.json',
+	'extensions/pdf-preview/tsconfig.json',
 	'extensions/php-language-features/tsconfig.json',
 	'extensions/picode/tsconfig.json',
 	'extensions/references-view/tsconfig.json',

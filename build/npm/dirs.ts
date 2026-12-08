@@ -35,6 +35,7 @@ export const dirs = [
 	'extensions/media-preview',
 	'extensions/merge-conflict',
 	'extensions/npm',
+	'extensions/pdf-preview',
 	'extensions/php-language-features',
 	'extensions/references-view',
 	'extensions/search-result',
