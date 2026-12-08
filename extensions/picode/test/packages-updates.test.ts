@@ -189,13 +189,15 @@ test('a pinned row is never offered an update and costs no request', async () =>
 	assert.strictEqual(statuses[0].state, 'uncheckable');
 });
 
-test('a product package is pinned at its floor and still offered its update', async () => {
+test('a product package offers the tested version instead of npm latest', async () => {
 	const fetchFn = fetchAnswering({ 'gentle-pi': '99.0.0' });
 	const { cache, flights } = privateCache();
+	const installedVersions = { pi: '1.8.0', 'gentle-pi': '4.0.0', 'gentle-engram': '0.8.0', 'pi-intercom': '0.19.0', 'pi-web-access': '0.48.0', engram: '3.7.2' };
 	const statuses = await checkPackageUpdates([
 		{ path: 'C:\\p\\npm\\node_modules\\gentle-pi', name: 'gentle-pi', version: '4.0.0', source: 'npm:gentle-pi@4.0.0' },
-	], { fetchFn, cache, flights });
-	assert.deepStrictEqual(statuses, [{ path: 'C:\\p\\npm\\node_modules\\gentle-pi', name: 'gentle-pi', state: 'behind', latest: '99.0.0' }]);
+	], { fetchFn, cache, flights, installedVersions, testedVersions: [{ ...installedVersions, 'gentle-pi': '5.2.0' }] });
+	assert.deepStrictEqual(statuses, [{ path: 'C:\\p\\npm\\node_modules\\gentle-pi', name: 'gentle-pi', state: 'behind', latest: '5.2.0' }]);
+	assert.equal(fetchFn.calls.length, 0);
 });
 
 test('a fresh cache answers without asking npm again', async () => {

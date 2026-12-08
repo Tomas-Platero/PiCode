@@ -101,7 +101,6 @@
 	"Copy to this folder": "Bu klasöre kopyala",
 	"Could not check memory": "Bellek kontrol edilemedi",
 	"Could not merge memories into {0}": "Bellekler {0} içinde birleştirilemedi",
-	"Could not reach the release page ({0}). Nothing was changed.": "Sürüm sayfasına ulaşılamadı ({0}). Hiçbir şey değişmedi.",
 	"Could not reach the release page. Nothing was changed.": "Sürüm sayfasına ulaşılamadı. Hiçbir şey değişmedi.",
 	"Could not save the full output: {0}": "Çıktının tamamı kaydedilemedi: {0}",
 	"Could not save the session summary to memory": "Oturum özeti belleğe kaydedilemedi",
@@ -305,8 +304,6 @@
 	"PiCode could not tell which branch this copy came from.": "PiCode bu kopyanın hangi daldan geldiğini anlayamadı.",
 	"PiCode could not update its agent.": "PiCode ajanını güncelleyemedi.",
 	"PiCode could not update its agent: {0}": "PiCode ajanını güncelleyemedi: {0}",
-	"PiCode could not update the packages.": "PiCode paketleri güncelleyemedi.",
-	"PiCode could not update the packages: {0}": "PiCode paketleri güncelleyemedi: {0}",
 	"PiCode could not update {0}. The previous versions stay in use.": "PiCode {0} güncelleyemedi. Önceki sürümler kullanılmaya devam eder.",
 	"PiCode has no agent to compare models with yet. Set up PiCode first.": "PiCode'un modelleri karşılaştıracağı bir ajanı henüz yok. Önce PiCode'u kurun.",
 	"PiCode is finishing the answer already running in this chat…": "PiCode bu sohbette zaten süren yanıtı bitiriyor…",
@@ -771,5 +768,7 @@
 	"🧠 Model": "🧠 Model",
 	"🧠 Thinking set to **{0}**.": "🧠 Düşünme **{0}** olarak ayarlandı.",
 	"🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.": "🧠 Düşünme: **{0}**. `/thinking <düzey>` ile birini seçin: {1}.",
-	"the target already exists and could not be read": "hedef zaten var ve okunamadı"
+	"the target already exists and could not be read": "hedef zaten var ve okunamadı",
+	"No tested update is available. Nothing was changed.": "Test edilmiş bir güncelleme yok. Hiçbir şey değiştirilmedi.",
+	"We went back to the previous version of {0} because the new one didn't work with PiCode.": "Yeni sürüm PiCode ile çalışmadığı için {0} uygulamasının önceki sürümüne geri döndük."
 }

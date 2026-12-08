@@ -75,6 +75,7 @@ import {
 import { builtinsModuleOf, loadPiSdk, piBuiltinExtensions, type OfficialSdk } from './piSdk';
 import { settingsForFolder } from './folder-trust';
 import { ensureProfilePackages } from './packages-install';
+import { confirmNpmRecovery, pendingNpmRecovery, restoreNpmRecovery } from './update-recovery';
 import { locateNpmCli } from './npm-run';
 import { areaFamilySlugs, listProjectSessionFiles, piProjectSlug } from './sessions-provider';
 import { findTaskSession, TASK_ENTRY_TYPE, taskStatus, type SessionEntryLike, type TaskMark } from './agent-bridge-task';
@@ -2321,6 +2322,28 @@ export function chatWantsWorktree(key: string): boolean {
 }
 
 
+/**
+ * Settles a pending package update: rolls it back when the just-built session's extensions
+ * failed to load, and otherwise confirms it as working. The snapshot lives in PiCode's profile
+ * (`update-recovery`), so `profileDir` is the agent directory of an internal runtime.
+ */
+async function settlePendingUpdateRecovery(profileDir: string, extensionErrors: readonly unknown[], log: (line: string) => void): Promise<void> {
+	try {
+		const pending = await pendingNpmRecovery(profileDir);
+		if (pending === undefined) { return; }
+		if (extensionErrors.length > 0) {
+			await restoreNpmRecovery(profileDir);
+			const names = pending.map(item => item.name).join(', ');
+			log(`update recovery: went back to the previous version of ${names}`);
+			void vscode.window.showWarningMessage(vscode.l10n.t('We went back to the previous version of {0} because the new one didn\'t work with PiCode.', names));
+		} else {
+			await confirmNpmRecovery(profileDir);
+		}
+	} catch (error) {
+		log(`update recovery: could not settle a pending update (${String(error)})`);
+	}
+}
+
 export function registerPiAgent(context: vscode.ExtensionContext, deps: AgentDeps): vscode.ChatParticipant {
 	// Where plans go when the chat runs on a pi without PiCode's own profile: the editor's storage, never `~/.pi`.
 	const plansFallbackRoot = context.globalStorageUri.fsPath;
@@ -2871,6 +2894,11 @@ const handler: vscode.ChatRequestHandler = async (request, _context, stream, tok
 					extensionErrors: chat.services.resourceLoader.getExtensions().errors,
 					modelFallbackMessage: created.modelFallbackMessage,
 				}), deps.log);
+				// A package update whose extensions failed to load is rolled back to the previous
+				// version before the first turn can run against the broken one.
+				if (agentDir !== undefined) {
+					await settlePendingUpdateRecovery(agentDir, chat.services.resourceLoader.getExtensions().errors, deps.log);
+				}
 				// The session exists and its extensions are loaded; this is what starts them. Called
 				// before the first turn, because `session_start` is where they do their startup work.
 				watchLateTurns(chat.session, chat.key, deps.log);

@@ -101,7 +101,6 @@
 	"Copy to this folder": "Copiar para esta pasta",
 	"Could not check memory": "Não foi possível consultar a memória",
 	"Could not merge memories into {0}": "Não foi possível mesclar as memórias em {0}",
-	"Could not reach the release page ({0}). Nothing was changed.": "Não foi possível acessar a página de versões ({0}). Nada foi alterado.",
 	"Could not reach the release page. Nothing was changed.": "Não foi possível acessar a página de versões. Nada foi alterado.",
 	"Could not save the full output: {0}": "Não foi possível salvar a saída completa: {0}",
 	"Could not save the session summary to memory": "Não foi possível salvar o resumo da sessão na memória",
@@ -305,8 +304,6 @@
 	"PiCode could not tell which branch this copy came from.": "O PiCode não conseguiu saber de qual branch esta cópia veio.",
 	"PiCode could not update its agent.": "O PiCode não conseguiu atualizar o agente dele.",
 	"PiCode could not update its agent: {0}": "O PiCode não conseguiu atualizar o agente dele: {0}",
-	"PiCode could not update the packages.": "O PiCode não conseguiu atualizar os pacotes.",
-	"PiCode could not update the packages: {0}": "O PiCode não conseguiu atualizar os pacotes: {0}",
 	"PiCode could not update {0}. The previous versions stay in use.": "O PiCode não conseguiu atualizar {0}. As versões anteriores continuam em uso.",
 	"PiCode has no agent to compare models with yet. Set up PiCode first.": "O PiCode ainda não tem nenhum agente para comparar modelos. Configure o PiCode primeiro.",
 	"PiCode is finishing the answer already running in this chat…": "O PiCode está terminando a resposta que já está em andamento neste chat…",
@@ -771,5 +768,7 @@
 	"🧠 Model": "🧠 Modelo",
 	"🧠 Thinking set to **{0}**.": "🧠 Raciocínio definido como **{0}**.",
 	"🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.": "🧠 Raciocínio: **{0}**. Escolha um com `/thinking <nível>`: {1}.",
-	"the target already exists and could not be read": "o destino já existe e não pôde ser lido"
+	"the target already exists and could not be read": "o destino já existe e não pôde ser lido",
+	"No tested update is available. Nothing was changed.": "Nenhuma atualização testada disponível. Nada foi alterado.",
+	"We went back to the previous version of {0} because the new one didn't work with PiCode.": "Voltamos à versão anterior de {0} porque a nova não funcionava com o PiCode."
 }

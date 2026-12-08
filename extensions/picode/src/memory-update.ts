@@ -24,6 +24,7 @@ import * as path from 'path';
 import { execFile, spawnSync } from 'child_process';
 import { ENGRAM_VERSION_FILE, engramBinaryName } from './engram';
 import { l10n } from './l10n.ts';
+import { compatibleTestedVersion } from './tested-versions';
 
 const REPO = 'Gentleman-Programming/engram';
 const API = `https://api.github.com/repos/${REPO}/releases/latest`;
@@ -259,28 +260,33 @@ export function probeEngineVersion(binary: string): string | undefined {
 export async function updateEngine(options: {
 	readonly home: string;
 	readonly currentVersion: string | undefined;
+	readonly testedVersions: unknown;
+	readonly installedVersions: Readonly<Record<string, string | null | undefined>>;
 	readonly confirm: (message: string) => Promise<boolean>;
 	readonly progress: (line: string) => void;
 }): Promise<{ readonly ok: boolean; readonly message: string; /** The new engine is on disk but the running one is the old one. */ readonly restart?: boolean }> {
 	const { home, currentVersion, confirm, progress } = options;
 
 	progress('Checking for a newer memory engine…');
-	const reasons: string[] = [];
-	const release = await fetchLatestRelease(reason => reasons.push(reason));
-	if (release === undefined) {
-		return {
-			ok: false,
-			message: reasons.length > 0
-				? l10n.t('Could not reach the release page ({0}). Nothing was changed.', reasons[reasons.length - 1])
-				: l10n.t('Could not reach the release page. Nothing was changed.')
-		};
+	const version = compatibleTestedVersion(options.testedVersions, 'engram', options.installedVersions);
+	if (version === undefined) {
+		return { ok: false, message: l10n.t('No tested update is available. Nothing was changed.') };
 	}
+	const asset = assetNameFor(version, process.platform, process.arch);
+	if (asset === undefined) {
+		return { ok: false, message: l10n.t('Could not reach the release page. Nothing was changed.') };
+	}
+	const tag = `v${version}`;
+	const release = releaseFor(tag, version, asset, `https://github.com/${REPO}/releases/download/${tag}/${asset}`);
 	if (currentVersion !== undefined && compareVersions(release.version, currentVersion) <= 0) {
 		return { ok: true, message: l10n.t('Already up to date ({0}).', currentVersion) };
 	}
 	// Downloaded already, but the engine that is running is the old one: only a restart is missing.
 	const downloaded = installedEngineVersion(home);
-	if (downloaded !== undefined && compareVersions(release.version, downloaded) <= 0) {
+	if (downloaded !== undefined && compareVersions(release.version, downloaded) < 0) {
+		return { ok: false, message: l10n.t('No tested update is available. Nothing was changed.') };
+	}
+	if (downloaded !== undefined && compareVersions(release.version, downloaded) === 0) {
 		return { ok: true, restart: true, message: l10n.t('Memory engine {0} is already downloaded. Restart the engine to use it.', downloaded) };
 	}
 

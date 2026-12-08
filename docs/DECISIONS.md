@@ -1619,6 +1619,53 @@ trajera una PiCode más nueva.
   *Updates* lo vuelve a ofrecer si había uno más nuevo.
 - Solo con el pi interno; con el externo (PATH), *Updates* sigue callado.
 
+### Adenda 2 (2026-12-08) · La app solo ofrece versiones probadas, y un fallo vuelve solo a la anterior
+
+> *"no quiero subir una 0.3.2 a 0.3.3 y encontrarme problemas y errores."* — retomado tras el fallo de gentle-pi 5.2.x.
+
+**Contexto:** un usuario actualizó gentle-pi de 5.1.0 a 5.2.0 desde *Updates* y cada respuesta con un
+modelo de NaN falló. gentle-pi 5.2.0 y 5.2.1 importan
+`@earendil-works/pi-ai/api/openai-completions.lazy` y, si ese import falla con `ERR_MODULE_NOT_FOUND` o
+`ERR_PACKAGE_PATH_NOT_EXPORTED`, vuelven a `@earendil-works/pi-ai/compat`; pero pi 1.8.0 carga las
+extensiones con jiti y un alias de `@earendil-works/pi-ai` que también se aplica a los subpaths, así que
+el import falla con el código CJS `MODULE_NOT_FOUND`, que ese `catch` no recoge, y la vuelta atrás nunca
+llega. La adenda 1 permitía instalar cualquier versión nueva desde la app (el pin era solo el mínimo);
+este fallo demuestra que una versión nueva puede romper el agente sin que nadie la haya probado.
+
+**Decisión:**
+
+- **Parche de compatibilidad.** Mientras el gentle-pi instalado tenga ese `catch` sin `MODULE_NOT_FOUND`,
+  PiCode lo corrige al arrancar y después de cada actualización de paquetes
+  (`patchGentleNanProvider` / `ensureGentleNanCompatibility`, `packages-install.ts`), igual que se quita
+  `pi-deepseek-search` (ADR-031, adenda 7). Es idempotente, toca solo ese fichero y esa línea, y no hace
+  nada cuando ya está arreglado.
+- **La app solo ofrece versiones probadas.** *Updates*, la página de paquetes y la vista Memory dejan de
+  ofrecer lo último de npm para pi, gentle-pi, gentle-engram, pi-intercom, pi-web-access y el motor de
+  engram. Solo ofrecen la versión más alta que el bot ya probó y publicó en
+  `updates/stable/tested-packages.json` (leído desde `master`). Sin lista no se ofrece nada nuevo; el pin
+  sigue siendo el mínimo, nada baja. Para publicar una combinación como probada, el bot (`pins.yml`) ya
+  no se limita a pasar las pruebas del conector: instala los pins en un perfil temporal, arranca el motor
+  de memoria y carga las extensiones con el cargador real, y ejercita el proveedor NaN sin credenciales
+  (`build/smoke-pins.mjs`). Solo entonces `build/tested-pins.mjs` la registra.
+- **Red de seguridad.** Antes de actualizar un paquete se guarda la versión anterior dentro del perfil de
+  PiCode (`update-recovery.ts`: `beginNpmRecovery` / `sealNpmRecovery`). Si después el agente no arranca,
+  o la primera respuesta falla por un error al cargar una extensión, vuelve solo a la anterior
+  (`restoreNpmRecovery`) y avisa en los 13 idiomas: «We went back to the previous version of {0} because
+  the new one didn't work with PiCode». Si la extensión carga bien, el snapshot se descarta
+  (`confirmNpmRecovery`).
+
+**Consecuencias:**
+
+- La adenda 1 deja de permitir «ir por delante» a ciegas: el atajo de la app sigue existiendo, pero solo
+  hasta la versión probada más alta, no hasta la última de npm. Quien quiera la última de verdad la
+  instala por su cuenta (a mano), asumiendo el riesgo.
+- pi entra en el sistema del bot (el `matrix` de `pins.yml` añade `pi`); sus subidas siguen esperando
+  revisión escrita a mano, pero ahora además quedan registradas como probadas antes de ofrecerse en la
+  app.
+- Una combinación probada solo se ofrece cuando las demás piezas instaladas coinciden con las de su
+  prueba (`compatibleTestedVersion`, `tested-versions.ts`), así que combinar versiones probadas por
+  separado no oferta una mezcla que nadie probó.
+
 ## ADR-036 — Los límites de ChatGPT y Claude, en la vista de estado
 
 **Estado:** aceptada (2026-10-29).

@@ -70,12 +70,14 @@ import { userDataPathOf } from './user-data-path';
 import { registerAgentProfilesCommands } from './agent-profiles-ui';
 import { gentleAgents } from './gentle-agents-store';
 import { disposeResumedSessions } from './sessions-resume';
-import { probeExternalPi, readInternalPiVersion, registerSetupCommands } from './onboarding';
+import { readInternalPiVersion, registerSetupCommands } from './onboarding';
 import { registerPendingExtensions } from './import-extensions';
-import { ensureProfilePackages } from './packages-install';
+import { ensureGentleNanCompatibility, ensureProfilePackages, pinInstalledProductDependencies } from './packages-install';
 import { LEFT_BEHIND_PACKAGE_NAMES } from './left-behind-packages';
 import { isProductPackage, PRODUCT_PACKAGES, withProductPackageVersion } from './product-packages';
-import { fetchLatestRelease, probeEngineVersionAsync, updateEngine } from './memory-update';
+import { compatibleTestedVersion, fetchTestedVersions } from './tested-versions';
+import { beginNpmRecovery, confirmNpmRecovery, pendingNpmRecovery, restoreNpmRecovery, sealNpmRecovery } from './update-recovery';
+import { probeEngineVersionAsync, updateEngine } from './memory-update';
 import { readDefaultModel, readGit, registerStatusDataCommand, registerUsagePanelCommand } from './status-data';
 import { readUsageHistory } from './usage-history';
 import { refreshLiveCredentials } from './agent-profiles-live';
@@ -97,7 +99,7 @@ import { artifactsOfTranscripts } from './artifacts';
 import { readWellbeingReport } from './wellbeing-report';
 import { listProjectSessionFiles } from './sessions-provider';
 import { REASONING_SETTING, THINKING_TOGGLE_COMMAND } from './piConfig';
-import { describeTargets, fetchNpmLatest, parseSnapshot, PI_RUNTIME_PACKAGE, runPiUpdate, updatableTargets, UPDATES_STATE_KEY, type CandidateTarget, type UpdatesSnapshot } from './updates-check';
+import { describeTargets, fetchNpmLatest, parseSnapshot, runPiUpdate, updatableTargets, UPDATES_STATE_KEY, type CandidateTarget, type UpdatesSnapshot } from './updates-check';
 import { locateNpmCli } from './npm-run';
 import { diffStat, DIFF_STAT_COMMAND } from './diff-stat';
 import { onSlowWork, recordTiming, timed, timingReport } from './perf-timings';
@@ -1254,7 +1256,9 @@ function registerCustomizations(globalState: vscode.Memento): vscode.Disposable[
 	// updates is a notice that cannot be satisfied: updating them would declare them, npm would
 	// keep the pinned version nested, and the same notice would come back on the next check. A
 	// declaration is what makes a package the owner's to update.
-	const declaredRows = (): PiPackageRow[] => packageRows().filter(row => typeof row.source === 'string' && row.source.length > 0);
+	const declaredRows = (): PiPackageRow[] => packageRows().filter(row =>
+		typeof row.source === 'string' && row.source.length > 0
+		&& (!isProductPackage(row.name) || isInside(path.join(profileInForce(), 'npm', 'node_modules'), row.path)));
 
 	disposables.push(vscode.commands.registerCommand(PACKAGES_UPDATES_CHECK_COMMAND, async (): Promise<readonly PackageUpdateStatusRow[]> =>
 		checkPackageUpdates(declaredRows().map(found => ({
@@ -1262,7 +1266,7 @@ function registerCustomizations(globalState: vscode.Memento): vscode.Disposable[
 			name: found.name,
 			...(found.version === undefined ? {} : { version: found.version }),
 			...(found.source === undefined ? {} : { source: found.source }),
-		})), { log: report })));
+		})), { log: report, testedVersions: await fetchTestedVersions(), installedVersions: await installedCompatibilityVersions(profileInForce()) })));
 
 	// The update of one package: the click on a row that says it is behind. npm runs through
 	// `npm-run.ts`'s shell-free planner, over the npm project of the scope the package was
@@ -1284,14 +1288,20 @@ function registerCustomizations(globalState: vscode.Memento): vscode.Disposable[
 		const productName = checkable.kind === 'npm' && isProductPackage(checkable.name) ? checkable.name : undefined;
 		const result = productName !== undefined
 			? await (async () => {
-				clearPackageUpdateCache();
-				const latest = await fetchNpmLatest(productName, { log: report });
+				const installed = await installedCompatibilityVersions(profileDir);
+				const latest = compatibleTestedVersion(await fetchTestedVersions(), productName, installed);
 				return latest === undefined
 					? { ok: false, message: vscode.l10n.t('PiCode could not find a newer {0}.', productName) }
 					: updateProductPackages([{ name: productName, latest }]).then(outcome => outcome.message === '' ? { ok: true, message: vscode.l10n.t('{0} is up to date.', productName) } : outcome);
 			})()
-			: await updatePackage(target, { npmProject: npmProjectFor(target, profileDir), npmCli: locateNpmCli() });
+			: await updateUnmanagedPackage(target, profileDir);
 		if (result.ok) {
+			try {
+				ensureGentleNanCompatibility(profileDir);
+			} catch (error) {
+				report(`gentle-pi compatibility fix failed: ${String(error)}`);
+				return { ok: false, message: vscode.l10n.t('Package {0} could not be updated.', 'gentle-pi') };
+			}
 			// The panel reads the STORED snapshot: an update that does not re-run the check
 			// leaves the row saying it is behind until the next six-hourly pass — the "it
 			// said it updated and it still says so" the owner hit. The check runs now, over
@@ -2242,13 +2252,48 @@ function isInside(dir: string, file: string): boolean {
 	return relative.length > 0 && !relative.startsWith('..') && !path.isAbsolute(relative);
 }
 
+/** Read the package actually installed in PiCode's profile, not a workspace copy. */
+function installedProductVersion(profileDir: string, name: string): string | undefined {
+	if (!isProductPackage(name)) { return undefined; }
+	try {
+		const manifest: unknown = JSON.parse(fs.readFileSync(path.join(profileDir, 'npm', 'node_modules', name, 'package.json'), 'utf8'));
+		return isRecord(manifest) && typeof manifest['version'] === 'string' ? manifest['version'] : undefined;
+	} catch {
+		return undefined;
+	}
+}
+
+/** Versions that actually run together in this internal profile. */
+async function installedCompatibilityVersions(profileDir: string): Promise<Record<string, string | null | undefined>> {
+	const result: Record<string, string | null | undefined> = {
+		pi: readInternalPiVersion(distributionRoot(requireProfileUri())),
+	};
+	for (const pkg of PRODUCT_PACKAGES) { result[pkg.name] = installedProductVersion(profileDir, pkg.name); }
+	const binary = process.env['ENGRAM_BIN'];
+	result['engram'] = !memoryEnabled() ? null : binary !== undefined && fs.existsSync(binary) ? await probeEngineVersionAsync(binary) : undefined;
+	return result;
+}
+
+/** An unrelated npm install must not float PiCode's own packages. */
+async function updateUnmanagedPackage(source: string, profileDir: string): Promise<{ ok: boolean; message: string }> {
+	try {
+		pinInstalledProductDependencies(profileDir);
+		const result = await updatePackage(source, { npmProject: npmProjectFor(source, profileDir), npmCli: locateNpmCli() });
+		pinInstalledProductDependencies(profileDir);
+		return result;
+	} catch (error) {
+		report(`Could not protect installed product packages: ${String(error)}`);
+		return { ok: false, message: vscode.l10n.t('Package {0} could not be updated.', source) };
+	}
+}
+
 /**
  * The candidates one check compares: the runtime in force, and the npm packages of the
  * profile pi loads. Everything arrives as "installed version if readable" — the assembly
  * in `updates-check.ts` decides what is actually behind, and a missing or junk version is
  * simply not a claim the check makes.
  */
-async function gatherUpdateCandidates(): Promise<readonly CandidateTarget[]> {
+async function gatherUpdateCandidates(tested: unknown, installed: Readonly<Record<string, string | null | undefined>>): Promise<readonly CandidateTarget[]> {
 	// With the machine's own pi in force there is nothing PiCode may update: that pi and its packages
 	// are the owner's, and this product promises never to change them (the setting says so in as many
 	// words). The check goes quiet instead of offering an update it must refuse to perform — an
@@ -2261,10 +2306,8 @@ async function gatherUpdateCandidates(): Promise<readonly CandidateTarget[]> {
 
 	// The runtime: the internal one from its manifest, the external one from the probe of the
 	// machine's pi. Both are versions of the same npm package, so the latest is the same lookup.
-	const installedPi = readRuntimeMode() === 'external'
-		? (await probeExternalPi()).version
-		: readInternalPiVersion(distributionRoot(requireProfileUri()));
-	candidates.push({ kind: 'runtime', name: 'pi', installed: installedPi, latest: await fetchNpmLatest(PI_RUNTIME_PACKAGE, { log: report }) });
+	const installedPi = installed['pi'] ?? undefined;
+	candidates.push({ kind: 'runtime', name: 'pi', installed: installedPi, latest: compatibleTestedVersion(tested, 'pi', installed) });
 
 	// The npm packages of the profile in force. Git checkouts carry no version to compare and
 	// are skipped.
@@ -2287,6 +2330,7 @@ async function gatherUpdateCandidates(): Promise<readonly CandidateTarget[]> {
 	);
 	const npmPackages = allPackages.filter((found): found is PiPackage & { version: string } =>
 		found.version !== undefined
+		&& !isProductPackage(found.name)
 		// A package the product left behind is not news: nothing here installs or uses it.
 		&& !LEFT_BEHIND_PACKAGE_NAMES.includes(found.name)
 		&& declaredPaths.has(found.path)
@@ -2295,13 +2339,13 @@ async function gatherUpdateCandidates(): Promise<readonly CandidateTarget[]> {
 	// The product's own packages are declared at an exact version, so the filter above leaves them
 	// out; their pin is a floor the app moves itself, so they are offered like any other.
 	const productPackages = PRODUCT_PACKAGES
-		.map(pkg => allPackages.find(found => found.name === pkg.name && found.version !== undefined && npmRoots.some(root => isInside(root, found.path))))
-		.filter((found): found is PiPackage & { version: string } => found !== undefined);
+		.map(pkg => ({ name: pkg.name, version: installedProductVersion(profileDir, pkg.name) }))
+		.filter((found): found is { name: string; version: string } => found.version !== undefined);
 
 	const checked = [...npmPackages, ...productPackages];
 	const [latestVersions, engine] = await Promise.all([
-		Promise.all(checked.map(found => fetchNpmLatest(found.name, { log: report }))),
-		memoryEngineCandidate(),
+		Promise.all(checked.map(found => isProductPackage(found.name) ? Promise.resolve(compatibleTestedVersion(tested, found.name, installed)) : fetchNpmLatest(found.name, { log: report }))),
+		memoryEngineCandidate(tested, installed),
 	]);
 	checked.forEach((found, index) => {
 		const latest = latestVersions[index];
@@ -2320,7 +2364,8 @@ async function gatherUpdateCandidates(): Promise<readonly CandidateTarget[]> {
  * and what the next start finds in globalState.
  */
 async function runUpdateCheck(globalState: vscode.Memento): Promise<UpdatesSnapshot | undefined> {
-	const snapshot: UpdatesSnapshot = { checkedAt: Date.now(), targets: updatableTargets(await gatherUpdateCandidates()) };
+	const targets = readRuntimeMode() === 'external' ? [] : updatableTargets(await gatherUpdateCandidates(await fetchTestedVersions(), await installedCompatibilityVersions(profileInForce())));
+	const snapshot: UpdatesSnapshot = { checkedAt: Date.now(), targets };
 	await globalState.update(UPDATES_STATE_KEY, snapshot);
 	return snapshot;
 }
@@ -2381,29 +2426,51 @@ function registerUpdateChecks(context: vscode.ExtensionContext): void {
 			tell(vscode.l10n.t('PiCode could not be updated: its agent is missing from this installation.'));
 			return false;
 		}
-		const targets = readUpdatesSnapshot(context.globalState)?.targets ?? [];
+		const tested = await fetchTestedVersions();
+		const installed = await installedCompatibilityVersions(profileInForce());
+		const candidates = updatableTargets(await gatherUpdateCandidates(tested, installed));
+		const firstProtected = candidates.find(target => target.kind !== 'package' || isProductPackage(target.name));
+		const targets = candidates.filter(target => target.kind === 'package' && !isProductPackage(target.name) || target === firstProtected);
 		const products = targets.filter(target => target.kind === 'package' && isProductPackage(target.name));
 		const engine = targets.find(target => target.kind === 'engine');
 		let engineRestarted = false;
 		const piPackages = targets.filter(target => target.kind === 'package' && !isProductPackage(target.name));
-		const runtimeWork = targets.length === 0 || targets.some(target => target.kind === 'runtime');
+		const runtime = targets.find(target => target.kind === 'runtime');
+		const runtimeWork = runtime !== undefined;
+		if (targets.length === 0) {
+			await context.globalState.update(UPDATES_STATE_KEY, undefined);
+			showStatus(undefined);
+			return true;
+		}
 		// The chat runs pi in this very process: its session must be gone before the files under
 		// it change, or it keeps running the code being replaced.
 		resetChatSession();
-		if (runtimeWork) {
-			// With a known list the packages go one by one below, hidden; with none (a forced run
-			// before any check), pi's own update covers them.
-			const result = await runPiUpdate({ cliEntry, runtimeDir: piRuntimeDir(), profileDir: profileInForce(), npmCli: locateNpmCli(), skipPackages: targets.length > 0 });
+		if (runtimeWork && runtime !== undefined) {
+			const result = await runPiUpdate({ testedVersions: tested, installedVersions: installed, version: runtime.latest, cliEntry, runtimeDir: piRuntimeDir(), profileDir: profileInForce(), npmCli: locateNpmCli() });
 			if (!result.ok) {
 				tell(result.message);
+				return false;
+			}
+			try {
+				ensureGentleNanCompatibility(profileInForce());
+			} catch (error) {
+				report(`gentle-pi compatibility fix failed: ${String(error)}`);
+				tell(vscode.l10n.t('Package {0} could not be updated.', 'gentle-pi'));
 				return false;
 			}
 		}
 		for (const target of piPackages) {
 			const source = `npm:${target.name}`;
-			const result = await updatePackage(source, { npmProject: npmProjectFor(source, profileInForce()), npmCli: locateNpmCli() });
+			const result = await updateUnmanagedPackage(source, profileInForce());
 			if (!result.ok) {
 				tell(result.message);
+				return false;
+			}
+			try {
+				ensureGentleNanCompatibility(profileInForce());
+			} catch (error) {
+				report(`gentle-pi compatibility fix failed: ${String(error)}`);
+				tell(vscode.l10n.t('Package {0} could not be updated.', 'gentle-pi'));
 				return false;
 			}
 		}
@@ -2416,7 +2483,7 @@ function registerUpdateChecks(context: vscode.ExtensionContext): void {
 		}
 		if (engine !== undefined) {
 			// The owner already said Update: the engine's own question is answered yes.
-			const result = await updateEngine({ home: os.homedir(), currentVersion: engine.installed, confirm: async () => true, progress: line => report(`updates: ${line}`) });
+			const result = await updateEngine({ home: os.homedir(), currentVersion: engine.installed, testedVersions: tested, installedVersions: installed, confirm: async () => true, progress: line => report(`updates: ${line}`) });
 			if (!result.ok) {
 				tell(vscode.l10n.t('PiCode: the memory engine was not updated. {0}', result.message));
 				return false;
@@ -2998,7 +3065,10 @@ const setupDeps = {
 	}));
 	// Memory reads what the engine already answered, so it is a view of its own in the same
 	// container: the panel lists what this machine remembers without a second surface to learn.
-	context.subscriptions.push(registerMemoryView());
+	context.subscriptions.push(registerMemoryView(async () => readRuntimeMode() === 'external' ? undefined : ({
+		testedVersions: await fetchTestedVersions(),
+		installedVersions: await installedCompatibilityVersions(profileInForce()),
+	})));
 	// The work the chat has out — its background jobs and the agents gentle-pi runs —
 	// as a list that stays put while the owner works elsewhere. Same container, same rule: it reads
 	// the tracker the pill reads, so the two surfaces cannot disagree about what is still running.
@@ -3154,7 +3224,12 @@ function isPinnedSource(source: string): boolean {
  * so pi never finds a version declared that is not on disk.
  */
 async function updateProductPackages(targets: readonly { readonly name: string; readonly latest: string }[]): Promise<{ ok: boolean; message: string }> {
+	const tested = await fetchTestedVersions();
 	const profileDir = profileDirectory(requireProfileUri());
+	const installed = await installedCompatibilityVersions(profileDir);
+	if (targets.length > 1 || targets.some(target => !isProductPackage(target.name) || compatibleTestedVersion(tested, target.name, installed) !== target.latest)) {
+		return { ok: false, message: vscode.l10n.t('PiCode could not update {0}. The previous versions stay in use.', targets.map(target => target.name).join(', ')) };
+	}
 	const settingsFile = path.join(profileDir, 'settings.json');
 	let original: string | undefined;
 	try {
@@ -3174,13 +3249,58 @@ async function updateProductPackages(targets: readonly { readonly name: string; 
 	if (moved.length === 0 || text === undefined) {
 		return { ok: true, message: '' };
 	}
+	const recovery = targets
+		.map(target => ({ name: target.name, from: installed[target.name], to: target.latest }))
+		.filter((item): item is { name: string; from: string; to: string } => typeof item.from === 'string' && item.from.length > 0);
+	return updateProductPackagesWithRecovery(profileDir, settingsFile, text, original, recovery, moved);
+}
+
+/**
+ * One product-package update with a snapshot of the previous profile, restored on failure.
+ *
+ * The snapshot (`beginNpmRecovery`) keeps the previous npm tree and declarations in PiCode's own
+ * profile; it is sealed once npm finished, and rolled back if the install failed. When it succeeds,
+ * the sealed snapshot stays until the next chat either confirms it (extensions loaded) or rolls it
+ * back (extensions failed to load) — `agent.ts` owns that decision.
+ */
+async function updateProductPackagesWithRecovery(
+	profileDir: string,
+	settingsFile: string,
+	text: string,
+	original: string | undefined,
+	recovery: readonly { name: string; from: string; to: string }[],
+	moved: readonly string[],
+): Promise<{ ok: boolean; message: string }> {
 	// pi runs in this process: its session goes before the files under it change.
 	resetChatSession();
 	forgetPiRuntime();
+	if (recovery.length > 0) {
+		try {
+			// A leftover snapshot is an update that was never confirmed: it became the new baseline,
+			// so it is discarded before the next update snapshots it as the "previous" version.
+			if (await pendingNpmRecovery(profileDir) !== undefined) { await confirmNpmRecovery(profileDir); }
+			await beginNpmRecovery(profileDir, recovery);
+		} catch (error) {
+			report(`update recovery: could not snapshot before the update (${String(error)})`);
+		}
+	}
 	fs.writeFileSync(settingsFile, text);
 	const outcome = await ensureProfilePackages({ profileDir, runtimeRoot: piRuntimeRoot(distributionRoot(requireProfileUri())), npmCli: locateNpmCli(), log: report });
+	if (recovery.length > 0) {
+		try {
+			await sealNpmRecovery(profileDir);
+		} catch (error) {
+			report(`update recovery: could not seal the update (${String(error)})`);
+		}
+	}
 	if (outcome.failed > 0 || outcome.rejected.length > 0) {
-		if (original !== undefined) {
+		if (recovery.length > 0) {
+			try {
+				await restoreNpmRecovery(profileDir);
+			} catch (error) {
+				report(`update recovery: could not roll back (${String(error)})`);
+			}
+		} else if (original !== undefined) {
 			fs.writeFileSync(settingsFile, original);
 		}
 		return { ok: false, message: vscode.l10n.t('PiCode could not update {0}. The previous versions stay in use.', moved.join(', ')) };
@@ -3189,11 +3309,11 @@ async function updateProductPackages(targets: readonly { readonly name: string; 
 }
 
 /** The memory engine in use and the newest one released, for the update check; `undefined` when memory is off or either is unknown. */
-async function memoryEngineCandidate(): Promise<CandidateTarget | undefined> {
+async function memoryEngineCandidate(tested: unknown, versions: Readonly<Record<string, string | null | undefined>>): Promise<CandidateTarget | undefined> {
 	const binary = process.env['ENGRAM_BIN'];
 	if (!memoryEnabled() || binary === undefined || !fs.existsSync(binary)) {
 		return undefined;
 	}
-	const latest = await fetchLatestRelease(reason => report(`updates: memory engine — ${reason}`));
-	return { kind: 'engine', name: 'memory engine', installed: await probeEngineVersionAsync(binary), latest: latest?.version };
+	const installed = await probeEngineVersionAsync(binary);
+	return { kind: 'engine', name: 'memory engine', installed, latest: compatibleTestedVersion(tested, 'engram', versions) };
 }

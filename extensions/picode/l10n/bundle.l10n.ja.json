@@ -101,7 +101,6 @@
 	"Copy to this folder": "このフォルダーにコピー",
 	"Could not check memory": "メモリを確認できませんでした",
 	"Could not merge memories into {0}": "メモリを{0}に統合できませんでした",
-	"Could not reach the release page ({0}). Nothing was changed.": "リリースページに接続できませんでした（{0}）。何も変更していません。",
 	"Could not reach the release page. Nothing was changed.": "リリースページに接続できませんでした。何も変更していません。",
 	"Could not save the full output: {0}": "出力全体を保存できませんでした: {0}",
 	"Could not save the session summary to memory": "セッションの要約をメモリに保存できませんでした",
@@ -305,8 +304,6 @@
 	"PiCode could not tell which branch this copy came from.": "PiCode はこのコピーがどのブランチから作られたかを判断できませんでした。",
 	"PiCode could not update its agent.": "PiCode がエージェントを更新できませんでした。",
 	"PiCode could not update its agent: {0}": "PiCode がエージェントを更新できませんでした: {0}",
-	"PiCode could not update the packages.": "PiCodeはパッケージを更新できませんでした。",
-	"PiCode could not update the packages: {0}": "PiCodeはパッケージを更新できませんでした: {0}",
 	"PiCode could not update {0}. The previous versions stay in use.": "PiCodeは{0}を更新できませんでした。以前のバージョンをそのまま使います。",
 	"PiCode has no agent to compare models with yet. Set up PiCode first.": "PiCodeにはまだモデルを比較するエージェントがありません。先にPiCodeのセットアップを済ませてください。",
 	"PiCode is finishing the answer already running in this chat…": "PiCode はこのチャットで実行中の回答を仕上げています…",
@@ -771,5 +768,7 @@
 	"🧠 Model": "🧠 モデル",
 	"🧠 Thinking set to **{0}**.": "🧠 思考レベルを**{0}**に設定しました。",
 	"🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.": "🧠 思考: **{0}**。`/thinking <level>`で選べます: {1}。",
-	"the target already exists and could not be read": "コピー先はすでに存在し、読み取れませんでした"
+	"the target already exists and could not be read": "コピー先はすでに存在し、読み取れませんでした",
+	"No tested update is available. Nothing was changed.": "テスト済みの更新はありません。何も変更されていません。",
+	"We went back to the previous version of {0} because the new one didn't work with PiCode.": "新しいバージョンがPiCodeで動作しなかったため、{0}を以前のバージョンに戻しました。"
 }

@@ -15,14 +15,15 @@ Y la versión fijada es un **mínimo**: desde la app se puede ir por delante cua
 
 | Pieza | Dónde está fijada | Qué es |
 | --- | --- | --- |
+| 🤖 `pi` | `build/distribution/runtime.json` | el agente que va dentro del editor |
 | 🧠 `gentle-pi` | `extensions/picode/src/product-packages.ts` | el método, los agentes, las skills y la revisión |
 | 🗂️ `gentle-engram` | `extensions/picode/src/product-packages.ts` | el lado de pi de la memoria |
 | 💬 `pi-intercom` | `extensions/picode/src/product-packages.ts` | que las sesiones de pi se hablen |
 | 🌐 `pi-web-access` | `extensions/picode/src/product-packages.ts` | que los agentes busquen y lean en internet |
 | 🗄️ motor de engram | `build/distribution/engram.json` | el programa de la memoria (`engram.exe`) |
 
-Pi en sí (`build/distribution/runtime.json`) **no** entra en este sistema: sus subidas llevan una
-revisión escrita a mano y viajan siempre en release completa.
+Pi también entra en el sistema del bot, pero sus subidas **siempre** esperan una revisión escrita a mano
+(`build/pins.mjs` lo marca para revisión); el resto puede pasar sola si es segura. Detalle en [ADR-035](DECISIONS.md), adenda 2.
 
 ## 🛤️ El recorrido, en tres momentos
 
@@ -49,7 +50,11 @@ Una vez al día (`.github/workflows/pins.yml`, 06:17 UTC), para cada pieza:
    cogió).
 3. Compara los dos paquetes publicados y decide si es **segura** o **a revisar** (tabla de abajo).
 4. Mueve el pin (y los tests que nombran la versión) y pasa las pruebas del conector.
-5. Abre un PR contra `master` en su propia rama, `bot/pin-<pieza>`:
+5. **Prueba de humo de verdad:** instala los pins en un perfil temporal, arranca el motor de memoria,
+   carga las extensiones con el cargador real de pi y ejercita el proveedor NaN sin credenciales
+   (`build/smoke-pins.mjs`). Solo si también pasa, registra la combinación como probada en
+   `updates/stable/tested-packages.json` (`build/tested-pins.mjs`).
+6. Abre un PR contra `master` en su propia rama, `bot/pin-<pieza>`:
    - **segura y pruebas en verde** → se fusiona sola;
    - **cualquier otra cosa** → se queda abierto, con el motivo escrito en la descripción.
 
@@ -83,27 +88,33 @@ esperar tiene el atajo de abajo.
 
 > *"quiero que se pueda actualizar todo desde la app, desde pi, engram, gentle, etc."*
 
-La versión que fija PiCode es **el mínimo, no el techo** (ADR-035, adenda 1). Cualquiera puede ir por
-delante sin esperar a una release:
+La versión que fija PiCode es **el mínimo, no el techo** (ADR-035, adenda 1), pero desde la adenda 2 la
+app **solo ofrece versiones probadas**: la más alta de `updates/stable/tested-packages.json` que el bot
+publicó tras la prueba de humo. Nada de lo último de npm a ciegas. Sin lista publicada, no se ofrece
+nada nuevo.
 
 | Dónde | Qué |
 | --- | --- |
-| **Status → Updates** y el aviso de la barra de estado | pi, sus paquetes, gentle-pi, gentle-engram, pi-intercom, pi-web-access y el motor de memoria, cada uno con su versión actual → la nueva. Un solo **Update** lo hace todo |
+| **Status → Updates** y el aviso de la barra de estado | pi, sus paquetes, gentle-pi, gentle-engram, pi-intercom, pi-web-access y el motor de memoria, cada uno con su versión actual → la probada más nueva. Un solo **Update** lo hace todo |
 | **Página de paquetes** | **Update** en la fila de cada paquete, también los de Gentle |
 | **Vista Memory** | *Update memory engine*, como siempre |
 
 Lo que pasa al pulsar:
 
-- **Paquetes de Gentle:** la versión nueva se escribe en el perfil y se instala. Si falla, se vuelve a la
-  anterior. Desde entonces el editor la respeta: solo una PiCode con un mínimo más alto la sube.
+- **Paquetes de Gentle:** la versión probada se escribe en el perfil y se instala. Antes se guarda la
+  anterior dentro del perfil; si la instalación falla, o después el agente no arranca o la primera
+  respuesta falla por una extensión que no carga, PiCode vuelve solo a la anterior y lo dice
+  («We went back to the previous version…»). Desde entonces el editor la respeta: solo una PiCode con un
+  mínimo más alto la sube.
 - **Motor de memoria:** se baja a `~/.picode/memory`, comprobado contra las sumas de su release, y arranca
   la próxima vez que se abre PiCode. Cuando una PiCode trae un motor más nuevo que ese, se usa el de PiCode.
 - **pi:** se actualiza dentro de la instalación; la siguiente actualización de PiCode pone el suyo y, si
   había uno más nuevo, *Updates* lo vuelve a ofrecer.
 
-Por este atajo **no hay espera de 24 h ni revisión**: es la versión que el autor marca como la última. Lo
-asumido: puede traer funciones que el editor todavía no enseña (y una extensión solo de terminal carga
-hasta que el bot la filtre), pero sus arreglos llegan igual.
+Por este atajo **no hay espera de release**, pero sí pasa por la prueba del bot: es una versión que ya se
+instaló, arrancó y cargó sus extensiones con el cargador real. Lo asumido: puede traer funciones que el
+editor todavía no enseña (y una extensión solo de terminal carga hasta que el bot la filtre), pero sus
+arreglos llegan igual.
 
 ## 🔎 Segura o a revisar
 
@@ -161,7 +172,8 @@ Mueve el pin en el árbol y dice si es segura. Las reglas tienen sus pruebas en
 - El flujo programado **solo corre cuando `pins.yml` está en `master`** (GitHub solo programa los
   flujos de la rama por defecto). Hasta entonces, a mano.
 - La comparación **lee** el paquete, no lo ejecuta: una extensión que ya existía y cambia por dentro
-  pasa como segura si lo demás encaja. Lo que la cubre son las pruebas del conector y la build
-  local que se prueba antes de cada release.
+  pasa como segura si lo demás encaja. Eso lo cubre ahora la **prueba de humo** (`build/smoke-pins.mjs`),
+  que instala los pins en un perfil temporal, arranca el motor y carga las extensiones con el cargador
+  real; sin ella, una combinación no se publica como probada.
 - Un PR abierto con el token del flujo no arranca CI; por eso las pruebas del conector se pasan
   dentro del propio flujo antes de fusionar.

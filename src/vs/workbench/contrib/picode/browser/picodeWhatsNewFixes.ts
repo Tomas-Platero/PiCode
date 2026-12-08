@@ -24,6 +24,10 @@ export interface IWhatsNewFix {
 export function whatsNewFixes(): readonly IWhatsNewFix[] {
 	return [
 		{
+			since: '3.1.26',
+			text: localize('picodeWhatsNew.fix.gentleUpdateSafety', "**Updates that can't break PiCode.** PiCode now offers only the versions it has already tested, and if a new one still doesn't work, it quietly goes back to the previous one on its own — so your answers keep working, also with NaN models."),
+		},
+		{
 			since: '3.1.25',
 			text: localize('picodeWhatsNew.fix.leanAgents', "**Agents start sooner.** Each agent now starts with only what it needs, so it's ready to work in about half the time it took before."),
 		},

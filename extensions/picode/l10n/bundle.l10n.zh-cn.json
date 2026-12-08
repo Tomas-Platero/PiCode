@@ -101,7 +101,6 @@
 	"Copy to this folder": "复制到此文件夹",
 	"Could not check memory": "无法查看记忆",
 	"Could not merge memories into {0}": "无法将记忆合并到 {0}",
-	"Could not reach the release page ({0}). Nothing was changed.": "无法访问发布页面({0})。未做任何更改。",
 	"Could not reach the release page. Nothing was changed.": "无法访问发布页面。未做任何更改。",
 	"Could not save the full output: {0}": "无法保存完整输出：{0}",
 	"Could not save the session summary to memory": "无法将会话摘要保存到记忆",
@@ -305,8 +304,6 @@
 	"PiCode could not tell which branch this copy came from.": "PiCode 无法判断此副本来自哪个分支。",
 	"PiCode could not update its agent.": "PiCode 无法更新它的智能体。",
 	"PiCode could not update its agent: {0}": "PiCode 无法更新它的智能体：{0}",
-	"PiCode could not update the packages.": "PiCode 无法更新这些包。",
-	"PiCode could not update the packages: {0}": "PiCode 无法更新这些包: {0}",
 	"PiCode could not update {0}. The previous versions stay in use.": "PiCode 无法更新 {0}。仍在使用之前的版本。",
 	"PiCode has no agent to compare models with yet. Set up PiCode first.": "PiCode 还没有可用于对比模型的 Agent。请先完成 PiCode 的设置。",
 	"PiCode is finishing the answer already running in this chat…": "PiCode 正在完成此聊天中已在进行的回答…",
@@ -771,5 +768,7 @@
 	"🧠 Model": "🧠 模型",
 	"🧠 Thinking set to **{0}**.": "🧠 思考强度已设为 **{0}**。",
 	"🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.": "🧠 思考强度: **{0}**。可使用 `/thinking <level>` 选择: {1}。",
-	"the target already exists and could not be read": "目标已存在且无法读取"
+	"the target already exists and could not be read": "目标已存在且无法读取",
+	"No tested update is available. Nothing was changed.": "没有可用的已测试更新。未做任何更改。",
+	"We went back to the previous version of {0} because the new one didn't work with PiCode.": "由于新版本无法与 PiCode 配合使用，我们已将 {0} 回退到上一个版本。"
 }

@@ -101,7 +101,6 @@
 	"Copy to this folder": "In diesen Ordner kopieren",
 	"Could not check memory": "Gedächtnis konnte nicht geprüft werden",
 	"Could not merge memories into {0}": "Erinnerungen konnten nicht in {0} zusammengeführt werden",
-	"Could not reach the release page ({0}). Nothing was changed.": "Die Release-Seite war nicht erreichbar ({0}). Es wurde nichts geändert.",
 	"Could not reach the release page. Nothing was changed.": "Die Release-Seite war nicht erreichbar. Es wurde nichts geändert.",
 	"Could not save the full output: {0}": "Die vollständige Ausgabe konnte nicht gespeichert werden: {0}",
 	"Could not save the session summary to memory": "Zusammenfassung der Sitzung konnte nicht im Gedächtnis gespeichert werden",
@@ -305,8 +304,6 @@
 	"PiCode could not tell which branch this copy came from.": "PiCode konnte nicht erkennen, von welchem Branch diese Kopie stammt.",
 	"PiCode could not update its agent.": "PiCode konnte seinen Agenten nicht aktualisieren.",
 	"PiCode could not update its agent: {0}": "PiCode konnte seinen Agenten nicht aktualisieren: {0}",
-	"PiCode could not update the packages.": "PiCode konnte die Pakete nicht aktualisieren.",
-	"PiCode could not update the packages: {0}": "PiCode konnte die Pakete nicht aktualisieren: {0}",
 	"PiCode could not update {0}. The previous versions stay in use.": "PiCode konnte {0} nicht aktualisieren. Die bisherigen Versionen bleiben in Gebrauch.",
 	"PiCode has no agent to compare models with yet. Set up PiCode first.": "PiCode hat noch keinen Agenten, mit dem es Modelle vergleichen könnte. Richte PiCode zuerst ein.",
 	"PiCode is finishing the answer already running in this chat…": "PiCode beendet noch die Antwort, die in diesem Chat bereits läuft…",
@@ -771,5 +768,7 @@
 	"🧠 Model": "🧠 Modell",
 	"🧠 Thinking set to **{0}**.": "🧠 Nachdenken auf **{0}** gesetzt.",
 	"🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.": "🧠 Nachdenken: **{0}**. Wähle mit `/thinking <level>` eine: {1}.",
-	"the target already exists and could not be read": "das Ziel existiert bereits und konnte nicht gelesen werden"
+	"the target already exists and could not be read": "das Ziel existiert bereits und konnte nicht gelesen werden",
+	"No tested update is available. Nothing was changed.": "Keine geprüfte Aktualisierung verfügbar. Es wurde nichts geändert.",
+	"We went back to the previous version of {0} because the new one didn't work with PiCode.": "Wir sind zur vorherigen Version von {0} zurückgekehrt, weil die neue nicht mit PiCode funktionierte."
 }

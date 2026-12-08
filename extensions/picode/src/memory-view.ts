@@ -29,7 +29,8 @@ import * as os from 'os';
 import { engramServerUrl } from './engram';
 import { parseEngramHealth, parseEngramProjects } from './engram';
 import { restartMemory } from './engram-activation';
-import { compareVersions, fetchLatestRelease, installedEngineVersion, updateEngine } from './memory-update';
+import { compareVersions, installedEngineVersion, updateEngine } from './memory-update';
+import { compatibleTestedVersion } from './tested-versions';
 import type { EngramProject } from './engram';
 import {
 	memoryDetailMarkdown,
@@ -198,6 +199,7 @@ function columnRow(row: MemoryRow) {
 }
 
 class MemoryProvider implements vscode.TreeDataProvider<MemoryNode> {
+	constructor(private readonly getCompatibility: () => Promise<{ testedVersions: unknown; installedVersions: Readonly<Record<string, string | null | undefined>> } | undefined>) { }
 	private readonly changed = new vscode.EventEmitter<MemoryNode | undefined | void>();
 	readonly onDidChangeTreeData = this.changed.event;
 
@@ -324,7 +326,8 @@ class MemoryProvider implements vscode.TreeDataProvider<MemoryNode> {
 		this.askingLatestEngine = true;
 		let version: string | undefined;
 		try {
-			version = (await fetchLatestRelease())?.version;
+			const compatibility = await this.getCompatibility();
+			version = compatibility === undefined ? undefined : compatibleTestedVersion(compatibility.testedVersions, 'engram', compatibility.installedVersions);
 		} catch {
 			version = undefined;
 		}
@@ -836,9 +839,15 @@ class MemoryProvider implements vscode.TreeDataProvider<MemoryNode> {
 	 */
 	async updateEngine(): Promise<void> {
 		const currentVersion = this.data.kind === 'ready' ? this.data.version : undefined;
+		const compatibility = await this.getCompatibility();
+		if (compatibility === undefined || compatibility.installedVersions['engram'] !== currentVersion) {
+			void vscode.window.showWarningMessage(vscode.l10n.t('No tested update is available. Nothing was changed.'));
+			return;
+		}
 		const result = await updateEngine({
 			home: os.homedir(),
 			currentVersion,
+			...compatibility,
 			confirm: async message => {
 				const update = vscode.l10n.t('Update');
 				const answer = await vscode.window.showInformationMessage(message, { modal: true }, update);
@@ -934,8 +943,8 @@ class MemoryProvider implements vscode.TreeDataProvider<MemoryNode> {
 }
 
 /** Registers the block, its six actions and the one context key the clear button hangs on. */
-export function registerMemoryView(): vscode.Disposable {
-	const provider = new MemoryProvider();
+export function registerMemoryView(getCompatibility: () => Promise<{ testedVersions: unknown; installedVersions: Readonly<Record<string, string | null | undefined>> } | undefined>): vscode.Disposable {
+	const provider = new MemoryProvider(getCompatibility);
 	const view = vscode.window.createTreeView(MEMORY_VIEW_ID, { treeDataProvider: provider, showCollapseAll: false });
 
 	void vscode.commands.executeCommand('setContext', MEMORY_SEARCH_CONTEXT, false);

@@ -1786,6 +1786,7 @@
 	"picodeWhatsNew.fix.fasterStart": "**PiCode se rozběhne mnohem dřív.** Při otevření okna se agent připravoval až třikrát a mezitím vše zamrzlo. Teď se připraví jednou a seznam modelů i příkazy / jsou hned k dispozici.",
 	"picodeWhatsNew.fix.generatedImages": "**Každý vygenerovaný obrázek se ukáže v chatu.** Ať ho vytvoří jakýkoli nástroj nebo model, obrázek se objeví přímo v chatu s náhledem, i když nástroj jen uloží soubor nebo vrátí odkaz.",
 	"picodeWhatsNew.fix.gentlePage": "**Gentle AI má vlastní stránku.** V Nastavení hned pod Agenty: jak s tebou agenti mluví, co smějí udělat bez ptaní, a nový přepínač, aby mohli dál pracovat na dlouhých úlohách, zatímco chatuješ.",
+	"picodeWhatsNew.fix.gentleUpdateSafety": "**Aktualizace, které nemohou PiCode rozbít.** PiCode nyní nabízí pouze verze, které už otestoval, a pokud nová přesto nefunguje, sám se potichu vrátí k té předchozí — vaše odpovědi tak dál fungují, i s modely NaN.",
 	"picodeWhatsNew.fix.gluedSentences": "**Žádné slepené věty.** Každá myšlenka v odpovědích PiCode má vlastní odstavec, nic se neslévá dohromady.",
 	"picodeWhatsNew.fix.imageAfterSwitch": "**Obrázky zůstanou celé, když přepneš chat.** Po návratu do konverzace s vygenerovaným obrázkem už z něj nezbude jen tenký proužek: celý obrázek je tam, přesně kde jsi ho nechal.",
 	"picodeWhatsNew.fix.inputCorners": "**Pole chatu si drží zaoblené rohy**, i když PiCode pracuje.",

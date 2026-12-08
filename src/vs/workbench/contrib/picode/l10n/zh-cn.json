@@ -1786,6 +1786,7 @@
 	"picodeWhatsNew.fix.fasterStart": "**PiCode 启动快多了。** 以前打开窗口时，智能体最多要准备三次，期间一切都会卡住。现在只准备一次，模型列表和斜杠命令马上就出现。",
 	"picodeWhatsNew.fix.generatedImages": "**生成的每张图片都会显示在聊天中。** 无论由哪个工具或模型生成，即使工具只保存了文件或返回了链接，图片也会连同预览直接出现在聊天里。",
 	"picodeWhatsNew.fix.gentlePage": "**Gentle AI 有了自己的页面。** 在设置中“智能体”的正下方：智能体如何与你交谈、哪些事可以不问就做，以及一个新开关，让它们在你聊天时继续完成耗时的工作。",
+	"picodeWhatsNew.fix.gentleUpdateSafety": "**不会弄坏 PiCode 的更新。** PiCode 现在只提供已经测试过的版本，如果新版本仍然无法正常工作，它会自动安静地回到上一个版本——您的回答会继续正常工作，包括 NaN 模型。",
 	"picodeWhatsNew.fix.gluedSentences": "**句子不再粘在一起。** PiCode 回答里的每个意思都有自己的段落，不会混成一团。",
 	"picodeWhatsNew.fix.imageAfterSwitch": "**切换聊天时图片保持完整。** 回到带有生成图片的对话时，不会再只剩下一条细窄的图片：整张图片都在，就在你离开时的位置。",
 	"picodeWhatsNew.fix.inputCorners": "**PiCode 工作时，聊天输入框也保持圆角。**",

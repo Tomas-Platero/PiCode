@@ -101,7 +101,6 @@
 	"Copy to this folder": "Скопировать в эту папку",
 	"Could not check memory": "Не удалось проверить память",
 	"Could not merge memories into {0}": "Не удалось объединить записи памяти в {0}",
-	"Could not reach the release page ({0}). Nothing was changed.": "Не удалось открыть страницу выпуска ({0}). Ничего не изменилось.",
 	"Could not reach the release page. Nothing was changed.": "Не удалось открыть страницу выпуска. Ничего не изменилось.",
 	"Could not save the full output: {0}": "Не удалось сохранить полный вывод: {0}",
 	"Could not save the session summary to memory": "Не удалось сохранить сводку сеанса в память",
@@ -305,8 +304,6 @@
 	"PiCode could not tell which branch this copy came from.": "PiCode не удалось определить, из какой ветви создана эта копия.",
 	"PiCode could not update its agent.": "PiCode не смог обновить своего агента.",
 	"PiCode could not update its agent: {0}": "PiCode не смог обновить своего агента: {0}",
-	"PiCode could not update the packages.": "PiCode не удалось обновить пакеты.",
-	"PiCode could not update the packages: {0}": "PiCode не удалось обновить пакеты: {0}",
 	"PiCode could not update {0}. The previous versions stay in use.": "PiCode не удалось обновить {0}. Продолжают использоваться прежние версии.",
 	"PiCode has no agent to compare models with yet. Set up PiCode first.": "В PiCode пока нет агента, с которым можно сравнить модели. Сначала настройте PiCode.",
 	"PiCode is finishing the answer already running in this chat…": "PiCode завершает ответ, который уже выполняется в этом чате…",
@@ -771,5 +768,7 @@
 	"🧠 Model": "🧠 Модель",
 	"🧠 Thinking set to **{0}**.": "🧠 Уровень рассуждений: **{0}**.",
 	"🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.": "🧠 Уровень рассуждений: **{0}**. Выберите командой `/thinking <level>`: {1}.",
-	"the target already exists and could not be read": "целевой файл уже существует и не может быть прочитан"
+	"the target already exists and could not be read": "целевой файл уже существует и не может быть прочитан",
+	"No tested update is available. Nothing was changed.": "Нет доступного проверенного обновления. Ничего не изменилось.",
+	"We went back to the previous version of {0} because the new one didn't work with PiCode.": "Мы вернулись к предыдущей версии {0}, так как новая не работала с PiCode."
 }

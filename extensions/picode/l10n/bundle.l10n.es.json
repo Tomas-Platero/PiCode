@@ -101,7 +101,6 @@
 	"Copy to this folder": "Copiar a esta carpeta",
 	"Could not check memory": "No se pudo consultar la memoria",
 	"Could not merge memories into {0}": "No se pudieron fusionar los recuerdos en {0}",
-	"Could not reach the release page ({0}). Nothing was changed.": "No se pudo llegar a la página de versiones ({0}). No se cambió nada.",
 	"Could not reach the release page. Nothing was changed.": "No se pudo llegar a la página de versiones. No se cambió nada.",
 	"Could not save the full output: {0}": "No se pudo guardar la salida completa: {0}",
 	"Could not save the session summary to memory": "No se pudo guardar el resumen de la sesión en la memoria",
@@ -305,8 +304,6 @@
 	"PiCode could not tell which branch this copy came from.": "PiCode no pudo saber de qué rama salió esta copia.",
 	"PiCode could not update its agent.": "PiCode no pudo actualizar su agente.",
 	"PiCode could not update its agent: {0}": "PiCode no pudo actualizar su agente: {0}",
-	"PiCode could not update the packages.": "PiCode no pudo actualizar los paquetes.",
-	"PiCode could not update the packages: {0}": "PiCode no pudo actualizar los paquetes: {0}",
 	"PiCode could not update {0}. The previous versions stay in use.": "PiCode no pudo actualizar {0}. Se siguen usando las versiones anteriores.",
 	"PiCode has no agent to compare models with yet. Set up PiCode first.": "PiCode aún no tiene ningún agente con el que comparar modelos. Configura PiCode primero.",
 	"PiCode is finishing the answer already running in this chat…": "PiCode está terminando la respuesta que ya está en curso en este chat…",
@@ -771,5 +768,7 @@
 	"🧠 Model": "🧠 Modelo",
 	"🧠 Thinking set to **{0}**.": "🧠 Razonamiento ajustado a **{0}**.",
 	"🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.": "🧠 Razonamiento: **{0}**. Elige uno con `/thinking <nivel>`: {1}.",
-	"the target already exists and could not be read": "el destino ya existe y no se pudo leer"
+	"the target already exists and could not be read": "el destino ya existe y no se pudo leer",
+	"No tested update is available. Nothing was changed.": "No hay ninguna actualización probada disponible. No se ha cambiado nada.",
+	"We went back to the previous version of {0} because the new one didn't work with PiCode.": "Volvimos a la versión anterior de {0} porque la nueva no funcionaba con PiCode."
 }

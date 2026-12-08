@@ -13,6 +13,7 @@
  */
 
 import assert from 'assert';
+import * as path from 'node:path';
 import { registerHooks } from 'node:module';
 import { test } from 'node:test';
 
@@ -37,12 +38,29 @@ registerHooks({
 
 const {
 	ensureProfilePackages,
+	patchGentleNanProvider,
+	withExactProductDependencies,
 	isSafeNpmInstallSpec,
 	runtimeFamilyPins,
 	scanDeclaredPackages,
 	scanRuntimeFamily,
 } = await import('../src/packages-install.ts');
 const { parseSettings } = await import('../src/packages-data.ts');
+
+test('npm manifest pins product dependencies to installed versions without changing other packages', () => {
+	const text = JSON.stringify({ dependencies: { 'gentle-pi': '^5.1.0', 'pi-lens': '^1.0.0' } });
+	const result = withExactProductDependencies(text, { 'gentle-pi': '5.2.1' });
+	assert.deepEqual(JSON.parse(result), { dependencies: { 'gentle-pi': '5.2.1', 'pi-lens': '^1.0.0' } });
+	assert.throws(() => withExactProductDependencies('{broken', { 'gentle-pi': '5.2.1' }));
+});
+
+test('gentle-pi NaN fallback accepts the CommonJS module-not-found error only once', () => {
+	const before = 'async function loadCompletionsApi() {\n  const stable = await import("@earendil-works/pi-ai/api/openai-completions.lazy").catch((error: unknown) => {\n    const code = (error as { code?: unknown } | null)?.code;\n    if (code !== "ERR_MODULE_NOT_FOUND" && code !== "ERR_PACKAGE_PATH_NOT_EXPORTED") throw error;\n    return undefined;\n  });\n  if (stable) return stable.openAICompletionsApi();\n  return (await import("@earendil-works/pi-ai/compat")).openAICompletionsApi();\n}';
+	const after = before.replace('code !== "ERR_PACKAGE_PATH_NOT_EXPORTED"', 'code !== "ERR_PACKAGE_PATH_NOT_EXPORTED" && code !== "MODULE_NOT_FOUND"');
+	assert.equal(patchGentleNanProvider(before), after);
+	assert.equal(patchGentleNanProvider(after), after);
+	assert.equal(patchGentleNanProvider('const unrelated = true;'), 'const unrelated = true;');
+});
 
 /* ------------------------------------------------------------------ *
  * The spec whitelist: what may reach npm's shell
@@ -183,6 +201,23 @@ function fakeSpawn(ok = true): { spawn: (file: string, args: readonly string[], 
 	};
 	return { spawn, calls };
 }
+
+test('profile reconciliation patches only the installed NaN provider, including repeat runs', async () => {
+	const profileDir = path.join('profile', 'nan-fix');
+	const target = path.join(profileDir, 'npm', 'node_modules', 'gentle-pi', 'lib', 'nan-provider.ts');
+	let source = 'async function loadCompletionsApi() { try { await import("@earendil-works/pi-ai/api/openai-completions.lazy"); } catch (error) { if (code !== "ERR_MODULE_NOT_FOUND" && code !== "ERR_PACKAGE_PATH_NOT_EXPORTED") throw error; return import("@earendil-works/pi-ai/compat"); } }';
+	const writes: string[] = [];
+	const io = {
+		readSettingsText: (file: string) => file === target ? source : file === path.join(profileDir, 'settings.json') ? '{"packages":[]}' : undefined,
+		writeText: (file: string, text: string) => { writes.push(file); if (file === target) { source = text; } },
+		directoryExists: () => false,
+		manifestVersion: () => undefined,
+	};
+	await ensureProfilePackages({ profileDir, productPackages: [], io });
+	await ensureProfilePackages({ profileDir, productPackages: [], io });
+	assert.deepEqual(writes.filter(file => file.includes('node_modules')), [target]);
+	assert.match(source, /code !== "MODULE_NOT_FOUND"/);
+});
 
 function optionsFor(profile: string, spawn: (file: string, args: readonly string[], options: { cwd: string; windowsHide: boolean }) => Promise<{ ok: boolean; stderr: string }>) {
 	return {

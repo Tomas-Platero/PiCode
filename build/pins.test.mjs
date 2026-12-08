@@ -7,7 +7,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { gzipSync } from 'node:zlib';
-import { extensionEntryPoints, isBreakingStep, satisfies, tarFiles } from './pins.mjs';
+import { extensionEntryPoints, isBreakingStep, nextRuntimePin, satisfies, tarFiles } from './pins.mjs';
+
+test('a runtime candidate keeps its package and asks for compatibility review', () => {
+	assert.deepEqual(nextRuntimePin({ package: '@earendil-works/pi-coding-agent', version: '1.8.0', note: 'Previous review.' }, '1.9.0'), {
+		package: '@earendil-works/pi-coding-agent', version: '1.9.0', note: 'Previous review.\n\n1.9.0 awaits compatibility review.'
+	});
+	assert.throws(() => nextRuntimePin({ version: '1.8.0' }, 'latest'));
+});
 
 test('a major, or the minor of a 0.x, is a step that may break', () => {
 	assert.equal(isBreakingStep('4.5.0', '4.5.1'), false);

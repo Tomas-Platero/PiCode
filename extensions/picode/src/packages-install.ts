@@ -55,6 +55,91 @@ import { l10n } from './l10n.ts';
 /** The whitelist this module enforces before any profile-derived spec reaches npm's shell. */
 export { isSafeNpmInstallSpec } from './packages-registry';
 
+/** Freeze the product dependencies npm could otherwise float during an unrelated install. */
+export function withExactProductDependencies(text: string | undefined, versions: Readonly<Record<string, string>>): string {
+	const value: unknown = text === undefined ? { private: true } : JSON.parse(text);
+	if (typeof value !== 'object' || value === null || Array.isArray(value)) { throw new Error('Invalid npm manifest'); }
+	const manifest = value as Record<string, unknown>;
+	const dependencies = manifest['dependencies'];
+	if (dependencies !== undefined && (typeof dependencies !== 'object' || dependencies === null || Array.isArray(dependencies))) { throw new Error('Invalid npm dependencies'); }
+	const next = { ...(dependencies as Record<string, unknown> | undefined) };
+	let changed = false;
+	for (const [name, version] of Object.entries(versions)) {
+		if (!PRODUCT_PACKAGES.some(pkg => pkg.name === name) || !/^\d+\.\d+\.\d+$/.test(version)) { throw new Error('Invalid product dependency'); }
+		if (name in next && next[name] !== version) { next[name] = version; changed = true; }
+	}
+	if (!changed && text !== undefined) { return text; }
+	return `${JSON.stringify({ ...manifest, dependencies: next }, null, '\t')}\n`;
+}
+
+/** Freeze already-installed product versions before and after npm changes another package. */
+export function pinInstalledProductDependencies(profileDir: string): void {
+	const npm = path.join(profileDir, 'npm');
+	const file = path.join(npm, 'package.json');
+	let text: string;
+	try { text = readFileSync(file, 'utf8'); } catch (error) {
+		if ((error as NodeJS.ErrnoException).code === 'ENOENT') { return; }
+		throw error;
+	}
+	const versions: Record<string, string> = {};
+	for (const pkg of PRODUCT_PACKAGES) {
+		let version = pkg.version;
+		try {
+			const manifest: unknown = JSON.parse(readFileSync(path.join(npm, 'node_modules', pkg.name, 'package.json'), 'utf8'));
+			if (typeof manifest !== 'object' || manifest === null || typeof (manifest as { version?: unknown }).version !== 'string') { throw new Error('Invalid installed package manifest'); }
+			version = (manifest as { version: string }).version;
+		} catch (error) {
+			if ((error as NodeJS.ErrnoException).code !== 'ENOENT') { throw error; }
+		}
+		versions[pkg.name] = version;
+	}
+	const result = withExactProductDependencies(text, versions);
+	if (JSON.stringify(JSON.parse(text)) !== JSON.stringify(JSON.parse(result))) { writeFileSync(file, result); }
+}
+
+/** Restore gentle-pi's compatibility fallback when jiti reports the CommonJS error code. */
+export function patchGentleNanProvider(source: string): string {
+	const start = source.indexOf('loadCompletionsApi');
+	const lazy = source.indexOf('@earendil-works/pi-ai/api/openai-completions.lazy', start);
+	const compat = source.indexOf('@earendil-works/pi-ai/compat', lazy);
+	if (start < 0 || lazy < 0 || compat < 0 || compat - start > 4000) {
+		return source;
+	}
+	const section = source.slice(start, compat);
+	const condition = /(\b([\w.]+)\s*!==\s*(["'])ERR_MODULE_NOT_FOUND\3\s*&&\s*\2\s*!==\s*(["'])ERR_PACKAGE_PATH_NOT_EXPORTED\4)/;
+	const match = condition.exec(section);
+	if (!match || /["']MODULE_NOT_FOUND["']/.test(section)) {
+		return source;
+	}
+	const replacement = `${match[1]} && ${match[2]} !== ${match[4]}MODULE_NOT_FOUND${match[4]}`;
+	return source.slice(0, start) + section.replace(condition, replacement) + source.slice(compat);
+}
+
+/** Patch only the installed provider in PiCode's profile. */
+export function ensureGentleNanCompatibility(profileDir: string, io?: PackagesFileIo): void {
+	const file = path.join(profileDir, 'npm', 'node_modules', 'gentle-pi', 'lib', 'nan-provider.ts');
+	let source: string | undefined;
+	if (io !== undefined) {
+		source = io.readSettingsText(file);
+	} else {
+		try {
+			source = readFileSync(file, 'utf8');
+		} catch (error) {
+			if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+				return;
+			}
+			throw error;
+		}
+	}
+	if (source === undefined) {
+		return;
+	}
+	const patched = patchGentleNanProvider(source);
+	if (patched !== source) {
+		(io?.writeText ?? realIo.writeText)!(file, patched);
+	}
+}
+
 /* ------------------------------------------------------------------ *
  * The scan: what the settings declare against what the disk holds
  * ------------------------------------------------------------------ */
@@ -518,6 +603,12 @@ async function runEnsure(options: EnsureProfilePackagesOptions): Promise<Package
 		}
 	}
 	offerProductMcpServers(profileDir, io, log);
+	if (options.io === undefined) {
+		try { pinInstalledProductDependencies(profileDir); } catch (error) {
+			log(`Could not protect installed product packages: ${String(error)}`);
+			return { installed: 0, cloned: 0, present: 0, failed: 1, rejected: [], lines };
+		}
+	}
 	const settings = parseSettings(settingsText);
 	const scan = scanDeclaredPackages(settings, npmRoot, gitRoot, io);
 	let installed = 0;
@@ -655,6 +746,13 @@ async function runEnsure(options: EnsureProfilePackagesOptions): Promise<Package
 			: l10n.t('Brought {0} git packages into this profile.', cloned));
 	}
 
+	try {
+		if (options.io === undefined) { pinInstalledProductDependencies(profileDir); }
+		ensureGentleNanCompatibility(profileDir, options.io);
+	} catch (error) {
+		failed += 1;
+		log(`Could not apply gentle-pi compatibility fix: ${error instanceof Error ? error.message : String(error)}`);
+	}
 	return { installed, cloned, present: scan.present, failed, rejected: scan.rejected, lines };
 }
 

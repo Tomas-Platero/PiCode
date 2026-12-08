@@ -101,7 +101,6 @@
 	"Copy to this folder": "Zkopírovat do této složky",
 	"Could not check memory": "Paměť se nepodařilo zkontrolovat",
 	"Could not merge memories into {0}": "Záznamy paměti se nepodařilo sloučit do {0}",
-	"Could not reach the release page ({0}). Nothing was changed.": "Nepodařilo se dostat na stránku vydání ({0}). Nic se nezměnilo.",
 	"Could not reach the release page. Nothing was changed.": "Nepodařilo se dostat na stránku vydání. Nic se nezměnilo.",
 	"Could not save the full output: {0}": "Celý výstup se nepodařilo uložit: {0}",
 	"Could not save the session summary to memory": "Shrnutí relace se nepodařilo uložit do paměti",
@@ -305,8 +304,6 @@
 	"PiCode could not tell which branch this copy came from.": "PiCode nedokázal zjistit, ze které větve tato kopie pochází.",
 	"PiCode could not update its agent.": "PiCode nedokázal aktualizovat svého agenta.",
 	"PiCode could not update its agent: {0}": "PiCode nedokázal aktualizovat svého agenta: {0}",
-	"PiCode could not update the packages.": "PiCode nedokázal aktualizovat balíčky.",
-	"PiCode could not update the packages: {0}": "PiCode nedokázal aktualizovat balíčky: {0}",
 	"PiCode could not update {0}. The previous versions stay in use.": "PiCode nedokázal aktualizovat {0}. Používají se dál předchozí verze.",
 	"PiCode has no agent to compare models with yet. Set up PiCode first.": "PiCode zatím nemá agenta, se kterým by modely porovnal. Nejdřív PiCode nastavte.",
 	"PiCode is finishing the answer already running in this chat…": "PiCode dokončuje odpověď, která v tomto chatu už běží…",
@@ -771,5 +768,7 @@
 	"🧠 Model": "🧠 Model",
 	"🧠 Thinking set to **{0}**.": "🧠 Úroveň uvažování: **{0}**.",
 	"🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.": "🧠 Úroveň uvažování: **{0}**. Vyberte ji přes `/thinking <level>`: {1}.",
-	"the target already exists and could not be read": "cíl již existuje a nelze jej přečíst"
+	"the target already exists and could not be read": "cíl již existuje a nelze jej přečíst",
+	"No tested update is available. Nothing was changed.": "Není k dispozici žádná otestovaná aktualizace. Nic se nezměnilo.",
+	"We went back to the previous version of {0} because the new one didn't work with PiCode.": "Vrátili jsme se k předchozí verzi {0}, protože nová s PiCode nefungovala."
 }

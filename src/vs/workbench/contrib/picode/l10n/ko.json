@@ -1786,6 +1786,7 @@
 	"picodeWhatsNew.fix.fasterStart": "**PiCode가 훨씬 빨리 시작해요.** 창을 열 때 에이전트 준비가 최대 세 번 이뤄졌고 그동안 모든 게 멈췄어요. 이제는 한 번만 준비하고, 모델 목록과 / 명령이 바로 나타나요.",
 	"picodeWhatsNew.fix.generatedImages": "**생성한 이미지가 모두 채팅에 표시돼요.** 어떤 도구나 모델로 만들든, 도구가 파일만 저장하거나 링크만 돌려줘도 이미지가 미리 보기와 함께 채팅에 바로 나타나요.",
 	"picodeWhatsNew.fix.gentlePage": "**Gentle AI에 전용 페이지가 생겼어요.** 설정의 에이전트 바로 아래에서 에이전트의 말투, 묻지 않고 해도 되는 일, 그리고 채팅하는 동안 긴 작업을 계속하게 하는 새 스위치를 정할 수 있어요.",
+	"picodeWhatsNew.fix.gentleUpdateSafety": "**PiCode를 망가뜨리지 않는 업데이트.** PiCode는 이제 이미 테스트한 버전만 제공하며, 새 버전이 그래도 작동하지 않으면 조용히 이전 버전으로 되돌아갑니다. NaN 모델을 포함해 답변이 계속 작동합니다.",
 	"picodeWhatsNew.fix.gluedSentences": "**문장이 붙어 나오지 않아요.** PiCode의 답변은 생각마다 문단이 나뉘어서 뒤섞이지 않아요.",
 	"picodeWhatsNew.fix.imageAfterSwitch": "**채팅을 바꿔도 이미지가 온전히 보입니다.** 생성한 이미지가 있는 대화로 돌아와도 더 이상 얇은 띠만 남지 않습니다. 이미지 전체가 두었던 그 자리에 있습니다.",
 	"picodeWhatsNew.fix.inputCorners": "**PiCode가 일하는 동안에도 채팅 입력창의 둥근 모서리가 그대로** 유지됩니다.",

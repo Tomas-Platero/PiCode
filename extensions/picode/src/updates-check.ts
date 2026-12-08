@@ -22,6 +22,7 @@
 import { execFile } from 'node:child_process';
 import { l10n } from './l10n.ts';
 import { npmRunEnv, planNpmRun } from './npm-run';
+import { isTestedUpdate } from './tested-versions';
 
 /* ------------------------------------------------------------------ *
  * Versions
@@ -230,7 +231,8 @@ export function describeTargets(targets: readonly UpdateTarget[]): string {
  * It lives here, beside the shape it holds, and not in `extension.ts` where it is written: the status
  * panel reads the same answer, and two spellings of the key would be one too many.
  */
-export const UPDATES_STATE_KEY = 'picode.updates.lastCheck';
+// Old snapshots may contain upstream versions that were never compatibility-tested.
+export const UPDATES_STATE_KEY = 'picode.updates.testedCheck';
 
 /** What the editor stores after one check: when it ran, and what it found. */
 export interface UpdatesSnapshot {
@@ -352,6 +354,10 @@ export type SpawnFn = (file: string, args: readonly string[], options: SpawnOpti
 
 /** What an update run needs beside the target, resolved by the caller (`extension.ts`). */
 export interface UpdateRunContext {
+	/** Exact release admitted by the tested-versions feed. */
+	readonly version: string;
+	readonly installedVersions: Readonly<Record<string, string | null | undefined>>;
+	readonly testedVersions: unknown;
 	/** The pi CLI's entry, already checked for existence by the caller. */
 	readonly cliEntry: string;
 	/** The directory holding the runtime's `node_modules` — what npm reinstalls into. */
@@ -362,12 +368,6 @@ export interface UpdateRunContext {
 	readonly npmCli?: string;
 	/** The process run. Defaults to `execFile` with an args array. */
 	readonly spawn?: SpawnFn;
-	/**
-	 * Leaves the profile's packages alone: the caller updates them itself, one hidden npm run each.
-	 * `pi update --extensions` spawns npm through a shell with no `windowsHide`, and on Windows each
-	 * of those runs opened a console window.
-	 */
-	readonly skipPackages?: boolean;
 }
 
 /** The npm package the runtime is installed from, and the one npm reinstalls when updating it. */
@@ -389,9 +389,7 @@ function lastMeaningfulLine(text: string): string | undefined {
 /**
  * One update of everything pi owns, run now.
  *
- * Two runs, in this order:
- *
- * 1. **The runtime**, with npm — not `pi update --self`. pi refuses to self-update a bundled
+ * The runtime is updated with npm — not `pi update --self`. pi refuses to self-update a bundled
  *    install: it is not under a global npm root, and on Windows pi will not infer a custom
  *    prefix, so it answers with the `Location of pi executable: …` line instead of updating.
  *    PiCode installed the runtime with npm at build time, so it updates it the same way.
@@ -402,13 +400,14 @@ function lastMeaningfulLine(text: string): string | undefined {
  *    does not exist plus two junk arguments (`-`, `experimental2\resources\pi-runtime`). With
  *    no shell there is nothing to split on; the fallback's quoting keeps the same guarantee
  *    when npm's CLI script cannot be found.
- * 2. **The profile's packages**, with `pi update --extensions`, which deliberately leaves the
- *    runtime alone.
- *
- * Both are awaited with a five-minute leash and a failure ends in one sentence the notification
+ * Packages are handled separately so a bulk update cannot bypass the tested-versions list.
+ * The run has a five-minute leash and a failure ends in one sentence the notification
  * can show as-is, carrying the last meaningful line of the command's stderr.
  */
 export async function runPiUpdate(context: UpdateRunContext): Promise<{ ok: boolean; message: string }> {
+	if (!isTestedUpdate(context.testedVersions, 'pi', context.installedVersions, context.version)) {
+		return { ok: false, message: l10n.t('PiCode could not update its agent.') };
+	}
 	const failed = (outcome: SpawnOutcome, plain: string, withReason: (reason: string) => string): { ok: boolean; message: string } => {
 		const reason = lastMeaningfulLine(outcome.stderr);
 		return { ok: false, message: reason === undefined ? plain : withReason(reason) };
@@ -418,7 +417,7 @@ export async function runPiUpdate(context: UpdateRunContext): Promise<{ ok: bool
 			'install',
 			'--prefix', context.runtimeDir,
 			'--no-audit', '--no-fund', '--save-exact',
-			`${PI_RUNTIME_PACKAGE}@latest`,
+			`${PI_RUNTIME_PACKAGE}@${context.version}`,
 		], { npmCli: context.npmCli });
 		const runtime = await spawn(npmPlan.file, npmPlan.args, {
 			env: npmRunEnv(npmPlan, { ...process.env, PI_CODING_AGENT_DIR: context.profileDir }),
@@ -428,20 +427,6 @@ export async function runPiUpdate(context: UpdateRunContext): Promise<{ ok: bool
 		});
 		if (!runtime.ok) {
 			return failed(runtime, l10n.t('PiCode could not update its agent.'), reason => l10n.t('PiCode could not update its agent: {0}', reason));
-		}
-		if (context.skipPackages === true) {
-			return { ok: true, message: l10n.t('PiCode updated.') };
-		}
-		const packages = await spawn(process.execPath, [context.cliEntry, 'update', '--extensions'], {
-			// The editor's executable is Electron: without this flag it would try to open an app
-			// instead of running pi's script as Node — the same invocation the installer uses.
-			env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', PI_CODING_AGENT_DIR: context.profileDir },
-			windowsHide: true,
-			timeoutMs: UPDATE_TIMEOUT_MS,
-			shell: false,
-		});
-		if (!packages.ok) {
-			return failed(packages, l10n.t('PiCode could not update the packages.'), reason => l10n.t('PiCode could not update the packages: {0}', reason));
 		}
 		return { ok: true, message: l10n.t('PiCode updated.') };
 	};

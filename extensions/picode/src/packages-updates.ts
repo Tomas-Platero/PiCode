@@ -53,6 +53,7 @@ import { parsePackageSource } from './packages-data';
 import { isSafeNpmInstallSpec, type InstallResult } from './packages-registry';
 import { npmRunEnv, planNpmRun } from './npm-run';
 import { isProductPackage } from './product-packages';
+import { compatibleTestedVersion } from './tested-versions';
 import { compareVersions, fetchNpmLatest, isComparableVersion, type FetchFn } from './updates-check';
 import { l10n } from './l10n.ts';
 
@@ -164,6 +165,9 @@ export const UPDATE_CHECK_TTL_MS = 10 * 60_000;
 
 /** What a check needs beside the rows; everything is optional and defaults to the real thing. */
 export interface CheckDependencies {
+	/** Published compatibility-tested releases, or no product updates when unavailable. */
+	readonly testedVersions?: unknown;
+	readonly installedVersions?: Readonly<Record<string, string | null | undefined>>;
 	/** The network. Defaults to the runtime's own `fetch`. */
 	readonly fetchFn?: FetchFn;
 	/** The clock, for the cache's lifetime. Defaults to `Date.now`. */
@@ -244,7 +248,9 @@ export async function checkPackageUpdates(rows: readonly PackageUpdateRowInput[]
 		if (checkable.pin !== undefined && !isProductPackage(checkable.name)) {
 			return { path: row.path, name: row.name, state: 'uncheckable' as const, reason: l10n.t('Its version is fixed') };
 		}
-		const latest = await npmLatestFor(checkable.name, deps, cache, flights);
+		const latest = isProductPackage(checkable.name)
+			? compatibleTestedVersion(deps.testedVersions, checkable.name, deps.installedVersions ?? {})
+			: await npmLatestFor(checkable.name, deps, cache, flights);
 		return { path: row.path, name: row.name, ...updateStatusFor(row.version, latest, checkable) };
 	}));
 }

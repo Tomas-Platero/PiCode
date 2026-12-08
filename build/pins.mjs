@@ -47,6 +47,7 @@ const ENGRAM_REPO = 'Gentleman-Programming/engram';
 
 /** The pieces this file looks after. */
 const PINS = [
+	{ name: 'pi', kind: 'runtime', package: '@earendil-works/pi-coding-agent' },
 	{ name: 'gentle-pi', kind: 'npm' },
 	{ name: 'gentle-engram', kind: 'npm' },
 	{ name: 'pi-intercom', kind: 'npm' },
@@ -146,7 +147,7 @@ function pinnedNpmVersion(name) {
 }
 
 function pinnedVersion(pin) {
-	return pin.kind === 'npm' ? pinnedNpmVersion(pin.name) : JSON.parse(readFileSync(ENGRAM_PIN, 'utf8')).version;
+	return pin.kind === 'npm' ? pinnedNpmVersion(pin.name) : JSON.parse(readFileSync(pin.kind === 'runtime' ? RUNTIME_PIN : ENGRAM_PIN, 'utf8')).version;
 }
 
 function shippedPiVersion() {
@@ -180,8 +181,8 @@ async function packument(name) {
 /** The newest stable release at least `minAgeHours` old: `{ version, date }`. */
 async function latestRelease(pin, minAgeHours) {
 	const cutoff = Date.now() - minAgeHours * 3600_000;
-	if (pin.kind === 'npm') {
-		const doc = await packument(pin.name);
+	if (pin.kind === 'npm' || pin.kind === 'runtime') {
+		const doc = await packument(pin.package ?? pin.name);
 		// Never past the author's `latest` tag: a version published under `next` or `candidate`
 		// is one they have not called finished yet.
 		const ceiling = doc['dist-tags']?.latest;
@@ -394,6 +395,12 @@ function writeEngramPin(to, pin) {
 	writeFileSync(ENGRAM_PIN, `${JSON.stringify({ ...current, version: to, ...pin }, undefined, 2)}\n`);
 }
 
+/** Runtime upgrades always wait for a review of the SDK and its integrations. */
+function nextRuntimePin(current, version) {
+	if (!/^\d+\.\d+\.\d+$/.test(version)) { throw new Error('Invalid runtime version'); }
+	return { ...current, version, note: `${current.note ?? ''}\n\n${version} awaits compatibility review.`.trim() };
+}
+
 // ---------------------------------------------------------------------------------------------
 // Commands
 
@@ -448,6 +455,11 @@ async function cmdBump(cli) {
 	if (pin.kind === 'npm') {
 		audit = await auditNpm(name, from, to);
 		touched = writeNpmPin(name, from, to);
+	} else if (pin.kind === 'runtime') {
+		audit = await auditNpm(pin.package, from, to);
+		audit.review.push('The runtime SDK and its compatibility with product extensions require review.');
+		const current = JSON.parse(readFileSync(RUNTIME_PIN, 'utf8'));
+		writeFileSync(RUNTIME_PIN, `${JSON.stringify(nextRuntimePin(current, to), undefined, 2)}\n`);
 	} else {
 		audit = await auditEngram(from, to, latest.release);
 		writeEngramPin(to, audit.pin);
@@ -524,4 +536,4 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
 	});
 }
 
-export { extensionEntryPoints, isBreakingStep, satisfies, tarFiles };
+export { extensionEntryPoints, isBreakingStep, nextRuntimePin, satisfies, tarFiles };
