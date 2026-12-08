@@ -8,7 +8,7 @@ import { ThemeIcon } from '../../../../base/common/themables.js';
 import { localize } from '../../../../nls.js';
 
 /** The little working demo beside a highlight's explanation. */
-export type WhatsNewPreview = 'layout' | 'issues' | 'plan' | 'job' | 'plans' | 'sync' | 'import' | 'changedFiles' | 'exclude' | 'terminalDialogs' | 'problems' | 'statusSections' | 'context' | 'providers' | 'projects' | 'usage' | 'browser' | 'usageAlerts' | 'sessionBranches' | 'parallelSessions' | 'setup' | 'agentProfiles' | 'syncParts' | 'settings' | 'themes' | 'chatPreferences' | 'imageMarkup' | 'schedule' | 'inbox' | 'chatVisual' | 'browserSignIn' | 'askPassword' | 'controlled' | 'artifacts' | 'shareLink' | 'planMode' | 'imageGen' | 'wellbeing' | 'newSessionOffer' | 'askPermission' | 'enhance' | 'instructions';
+export type WhatsNewPreview = 'layout' | 'issues' | 'plan' | 'job' | 'plans' | 'sync' | 'import' | 'changedFiles' | 'exclude' | 'terminalDialogs' | 'problems' | 'statusSections' | 'context' | 'providers' | 'projects' | 'usage' | 'browser' | 'usageAlerts' | 'sessionBranches' | 'parallelSessions' | 'setup' | 'agentProfiles' | 'syncParts' | 'settings' | 'themes' | 'chatPreferences' | 'imageMarkup' | 'schedule' | 'inbox' | 'chatVisual' | 'browserSignIn' | 'askPassword' | 'controlled' | 'artifacts' | 'shareLink' | 'planMode' | 'imageGen' | 'wellbeing' | 'newSessionOffer' | 'askPermission' | 'enhance' | 'instructions' | 'pdf';
 
 /** What a highlight's button does for real in the editor (see `picodeWhatsNewWindow.ts`). */
 export type WhatsNewAction = 'switchLayout' | 'connect' | 'openAccount' | 'showTasks' | 'openImport' | 'fileList' | 'excludeSetting' | 'newTerminal' | 'browseExtensions' | 'chooseSections' | 'showStatus' | 'openProviders' | 'addProject' | 'showUsageLimits' | 'openBrowser' | 'newIsolatedSession' | 'openSetup' | 'openAgentProfiles' | 'openCloudSync' | 'openSettings' | 'openThemes' | 'openChat' | 'openScheduled' | 'tryAgentLayout' | 'openChatSettings' | 'openArtifacts' | 'openWellbeing' | 'openInstructions';
@@ -36,6 +36,20 @@ export interface IWhatsNewHighlight {
 
 export function whatsNewHighlights(): readonly IWhatsNewHighlight[] {
 	return [
+		{
+			id: 'pdfPreview',
+			since: '3.1.28',
+			plan: 'free',
+			icon: Codicon.filePdf,
+			title: localize('picodeWhatsNew.pdfPreview.title', "Open a PDF without leaving PiCode"),
+			summary: localize('picodeWhatsNew.pdfPreview.summary', "PDF files now open in a preview instead of a message that they are binary: read them, search them and go to their sections without leaving the editor."),
+			points: [
+				localize('picodeWhatsNew.pdfPreview.point1', "Search with Ctrl+F, go to a page or an outline section, and zoom from the title bar."),
+				localize('picodeWhatsNew.pdfPreview.point2', "Select and copy text, and follow the links of the document."),
+				localize('picodeWhatsNew.pdfPreview.point3', "When a PDF changes, Source Control shows the old and the new side by side."),
+			],
+			preview: 'pdf',
+		},
 		{
 			id: 'instructions',
 			since: '3.1.18',

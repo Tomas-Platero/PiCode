@@ -498,6 +498,7 @@ const PREVIEWS: Record<WhatsNewPreview, (parent: HTMLElement, store: DisposableS
 	askPermission: askPermissionPreview,
 	enhance: enhancePreview,
 	instructions: instructionsPreview,
+	pdf: pdfPreview,
 };
 
 /** A caption for the demo, and a button that plays it again. */
@@ -1387,6 +1388,34 @@ function problemsPreview(parent: HTMLElement, store: DisposableStore): void {
 	});
 	stage = append(parent, $('.picode-whatsnew-extension'));
 	pick('now');
+}
+
+function pdfPreview(parent: HTMLElement, store: DisposableStore): void {
+	// A PDF opened in the editor: the zoom you pick, and what a search finds.
+	demoBar(parent, localize('picodeWhatsNew.pdfPreview.demo', "Zoom the page or find a word."), store);
+	const chips = append(parent, $('.picode-whatsnew-chips'));
+	const list = append(parent, $('.picode-whatsnew-list'));
+	const zooms = ['75%', '100%', '125%'];
+	let current = 1;
+	const drawStore = store.add(new DisposableStore());
+	const draw = () => {
+		drawStore.clear();
+		clearNode(chips);
+		clearNode(list);
+		zooms.forEach((zoom, index) => {
+			const chip = append(chips, $('button.picode-whatsnew-chip', { type: 'button' }));
+			chip.textContent = zoom;
+			chip.classList.toggle('active', index === current);
+			drawStore.add(addDisposableListener(chip, EventType.CLICK, () => { current = index; draw(); }));
+		});
+		for (const [icon, label, detail] of [['\u{1F4C4}', '3 / 12', zooms[current]], ['\u{1F50E}', 'invoice', 'Ctrl+F']] as const) {
+			const row = append(list, $('.picode-whatsnew-row'));
+			append(row, $('span.picode-whatsnew-row-icon')).textContent = icon;
+			append(row, $('span.picode-whatsnew-row-label')).textContent = label;
+			append(row, $('span.picode-whatsnew-row-detail')).textContent = detail;
+		}
+	};
+	draw();
 }
 
 function browserPreview(parent: HTMLElement, store: DisposableStore): void {
