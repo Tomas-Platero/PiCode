@@ -545,6 +545,30 @@ Markdown editor's table and `<details>` editing (1.147) is not brought: the tree
 Nothing was deprecated that PiCode uses (1.147 drops macOS Ventura/Sonoma and 32-bit ARM Linux builds,
 which PiCode does not ship, and the AI usage statistics in the Status Bar).
 
+**Addendum (2026-12-08) — declared 1.149.0, with two pieces of 1.149.** VS Code 1.149.0 was out
+(*"Revisa también ya de paso las últimas actualizaciones de vscode a ver si hay algo que podemos
+integrar"*). The stable extension API (`src/vscode-dts/vscode.d.ts`) is byte for byte the same in
+1.148.0 and 1.149.0 (same MD5), so no extension can tell the number apart. Brought from it:
+- the PDF preview as a built-in extension (`extensions/pdf-preview`, PDF.js 6.4.299): opens a PDF
+  read-only, with search, page and outline navigation, zoom, text selection and side-by-side diffs;
+- **Duplicate Tab** in the integrated browser (upstream 16818a0678, adapted): duplicates the tab
+  whose menu you opened and puts the copy next to it, also when that tab is not the active one;
+- the dependency bumps 1.149 makes: `@vscode/codicons` ^0.0.46-53, `vscode-textmate` ^9.4.0 and the
+  `@xterm/*` betas it pins.
+Not brought: the WebAssembly TextMate tokenizer and the GPU renderer of 1.149 need packages this
+tree does not carry (and are opt-in experiments upstream); the Wayland keymap only affects Linux,
+which PiCode does not ship; model routers, secret detection and the Dev Containers agent features
+are Copilot or the Agents window. The security fixes of 1.149.1 were not reviewed one by one, the
+same standing decision as 1.145.3.
+
+The dependencies were audited as asked (*"revisa las dependencias para actualizarlas de forma
+segura"*). Only in-range patches and the versions 1.149 names were taken, and **Electron moves from
+the 42.8.1 the build was actually shipping to 42.11.18**: `package.json` already declared 42.11.15
+for its typings while `.npmrc` still downloaded 42.8.1, every 42.11.15 and older carries the eMudhra
+certificate advisory, and 42.11 is the same Electron major. `build/checksums/electron.txt` was
+regenerated from Electron's own `SHASUMS256.txt`, name by name. Gulp 4 stays: jumping to 5 is a
+major change to the build system, and its advisories are development-only.
+
 ## ADR-017 — Cloud sync is a Pro feature; the free plan is an account, not storage
 
 **Status:** accepted.
