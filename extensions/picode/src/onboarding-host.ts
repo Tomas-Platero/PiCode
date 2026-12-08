@@ -730,13 +730,15 @@ export async function runHostCommand(paths: SetupPaths, command: string, payload
 			return scan(stringOf(payload['profile']));
 		case 'importScan':
 			return importScan(paths, stringOf(payload['profile']) || undefined);
-		case 'importApply':
-			return importApply(paths, {
+		case 'importApply': {
+			const outcome = await importApply(paths, {
 				source: stringOf(payload['source']),
 				product: stringOf(payload['product']) || undefined,
 				profile: stringOf(payload['profile']) || undefined,
 				choice: sanitizeChoice(payload['choice']),
 			});
+			return { ...outcome, snapshot: setupSnapshot(paths) };
+		}
 		case 'import':
 			return {
 				report: await runImport(

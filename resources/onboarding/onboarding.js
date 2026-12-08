@@ -425,6 +425,14 @@ function adopt(next) {
 	state.snapshot = next;
 	state.theme = typeof next.theme === 'string' && next.theme.trim().length > 0 ? next.theme : DEFAULT_THEME;
 	state.layout = next.layout === 'agent' ? 'agent' : 'editor';
+	state.piChoice = next.runtime === 'external' ? 'external' : 'internal';
+	if (next.extras) {
+		state.extras = { ...state.extras, ...next.extras };
+	}
+	state.voiceAvailable = next.voiceAvailable === true;
+	if (typeof next.contextMode === 'string') {
+		state.contextMode = next.contextMode;
+	}
 }
 
 let noticeTimer;

@@ -187,6 +187,18 @@ test('the host answers the Import window\'s two commands (a command the switch d
 	assert.ok(existsSync(join(paths.profileDir, 'skills', 'review', 'SKILL.md')));
 	assert.ok(!existsSync(join(paths.profileDir, 'auth.json')), 'a malformed logins value is not "all"');
 	assert.strictEqual(applied.categories[0].category, 'skills');
+	assert.ok(applied.snapshot, 'the wizard receives the current configuration after an import');
+	assert.strictEqual(applied.snapshot.runtime, 'internal');
+});
+
+test('importing agent preferences returns the imported model for the next setup step', async () => {
+	const { runHostCommand } = await import('../src/onboarding-host.ts');
+	const root = scratch();
+	const source = join(root, 'source');
+	write(join(source, 'settings.json'), { defaultProvider: 'example', defaultModel: 'model' });
+	const paths = { distributionRoot: root, profileDir: join(root, 'profile'), userDataPath: join(root, 'data') };
+	const applied: any = await runHostCommand(paths, 'importApply', { source: 'pi', profile: source, choice: { preferences: 'all' } });
+	assert.strictEqual(applied.snapshot.defaultModel, 'example/model');
 });
 
 test("the pi scan leaves out what PiCode's own profile already has", () => {
