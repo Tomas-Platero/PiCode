@@ -1778,6 +1778,7 @@
 	"picodeWhatsNew.fix.cacheNotice": "**不再有误报的缓存提醒。** 用另一个模型回到旧对话时，不会再提示提示缓存没有用上：每个提供商的缓存各自独立，本来就没有可复用的内容。每次请求留下的一点零头也不会再触发提醒。",
 	"picodeWhatsNew.fix.carriedOn": "**PiCode 自己接着做的事，现在一眼就能看出。** PiCode 在后台任务结束后继续工作时，聊天里会显示一条低调的分隔线，而不是一条看起来像你发的消息，并附上那个任务、折叠起来的步骤和 PiCode 写的内容。",
 	"picodeWhatsNew.fix.changesCard": "**已更改文件的卡片更好读了。** 回复下方的卡片在标题里显示新增和删除的行数，每个文件都有带数字的一行（新文件也有），**撤销这些更改** 现在是卡片下方一个低调的按钮。",
+	"picodeWhatsNew.fix.cloudSyncRef": "**云同步继续正常工作。** PiCode 在恢复同步时不再因“Invalid ref”而停止：它现在会按服务器发送的方式读取标识符，并修复已经保存的那个，因此你的设置、智能体和技能仍可在多台电脑之间同步。",
 	"picodeWhatsNew.fix.colonCommands": "**/gentle:profiles 从列表里也能用了。** 以前从斜杠列表里选择 /gentle:profiles 这类命令，会输入 PiCode 不认识的“/gentle profiles”。现在两种写法都可以。",
 	"picodeWhatsNew.fix.contextEditor": "**编辑器布局中也有上下文了。** PiCode 面板现在以“上下文”开头，外观与“状态”中相同；“压缩会话”是一个按钮，指针悬停时会显示说明。",
 	"picodeWhatsNew.fix.cropClear": "**裁剪更清爽。** 在选择要保留的部分时，图片只会稍微变暗，选好后只有选区外的部分保持变暗。聊天内容不会再透过照片显示出来。",

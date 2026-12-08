@@ -1778,6 +1778,7 @@
 	"picodeWhatsNew.fix.cacheNotice": "**不再有誤報的快取提醒。** 用另一個模型回到舊對話時，不會再提示提示快取沒有用上：每個提供者的快取各自獨立，本來就沒有可重複使用的內容。每次請求留下的一點零頭也不會再觸發提醒。",
 	"picodeWhatsNew.fix.carriedOn": "**PiCode 自己接著做的事，現在一眼就看得出來。** PiCode 在背景工作結束後繼續時，聊天裡會顯示一條低調的分隔線，而不是一則看起來像你發的訊息，並附上那個工作、收合起來的步驟和 PiCode 寫的內容。",
 	"picodeWhatsNew.fix.changesCard": "**已變更檔案的卡片更好讀了。** 回覆下方的卡片在標題裡顯示新增和刪除的行數，每個檔案都有帶數字的一列（新檔案也有），**復原這些變更** 現在是卡片下方一個低調的按鈕。",
+	"picodeWhatsNew.fix.cloudSyncRef": "**雲端同步繼續正常運作。** PiCode 在恢復同步時不再因為「Invalid ref」而停止：它現在會依照伺服器傳送的方式讀取識別碼，並修復已經儲存的那個，因此你的設定、代理和技能仍可在多台電腦之間同步。",
 	"picodeWhatsNew.fix.colonCommands": "**/gentle:profiles 從清單裡也能用了。** 以前從斜線清單選擇 /gentle:profiles 這類指令，會輸入 PiCode 不認得的「/gentle profiles」。現在兩種寫法都可以。",
 	"picodeWhatsNew.fix.contextEditor": "**編輯器版面配置中也有內容了。** PiCode 面板現在以「內容」開頭，外觀與「狀態」中相同；「壓縮工作階段」是一個按鈕，指標停留時會顯示說明。",
 	"picodeWhatsNew.fix.cropClear": "**裁切更清爽。** 在選擇要保留的部分時，圖片只會稍微變暗，選好後只有選取範圍外的部分維持變暗。聊天內容不會再透過照片顯示出來。",
