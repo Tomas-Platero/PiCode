@@ -297,7 +297,7 @@ test('a failed package update restores the previous profile and retains the fail
 	try {
 		const npm = join(profile, 'npm');
 		mkdirSync(npm);
-		writeFileSync(join(profile, 'settings.json'), JSON.stringify({ packages: [{ source: 'npm:gentle-pi@5.1.0', extensions: ['old'] }], theme: 'old' }));
+		writeFileSync(join(profile, 'settings.json'), JSON.stringify({ packages: [{ source: 'npm:gentle-pi@5.2.1', extensions: ['old'] }], theme: 'old' }));
 		writeFileSync(join(npm, 'package.json'), '{"version":"old"}');
 		await beginNpmRecovery(profile, [{ name: 'gentle-pi', from: '5.1.0', to: '5.2.1' }]);
 		writeFileSync(join(npm, 'package.json'), '{"version":"new"}');
@@ -307,7 +307,7 @@ test('a failed package update restores the previous profile and retains the fail
 		const restored = await restoreNpmRecovery(profile);
 		assert.equal(readFileSync(join(npm, 'package.json'), 'utf8'), '{"version":"old"}');
 		assert.equal(readFileSync(join(restored.archive, 'failed', 'package.json'), 'utf8'), '{"version":"new"}');
-		assert.deepEqual(JSON.parse(readFileSync(join(profile, 'settings.json'), 'utf8')), { packages: [{ source: 'npm:gentle-pi@5.1.0', extensions: ['new'] }], theme: 'new' });
+		assert.deepEqual(JSON.parse(readFileSync(join(profile, 'settings.json'), 'utf8')), { packages: [{ source: 'npm:gentle-pi@5.2.1', extensions: ['new'] }], theme: 'new' });
 		await beginNpmRecovery(profile, [{ name: 'gentle-pi', from: '5.1.0', to: '5.2.1' }]);
 	} finally {
 		rmSync(profile, { recursive: true, force: true });
