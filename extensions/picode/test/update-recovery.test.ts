@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { cpSync, mkdtempSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, mkdirSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -84,6 +84,33 @@ test('a failed memory engine start restores the previous executable and version'
 		await restoreEngineRecovery(profile, binary);
 		assert.equal(readFileSync(binary, 'utf8'), 'old');
 		assert.equal(readFileSync(join(engine, 'engram.version'), 'utf8'), '3.7.2\n');
+	} finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('engine recovery accepts a regular file beneath a Windows junction', { skip: process.platform !== 'win32' }, async t => {
+	const root = mkdtempSync(join(tmpdir(), 'picode-recovery-test-'));
+	try {
+		const profile = join(root, 'profile'); const real = join(root, 'real'); const alias = join(root, 'alias');
+		mkdirSync(profile); mkdirSync(real);
+		try { symlinkSync(real, alias, 'junction'); } catch (error) {
+			if ((error as NodeJS.ErrnoException).code === 'EPERM') { t.skip('Windows does not permit creating a junction here'); return; }
+			throw error;
+		}
+		const binary = join(alias, 'engram.exe'); writeFileSync(binary, 'old'); writeFileSync(join(alias, 'engram.version'), '1.0.0');
+		await beginEngineRecovery(profile, binary, binary, '1.0.0', '2.0.0');
+	} finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('engine recovery rejects a symbolic link as the engine file', async t => {
+	const root = mkdtempSync(join(tmpdir(), 'picode-recovery-test-'));
+	try {
+		const profile = join(root, 'profile'); const real = join(root, 'engine.exe'); const link = join(root, 'link.exe');
+		mkdirSync(profile); writeFileSync(real, 'old');
+		try { symlinkSync(real, link, 'file'); } catch (error) {
+			if ((error as NodeJS.ErrnoException).code === 'EPERM') { t.skip('Symbolic links are not permitted here'); return; }
+			throw error;
+		}
+		await assert.rejects(beginEngineRecovery(profile, link, link, '1.0.0', '2.0.0'), /Invalid engine recovery target/);
 	} finally { rmSync(root, { recursive: true, force: true }); }
 });
 

@@ -363,7 +363,8 @@ async function confirmRecoveryLocked(profileDir: string, name: string): Promise<
 
 async function fileHash(file: string): Promise<string> {
 	const resolved = await realpath(file);
-	if ((await lstat(file)).isSymbolicLink() || (process.platform === 'win32' ? resolved.toLowerCase() !== file.toLowerCase() : resolved !== file)) { throw new Error('Invalid recovery file'); }
+	const expected = path.join(await realpath(path.dirname(file)), path.basename(file));
+	if ((await lstat(file)).isSymbolicLink() || (process.platform === 'win32' ? resolved.toLowerCase() !== expected.toLowerCase() : resolved !== expected)) { throw new Error('Invalid recovery file'); }
 	const hash = createHash('sha256');
 	for await (const chunk of createReadStream(file)) { hash.update(chunk); }
 	return hash.digest('hex');
