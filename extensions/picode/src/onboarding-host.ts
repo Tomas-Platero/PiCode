@@ -439,13 +439,13 @@ export function scan(externalProfile: string | undefined): ScanAnswer {
 
 /** What the Import window can offer: the external pi profile and every VS Code found. */
 export interface ImportScanAnswer {
-	readonly pi: SourceCatalog;
+	readonly pi?: SourceCatalog;
 	readonly vscode: readonly SourceCatalog[];
 }
 
-export function importScan(paths: SetupPaths, externalProfile: string | undefined): ImportScanAnswer {
-	const profile = typeof externalProfile === 'string' && externalProfile.length > 0 ? externalProfile : externalProfileDir();
-	return { pi: scanPiProfile(profile, paths.profileDir), vscode: scanVsCode(undefined, paths) };
+export function importScan(paths: SetupPaths, externalProfile: string | undefined, source?: 'pi' | 'vscode', product?: string, scanners: { pi: typeof scanPiProfile; vscode: typeof scanVsCode } = { pi: scanPiProfile, vscode: scanVsCode }): ImportScanAnswer {
+	const pi = source === 'vscode' ? undefined : scanners.pi(typeof externalProfile === 'string' && externalProfile.length > 0 ? externalProfile : externalProfileDir(), paths.profileDir);
+	return { pi, vscode: source === 'pi' ? [] : scanners.vscode(undefined, paths, product) };
 }
 
 /** Keeps only the shape a choice can have: ids per category, or `'all'`. Anything else is dropped. */
@@ -728,8 +728,17 @@ export async function runHostCommand(paths: SetupPaths, command: string, payload
 			return setupSnapshot(paths);
 		case 'scan':
 			return scan(stringOf(payload['profile']));
-		case 'importScan':
-			return importScan(paths, stringOf(payload['profile']) || undefined);
+		case 'importScan': {
+			const source = payload['source'];
+			const product = payload['product'];
+			if (source !== undefined && source !== 'pi' && source !== 'vscode') {
+				throw new Error('unknown import source');
+			}
+			if (product !== undefined && (source !== 'vscode' || (product !== 'code' && product !== 'insiders' && product !== 'vscodium'))) {
+				throw new Error('unknown editor source');
+			}
+			return importScan(paths, stringOf(payload['profile']) || undefined, source, typeof product === 'string' ? product : undefined);
+		}
 		case 'importApply': {
 			const outcome = await importApply(paths, {
 				source: stringOf(payload['source']),

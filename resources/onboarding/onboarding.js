@@ -208,6 +208,8 @@ const state = {
 	cloneUrl: '',
 	/** The account card: idle, waiting in the browser, signed in, signed out, or failed. */
 	account: { state: 'idle', email: undefined, error: undefined },
+	welcomeStage: 'account',
+	importSource: 'pi',
 	accountCancelled: false,
 	/** How the editor's own language went: `ready`, `offline`… (the backend's word), until it is known. */
 	languageOutcome: undefined,
@@ -534,8 +536,10 @@ function renderBusy() {
 /** One meaning for Skip: open the editor now, keeping whatever has been chosen. */
 function renderFooter() {
 	const last = state.step === STEPS.length - 1;
+	const choosingStart = state.mode === 'first-run' && state.step === 0 && (state.welcomeStage === 'local' || (snapshot().accountAvailable === true && state.account.state !== 'signed-in'));
 	$('back').textContent = t('back');
 	$('back').hidden = state.step === 0;
+	$('next').hidden = choosingStart;
 	$('next').textContent = last ? t('startCoding') : state.step === 0 ? t('getStarted') : t('next');
 	$('skip').hidden = last;
 	$('skip').textContent = t('skip');
@@ -584,16 +588,51 @@ function render() {
  * ------------------------------------------------------------------ */
 
 function welcomeView() {
+	if (state.mode === 'first-run' && state.welcomeStage === 'local') {
+		return [el('div', { class: 'welcome' },
+			el('img', { class: 'welcome-mark', src: 'media/picode.svg', alt: '' }),
+			el('h1', { class: 'step-title', tabindex: '-1', text: t('bringTitle') }),
+			el('div', { class: 'setup-sources', role: 'radiogroup', 'aria-label': t('impSources') },
+				[
+					{ id: 'pi', name: 'Pi', icon: 'media/source-pi.svg' },
+					{ id: 'vscode:code', name: 'VS Code', icon: 'media/source-vscode.svg' },
+					{ id: 'vscode:vscodium', name: 'VSCodium', icon: 'media/source-vscodium.svg' },
+				].map(source => el('button', {
+					type: 'button', key: source.id, role: 'radio', tabindex: state.importSource === source.id ? '0' : '-1', 'aria-checked': String(state.importSource === source.id),
+					class: `setup-source${state.importSource === source.id ? ' selected' : ''}`,
+					onclick: () => { state.importSource = source.id; render(); },
+					onkeydown: event => {
+						const direction = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 0;
+						if (direction === 0) { return; }
+						event.preventDefault();
+						const ids = ['pi', 'vscode:code', 'vscode:vscodium'];
+						state.importSource = ids[(ids.indexOf(source.id) + direction + ids.length) % ids.length];
+						render();
+						document.querySelector('.setup-source.selected')?.focus();
+					},
+				},
+					state.importSource === source.id ? el('span', { class: 'setup-source-check', 'aria-hidden': 'true', text: '✓' }) : undefined,
+					el('img', { class: `setup-source-icon${source.id === 'pi' ? ' source-pi' : ''}`, src: source.icon, alt: '' }),
+					el('span', { class: 'setup-source-name', text: source.name }),
+				)),
+			),
+			el('div', { class: 'setup-source-actions' },
+				el('button', { type: 'button', class: 'primary', onclick: () => void openImportView({ embedded: true, advanceOnDone: true, source: state.importSource }) }, t('next')),
+				el('button', { type: 'button', class: 'secondary', onclick: () => go(1) }, t('bringFresh')),
+			),
+			el('button', { type: 'button', class: 'link quiet', onclick: () => setWelcomeStage('account') }, t('back')),
+		)];
+	}
 	const line = state.mode === 'update' ? t('welcomeUpdateMode') : state.mode === 'setup' ? t('welcomeSetup') : t('welcomeFirst');
 	return [
 		el('div', { class: 'welcome' },
 			el('img', { class: 'welcome-mark', src: 'media/picode.svg', alt: '' }),
 			el('h1', { class: 'step-title', tabindex: '-1', text: t('welcomeTitle') }),
-			el('p', { class: 'lead', text: line }),
-			state.mode === 'first-run' ? el('p', { class: 'lead-sub', text: t('welcomeHow') }) : undefined,
+			state.mode === 'first-run' && snapshot().accountAvailable === true ? undefined : el('p', { class: 'lead', text: line }),
+			state.mode === 'first-run' && snapshot().accountAvailable !== true ? el('p', { class: 'lead-sub', text: t('welcomeHow') }) : undefined,
 			accountCard(),
 			// Importing fills PiCode's own profile, so it is offered only while that is the one in use.
-			state.piChoice === 'internal' ? el('button', {
+			state.piChoice === 'internal' && !(state.mode === 'first-run' && state.account.state !== 'signed-in') ? el('button', {
 				type: 'button',
 				key: 'import',
 				class: 'import-action',
@@ -608,6 +647,13 @@ function welcomeView() {
 			) : undefined,
 		),
 	];
+}
+
+/** Changing the page inside Welcome should be announced just like changing a step. */
+function setWelcomeStage(stage) {
+	state.welcomeStage = stage;
+	render();
+	document.querySelector('.step.active .step-title')?.focus({ preventScroll: true });
 }
 
 /** The account card: one line of status, one action, no repetition. */
@@ -641,19 +687,24 @@ function accountCard() {
 				? el('p', { class: 'account-line error', text: t('accountFailed', account.error ?? '?') })
 				: undefined;
 
-	return el('div', { class: 'panel account-card', key: 'account' },
+	const firstRunSignedOut = state.mode === 'first-run' && !signedIn && !waiting;
+	const firstRunAccount = state.mode === 'first-run' && !signedIn;
+	return el('div', { class: `panel account-card${firstRunAccount ? ' account-card-first-run' : ''}`, key: 'account' },
 		el('div', { class: 'panel-head account-head' },
 			el('span', { class: 'panel-title', text: t('accountTitle') }),
 		),
 		signedIn ? el('div', { class: 'account-profile' },
 			avatar,
 			el('div', { class: 'account-identity' },
-				el('span', { class: 'account-name', text: account.email ?? t('accountTitle') }),
+				el('span', { class: 'account-name-line' },
+					el('span', { class: 'account-name', text: account.email ?? t('accountTitle') }),
+					account.plan === 'pro' ? el('span', { class: 'account-plan', text: 'Pro' }) : undefined,
+				),
 				el('span', { class: 'account-sub', text: t('accountSignedInShort') }),
 			),
-		) : el('p', { class: 'account-line', text: t('accountWhy') }),
+		) : firstRunAccount ? el('span', { class: 'account-welcome-avatar', 'aria-hidden': 'true', html: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6z"/></svg>' }) : el('p', { class: 'account-line', text: t('accountWhy') }),
 		status,
-		signedOut ? el('ul', { class: 'account-perks' },
+		signedOut && !firstRunSignedOut ? el('ul', { class: 'account-perks' },
 			el('li', {}, el('span', { class: 'perk-mark', text: '🆓' }), el('span', { text: t('accountFree') })),
 			el('li', {}, el('span', { class: 'perk-mark', text: '☁️' }), el('span', { text: t('accountPro') })),
 		) : undefined,
@@ -667,10 +718,11 @@ function accountCard() {
 				: waiting
 					? el('button', { type: 'button', class: 'link quiet', onclick: () => cancelAccountSignIn() }, t('accountCancel'))
 					: el('button', { type: 'button', class: 'primary account-button', onclick: () => startAccountSignIn() },
-						el('span', { 'aria-hidden': 'true', text: '👤' }),
+						firstRunSignedOut ? undefined : el('span', { 'aria-hidden': 'true', text: '👤' }),
 						el('span', { text: account.state === 'failed' ? t('accountRetry') : t('accountSignIn') }),
 					),
-			signedOut ? el('button', { type: 'button', class: 'link quiet', onclick: () => window.picode.openExternal(PLANS_URL) }, t('accountPlans')) : undefined,
+			signedOut && !firstRunSignedOut ? el('button', { type: 'button', class: 'link quiet', onclick: () => window.picode.openExternal(PLANS_URL) }, t('accountPlans')) : undefined,
+			state.mode === 'first-run' && !signedIn && !waiting ? el('button', { type: 'button', class: 'secondary', onclick: () => setWelcomeStage('local') }, t('accountContinueWithout')) : undefined,
 		),
 	);
 }
@@ -703,7 +755,7 @@ async function startAccountSignIn() {
 		return;
 	}
 	state.account = result?.ok === true
-		? { state: 'signed-in', email: result.email, picture: result.picture, error: undefined }
+		? { state: 'signed-in', email: result.email, picture: result.picture, plan: typeof result.plan === 'string' ? result.plan.trim().toLowerCase() : undefined, error: undefined }
 		: { state: 'failed', email: undefined, error: result?.error ?? t('errorTitle') };
 	render();
 }
@@ -2010,6 +2062,10 @@ async function finish(skipped) {
 }
 
 $('next').addEventListener('click', async () => {
+	if (state.mode === 'first-run' && state.step === 0 && state.welcomeStage === 'account' && state.account.state !== 'signed-in') {
+		setWelcomeStage('local');
+		return;
+	}
 	if (state.step === STEPS.length - 1) {
 		await finish(false);
 		return;
@@ -2181,7 +2237,7 @@ async function main() {
 			return;
 		}
 		state.account = signedIn
-			? { state: 'signed-in', email, picture, error: undefined }
+			? { state: 'signed-in', email, picture, plan: state.account.email === email ? state.account.plan : undefined, error: undefined }
 			: { state: 'idle', email: undefined, error: undefined };
 		render();
 		if (signedIn) {

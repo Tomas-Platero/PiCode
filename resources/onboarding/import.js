@@ -47,15 +47,25 @@ const importView = {
 	result: undefined,
 	/** Whether closing goes back to the wizard (true) or closes the window (false). */
 	embedded: true,
+	advanceOnDone: false,
+	requested: undefined,
+	returnFocus: undefined,
+	scanGeneration: 0,
 	scanError: undefined,
 };
 
 function importSources() {
 	const sources = [];
 	if (importView.catalog) {
-		sources.push({ key: 'pi', source: 'pi', product: 'pi', name: t('impSourcePi'), catalog: importView.catalog.pi });
+		if (importView.catalog.pi) {
+			sources.push({ key: 'pi', source: 'pi', product: 'pi', name: t('impSourcePi'), catalog: importView.catalog.pi });
+		}
 		for (const entry of importView.catalog.vscode) {
 			sources.push({ key: `vscode:${entry.product}`, source: 'vscode', product: entry.product, name: entry.name, catalog: entry });
+		}
+		if (importView.requested?.startsWith('vscode:') && !sources.some(source => source.key === importView.requested)) {
+			const product = importView.requested.slice('vscode:'.length);
+			sources.push({ key: importView.requested, source: 'vscode', product, name: product === 'vscodium' ? 'VSCodium' : 'VS Code', catalog: { found: false, categories: [] } });
 		}
 	}
 	return sources;
@@ -135,37 +145,72 @@ function importToggleItem(source, category, id, on) {
  * ------------------------------------------------------------------ */
 
 async function openImportView(options) {
+	if (importView.busy) {
+		return;
+	}
+	if ($('import-view').hidden) {
+		importView.returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
+	}
 	importView.embedded = options?.embedded !== false;
+	importView.advanceOnDone = options?.advanceOnDone === true;
+	importView.requested = options?.source;
+	importView.catalog = undefined;
+	if (typeof importView.requested === 'string') {
+		importView.active = importView.requested;
+	}
 	importView.result = undefined;
 	$('import-view').hidden = false;
 	document.body.classList.add('import-open');
+	document.querySelector('.shell').inert = true;
 	renderImportView();
+	$('import-view').querySelector('.imp-heading h2')?.focus();
 	await scanImport();
 }
 
-function closeImportView() {
+function closeImportView(done = false) {
+	if (importView.busy) {
+		return;
+	}
+	importView.scanGeneration++;
 	if (importView.embedded) {
 		$('import-view').hidden = true;
 		document.body.classList.remove('import-open');
+		document.querySelector('.shell').inert = false;
+		if (done === true && importView.advanceOnDone) {
+			go(1);
+		} else {
+			importView.returnFocus?.focus();
+		}
 		return;
 	}
 	void window.picode.finish({});
 }
 
 async function scanImport() {
+	const generation = ++importView.scanGeneration;
+	const requested = importView.requested;
 	importView.scanError = undefined;
 	try {
 		// The host wraps every answer as `{ ok, data }`.
-		importView.catalog = await command('importScan', {}).then(answer => ({ pi: (answer.data ?? answer).pi, vscode: (answer.data ?? answer).vscode ?? [] }));
+		const source = requested === 'pi' ? 'pi' : requested?.startsWith('vscode:') ? 'vscode' : undefined;
+		const product = source === 'vscode' ? requested.slice('vscode:'.length) : undefined;
+		const answer = await command('importScan', source ? { source, ...(product ? { product } : {}) } : {});
+		if (generation !== importView.scanGeneration || $('import-view').hidden) { return; }
+		importView.catalog = { pi: (answer.data ?? answer).pi, vscode: (answer.data ?? answer).vscode ?? [] };
 		const sources = importSources();
 		const withItems = sources.find(source => source.catalog.found && importTotalFound(source) > 0);
-		if (!sources.some(source => source.key === importView.active) || (importTotalFound(importActive()) === 0 && withItems)) {
+		if (!sources.some(source => source.key === importView.active) || (!importView.requested && importTotalFound(importActive()) === 0 && withItems)) {
 			importView.active = (withItems ?? sources[0]).key;
 		}
 	} catch (error) {
+		if (generation !== importView.scanGeneration || $('import-view').hidden) { return; }
 		importView.scanError = error instanceof Error ? error.message : String(error);
 	}
+	const headingFocused = document.activeElement === $('import-view').querySelector('.imp-heading h2');
 	renderImportView();
+	if (headingFocused && !$('import-view').hidden) {
+		$('import-view').querySelector('.imp-heading h2')?.focus();
+	}
 }
 
 async function runImportView() {
@@ -202,21 +247,46 @@ function renderImportView() {
 	if (root.hidden) {
 		return;
 	}
+	const focused = root.contains(document.activeElement) && document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
+	const focusPath = [];
+	let current = focused;
+	while (current && current !== root && current.parentElement) {
+		focusPath.unshift(Array.prototype.indexOf.call(current.parentElement.children, current));
+		current = current.parentElement;
+	}
+	const focusLabel = focused?.getAttribute('aria-label');
+	const focusTag = focused?.tagName;
 	root.replaceChildren(
 		el('div', { class: 'imp-shell' },
 			renderImportHeader(),
 			importView.result ? renderImportResult() : renderImportBody(),
 		),
 	);
+	if (importView.busy) {
+		for (const control of root.querySelectorAll('button, input, select, textarea')) {
+			control.disabled = true;
+		}
+	}
+	if (focused) {
+		let replacement = root;
+		for (const index of focusPath) {
+			replacement = replacement?.children[index];
+		}
+		if (replacement instanceof HTMLElement && replacement.tagName === focusTag && replacement.getAttribute('aria-label') === focusLabel && !replacement.matches(':disabled')) {
+			replacement.focus({ preventScroll: true });
+		} else {
+			root.querySelector('.imp-heading h2')?.focus({ preventScroll: true });
+		}
+	}
 }
 
 function renderImportHeader() {
 	return el('header', { class: 'imp-header' },
 		el('div', { class: 'imp-heading' },
-			el('h2', { text: `📥 ${t('impTitle')}` }),
+			el('h2', { id: 'import-title', tabindex: '-1', text: `📥 ${t('impTitle')}` }),
 			el('p', { class: 'imp-lead', text: t('impLead') }),
 		),
-		el('button', { class: 'imp-close', type: 'button', title: t('impClose'), 'aria-label': t('impClose'), text: '×', onclick: closeImportView }),
+		el('button', { class: 'imp-close', type: 'button', title: t('impClose'), 'aria-label': t('impClose'), disabled: importView.busy, text: '×', onclick: closeImportView }),
 	);
 }
 
@@ -259,7 +329,7 @@ function renderImportCategories(source) {
 	const categories = source.catalog.categories;
 	if (categories.length === 0) {
 		return el('div', { class: 'imp-empty' },
-			el('p', { class: 'imp-empty-title', text: `🔎 ${source.source === 'pi' ? t('impNoPi') : t('impNoVsCode')}` }),
+			el('p', { class: 'imp-empty-title', text: `🔎 ${source.catalog.found === false ? t('impNothingHere') : source.source === 'pi' ? t('impNoPi') : t('impNoVsCode')}` }),
 			el('button', { class: 'imp-link', type: 'button', text: t('impRescan'), onclick: () => void scanImport() }),
 		);
 	}
@@ -382,8 +452,15 @@ function renderImportResult() {
 		})),
 		result.queued.length > 0 ? el('p', { class: 'imp-note', text: `🧩 ${t('impQueued', result.queued.length)}` }) : null,
 		el('div', { class: 'imp-result-actions' },
-			el('button', { class: 'imp-link', type: 'button', text: t('impMore2'), onclick: () => { importView.result = undefined; renderImportView(); } }),
-			el('button', { class: 'primary', type: 'button', text: t('impDone'), onclick: closeImportView }),
+			el('button', { class: 'imp-link', type: 'button', text: t('impMore2'), onclick: () => {
+				if (importView.advanceOnDone) {
+					closeImportView();
+				} else {
+					importView.result = undefined;
+					renderImportView();
+				}
+			} }),
+			el('button', { class: 'primary', type: 'button', text: t('impDone'), onclick: () => closeImportView(true) }),
 		),
 	);
 }

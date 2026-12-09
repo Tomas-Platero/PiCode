@@ -16,13 +16,13 @@ vez de volver a preguntarlo:
 
 | Paso | Qué decide | Qué escribe |
 | --- | --- | --- |
-| **Welcome** | la cuenta de PiCode (opcional) y, como acción secundaria, *Import from Pi or VS Code* | nada; la importación tiene su propia vista |
+| **Welcome** | la cuenta de PiCode (opcional); sin cuenta, importar de Pi, VS Code o VSCodium, o empezar de cero | nada; la importación tiene su propia vista y busca en el equipo solo al continuar |
 | **Layout** | *Agent* o *Editor*, con un dibujo SVG de cada uno | `setLayout` |
 | **Agent** | el modelo de las conversaciones nuevas, en **una sola lista con buscador**: los proveedores listos para usar, las suscripciones (inicio de sesión con el navegador) y las claves de API (OpenRouter, DeepSeek, Groq u otra dirección). El pi incluido es el de serie y sale plegado en una línea; el pi del equipo vive en *Advanced* | `setModel`, `addProvider`, `setRuntime` |
 | **Look** | el tema, con una **vista previa al lado** (editor y chat en los colores del tema) | `setTheme` |
 | **Ready** | el resumen con un *Change* por fila, dónde empezar (carpeta, clonar, vacío) y un bloque *Advanced* plegado: MCP, dictado, contexto del chat, tono y permisos de Gentle | `setExtras`, `setContextMode`, `setGentle` |
 
-Ningún paso es obligatorio: *Continue* siempre avanza. Sin modelo, el paso Agent lo dice, el carril
+Ningún paso es obligatorio. Sin modelo, el paso Agent lo dice, el carril
 lo marca con **!** y el resumen lo pinta en naranja, pero no bloquea.
 
 ## 🧩 Qué hay aquí

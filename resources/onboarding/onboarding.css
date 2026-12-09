@@ -844,6 +844,114 @@ button.secondary.compact {
 	text-align: center;
 }
 
+.setup-sources {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 12px;
+	width: min(100%, 430px);
+	margin-top: 24px;
+}
+
+.setup-source {
+	position: relative;
+	display: flex;
+	min-height: 132px;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 12px;
+	padding: 16px 8px;
+	border: 1px solid #33425d;
+	border-radius: 10px;
+	background: #182030;
+	color: #f3f4f6;
+	text-align: center;
+	cursor: pointer;
+}
+
+.setup-source-check {
+	position: absolute;
+	top: 8px;
+	right: 8px;
+	display: grid;
+	place-items: center;
+	width: 20px;
+	height: 20px;
+	border-radius: 50%;
+	background: #2563eb;
+	color: #fff;
+	font-size: 13px;
+	font-weight: 700;
+}
+
+.setup-source:hover, .setup-source:focus-visible, .setup-source.selected {
+	border-color: #6094ff;
+	background: #1b2942;
+}
+
+.setup-source.selected {
+	box-shadow: inset 0 0 0 1px #6094ff;
+}
+
+.setup-source:focus-visible {
+	outline: 2px solid #6094ff;
+	outline-offset: 3px;
+}
+
+.setup-source-icon {
+	width: 42px;
+	height: 42px;
+	object-fit: contain;
+}
+
+.setup-source-icon.source-pi {
+	filter: brightness(0) invert(1);
+}
+
+.setup-source-name {
+	font-size: 13px;
+	font-weight: 600;
+}
+
+.setup-source-actions {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	width: min(100%, 430px);
+}
+
+.account-card-first-run {
+	max-width: 430px;
+	align-items: center;
+	padding: 24px;
+}
+
+.account-welcome-avatar {
+	display: grid;
+	place-items: center;
+	width: 56px;
+	height: 56px;
+	border-radius: 50%;
+	background: #34425e;
+	color: #c1cde0;
+}
+
+.account-welcome-avatar svg {
+	width: 32px;
+	height: 32px;
+}
+
+.account-card-first-run .account-actions {
+	width: min(100%, 320px);
+	flex-direction: column;
+	gap: 10px;
+}
+
+.account-card-first-run .account-actions button {
+	width: 100%;
+	justify-content: center;
+}
+
 .account-head {
 	justify-content: center;
 }
@@ -932,6 +1040,21 @@ button.secondary.compact {
 }
 
 .account-name {
+	font-weight: 600;
+}
+
+.account-name-line {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.account-plan {
+	padding: 2px 8px;
+	border-radius: 999px;
+	background: #2563eb;
+	color: #fff;
+	font-size: 11px;
 	font-weight: 600;
 }
 

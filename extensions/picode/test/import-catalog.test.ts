@@ -144,6 +144,14 @@ test('no VS Code installed is no catalog', () => {
 	assert.deepStrictEqual(scanVsCode({ home: join(scratch(), 'h'), appData: join(scratch(), 'a') }), []);
 });
 
+test('a selected editor scan includes only that editor', () => {
+	const root = scratch();
+	const roots = vscodeMachine(root);
+	write(join(roots.appData, 'VSCodium', 'User', 'settings.json'), { 'editor.fontSize': 15 });
+	assert.deepStrictEqual(scanVsCode(roots, undefined, 'code').map(catalog => catalog.product), ['code']);
+	assert.deepStrictEqual(scanVsCode(roots, undefined, 'vscodium').map(catalog => catalog.product), ['vscodium']);
+});
+
 test('VS Code settings, shortcuts and snippets arrive without replacing what PiCode has', () => {
 	const root = scratch();
 	const roots = vscodeMachine(root);
@@ -189,6 +197,30 @@ test('the host answers the Import window\'s two commands (a command the switch d
 	assert.strictEqual(applied.categories[0].category, 'skills');
 	assert.ok(applied.snapshot, 'the wizard receives the current configuration after an import');
 	assert.strictEqual(applied.snapshot.runtime, 'internal');
+});
+
+test('a source-specific scan never reads the other source', async () => {
+	const { importScan, runHostCommand } = await import('../src/onboarding-host.ts');
+	const root = scratch();
+	const paths = { distributionRoot: root, profileDir: join(root, 'profile'), userDataPath: join(root, 'data') };
+	const called: string[] = [];
+	const scanners: any = {
+		pi: () => { called.push('pi'); return { source: 'pi', product: 'pi', name: 'pi', found: false, categories: [] }; },
+		vscode: () => { called.push('vscode'); return []; },
+	};
+	const editors: any = importScan(paths, undefined, 'vscode', 'code', scanners);
+	assert.deepStrictEqual(called, ['vscode']);
+	assert.strictEqual(editors.pi, undefined);
+	called.length = 0;
+	importScan(paths, join(root, 'external'), 'pi', undefined, scanners);
+	assert.deepStrictEqual(called, ['pi']);
+	for (const source of ['unknown', '', 1, null, {}]) {
+		await assert.rejects(runHostCommand(paths, 'importScan', { source }));
+	}
+	for (const product of ['unknown', '', 1, null, {}]) {
+		await assert.rejects(runHostCommand(paths, 'importScan', { source: 'vscode', product }));
+	}
+	await assert.rejects(runHostCommand(paths, 'importScan', { source: 'pi', product: 'code' }));
 });
 
 test('importing agent preferences returns the imported model for the next setup step', async () => {
