@@ -1787,6 +1787,7 @@
 	"picodeWhatsNew.fix.fasterStart": "**PiCode rusza dużo szybciej.** Przy otwieraniu okna agent przygotowywał się nawet trzy razy, a w tym czasie wszystko zamierało. Teraz przygotowuje się raz, a lista modeli i polecenia / pojawiają się od razu.",
 	"picodeWhatsNew.fix.generatedImages": "**Każdy wygenerowany obraz pojawia się w czacie.** Niezależnie od narzędzia czy modelu obraz pokazuje się w czacie z podglądem, także gdy narzędzie tylko zapisuje plik albo zwraca link.",
 	"picodeWhatsNew.fix.gentlePage": "**Gentle AI ma własną stronę.** W Ustawieniach, tuż pod Agentami: jak rozmawiają z tobą agenci, co mogą robić bez pytania, i nowy przełącznik, dzięki któremu prowadzą długie zadania, gdy ty czatujesz.",
+	"picodeWhatsNew.fix.updateRecovery": "**Bezpieczniejsze aktualizacje.** Jeśli aktualizacja nie działa lub zostanie przerwana, PiCode może wrócić do poprzedniej wersji, aby odpowiedzi nadal działały.",
 	"picodeWhatsNew.fix.gentleUpdateSafety": "**Aktualizacje, które nie zepsują PiCode.** PiCode oferuje teraz tylko wersje, które już przetestował, a jeśli nowa mimo to nie działa, sam cicho wraca do poprzedniej — Twoje odpowiedzi nadal działają, również z modelami NaN.",
 	"picodeWhatsNew.fix.gluedSentences": "**Koniec ze sklejonymi zdaniami.** Każda myśl w odpowiedziach PiCode ma swój akapit i nic się nie zlewa.",
 	"picodeWhatsNew.fix.imageAfterSwitch": "**Obrazy zostają całe, gdy zmieniasz czat.** Po powrocie do rozmowy z wygenerowanym obrazem nie zostaje już tylko wąski pasek: cały obraz jest tam, gdzie go zostawiłeś.",

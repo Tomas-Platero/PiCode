@@ -76,7 +76,7 @@ import { ensureGentleNanCompatibility, ensureProfilePackages, pinInstalledProduc
 import { LEFT_BEHIND_PACKAGE_NAMES } from './left-behind-packages';
 import { isProductPackage, PRODUCT_PACKAGES, withProductPackageVersion } from './product-packages';
 import { compatibleTestedVersion, fetchTestedVersions } from './tested-versions';
-import { beginNpmRecovery, confirmNpmRecovery, pendingNpmRecovery, restoreNpmRecovery, sealNpmRecovery } from './update-recovery';
+import { runRecoverableNpmUpdate, runRecoverableRuntimeUpdate } from './update-recovery';
 import { probeEngineVersionAsync, updateEngine } from './memory-update';
 import { readDefaultModel, readGit, registerStatusDataCommand, registerUsagePanelCommand } from './status-data';
 import { readUsageHistory } from './usage-history';
@@ -2446,9 +2446,14 @@ function registerUpdateChecks(context: vscode.ExtensionContext): void {
 		// it change, or it keeps running the code being replaced.
 		resetChatSession();
 		if (runtimeWork && runtime !== undefined) {
-			const result = await runPiUpdate({ testedVersions: tested, installedVersions: installed, version: runtime.latest, cliEntry, runtimeDir: piRuntimeDir(), profileDir: profileInForce(), npmCli: locateNpmCli() });
-			if (!result.ok) {
-				tell(result.message);
+			const profileDir = profileInForce();
+			let result: { ok: boolean; message: string } | undefined;
+			const updated = await runRecoverableRuntimeUpdate(profileDir, piRuntimeDir(), runtime.installed, runtime.latest, async () => {
+				result = await runPiUpdate({ testedVersions: tested, installedVersions: installed, version: runtime.latest, cliEntry, runtimeDir: piRuntimeDir(), profileDir, npmCli: locateNpmCli() });
+				return result.ok;
+			}, report);
+			if (!updated) {
+				tell(result?.message ?? vscode.l10n.t('PiCode could not update its agent.'));
 				return false;
 			}
 			try {
@@ -2483,14 +2488,16 @@ function registerUpdateChecks(context: vscode.ExtensionContext): void {
 		}
 		if (engine !== undefined) {
 			// The owner already said Update: the engine's own question is answered yes.
-			const result = await updateEngine({ home: os.homedir(), currentVersion: engine.installed, testedVersions: tested, installedVersions: installed, confirm: async () => true, progress: line => report(`updates: ${line}`) });
+			const result = await updateEngine({ profileDir: profileInForce(), home: os.homedir(), currentVersion: engine.installed, testedVersions: tested, installedVersions: installed, confirm: async () => true, progress: line => report(`updates: ${line}`) });
 			if (!result.ok) {
 				tell(vscode.l10n.t('PiCode: the memory engine was not updated. {0}', result.message));
 				return false;
 			}
 			// The old engine keeps serving until it is restarted: do it now, so the update takes effect.
 			if (result.restart === true) {
-				engineRestarted = await restartMemory(line => report(`updates: ${line}`)) === 'restarted';
+				const restart = await restartMemory(line => report(`updates: ${line}`), profileInForce());
+				engineRestarted = restart === 'restarted';
+				if (restart === 'failed') { tell(vscode.l10n.t('Package {0} could not be updated.', vscode.l10n.t('Memory engine'))); return false; }
 			}
 		}
 		// The optimistic clear: the new version is on disk, the reload loads it, and the check
@@ -3066,6 +3073,7 @@ const setupDeps = {
 	// Memory reads what the engine already answered, so it is a view of its own in the same
 	// container: the panel lists what this machine remembers without a second surface to learn.
 	context.subscriptions.push(registerMemoryView(async () => readRuntimeMode() === 'external' ? undefined : ({
+		profileDir: profileInForce(),
 		testedVersions: await fetchTestedVersions(),
 		installedVersions: await installedCompatibilityVersions(profileInForce()),
 	})));
@@ -3252,7 +3260,7 @@ async function updateProductPackages(targets: readonly { readonly name: string; 
 	const recovery = targets
 		.map(target => ({ name: target.name, from: installed[target.name], to: target.latest }))
 		.filter((item): item is { name: string; from: string; to: string } => typeof item.from === 'string' && item.from.length > 0);
-	return updateProductPackagesWithRecovery(profileDir, settingsFile, text, original, recovery, moved);
+	return updateProductPackagesWithRecovery(profileDir, settingsFile, text, recovery, moved);
 }
 
 /**
@@ -3267,44 +3275,17 @@ async function updateProductPackagesWithRecovery(
 	profileDir: string,
 	settingsFile: string,
 	text: string,
-	original: string | undefined,
 	recovery: readonly { name: string; from: string; to: string }[],
 	moved: readonly string[],
 ): Promise<{ ok: boolean; message: string }> {
-	// pi runs in this process: its session goes before the files under it change.
-	resetChatSession();
-	forgetPiRuntime();
-	if (recovery.length > 0) {
-		try {
-			// A leftover snapshot is an update that was never confirmed: it became the new baseline,
-			// so it is discarded before the next update snapshots it as the "previous" version.
-			if (await pendingNpmRecovery(profileDir) !== undefined) { await confirmNpmRecovery(profileDir); }
-			await beginNpmRecovery(profileDir, recovery);
-		} catch (error) {
-			report(`update recovery: could not snapshot before the update (${String(error)})`);
-		}
-	}
-	fs.writeFileSync(settingsFile, text);
-	const outcome = await ensureProfilePackages({ profileDir, runtimeRoot: piRuntimeRoot(distributionRoot(requireProfileUri())), npmCli: locateNpmCli(), log: report });
-	if (recovery.length > 0) {
-		try {
-			await sealNpmRecovery(profileDir);
-		} catch (error) {
-			report(`update recovery: could not seal the update (${String(error)})`);
-		}
-	}
-	if (outcome.failed > 0 || outcome.rejected.length > 0) {
-		if (recovery.length > 0) {
-			try {
-				await restoreNpmRecovery(profileDir);
-			} catch (error) {
-				report(`update recovery: could not roll back (${String(error)})`);
-			}
-		} else if (original !== undefined) {
-			fs.writeFileSync(settingsFile, original);
-		}
-		return { ok: false, message: vscode.l10n.t('PiCode could not update {0}. The previous versions stay in use.', moved.join(', ')) };
-	}
+	const ok = await runRecoverableNpmUpdate(profileDir, recovery, async () => {
+		resetChatSession();
+		forgetPiRuntime();
+		fs.writeFileSync(settingsFile, text);
+		const outcome = await ensureProfilePackages({ profileDir, runtimeRoot: piRuntimeRoot(distributionRoot(requireProfileUri())), npmCli: locateNpmCli(), log: report });
+		return outcome.failed === 0 && outcome.rejected.length === 0;
+	}, report);
+	if (!ok) { return { ok: false, message: vscode.l10n.t('Package {0} could not be updated.', moved.join(', ')) }; }
 	return { ok: true, message: vscode.l10n.t('Updated {0}.', moved.join(', ')) };
 }
 

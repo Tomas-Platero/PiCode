@@ -75,7 +75,8 @@ import {
 import { builtinsModuleOf, loadPiSdk, piBuiltinExtensions, type OfficialSdk } from './piSdk';
 import { settingsForFolder } from './folder-trust';
 import { ensureProfilePackages } from './packages-install';
-import { confirmNpmRecovery, pendingNpmRecovery, restoreNpmRecovery } from './update-recovery';
+import { classifyRecoveryResponse, confirmEngineRecovery, confirmNpmRecovery, confirmRuntimeRecovery, hasUpdatedExtensionError, pendingEngineRecovery, pendingEngineVersion, pendingNpmRecovery, pendingRuntimeRecovery, recoverNpmOnStartup, recoverRuntimeOnStartup, RecoveryBusyError, recoveryReadyForHost, restoreNpmRecovery, restoreRuntimeRecovery } from './update-recovery';
+import { activeMemoryVersion, awaitMemoryReady, restoreMemoryEngine } from './engram-activation';
 import { locateNpmCli } from './npm-run';
 import { areaFamilySlugs, listProjectSessionFiles, piProjectSlug } from './sessions-provider';
 import { findTaskSession, TASK_ENTRY_TYPE, taskStatus, type SessionEntryLike, type TaskMark } from './agent-bridge-task';
@@ -343,6 +344,7 @@ interface PiSdkWithBuiltins {
 }
 
 export async function loadSdk(distributionRoot: string, log: (line: string) => void): Promise<PiSdkWithBuiltins | undefined> {
+	await awaitMemoryReady();
 	const loaded = await loadPiSdk<Partial<PiSdk>>(sdkEntryCandidates(distributionRoot));
 	if ('problem' in loaded) {
 		log(loaded.problem);
@@ -816,13 +818,14 @@ export function generatedImageMarkdown(path: string): string {
 /** How long a slash command that began no agent run is given before its turn is ended, in milliseconds. */
 const COMMAND_GRACE_MS = 1_500;
 
-export async function runTurn(session: PiSession, prompt: string, stream: vscode.ChatResponseStream, token: vscode.CancellationToken, showReasoning: boolean, log: (line: string) => void, sessionCwd: string, images: readonly PiImage[] = [], turn: TurnHolder = turnContext): Promise<string> {
+export async function runTurn(session: PiSession, prompt: string, stream: vscode.ChatResponseStream, token: vscode.CancellationToken, showReasoning: boolean, log: (line: string) => void, sessionCwd: string, images: readonly PiImage[] = [], turn: TurnHolder = turnContext, onAssistantResponse?: (message: unknown, cancelled: boolean) => Promise<void>): Promise<string> {
 	// One ledger per turn: the card says what THIS answer changed, even while another chat's turn
 	// is changing other files at the same time.
 	const ledger = new TurnEditLedger();
 	const imagePreviews: ReturnType<typeof generatedImagesOf>[] = [];
 	// The answer's own text, as it streamed.
 	let answer = '';
+	let lastAssistantMessage: unknown;
 	// Whether this answer already drew its agents card: every agent the turn launches lands on that one.
 	let agentsCardShown = false;
 	// Whether the next text is a new piece of the answer (a new message or text block).
@@ -967,6 +970,7 @@ export async function runTurn(session: PiSession, prompt: string, stream: vscode
 			}
 			if (event.type === 'message_end') {
 				const message = event.message;
+				if (message?.role === 'assistant') { lastAssistantMessage = message; }
 				// A job that has ended arrives as its own message into the conversation: the card says which
 				// job it was, how it ended, and the tail of its output (`background-cards.ts` reads it, and
 				// only a message of that exact type becomes a card).
@@ -1072,6 +1076,7 @@ export async function runTurn(session: PiSession, prompt: string, stream: vscode
 		// The session row shows the branch this conversation worked on (`session-git.ts`).
 		noteTurnBranch(session.sessionId, sessionCwd);
 	});
+	if (onAssistantResponse !== undefined && lastAssistantMessage !== undefined) { await onAssistantResponse(lastAssistantMessage, token.isCancellationRequested); }
 	return answer;
 }
 
@@ -2323,24 +2328,61 @@ export function chatWantsWorktree(key: string): boolean {
 
 
 /**
- * Settles a pending package update: rolls it back when the just-built session's extensions
- * failed to load, and otherwise confirms it as working. The snapshot lives in PiCode's profile
+ * Restores a pending package update only when its own extensions failed to load. The snapshot lives in PiCode's profile
  * (`update-recovery`), so `profileDir` is the agent directory of an internal runtime.
  */
-async function settlePendingUpdateRecovery(profileDir: string, extensionErrors: readonly unknown[], log: (line: string) => void): Promise<void> {
+const recoveryHostStartedAt = Date.now() - process.uptime() * 1000;
+
+async function settlePendingUpdateRecovery(profileDir: string, extensionErrors: readonly unknown[], log: (line: string) => void): Promise<boolean> {
+	let affected: readonly { name: string }[] | undefined;
 	try {
 		const pending = await pendingNpmRecovery(profileDir);
-		if (pending === undefined) { return; }
-		if (extensionErrors.length > 0) {
-			await restoreNpmRecovery(profileDir);
-			const names = pending.map(item => item.name).join(', ');
-			log(`update recovery: went back to the previous version of ${names}`);
-			void vscode.window.showWarningMessage(vscode.l10n.t('We went back to the previous version of {0} because the new one didn\'t work with PiCode.', names));
-		} else {
-			await confirmNpmRecovery(profileDir);
-		}
+		if (pending === undefined || !await recoveryReadyForHost(profileDir, 'npm', recoveryHostStartedAt) || !hasUpdatedExtensionError(extensionErrors, pending)) { return false; }
+		affected = pending;
+		await restoreNpmRecovery(profileDir);
+		const names = pending.map(item => item.name).join(', ');
+		log(`update recovery: went back to the previous version of ${names}`);
+		void vscode.window.showWarningMessage(vscode.l10n.t('We went back to the previous version of {0} because the new one didn\'t work with PiCode.', names));
+		await vscode.commands.executeCommand('workbench.action.reloadWindow');
+		return true;
 	} catch (error) {
 		log(`update recovery: could not settle a pending update (${String(error)})`);
+		if (affected !== undefined) { void vscode.window.showWarningMessage(vscode.l10n.t('Package {0} could not be updated.', affected.map(item => item.name).join(', '))); }
+		return affected !== undefined;
+	}
+}
+
+/** Keep the snapshot through the first actual assistant response. */
+async function settleFirstRecoveryResponse(profileDir: string, runtimeDir: string, message: unknown, cancelled: boolean, log: (line: string) => void): Promise<void> {
+	try {
+		const pending = await recoveryReadyForHost(profileDir, 'npm', recoveryHostStartedAt) ? await pendingNpmRecovery(profileDir) : undefined;
+		const runtimePending = await recoveryReadyForHost(profileDir, 'runtime', recoveryHostStartedAt) && await pendingRuntimeRecovery(profileDir);
+		const enginePending = await pendingEngineRecovery(profileDir);
+		const action = classifyRecoveryResponse(message, pending ?? [], cancelled);
+		const runtimeAction = runtimePending ? classifyRecoveryResponse(message, [{ name: 'pi', from: '', to: '' }], cancelled) : 'keep';
+		const engineAction = enginePending ? classifyRecoveryResponse(message, [{ name: 'gentle-engram', from: '', to: '' }], cancelled) : 'keep';
+		if (action === 'restore' && pending !== undefined) {
+			await restoreNpmRecovery(profileDir);
+			const names = pending.map(item => item.name).join(', ');
+			void vscode.window.showWarningMessage(vscode.l10n.t('We went back to the previous version of {0} because the new one didn\'t work with PiCode.', names));
+			await vscode.commands.executeCommand('workbench.action.reloadWindow');
+		} else if (runtimeAction === 'restore') {
+			await restoreRuntimeRecovery(profileDir, runtimeDir);
+			void vscode.window.showWarningMessage(vscode.l10n.t('We went back to the previous version of {0} because the new one didn\'t work with PiCode.', 'PiCode'));
+			await vscode.commands.executeCommand('workbench.action.reloadWindow');
+		} else if (engineAction === 'restore') {
+			await restoreMemoryEngine(profileDir, log);
+			await vscode.commands.executeCommand('workbench.action.reloadWindow');
+		} else {
+			if (action === 'confirm' && pending !== undefined) { await confirmNpmRecovery(profileDir); }
+			if (runtimeAction === 'confirm') { await confirmRuntimeRecovery(profileDir); }
+			if (engineAction === 'confirm') {
+				const expected = await pendingEngineVersion(profileDir);
+				if (expected !== undefined && await activeMemoryVersion() === expected) { await confirmEngineRecovery(profileDir); }
+			}
+		}
+	} catch (error) {
+		log(`update recovery: could not settle the first response (${String(error)})`);
 	}
 }
 
@@ -2694,8 +2736,45 @@ const handler: vscode.ChatRequestHandler = async (request, _context, stream, tok
 			await vscode.commands.executeCommand(native.command, ...native.args);
 			return {};
 		}
+		if (readRuntimeMode() === 'internal') {
+			try {
+				const profile = internalProfileDir(deps.distributionRoot);
+				if (fs.existsSync(profile)) {
+					const retry = async <T>(action: () => Promise<T>): Promise<T> => {
+						for (let attempt = 0; ; attempt++) {
+							try { return await action(); } catch (error) {
+								if (!(error instanceof RecoveryBusyError) || attempt >= 120 || token.isCancellationRequested) { throw error; }
+								await new Promise<void>(resolve => setTimeout(resolve, 1000));
+							}
+						}
+					};
+					const restored = fs.existsSync(path.join(profile, 'update-recovery')) ? await retry(() => recoverNpmOnStartup(profile)) : undefined;
+					if (restored !== undefined) {
+						void vscode.window.showWarningMessage(vscode.l10n.t('We went back to the previous version of {0} because the new one didn\'t work with PiCode.', restored.map(item => item.name).join(', ')));
+					}
+					if (fs.existsSync(path.join(profile, 'runtime-recovery')) && await retry(() => recoverRuntimeOnStartup(profile, piRuntimeRoot(deps.distributionRoot)))) {
+						void vscode.window.showWarningMessage(vscode.l10n.t('We went back to the previous version of {0} because the new one didn\'t work with PiCode.', 'PiCode'));
+					}
+				}
+			} catch (error) {
+				deps.log(`update recovery: could not resume the agent (${String(error)})`);
+				stream.markdown(vscode.l10n.t('> PiCode: the turn could not finish — {0}', String(error)));
+				return {};
+			}
+		}
 		const loaded = await loadSdk(deps.distributionRoot, deps.log);
 		if (loaded === undefined) {
+			if (readRuntimeMode() === 'internal') {
+				const profileDir = internalProfileDir(deps.distributionRoot);
+				try {
+					if (await pendingRuntimeRecovery(profileDir)) {
+						await restoreRuntimeRecovery(profileDir, piRuntimeRoot(deps.distributionRoot));
+						void vscode.window.showWarningMessage(vscode.l10n.t('We went back to the previous version of {0} because the new one didn\'t work with PiCode.', 'PiCode'));
+						await vscode.commands.executeCommand('workbench.action.reloadWindow');
+						return {};
+					}
+				} catch (error) { deps.log(`update recovery: could not restore the agent (${String(error)})`); }
+			}
 			stream.markdown(vscode.l10n.t("PiCode: there's no agent to talk to yet. [Set up PiCode](command:picode.setup) so it can answer."));
 			return {};
 		}
@@ -2897,7 +2976,7 @@ const handler: vscode.ChatRequestHandler = async (request, _context, stream, tok
 				// A package update whose extensions failed to load is rolled back to the previous
 				// version before the first turn can run against the broken one.
 				if (agentDir !== undefined) {
-					await settlePendingUpdateRecovery(agentDir, chat.services.resourceLoader.getExtensions().errors, deps.log);
+					if (await settlePendingUpdateRecovery(agentDir, chat.services.resourceLoader.getExtensions().errors, deps.log)) { return {}; }
 				}
 				// The session exists and its extensions are loaded; this is what starts them. Called
 				// before the first turn, because `session_start` is where they do their startup work.
@@ -3056,7 +3135,8 @@ const handler: vscode.ChatRequestHandler = async (request, _context, stream, tok
 				// Tasks lists the chats answering at once, each by its name and, in a worktree, its branch.
 				const answeringBranch = chat.worktree === cwd ? await currentBranch(cwd) : undefined;
 				answeringChats.set(chat.turn, { name: chat.sessionManager?.getSessionName() ?? request.prompt.slice(0, 60), startedAt: Date.now(), ...(answeringBranch === undefined ? {} : { branch: answeringBranch }) });
-				await runTurn(chat.session, framed, stream, token, settings.showReasoning, deps.log, cwd, attached.images, chat.turn);
+				await runTurn(chat.session, framed, stream, token, settings.showReasoning, deps.log, cwd, attached.images, chat.turn,
+					agentDir === undefined ? undefined : (message, cancelled) => settleFirstRecoveryResponse(agentDir, piRuntimeRoot(deps.distributionRoot), message, cancelled, deps.log));
 				if (watched !== undefined && slash !== undefined && !token.isCancellationRequested
 					&& await judgeCommandRun(chat.session, slash.name, slash.args, watched, stream)) {
 					sessionChangedEmitter.fire();
@@ -3076,6 +3156,10 @@ const handler: vscode.ChatRequestHandler = async (request, _context, stream, tok
 		} catch (error) {
 			const message = error instanceof Error ? error.message : String(error);
 			deps.log(`turn failed: ${message}`);
+			if (readRuntimeMode() === 'internal') {
+				const detail = error instanceof Error ? error.stack ?? error.message : String(error);
+				await settleFirstRecoveryResponse(internalProfileDir(deps.distributionRoot), piRuntimeRoot(deps.distributionRoot), { role: 'assistant', errorMessage: detail }, false, deps.log);
+			}
 			stream.markdown(`\n\n${vscode.l10n.t('> PiCode: the turn could not finish — {0}', message)}\n`);
 		}
 		return {};
