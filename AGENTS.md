@@ -6,6 +6,8 @@ Si algo cambia en el proyecto, se actualiza la frase o se añade una nueva, pero
 
 > **Ubicación:** Vive en la raíz del repositorio para que cualquier sesión de trabajo lo lea obligatoriamente antes de modificar nada.
 
+> **Continuidad (prioridad sobre cualquier regla de brevedad o de "pregunta y espera"):** si una tarea autorizada se bloquea por un problema técnico (por ejemplo, la sync en la rama `codex/setup-cloud-import`), no pares ni te limites a repetir que falta algo. Explica el bloqueo una vez, propón la solución y sigue implementándola y probándola en local hasta terminarla. Solo para ante una decisión real del dueño, un permiso que falte (p. ej. usar su cuenta Pro real) o un límite agotado. Antes de dar algo por hecho, verifícalo con tests.
+
 ---
 
 ## 1. Diseño e Interfaz (UI/UX)

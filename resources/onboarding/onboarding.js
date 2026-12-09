@@ -209,6 +209,8 @@ const state = {
 	/** The account card: idle, waiting in the browser, signed in, signed out, or failed. */
 	account: { state: 'idle', email: undefined, error: undefined },
 	welcomeStage: 'account',
+	syncAvailable: false,
+	sync: { phase: 'idle', conflicts: [], error: undefined },
 	importSource: 'pi',
 	accountCancelled: false,
 	/** How the editor's own language went: `ready`, `offline`… (the backend's word), until it is known. */
@@ -504,6 +506,7 @@ function renderRail() {
 		const attention = status.attention === true && seen;
 		return el('button', {
 			type: 'button',
+			disabled: state.sync.phase !== 'idle' && state.sync.phase !== 'complete',
 			key: step,
 			class: `step-link${current ? ' current' : ''}${seen ? ' seen' : ''}${attention ? ' attention' : ''}`,
 			'aria-current': current ? 'step' : undefined,
@@ -536,12 +539,13 @@ function renderBusy() {
 /** One meaning for Skip: open the editor now, keeping whatever has been chosen. */
 function renderFooter() {
 	const last = state.step === STEPS.length - 1;
-	const choosingStart = state.mode === 'first-run' && state.step === 0 && (state.welcomeStage === 'local' || (snapshot().accountAvailable === true && state.account.state !== 'signed-in'));
+	const choosingStart = state.mode === 'first-run' && state.step === 0 && (state.welcomeStage !== 'account' || (snapshot().accountAvailable === true && state.account.state !== 'signed-in'));
 	$('back').textContent = t('back');
 	$('back').hidden = state.step === 0;
 	$('next').hidden = choosingStart;
 	$('next').textContent = last ? t('startCoding') : state.step === 0 ? t('getStarted') : t('next');
 	$('skip').hidden = last;
+	$('skip').disabled = state.sync.phase !== 'idle' && state.sync.phase !== 'complete';
 	$('skip').textContent = t('skip');
 	$('skip').title = t('skipWhy');
 }
@@ -588,6 +592,9 @@ function render() {
  * ------------------------------------------------------------------ */
 
 function welcomeView() {
+	if (state.mode === 'first-run' && state.syncAvailable && state.welcomeStage === 'cloud' && state.account.state === 'signed-in' && state.account.plan === 'pro') {
+		return cloudView();
+	}
 	if (state.mode === 'first-run' && state.welcomeStage === 'local') {
 		return [el('div', { class: 'welcome' },
 			el('img', { class: 'welcome-mark', src: 'media/picode.svg', alt: '' }),
@@ -647,6 +654,111 @@ function welcomeView() {
 			) : undefined,
 		),
 	];
+}
+
+/** Pro can recover from the cloud, or choose the independent local import path. */
+function cloudView() {
+	const sync = state.sync;
+	const busy = sync.phase === 'busy';
+	const pending = sync.phase === 'ready';
+	return [el('div', { class: 'welcome cloud-welcome' },
+		el('img', { class: 'welcome-mark', src: 'media/picode.svg', alt: '' }),
+		el('h1', { class: 'step-title', tabindex: '-1', text: t('cloudTitle') }),
+		el('div', { class: 'cloud-account' },
+			state.account.picture ? el('img', { class: 'account-avatar', src: state.account.picture, alt: '' }) : el('span', { class: 'account-avatar', text: initialsOf(state.account.email) }),
+			el('span', { text: state.account.email ?? t('accountTitle') }), el('span', { class: 'account-plan', text: 'Pro' }),
+		),
+		el('div', { class: 'panel cloud-card' },
+			el('span', { class: 'cloud-icon', 'aria-hidden': 'true', html: '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 48H15a11 11 0 0 1-1-22 18 18 0 0 1 35-2 12 12 0 0 1 1 24h-5"/><path d="M32 24v24m-8-16 8-8 8 8m-8 16-8-8m8 8 8-8"/></svg>' }),
+			el('h2', { text: pending ? t('cloudConflicts') : t('cloudSync') }),
+			el('p', { text: pending ? t('cloudChoose') : t('cloudDescription') }),
+			pending ? el('div', { class: 'cloud-conflicts' }, sync.conflicts.map(conflict => el('div', { class: 'cloud-conflict', key: conflict.id },
+				el('strong', { text: [conflict.profile, conflict.item || conflict.resource].filter(Boolean).join(' · ') }),
+				el('div', { class: 'cloud-conflict-actions' },
+					el('button', { type: 'button', class: 'secondary', onclick: () => void resolveCloud(conflict.id, 'local') }, t('cloudUseLocal')),
+					el('button', { type: 'button', class: 'secondary', onclick: () => void resolveCloud(conflict.id, 'remote') }, t('cloudUseRemote')),
+				),
+			))) : undefined,
+			sync.error ? el('p', { class: 'cloud-error', role: 'alert', text: sync.error }) : undefined,
+			busy ? el('p', { class: 'account-line waiting', role: 'status' }, el('span', { class: 'spinner' }), t('cloudWorking')) : undefined,
+			pending && sync.conflicts.length === 0
+				? el('button', { type: 'button', class: 'primary', onclick: () => void finishCloud() }, t('next'))
+				: !pending && sync.phase !== 'failed' ? el('button', { type: 'button', class: 'primary', disabled: busy, onclick: () => void startCloud() }, t('cloudActivate')) : undefined,
+			el('button', { type: 'button', class: 'secondary', disabled: busy, onclick: () => void leaveCloud() }, t('cloudLater')),
+			el('p', { class: 'cloud-hint', text: t('cloudHint') }),
+		),
+		el('button', { type: 'button', class: 'link cloud-import', disabled: busy, onclick: () => void leaveCloud() }, t('cloudImport')),
+		el('button', { type: 'button', class: 'link quiet', disabled: busy || pending, onclick: () => void signOutOfAccount() }, t('accountSignOut')),
+	)];
+}
+
+async function cloudCall(operation, ...args) {
+	if (typeof window.picode.sync?.[operation] !== 'function') { throw new Error(t('cloudUnavailable')); }
+	const answer = await window.picode.sync[operation](...args);
+	if (answer?.ok !== true) {
+		const error = new Error(answer?.error || t('cloudUnavailable'));
+		error.terminal = answer?.terminal === true;
+		throw error;
+	}
+	return answer;
+}
+
+async function startCloud() {
+	if (state.sync.phase !== 'idle') { return; }
+	state.sync = { phase: 'busy', conflicts: [], error: undefined };
+	render();
+	try {
+		const answer = await cloudCall('start');
+		if (!Array.isArray(answer.conflicts)) { throw new Error(t('cloudUnavailable')); }
+		state.sync = { phase: 'ready', conflicts: answer.conflicts, error: undefined };
+		if (answer.conflicts.length === 0) { await finishCloud(); return; }
+	} catch (error) {
+		state.sync = { phase: error.terminal ? 'failed' : 'idle', conflicts: [], error: messageOf(error) };
+	}
+	render();
+}
+
+async function resolveCloud(id, side) {
+	if (state.sync.phase !== 'ready') { return; }
+	const conflicts = state.sync.conflicts;
+	state.sync = { phase: 'busy', conflicts, error: undefined };
+	render();
+	try {
+		const answer = await cloudCall('resolve', id, side);
+		if (!Array.isArray(answer.conflicts)) { throw new Error(t('cloudUnavailable')); }
+		state.sync = { phase: 'ready', conflicts: answer.conflicts, error: undefined };
+	} catch (error) {
+		state.sync = { phase: 'ready', conflicts, error: messageOf(error) };
+	}
+	render();
+}
+
+async function finishCloud() {
+	if (state.sync.phase !== 'ready' || state.sync.conflicts.length) { return; }
+	state.sync.phase = 'busy';
+	render();
+	try {
+		const answer = await cloudCall('finish');
+		if (answer.snapshot) { adopt(answer.snapshot); }
+		state.sync = { phase: 'complete', conflicts: [], error: undefined };
+		state.welcomeStage = 'account';
+		go(1);
+	} catch (error) {
+		state.sync = { phase: error.terminal ? 'failed' : 'ready', conflicts: [], error: messageOf(error) };
+		render();
+	}
+}
+
+async function leaveCloud() {
+	if (state.sync.phase === 'busy') { return; }
+	if (state.sync.phase === 'ready') {
+		state.sync.phase = 'busy';
+		render();
+		try { await cloudCall('cancel'); }
+		catch (error) { state.sync = { phase: 'ready', conflicts: state.sync.conflicts, error: messageOf(error) }; render(); return; }
+	}
+	state.sync = { phase: 'idle', conflicts: [], error: undefined };
+	setWelcomeStage('local');
 }
 
 /** Changing the page inside Welcome should be announced just like changing a step. */
@@ -757,6 +869,10 @@ async function startAccountSignIn() {
 	state.account = result?.ok === true
 		? { state: 'signed-in', email: result.email, picture: result.picture, plan: typeof result.plan === 'string' ? result.plan.trim().toLowerCase() : undefined, error: undefined }
 		: { state: 'failed', email: undefined, error: result?.error ?? t('errorTitle') };
+	if (state.mode === 'first-run' && state.syncAvailable && state.account.state === 'signed-in' && state.account.plan === 'pro') {
+		setWelcomeStage('cloud');
+		return;
+	}
 	render();
 }
 
@@ -776,6 +892,7 @@ async function cancelAccountSignIn() {
  * session lives in the editor's secret storage, which this window cannot reach.
  */
 async function signOutOfAccount() {
+	state.welcomeStage = 'account';
 	state.account = { state: 'signed-out', email: undefined, error: undefined };
 	render();
 	try {
@@ -2030,6 +2147,7 @@ async function chooseGentle(key, value) {
  * ------------------------------------------------------------------ */
 
 function go(index) {
+	if (state.sync.phase === 'busy' || state.sync.phase === 'ready') { return; }
 	if (index < 0 || index >= STEPS.length) {
 		return;
 	}
@@ -2246,6 +2364,7 @@ async function main() {
 	});
 	try {
 		const boot = await window.picode.bootstrap();
+		state.syncAvailable = boot.syncAvailable === true;
 		// The computer's language, from the system itself: the browser here speaks the editor's.
 		if (Array.isArray(boot.systemLanguages) && boot.systemLanguages.length > 0) {
 			const detected = initialLanguage(boot.systemLanguages);

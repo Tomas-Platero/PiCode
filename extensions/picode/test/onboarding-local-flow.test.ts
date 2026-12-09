@@ -35,7 +35,7 @@ test('continuing without an account offers local import without scanning until r
 		mock.nextPlan = 'pro';
 		const snapshot = { accountAvailable: true, layout: 'editor', runtime: 'internal', providers: [], packages: [], orphanCredentials: [], extras: { mcp: true, context: true, voice: false }, voiceAvailable: false };
 		mock.picode = {
-			bootstrap: async () => ({ mode: 'first-run', snapshot, systemLanguages: ['en'] }),
+			bootstrap: async () => ({ mode: 'first-run', snapshot, systemLanguages: ['en'], syncAvailable: true }),
 			command: async (name: string, payload: any) => {
 				mock.calls.push({ name, payload });
 				if (name === 'importScan' && mock.deferScans) {
@@ -51,6 +51,12 @@ test('continuing without an account offers local import without scanning until r
 			finish: async () => { },
 			onShowImport: () => () => { },
 			account: { onState: () => () => { }, onEvent: () => () => { }, signIn: async () => ({ ok: true, email: 'person@example.test', plan: mock.nextPlan }), signOut: async () => ({ ok: true }) },
+			sync: {
+				start: async () => { mock.syncCalls.push('start'); return mock.syncFails ? { ok: false, error: 'Offline' } : { ok: true, conflicts: [{ id: 'one', resource: 'settings', profile: '', item: undefined }] }; },
+				resolve: async (id: string, side: string) => { mock.syncCalls.push(`${id}:${side}`); return { ok: true, conflicts: [] }; },
+				finish: async () => { mock.syncCalls.push('finish'); return { ok: true, snapshot: { ...snapshot, layout: 'agent' } }; },
+				cancel: async () => ({ ok: true }),
+			},
 			signIn: { onEvent: () => () => { } },
 		};
 	});
@@ -127,13 +133,26 @@ test('continuing without an account offers local import without scanning until r
 	await page.locator('.imp-close').click();
 	await page.getByRole('button', { name: 'Back', exact: true }).click();
 	await page.getByRole('button', { name: 'Sign in or sign up' }).click();
-	await page.getByText('person@example.test').waitFor();
+	await page.getByRole('heading', { name: 'Restore your setup' }).waitFor();
 	assert.equal(await page.locator('.account-plan').textContent(), 'Pro');
+	await page.evaluate(() => { (window as any).syncCalls = []; });
+	await page.evaluate(() => { (window as any).syncFails = true; });
+	await page.getByRole('button', { name: 'Turn on sync' }).click();
+	assert.equal(await page.getByRole('alert').textContent(), 'Offline');
+	assert.equal(await page.locator('.step.active').getAttribute('data-step'), 'welcome');
+	await page.evaluate(() => { (window as any).syncFails = false; (window as any).syncCalls = []; });
+	await page.getByRole('button', { name: 'Turn on sync' }).click();
+	await page.getByRole('button', { name: 'Use cloud version' }).click();
+	await page.getByRole('button', { name: 'Continue', exact: true }).click();
+	assert.deepEqual(await page.evaluate(() => (window as any).syncCalls), ['start', 'one:remote', 'finish']);
+	assert.equal(await page.locator('.step.active').getAttribute('data-step'), 'layout');
+	await page.locator('#back').click();
 	await page.getByRole('button', { name: 'Sign out', exact: true }).click();
 	await page.evaluate(() => { (window as any).nextPlan = 'free'; });
 	await page.getByRole('button', { name: 'Sign in or sign up' }).click();
 	await page.getByText('person@example.test').waitFor();
 	assert.equal(await page.locator('.account-plan').count(), 0);
+	assert.equal(await page.getByRole('heading', { name: 'Restore your setup' }).count(), 0);
 	await page.getByRole('button', { name: 'Sign out', exact: true }).click();
 	await page.evaluate(() => { (window as any).nextPlan = undefined; });
 	await page.getByRole('button', { name: 'Sign in or sign up' }).click();
@@ -155,6 +174,22 @@ test('continuing without an account offers local import without scanning until r
 	await noAccount.locator('#next').click();
 	assert.equal(await noAccount.locator('.step.active h1').textContent(), 'Bring your setup');
 	assert.equal(await noAccount.evaluate(() => document.activeElement?.textContent), 'Bring your setup');
+
+	const noSync = await browser.newPage();
+	await noSync.addInitScript(() => {
+		const mock = window as any;
+		const snapshot = { accountAvailable: true, layout: 'editor', runtime: 'internal', providers: [], packages: [], orphanCredentials: [] };
+		mock.picode = {
+			bootstrap: async () => ({ mode: 'first-run', snapshot, systemLanguages: ['en'] }),
+			command: async () => ({ ok: true, snapshot, data: {} }),
+			onShowImport: () => () => { },
+			account: { onState: () => () => { }, onEvent: () => () => { }, signIn: async () => ({ ok: true, email: 'person@example.test', plan: 'pro' }) },
+		};
+	});
+	await noSync.goto(pathToFileURL(join(process.cwd(), 'resources/onboarding/index.html')).href);
+	await noSync.getByRole('button', { name: 'Sign in or sign up' }).click();
+	await noSync.getByText('person@example.test').waitFor();
+	assert.equal(await noSync.getByRole('button', { name: 'Turn on sync' }).count(), 0);
 
 	const standalone = await browser.newPage();
 	await standalone.addInitScript(() => {

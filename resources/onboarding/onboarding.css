@@ -838,6 +838,22 @@ button.secondary.compact {
 	filter: drop-shadow(0 6px 22px color-mix(in srgb, var(--accent) 35%, transparent));
 }
 
+.cloud-account { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.cloud-account .account-avatar { width: 38px; height: 38px; }
+.cloud-card { width: min(100%, 430px); align-items: center; gap: 10px; padding: 18px 24px; }
+.cloud-card h2, .cloud-card p { margin: 0; }
+.cloud-card > button { width: 100%; justify-content: center; }
+.cloud-card > p { color: var(--comment); }
+.cloud-icon { width: 64px; height: 64px; color: #438dff; filter: drop-shadow(0 0 10px #2369e580); }
+.cloud-icon svg { width: 100%; height: 100%; }
+.cloud-card .cloud-hint { width: 100%; padding: 10px; border-radius: 7px; background: #1b2b4d; color: #c4d5f7; font-size: 12px; }
+.cloud-card .cloud-error { color: #fca5a5; }
+.cloud-conflicts { display: grid; width: 100%; gap: 8px; max-height: 180px; overflow: auto; }
+.cloud-conflict { display: grid; gap: 6px; padding: 10px; border: 1px solid #33425d; border-radius: 8px; text-align: left; }
+.cloud-conflict-actions { display: flex; gap: 8px; }
+.cloud-conflict-actions button { flex: 1; }
+.cloud-import { color: #9ebef8; }
+
 .account-card {
 	width: 100%;
 	margin-top: 8px;
