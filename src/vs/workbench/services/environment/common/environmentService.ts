@@ -15,6 +15,7 @@ export const IWorkbenchEnvironmentService = refineServiceDecorator<IEnvironmentS
  * layer.
  */
 export interface IWorkbenchEnvironmentService extends IEnvironmentService {
+	readonly isOnboardingSyncWindow?: boolean;
 
 	// !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 	// NOTE: KEEP THIS INTERFACE AS SMALL AS POSSIBLE. AS SUCH:

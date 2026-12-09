@@ -481,6 +481,18 @@ class SharedProcessMain extends Disposable implements IClientConnectionFilter {
 
 		const userDataSyncChannel = new UserDataSyncServiceChannel(accessor.get(IUserDataSyncService), accessor.get(IUserDataProfilesService), accessor.get(ILogService));
 		this.server.registerChannel('userDataSync', userDataSyncChannel);
+		// Probe the specific setup workbench through the same shared-process routing used by sync.
+		// Only a boolean leaves this channel; settings metadata stays within the application.
+		this.server.registerChannel('picodeOnboardingSyncUtil', ProxyChannel.fromService({
+			probe: async (windowId: number): Promise<boolean> => {
+				if (!Number.isSafeInteger(windowId) || windowId <= 0) {
+					throw new Error('Invalid sync window');
+				}
+				const channel = this.server.getChannel('userDataSyncUtil', client => client.ctx === `window:${windowId}`);
+				const result = await channel.call<unknown>('resolveDefaultCoreIgnoredSettings');
+				return Array.isArray(result) && result.every(item => typeof item === 'string');
+			},
+		}, this._store));
 
 		const userDataAutoSync = this._register(accessor.get(IInstantiationService).createInstance(UserDataAutoSyncService));
 		this.server.registerChannel('userDataAutoSync', ProxyChannel.fromService(userDataAutoSync, this._store));

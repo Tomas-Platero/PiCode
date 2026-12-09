@@ -44,6 +44,7 @@ export interface IBaseWindow extends IDisposable {
 }
 
 export interface ICodeWindow extends IBaseWindow {
+	readonly isOnboardingSyncWindow?: boolean;
 
 	readonly onWillLoad: Event<ILoadEvent>;
 	readonly onDidSignalReady: Event<void>;

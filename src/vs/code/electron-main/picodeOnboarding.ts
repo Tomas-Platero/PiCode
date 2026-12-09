@@ -16,6 +16,8 @@ import { registerSetupWindowState, signInFromSetup } from './picodeAccountSignIn
 import { StorageScope, StorageTarget } from '../../platform/storage/common/storage.js';
 import { IEncryptionService } from '../../platform/encryption/common/encryptionService.js';
 import { secretStorageKey } from '../../platform/secrets/common/secrets.js';
+import { OnboardingSyncBridge, type OnboardingSyncSession } from './picodeOnboardingSyncBridge.js';
+import { OnboardingSync } from './picodeOnboardingSync.js';
 
 /**
  * PiCode's setup, in a window of its own and **before** the editor exists.
@@ -113,6 +115,9 @@ export interface OnboardingDeps {
 	/** The editor's own application storage and encryption: what the account session lives in. */
 	readonly applicationStorage?: EditorApplicationStore;
 	readonly encryptionService?: IEncryptionService;
+	/** The provider must verify the current account and its Pro entitlement before returning. */
+	readonly createSyncSession?: (signal: AbortSignal) => Promise<OnboardingSyncSession>;
+	readonly isSyncWindow?: (id: number) => boolean;
 }
 
 
@@ -471,23 +476,7 @@ export async function showOnboardingWindow(deps: OnboardingDeps, mode: Onboardin
 		}
 		// Opened from the editor (`PiCode: Setup`), so another window already exists: there is no
 		// zero-window moment to protect against, and it can go straight away.
-		const otherWindows = BrowserWindow.getAllWindows().filter(other => other !== window && !other.isDestroyed());
-		if (otherWindows.length > 0) {
-			window.destroy();
-			settle(result);
-			return;
-		}
 		window.hide();
-		const destroyOnceAnotherWindowExists = (): void => {
-			clearTimeout(timer);
-			if (!window.isDestroyed()) {
-				window.destroy();
-			}
-		};
-		// If no other window ever appears there is nothing to protect, and a hidden window left
-		// behind would be worse than one that closes: close it either way, just not first.
-		const timer = setTimeout(destroyOnceAnotherWindowExists, 10_000);
-		app.once('browser-window-created', destroyOnceAnotherWindowExists);
 		settle(result);
 	};
 
@@ -597,7 +586,21 @@ export async function showOnboardingWindow(deps: OnboardingDeps, mode: Onboardin
 	try {
 		return await closed;
 	} finally {
-		channels.dispose();
+		await channels.dispose();
+		// Keep the setup window alive through sync cleanup and until a real editor exists.
+		// A dedicated sync renderer must never satisfy the last-window safeguard.
+		const destroyAfterEditor = (): void => {
+			if (window.isDestroyed()) { return; }
+			if (BrowserWindow.getAllWindows().some(other => other !== window && !other.isDestroyed() && !deps.isSyncWindow?.(other.id))) {
+				window.destroy();
+			}
+		};
+		const onCreated = (): void => { setTimeout(destroyAfterEditor, 0); };
+		if (!window.isDestroyed()) {
+			app.on('browser-window-created', onCreated);
+			window.once('closed', () => app.removeListener('browser-window-created', onCreated));
+			destroyAfterEditor();
+		}
 	}
 }
 
@@ -632,6 +635,10 @@ const CHANNELS = {
 	loginAnswer: 'picode-onboarding:login-answer',
 	loginCancel: 'picode-onboarding:login-cancel',
 	loginEvent: 'picode-onboarding:login-event',
+	syncStart: 'picode-onboarding:sync-start',
+	syncResolve: 'picode-onboarding:sync-resolve',
+	syncFinish: 'picode-onboarding:sync-finish',
+	syncCancel: 'picode-onboarding:sync-cancel',
 } as const;
 
 /**
@@ -698,8 +705,9 @@ function unregisterIpc(): void {
  * Every handler answers only to the setup window's own web contents: these are global channels,
  * and a page that is not this window must not be able to write into the profile.
  */
-function registerIpc(deps: OnboardingDeps, options: IpcOptions): { dispose: () => void } {
+function registerIpc(deps: OnboardingDeps, options: IpcOptions): { dispose: () => Promise<void> } {
 	const sender = options.window.webContents.id;
+	let syncBridge = new OnboardingSyncBridge(deps.createSyncSession, driver => new OnboardingSync(driver));
 
 	const fromThisWindow = (event: Electron.IpcMainInvokeEvent): boolean => event.sender.id === sender;
 	const guard = <A extends unknown[], R>(handler: (...args: A) => Promise<R>): ((event: Electron.IpcMainInvokeEvent, ...args: A) => Promise<R | { ok: false; error: string }>) => {
@@ -715,6 +723,18 @@ function registerIpc(deps: OnboardingDeps, options: IpcOptions): { dispose: () =
 			}
 		};
 	};
+
+	ipcMain.handle(CHANNELS.syncStart, guard(() => syncBridge.start()));
+	ipcMain.handle(CHANNELS.syncResolve, guard((id: unknown, side: unknown) => syncBridge.resolve(id, side)));
+	ipcMain.handle(CHANNELS.syncFinish, guard(async () => {
+		const answer = await syncBridge.finish();
+		if (!answer.ok) { return answer; }
+		const state = await runHostCommand(deps, options.resources, options.connector, 'state', {});
+		return state.ok
+			? { ...answer, snapshot: state.data }
+			: { ok: false, terminal: true, error: 'Could not refresh your restored settings. Reopen setup to continue.' };
+	}));
+	ipcMain.handle(CHANNELS.syncCancel, guard(() => syncBridge.cancel()));
 
 	ipcMain.handle(CHANNELS.bootstrap, guard(async () => {
 		deps.logService.info(`[picode-onboarding] the setup page asked for its state (${options.mode})`);
@@ -734,6 +754,9 @@ function registerIpc(deps: OnboardingDeps, options: IpcOptions): { dispose: () =
 			accountEmail: readSignedInEmail(deps),
 			accountPicture: readSignedInPicture(deps),
 			stateError: state.ok ? undefined : state.error,
+			// Offered only when the host can really open a sync session; the plan is still verified
+			// live with the service before any sync starts.
+			syncAvailable: deps.createSyncSession !== undefined,
 		};
 	}));
 
@@ -867,6 +890,8 @@ function registerIpc(deps: OnboardingDeps, options: IpcOptions): { dispose: () =
 	// the editor's own storage, the editor listens to it, and removing it is what both sides read as
 	// "signed out".
 	ipcMain.handle(CHANNELS.accountSignOut, guard(async () => {
+		await syncBridge.dispose();
+		syncBridge = new OnboardingSyncBridge(deps.createSyncSession, driver => new OnboardingSync(driver));
 		const storage = deps.applicationStorage;
 		if (storage === undefined) {
 			return { ok: false, error: 'the editor stores are not reachable' };
@@ -883,6 +908,8 @@ function registerIpc(deps: OnboardingDeps, options: IpcOptions): { dispose: () =
 	}));
 
 	ipcMain.handle(CHANNELS.accountSignIn, guard(async () => {
+		await syncBridge.dispose();
+		syncBridge = new OnboardingSyncBridge(deps.createSyncSession, driver => new OnboardingSync(driver));
 		const picode = deps.productService.picode;
 		if (picode?.webOrigin === undefined) {
 			return { ok: false, error: 'this build has no PiCode account configured' };
@@ -917,7 +944,7 @@ function registerIpc(deps: OnboardingDeps, options: IpcOptions): { dispose: () =
 		if (result.ok && result.session !== undefined) {
 			// In the background: the window answers as soon as the password is approved, and the
 			// write either lands (storage was open) or is skipped with a line in the log.
-			void storeEditorSession(deps, { ...result.session, picture: result.picture });
+			await storeEditorSession(deps, { ...result.session, picture: result.picture });
 		}
 		if (result.ok && result.session !== undefined) {
 			// The session travels, not the code: the code was spent by the exchange above and is
@@ -975,11 +1002,12 @@ function registerIpc(deps: OnboardingDeps, options: IpcOptions): { dispose: () =
 	}));
 
 	return {
-		dispose: () => {
+		dispose: async () => {
 			if (currentWindow === options.window) {
 				stopLogin();
 				unregisterIpc();
 			}
+			await syncBridge.dispose().catch(error => deps.logService.warn('[picode-onboarding] could not stop sync', error));
 		},
 	};
 }

@@ -65,6 +65,7 @@ import { VSBuffer } from '../../../base/common/buffer.js';
 type RestoreWindowsSetting = 'preserve' | 'all' | 'folders' | 'one' | 'none';
 
 interface IOpenBrowserWindowOptions {
+	readonly isOnboardingSyncWindow?: boolean;
 	readonly userEnv?: IProcessEnvironment;
 	readonly cli?: NativeParsedArgs;
 
@@ -1510,13 +1511,17 @@ export class WindowsMainService extends Disposable implements IWindowsMainServic
 		return this.open(openArgs);
 	}
 
+	async openOnboardingSyncWindow(): Promise<ICodeWindow> {
+		return this.openInBrowserWindow({ forceNewWindow: true, isOnboardingSyncWindow: true });
+	}
+
 	private async openInBrowserWindow(options: IOpenBrowserWindowOptions): Promise<ICodeWindow> {
 		const windowConfig = this.configurationService.getValue<IWindowSettings | undefined>('window');
 
 		const lastActiveWindow = this.getLastActiveWindow();
 		const newWindowProfile = windowConfig?.newWindowProfile
 			? this.userDataProfilesMainService.profiles.find(profile => profile.name === windowConfig.newWindowProfile) : undefined;
-		const defaultProfile = newWindowProfile ?? (lastActiveWindow?.profile?.isAgentsWindowProfile ? undefined : lastActiveWindow?.profile) ?? this.userDataProfilesMainService.defaultProfile;
+		const defaultProfile = options.isOnboardingSyncWindow ? this.userDataProfilesMainService.defaultProfile : newWindowProfile ?? (lastActiveWindow?.profile?.isAgentsWindowProfile ? undefined : lastActiveWindow?.profile) ?? this.userDataProfilesMainService.defaultProfile;
 
 		let window: ICodeWindow | undefined;
 		if (!options.forceNewWindow && !options.forceNewTabbedWindow) {
@@ -1528,6 +1533,7 @@ export class WindowsMainService extends Disposable implements IWindowsMainServic
 
 		// Build up the window configuration from provided options, config and environment
 		const configuration: INativeWindowConfiguration = {
+			isOnboardingSyncWindow: options.isOnboardingSyncWindow,
 
 			// Inherit CLI arguments from environment and/or
 			// the specific properties from this launch if provided
@@ -1608,6 +1614,7 @@ export class WindowsMainService extends Disposable implements IWindowsMainServic
 			mark('code/willCreateCodeWindow');
 			const createdWindow = window = this.instantiationService.createInstance(CodeWindow, {
 				state,
+				isOnboardingSyncWindow: options.isOnboardingSyncWindow,
 				extensionDevelopmentPath: configuration.extensionDevelopmentPath,
 				isExtensionTestHost: !!configuration.extensionTestsPath,
 				isSessionsWindow: configuration.isSessionsWindow
@@ -1627,7 +1634,9 @@ export class WindowsMainService extends Disposable implements IWindowsMainServic
 			this._onDidOpenWindow.fire(createdWindow);
 
 			// Indicate number change via event
-			this._onDidChangeWindowsCount.fire({ oldCount: this.getWindowCount() - 1, newCount: this.getWindowCount() });
+			if (!createdWindow.isOnboardingSyncWindow) {
+				this._onDidChangeWindowsCount.fire({ oldCount: this.getWindowCount() - 1, newCount: this.getWindowCount() });
+			}
 
 			// Window Events
 			const disposables = new DisposableStore();
@@ -1695,7 +1704,7 @@ export class WindowsMainService extends Disposable implements IWindowsMainServic
 		// is for extension development, where we do not
 		// keep any backups.
 
-		if (!configuration.extensionDevelopmentPath) {
+		if (!options.isOnboardingSyncWindow && !configuration.extensionDevelopmentPath) {
 			if (isWorkspaceIdentifier(configuration.workspace)) {
 				configuration.backupPath = this.backupMainService.registerWorkspaceBackup({
 					workspace: configuration.workspace,
@@ -1731,7 +1740,7 @@ export class WindowsMainService extends Disposable implements IWindowsMainServic
 			const profile = profilePromise instanceof Promise ? await profilePromise : profilePromise;
 			configuration.profiles.profile = profile;
 
-			if (!configuration.extensionDevelopmentPath) {
+			if (!options.isOnboardingSyncWindow && !configuration.extensionDevelopmentPath) {
 				// Associate the configured profile to the workspace
 				// unless the window is for extension development,
 				// where we do not persist the associations
@@ -1761,7 +1770,9 @@ export class WindowsMainService extends Disposable implements IWindowsMainServic
 		this.windows.delete(window.id);
 
 		// Emit
-		this._onDidChangeWindowsCount.fire({ oldCount: this.getWindowCount() + 1, newCount: this.getWindowCount() });
+		if (!window.isOnboardingSyncWindow) {
+			this._onDidChangeWindowsCount.fire({ oldCount: this.getWindowCount() + 1, newCount: this.getWindowCount() });
+		}
 
 		// Clean up
 		disposables.dispose();
@@ -1820,11 +1831,11 @@ export class WindowsMainService extends Disposable implements IWindowsMainServic
 	}
 
 	getWindows(): ICodeWindow[] {
-		return Array.from(this.windows.values());
+		return Array.from(this.windows.values()).filter(window => !window.isOnboardingSyncWindow);
 	}
 
 	getWindowCount(): number {
-		return this.windows.size;
+		return this.getWindows().length;
 	}
 
 	getWindowById(windowId: number): ICodeWindow | undefined {

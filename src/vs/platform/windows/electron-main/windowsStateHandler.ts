@@ -225,6 +225,9 @@ export class WindowsStateHandler extends Disposable {
 
 	// See note on #onBeforeShutdown() for details how these events are flowing
 	private onBeforeCloseWindow(window: ICodeWindow): void {
+		if (window.isOnboardingSyncWindow) {
+			return;
+		}
 		if (this.lifecycleMainService.quitRequested) {
 			return; // during quit, many windows close in parallel so let it be handled in the before-quit handler
 		}
