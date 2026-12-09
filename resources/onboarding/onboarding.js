@@ -246,6 +246,19 @@ function bind(node, type) {
  * `key` names a node among its siblings so a patch finds it again; `value` and `checked` are
  * properties, not attributes; `html` sets the markup (only ever built here, from our own data).
  */
+/** The PiCode mark drawn in parts (antenna, eyes, hands) so each part can move on its own. */
+const ROBOT_SVG = '<svg viewBox="118 116 788 788" focusable="false"><g transform="translate(0,92)" fill="none" stroke="#C5C5C5" stroke-width="84" stroke-linecap="round" stroke-linejoin="round">'
+	+ '<g class="antenna"><path d="M512 200 V152" stroke-width="60"/><circle class="bulb" cx="512" cy="112" r="48" fill="#C5C5C5" stroke="none"/></g>'
+	+ '<path d="M360 640 V262 Q360 200 422 200 H602 Q664 200 664 262 V640"/><path d="M268 432 H756"/>'
+	+ '<circle class="eye" cx="452" cy="316" r="34" fill="#C5C5C5" stroke="none"/><circle class="eye" cx="572" cy="316" r="34" fill="#C5C5C5" stroke="none"/>'
+	+ '<path class="hand hand-l" d="M424 590 L360 660 L424 730"/><path class="hand hand-r" d="M600 590 L664 660 L600 730"/></g></svg>';
+
+function robotMark() {
+	const mark = el('span', { class: 'welcome-mark', 'aria-hidden': 'true' });
+	mark.innerHTML = ROBOT_SVG;
+	return mark;
+}
+
 function el(tag, attributes, ...children) {
 	const node = document.createElement(tag);
 	for (const [name, value] of Object.entries(attributes ?? {})) {
@@ -597,7 +610,7 @@ function welcomeView() {
 	}
 	if (state.mode === 'first-run' && state.welcomeStage === 'local') {
 		return [el('div', { class: 'welcome' },
-			el('img', { class: 'welcome-mark', src: 'media/picode.svg', alt: '' }),
+			robotMark(),
 			el('h1', { class: 'step-title', tabindex: '-1', text: t('bringTitle') }),
 			el('div', { class: 'setup-sources', role: 'radiogroup', 'aria-label': t('impSources') },
 				[
@@ -633,7 +646,7 @@ function welcomeView() {
 	const line = state.mode === 'update' ? t('welcomeUpdateMode') : state.mode === 'setup' ? t('welcomeSetup') : t('welcomeFirst');
 	return [
 		el('div', { class: 'welcome' },
-			el('img', { class: 'welcome-mark', src: 'media/picode.svg', alt: '' }),
+			robotMark(),
 			el('h1', { class: 'step-title', tabindex: '-1', text: t('welcomeTitle') }),
 			state.mode === 'first-run' && snapshot().accountAvailable === true ? undefined : el('p', { class: 'lead', text: line }),
 			state.mode === 'first-run' && snapshot().accountAvailable !== true ? el('p', { class: 'lead-sub', text: t('welcomeHow') }) : undefined,
@@ -662,7 +675,7 @@ function cloudView() {
 	const busy = sync.phase === 'busy';
 	const pending = sync.phase === 'ready';
 	return [el('div', { class: 'welcome cloud-welcome' },
-		el('img', { class: 'welcome-mark', src: 'media/picode.svg', alt: '' }),
+		robotMark(),
 		el('h1', { class: 'step-title', tabindex: '-1', text: t('cloudTitle') }),
 		el('div', { class: 'cloud-account' },
 			state.account.picture ? el('img', { class: 'account-avatar', src: state.account.picture, alt: '' }) : el('span', { class: 'account-avatar', text: initialsOf(state.account.email) }),

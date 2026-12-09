@@ -2073,16 +2073,40 @@ button.secondary.compact {
 	100% { box-shadow: 0 0 0 9px transparent; }
 }
 
-/* The mark pops in, floats and glows; a hover makes it wave. */
+/* The mark floats and glows; its eyes blink, the antenna bobs and the hands wave hello on arrival and on hover. */
 .welcome-mark {
-	animation: mark-float 4.2s ease-in-out 0.5s infinite, mark-glow 4.2s ease-in-out 0.5s infinite;
-	transform-origin: 50% 85%;
+	display: inline-block;
+	animation: mark-float 4.2s ease-in-out infinite, mark-glow 4.2s ease-in-out infinite;
 	cursor: default;
 }
 
-.welcome-mark:hover {
-	animation: mark-wave 0.7s ease-in-out, mark-float 4.2s ease-in-out 0.7s infinite, mark-glow 4.2s ease-in-out 0.7s infinite;
+.welcome-mark svg {
+	display: block;
+	width: 100%;
+	height: 100%;
+	overflow: visible;
 }
+
+.welcome-mark :is(.eye, .antenna, .hand, .bulb) {
+	transform-box: fill-box;
+}
+
+.welcome-mark .eye { transform-origin: center; animation: mark-blink 5.5s ease-in-out infinite; }
+.welcome-mark .eye + .eye { animation-delay: 0.04s; }
+.welcome-mark .antenna { transform-origin: 50% 100%; animation: mark-antenna 3.6s ease-in-out infinite; }
+.welcome-mark .bulb { transform-origin: center; animation: mark-bulb 2.4s ease-in-out infinite; }
+.welcome-mark .hand-l { transform-origin: 100% 50%; }
+.welcome-mark .hand-r { transform-origin: 0% 50%; animation: mark-hello 1.5s ease-in-out 0.5s 1; }
+.welcome-mark:hover .hand-r { animation: mark-hello 1.1s ease-in-out; }
+.welcome-mark:hover .hand-l { animation: mark-hello-l 1.1s ease-in-out 0.15s; }
+.welcome-mark:hover .eye { animation: mark-happy 1.1s ease-in-out; }
+
+@keyframes mark-blink { 0%, 44%, 50%, 100% { transform: none; } 47% { transform: scaleY(0.1); } 90% { transform: none; } 92% { transform: scaleY(0.1); } 94% { transform: none; } }
+@keyframes mark-antenna { 0%, 100% { transform: none; } 30% { transform: rotate(7deg); } 60% { transform: rotate(-6deg); } }
+@keyframes mark-bulb { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.22); } }
+@keyframes mark-hello { 0%, 100% { transform: none; } 18% { transform: translateY(-18px) rotate(-22deg); } 36% { transform: translateY(-18px) rotate(14deg); } 54% { transform: translateY(-18px) rotate(-18deg); } 72% { transform: translateY(-10px) rotate(8deg); } }
+@keyframes mark-hello-l { 0%, 100% { transform: none; } 30% { transform: translateY(-10px) rotate(14deg); } 60% { transform: translateY(-6px) rotate(-8deg); } }
+@keyframes mark-happy { 0%, 100% { transform: none; } 35%, 70% { transform: scale(1.25, 0.35) translateY(2px); } }
 
 .brand-mark {
 	transition: transform 0.3s cubic-bezier(0.2, 1.4, 0.4, 1);
