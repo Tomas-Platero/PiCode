@@ -23,6 +23,7 @@
 	cloudHint: 'Iniciar sesión no activa la sincronización por sí mismo.',
 	cloudImport: 'Importar desde este equipo',
 	cloudWorking: 'Sincronizando tu configuración…',
+	cloudSlow: 'Sigo trabajando: conectando con tu cuenta y comparando tus ajustes. Puede tardar un minuto.',
 	cloudUnavailable: 'La sincronización no está disponible. Inténtalo de nuevo.',
 	cloudConflicts: 'Elige qué quieres conservar',
 	cloudChoose: 'Elige una versión de cada elemento antes de continuar.',

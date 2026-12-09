@@ -23,6 +23,7 @@
 	cloudHint: '登入不會自動開啟同步。',
 	cloudImport: '從這部電腦匯入',
 	cloudWorking: '正在同步設定…',
+	cloudSlow: '仍在處理：正在連線你的帳號並比較設定。這可能需要一分鐘。',
 	cloudUnavailable: '無法同步，請再試一次。',
 	cloudConflicts: '選擇要保留的內容',
 	cloudChoose: '繼續之前，請為每個項目選擇版本。',

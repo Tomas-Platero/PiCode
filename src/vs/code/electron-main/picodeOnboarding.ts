@@ -408,8 +408,8 @@ export async function showOnboardingWindow(deps: OnboardingDeps, mode: Onboardin
 	}
 
 	const window = new BrowserWindow({
-		width: 1100,
-		height: 720,
+		width: 1240,
+		height: 820,
 		minWidth: 880,
 		minHeight: 620,
 		center: true,

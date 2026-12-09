@@ -23,6 +23,7 @@
 	cloudHint: '로그인해도 동기화가 자동으로 켜지지 않습니다.',
 	cloudImport: '이 컴퓨터에서 가져오기',
 	cloudWorking: '설정을 동기화하는 중…',
+	cloudSlow: '작업 중입니다: 계정에 연결하고 설정을 비교하고 있어요. 1분 정도 걸릴 수 있습니다.',
 	cloudUnavailable: '동기화를 사용할 수 없습니다. 다시 시도하세요.',
 	cloudConflicts: '유지할 항목 선택',
 	cloudChoose: '계속하기 전에 각 항목의 버전을 선택하세요.',

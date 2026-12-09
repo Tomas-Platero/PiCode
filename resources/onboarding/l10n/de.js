@@ -23,6 +23,7 @@
 	cloudHint: 'Die Anmeldung aktiviert die Synchronisierung nicht automatisch.',
 	cloudImport: 'Von diesem Computer importieren',
 	cloudWorking: 'Konfiguration wird synchronisiert…',
+	cloudSlow: 'Noch in Arbeit: Ich verbinde mich mit deinem Konto und vergleiche deine Einstellungen. Das kann eine Minute dauern.',
 	cloudUnavailable: 'Synchronisierung nicht verfügbar. Versuche es erneut.',
 	cloudConflicts: 'Wähle, was behalten werden soll',
 	cloudChoose: 'Wähle vor dem Fortfahren eine Version für jeden Eintrag.',

@@ -23,6 +23,7 @@
 	cloudHint: 'Entrar na conta não ativa a sincronização automaticamente.',
 	cloudImport: 'Importar deste computador',
 	cloudWorking: 'Sincronizando sua configuração…',
+	cloudSlow: 'Ainda trabalhando: conectando à sua conta e comparando suas configurações. Pode levar um minuto.',
 	cloudUnavailable: 'A sincronização está indisponível. Tente novamente.',
 	cloudConflicts: 'Escolha o que manter',
 	cloudChoose: 'Escolha uma versão de cada item antes de continuar.',

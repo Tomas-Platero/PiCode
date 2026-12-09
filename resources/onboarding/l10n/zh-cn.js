@@ -23,6 +23,7 @@
 	cloudHint: '登录不会自动开启同步。',
 	cloudImport: '从此电脑导入',
 	cloudWorking: '正在同步配置…',
+	cloudSlow: '仍在处理：正在连接你的账户并比较设置。这可能需要一分钟。',
 	cloudUnavailable: '同步不可用，请重试。',
 	cloudConflicts: '选择要保留的内容',
 	cloudChoose: '继续之前，请为每个项目选择一个版本。',

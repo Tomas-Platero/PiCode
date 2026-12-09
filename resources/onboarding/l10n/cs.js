@@ -23,6 +23,7 @@
 	cloudHint: 'Přihlášením se synchronizace nezapne.',
 	cloudImport: 'Importovat z tohoto počítače',
 	cloudWorking: 'Synchronizuji vaše nastavení…',
+	cloudSlow: 'Stále pracuji: připojuji se k vašemu účtu a porovnávám nastavení. Může to trvat minutu.',
 	cloudUnavailable: 'Synchronizace není dostupná. Zkuste to znovu.',
 	cloudConflicts: 'Vyberte, co zachovat',
 	cloudChoose: 'Před pokračováním vyberte verzi každé položky.',

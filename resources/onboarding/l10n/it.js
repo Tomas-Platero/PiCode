@@ -23,6 +23,7 @@
 	cloudHint: 'Accedere non attiva la sincronizzazione automaticamente.',
 	cloudImport: 'Importa da questo computer',
 	cloudWorking: 'Sincronizzazione della configurazione…',
+	cloudSlow: 'Ancora al lavoro: mi collego al tuo account e confronto le impostazioni. Può richiedere un minuto.',
 	cloudUnavailable: 'Sincronizzazione non disponibile. Riprova.',
 	cloudConflicts: 'Scegli cosa mantenere',
 	cloudChoose: 'Scegli una versione per ogni elemento prima di continuare.',

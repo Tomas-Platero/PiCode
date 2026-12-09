@@ -765,7 +765,16 @@ export class CodeApplication extends Disposable {
 		// PiCode's setup window, as the editor's own command opens it again later. Registered here,
 		// before any window exists, so "PiCode: Setup" works from the first editor start onwards.
 		const picodeSetupDeps = appInstantiationService.invokeFunction(accessor => {
-			const setupStorage = accessor.get(IApplicationStorageMainService) as unknown as EditorApplicationStore;
+			const baseStorage = accessor.get(IApplicationStorageMainService) as unknown as EditorApplicationStore;
+			const storageMain = accessor.get(IStorageMainService);
+			// The editor opens its application storage only after the first window, which is after the
+			// setup; opening it here (init is idempotent) lets the setup read and write the account session.
+			const setupStorage: EditorApplicationStore = {
+				get whenReady() { return storageMain.applicationStorage.init().then(() => baseStorage.whenReady); },
+				store: (key, value, scope, target) => baseStorage.store(key, value, scope, target),
+				get: (key, scope, fallback) => baseStorage.get(key, scope, fallback),
+				remove: (key, scope) => baseStorage.remove(key, scope),
+			};
 			const setupEncryption = accessor.get(IEncryptionMainService);
 			const setupProduct = accessor.get(IProductService);
 			const setupWindows = accessor.get(IWindowsMainService);
@@ -778,7 +787,7 @@ export class CodeApplication extends Disposable {
 			// The application storage the editor reads its account from, and the encryption that
 			// protects its secret. Both live here, in the main process.
 			// The decorator is typed as the registry, so the cast is the price of using it from here.
-			applicationStorage: accessor.get(IApplicationStorageMainService) as unknown as EditorApplicationStore,
+			applicationStorage: setupStorage,
 			encryptionService: accessor.get(IEncryptionMainService),
 			isSyncWindow: (id: number) => setupWindows.getWindowById(id)?.isOnboardingSyncWindow === true,
 			createSyncSession: async (signal: AbortSignal) => {
@@ -792,7 +801,7 @@ export class CodeApplication extends Disposable {
 				return createOnboardingSyncSession({
 					syncHomePath: setupEnvironment.userDataSyncHome.path,
 					verifyAccount: async sessionSignal => {
-						await storage.whenReady;
+						if (!await raceTimeout(storage.whenReady.then(() => true), 10_000)) { throw new Error('The account storage did not open in time'); }
 						sessionSignal.throwIfAborted();
 						if (storage.get('sync.enable', StorageScope.APPLICATION) === 'true') { throw new Error('Sync is already enabled'); }
 						const account = await authorizeSyncAccount({

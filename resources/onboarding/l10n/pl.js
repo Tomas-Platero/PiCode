@@ -23,6 +23,7 @@
 	cloudHint: 'Samo zalogowanie nie włącza synchronizacji.',
 	cloudImport: 'Importuj z tego komputera',
 	cloudWorking: 'Synchronizowanie konfiguracji…',
+	cloudSlow: 'Wciąż pracuję: łączę się z Twoim kontem i porównuję ustawienia. To może potrwać minutę.',
 	cloudUnavailable: 'Synchronizacja jest niedostępna. Spróbuj ponownie.',
 	cloudConflicts: 'Wybierz, co zachować',
 	cloudChoose: 'Przed kontynuowaniem wybierz wersję każdego elementu.',

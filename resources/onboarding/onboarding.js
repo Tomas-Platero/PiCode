@@ -680,7 +680,7 @@ function cloudView() {
 				),
 			))) : undefined,
 			sync.error ? el('p', { class: 'cloud-error', role: 'alert', text: sync.error }) : undefined,
-			busy ? el('p', { class: 'account-line waiting', role: 'status' }, el('span', { class: 'spinner' }), t('cloudWorking')) : undefined,
+			busy ? el('p', { class: 'account-line waiting', role: 'status' }, el('span', { class: 'spinner' }), t(state.sync.since !== undefined && Date.now() - state.sync.since > 10000 ? 'cloudSlow' : 'cloudWorking')) : undefined,
 			pending && sync.conflicts.length === 0
 				? el('button', { type: 'button', class: 'primary', onclick: () => void finishCloud() }, t('next'))
 				: !pending && sync.phase !== 'failed' ? el('button', { type: 'button', class: 'primary', disabled: busy, onclick: () => void startCloud() }, t('cloudActivate')) : undefined,
@@ -705,7 +705,8 @@ async function cloudCall(operation, ...args) {
 
 async function startCloud() {
 	if (state.sync.phase !== 'idle') { return; }
-	state.sync = { phase: 'busy', conflicts: [], error: undefined };
+	state.sync = { phase: 'busy', conflicts: [], error: undefined, since: Date.now() };
+	setTimeout(() => { if (state.sync.phase === 'busy') { render(); } }, 10500);
 	render();
 	try {
 		const answer = await cloudCall('start');

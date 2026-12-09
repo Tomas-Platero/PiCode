@@ -23,6 +23,7 @@
 	cloudHint: 'Oturum açmak eşitlemeyi otomatik olarak açmaz.',
 	cloudImport: 'Bu bilgisayardan içe aktar',
 	cloudWorking: 'Yapılandırmanız eşitleniyor…',
+	cloudSlow: 'Hâlâ çalışıyorum: hesabınıza bağlanıyor ve ayarlarınızı karşılaştırıyorum. Bir dakika sürebilir.',
 	cloudUnavailable: 'Eşitleme kullanılamıyor. Tekrar deneyin.',
 	cloudConflicts: 'Neyin korunacağını seçin',
 	cloudChoose: 'Devam etmeden önce her öğe için bir sürüm seçin.',

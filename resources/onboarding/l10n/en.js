@@ -23,6 +23,8 @@
 	cloudHint: 'Signing in does not turn on sync.',
 	cloudImport: 'Import from this computer',
 	cloudWorking: 'Syncing your setup…',
+
+	cloudSlow: 'Still working: connecting to your account and comparing your settings. This can take a minute.',
 	cloudUnavailable: 'Sync is unavailable. Try again.',
 	cloudConflicts: 'Choose what to keep',
 	cloudChoose: 'Choose a version for each item before continuing.',
