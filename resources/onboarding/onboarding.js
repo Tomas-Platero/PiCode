@@ -246,16 +246,27 @@ function bind(node, type) {
  * `key` names a node among its siblings so a patch finds it again; `value` and `checked` are
  * properties, not attributes; `html` sets the markup (only ever built here, from our own data).
  */
-/** The PiCode mark drawn in parts (antenna, eyes, hands) so each part can move on its own. */
-const ROBOT_SVG = '<svg viewBox="118 116 788 788" focusable="false"><g transform="translate(0,92)" fill="none" stroke="#C5C5C5" stroke-width="84" stroke-linecap="round" stroke-linejoin="round">'
-	+ '<g class="antenna"><path d="M512 200 V152" stroke-width="60"/><circle class="bulb" cx="512" cy="112" r="48" fill="#C5C5C5" stroke="none"/></g>'
-	+ '<path d="M360 640 V262 Q360 200 422 200 H602 Q664 200 664 262 V640"/><path d="M268 432 H756"/>'
-	+ '<circle class="eye" cx="452" cy="316" r="34" fill="#C5C5C5" stroke="none"/><circle class="eye" cx="572" cy="316" r="34" fill="#C5C5C5" stroke="none"/>'
-	+ '<path class="hand hand-l" d="M424 590 L360 660 L424 730"/><path class="hand hand-r" d="M600 590 L664 660 L600 730"/></g></svg>';
+/** The PiCode mark drawn in parts, as in the editor's greeting: the right end of the bar is an arm that waves. */
+const ROBOT_SVG = '<svg viewBox="0 0 1024 1024" focusable="false"><g class="logo-float"><g transform="translate(0,92)" fill="none" stroke="#C5C5C5" stroke-width="84" stroke-linecap="round" stroke-linejoin="round"><g class="logo-body">'
+	+ '<path d="M512 200 V152" stroke-width="60"/><circle class="logo-antenna" cx="512" cy="112" r="48" fill="#3B9BFF" stroke="none"/>'
+	+ '<path d="M360 640 V262 Q360 200 422 200 H602 Q664 200 664 262 V640"/><path d="M268 432 H664"/>'
+	+ '<g class="logo-arm"><path d="M664 432 H756"/><g class="logo-forearm"><path d="M756 432 H852"/></g></g>'
+	+ '<circle class="logo-eye" cx="452" cy="316" r="34" fill="#3B9BFF" stroke="none"/><circle class="logo-eye" cx="572" cy="316" r="34" fill="#3B9BFF" stroke="none"/>'
+	+ '<path class="logo-happy-eye" d="M424 332 Q452 290 480 332" stroke="#3B9BFF" stroke-width="36"/><path class="logo-happy-eye" d="M544 332 Q572 290 600 332" stroke="#3B9BFF" stroke-width="36"/>'
+	+ '<g class="logo-wave-lines" stroke="#3B9BFF" stroke-width="30"><path d="M852 250 Q884 286 866 332"/><path d="M902 214 Q952 276 926 352"/></g>'
+	+ '<path d="M424 590 L360 660 L424 730" stroke="#3B9BFF"/><path d="M600 590 L664 660 L600 730" stroke="#3B9BFF"/></g></g></g></svg>';
 
+/** The mark greets once when it appears and again each time the pointer reaches it. */
 function robotMark() {
 	const mark = el('span', { class: 'welcome-mark', 'aria-hidden': 'true' });
 	mark.innerHTML = ROBOT_SVG;
+	const wave = () => {
+		if (mark.classList.contains('waving')) { return; }
+		mark.classList.add('waving');
+		setTimeout(() => mark.classList.remove('waving'), 1950);
+	};
+	mark.addEventListener('mouseenter', wave);
+	setTimeout(wave, 450);
 	return mark;
 }
 
