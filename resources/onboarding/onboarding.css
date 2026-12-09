@@ -2044,3 +2044,87 @@ button.secondary.compact {
 		animation: none !important;
 	}
 }
+
+/* ------------------------------------------------------------ playful motion */
+
+@keyframes mark-float {
+	0%, 100% { transform: translateY(0); }
+	50% { transform: translateY(-5px); }
+}
+
+@keyframes mark-wave {
+	0%, 100% { transform: rotate(0); }
+	25% { transform: rotate(-9deg); }
+	60% { transform: rotate(7deg); }
+}
+
+@keyframes mark-glow {
+	0%, 100% { filter: drop-shadow(0 6px 22px color-mix(in srgb, var(--accent) 30%, transparent)); }
+	50% { filter: drop-shadow(0 8px 30px color-mix(in srgb, var(--accent) 60%, transparent)); }
+}
+
+@keyframes rise-in {
+	from { opacity: 0; transform: translateY(10px); }
+	to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes ring-pulse {
+	0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent); }
+	100% { box-shadow: 0 0 0 9px transparent; }
+}
+
+/* The mark pops in, floats and glows; a hover makes it wave. */
+.welcome-mark {
+	animation: mark-float 4.2s ease-in-out 0.5s infinite, mark-glow 4.2s ease-in-out 0.5s infinite;
+	transform-origin: 50% 85%;
+	cursor: default;
+}
+
+.welcome-mark:hover {
+	animation: mark-wave 0.7s ease-in-out, mark-float 4.2s ease-in-out 0.7s infinite, mark-glow 4.2s ease-in-out 0.7s infinite;
+}
+
+.brand-mark {
+	transition: transform 0.3s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+.brand-mark:hover {
+	transform: rotate(-8deg) scale(1.1);
+}
+
+/* The step you are on pulses once when you arrive. */
+.step-link.current .step-index {
+	animation: ring-pulse 0.9s ease-out 1;
+}
+
+.step-index {
+	transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.step-link:hover .step-index {
+	transform: scale(1.15);
+}
+
+/* Buttons and cards answer the pointer. */
+.account-button,
+.setup-source {
+	transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.account-button:hover:not(:disabled),
+.setup-source:hover {
+	transform: translateY(-2px);
+	box-shadow: 0 8px 20px -10px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+.account-button:active:not(:disabled) {
+	transform: translateY(0) scale(0.98);
+}
+
+.setup-source-icon {
+	transition: transform 0.25s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+.setup-source:hover .setup-source-icon {
+	transform: scale(1.12) rotate(-4deg);
+}
