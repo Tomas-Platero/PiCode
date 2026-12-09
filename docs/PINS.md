@@ -107,9 +107,16 @@ Lo que pasa al pulsar:
   («We went back to the previous version…»). Desde entonces el editor la respeta: solo una PiCode con un
   mínimo más alto la sube.
 - **Motor de memoria:** se baja a `~/.picode/memory`, comprobado contra las sumas de su release, y arranca
-  la próxima vez que se abre PiCode. Cuando una PiCode trae un motor más nuevo que ese, se usa el de PiCode.
+  la próxima vez que se abre PiCode. Antes de actualizarlo se guarda una copia en el perfil; si la
+  instalación o el arranque falla, PiCode intenta recuperar la versión anterior. Cuando una PiCode trae
+  un motor más nuevo que ese, se usa el de PiCode.
 - **pi:** se actualiza dentro de la instalación; la siguiente actualización de PiCode pone el suyo y, si
-  había uno más nuevo, *Updates* lo vuelve a ofrecer.
+  había uno más nuevo, *Updates* lo vuelve a ofrecer. Antes de actualizarlo se guarda una copia en el
+  perfil para poder recuperar la versión anterior si falla la instalación o el arranque.
+
+Las copias se conservan hasta que la primera respuesta confirma la actualización. Si una restauración
+se interrumpe, PiCode intenta retomarla al arrancar; las ventanas coordinan las actualizaciones y la
+recuperación para no modificar los mismos archivos a la vez.
 
 Por este atajo **no hay espera de release**, pero sí pasa por la prueba del bot: es una versión que ya se
 instaló, arrancó y cargó sus extensiones con el cargador real. Lo asumido: puede traer funciones que el
