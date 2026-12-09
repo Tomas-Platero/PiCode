@@ -64,7 +64,7 @@
 	advanced: '進階',
 	agentAdvancedLead: 'PiCode 執行哪個代理。內建的會自動為你管理；這台電腦上的會照原樣使用。',
 	piInternal: '內建代理',
-	piInternalWhy: '由PiCode自動管理，設定一律整合在編輯器內。',
+	piInternalWhy: '一切都已準備就緒，PiCode 會替你保持最新。',
 	piExternal: '這台電腦上的代理',
 	piExternalWhy: '使用您電腦上安裝的全域版本。PiCode不會修改它的檔案。',
 	piExternalFound: '已在您的電腦上找到',

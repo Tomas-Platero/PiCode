@@ -64,7 +64,7 @@
 	advanced: '고급',
 	agentAdvancedLead: 'PiCode가 실행하는 에이전트. 내장 에이전트는 알아서 관리되고, 이 컴퓨터의 에이전트는 그대로 쓰여요.',
 	piInternal: '내장 에이전트',
-	piInternalWhy: 'PiCode가 자동으로 관리합니다. 설정은 편집기 안에 모입니다.',
+	piInternalWhy: '모든 준비가 끝나 있고, PiCode가 항상 최신 상태로 관리해 드려요.',
 	piExternal: '이 컴퓨터의 에이전트',
 	piExternalWhy: '이 컴퓨터에 설치된 pi를 사용합니다. PiCode는 그 파일을 바꾸지 않습니다.',
 	piExternalFound: '이 컴퓨터에 있음',

@@ -64,7 +64,7 @@
 	advanced: '詳細',
 	agentAdvancedLead: 'PiCode が使うエージェント。内蔵のものは自動で管理され、このコンピューターのものはそのまま使われます。',
 	piInternal: '内蔵エージェント',
-	piInternalWhy: 'PiCodeが自動で管理します。設定はエディターの中にまとまります。',
+	piInternalWhy: 'すべて準備済みで、PiCode が常に最新の状態に保ちます。',
 	piExternal: 'このコンピューターのエージェント',
 	piExternalWhy: 'このコンピューターにインストールされているpiを使います。PiCodeはそのファイルを変更しません。',
 	piExternalFound: 'このコンピューターにあります',

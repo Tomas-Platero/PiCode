@@ -64,7 +64,7 @@
 	advanced: 'Pokročilé',
 	agentAdvancedLead: 'Kterého agenta PiCode používá. Vestavěný se spravuje sám; ten z tohoto počítače se použije tak, jak je.',
 	piInternal: 'Vestavěný agent',
-	piInternalWhy: 'O všechno se stará PiCode. Nastavení zůstává součástí editoru.',
+	piInternalWhy: 'Vše je už připravené a PiCode ho za vás udržuje aktuální.',
 	piExternal: 'Agent v tomto počítači',
 	piExternalWhy: 'Použije instalaci, kterou máte v počítači. PiCode do jejích souborů nezasahuje.',
 	piExternalFound: 'Nalezen v počítači',

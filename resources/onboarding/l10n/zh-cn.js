@@ -64,7 +64,7 @@
 	advanced: '高级',
 	agentAdvancedLead: 'PiCode 运行哪个智能体。内置的会自动为你管理；这台电脑上的会原样使用。',
 	piInternal: '内置智能体',
-	piInternalWhy: '由PiCode自动管理，设置始终集成在编辑器内。',
+	piInternalWhy: '一切都已准备就绪，PiCode 会替你保持最新。',
 	piExternal: '这台电脑上的智能体',
 	piExternalWhy: '使用您电脑上安装的全局版本。PiCode不会修改它的文件。',
 	piExternalFound: '已在这台电脑上找到',

@@ -64,7 +64,7 @@
 	advanced: 'Zaawansowane',
 	agentAdvancedLead: 'Którego agenta używa PiCode. Wbudowanym zarządza za Ciebie; ten z tego komputera jest używany bez zmian.',
 	piInternal: 'Wbudowany agent',
-	piInternalWhy: 'Wszystkim zajmuje się PiCode. Ustawienia zostają w edytorze.',
+	piInternalWhy: 'Wszystko jest już gotowe, a PiCode dba o to, by było aktualne.',
 	piExternal: 'Agent na tym komputerze',
 	piExternalWhy: 'Używa instalacji z Twojego komputera. PiCode nie zmienia jej plików.',
 	piExternalFound: 'Znaleziono na komputerze',

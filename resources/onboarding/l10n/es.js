@@ -64,7 +64,7 @@
 	advanced: 'Avanzado',
 	agentAdvancedLead: 'Qué agente usa PiCode. El integrado se gestiona solo; el de este equipo se usa tal cual.',
 	piInternal: 'Agente integrado',
-	piInternalWhy: 'Lo mantiene PiCode por ti y sus ajustes viven dentro del editor.',
+	piInternalWhy: 'Ya viene todo preparado y PiCode lo mantiene al día por ti.',
 	piExternal: 'Agente de este equipo',
 	piExternalWhy: 'Usa el que ya está instalado en tu equipo. PiCode no toca sus archivos.',
 	piExternalFound: 'Encontrado en el equipo',

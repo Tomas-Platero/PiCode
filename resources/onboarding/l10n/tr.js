@@ -64,7 +64,7 @@
 	advanced: 'Gelişmiş',
 	agentAdvancedLead: 'PiCode\'un hangi ajanı çalıştırdığı. Dahili olan senin için yönetilir; bu bilgisayardaki olduğu gibi kullanılır.',
 	piInternal: 'Dahili ajan',
-	piInternalWhy: 'PiCode onu kendiliğinden yönetir. Ayarlar düzenleyicinin içinde kalır.',
+	piInternalWhy: 'Her şey hazır; PiCode de bunu senin için güncel tutar.',
 	piExternal: 'Bu bilgisayardaki ajan',
 	piExternalWhy: 'Bilgisayarınızdaki genel kurulumu kullanır. PiCode onun dosyalarına dokunmaz.',
 	piExternalFound: 'Bilgisayarda bulundu',
