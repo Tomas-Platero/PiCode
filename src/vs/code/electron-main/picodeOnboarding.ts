@@ -587,6 +587,11 @@ export async function showOnboardingWindow(deps: OnboardingDeps, mode: Onboardin
 		return await closed;
 	} finally {
 		await channels.dispose();
+		// Opened from the editor ("PiCode: Setup"/Import), nothing is waiting to open an editor afterwards:
+		// holding the window hidden would keep the application alive with no visible window.
+		if (mode === 'setup' || mode === 'import') {
+			if (!window.isDestroyed()) { window.destroy(); }
+		} else {
 		// Keep the setup window alive through sync cleanup and until a real editor exists.
 		// A dedicated sync renderer must never satisfy the last-window safeguard.
 		const destroyAfterEditor = (): void => {
@@ -600,6 +605,7 @@ export async function showOnboardingWindow(deps: OnboardingDeps, mode: Onboardin
 			app.on('browser-window-created', onCreated);
 			window.once('closed', () => app.removeListener('browser-window-created', onCreated));
 			destroyAfterEditor();
+		}
 		}
 	}
 }
