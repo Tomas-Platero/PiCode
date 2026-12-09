@@ -32,11 +32,14 @@ import {
 	ensureEngramServer,
 	isOurEngramDeclaration,
 	nodeEngramProbeIo,
+	probeEngram,
 	SHIPPED_ENGRAM_FOLDER,
 	type EngramProbeIo
 } from './engram';
 import { forgetStartedEngine, leaveEngine, markEngineStarted, moveLeases, processIsAlive, startedEngine, takeLease, undoEngineStart } from './engram-leases';
 import { mcpServersTextWithRemoved, serverEntry } from './mcp-add';
+import { userEngineBinary } from './memory-update';
+import { pendingEngineRecovery, recoverEngineOnStartup, RecoveryBusyError, restoreEngineRecovery } from './update-recovery';
 
 /** The setting that turns memory on and off, and the context key the Memory block hangs on. */
 export const MEMORY_ENABLED_SETTING = 'picode.memory.enabled';
@@ -55,6 +58,11 @@ function memoryIo(): EngramProbeIo {
 		appRoot: vscode.env.appRoot,
 		workspaceFolders: (vscode.workspace.workspaceFolders ?? []).map(folder => folder.uri.fsPath)
 	});
+}
+
+export async function activeMemoryVersion(): Promise<string | undefined> {
+	const result = await probeEngram(memoryIo());
+	return result.state.kind === 'foreign' ? undefined : result.server?.version;
 }
 
 /** Reads the profile's MCP file as an object, or `undefined` when there is nothing usable there. */
@@ -135,7 +143,7 @@ export type MemoryRestart = 'restarted' | 'not-ours' | 'failed';
  * Stops the engine PiCode started and starts it again from the newest binary, so an update is used
  * without closing every window. An engine somebody else started is never stopped: `'not-ours'`.
  */
-export async function restartMemory(log: (line: string) => void): Promise<MemoryRestart> {
+export async function restartMemory(log: (line: string) => void, profileDir?: string): Promise<MemoryRestart> {
 	const io = memoryIo();
 	const previous = memoryDir;
 	const enginePid = previous === undefined ? undefined : startedEngine(previous);
@@ -167,7 +175,24 @@ export async function restartMemory(log: (line: string) => void): Promise<Memory
 	}
 	const settled = await ensureEngramServer(io, { spawn: spawnDetached });
 	log(`memory: ${engramStateLine(settled.state)}`);
+	if (settled.server === undefined && profileDir !== undefined && await pendingEngineRecovery(profileDir)) {
+		try { await restoreMemoryEngine(profileDir, log); } catch (error) { log(`memory: could not restore the previous engine (${String(error)})`); }
+	}
 	return settled.server !== undefined ? 'restarted' : 'failed';
+}
+
+/** Restore only PiCode's own engine; a server owned by another program is never stopped. */
+export async function restoreMemoryEngine(profileDir: string, log: (line: string) => void): Promise<void> {
+	const pid = memoryDir === undefined ? undefined : startedEngine(memoryDir);
+	if (pid !== undefined && isEngineProcess(pid)) {
+		try { process.kill(pid); } catch { /* The process may already have exited. */ }
+		for (let attempt = 0; attempt < 20 && processIsAlive(pid); attempt++) { await new Promise<void>(resolve => setTimeout(resolve, 250)); }
+		if (processIsAlive(pid)) { throw new Error('The previous engine is still running'); }
+		if (memoryDir !== undefined) { forgetStartedEngine(memoryDir); }
+	}
+	await restoreEngineRecovery(profileDir, userEngineBinary(os.homedir()));
+	void vscode.window.showWarningMessage(vscode.l10n.t('We went back to the previous version of {0} because the new one didn\'t work with PiCode.', vscode.l10n.t('Memory engine')));
+	startMemory(profileDir, log);
 }
 
 /**
@@ -268,7 +293,28 @@ function hideFromTerminalPath(log: (line: string) => void): void {
  * the caller and never throws: a window that opens without memory is a window, and the owner finds
  * out from the block, not from a dialog.
  */
+let memoryStartPromise: Promise<void> = Promise.resolve();
+
+export function awaitMemoryReady(): Promise<void> { return memoryStartPromise; }
+
 export function startMemory(profileDir: string, log: (line: string) => void): void {
+	memoryStartPromise = startMemoryAttempt(profileDir, log, 0);
+}
+
+async function startMemoryAttempt(profileDir: string, log: (line: string) => void, attempt: number): Promise<void> {
+	try {
+		const resumed = await recoverEngineOnStartup(profileDir, userEngineBinary(os.homedir()), () => startMemoryReady(profileDir, log));
+		if (resumed) { void vscode.window.showWarningMessage(vscode.l10n.t('We went back to the previous version of {0} because the new one didn\'t work with PiCode.', vscode.l10n.t('Memory engine'))); }
+	} catch (error) {
+		if (error instanceof RecoveryBusyError && attempt < 120) {
+			await new Promise<void>(resolve => setTimeout(resolve, 1000));
+			return startMemoryAttempt(profileDir, log, attempt + 1);
+		}
+		log(`memory: could not resume engine recovery (${String(error)})`);
+	}
+}
+
+async function startMemoryReady(profileDir: string, log: (line: string) => void): Promise<void> {
 	if (!memoryEnabled()) {
 		forgetMemory(profileDir, log);
 		hideFromTerminalPath(log);
@@ -297,9 +343,12 @@ export function startMemory(profileDir: string, log: (line: string) => void): vo
 			log(`memory: this window could not be recorded as using the engine (${error instanceof Error ? error.message : String(error)})`);
 		}
 	}
-	void (async () => {
+	await (async () => {
 		const settled = await ensureEngramServer(io, { spawn: spawnDetached });
 		log(`memory: ${engramStateLine(settled.state)}`);
+		if (settled.server === undefined && settled.state.kind !== 'foreign' && (io.env['ENGRAM_URL'] ?? '').trim() === '' && await pendingEngineRecovery(profileDir)) {
+			setTimeout(() => { void restoreMemoryEngine(profileDir, log).catch(error => log(`memory: could not restore the previous engine (${String(error)})`)); }, 0);
+		}
 	})().catch(error => {
 		log(`memory: ${error instanceof Error ? error.message : String(error)}`);
 	});
