@@ -4,8 +4,6 @@
 
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { test } from 'node:test';
 import { chromium } from 'playwright';
 
@@ -63,7 +61,7 @@ test('continuing without an account offers local import without scanning until r
 			signIn: { onEvent: () => () => { } },
 		};
 	});
-	await page.goto(pathToFileURL(join(process.cwd(), 'resources/onboarding/index.html')).href);
+	await page.goto(new URL('../../../resources/onboarding/index.html', import.meta.url).href);
 	await page.getByRole('button', { name: 'Continue without an account' }).click();
 	assert.equal(await page.evaluate(() => document.activeElement?.textContent), 'Bring your setup');
 	assert.equal(await page.evaluate(() => (window as any).calls.some((call: any) => call.name === 'importScan')), false);
@@ -193,7 +191,7 @@ test('continuing without an account offers local import without scanning until r
 			account: { onState: () => () => { } },
 		};
 	});
-	await noAccount.goto(pathToFileURL(join(process.cwd(), 'resources/onboarding/index.html')).href);
+	await noAccount.goto(new URL('../../../resources/onboarding/index.html', import.meta.url).href);
 	await noAccount.locator('#next').click();
 	assert.equal(await noAccount.locator('.step.active h1').textContent(), 'Bring your setup');
 	assert.equal(await noAccount.evaluate(() => document.activeElement?.textContent), 'Bring your setup');
@@ -209,7 +207,7 @@ test('continuing without an account offers local import without scanning until r
 			account: { onState: () => () => { }, onEvent: () => () => { }, signIn: async () => ({ ok: true, email: 'person@example.test', plan: 'pro' }) },
 		};
 	});
-	await noSync.goto(pathToFileURL(join(process.cwd(), 'resources/onboarding/index.html')).href);
+	await noSync.goto(new URL('../../../resources/onboarding/index.html', import.meta.url).href);
 	await noSync.getByRole('button', { name: 'Sign in or sign up' }).click();
 	await noSync.locator('.account-card').getByText('person@example.test').waitFor();
 	assert.equal(await noSync.getByRole('button', { name: 'Turn on sync' }).count(), 0);
@@ -232,7 +230,7 @@ test('continuing without an account offers local import without scanning until r
 			account: { onState: () => () => { } },
 		};
 	});
-	await standalone.goto(pathToFileURL(join(process.cwd(), 'resources/onboarding/index.html')).href);
+	await standalone.goto(new URL('../../../resources/onboarding/index.html', import.meta.url).href);
 	await standalone.getByRole('checkbox', { name: 'Preferences' }).check();
 	assert.equal(await standalone.evaluate(() => (window as any).calls.find((call: any) => call.name === 'importScan').payload.source), undefined);
 	await standalone.getByRole('button', { name: 'Import 1' }).click();
