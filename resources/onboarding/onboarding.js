@@ -2827,7 +2827,8 @@ function pendingSteps() {
 		if (step === 'welcome' || step === 'done') { return false; }
 		if (missingRequired(step)) { return true; }
 		if (state.visited.has(index) || readyStep(step)) { return false; }
-		return freshFirstRun() || state.savedPending.includes(step);
+		// A first setup, restored from the cloud or not: what it never opened is still to do.
+		return state.mode === 'first-run' || state.savedPending.includes(step);
 	});
 }
 
@@ -2842,8 +2843,12 @@ function railNeeds(step, index) {
 /** Tells the window what is unfinished, so even a closed window leaves the right reminder. */
 /** The steps opened, and those among them left as they came: remembered for the next time. */
 function progressSteps() {
-	const seen = STEPS.filter((step, index) => step !== 'welcome' && step !== 'done' && state.visited.has(index));
-	return { seen, kept: seen.filter(keptAsCame) };
+	const inner = step => step !== 'welcome' && step !== 'done';
+	const opened = STEPS.filter((step, index) => inner(step) && state.visited.has(index));
+	// Already in place (restored from the cloud or set up) counts as seen too; only what was opened
+	// and left alone reads as "default".
+	const seen = STEPS.filter((step, index) => inner(step) && (state.visited.has(index) || readyStep(step)));
+	return { seen, kept: opened.filter(keptAsCame) };
 }
 
 function reportPending() {
