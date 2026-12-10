@@ -2163,6 +2163,7 @@ usuario; la App da lectura de issues y solo en los repos que el usuario elija al
 - *What's New* lleva su página cuando salga en una release.
 - **gentle-pi 4.9.0** (2026-11-19): según sus notas, los chats nuevos «que lo admiten» usan el agente principal del perfil que les toca sin tocar el predeterminado. Comprobado el 2026-11-20 en su código (`lib/session-profile-freeze.ts`, `resolveInheritedProfile`): sí incluye el perfil fijado, así que un chat nuevo en un proyecto fijado arranca también el agente principal con el modelo de ese perfil. La marca *This project* ya lo dice así. El servicio de perfiles (`gentle-pi.desktop-profiles-service/v1`) no cambia. Sus extensiones nuevas `gentle-desktop-feed.ts`, `gentle-herdr-desktop-status.ts` y `gentle-tower.ts` quedan en el filtro de `product-packages.ts` (`node build/pins.mjs audit gentle-pi 4.8.0 4.9.0` solo marcaba esas tres).
 - **gentle-pi 5.1.0 y Gentle AI 5.1.0** (2026-11-28, «revisa gentle 5.1»): `audit` la da por segura y solo deja de traer `extensions/codegraph-tools.ts`, que no estaba en el filtro. Trae **Controlled Engineering**, una opción por perfil, apagada de serie, que pide a los agentes que escriben no construir más de lo que pide el trabajo. Gentle la guarda en `workflow.<perfil>`: el modo siempre y `controlledEngineering: true` solo mientras está encendida. El editor la lee y la cambia con el interruptor *Avoid over-engineering*, junto al modo de trabajo (`agent-profiles.ts`, edición `controlled`). Al revisarlo apareció un fallo: cambiar el modo desde el editor reescribía la entrada entera y habría borrado la opción; ahora se conservan las dos, y copiar un perfil también las copia. El programa de revisión empaquetado sube a la par (`build/distribution/gentle-ai.json`, `gentle-review-runtime.ts`). La suma del módulo se comprobó contra sum.golang.org, y `lib/gentle-ai-binary.ts`, el fichero que el editor retoca, es idéntico al de la 5.0.0 (misma huella). `build/gentle-runtime.sh` lo compiló y lo verificó en local, y responde `gentle-ai 5.1.0`. Las rutas fuera del worktree de la sesión ahora piden permiso, y en el chat esa pregunta sale en el carrusel de siempre. pi-intercom 0.19.0 queda para su propia revisión.
+- **gentle-pi 5.2.1 y Gentle AI 5.2.0** (2026-12-10): corrige en origen el fallo de NaN que PiCode parcheaba. La 5.2.1 pide el programa de revisión 5.2.0 (no hay 5.2.1), por eso el bot no podía subirla solo. La suma del módulo se comprobó contra sum.golang.org y `lib/gentle-ai-binary.ts` es idéntico al de la 5.1.0. La 5.3.0, del mismo día, espera al bot.
 
 ## ADR-045 — «Ayuda a mejorar PiCode»: el recuento anónimo se elige
 
@@ -2427,3 +2428,21 @@ Detalle: [`ENHANCE.md`](ENHANCE.md).
 **Reversión.** Quitar la página y dejar de pasar `appendSystemPrompt`: pi vuelve a leer su fichero como antes.
 
 Detalle: [`INSTRUCCIONES.md`](INSTRUCCIONES.md).
+
+---
+
+## ADR-055 — Recuperar la configuración desde la nube en el primer arranque
+
+**Fecha:** 2026-12-10 · **Estado:** aceptada
+
+**Contexto:** «si recupero mi configuración desde la nube, lo normal es que quiera continuar directamente». El asistente corre antes que el editor, y la sincronización de VS Code vive dentro del editor.
+
+**Qué se decide.**
+- **Una ventana oculta solo para sincronizar:** aporta el motor y el registro real de ajustes; el plan Pro se comprueba con el servidor antes de abrirla.
+- **Nada se aplica hasta el final:** se conecta, se compara y solo entonces se escribe. Mientras conecta se puede salir; mientras escribe, no. Un intento nuevo espera a que se cierre el anterior.
+- **La nube gana solo en un equipo vacío.** Si hay conversaciones, historial de archivos, atajos o snippets, la persona elige lado. Las opciones del propio asistente no cuentan.
+- **Cerrar no es saltarse:** solo cuenta como saltada la configuración que se abrió sola o que ya lo estaba.
+
+**Consecuencias.** Las claves e inicios de sesión no viajan: el paso del proveedor sigue pendiente tras recuperar.
+
+**Reversión.** Dejar de pasar `createSyncSession`: el asistente vuelve a la importación local.
