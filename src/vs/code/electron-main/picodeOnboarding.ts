@@ -586,7 +586,15 @@ export async function showOnboardingWindow(deps: OnboardingDeps, mode: Onboardin
 	try {
 		return await closed;
 	} finally {
-		await channels.dispose();
+		// Cleaning up (the sync window above all) must never keep the editor from opening: a few
+		// seconds at most, then the editor opens and the cleanup finishes on its own.
+		const cleaned = await Promise.race([
+			channels.dispose().then(() => true, error => { deps.logService.warn('[picode-onboarding] the setup cleanup failed', error); return true; }),
+			new Promise<boolean>(resolve => setTimeout(() => resolve(false), 5000)),
+		]);
+		if (!cleaned) {
+			deps.logService.warn('[picode-onboarding] the setup cleanup is taking too long; opening the editor anyway');
+		}
 		// Opened from the editor ("PiCode: Setup"/Import), nothing is waiting to open an editor afterwards:
 		// holding the window hidden would keep the application alive with no visible window.
 		if (mode === 'setup' || mode === 'import') {
@@ -1013,7 +1021,9 @@ function registerIpc(deps: OnboardingDeps, options: IpcOptions): { dispose: () =
 				stopLogin();
 				unregisterIpc();
 			}
+			deps.logService.info('[picode-onboarding] stopping sync');
 			await syncBridge.dispose().catch(error => deps.logService.warn('[picode-onboarding] could not stop sync', error));
+			deps.logService.info('[picode-onboarding] sync stopped');
 		},
 	};
 }
