@@ -2147,3 +2147,104 @@ button.secondary.compact {
 .setup-source:hover .setup-source-icon {
 	transform: scale(1.12) rotate(-4deg);
 }
+
+/* ------------------------------------------------------------ the coach */
+
+.coach {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 18px;
+	width: min(100% - 88px, 720px);
+	margin: 18px auto 0;
+}
+
+/* The coach is PiCode on screen: the big mark inside the steps would be a second one. */
+.step .welcome-mark {
+	display: none;
+}
+
+.coach-face {
+	flex: none;
+	padding: 0;
+	border: 0;
+	background: none;
+	cursor: pointer;
+}
+
+.coach-face .welcome-mark {
+	width: 72px;
+	height: 72px;
+}
+
+.coach-bubble {
+	position: relative;
+	flex: 1;
+	min-width: 0;
+	padding: 14px 42px 14px 18px;
+	border: 1px solid color-mix(in srgb, var(--accent) 38%, transparent);
+	border-radius: 18px;
+	background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 17%, var(--bg)), color-mix(in srgb, var(--accent) 6%, var(--bg)));
+	box-shadow: 0 14px 34px -20px color-mix(in srgb, var(--accent) 75%, transparent);
+	font-size: 14px;
+	line-height: 1.5;
+	text-align: left;
+	transform-origin: left center;
+	transition: opacity 0.2s ease, transform 0.25s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+.coach-bubble::before {
+	content: '';
+	position: absolute;
+	top: 50%;
+	left: -7px;
+	width: 12px;
+	height: 12px;
+	border-bottom: 1px solid color-mix(in srgb, var(--accent) 38%, transparent);
+	border-left: 1px solid color-mix(in srgb, var(--accent) 38%, transparent);
+	background: color-mix(in srgb, var(--accent) 17%, var(--bg));
+	transform: translateY(-50%) rotate(45deg);
+}
+
+.coach.quiet .coach-bubble {
+	opacity: 0;
+	transform: scale(0.85);
+	pointer-events: none;
+	visibility: hidden;
+}
+
+/* The whole line holds its space from the start, so the bubble never grows while it is typed. */
+.coach-text { display: grid; }
+.coach-text > span { grid-area: 1 / 1; }
+.coach-ghost { visibility: hidden; }
+.coach-spoken { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.coach-close {
+	position: absolute;
+	top: 8px;
+	right: 10px;
+	padding: 0 6px;
+	border: 0;
+	border-radius: 6px;
+	background: none;
+	color: inherit;
+	font-size: 16px;
+	opacity: 0.5;
+	cursor: pointer;
+}
+
+.coach-close:hover { opacity: 1; }
+
+.welcome-mark .logo-mouth { opacity: 0; transform-box: fill-box; transform-origin: center; }
+.welcome-mark.talking:not(.waving) .logo-mouth { opacity: 1; animation: mark-mouth 0.28s ease-in-out infinite alternate; }
+.welcome-mark.talking:not(.waving) .logo-body { animation: mark-chat 0.9s ease-in-out infinite; }
+.welcome-mark.talking:not(.waving) .logo-antenna { animation: mark-chat-antenna 0.45s ease-in-out infinite alternate; }
+
+@keyframes mark-mouth { from { transform: scaleY(0.25); } to { transform: scaleY(1.2); } }
+@keyframes mark-chat { 0%, 100% { transform: none; } 30% { transform: rotate(-3deg) translateY(-10px); } 70% { transform: rotate(2.5deg); } }
+@keyframes mark-chat-antenna { from { transform: none; } to { transform: translateY(-26px) scale(1.2); } }
+
+/* With the coach above, the welcome sits right under what PiCode is saying. */
+.step[data-step='welcome'] {
+	justify-content: flex-start;
+}

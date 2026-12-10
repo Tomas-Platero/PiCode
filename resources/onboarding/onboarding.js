@@ -253,6 +253,7 @@ const ROBOT_SVG = '<svg viewBox="0 0 1024 1024" focusable="false"><g class="logo
 	+ '<g class="logo-arm"><path d="M664 432 H756"/><g class="logo-forearm"><path d="M756 432 H852"/></g></g>'
 	+ '<circle class="logo-eye" cx="452" cy="316" r="34" fill="#3B9BFF" stroke="none"/><circle class="logo-eye" cx="572" cy="316" r="34" fill="#3B9BFF" stroke="none"/>'
 	+ '<path class="logo-happy-eye" d="M424 332 Q452 290 480 332" stroke="#3B9BFF" stroke-width="36"/><path class="logo-happy-eye" d="M544 332 Q572 290 600 332" stroke="#3B9BFF" stroke-width="36"/>'
+	+ '<ellipse class="logo-mouth" cx="512" cy="378" rx="34" ry="16" fill="#3B9BFF" stroke="none"/>'
 	+ '<g class="logo-wave-lines" stroke="#3B9BFF" stroke-width="30"><path d="M852 250 Q884 286 866 332"/><path d="M902 214 Q952 276 926 352"/></g>'
 	+ '<path d="M424 590 L360 660 L424 730" stroke="#3B9BFF"/><path d="M600 590 L664 660 L600 730" stroke="#3B9BFF"/></g></g></g></svg>';
 
@@ -577,6 +578,106 @@ function renderFooter() {
 /** The step last painted: only arriving at another one starts at the top and moves the focus. */
 let shownStep = -1;
 
+/* ------------------------------------------------------------------ *
+ * The coach: PiCode explains each screen in a speech bubble
+ * ------------------------------------------------------------------ */
+
+const coach = { key: undefined, text: '', typed: 0, timer: undefined, quiet: false, parts: undefined };
+
+/** Which line fits the screen the person is looking at. */
+function coachKey() {
+	const name = STEPS[state.step];
+	if (name !== 'welcome') {
+		return { layout: 'coachLayout', agent: 'coachAgent', look: 'coachLook', done: 'coachDone' }[name];
+	}
+	const signedIn = state.account.state === 'signed-in';
+	if (state.mode === 'first-run' && state.syncAvailable && state.welcomeStage === 'cloud' && signedIn && state.account.plan === 'pro') {
+		return state.sync?.conflicts?.length ? 'coachConflicts' : 'coachCloud';
+	}
+	if (state.mode === 'first-run' && state.welcomeStage === 'local') {
+		return 'coachImport';
+	}
+	return signedIn ? 'coachSignedIn' : 'coachWelcome';
+}
+
+/** Built once and kept outside the steps, so repainting a step never restarts what PiCode is saying. */
+function buildCoach(host) {
+	const mark = robotMark();
+	const spoken = el('span', { class: 'coach-spoken', 'aria-live': 'polite' });
+	const ghost = el('span', { class: 'coach-ghost', 'aria-hidden': 'true' });
+	const typed = el('span', { class: 'coach-typed', 'aria-hidden': 'true' });
+	const close = el('button', { type: 'button', class: 'coach-close', text: '×' });
+	const bubble = el('div', { class: 'coach-bubble' }, el('div', { class: 'coach-text' }, ghost, typed), spoken, close);
+	const face = el('button', { type: 'button', class: 'coach-face' }, mark);
+	bubble.addEventListener('click', () => finishTalking());
+	close.addEventListener('click', event => {
+		event.stopPropagation();
+		finishTalking();
+		coach.quiet = true;
+		host.classList.add('quiet');
+	});
+	face.addEventListener('click', () => {
+		coach.quiet = false;
+		host.classList.remove('quiet');
+		say(coach.text);
+	});
+	host.append(face, bubble);
+	return { host, mark, spoken, ghost, typed, close, face };
+}
+
+function finishTalking() {
+	clearTimeout(coach.timer);
+	if (!coach.parts) { return; }
+	coach.typed = coach.text.length;
+	coach.parts.typed.textContent = coach.text;
+	coach.parts.mark.classList.remove('talking');
+}
+
+/** Types the line out while the mark talks; with reduced motion it is simply there. */
+function say(text) {
+	const parts = coach.parts;
+	clearTimeout(coach.timer);
+	coach.text = text;
+	coach.typed = 0;
+	parts.ghost.textContent = text;
+	parts.spoken.textContent = text;
+	parts.typed.textContent = '';
+	if (coach.quiet || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+		finishTalking();
+		return;
+	}
+	const letters = Array.from(text);
+	const next = () => {
+		coach.typed++;
+		parts.typed.textContent = letters.slice(0, coach.typed).join('');
+		if (coach.typed >= letters.length) {
+			parts.mark.classList.remove('talking');
+			return;
+		}
+		const last = letters[coach.typed - 1];
+		const pause = '.!?。！？'.includes(last) ? 260 : ',:;，、：'.includes(last) ? 120 : 22;
+		parts.mark.classList.toggle('talking', pause === 22);
+		coach.timer = setTimeout(next, pause);
+	};
+	coach.timer = setTimeout(next, 250);
+}
+
+function renderCoach() {
+	const host = document.getElementById('coach');
+	if (!host) { return; }
+	coach.parts ??= buildCoach(host);
+	coach.parts.close.setAttribute('aria-label', t('coachHide'));
+	coach.parts.close.title = t('coachHide');
+	coach.parts.face.setAttribute('aria-label', t('coachShow'));
+	const key = coachKey();
+	const text = t(key);
+	if (key === coach.key && text === coach.text) { return; }
+	const moved = coach.key !== undefined && key !== coach.key;
+	coach.key = key;
+	if (moved) { coach.parts.mark.dispatchEvent(new Event('mouseenter')); }
+	say(text);
+}
+
 const VIEWS = {
 	welcome: welcomeView,
 	layout: layoutView,
@@ -596,6 +697,7 @@ function render() {
 			patch(section, VIEWS[name]());
 		}
 	}
+	renderCoach();
 	renderRail();
 	renderFooter();
 	renderNotice();
