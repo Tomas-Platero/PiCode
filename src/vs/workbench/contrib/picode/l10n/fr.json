@@ -3289,7 +3289,7 @@
 	"picodeWhatsNew.setupGuide.missed": "Pas encore ouvert",
 	"picodeWhatsNew.cloudRestore.title": "Ton PiCode, sur ton nouvel ordinateur",
 	"picodeWhatsNew.cloudRestore.summary": "Connecte-toi avec Pro en configurant un ordinateur et récupère tout : tes réglages, tes agents, tes extensions. PiCode te montre ensuite seulement ce qui reste.",
-	"picodeWhatsNew.cloudRestore.point1": "Un bouton, et tu reprends là où tu t'étais arrêté, en moins d'une minute.",
+	"picodeWhatsNew.cloudRestore.point1": "Un bouton, et tu reprends là où tu t'étais arrêté.",
 	"picodeWhatsNew.cloudRestore.point2": "Si cet ordinateur contient déjà des choses à toi, PiCode te demande lesquelles garder.",
 	"picodeWhatsNew.cloudRestore.point3": "Les clés et les connexions ne voyagent jamais : tu reconnectes ton fournisseur d'IA sur chaque ordinateur.",
 	"picodeWhatsNew.cloudRestore.demo": "Regarde un ordinateur retrouver ses réglages.",

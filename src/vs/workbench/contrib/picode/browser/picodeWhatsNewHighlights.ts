@@ -59,7 +59,7 @@ export function whatsNewHighlights(): readonly IWhatsNewHighlight[] {
 			title: localize('picodeWhatsNew.cloudRestore.title', "Your PiCode, on your new computer"),
 			summary: localize('picodeWhatsNew.cloudRestore.summary', "Sign in with Pro when you set up a computer and bring everything back: your settings, your agents, your extensions. Then PiCode takes you only through what's left."),
 			points: [
-				localize('picodeWhatsNew.cloudRestore.point1', "One button and you're back where you left off, in under a minute."),
+				localize('picodeWhatsNew.cloudRestore.point1', "One button and you're back where you left off."),
 				localize('picodeWhatsNew.cloudRestore.point2', "If that computer already has things of yours, PiCode asks which ones to keep."),
 				localize('picodeWhatsNew.cloudRestore.point3', "Keys and sign-ins never travel, so you connect your AI provider again on each computer."),
 			],

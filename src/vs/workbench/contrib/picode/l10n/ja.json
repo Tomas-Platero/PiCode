@@ -3289,7 +3289,7 @@
 	"picodeWhatsNew.setupGuide.missed": "まだ開いていません",
 	"picodeWhatsNew.cloudRestore.title": "新しいパソコンでも、いつものPiCode",
 	"picodeWhatsNew.cloudRestore.summary": "パソコンのセットアップ中にProでサインインすると、設定、エージェント、拡張機能がすべて戻ります。あとはPiCodeが残りだけを案内します。",
-	"picodeWhatsNew.cloudRestore.point1": "ボタンひとつ、1分足らずで続きから始められます。",
+	"picodeWhatsNew.cloudRestore.point1": "ボタンひとつで、続きから始められます。",
 	"picodeWhatsNew.cloudRestore.point2": "そのパソコンにすでに自分のものがあれば、どちらを残すかPiCodeが確認します。",
 	"picodeWhatsNew.cloudRestore.point3": "キーやサインイン情報は移りません。AIプロバイダーはパソコンごとに接続し直してください。",
 	"picodeWhatsNew.cloudRestore.demo": "パソコンに設定が戻る様子を見てみましょう。",

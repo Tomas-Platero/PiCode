@@ -3289,7 +3289,7 @@
 	"picodeWhatsNew.setupGuide.missed": "尚未打开",
 	"picodeWhatsNew.cloudRestore.title": "新电脑上，还是你的 PiCode",
 	"picodeWhatsNew.cloudRestore.summary": "设置电脑时用 Pro 登录，一切都会回来：你的设置、Agent 和扩展。之后 PiCode 只带你完成剩下的部分。",
-	"picodeWhatsNew.cloudRestore.point1": "点一下按钮，不到一分钟就能接着上次继续。",
+	"picodeWhatsNew.cloudRestore.point1": "点一下按钮，就能接着上次继续。",
 	"picodeWhatsNew.cloudRestore.point2": "如果那台电脑上已有你的内容，PiCode 会问你保留哪一份。",
 	"picodeWhatsNew.cloudRestore.point3": "密钥和登录信息从不同步，因此每台电脑都要重新连接 AI 提供商。",
 	"picodeWhatsNew.cloudRestore.demo": "看看一台电脑如何找回它的设置。",

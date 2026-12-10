@@ -3289,7 +3289,7 @@
 	"picodeWhatsNew.setupGuide.missed": "尚未開啟",
 	"picodeWhatsNew.cloudRestore.title": "新電腦上，還是你的 PiCode",
 	"picodeWhatsNew.cloudRestore.summary": "設定電腦時用 Pro 登入，一切都會回來：你的設定、代理程式和延伸模組。之後 PiCode 只帶你完成剩下的部分。",
-	"picodeWhatsNew.cloudRestore.point1": "按一下按鈕，不到一分鐘就能接著上次繼續。",
+	"picodeWhatsNew.cloudRestore.point1": "按一下按鈕，就能接著上次繼續。",
 	"picodeWhatsNew.cloudRestore.point2": "如果那台電腦上已有你的內容，PiCode 會問你要保留哪一份。",
 	"picodeWhatsNew.cloudRestore.point3": "金鑰和登入資訊從不同步，因此每台電腦都要重新連接 AI 提供者。",
 	"picodeWhatsNew.cloudRestore.demo": "看看一台電腦如何找回它的設定。",
