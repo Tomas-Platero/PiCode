@@ -148,10 +148,22 @@ class PicodeSetupNudgeContribution extends Disposable implements IWorkbenchContr
 		store.add(toDisposable(() => card.remove()));
 
 		// It floats just above the box you type in, and follows it as it grows.
-		const place = () => { card.style.bottom = `${widget.inputPart.element.offsetHeight + 10}px`; };
+		// Same left edge and width as the box you type in.
+		const place = () => {
+			const input = widget.inputPart.element;
+			card.style.bottom = `${input.offsetHeight + 10}px`;
+			const box = (input.querySelector('.chat-input-container') as HTMLElement | null) ?? input;
+			const outer = host.getBoundingClientRect();
+			const inner = box.getBoundingClientRect();
+			if (inner.width > 0) {
+				card.style.left = `${inner.left - outer.left}px`;
+				card.style.width = `${inner.width}px`;
+			}
+		};
 		place();
 		const observer = new ResizeObserver(place);
 		observer.observe(widget.inputPart.element);
+		observer.observe(host);
 		store.add(toDisposable(() => observer.disconnect()));
 
 		if (this.celebrating) {

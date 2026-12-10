@@ -13,8 +13,7 @@
 	left: 12px;
 	right: 12px;
 	z-index: 20;
-	max-width: 520px;
-	margin: 0 auto;
+	box-sizing: border-box;
 	padding: 16px 16px 10px;
 	border: 1px solid color-mix(in srgb, var(--vscode-foreground) 10%, transparent);
 	border-radius: 16px;
