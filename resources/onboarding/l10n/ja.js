@@ -250,6 +250,7 @@
 	modelNoProviders: "まだプロバイダーがつながっていません。",
 	modelConnectFirst: "プロバイダーをつなぐ",
 	railNoProvider: "プロバイダー未設定",
+	railSkipped: "未完了",
 	railProviders: "接続済み: {0}",
 	connected: "接続済み",
 	coachModel2: "ひとつ選べば、それが私の頭脳です 🧠 チャットからいつでも変えられます。",

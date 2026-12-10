@@ -250,6 +250,7 @@
 	modelNoProviders: "Провайдер пока не подключён.",
 	modelConnectFirst: "Подключить провайдера",
 	railNoProvider: "Пока без провайдера",
+	railSkipped: "Не пройдено",
 	railProviders: "Подключено: {0}",
 	connected: "Подключено",
 	coachModel2: "Выберите одну — и она моя 🧠 Сменить можно в любой момент из чата.",

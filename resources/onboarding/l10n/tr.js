@@ -250,6 +250,7 @@
 	modelNoProviders: "Henüz bağlı sağlayıcı yok.",
 	modelConnectFirst: "Sağlayıcı bağla",
 	railNoProvider: "Henüz sağlayıcı yok",
+	railSkipped: "Tamamlanmadı",
 	railProviders: "Bağlı: {0}",
 	connected: "Bağlı",
 	coachModel2: "Birine dokun, benim olsun 🧠 İstediğin zaman sohbetten değiştirebilirsin.",

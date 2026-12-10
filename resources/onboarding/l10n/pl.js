@@ -250,6 +250,7 @@
 	modelNoProviders: "Nie połączono jeszcze żadnego dostawcy.",
 	modelConnectFirst: "Połącz dostawcę",
 	railNoProvider: "Jeszcze bez dostawcy",
+	railSkipped: "Nieukończone",
 	railProviders: "Połączono: {0}",
 	connected: "Połączono",
 	coachModel2: "Wybierz jeden, a będzie mój 🧠 Zmienisz go w każdej chwili z czatu.",

@@ -2358,3 +2358,9 @@ button.primary.compact { padding: 5px 14px; font-size: 12px; }
 .step-link.category.open .step-index { background: var(--accent); color: var(--accent-ink); }
 /* An open category leads into its steps: its thread is already walked. */
 .step-link.category.open:not(:last-child)::after { background: color-mix(in srgb, var(--ok) 55%%, var(--line)); }
+/* Steps jumped past without being opened: red marker and red thread, "not done yet". */
+.step-link.skipped .step-index { background: color-mix(in srgb, var(--error) 22%, transparent); color: var(--error); }
+.step-link.sub.skipped .step-index { background: var(--error); box-shadow: none; }
+.step-link.skipped .step-state { color: var(--error); }
+.step-link.skipped:not(:first-child)::before, .step-link.skipped:not(:last-child)::after { background: color-mix(in srgb, var(--error) 60%, var(--line)); }
+.step-link.skipped + .step-link::before { background: color-mix(in srgb, var(--error) 60%, var(--line)) !important; }

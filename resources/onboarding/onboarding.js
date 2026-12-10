@@ -590,15 +590,17 @@ function railCategory(group, number) {
 	const indexes = group.steps.map(step => STEPS.indexOf(step));
 	const current = indexes.includes(state.step);
 	const seen = !current && indexes.every(index => state.visited.has(index));
+	// Jumped past without opening one of its steps: left behind, said in red.
+	const skipped = !current && indexes.some(index => index < state.step && !state.visited.has(index));
 	const attention = seen && group.steps.some(step => stepStatus(step).attention === true);
 	return el('button', {
 		type: 'button',
 		disabled: state.sync.phase !== 'idle' && state.sync.phase !== 'complete',
 		key: `group-${group.name}`,
-		class: `step-link category${current ? ' open' : ''}${seen ? ' seen' : ''}${attention ? ' attention' : ''}`,
+		class: `step-link category${current ? ' open' : ''}${seen ? ' seen' : ''}${skipped ? ' skipped' : ''}${attention ? ' attention' : ''}`,
 		onclick: () => go(indexes[0]),
 	},
-		el('span', { class: 'step-index', 'aria-hidden': 'true', text: attention ? '!' : seen ? '✓' : number }),
+		el('span', { class: 'step-index', 'aria-hidden': 'true', text: skipped ? '✕' : attention ? '!' : seen ? '✓' : number }),
 		el('span', { class: 'step-text' }, el('span', { class: 'step-name', text: t('steps')[group.name] ?? group.name })),
 	);
 }
@@ -607,17 +609,18 @@ function railStep(step, index, number, inGroup) {
 	{
 		const current = index === state.step;
 		const seen = state.visited.has(index) && !current;
-		const status = stepStatus(step);
+		const skipped = !current && index < state.step && !state.visited.has(index);
+		const status = skipped ? { text: t('railSkipped') } : stepStatus(step);
 		const attention = status.attention === true && seen;
 		return el('button', {
 			type: 'button',
 			disabled: state.sync.phase !== 'idle' && state.sync.phase !== 'complete',
 			key: step,
-			class: `step-link${current ? ' current' : ''}${seen ? ' seen' : ''}${attention ? ' attention' : ''}${inGroup ? ' sub' : ''}`,
+			class: `step-link${current ? ' current' : ''}${seen ? ' seen' : ''}${attention ? ' attention' : ''}${skipped ? ' skipped' : ''}${inGroup ? ' sub' : ''}`,
 			'aria-current': current ? 'step' : undefined,
 			onclick: () => go(index),
 		},
-			el('span', { class: 'step-index', 'aria-hidden': 'true', text: inGroup ? '' : attention ? '!' : seen ? '✓' : number }),
+			el('span', { class: 'step-index', 'aria-hidden': 'true', text: inGroup ? '' : skipped ? '✕' : attention ? '!' : seen ? '✓' : number }),
 			el('span', { class: 'step-text' },
 				el('span', { class: 'step-name', text: t('steps')[step] ?? step }),
 				status.text ? el('span', { class: 'step-state', text: status.text }) : undefined,

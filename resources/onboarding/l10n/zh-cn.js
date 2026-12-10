@@ -250,6 +250,7 @@
 	modelNoProviders: "还没有连接任何提供方。",
 	modelConnectFirst: "连接提供方",
 	railNoProvider: "尚无提供方",
+	railSkipped: "未完成",
 	railProviders: "已连接：{0}",
 	connected: "已连接",
 	coachModel2: "选一个，它就是我的大脑 🧠 之后随时可以在聊天里更换。",

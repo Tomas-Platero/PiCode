@@ -250,6 +250,7 @@
 	modelNoProviders: "Zatím není připojený žádný poskytovatel.",
 	modelConnectFirst: "Připojit poskytovatele",
 	railNoProvider: "Zatím bez poskytovatele",
+	railSkipped: "Nedokončeno",
 	railProviders: "Připojeno: {0}",
 	connected: "Připojeno",
 	coachModel2: "Klepněte na jeden a bude můj 🧠 Kdykoli ho můžete změnit z chatu.",

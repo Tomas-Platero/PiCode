@@ -250,6 +250,7 @@
 	modelNoProviders: "아직 연결된 제공자가 없어요.",
 	modelConnectFirst: "제공자 연결하기",
 	railNoProvider: "아직 제공자 없음",
+	railSkipped: "아직 안 함",
 	railProviders: "연결됨: {0}",
 	connected: "연결됨",
 	coachModel2: "하나를 누르면 제 것이 돼요 🧠 채팅에서 언제든 바꿀 수 있어요.",

@@ -251,6 +251,7 @@
 	modelNoProviders: "No provider is connected yet.",
 	modelConnectFirst: "Connect a provider",
 	railNoProvider: "No provider yet",
+	railSkipped: "Not done yet",
 	railProviders: "Connected: {0}",
 	connected: "Connected",
 	coachModel2: "Tap one and it's mine 🧠 You can change it any time from the chat.",
