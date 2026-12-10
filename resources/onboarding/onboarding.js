@@ -212,6 +212,10 @@ const state = {
 	instructions: undefined,
 	/** The Model step's filter. */
 	modelQuery: '',
+	/** Walk only the steps still to do (chosen on the "already set" screen). */
+	fastTrack: false,
+	/** The "already set" screen is offered once, when leaving the welcome. */
+	readyOffered: false,
 	/** What an earlier setup left unfinished (from onboarding.json). */
 	savedPending: [],
 	/** The last unfinished list sent to the window, so it is sent only when it changes. */
@@ -583,18 +587,30 @@ function renderRail() {
 			number += 1;
 			rows.push(railCategory(group, String(number)));
 		}
-		rows.push(railStep(step, index, '', true));
+		if (!railFolded(group)) {
+			rows.push(railStep(step, index, '', true));
+		}
 	}
 	patch($('steps'), rows);
 	$('rail-subtitle').textContent = t('railSubtitle');
 	$('steps').setAttribute('aria-label', t('railSubtitle'));
 }
 
+/**
+ * A category whose steps are all already set folds into its one row, so the list shows what is left.
+ * Opening one of its steps unfolds it.
+ */
+function railFolded(group) {
+	const indexes = group.steps.map(step => STEPS.indexOf(step));
+	return state.mode === 'first-run' && !indexes.includes(state.step) && group.steps.every(readyStep);
+}
+
 /** A category: a numbered row like any step, opening its first step; its steps sit under it. */
 function railCategory(group, number) {
 	const indexes = group.steps.map(step => STEPS.indexOf(step));
 	const current = indexes.includes(state.step);
-	const done = index => state.visited.has(index) || stepConfigured(STEPS[index]);
+	const done = index => state.visited.has(index) || readyStep(STEPS[index]);
+	const folded = railFolded(group);
 	// A step the chat needs is missing: amber; otherwise a step left behind: red.
 	const attention = !current && group.steps.some(step => railNeeds(step, STEPS.indexOf(step)));
 	const skipped = !current && !attention && group.steps.some(step => leftBehind(step, STEPS.indexOf(step)));
@@ -603,11 +619,15 @@ function railCategory(group, number) {
 		type: 'button',
 		disabled: state.sync.phase !== 'idle' && state.sync.phase !== 'complete',
 		key: `group-${group.name}`,
-		class: `step-link category${current ? ' open' : ''}${seen ? ' seen' : ''}${skipped ? ' skipped' : ''}${indexes.some(index => state.visited.has(index)) && !current ? ' entered' : ''}${attention ? ' attention' : ''}`,
+		class: `step-link category${current ? ' open' : ''}${seen ? ' seen' : ''}${skipped ? ' skipped' : ''}${(folded || indexes.some(index => state.visited.has(index))) && !current ? ' entered' : ''}${attention ? ' attention' : ''}${folded ? ' folded' : ''}`,
+		'aria-expanded': String(!folded),
 		onclick: () => go(indexes[0]),
 	},
 		el('span', { class: 'step-index', 'aria-hidden': 'true', text: skipped ? '✕' : attention ? '!' : seen ? '✓' : number }),
-		el('span', { class: 'step-text' }, el('span', { class: 'step-name', text: t('steps')[group.name] ?? group.name })),
+		el('span', { class: 'step-text' },
+			el('span', { class: 'step-name', text: t('steps')[group.name] ?? group.name }),
+			folded ? el('span', { class: 'step-state', text: t('railAlreadySet') }) : undefined,
+		),
 	);
 }
 
@@ -677,6 +697,7 @@ const coach = { key: undefined, lines: [], index: 0, reaction: undefined, text: 
 const COACH_SCENES = {
 	coachWelcome: ['coachWelcome', 'coachWelcome2', 'coachWelcome3'],
 	coachSignedIn: ['coachSignedIn', 'coachSignedIn2'],
+	coachReady: ['coachReady', 'coachReady2'],
 	coachCloud: ['coachCloud', 'coachCloud2'],
 	coachConflicts: ['coachConflicts'],
 	coachImport: ['coachImport', 'coachImport2'],
@@ -705,6 +726,9 @@ function coachKey() {
 	}
 	if (state.mode === 'first-run' && state.welcomeStage === 'local') {
 		return 'coachImport';
+	}
+	if (state.welcomeStage === 'ready') {
+		return 'coachReady';
 	}
 	return signedIn ? 'coachSignedIn' : 'coachWelcome';
 }
@@ -951,10 +975,41 @@ function render() {
 }
 
 /* ------------------------------------------------------------------ *
+ * "Already set": what this computer or the account brought, and the way to what is left
+ * ------------------------------------------------------------------ */
+
+const READY_MARKS = { layout: '🧭', provider: '🔌', agent: '🧠', gentle: '🤝', memory: '🗂️', you: '💬', packages: '📦', extensions: '🧩', look: '🎨' };
+
+function readyView() {
+	const ready = STEPS.filter((step, index) => index > 0 && index < STEPS.length - 1 && readyStep(step));
+	const left = openSteps().filter(step => step !== 'done');
+	return [el('div', { class: 'welcome ready-screen' },
+		robotMark(),
+		el('h1', { class: 'step-title', tabindex: '-1', text: t('readyTitle') }),
+		el('p', { class: 'lead', text: t('readyLead') }),
+		el('div', { class: 'ready-list', role: 'list' }, ready.map(step => el('div', { class: 'ready-item', role: 'listitem', key: step },
+			el('span', { class: 'ready-mark', 'aria-hidden': 'true', text: READY_MARKS[step] ?? '✓' }),
+			el('span', { class: 'ready-name', text: t('steps')[step] ?? step }),
+			el('span', { class: 'ready-value', text: stepStatus(step).text ?? '' }),
+			el('span', { class: 'ready-check', 'aria-hidden': 'true', text: '✓' }),
+		))),
+		el('p', { class: 'ready-left', text: left.length > 0 ? t('readyLeft', left.length) : t('readyNothingLeft') }),
+		el('div', { class: 'setup-source-actions' },
+			el('button', { type: 'button', class: 'primary', onclick: () => { state.fastTrack = true; go(stepFrom(0, 1)); } }, left.length > 0 ? t('readyContinue') : t('readyFinish')),
+			el('button', { type: 'button', class: 'link quiet', onclick: () => { state.fastTrack = false; go(1); } }, t('readyReviewAll')),
+		),
+		el('button', { type: 'button', class: 'link quiet', onclick: () => setWelcomeStage('account') }, t('back')),
+	)];
+}
+
+/* ------------------------------------------------------------------ *
  * Step 1: welcome
  * ------------------------------------------------------------------ */
 
 function welcomeView() {
+	if (state.welcomeStage === 'ready') {
+		return readyView();
+	}
 	if (state.mode === 'first-run' && state.syncAvailable && state.welcomeStage === 'cloud' && state.account.state === 'signed-in' && state.account.plan === 'pro') {
 		return cloudView();
 	}
@@ -2578,6 +2633,31 @@ function stepConfigured(step) {
 	}
 }
 
+/** Steps a cloud restore brings back whole, even with nothing this page can count. */
+const RESTORED_STEPS = ['layout', 'gentle', 'memory', 'look'];
+
+/**
+ * Already set: holding the person's own choice from this computer or the account, so the setup
+ * can walk past it.
+ */
+function readyStep(step) {
+	return stepConfigured(step) || (state.sync.phase === 'complete' && RESTORED_STEPS.includes(step));
+}
+
+/** The steps a first setup still has to show: neither the welcome nor already set. */
+function openSteps() {
+	return STEPS.filter((step, index) => index > 0 && !readyStep(step));
+}
+
+/** Next (or previous) screen: every step, or on the fast track only what is still to do. */
+function stepFrom(index, direction) {
+	let next = index + direction;
+	while (state.fastTrack && next > 0 && next < STEPS.length - 1 && readyStep(STEPS[next])) {
+		next += direction;
+	}
+	return next;
+}
+
 /** A first setup on a fresh profile: only there does "not opened" mean "not done". */
 function freshFirstRun() {
 	return state.mode === 'first-run' && state.sync.phase !== 'complete';
@@ -2589,7 +2669,7 @@ function freshFirstRun() {
  */
 function leftBehind(step, index) {
 	// A step the chat needs is never "left behind": it is missing, said in amber (see railNeeds).
-	if (index === state.step || state.visited.has(index) || stepConfigured(step) || missingRequired(step) || step === 'welcome' || step === 'done') {
+	if (index === state.step || state.visited.has(index) || readyStep(step) || missingRequired(step) || step === 'welcome' || step === 'done') {
 		return false;
 	}
 	return (freshFirstRun() && index < state.step) || state.savedPending.includes(step);
@@ -2613,7 +2693,7 @@ function pendingSteps() {
 	return STEPS.filter((step, index) => {
 		if (step === 'welcome' || step === 'done') { return false; }
 		if (missingRequired(step)) { return true; }
-		if (state.visited.has(index) || stepConfigured(step)) { return false; }
+		if (state.visited.has(index) || readyStep(step)) { return false; }
 		return freshFirstRun() || state.savedPending.includes(step);
 	});
 }
@@ -2995,6 +3075,16 @@ function go(index) {
 	if (index < 0 || index >= STEPS.length) {
 		return;
 	}
+	// Leaving the welcome of a first setup with part of it already set: say so once, and offer the
+	// short way through what is left.
+	if (state.mode === 'first-run' && state.step === 0 && index > 0 && !state.readyOffered && state.welcomeStage !== 'ready'
+		&& STEPS.some((step, at) => at > 0 && at < STEPS.length - 1 && readyStep(step))) {
+		state.readyOffered = true;
+		setWelcomeStage('ready');
+		return;
+	}
+	// Back on the first step from elsewhere: the account, not the "already set" screen.
+	if (index === 0 && state.welcomeStage === 'ready') { state.welcomeStage = 'account'; }
 	if (STEPS[index] === 'packages') { switchAddons('package'); }
 	if (STEPS[index] === 'extensions') { switchAddons('extension'); }
 	state.step = index;
@@ -3034,9 +3124,18 @@ $('next').addEventListener('click', async () => {
 		await finish(false);
 		return;
 	}
-	go(state.step + 1);
+	go(stepFrom(state.step, 1));
 });
-$('back').addEventListener('click', () => go(state.step - 1));
+$('back').addEventListener('click', () => {
+	// Back from the first open step of the short way returns to the "already set" screen.
+	const previous = stepFrom(state.step, -1);
+	if (previous === 0 && state.readyOffered) {
+		state.step = 0;
+		setWelcomeStage('ready');
+		return;
+	}
+	go(previous);
+});
 // Skip has one meaning everywhere: open the editor now, with whatever is already chosen.
 $('skip').addEventListener('click', () => void finish(true));
 $('notice-close').addEventListener('click', () => setNotice(undefined));

@@ -142,10 +142,17 @@ test('continuing without an account offers local import without scanning until r
 	assert.equal(await page.locator('.step.active').getAttribute('data-step'), 'welcome');
 	await page.evaluate(() => { (window as any).syncFails = false; (window as any).syncCalls = []; });
 	await page.getByRole('button', { name: 'Turn on sync' }).click();
-	await page.locator('.step.active[data-step="layout"]').waitFor();
+	// A restored setup says what came back and offers the short way through what is left.
+	await page.getByRole('heading', { name: 'This is already set' }).waitFor();
 	assert.deepEqual(await page.evaluate(() => (window as any).syncCalls), ['start', 'one:remote', 'finish']);
+	await page.getByRole('button', { name: 'Continue with what\'s left' }).click();
+	assert.equal(await page.locator('.step.active').getAttribute('data-step'), 'provider');
+	await page.locator('#back').click();
+	await page.getByRole('heading', { name: 'This is already set' }).waitFor();
+	await page.getByRole('button', { name: 'Review everything' }).click();
 	assert.equal(await page.locator('.step.active').getAttribute('data-step'), 'layout');
 	await page.locator('#back').click();
+	await page.getByRole('button', { name: 'Back', exact: true }).click();
 	await page.getByRole('button', { name: 'Sign out', exact: true }).click();
 	await page.evaluate(() => { (window as any).nextPlan = 'free'; });
 	await page.getByRole('button', { name: 'Sign in or sign up' }).click();
