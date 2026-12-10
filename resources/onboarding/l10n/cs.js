@@ -241,6 +241,8 @@
 	modelTitle: "Vyberte si model",
 	modelLead: "Všechny modely od poskytovatelů, které jste připojili. Ten, který vyberete, použijí nové chaty.",
 	modelSearch: "Hledat modely…",
+	modelColMaker: "Tvůrce",
+	modelUse: "Použít",
 	modelAll: "Vše",
 	modelShown: "Modelů: {0}",
 	modelColModel: "Model",

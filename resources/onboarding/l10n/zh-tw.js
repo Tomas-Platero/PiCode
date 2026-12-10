@@ -241,6 +241,8 @@
 	modelTitle: "選擇模型",
 	modelLead: "這裡是你已連接供應商的所有模型。新對話會使用你選的那個。",
 	modelSearch: "搜尋模型…",
+	modelColMaker: "開發方",
+	modelUse: "使用",
 	modelAll: "全部",
 	modelShown: "{0} 個模型",
 	modelColModel: "模型",

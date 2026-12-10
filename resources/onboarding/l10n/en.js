@@ -242,6 +242,8 @@
 	modelTitle: "Choose your model",
 	modelLead: "Every model from the providers you connected. The one you pick is what new chats start with.",
 	modelSearch: "Search models…",
+	modelColMaker: "Made by",
+	modelUse: "Use",
 	modelAll: "All",
 	modelShown: "{0} models",
 	modelColModel: "Model",

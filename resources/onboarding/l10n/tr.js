@@ -241,6 +241,8 @@
 	modelTitle: "Modelini seç",
 	modelLead: "Bağladığın sağlayıcıların tüm modelleri. Seçtiğinle yeni sohbetler başlar.",
 	modelSearch: "Model ara…",
+	modelColMaker: "Üreten",
+	modelUse: "Kullan",
 	modelAll: "Tümü",
 	modelShown: "{0} model",
 	modelColModel: "Model",

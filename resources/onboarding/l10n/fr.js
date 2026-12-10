@@ -241,6 +241,8 @@
 	modelTitle: "Choisissez votre modèle",
 	modelLead: "Tous les modèles des fournisseurs que vous avez connectés. Celui que vous choisissez sert aux nouvelles discussions.",
 	modelSearch: "Rechercher des modèles…",
+	modelColMaker: "Créateur",
+	modelUse: "Utiliser",
 	modelAll: "Tous",
 	modelShown: "{0} modèles",
 	modelColModel: "Modèle",

@@ -241,6 +241,8 @@
 	modelTitle: "Wähle dein Modell",
 	modelLead: "Alle Modelle der Anbieter, die du verbunden hast. Mit dem gewählten starten neue Chats.",
 	modelSearch: "Modelle suchen…",
+	modelColMaker: "Hersteller",
+	modelUse: "Verwenden",
 	modelAll: "Alle",
 	modelShown: "{0} Modelle",
 	modelColModel: "Modell",

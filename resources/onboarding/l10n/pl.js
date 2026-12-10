@@ -241,6 +241,8 @@
 	modelTitle: "Wybierz model",
 	modelLead: "Wszystkie modele od połączonych dostawców. Wybrany model rozpoczyna nowe rozmowy.",
 	modelSearch: "Szukaj modeli…",
+	modelColMaker: "Twórca",
+	modelUse: "Użyj",
 	modelAll: "Wszystkie",
 	modelShown: "Modele: {0}",
 	modelColModel: "Model",

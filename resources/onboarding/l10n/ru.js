@@ -241,6 +241,8 @@
 	modelTitle: "Выберите модель",
 	modelLead: "Все модели подключённых провайдеров. С выбранной начинаются новые чаты.",
 	modelSearch: "Искать модели…",
+	modelColMaker: "Создатель",
+	modelUse: "Выбрать",
 	modelAll: "Все",
 	modelShown: "Моделей: {0}",
 	modelColModel: "Модель",

@@ -241,6 +241,8 @@
 	modelTitle: "모델 고르기",
 	modelLead: "연결한 제공자의 모든 모델이에요. 고른 모델로 새 채팅이 시작돼요.",
 	modelSearch: "모델 검색…",
+	modelColMaker: "만든 곳",
+	modelUse: "사용",
 	modelAll: "전체",
 	modelShown: "모델 {0}개",
 	modelColModel: "모델",

@@ -241,6 +241,8 @@
 	modelTitle: "モデルを選ぶ",
 	modelLead: "つないだプロバイダーのモデルがすべて並びます。選んだモデルで新しいチャットが始まります。",
 	modelSearch: "モデルを検索…",
+	modelColMaker: "提供元",
+	modelUse: "使う",
 	modelAll: "すべて",
 	modelShown: "{0} 件のモデル",
 	modelColModel: "モデル",

@@ -241,6 +241,8 @@
 	modelTitle: "Escolha seu modelo",
 	modelLead: "Todos os modelos dos provedores que você conectou. O que você escolher é o que as novas conversas usam.",
 	modelSearch: "Buscar modelos…",
+	modelColMaker: "Criador",
+	modelUse: "Usar",
 	modelAll: "Todos",
 	modelShown: "{0} modelos",
 	modelColModel: "Modelo",

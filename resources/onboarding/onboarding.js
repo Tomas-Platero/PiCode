@@ -1502,43 +1502,58 @@ function agentView() {
 		)];
 	}
 	// A table, not cards: a provider can bring hundreds of models.
-	const matching = providers.flatMap(provider => refsOf(provider)
-		.filter(ref => query.length === 0 || ref.toLowerCase().includes(query) || provider.name.toLowerCase().includes(query))
-		.map(ref => ({ ref, provider, name: ref.slice(provider.id.length + 1) })));
+	// Each model splits into who makes it (the part before the last "/") and its name, so a list of
+	// hundreds reads as a table: filter by provider when there are several, else by maker.
+	const items = providers.flatMap(provider => refsOf(provider).map(ref => {
+		const id = ref.slice(provider.id.length + 1);
+		const cut = id.lastIndexOf('/');
+		return { ref, provider, name: cut < 0 ? id : id.slice(cut + 1), maker: cut < 0 ? provider.name : id.slice(0, cut) };
+	}));
+	const matching = items.filter(item => query.length === 0 || item.ref.toLowerCase().includes(query) || item.provider.name.toLowerCase().includes(query));
+	const byProvider = providers.length > 1;
+	const facet = item => byProvider ? item.provider.id : item.maker;
+	const facets = [...new Map(matching.map(item => [facet(item), byProvider ? item.provider.name : item.maker])).entries()]
+		.map(([id, label]) => ({ id, label, count: matching.filter(item => facet(item) === id).length }))
+		.toSorted((left, right) => right.count - left.count || left.label.localeCompare(right.label));
+	if (state.modelProvider !== '' && !facets.some(f => f.id === state.modelProvider)) { state.modelProvider = ''; }
 	const shown = matching
-		.filter(item => state.modelProvider === '' || item.provider.id === state.modelProvider)
-		.toSorted((left, right) => state.modelSort === 'provider'
-			? left.provider.name.localeCompare(right.provider.name) || left.name.localeCompare(right.name)
-			: left.name.localeCompare(right.name));
+		.filter(item => state.modelProvider === '' || facet(item) === state.modelProvider)
+		.toSorted((left, right) => state.modelSort === 'maker'
+			? left.maker.localeCompare(right.maker) || left.name.localeCompare(right.name)
+			: left.name.localeCompare(right.name, undefined, { sensitivity: 'base' }));
 	const chip = (id, label, count, mark) => el('button', {
 		type: 'button', key: `f-${id || 'all'}`, class: `chip model-filter${state.modelProvider === id ? ' on' : ''}`,
 		'aria-pressed': state.modelProvider === id ? 'true' : 'false',
 		onclick: () => { state.modelProvider = id; render(); },
 	}, mark ? el('span', { class: 'model-mark' }, mark) : undefined, el('span', { text: label }), el('span', { class: 'model-count', text: String(count) }));
-	const filters = providers.length < 2 ? undefined : el('div', { class: 'model-filters', key: 'filters' },
+	const filters = facets.length < 2 ? undefined : el('div', { class: 'model-filters', key: 'filters' },
 		chip('', t('modelAll'), matching.length),
-		providers.map(provider => chip(provider.id, provider.name, matching.filter(item => item.provider.id === provider.id).length, providerMark(provider.id))),
+		facets.map(f => chip(f.id, f.label, f.count, byProvider ? providerMark(f.id) : undefined)),
 	);
 	const sortHead = (key, label) => el('th', { 'aria-sort': state.modelSort === key ? 'ascending' : 'none' },
-		el('button', { type: 'button', class: `model-sort${state.modelSort === key ? ' on' : ''}`, onclick: () => { state.modelSort = key; render(); } }, label, el('span', { 'aria-hidden': 'true', text: state.modelSort === key ? ' ↓' : '' })));
-	const rows = shown.map(({ ref, provider }) => {
-		{
-			const chosen = ref === current;
-			return el('tr', {
-				key: ref, class: `model-row${chosen ? ' chosen' : ''}`, role: 'radio', tabindex: '0',
-				'aria-checked': chosen ? 'true' : 'false',
-				onclick: () => { if (!chosen) { void useModel(ref); } },
-				onkeydown: event => { if ((event.key === 'Enter' || event.key === ' ') && !chosen) { event.preventDefault(); void useModel(ref); } },
-			},
-				el('td', { class: 'model-pick' }, el('span', { class: 'model-radio', 'aria-hidden': 'true' })),
-				el('td', { class: 'model-name', title: ref }, ref.slice(provider.id.length + 1), chosen ? el('span', { class: 'pill ok', text: t('inUse') }) : undefined),
-				el('td', { class: 'model-provider' }, el('span', { class: 'model-mark' }, providerMark(provider.id)), el('span', { text: provider.name })),
-			);
-		}
+		el('button', { type: 'button', class: `model-sort${state.modelSort === key ? ' on' : ''}`, onclick: () => { state.modelSort = key; render(); } }, label, el('span', { class: 'model-arrow', 'aria-hidden': 'true', text: state.modelSort === key ? '↓' : '' })));
+	const rows = shown.map(item => {
+		const chosen = item.ref === current;
+		return el('tr', {
+			key: item.ref, class: `model-row${chosen ? ' chosen' : ''}`, role: 'radio', tabindex: '0', title: item.ref,
+			'aria-checked': chosen ? 'true' : 'false',
+			onclick: () => { if (!chosen) { void useModel(item.ref); } },
+			onkeydown: event => { if ((event.key === 'Enter' || event.key === ' ') && !chosen) { event.preventDefault(); void useModel(item.ref); } },
+		},
+			el('td', { class: 'model-name' }, el('span', { class: 'model-check', 'aria-hidden': 'true', text: chosen ? '✓' : '' }), el('span', { text: item.name })),
+			el('td', { class: 'model-maker', text: item.maker }),
+			byProvider ? el('td', { class: 'model-provider' }, el('span', { class: 'model-mark' }, providerMark(item.provider.id)), el('span', { text: item.provider.name })) : undefined,
+			el('td', { class: 'model-state' }, chosen ? el('span', { class: 'pill ok', text: t('inUse') }) : el('span', { class: 'model-use', text: t('modelUse') })),
+		);
 	});
-	const groups = rows.length === 0 ? [] : [filters, el('p', { class: 'hint model-total', key: 'total', text: t('modelShown', rows.length) }), el('div', { class: 'model-table-wrap', key: 'table' },
+	const groups = matching.length === 0 ? [] : [filters, el('div', { class: 'model-table-wrap', key: 'table' },
 		el('table', { class: 'model-table', role: 'radiogroup', 'aria-label': t('modelTitle') },
-			el('thead', {}, el('tr', {}, el('th', {}), sortHead('model', t('modelColModel')), sortHead('provider', t('modelColProvider')))),
+			el('thead', {}, el('tr', {},
+				sortHead('model', `${t('modelColModel')} · ${t('modelShown', rows.length)}`),
+				sortHead('maker', t('modelColMaker')),
+				byProvider ? el('th', { text: t('modelColProvider') }) : undefined,
+				el('th', {}),
+			)),
 			el('tbody', {}, rows),
 		),
 	)];
