@@ -2421,3 +2421,7 @@ button.primary.compact { padding: 5px 14px; font-size: 12px; }
 .step-link.kept .step-index { background: color-mix(in srgb, var(--kept) 22%, transparent); color: var(--kept); }
 .step-link.sub.kept .step-index { background: var(--kept); }
 .step-link.kept .step-state { color: color-mix(in srgb, var(--kept) 80%, var(--comment)); }
+/* Quick filters never give their height to the list below; in a narrow window they wrap instead of scrolling. */
+.model-filters { flex-shrink: 0; }
+.addons-filters { flex-wrap: wrap; overflow: visible; margin-top: 0; padding-bottom: 0; }
+.addons-top, .addons > .hint { flex-shrink: 0; }
