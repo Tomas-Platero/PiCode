@@ -768,5 +768,6 @@
 	"🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.": "🧠 Уровень рассуждений: **{0}**. Выберите командой `/thinking <level>`: {1}.",
 	"the target already exists and could not be read": "целевой файл уже существует и не может быть прочитан",
 	"No tested update is available. Nothing was changed.": "Нет доступного проверенного обновления. Ничего не изменилось.",
-	"We went back to the previous version of {0} because the new one didn't work with PiCode.": "Мы вернулись к предыдущей версии {0}, так как новая не работала с PiCode."
+	"We went back to the previous version of {0} because the new one didn't work with PiCode.": "Мы вернулись к предыдущей версии {0}, так как новая не работала с PiCode.",
+	"Google may review your chats · sign in again every 7 days": "Google может просматривать ваши чаты · вход заново каждые 7 дней"
 }

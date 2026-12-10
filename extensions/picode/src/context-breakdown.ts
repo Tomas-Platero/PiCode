@@ -60,19 +60,20 @@ export function estimateText(text: string): number {
 }
 
 /** Sections pi renders that are its own instructions, as opposed to the project's or an extension's. */
-const PI_SECTIONS = new Set(['tools', 'rules', 'docs', 'cwd']);
+const PI_SECTIONS = new Set(['tools', 'rules', 'docs', 'cwd', 'model']);
 
 /**
- * Splits pi's system text into its own instructions (the preamble and the `tools`, `rules`, `docs`
- * and `cwd` sections), the project files (`project_context`), the owner's instructions
- * (`addendum`, docs/INSTRUCCIONES.md), the skills list (`skills`) and the rest (what extensions
- * add). A text with no sections is all pi's own.
+ * Splits pi's system text into its own instructions (the preamble and the `tools`, `rules`, `docs`,
+ * `cwd` and `model` sections), the project files (`project_context`), the owner's instructions
+ * (`addendum`, docs/INSTRUCCIONES.md), the skills list (`skills`), the list of tools scripts can
+ * call (`codemode`) and the rest (what extensions add). A text with no sections is all pi's own.
  */
-export function splitSystemPrompt(prompt: string): { readonly pi: string; readonly project: string; readonly instructions: string; readonly skills: string; readonly other: string } {
+export function splitSystemPrompt(prompt: string): { readonly pi: string; readonly project: string; readonly instructions: string; readonly skills: string; readonly tools: string; readonly other: string } {
 	let pi = '';
 	let project = '';
 	let instructions = '';
 	let skills = '';
+	let tools = '';
 	let other = '';
 	const section = /<([a-z_][a-z0-9_-]*)>\n[\s\S]*?\n<\/\1>/g;
 	let last = 0;
@@ -88,12 +89,14 @@ export function splitSystemPrompt(prompt: string): { readonly pi: string; readon
 			instructions += match[0];
 		} else if (name === 'skills') {
 			skills += match[0];
+		} else if (name === 'codemode') {
+			tools += match[0];
 		} else {
 			other += match[0];
 		}
 	}
 	pi += prompt.slice(last);
-	return { pi: pi.trim(), project, instructions, skills, other };
+	return { pi: pi.trim(), project, instructions, skills, tools, other };
 }
 
 function isSystemMessage(message: unknown): boolean {
@@ -103,7 +106,7 @@ function isSystemMessage(message: unknown): boolean {
 export function contextBreakdown(input: IContextInput): IContextBreakdown {
 	const prompt = splitSystemPrompt(input.systemPrompt);
 	const active = input.activeToolNames ? new Set(input.activeToolNames) : undefined;
-	let tools = 0;
+	let tools = estimateText(prompt.tools);
 	let mcp = 0;
 	for (const tool of input.tools) {
 		if (active && !active.has(tool.name)) {

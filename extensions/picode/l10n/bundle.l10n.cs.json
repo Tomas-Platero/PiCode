@@ -768,5 +768,6 @@
 	"🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.": "🧠 Úroveň uvažování: **{0}**. Vyberte ji přes `/thinking <level>`: {1}.",
 	"the target already exists and could not be read": "cíl již existuje a nelze jej přečíst",
 	"No tested update is available. Nothing was changed.": "Není k dispozici žádná otestovaná aktualizace. Nic se nezměnilo.",
-	"We went back to the previous version of {0} because the new one didn't work with PiCode.": "Vrátili jsme se k předchozí verzi {0}, protože nová s PiCode nefungovala."
+	"We went back to the previous version of {0} because the new one didn't work with PiCode.": "Vrátili jsme se k předchozí verzi {0}, protože nová s PiCode nefungovala.",
+	"Google may review your chats · sign in again every 7 days": "Google může vaše chaty kontrolovat · každých 7 dní se přihlásíte znovu"
 }

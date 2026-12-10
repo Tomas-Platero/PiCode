@@ -32,6 +32,7 @@
  * workflow (`.github/workflows/pins.yml`). It exits 0 when there is nothing to do.
  */
 
+import { execSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { appendFileSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -401,6 +402,16 @@ function nextRuntimePin(current, version) {
 	return { ...current, version, note: `${current.note ?? ''}\n\n${version} awaits compatibility review.`.trim() };
 }
 
+/**
+ * The source declares the same pi the build installs (`pin-sync.test.ts`), so a runtime step
+ * moves `package.json` and its lockfile with it. Only the lockfile is resolved: nothing is
+ * installed and no script runs.
+ */
+function writeRuntimeDependency(version) {
+	if (!/^\d+\.\d+\.\d+$/.test(version)) { throw new Error('Invalid runtime version'); }
+	execSync(`npm install --package-lock-only --ignore-scripts --save-dev --save-exact --no-audit --no-fund @earendil-works/pi-coding-agent@${version}`, { cwd: REPO, stdio: 'inherit' });
+}
+
 // ---------------------------------------------------------------------------------------------
 // Commands
 
@@ -460,6 +471,7 @@ async function cmdBump(cli) {
 		audit.review.push('The runtime SDK and its compatibility with product extensions require review.');
 		const current = JSON.parse(readFileSync(RUNTIME_PIN, 'utf8'));
 		writeFileSync(RUNTIME_PIN, `${JSON.stringify(nextRuntimePin(current, to), undefined, 2)}\n`);
+		writeRuntimeDependency(to);
 	} else {
 		audit = await auditEngram(from, to, latest.release);
 		writeEngramPin(to, audit.pin);

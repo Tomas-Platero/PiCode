@@ -768,5 +768,6 @@
 	"🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.": "🧠 思考强度: **{0}**。可使用 `/thinking <level>` 选择: {1}。",
 	"the target already exists and could not be read": "目标已存在且无法读取",
 	"No tested update is available. Nothing was changed.": "没有可用的已测试更新。未做任何更改。",
-	"We went back to the previous version of {0} because the new one didn't work with PiCode.": "由于新版本无法与 PiCode 配合使用，我们已将 {0} 回退到上一个版本。"
+	"We went back to the previous version of {0} because the new one didn't work with PiCode.": "由于新版本无法与 PiCode 配合使用，我们已将 {0} 回退到上一个版本。",
+	"Google may review your chats · sign in again every 7 days": "Google 可能会审查你的对话 · 每 7 天需重新登录"
 }

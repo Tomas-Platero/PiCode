@@ -768,5 +768,6 @@
 	"🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.": "🧠 思考: **{0}**。`/thinking <level>`で選べます: {1}。",
 	"the target already exists and could not be read": "コピー先はすでに存在し、読み取れませんでした",
 	"No tested update is available. Nothing was changed.": "テスト済みの更新はありません。何も変更されていません。",
-	"We went back to the previous version of {0} because the new one didn't work with PiCode.": "新しいバージョンがPiCodeで動作しなかったため、{0}を以前のバージョンに戻しました。"
+	"We went back to the previous version of {0} because the new one didn't work with PiCode.": "新しいバージョンがPiCodeで動作しなかったため、{0}を以前のバージョンに戻しました。",
+	"Google may review your chats · sign in again every 7 days": "Google がチャットを確認する場合があります・7 日ごとに再サインイン"
 }

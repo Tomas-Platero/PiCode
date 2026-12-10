@@ -768,5 +768,6 @@
 	"🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.": "🧠 Düşünme: **{0}**. `/thinking <düzey>` ile birini seçin: {1}.",
 	"the target already exists and could not be read": "hedef zaten var ve okunamadı",
 	"No tested update is available. Nothing was changed.": "Test edilmiş bir güncelleme yok. Hiçbir şey değiştirilmedi.",
-	"We went back to the previous version of {0} because the new one didn't work with PiCode.": "Yeni sürüm PiCode ile çalışmadığı için {0} uygulamasının önceki sürümüne geri döndük."
+	"We went back to the previous version of {0} because the new one didn't work with PiCode.": "Yeni sürüm PiCode ile çalışmadığı için {0} uygulamasının önceki sürümüne geri döndük.",
+	"Google may review your chats · sign in again every 7 days": "Google sohbetlerinizi inceleyebilir · 7 günde bir yeniden giriş yapın"
 }

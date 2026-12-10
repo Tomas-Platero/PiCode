@@ -768,5 +768,6 @@
 	"🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.": "🧠 생각: **{0}**. `/thinking <level>`로 고를 수 있습니다: {1}.",
 	"the target already exists and could not be read": "대상이 이미 있으며 읽을 수 없습니다",
 	"No tested update is available. Nothing was changed.": "테스트된 업데이트가 없습니다. 변경된 내용은 없습니다.",
-	"We went back to the previous version of {0} because the new one didn't work with PiCode.": "새 버전이 PiCode에서 작동하지 않아 {0}을(를) 이전 버전으로 되돌렸습니다."
+	"We went back to the previous version of {0} because the new one didn't work with PiCode.": "새 버전이 PiCode에서 작동하지 않아 {0}을(를) 이전 버전으로 되돌렸습니다.",
+	"Google may review your chats · sign in again every 7 days": "Google이 채팅을 검토할 수 있어요 · 7일마다 다시 로그인"
 }

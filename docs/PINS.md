@@ -49,7 +49,9 @@ Una vez al día (`.github/workflows/pins.yml`, 06:17 UTC), para cada pieza:
    `next` todavía no lo ha dado por terminado (el 2026-10-29, gentle-engram 0.5.1 estaba así y no se
    cogió).
 3. Compara los dos paquetes publicados y decide si es **segura** o **a revisar** (tabla de abajo).
-4. Mueve el pin (y los tests que nombran la versión) y pasa las pruebas del conector.
+4. Mueve el pin (y los tests que nombran la versión; con pi, también `package.json` y su
+   lockfile), instala lo que las pruebas cargan (`build/test-deps.mjs`) y pasa las pruebas del
+   conector.
 5. **Prueba de humo de verdad:** instala los pins en un perfil temporal, arranca el motor de memoria,
    carga las extensiones con el cargador real de pi y ejercita el proveedor NaN sin credenciales
    (`build/smoke-pins.mjs`). Solo si también pasa, registra la combinación como probada en

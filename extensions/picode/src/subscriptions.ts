@@ -127,6 +127,8 @@ export const FEATURED_SUBSCRIPTIONS: readonly { readonly id: string; readonly na
 	{ id: 'openai-codex', name: 'OpenAI Codex', note: l10n.t('ChatGPT Plus or Pro') },
 	{ id: 'anthropic', name: 'Anthropic', note: l10n.t('Claude Pro or Max') },
 	{ id: 'github-copilot', name: 'GitHub Copilot', note: l10n.t('GitHub Copilot') },
+	// Google ends this sign-in after 7 days and may review what is sent on the plan.
+	{ id: 'google-ai-ultra', name: 'Google AI Ultra', note: l10n.t('Google may review your chats · sign in again every 7 days') },
 	{ id: 'xai', name: 'xAI', note: l10n.t('Grok or X subscription') },
 	{ id: 'kimi-coding', name: 'Kimi For Coding', note: l10n.t('Kimi For Coding') },
 	{ id: 'openrouter', name: 'OpenRouter', note: l10n.t('OpenRouter credits') },
