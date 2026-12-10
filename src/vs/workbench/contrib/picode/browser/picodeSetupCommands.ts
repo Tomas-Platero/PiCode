@@ -53,8 +53,8 @@ CommandsRegistry.registerCommand({
 		try {
 			const session = await authenticationService.createSession(PICODE_AUTH_PROVIDER_ID, [], { activateImmediate: true });
 			notificationService.info(localize('picode.account.signedIn', "Signed in to PiCode as {0}.", session.account.label));
-		} catch (error) {
-			notificationService.warn(localize('picode.account.notSignedIn', "PiCode could not finish the sign-in: {0}", error instanceof Error ? error.message : String(error)));
+		} catch {
+			notificationService.warn(localize('picode.account.notSignedIn', "The sign-in didn't finish. Give it another try."));
 		}
 	}
 });

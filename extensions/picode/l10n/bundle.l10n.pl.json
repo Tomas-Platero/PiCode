@@ -343,7 +343,7 @@
 	"PiCode: the agent installed on your computer and its packages update where they live. PiCode never writes to them.": "PiCode: agent zainstalowany na Twoim komputerze i jego pakiety aktualizują się tam, gdzie są. PiCode nigdy w nich nie zapisuje.",
 	"PiCode: the agent installed on your computer keeps its own sign-ins, and PiCode never writes to them. Use a provider key instead, or switch to the built-in agent.": "PiCode: agent zainstalowany na Twoim komputerze ma własne logowania, a PiCode nigdy w nich nie zapisuje. Użyj klucza dostawcy albo przełącz się na wbudowanego agenta.",
 	"PiCode: the agent on your computer has no conversations to bring in.": "PiCode: agent na Twoim komputerze nie ma rozmów do przeniesienia.",
-	"PiCode: the agents' transcripts could not be read — {0}.": "PiCode: nie udało się odczytać zapisów agentów — {0}.",
+	"PiCode couldn't read what the agents did. Give it another try.": "PiCode nie mógł odczytać, co zrobili agenci. Spróbuj ponownie.",
 	"PiCode: the cloud holds no conversations to restore.": "PiCode: w chmurze nie ma rozmów do przywrócenia.",
 	"PiCode: the cloud holds no conversations to restore. ({0} unreadable ones were skipped.)": "PiCode: w chmurze nie ma rozmów do przywrócenia. (Pominięto {0} nieczytelnych.)",
 	"PiCode: the conversation could not continue — {0}": "PiCode: nie udało się kontynuować rozmowy — {0}",

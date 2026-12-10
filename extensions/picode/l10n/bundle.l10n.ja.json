@@ -343,7 +343,7 @@
 	"PiCode: the agent installed on your computer and its packages update where they live. PiCode never writes to them.": "PiCode: コンピューターにインストールされたエージェントとそのパッケージは、その場所で更新されます。PiCode が書き込むことはありません。",
 	"PiCode: the agent installed on your computer keeps its own sign-ins, and PiCode never writes to them. Use a provider key instead, or switch to the built-in agent.": "PiCode: コンピューターにインストールされたエージェントは独自のサインインを持ち、PiCode が書き込むことはありません。代わりにプロバイダーのキーを使うか、内蔵エージェントに切り替えてください。",
 	"PiCode: the agent on your computer has no conversations to bring in.": "PiCode: コンピューター上のエージェントに取り込める会話はありません。",
-	"PiCode: the agents' transcripts could not be read — {0}.": "PiCode: エージェントの記録を読み取れませんでした — {0}。",
+	"PiCode couldn't read what the agents did. Give it another try.": "エージェントの作業内容を読み取れませんでした。もう一度お試しください。",
 	"PiCode: the cloud holds no conversations to restore.": "PiCode: クラウドに復元する会話はありません。",
 	"PiCode: the cloud holds no conversations to restore. ({0} unreadable ones were skipped.)": "PiCode: クラウドに復元する会話はありません。（読み取れなかった {0} 件はスキップしました。）",
 	"PiCode: the conversation could not continue — {0}": "PiCode: 会話を続けられませんでした — {0}",

@@ -343,7 +343,7 @@
 	"PiCode: the agent installed on your computer and its packages update where they live. PiCode never writes to them.": "PiCode：安装在你电脑上的智能体及其软件包在它们所在的位置更新。PiCode 从不写入它们。",
 	"PiCode: the agent installed on your computer keeps its own sign-ins, and PiCode never writes to them. Use a provider key instead, or switch to the built-in agent.": "PiCode：安装在你电脑上的智能体有自己的登录信息，PiCode 从不写入它们。请改用提供方密钥，或切换到内置智能体。",
 	"PiCode: the agent on your computer has no conversations to bring in.": "PiCode：你电脑上的智能体没有可导入的对话。",
-	"PiCode: the agents' transcripts could not be read — {0}.": "PiCode: 无法读取 Agent 的记录 — {0}。",
+	"PiCode couldn't read what the agents did. Give it another try.": "PiCode 无法读取 Agent 做了什么，请再试一次。",
 	"PiCode: the cloud holds no conversations to restore.": "PiCode：云端没有可恢复的对话。",
 	"PiCode: the cloud holds no conversations to restore. ({0} unreadable ones were skipped.)": "PiCode：云端没有可恢复的对话。（已跳过 {0} 个无法读取的项目。）",
 	"PiCode: the conversation could not continue — {0}": "PiCode: 对话无法继续 — {0}",

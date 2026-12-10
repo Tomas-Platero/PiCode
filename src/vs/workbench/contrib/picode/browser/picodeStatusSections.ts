@@ -34,7 +34,7 @@ function sectionLabels(): readonly (readonly [PicodeStatusSectionId, string])[] 
 	return [
 		['environment', localize('picode.overview.environment', "Environment")],
 		['context', localize('picode.overview.context', "Context")],
-		['connectors', localize('picode.overview.connectors', "MCPs")],
+		['connectors', localize('picode.overview.connectors', "MCP servers")],
 		['changes', localize('picode.overview.changes', "Changes")],
 		['tasks', localize('picode.overview.tasks', "Tasks")],
 		['github', localize('picodeIssuesGithubTitle', "GitHub issues")],

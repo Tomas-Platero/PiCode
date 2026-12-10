@@ -343,7 +343,7 @@
 	"PiCode: the agent installed on your computer and its packages update where they live. PiCode never writes to them.": "PiCode: 컴퓨터에 설치된 에이전트와 그 패키지는 있는 곳에서 업데이트돼요. PiCode는 절대 쓰지 않아요.",
 	"PiCode: the agent installed on your computer keeps its own sign-ins, and PiCode never writes to them. Use a provider key instead, or switch to the built-in agent.": "PiCode: 컴퓨터에 설치된 에이전트는 자체 로그인을 쓰며, PiCode는 절대 쓰지 않아요. 대신 공급자 키를 쓰거나 내장 에이전트로 바꾸세요.",
 	"PiCode: the agent on your computer has no conversations to bring in.": "PiCode: 컴퓨터의 에이전트에 가져올 대화가 없어요.",
-	"PiCode: the agents' transcripts could not be read — {0}.": "PiCode: 에이전트 기록을 읽지 못했습니다 — {0}.",
+	"PiCode couldn't read what the agents did. Give it another try.": "에이전트가 한 일을 읽지 못했어요. 다시 시도해 주세요.",
 	"PiCode: the cloud holds no conversations to restore.": "PiCode: 클라우드에 복원할 대화가 없어요.",
 	"PiCode: the cloud holds no conversations to restore. ({0} unreadable ones were skipped.)": "PiCode: 클라우드에 복원할 대화가 없어요. (읽을 수 없는 {0}개는 건너뛰었어요.)",
 	"PiCode: the conversation could not continue — {0}": "PiCode: 대화를 이어가지 못했습니다 — {0}",
