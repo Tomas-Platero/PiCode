@@ -744,15 +744,19 @@ const COACH_ARRIVALS = {
 	resume: ['coachResume1', 'coachResume2'],
 	oneLess: ['coachOneLess1', 'coachOneLess2'],
 	oneLessNext: ['coachOneLessNext'],
+	chain: ['coachChain1', 'coachChain2', 'coachChain3'],
+	lastOne: ['coachLastOne'],
 	allDone: ['coachAllDone'],
 };
 
-/** Picks one of the ways to say it, never the same one twice in a row. */
+/** Picks one of the ways to say it: each one once before any is said again. */
 function arrivalLine(kind) {
+	coach.said ??= new Map();
 	const options = COACH_ARRIVALS[kind];
-	const fresh = options.filter(key => key !== coach.lastArrival);
-	const key = fresh[Math.floor(Math.random() * fresh.length)] ?? options[0];
-	coach.lastArrival = key;
+	const least = Math.min(...options.map(key => coach.said.get(key) ?? 0));
+	const fresh = options.filter(key => (coach.said.get(key) ?? 0) === least);
+	const key = fresh[Math.floor(Math.random() * fresh.length)];
+	coach.said.set(key, least + 1);
 	return key;
 }
 
@@ -769,11 +773,22 @@ function noticeArrival(from, to) {
 	if (finished) { state.backtracked.delete(fromStep); }
 	// Arriving at a step that was left behind, or that the chat still needs and was already passed.
 	if (railNeeds(step, to)) { state.backtracked.add(step); return arrivalLine('needed'); }
-	if (leftBehind(step, to)) { state.backtracked.add(step); return finished ? arrivalLine('oneLessNext') : arrivalLine('skipped'); }
+	if (leftBehind(step, to)) {
+		state.backtracked.add(step);
+		if (!finished) { return arrivalLine('skipped'); }
+		// Going through the left-behind steps one after another: "one less" once, then shorter
+		// lines that change, and the last one said as such.
+		const left = skippedSteps().filter(other => other !== fromStep);
+		if (left.length === 1 && left[0] === step) { return arrivalLine('lastOne'); }
+		if (!coach.saidOneLess) { coach.saidOneLess = true; return arrivalLine('oneLessNext'); }
+		return arrivalLine('chain');
+	}
 	// Leaving a step that had been left behind, now done: one less, or nothing left at all.
 	if (finished) {
 		const still = pendingSteps().filter(other => other !== fromStep);
-		return still.length === 0 ? arrivalLine('allDone') : arrivalLine('oneLess');
+		if (still.length === 0) { return arrivalLine('allDone'); }
+		// "One less" was said already on the way: the screen's own lines are enough.
+		return coach.saidOneLess ? undefined : arrivalLine('oneLess');
 	}
 	return undefined;
 }
