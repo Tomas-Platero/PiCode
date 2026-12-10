@@ -594,10 +594,10 @@ function railCategory(group, number) {
 	const indexes = group.steps.map(step => STEPS.indexOf(step));
 	const current = indexes.includes(state.step);
 	const done = index => state.visited.has(index) || stepConfigured(STEPS[index]);
-	const seen = !current && indexes.every(done);
-	// One of its steps left behind: said in red.
-	const skipped = !current && group.steps.some(step => leftBehind(step, STEPS.indexOf(step)));
-	const attention = !current && !skipped && group.steps.some(step => missingRequired(step) && done(STEPS.indexOf(step)));
+	// A step the chat needs is missing: amber; otherwise a step left behind: red.
+	const attention = !current && group.steps.some(step => railNeeds(step, STEPS.indexOf(step)));
+	const skipped = !current && !attention && group.steps.some(step => leftBehind(step, STEPS.indexOf(step)));
+	const seen = !current && !attention && indexes.every(done);
 	return el('button', {
 		type: 'button',
 		disabled: state.sync.phase !== 'idle' && state.sync.phase !== 'complete',
@@ -614,11 +614,11 @@ function railStep(step, index, number, inGroup) {
 	{
 		const current = index === state.step;
 		const configured = stepConfigured(step);
-		const seen = (state.visited.has(index) || configured) && !current;
+		// A step the chat needs, still empty: amber, opened or not.
+		const attention = railNeeds(step, index);
+		const seen = (state.visited.has(index) || configured) && !current && !attention;
 		const skipped = leftBehind(step, index);
 		const status = skipped ? { text: t('railSkipped') } : stepStatus(step);
-		// A step the chat needs, still empty: amber once it was opened, or whenever the setup is reopened.
-		const attention = !skipped && !current && missingRequired(step) && (state.visited.has(index) || !freshFirstRun());
 		return el('button', {
 			type: 'button',
 			disabled: state.sync.phase !== 'idle' && state.sync.phase !== 'complete',
@@ -2586,7 +2586,8 @@ function freshFirstRun() {
  * unfinished by an earlier one.
  */
 function leftBehind(step, index) {
-	if (index === state.step || state.visited.has(index) || stepConfigured(step) || step === 'welcome' || step === 'done') {
+	// A step the chat needs is never "left behind": it is missing, said in amber (see railNeeds).
+	if (index === state.step || state.visited.has(index) || stepConfigured(step) || missingRequired(step) || step === 'welcome' || step === 'done') {
 		return false;
 	}
 	return (freshFirstRun() && index < state.step) || state.savedPending.includes(step);
@@ -2613,6 +2614,14 @@ function pendingSteps() {
 		if (state.visited.has(index) || stepConfigured(step)) { return false; }
 		return freshFirstRun() || state.savedPending.includes(step);
 	});
+}
+
+/**
+ * A step the chat needs, still empty, shown as such: always once the setup is past it or reopened,
+ * so the same lack reads the same whether the step was opened or jumped over.
+ */
+function railNeeds(step, index) {
+	return index !== state.step && missingRequired(step) && (state.visited.has(index) || index < state.step || !freshFirstRun());
 }
 
 /** Tells the window what is unfinished, so even a closed window leaves the right reminder. */
