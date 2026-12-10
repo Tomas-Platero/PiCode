@@ -11,7 +11,7 @@ import { dirname, join } from 'node:path';
 import { IEnvironmentMainService } from '../../platform/environment/electron-main/environmentMainService.js';
 import { ILogService } from '../../platform/log/common/log.js';
 import { IProductService } from '../../platform/product/common/productService.js';
-import { cleanPending, onboardingReason, readOnboardingFlag, writeOnboardingFlag } from './picodeOnboardingFlag.js';
+import { cleanProgress, onboardingReason, readOnboardingFlag, SetupProgress, writeOnboardingFlag } from './picodeOnboardingFlag.js';
 import { registerSetupWindowState, signInFromSetup } from './picodeAccountSignIn.js';
 import { StorageScope, StorageTarget } from '../../platform/storage/common/storage.js';
 import { IEncryptionService } from '../../platform/encryption/common/encryptionService.js';
@@ -404,12 +404,13 @@ function readSignedInPicture(deps: OnboardingDeps): string {
  * one value is enough; it starts from what an earlier setup left, so closing a reopened window
  * without touching anything keeps the old reminder.
  */
-let setupPending: readonly string[] = [];
-function setPending(steps: readonly string[]): void { setupPending = steps; }
-function getPending(): readonly string[] { return setupPending; }
+let setupPending: SetupProgress = {};
+function setPending(progress: SetupProgress): void { setupPending = progress; }
+function getPending(): SetupProgress { return setupPending; }
 
 export async function showOnboardingWindow(deps: OnboardingDeps, mode: OnboardingMode): Promise<SetupWindowResult> {
-	setupPending = readOnboardingFlag(onboardingDataDir(deps))?.pending ?? [];
+	const earlier = readOnboardingFlag(onboardingDataDir(deps));
+	setupPending = { pending: earlier?.pending ?? [], seen: earlier?.seen ?? [], kept: earlier?.kept ?? [], ...(earlier?.at ? { at: earlier.at } : {}) };
 	const resources = onboardingResourceDir(deps);
 	const connector = connectorOutDir(deps);
 	if (resources === undefined || connector === undefined) {
@@ -788,6 +789,10 @@ function registerIpc(deps: OnboardingDeps, options: IpcOptions): { dispose: () =
 			syncAvailable: deps.createSyncSession !== undefined,
 			// What an earlier setup left unfinished, so a reopened one marks it and starts there.
 			pending: saved?.pending ?? [],
+			// What it saw and kept, and where it stopped, so the rail and the way back match.
+			seen: saved?.seen ?? [],
+			kept: saved?.kept ?? [],
+			...(saved?.at ? { at: saved.at } : {}),
 		};
 	}));
 
@@ -797,16 +802,24 @@ function registerIpc(deps: OnboardingDeps, options: IpcOptions): { dispose: () =
 		}
 		// The page reports its unfinished steps as it goes: a window closed mid-way still records them.
 		if (name === 'setupPending') {
-			setPending(cleanPending((payload as { steps?: unknown } | undefined)?.steps));
+			const report = (payload ?? {}) as Record<string, unknown>;
+			setPending(cleanProgress({ pending: report['steps'], seen: report['seen'], kept: report['kept'], at: report['at'] }));
 			return { ok: true };
 		}
 		const answer = await runHostCommand(deps, options.resources, options.connector, name, payload ?? {});
 		return { ...answer, snapshot: answer.ok ? ((answer.data as { snapshot?: unknown } | undefined)?.snapshot) : undefined };
 	}));
 
-	ipcMain.handle(CHANNELS.finish, guard(async (result: { folder?: unknown; skipped?: unknown; language?: unknown; pending?: unknown } | undefined) => {
-		const pending = result?.pending === undefined ? getPending() : cleanPending(result.pending);
-		writeOnboardingFlag(onboardingDataDir(deps), deps.productService.version, deps.logService, result?.skipped === true, pending);
+	ipcMain.handle(CHANNELS.finish, guard(async (result: { folder?: unknown; skipped?: unknown; language?: unknown; pending?: unknown; seen?: unknown; kept?: unknown } | undefined) => {
+		// Finished: no stopping point, the rest as reported. Skipped: where it stood stays.
+		const last = getPending();
+		const done = result?.skipped !== true;
+		const progress = cleanProgress({
+			pending: result?.pending === undefined ? last.pending : result.pending,
+			seen: result?.seen ?? last.seen, kept: result?.kept ?? last.kept,
+			at: done ? undefined : last.at,
+		});
+		writeOnboardingFlag(onboardingDataDir(deps), deps.productService.version, deps.logService, result?.skipped === true, progress);
 		const folder = typeof result?.folder === 'string' && result.folder.length > 0 ? result.folder : undefined;
 		const language = typeof result?.language === 'string' && /^[a-z]{2}(?:-[a-z]{2})?$/.test(result.language) ? result.language : undefined;
 		// The reply goes first; `finish` only hides the window, so the page is alive to receive it.

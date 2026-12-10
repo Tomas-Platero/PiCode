@@ -51,6 +51,15 @@ suite('PiCode onboarding flag', () => {
 		assert.strictEqual(readOnboardingFlag(dataDir)?.pending, undefined);
 	});
 
+	test('what was seen and kept, and where a closed setup stopped, come back as written', () => {
+		writeOnboardingFlag(dataDir, '1.142.1', undefined, true, { pending: ['provider'], seen: ['look', 'layout', 'bogus'], kept: ['layout'], at: 'packages' });
+		const flag = readOnboardingFlag(dataDir);
+		assert.deepStrictEqual([flag?.pending, flag?.seen, flag?.kept, flag?.at], [['provider'], ['layout', 'look'], ['layout'], 'packages']);
+		writeOnboardingFlag(dataDir, '1.142.1', undefined, false, { seen: ['layout'], at: 'done' });
+		const finished = readOnboardingFlag(dataDir);
+		assert.deepStrictEqual([finished?.seen, finished?.at], [['layout'], undefined]);
+	});
+
 	test('a skipped setup is recorded as done and as skipped', () => {
 		writeOnboardingFlag(dataDir, '1.142.1', undefined, true);
 		const flag = readOnboardingFlag(dataDir);

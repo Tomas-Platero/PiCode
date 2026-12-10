@@ -222,6 +222,10 @@ const state = {
 	readyOffered: false,
 	/** What an earlier setup left unfinished (from onboarding.json). */
 	savedPending: [],
+	/** What an earlier setup saw and left as it came, and the step it was closed on. */
+	savedSeen: [],
+	savedKept: [],
+	savedAt: undefined,
 	/** The last unfinished list sent to the window, so it is sent only when it changes. */
 	reportedPending: undefined,
 	/** The Model table's provider filter ('' = all) and sort column. */
@@ -2716,8 +2720,9 @@ async function chooseTheme(theme) {
  */
 function onDefault(step) {
 	switch (step) {
-		case 'layout': return state.mode === 'first-run' && state.layout === 'agent';
-		case 'gentle': return state.gentle !== undefined && state.gentle.persona === 'gentleman' && state.gentle.permissions === 'normal';
+		case 'layout': return state.layout === 'agent' && (state.mode === 'first-run' || state.savedKept.includes('layout'));
+		// Not read yet: what the last setup recorded stands until it is.
+		case 'gentle': return state.gentle === undefined ? state.savedKept.includes('gentle') : state.gentle.persona === 'gentleman' && state.gentle.permissions === 'normal';
 		case 'memory': return state.extras.memory === true && state.extras.memoryConfirm !== true;
 		case 'look': return (state.theme ?? DEFAULT_THEME) === DEFAULT_THEME;
 		default: return false;
@@ -2835,14 +2840,22 @@ function railNeeds(step, index) {
 }
 
 /** Tells the window what is unfinished, so even a closed window leaves the right reminder. */
+/** The steps opened, and those among them left as they came: remembered for the next time. */
+function progressSteps() {
+	const seen = STEPS.filter((step, index) => step !== 'welcome' && step !== 'done' && state.visited.has(index));
+	return { seen, kept: seen.filter(keptAsCame) };
+}
+
 function reportPending() {
 	// Not before the window said how it was opened: a reopened setup must not report a first run's list.
 	if (state.booted !== true) { return; }
 	const steps = pendingSteps();
-	const key = steps.join(',');
+	const { seen, kept } = progressSteps();
+	const at = STEPS[state.step];
+	const key = [steps, seen, kept, at].join('|');
 	if (key === state.reportedPending) { return; }
 	state.reportedPending = key;
-	void window.picode.command('setupPending', { steps }).catch(() => undefined);
+	void window.picode.command('setupPending', { steps, seen, kept, at }).catch(() => undefined);
 }
 
 /** Said once at the end when steps were left behind: PiCode recommends going back, one click away. */
@@ -3244,7 +3257,7 @@ async function finish(skipped) {
 				clearTimeout(limit);
 			}
 		}
-		await window.picode.finish({ skipped: skipped === true, folder: state.folder, language, pending: pendingSteps() });
+		await window.picode.finish({ skipped: skipped === true, folder: state.folder, language, pending: pendingSteps(), ...progressSteps() });
 	});
 }
 
@@ -3442,7 +3455,11 @@ async function main() {
 	});
 	try {
 		const boot = await window.picode.bootstrap();
-		state.savedPending = Array.isArray(boot?.pending) ? boot.pending.filter(step => STEPS.includes(step)) : [];
+		const known = list => Array.isArray(list) ? list.filter(step => STEPS.includes(step)) : [];
+		state.savedPending = known(boot?.pending);
+		state.savedSeen = known(boot?.seen);
+		state.savedKept = known(boot?.kept);
+		state.savedAt = STEPS.includes(boot?.at) ? boot.at : undefined;
 		state.syncAvailable = boot.syncAvailable === true;
 		// The computer's language, from the system itself: the browser here speaks the editor's.
 		if (Array.isArray(boot.systemLanguages) && boot.systemLanguages.length > 0) {
@@ -3492,8 +3509,13 @@ async function main() {
 	void loadInstructions();
 	void loadAddons();
 	void loadProviders();
-	// Reopened with steps still pending: start at the first one, the reason it was reopened.
-	const resume = state.mode !== 'first-run' && state.mode !== 'import' ? STEPS.findIndex(step => state.savedPending.includes(step) && !stepConfigured(step)) : -1;
+	const reopened = state.mode !== 'first-run' && state.mode !== 'import';
+	if (reopened) {
+		// What was seen last time still counts as seen: its colour and "default" come back with it.
+		for (const step of state.savedSeen) { state.visited.add(STEPS.indexOf(step)); }
+	}
+	// Closed half way: start where it stopped. Finished: start from the top, like any reopened setup.
+	const resume = reopened && state.savedAt !== undefined ? STEPS.indexOf(state.savedAt) : -1;
 	if (resume > 0) {
 		// Reopened where the last setup stopped: PiCode remembers it, like a person would.
 		coach.arrival = arrivalLine('resume');
