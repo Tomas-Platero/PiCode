@@ -3,7 +3,7 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { ILogService } from '../../platform/log/common/log.js';
 
@@ -123,6 +123,32 @@ export function writeOnboardingFlag(dataDir: string, productVersion: string | un
 	} catch (error) {
 		logService?.warn('[picode-onboarding] the setup could not record that it is done', error);
 	}
+}
+
+/**
+ * Whether leaving the setup early counts as skipping it.
+ *
+ * Only a setup that ran on its own can be skipped. One opened from the editor (Setup, Import) over a
+ * finished setup is just closed: it must not bring back the "two steps left" reminder.
+ */
+export function leavingIsSkip(mode: string, earlier: OnboardingFlag | undefined): boolean {
+	return (mode !== 'setup' && mode !== 'import') || earlier?.completed !== true || earlier.skipped === true;
+}
+
+/**
+ * Whether this computer already holds work of its own: conversations, edited files, shortcuts or
+ * snippets. The setup's own choices do not count. When it does, a cloud restore asks which side to
+ * keep instead of letting the cloud win.
+ */
+export function hasOwnContent(userDataDir: string, agentProfile: string | undefined): boolean {
+	const filled = (path: string): boolean => {
+		try { return readdirSync(path).length > 0; } catch { return false; }
+	};
+	const user = join(userDataDir, 'User');
+	return (agentProfile !== undefined && filled(join(agentProfile, 'sessions')))
+		|| filled(join(user, 'History'))
+		|| filled(join(user, 'snippets'))
+		|| existsSync(join(user, 'keybindings.json'));
 }
 
 /** The major version of the product, which is what decides an upgrade-run. */

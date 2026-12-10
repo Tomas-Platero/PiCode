@@ -228,6 +228,21 @@ export class UserDataSyncWorkbenchContribution extends Disposable implements IWo
 	/** Keeps one side for every file in conflict, then applies once, after the last. */
 	private async acceptAll(syncResource: IUserDataSyncResource & { readonly conflicts: readonly IResourcePreview[] }, side: 'local' | 'remote'): Promise<void> {
 		const previews = [...syncResource.conflicts];
+		// One file is what the button says; several at once are asked about first.
+		if (previews.length > 1) {
+			const { confirmed } = await this.dialogService.confirm({
+				message: side === 'local'
+					? localize('picodeSyncKeepDeviceAll', "Keep this device's version of {0} files?", previews.length)
+					: localize('picodeSyncKeepCloudAll', "Keep the cloud version of {0} files?", previews.length),
+				detail: side === 'local'
+					? localize('picodeSyncKeepDeviceAllDetail', "The cloud copies will be replaced with the ones on this device.")
+					: localize('picodeSyncKeepCloudAllDetail', "The copies on this device will be replaced with the ones in the cloud."),
+				primaryButton: side === 'local'
+					? localize('picodeSyncKeepDeviceVersion', "Keep This Device's Version")
+					: localize('picodeSyncKeepCloudVersion', "Keep Cloud Version"),
+			});
+			if (!confirmed) { return; }
+		}
 		const target = { syncResource: syncResource.syncResource, profile: syncResource.profile };
 		try {
 			for (let index = 0; index < previews.length; index++) {

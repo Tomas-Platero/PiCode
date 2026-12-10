@@ -11,7 +11,7 @@ import { dirname, join } from 'node:path';
 import { IEnvironmentMainService } from '../../platform/environment/electron-main/environmentMainService.js';
 import { ILogService } from '../../platform/log/common/log.js';
 import { IProductService } from '../../platform/product/common/productService.js';
-import { cleanProgress, onboardingReason, readOnboardingFlag, SetupProgress, writeOnboardingFlag } from './picodeOnboardingFlag.js';
+import { cleanProgress, hasOwnContent, leavingIsSkip, onboardingReason, readOnboardingFlag, SetupProgress, writeOnboardingFlag } from './picodeOnboardingFlag.js';
 import { registerSetupWindowState, signInFromSetup } from './picodeAccountSignIn.js';
 import { StorageScope, StorageTarget } from '../../platform/storage/common/storage.js';
 import { IEncryptionService } from '../../platform/encryption/common/encryptionService.js';
@@ -514,7 +514,8 @@ export async function showOnboardingWindow(deps: OnboardingDeps, mode: Onboardin
 		deps.logService.info(`[picode-onboarding] close request origin: ${caller}`);
 		// Closing the window before the end is a skip: the editor offers to finish preparing the chat,
 		// and reminds of the steps the page last reported as unfinished.
-		writeOnboardingFlag(onboardingDataDir(deps), deps.productService.version, deps.logService, true, setupPending);
+		const skipped = leavingIsSkip(mode, earlier);
+		writeOnboardingFlag(onboardingDataDir(deps), deps.productService.version, deps.logService, skipped, skipped ? setupPending : { ...setupPending, at: undefined });
 		finish({}, 'close-request');
 	});
 
@@ -768,8 +769,11 @@ function registerIpc(deps: OnboardingDeps, options: IpcOptions): { dispose: () =
 	};
 
 	ipcMain.handle(CHANNELS.syncStart, guard(async () => {
+		const bridge = syncBridge;
 		await retiring;
-		return syncBridge.start();
+		// Left, or signed out, while it waited: starting now would open a sync nobody is looking at.
+		if (bridge !== syncBridge) { return { ok: false, error: 'Sync was left before it started.', terminal: false }; }
+		return bridge.start();
 	}));
 	ipcMain.handle(CHANNELS.syncAbort, guard(async () => {
 		const left = syncBridge;
@@ -811,6 +815,8 @@ function registerIpc(deps: OnboardingDeps, options: IpcOptions): { dispose: () =
 			// Offered only when the host can really open a sync session; the plan is still verified
 			// live with the service before any sync starts.
 			syncAvailable: deps.createSyncSession !== undefined,
+			// With work of its own here, a restore asks which side to keep.
+			hasOwnContent: hasOwnContent(deps.environmentMainService.userDataPath, internalProfileDir(deps)),
 			// What an earlier setup left unfinished, so a reopened one marks it and starts there.
 			pending: saved?.pending ?? [],
 			// What it saw and kept, and where it stopped, so the rail and the way back match.
@@ -843,7 +849,7 @@ function registerIpc(deps: OnboardingDeps, options: IpcOptions): { dispose: () =
 			seen: result?.seen ?? last.seen, kept: result?.kept ?? last.kept,
 			at: done ? undefined : last.at,
 		});
-		writeOnboardingFlag(onboardingDataDir(deps), deps.productService.version, deps.logService, result?.skipped === true, progress);
+		writeOnboardingFlag(onboardingDataDir(deps), deps.productService.version, deps.logService, result?.skipped === true && leavingIsSkip(options.mode, readOnboardingFlag(onboardingDataDir(deps))), progress);
 		const folder = typeof result?.folder === 'string' && result.folder.length > 0 ? result.folder : undefined;
 		const language = typeof result?.language === 'string' && /^[a-z]{2}(?:-[a-z]{2})?$/.test(result.language) ? result.language : undefined;
 		// The reply goes first; `finish` only hides the window, so the page is alive to receive it.

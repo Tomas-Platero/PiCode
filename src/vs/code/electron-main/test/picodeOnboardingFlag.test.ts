@@ -4,10 +4,10 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as assert from 'assert';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { ONBOARDING_VERSION, majorVersion, onboardingReason, readOnboardingFlag, writeOnboardingFlag } from '../picodeOnboardingFlag.js';
+import { ONBOARDING_VERSION, hasOwnContent, leavingIsSkip, majorVersion, onboardingReason, readOnboardingFlag, writeOnboardingFlag } from '../picodeOnboardingFlag.js';
 
 /**
  * The start-up contract, as tests: a first run asks, every later run does not, an upgrade asks
@@ -23,6 +23,30 @@ suite('PiCode onboarding flag', () => {
 
 	teardown(() => {
 		rmSync(dataDir, { recursive: true, force: true });
+	});
+
+	test('closing a finished setup opened from the editor is not a skip', () => {
+		const done = { completed: true };
+		assert.strictEqual(leavingIsSkip('first-run', undefined), true);
+		assert.strictEqual(leavingIsSkip('update', done), true);
+		assert.strictEqual(leavingIsSkip('setup', done), false);
+		assert.strictEqual(leavingIsSkip('import', done), false);
+		assert.strictEqual(leavingIsSkip('setup', { completed: true, skipped: true }), true);
+	});
+
+	test('only work of the person makes a computer not empty', () => {
+		const user = join(dataDir, 'User');
+		const profile = join(dataDir, 'pi-agent');
+		mkdirSync(user, { recursive: true });
+		mkdirSync(join(profile, 'sessions'), { recursive: true });
+		// What the setup itself writes does not count.
+		writeFileSync(join(user, 'settings.json'), '{}');
+		assert.strictEqual(hasOwnContent(dataDir, profile), false);
+		mkdirSync(join(profile, 'sessions', 'project'));
+		assert.strictEqual(hasOwnContent(dataDir, profile), true);
+		assert.strictEqual(hasOwnContent(dataDir, undefined), false);
+		writeFileSync(join(user, 'keybindings.json'), '[]');
+		assert.strictEqual(hasOwnContent(dataDir, undefined), true);
 	});
 
 	test('a missing flag is a first run', () => {

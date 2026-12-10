@@ -1207,9 +1207,9 @@ async function startCloud() {
 		if (state.syncAttempt !== attempt) { return; }
 		if (!Array.isArray(answer.conflicts)) { throw new Error(t('cloudUnavailable')); }
 		state.sync = { phase: 'ready', conflicts: answer.conflicts, error: undefined };
-		// A first start has nothing of its own yet, only the defaults: the cloud wins without asking.
-		// The choice is shown only if that fails.
-		if (answer.conflicts.length > 0) { await resolveAllCloud('remote'); }
+		// A computer with only the defaults lets the cloud win without asking. One that already holds
+		// something of the person's shows the choice instead, as it does when that fails.
+		if (answer.conflicts.length > 0 && !state.hasOwnContent) { await resolveAllCloud('remote'); }
 		if (state.sync.phase === 'ready' && state.sync.conflicts.length === 0 && !state.sync.error) { await finishCloud(); return; }
 	} catch (error) {
 		if (state.syncAttempt !== attempt) { return; }
@@ -3499,6 +3499,7 @@ async function main() {
 		state.savedKept = known(boot?.kept);
 		state.savedAt = STEPS.includes(boot?.at) ? boot.at : undefined;
 		state.syncAvailable = boot.syncAvailable === true;
+		state.hasOwnContent = boot.hasOwnContent === true;
 		// The computer's language, from the system itself: the browser here speaks the editor's.
 		if (Array.isArray(boot.systemLanguages) && boot.systemLanguages.length > 0) {
 			const detected = initialLanguage(boot.systemLanguages);
