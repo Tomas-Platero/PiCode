@@ -3257,5 +3257,15 @@
 	"picodeWhatsNew.fix.syncRows": "**すっきりしたクラウド同期の一覧。** 何も入ることのなかった行(エディター独自の MCP サーバーとプロンプトファイル)をなくしました。MCP サーバーはすでにエージェントと一緒に同期されます。一覧のフォルダーアイコンも崩れて表示されなくなりました。",
 	"picodeWhatsNew.fix.agentPage": "**エージェントの考えが見えるように。** カードからエージェントを開くと、その推論がすぐに、チャットと同じ淡いアンバー色で表示されます。各ツールは名前の下に折りたたまれ、中にはコマンドとその出力があります。成功したときは淡い緑、失敗したときは淡い赤の背景です。",
 	"picodeWhatsNew.fix.syncFileIcons": "**各ファイルに本来のアイコン。** クラウド同期 › 以前のコピー で、ファイルの横にフォルダーのアイコンが出なくなりました。",
-	"picodeWhatsNew.fix.leanAgents": "**エージェントがすぐに動き出します。** 各エージェントは必要なものだけで起動するようになり、これまでの約半分の時間で作業を始められます。"
+	"picodeWhatsNew.fix.leanAgents": "**エージェントがすぐに動き出します。** 各エージェントは必要なものだけで起動するようになり、これまでの約半分の時間で作業を始められます。",
+	"picodePending.layout": "レイアウト",
+	"picodePending.gentle": "エージェントの働き方",
+	"picodePending.memory": "記憶",
+	"picodePending.you": "あなたについて",
+	"picodePending.packages": "エージェント用パッケージ",
+	"picodePending.extensions": "エディターの拡張機能",
+	"picodePending.look": "見た目",
+	"picodePending.message": "PiCode の設定でまだ残っている手順があります: {0}。すぐに終わり、PiCode があなた好みに動けるようになります。",
+	"picodePending.finish": "設定を完了する",
+	"picodePending.silence": "今後は表示しない"
 }

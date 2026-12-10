@@ -3257,5 +3257,15 @@
 	"picodeWhatsNew.fix.syncRows": "**Daha düzenli bir bulut eşitleme listesi.** Hiçbir zaman bir şey içeremeyecek satırlar, yani düzenleyicinin kendi MCP sunucuları ve istem dosyaları kaldırıldı: MCP sunucuların zaten Ajanlar ile birlikte eşitleniyor. Listedeki klasör simgeleri de artık bozuk görünmüyor.",
 	"picodeWhatsNew.fix.agentPage": "**Bir ajanın ne düşündüğünü gör.** Bir ajanı kartından açtığında, düşünme süreci hemen sohbettekiyle aynı yumuşak kehribar renginde görünür. Her araç kendi adının altında katlanır; içinde komut ve çıktısı yer alır, başarılıysa açık yeşil, başarısızsa açık kırmızı zemin üzerinde.",
 	"picodeWhatsNew.fix.syncFileIcons": "**Her dosya kendi simgesiyle.** Bulut eşitleme › Önceki kopyalar bölümünde dosyaların yanında artık klasör simgesi çıkmıyor.",
-	"picodeWhatsNew.fix.leanAgents": "**Ajanlar daha erken başlıyor.** Her ajan artık yalnızca ihtiyaç duyduğu şeylerle açılıyor; böylece eskisinin yaklaşık yarısı kadar sürede çalışmaya hazır."
+	"picodeWhatsNew.fix.leanAgents": "**Ajanlar daha erken başlıyor.** Her ajan artık yalnızca ihtiyaç duyduğu şeylerle açılıyor; böylece eskisinin yaklaşık yarısı kadar sürede çalışmaya hazır.",
+	"picodePending.layout": "Düzen",
+	"picodePending.gentle": "Ajanlarının çalışma şekli",
+	"picodePending.memory": "Hafıza",
+	"picodePending.you": "Hakkında",
+	"picodePending.packages": "Ajan paketleri",
+	"picodePending.extensions": "Editör uzantıları",
+	"picodePending.look": "Görünüm",
+	"picodePending.message": "PiCode kurulumunda hâlâ birkaç adım kaldı: {0}. Bir dakika sürer ve PiCode'un istediğin gibi çalışmasına yardımcı olur.",
+	"picodePending.finish": "Kurulumu bitir",
+	"picodePending.silence": "Bir daha hatırlatma"
 }

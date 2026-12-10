@@ -11,7 +11,7 @@ import { dirname, join } from 'node:path';
 import { IEnvironmentMainService } from '../../platform/environment/electron-main/environmentMainService.js';
 import { ILogService } from '../../platform/log/common/log.js';
 import { IProductService } from '../../platform/product/common/productService.js';
-import { onboardingReason, readOnboardingFlag, writeOnboardingFlag } from './picodeOnboardingFlag.js';
+import { cleanPending, onboardingReason, readOnboardingFlag, writeOnboardingFlag } from './picodeOnboardingFlag.js';
 import { registerSetupWindowState, signInFromSetup } from './picodeAccountSignIn.js';
 import { StorageScope, StorageTarget } from '../../platform/storage/common/storage.js';
 import { IEncryptionService } from '../../platform/encryption/common/encryptionService.js';
@@ -399,7 +399,17 @@ function readSignedInPicture(deps: OnboardingDeps): string {
 	}
 }
 
+/**
+ * The steps the open setup page last reported as unfinished. One setup window exists at a time, so
+ * one value is enough; it starts from what an earlier setup left, so closing a reopened window
+ * without touching anything keeps the old reminder.
+ */
+let setupPending: readonly string[] = [];
+function setPending(steps: readonly string[]): void { setupPending = steps; }
+function getPending(): readonly string[] { return setupPending; }
+
 export async function showOnboardingWindow(deps: OnboardingDeps, mode: OnboardingMode): Promise<SetupWindowResult> {
+	setupPending = readOnboardingFlag(onboardingDataDir(deps))?.pending ?? [];
 	const resources = onboardingResourceDir(deps);
 	const connector = connectorOutDir(deps);
 	if (resources === undefined || connector === undefined) {
@@ -493,8 +503,9 @@ export async function showOnboardingWindow(deps: OnboardingDeps, mode: Onboardin
 		const caller = new Error('close request').stack?.split('\n').slice(2, 6).map(line => line.trim()).join(' <- ') ?? 'sin traza';
 		deps.logService.info(`[picode-onboarding] the setup window got a close request (focused=${!window.isDestroyed() && window.isFocused()}, visible=${!window.isDestroyed() && window.isVisible()}, windows=${BrowserWindow.getAllWindows().length}); opening the editor`);
 		deps.logService.info(`[picode-onboarding] close request origin: ${caller}`);
-		// Closing the window before the end is a skip: the editor offers to finish preparing the chat.
-		writeOnboardingFlag(onboardingDataDir(deps), deps.productService.version, deps.logService, true);
+		// Closing the window before the end is a skip: the editor offers to finish preparing the chat,
+		// and reminds of the steps the page last reported as unfinished.
+		writeOnboardingFlag(onboardingDataDir(deps), deps.productService.version, deps.logService, true, setupPending);
 		finish({}, 'close-request');
 	});
 
@@ -754,6 +765,7 @@ function registerIpc(deps: OnboardingDeps, options: IpcOptions): { dispose: () =
 	ipcMain.handle(CHANNELS.syncCancel, guard(() => syncBridge.cancel()));
 
 	ipcMain.handle(CHANNELS.bootstrap, guard(async () => {
+		const saved = readOnboardingFlag(onboardingDataDir(deps));
 		deps.logService.info(`[picode-onboarding] the setup page asked for its state (${options.mode})`);
 		const state = await runHostCommand(deps, options.resources, options.connector, 'state', {});
 		return {
@@ -774,6 +786,8 @@ function registerIpc(deps: OnboardingDeps, options: IpcOptions): { dispose: () =
 			// Offered only when the host can really open a sync session; the plan is still verified
 			// live with the service before any sync starts.
 			syncAvailable: deps.createSyncSession !== undefined,
+			// What an earlier setup left unfinished, so a reopened one marks it and starts there.
+			pending: saved?.pending ?? [],
 		};
 	}));
 
@@ -781,12 +795,18 @@ function registerIpc(deps: OnboardingDeps, options: IpcOptions): { dispose: () =
 		if (typeof name !== 'string' || name.length === 0) {
 			return { ok: false, error: 'the setup asked for nothing' };
 		}
+		// The page reports its unfinished steps as it goes: a window closed mid-way still records them.
+		if (name === 'setupPending') {
+			setPending(cleanPending((payload as { steps?: unknown } | undefined)?.steps));
+			return { ok: true };
+		}
 		const answer = await runHostCommand(deps, options.resources, options.connector, name, payload ?? {});
 		return { ...answer, snapshot: answer.ok ? ((answer.data as { snapshot?: unknown } | undefined)?.snapshot) : undefined };
 	}));
 
-	ipcMain.handle(CHANNELS.finish, guard(async (result: { folder?: unknown; skipped?: unknown; language?: unknown } | undefined) => {
-		writeOnboardingFlag(onboardingDataDir(deps), deps.productService.version, deps.logService, result?.skipped === true);
+	ipcMain.handle(CHANNELS.finish, guard(async (result: { folder?: unknown; skipped?: unknown; language?: unknown; pending?: unknown } | undefined) => {
+		const pending = result?.pending === undefined ? getPending() : cleanPending(result.pending);
+		writeOnboardingFlag(onboardingDataDir(deps), deps.productService.version, deps.logService, result?.skipped === true, pending);
 		const folder = typeof result?.folder === 'string' && result.folder.length > 0 ? result.folder : undefined;
 		const language = typeof result?.language === 'string' && /^[a-z]{2}(?:-[a-z]{2})?$/.test(result.language) ? result.language : undefined;
 		// The reply goes first; `finish` only hides the window, so the page is alive to receive it.

@@ -3257,5 +3257,15 @@
 	"picodeWhatsNew.fix.syncRows": "**更清爽的雲端同步清單。** 移除了永遠不會有內容的列：編輯器自帶的 MCP 伺服器和提示檔案。你的 MCP 伺服器已經隨代理程式一起同步。清單中的資料夾圖示也不再顯示為損壞的符號。",
 	"picodeWhatsNew.fix.agentPage": "**看看代理程式是怎麼想的。** 從卡片開啟一個代理程式，它的思考過程會立刻顯示出來，顏色與聊天中一樣是柔和的琥珀色。每個工具都摺疊在自己的名稱下，裡面是命令和輸出：成功時為淺綠色背景，失敗時為淺紅色背景。",
 	"picodeWhatsNew.fix.syncFileIcons": "**每個檔案都有自己的圖示。** 在 雲端同步 › 較早的副本 中，檔案旁邊不再多出一個資料夾圖示。",
-	"picodeWhatsNew.fix.leanAgents": "**代理程式更快開工。** 現在每個代理程式啟動時只載入它需要的內容，準備就緒的時間約為以前的一半。"
+	"picodeWhatsNew.fix.leanAgents": "**代理程式更快開工。** 現在每個代理程式啟動時只載入它需要的內容，準備就緒的時間約為以前的一半。",
+	"picodePending.layout": "版面配置",
+	"picodePending.gentle": "代理的工作方式",
+	"picodePending.memory": "記憶",
+	"picodePending.you": "關於你",
+	"picodePending.packages": "代理擴充套件",
+	"picodePending.extensions": "編輯器擴充功能",
+	"picodePending.look": "外觀",
+	"picodePending.message": "PiCode 設定還剩幾步：{0}。只要一分鐘，就能讓 PiCode 更合你的心意。",
+	"picodePending.finish": "完成設定",
+	"picodePending.silence": "不再提醒"
 }

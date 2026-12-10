@@ -37,6 +37,20 @@ suite('PiCode onboarding flag', () => {
 		assert.strictEqual(onboardingReason(flag, '1.142.9'), undefined);
 	});
 
+	test('the steps left unfinished are recorded, known ids only, in the setup order', () => {
+		writeOnboardingFlag(dataDir, '1.142.1', undefined, true, ['look', 'memory', 'bogus', 'memory', 'provider']);
+		const flag = readOnboardingFlag(dataDir);
+		assert.deepStrictEqual(flag?.pending, ['provider', 'memory', 'look']);
+		writeFileSync(join(dataDir, 'onboarding.json'), JSON.stringify({ completed: true, pending: 'memory' }));
+		assert.strictEqual(readOnboardingFlag(dataDir)?.pending, undefined);
+	});
+
+	test('a setup finished with nothing pending leaves no reminder behind', () => {
+		writeOnboardingFlag(dataDir, '1.142.1', undefined, true, ['memory']);
+		writeOnboardingFlag(dataDir, '1.142.1', undefined, false, []);
+		assert.strictEqual(readOnboardingFlag(dataDir)?.pending, undefined);
+	});
+
 	test('a skipped setup is recorded as done and as skipped', () => {
 		writeOnboardingFlag(dataDir, '1.142.1', undefined, true);
 		const flag = readOnboardingFlag(dataDir);

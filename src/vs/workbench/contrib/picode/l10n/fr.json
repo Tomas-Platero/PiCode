@@ -3257,5 +3257,15 @@
 	"picodeWhatsNew.fix.syncRows": "**Une liste de synchronisation plus claire.** Les lignes qui ne pouvaient jamais rien contenir, les serveurs MCP propres à l'éditeur et les fichiers d'instructions, ont disparu : vos serveurs MCP voyagent déjà avec Agents. Et les icônes de dossier de la liste ne s'affichent plus cassées.",
 	"picodeWhatsNew.fix.agentPage": "**Voyez ce qu'un agent a pensé.** En ouvrant un agent depuis sa carte, son raisonnement s'affiche tout de suite, dans le même ambre doux que le chat. Chaque outil se replie sous son nom, avec à l'intérieur la commande et sa sortie, sur fond vert clair quand tout s'est bien passé et rouge clair en cas d'échec.",
 	"picodeWhatsNew.fix.syncFileIcons": "**Chaque fichier avec sa propre icône.** Dans Synchronisation cloud › Copies précédentes, les fichiers n'affichent plus une icône de dossier à côté de la leur.",
-	"picodeWhatsNew.fix.leanAgents": "**Les agents démarrent plus vite.** Chaque agent ne charge plus que ce dont il a besoin : il est prêt à travailler en deux fois moins de temps qu'avant."
+	"picodeWhatsNew.fix.leanAgents": "**Les agents démarrent plus vite.** Chaque agent ne charge plus que ce dont il a besoin : il est prêt à travailler en deux fois moins de temps qu'avant.",
+	"picodePending.layout": "Disposition",
+	"picodePending.gentle": "Façon de travailler de vos agents",
+	"picodePending.memory": "Mémoire",
+	"picodePending.you": "À propos de vous",
+	"picodePending.packages": "Paquets d’agents",
+	"picodePending.extensions": "Extensions de l’éditeur",
+	"picodePending.look": "Apparence",
+	"picodePending.message": "Il reste quelques étapes dans la configuration de PiCode : {0}. Ça ne prend qu’une minute et PiCode travaillera à votre goût.",
+	"picodePending.finish": "Terminer la configuration",
+	"picodePending.silence": "Ne plus me le rappeler"
 }

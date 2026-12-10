@@ -16,6 +16,7 @@ import './picodeAutoTrust.js';
 import './settings/picodeImportPage.js';
 import './settings/picodeInstructionsPage.js';
 import './picodeSetupNudge.js';
+import './picodeSetupPending.js';
 import './account/picodeAccount.contribution.js';
 import './account/issues/picodeIssues.contribution.js';
 import './account/picodePlanRefresh.js';

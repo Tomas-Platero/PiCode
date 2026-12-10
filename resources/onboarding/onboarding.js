@@ -212,6 +212,10 @@ const state = {
 	instructions: undefined,
 	/** The Model step's filter. */
 	modelQuery: '',
+	/** What an earlier setup left unfinished (from onboarding.json). */
+	savedPending: [],
+	/** The last unfinished list sent to the window, so it is sent only when it changes. */
+	reportedPending: undefined,
 	/** The Model table's provider filter ('' = all) and sort column. */
 	modelProvider: '',
 	modelSort: 'model',
@@ -589,10 +593,11 @@ function renderRail() {
 function railCategory(group, number) {
 	const indexes = group.steps.map(step => STEPS.indexOf(step));
 	const current = indexes.includes(state.step);
-	const seen = !current && indexes.every(index => state.visited.has(index));
-	// Jumped past without opening one of its steps: left behind, said in red.
-	const skipped = !current && indexes.some(index => index < state.step && !state.visited.has(index));
-	const attention = seen && group.steps.some(step => stepStatus(step).attention === true);
+	const done = index => state.visited.has(index) || stepConfigured(STEPS[index]);
+	const seen = !current && indexes.every(done);
+	// One of its steps left behind: said in red.
+	const skipped = !current && group.steps.some(step => leftBehind(step, STEPS.indexOf(step)));
+	const attention = !current && !skipped && group.steps.some(step => missingRequired(step) && done(STEPS.indexOf(step)));
 	return el('button', {
 		type: 'button',
 		disabled: state.sync.phase !== 'idle' && state.sync.phase !== 'complete',
@@ -608,10 +613,12 @@ function railCategory(group, number) {
 function railStep(step, index, number, inGroup) {
 	{
 		const current = index === state.step;
-		const seen = state.visited.has(index) && !current;
-		const skipped = !current && index < state.step && !state.visited.has(index);
+		const configured = stepConfigured(step);
+		const seen = (state.visited.has(index) || configured) && !current;
+		const skipped = leftBehind(step, index);
 		const status = skipped ? { text: t('railSkipped') } : stepStatus(step);
-		const attention = status.attention === true && seen;
+		// A step the chat needs, still empty: amber once it was opened, or whenever the setup is reopened.
+		const attention = !skipped && !current && missingRequired(step) && (state.visited.has(index) || !freshFirstRun());
 		return el('button', {
 			type: 'button',
 			disabled: state.sync.phase !== 'idle' && state.sync.phase !== 'complete',
@@ -689,7 +696,7 @@ const COACH_SCENES = {
 function coachKey() {
 	const name = STEPS[state.step];
 	if (name !== 'welcome') {
-		return { layout: 'coachLayout', provider: 'coachAgent', agent: 'coachModel', gentle: 'coachGentle', memory: 'coachMemory', you: 'coachYou', packages: 'coachAddons', extensions: 'coachAddonsExt', look: 'coachLook', done: skippedSteps().length > 0 ? 'coachDoneMissing' : 'coachDone' }[name];
+		return { layout: 'coachLayout', provider: 'coachAgent', agent: 'coachModel', gentle: 'coachGentle', memory: 'coachMemory', you: 'coachYou', packages: 'coachAddons', extensions: 'coachAddonsExt', look: 'coachLook', done: pendingSteps().length > 0 ? 'coachDoneMissing' : 'coachDone' }[name];
 	}
 	const signedIn = state.account.state === 'signed-in';
 	if (state.mode === 'first-run' && state.syncAvailable && state.welcomeStage === 'cloud' && signedIn && state.account.plan === 'pro') {
@@ -928,6 +935,7 @@ function render() {
 	renderCoach();
 	renderRail();
 	renderFooter();
+	reportPending();
 	renderNotice();
 	renderBusy();
 	if (shownStep !== state.step) {
@@ -2550,21 +2558,87 @@ async function chooseTheme(theme) {
  * Step 5: ready
  * ------------------------------------------------------------------ */
 
-/** Steps before this one that were jumped past without being opened. */
+/** Steps that must hold something for the chat to answer. */
+const REQUIRED_STEPS = ['provider', 'agent'];
+
+/**
+ * Whether a step already holds the person's own choice, wherever it was made (this setup, Settings,
+ * the cloud). Such a step counts as done even if it was never opened here.
+ */
+function stepConfigured(step) {
+	switch (step) {
+		case 'provider': return providerList().some(provider => provider.models.length > 0);
+		case 'agent': return hasModel();
+		case 'you': return (state.instructions ?? '').trim().length > 0;
+		case 'packages': return (state.addons?.addedPackages.length ?? 0) > 0;
+		case 'extensions': return (state.addons?.queuedExtensions.length ?? 0) > 0;
+		default: return false;
+	}
+}
+
+/** A first setup on a fresh profile: only there does "not opened" mean "not done". */
+function freshFirstRun() {
+	return state.mode === 'first-run' && state.sync.phase !== 'complete';
+}
+
+/**
+ * Left behind: not opened, holding nothing, and either jumped past in a first setup or left
+ * unfinished by an earlier one.
+ */
+function leftBehind(step, index) {
+	if (index === state.step || state.visited.has(index) || stepConfigured(step) || step === 'welcome' || step === 'done') {
+		return false;
+	}
+	return (freshFirstRun() && index < state.step) || state.savedPending.includes(step);
+}
+
+/** Steps before this one that were left behind. */
 function skippedSteps() {
-	return STEPS.filter((step, index) => index < state.step && !state.visited.has(index));
+	return STEPS.filter((step, index) => leftBehind(step, index));
+}
+
+/** A step the chat needs that still holds nothing, opened or not. */
+function missingRequired(step) {
+	return REQUIRED_STEPS.includes(step) && !stepConfigured(step);
+}
+
+/**
+ * What stays unfinished if the setup closed now: the steps the chat needs and lack, plus those
+ * neither opened nor configured (in a first setup) or still pending from an earlier one.
+ */
+function pendingSteps() {
+	return STEPS.filter((step, index) => {
+		if (step === 'welcome' || step === 'done') { return false; }
+		if (missingRequired(step)) { return true; }
+		if (state.visited.has(index) || stepConfigured(step)) { return false; }
+		return freshFirstRun() || state.savedPending.includes(step);
+	});
+}
+
+/** Tells the window what is unfinished, so even a closed window leaves the right reminder. */
+function reportPending() {
+	// Not before the window said how it was opened: a reopened setup must not report a first run's list.
+	if (state.booted !== true) { return; }
+	const steps = pendingSteps();
+	const key = steps.join(',');
+	if (key === state.reportedPending) { return; }
+	state.reportedPending = key;
+	void window.picode.command('setupPending', { steps }).catch(() => undefined);
 }
 
 /** Said once at the end when steps were left behind: PiCode recommends going back, one click away. */
 function missingNotice() {
-	const missing = skippedSteps();
+	const required = STEPS.filter(missingRequired);
+	const missing = STEPS.filter(step => required.includes(step) || skippedSteps().includes(step));
 	if (missing.length === 0) { return undefined; }
 	const names = missing.map(step => t('steps')[step] ?? step);
-	return el('div', { class: 'missing-notice', key: 'missing', role: 'status' },
+	const blocking = required.length > 0;
+	return el('div', { class: `missing-notice${blocking ? ' blocking' : ''}`, key: 'missing', role: 'status' },
 		el('img', { class: 'missing-mark', src: 'media/picode.svg', alt: '' }),
 		el('div', { class: 'missing-text' },
-			el('strong', { text: t('doneMissingTitle') }),
-			el('span', { text: t('doneMissingBody', names.join(', ')) }),
+			el('strong', { text: blocking ? t('doneNeedsTitle') : t('doneMissingTitle') }),
+			el('span', { text: blocking ? t('doneNeedsBody', names.join(', ')) : t('doneMissingBody', names.join(', ')) }),
+			el('span', { class: 'missing-later', text: t('doneMissingLater') }),
 		),
 		el('button', { type: 'button', class: 'primary compact', onclick: () => go(STEPS.indexOf(missing[0])) }, t('doneMissingAction')),
 	);
@@ -2920,7 +2994,7 @@ async function finish(skipped) {
 				clearTimeout(limit);
 			}
 		}
-		await window.picode.finish({ skipped: skipped === true, folder: state.folder, language });
+		await window.picode.finish({ skipped: skipped === true, folder: state.folder, language, pending: pendingSteps() });
 	});
 }
 
@@ -3109,6 +3183,7 @@ async function main() {
 	});
 	try {
 		const boot = await window.picode.bootstrap();
+		state.savedPending = Array.isArray(boot?.pending) ? boot.pending.filter(step => STEPS.includes(step)) : [];
 		state.syncAvailable = boot.syncAvailable === true;
 		// The computer's language, from the system itself: the browser here speaks the editor's.
 		if (Array.isArray(boot.systemLanguages) && boot.systemLanguages.length > 0) {
@@ -3152,7 +3227,15 @@ async function main() {
 		setNotice(`${t('errorTitle')}: ${messageOf(error)}`, 'error');
 	}
 
-	go(0);
+	state.booted = true;
+	// Whether steps hold something is known up front, so the rail and the reminder are right from
+	// the first paint, not only after each step is opened.
+	void loadInstructions();
+	void loadAddons();
+	void loadProviders();
+	// Reopened with steps still pending: start at the first one, the reason it was reopened.
+	const resume = state.mode !== 'first-run' && state.mode !== 'import' ? STEPS.findIndex(step => state.savedPending.includes(step) && !stepConfigured(step)) : -1;
+	go(resume > 0 ? resume : 0);
 	queueLanguagePreparation(language);
 	// Opened by the editor's Import command: that view is the whole window.
 	if (state.mode === 'import') {

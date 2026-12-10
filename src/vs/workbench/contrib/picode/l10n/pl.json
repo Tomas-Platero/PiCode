@@ -3257,5 +3257,15 @@
 	"picodeWhatsNew.fix.syncRows": "**Bardziej przejrzysta lista synchronizacji.** Zniknęły wiersze, które nigdy nie mogły nic zawierać, czyli własne serwery MCP edytora i pliki z promptami: Twoje serwery MCP i tak są synchronizowane z Agentami. A ikony folderów na liście nie wyświetlają się już jako uszkodzone.",
 	"picodeWhatsNew.fix.agentPage": "**Zobacz, co myślał agent.** Gdy otworzysz agenta z jego karty, jego rozumowanie widać od razu, w tym samym łagodnym bursztynie co w czacie. Każde narzędzie zwija się pod swoją nazwą, a w środku jest polecenie i jego wynik – na jasnozielonym tle, gdy się udało, i na jasnoczerwonym, gdy się nie udało.",
 	"picodeWhatsNew.fix.syncFileIcons": "**Każdy plik z własną ikoną.** W Synchronizacja w chmurze › Wcześniejsze kopie pliki nie mają już ikony folderu obok swojej.",
-	"picodeWhatsNew.fix.leanAgents": "**Agenci zaczynają szybciej.** Każdy agent uruchamia się teraz tylko z tym, czego potrzebuje, więc jest gotowy do pracy mniej więcej w połowie dotychczasowego czasu."
+	"picodeWhatsNew.fix.leanAgents": "**Agenci zaczynają szybciej.** Każdy agent uruchamia się teraz tylko z tym, czego potrzebuje, więc jest gotowy do pracy mniej więcej w połowie dotychczasowego czasu.",
+	"picodePending.layout": "Układ",
+	"picodePending.gentle": "Jak pracują Twoi agenci",
+	"picodePending.memory": "Pamięć",
+	"picodePending.you": "O Tobie",
+	"picodePending.packages": "Pakiety agentów",
+	"picodePending.extensions": "Rozszerzenia edytora",
+	"picodePending.look": "Wygląd",
+	"picodePending.message": "W konfiguracji PiCode zostało jeszcze kilka kroków: {0}. To chwila, a PiCode będzie pracować tak, jak lubisz.",
+	"picodePending.finish": "Dokończ konfigurację",
+	"picodePending.silence": "Nie przypominaj"
 }

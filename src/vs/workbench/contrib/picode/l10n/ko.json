@@ -3257,5 +3257,15 @@
 	"picodeWhatsNew.fix.syncRows": "**더 깔끔해진 클라우드 동기화 목록.** 아무것도 담길 수 없던 행, 즉 편집기 자체의 MCP 서버와 프롬프트 파일을 없앴습니다. MCP 서버는 이미 에이전트와 함께 동기화됩니다. 목록의 폴더 아이콘도 더 이상 깨져 보이지 않습니다.",
 	"picodeWhatsNew.fix.agentPage": "**에이전트가 무엇을 생각했는지 보세요.** 카드에서 에이전트를 열면 추론이 바로 채팅과 같은 부드러운 호박색으로 보입니다. 각 도구는 이름 아래에 접히고, 그 안에 명령과 출력이 있습니다. 성공하면 연한 초록, 실패하면 연한 빨강 배경입니다.",
 	"picodeWhatsNew.fix.syncFileIcons": "**파일마다 제 아이콘.** 클라우드 동기화 › 이전 사본에서 파일 옆에 더 이상 폴더 아이콘이 붙지 않습니다.",
-	"picodeWhatsNew.fix.leanAgents": "**에이전트가 더 빨리 시작합니다.** 이제 각 에이전트는 필요한 것만 가지고 시작하므로, 이전의 절반 정도 시간이면 작업할 준비가 됩니다."
+	"picodeWhatsNew.fix.leanAgents": "**에이전트가 더 빨리 시작합니다.** 이제 각 에이전트는 필요한 것만 가지고 시작하므로, 이전의 절반 정도 시간이면 작업할 준비가 됩니다.",
+	"picodePending.layout": "레이아웃",
+	"picodePending.gentle": "에이전트가 일하는 방식",
+	"picodePending.memory": "기억",
+	"picodePending.you": "나에 대해",
+	"picodePending.packages": "에이전트 패키지",
+	"picodePending.extensions": "에디터 확장",
+	"picodePending.look": "모양",
+	"picodePending.message": "PiCode 설정에 아직 남은 단계가 있어요: {0}. 금방 끝나고, PiCode가 원하는 대로 일하는 데 도움이 돼요.",
+	"picodePending.finish": "설정 마치기",
+	"picodePending.silence": "다시 알리지 않기"
 }

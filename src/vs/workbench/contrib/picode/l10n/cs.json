@@ -3257,5 +3257,15 @@
 	"picodeWhatsNew.fix.syncRows": "**Přehlednější seznam synchronizace.** Řádky, které nikdy nemohly nic obsahovat, tedy vlastní servery MCP editoru a soubory s pokyny, zmizely: vaše servery MCP už putují s Agenty. A ikony složek v seznamu už nejsou rozbité.",
 	"picodeWhatsNew.fix.agentPage": "**Podívejte se, co agent zvažoval.** Když otevřete agenta z jeho karty, jeho uvažování je hned vidět, ve stejné jemné jantarové barvě jako v chatu. Každý nástroj se sbalí pod svým názvem a uvnitř je příkaz a jeho výstup, na světle zeleném pozadí, když se povedl, a na světle červeném, když selhal.",
 	"picodeWhatsNew.fix.syncFileIcons": "**Každý soubor se svou ikonou.** V Cloudová synchronizace › Starší kopie už soubory nemají vedle své ikony ikonu složky.",
-	"picodeWhatsNew.fix.leanAgents": "**Agenti začínají dříve.** Každý agent se teď spouští jen s tím, co potřebuje, takže je připravený k práci zhruba za polovinu dřívějšího času."
+	"picodeWhatsNew.fix.leanAgents": "**Agenti začínají dříve.** Každý agent se teď spouští jen s tím, co potřebuje, takže je připravený k práci zhruba za polovinu dřívějšího času.",
+	"picodePending.layout": "Rozložení",
+	"picodePending.gentle": "Jak pracují vaši agenti",
+	"picodePending.memory": "Paměť",
+	"picodePending.you": "O vás",
+	"picodePending.packages": "Balíčky agentů",
+	"picodePending.extensions": "Rozšíření editoru",
+	"picodePending.look": "Vzhled",
+	"picodePending.message": "V nastavení PiCode vám ještě zbývá pár kroků: {0}. Zaberou chvilku a PiCode pak bude pracovat podle vás.",
+	"picodePending.finish": "Dokončit nastavení",
+	"picodePending.silence": "Už nepřipomínat"
 }

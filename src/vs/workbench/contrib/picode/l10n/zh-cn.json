@@ -3257,5 +3257,15 @@
 	"picodeWhatsNew.fix.syncRows": "**更清爽的云同步列表。** 去掉了永远不会有内容的行：编辑器自带的 MCP 服务器和提示文件。你的 MCP 服务器已经随智能体一起同步。列表中的文件夹图标也不再显示为损坏的符号。",
 	"picodeWhatsNew.fix.agentPage": "**看看智能体是怎么想的。** 从卡片打开一个智能体，它的思考过程会立刻显示出来，颜色与聊天中一样是柔和的琥珀色。每个工具都折叠在自己的名称下，里面是命令和输出：成功时为浅绿色背景，失败时为浅红色背景。",
 	"picodeWhatsNew.fix.syncFileIcons": "**每个文件都有自己的图标。** 在 云同步 › 较早的副本 中，文件旁边不再多出一个文件夹图标。",
-	"picodeWhatsNew.fix.leanAgents": "**智能体更快开工。** 现在每个智能体启动时只加载它需要的内容，准备就绪的时间约为以前的一半。"
+	"picodeWhatsNew.fix.leanAgents": "**智能体更快开工。** 现在每个智能体启动时只加载它需要的内容，准备就绪的时间约为以前的一半。",
+	"picodePending.layout": "布局",
+	"picodePending.gentle": "代理的工作方式",
+	"picodePending.memory": "记忆",
+	"picodePending.you": "关于你",
+	"picodePending.packages": "代理扩展包",
+	"picodePending.extensions": "编辑器扩展",
+	"picodePending.look": "外观",
+	"picodePending.message": "PiCode 设置还剩几步：{0}。只需一分钟，就能让 PiCode 更合你的心意。",
+	"picodePending.finish": "完成设置",
+	"picodePending.silence": "不再提醒"
 }

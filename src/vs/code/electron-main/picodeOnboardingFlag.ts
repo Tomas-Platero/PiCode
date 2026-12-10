@@ -5,7 +5,7 @@
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { ILogService } from '../../platform/log/common/log.js';
+import type { ILogService } from '../../platform/log/common/log.js';
 
 /**
  * The one file that says whether PiCode's setup already ran, and what it decided.
@@ -34,6 +34,22 @@ export interface OnboardingFlag {
 	readonly productVersion?: string;
 	/** The setup was left with Skip (or its window closed) before the last step. */
 	readonly skipped?: boolean;
+	/**
+	 * The setup's steps left unfinished, by id (`gentle`, `memory`…): a reopened setup marks them,
+	 * and the editor reminds of them until they are done.
+	 */
+	readonly pending?: readonly string[];
+}
+
+/** The setup's step ids; anything else in `pending` is ignored. */
+export const SETUP_STEP_IDS: readonly string[] = ['layout', 'provider', 'agent', 'gentle', 'memory', 'you', 'packages', 'extensions', 'look'];
+
+/** Only known step ids, each once, in the setup's order. */
+export function cleanPending(value: unknown): string[] {
+	if (!Array.isArray(value)) {
+		return [];
+	}
+	return SETUP_STEP_IDS.filter(id => value.includes(id));
 }
 
 /**
@@ -54,6 +70,7 @@ export function readOnboardingFlag(dataDir: string): OnboardingFlag | undefined 
 			onboardingVersion: typeof value['onboardingVersion'] === 'number' ? value['onboardingVersion'] : undefined,
 			productVersion: typeof value['productVersion'] === 'string' ? value['productVersion'] : undefined,
 			...(value['skipped'] === true ? { skipped: true } : {}),
+			...(cleanPending(value['pending']).length > 0 ? { pending: cleanPending(value['pending']) } : {}),
 		};
 	} catch {
 		return undefined;
@@ -66,10 +83,11 @@ export function readOnboardingFlag(dataDir: string): OnboardingFlag | undefined 
  * Best effort by design: a read-only install still opens its editor, and a setup that could not
  * write one small file has not failed at anything the owner asked for.
  */
-export function writeOnboardingFlag(dataDir: string, productVersion: string | undefined, logService?: ILogService, skipped = false): void {
+export function writeOnboardingFlag(dataDir: string, productVersion: string | undefined, logService?: ILogService, skipped = false, pending: readonly string[] = []): void {
 	try {
 		mkdirSync(dataDir, { recursive: true });
-		const flag: OnboardingFlag = { completed: true, onboardingVersion: ONBOARDING_VERSION, productVersion, ...(skipped ? { skipped: true } : {}) };
+		const steps = cleanPending(pending);
+		const flag: OnboardingFlag = { completed: true, onboardingVersion: ONBOARDING_VERSION, productVersion, ...(skipped ? { skipped: true } : {}), ...(steps.length > 0 ? { pending: steps } : {}) };
 		writeFileSync(join(dataDir, ONBOARDING_FLAG_FILE), `${JSON.stringify(flag, undefined, '\t')}\n`);
 	} catch (error) {
 		logService?.warn('[picode-onboarding] the setup could not record that it is done', error);
