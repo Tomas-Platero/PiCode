@@ -2,6 +2,8 @@
  *  Copyright (c) PiCode. All rights reserved. Licensed under the MIT License.
  *--------------------------------------------------------------------------------------------*/
 
+/// <reference lib="dom" />
+
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { test } from 'node:test';

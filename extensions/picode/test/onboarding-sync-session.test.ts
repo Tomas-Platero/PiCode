@@ -10,7 +10,7 @@ hooks.deregister();
 
 test('session verifies account before opening window and never merges or applies on preparation', async () => {
 	const events: string[] = [];
-	const channel = { async call(command: string) { events.push(command); } };
+	const channel = { async call(command: string): Promise<any> { events.push(command); } };
 	const session = await createOnboardingSyncSession({
 		async verifyAccount() { events.push('authorize'); return { uid: 'user', token: 'private', authenticationProviderId: 'picode' }; },
 		async openWindow() { events.push('open'); return { async dispose() { events.push('close'); } }; },
@@ -44,7 +44,7 @@ test('failed channel initialization closes the dedicated window', async () => {
 test('cancelling an active preview stops its task without applying or enabling sync', async () => {
 	const events: string[] = [];
 	const abort = new AbortController();
-	const channel = { async call(command: string) {
+	const channel = { async call(command: string): Promise<any> {
 		events.push(command);
 		if (command === 'createManualSyncTask') { return 'task'; }
 	} };
@@ -65,7 +65,7 @@ test('cancelling an active preview stops its task without applying or enabling s
 test('a crashed utility window aborts the active preview', async () => {
 	const lifetime = new AbortController();
 	const events: string[] = [];
-	const channel = { async call(command: string) { events.push(command); if (command === 'createManualSyncTask') { return 'task'; } } };
+	const channel = { async call(command: string): Promise<any> { events.push(command); if (command === 'createManualSyncTask') { return 'task'; } } };
 	const session = await createOnboardingSyncSession({
 		async verifyAccount() { return { uid: 'user', token: 'private', authenticationProviderId: 'picode' }; },
 		async openWindow() { return { signal: lifetime.signal, async dispose() {} }; },
@@ -82,7 +82,7 @@ test('a crashed utility window aborts the active preview', async () => {
 
 test('the sync account is bound before automatic sync can start', async () => {
 	const events: string[] = [];
-	const channel = { async call(command: string) { events.push(command); } };
+	const channel = { async call(command: string): Promise<any> { events.push(command); } };
 	const session = await createOnboardingSyncSession({
 		async verifyAccount() { return { uid: 'user', token: 'private', authenticationProviderId: 'picode' }; },
 		async openWindow() { return { async dispose() {} }; },
@@ -97,7 +97,7 @@ test('the sync account is bound before automatic sync can start', async () => {
 
 test('does not replace a sync account already in use', async () => {
 	const events: string[] = [];
-	const accountChannel = { async call(command: string) { events.push(command); if (command === '_getInitialData') { return { accountId: 'other', token: 'private', authenticationProviderId: 'picode' }; } } };
+	const accountChannel = { async call(command: string): Promise<any> { events.push(command); if (command === '_getInitialData') { return { accountId: 'other', token: 'private', authenticationProviderId: 'picode' }; } } };
 	await assert.rejects(createOnboardingSyncSession({
 		async verifyAccount() { return { uid: 'user', token: 'private', authenticationProviderId: 'picode' }; },
 		async openWindow() { return { async dispose() {} }; },
