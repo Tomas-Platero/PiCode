@@ -2439,6 +2439,7 @@ function gentleView() {
 		el('p', { class: 'lead', text: t('gentleLead') }),
 		state.gentle === undefined ? undefined : el('div', { class: 'panel', key: 'gentle' },
 			el('div', { class: 'panel-head' }, el('span', { class: 'panel-title', text: `✨ ${t('gentleTitle')}` })),
+			el('p', { class: 'hint', text: t('gentleWhat') }),
 			choiceGroup('persona', t('gentlePersonaTitle'), undefined, state.gentle.persona, PERSONAS(), value => chooseGentle('persona', value)),
 			choiceGroup('permissions', t('gentlePermissionsTitle'), undefined, state.gentle.permissions, PERMISSIONS(), value => chooseGentle('permissions', value),
 				state.gentle.permissionsBroken ? t('gentlePermissionsBroken') : undefined),
@@ -2458,6 +2459,12 @@ function gentleView() {
 			el('p', { class: 'hint', text: t('memoryLead') }),
 			toggleRow('memory', t('memoryOn'), t('memoryOnWhy')),
 			state.extras.memory ? toggleRow('memoryConfirm', t('memoryConfirm'), t('memoryConfirmWhy')) : undefined,
+		),
+		// Credit where it is due: both pieces come from Gentleman Programming.
+		el('p', { class: 'credit', key: 'credit' },
+			`💛 ${t('gentleCreditBy')} `,
+			el('button', { type: 'button', class: 'link', onclick: () => void window.picode.openExternal('https://github.com/Gentleman-Programming') }, 'Gentleman Programming'),
+			`. ${t('gentleCreditThanks')}`,
 		),
 	];
 }

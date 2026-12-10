@@ -2287,3 +2287,6 @@ button.secondary.compact {
 .seg-option { border: 0; background: transparent; color: var(--comment); padding: 5px 12px; border-radius: 7px; font: inherit; font-size: 12px; cursor: pointer; transition: background .15s, color .15s; }
 .seg-option:hover { color: var(--fg); }
 .seg-option.chosen { background: var(--accent); color: var(--accent-ink); }
+/* Thanks to the people behind the pieces PiCode builds on. */
+.credit { margin: 4px 2px 0; font-size: 12px; color: var(--comment); }
+.credit .link { font-size: inherit; padding: 0; }
