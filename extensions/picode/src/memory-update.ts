@@ -25,6 +25,7 @@ import { execFile, spawnSync } from 'child_process';
 import { ENGRAM_VERSION_FILE, engramBinaryName } from './engram';
 import { l10n } from './l10n.ts';
 import { compatibleTestedVersion } from './tested-versions';
+import { abandonRestoredEngineRecovery, beginEngineRecovery, sealEngineRecovery, withRecoveryLock } from './update-recovery';
 
 const REPO = 'Gentleman-Programming/engram';
 const API = `https://api.github.com/repos/${REPO}/releases/latest`;
@@ -259,6 +260,7 @@ export function probeEngineVersion(binary: string): string | undefined {
  */
 export async function updateEngine(options: {
 	readonly home: string;
+	readonly profileDir: string;
 	readonly currentVersion: string | undefined;
 	readonly testedVersions: unknown;
 	readonly installedVersions: Readonly<Record<string, string | null | undefined>>;
@@ -370,47 +372,58 @@ export async function updateEngine(options: {
 		if (newVersion === undefined || newVersion !== release.version) {
 			return { ok: false, message: l10n.t('The downloaded engine did not report the expected version. Nothing was changed.') };
 		}
+		const downloadedEngine = found;
 
 		progress('Installing…');
 		const targetDir = userEngineDir(home);
 		const target = userEngineBinary(home);
 		fs.mkdirSync(targetDir, { recursive: true });
 		const backup = `${target}.bak`;
-		let hadBackup = false;
-		if (fs.existsSync(target)) {
-			fs.renameSync(target, backup);
-			hadBackup = true;
+		const marker = path.join(targetDir, ENGRAM_VERSION_FILE);
+		const currentBinary = process.env['ENGRAM_BIN'];
+		if (currentBinary === undefined || currentVersion === undefined) {
+			return { ok: false, message: l10n.t('Package {0} could not be updated.', 'memory engine') };
 		}
+		return await withRecoveryLock(options.profileDir, async () => {
+		if (fs.existsSync(backup)) { return { ok: false, message: l10n.t('Package {0} could not be updated.', 'memory engine') }; }
+		const markerBefore = fs.existsSync(marker) ? fs.readFileSync(marker) : undefined;
+		try { await beginEngineRecovery(options.profileDir, currentBinary, target, currentVersion, release.version); }
+		catch (error) { progress(`Could not create engine backup: ${String(error)}`); return { ok: false, message: l10n.t('Package {0} could not be updated.', 'memory engine') }; }
+		let hadBackup = false;
+		let installing = false;
 		try {
-			fs.copyFileSync(found, target);
+			if (fs.existsSync(target)) { fs.renameSync(target, backup); hadBackup = true; }
+			installing = true;
+			fs.copyFileSync(downloadedEngine, target);
 			// On Windows the copied file keeps its mode; make it executable where that matters.
 			fs.chmodSync(target, 0o755);
+			if (probeEngineVersion(target) !== release.version) { throw new Error('The installed engine did not answer'); }
+			fs.writeFileSync(marker, `${release.version}\n`);
+			await sealEngineRecovery(options.profileDir, target);
 		} catch (error) {
-			if (hadBackup) {
-				fs.renameSync(backup, target);
-			}
-			return { ok: false, message: l10n.t('The engine could not be installed: {0}. Nothing was changed.', error instanceof Error ? error.message : String(error)) };
-		}
-		const installedVersion = probeEngineVersion(target);
-		if (installedVersion !== release.version) {
-			// Roll back.
-			try { fs.rmSync(target, { force: true }); } catch { /* best effort */ }
-			if (hadBackup) {
-				fs.renameSync(backup, target);
-			}
-			return { ok: false, message: l10n.t('The installed engine did not answer. The previous one was restored.') };
+			try {
+				if (installing && fs.existsSync(target)) { fs.renameSync(target, `${target}.failed-${Date.now()}`); }
+				if (hadBackup) { fs.renameSync(backup, target); }
+				if (markerBefore !== undefined) { fs.writeFileSync(marker, markerBefore); }
+				else if (fs.existsSync(marker)) { fs.renameSync(marker, `${marker}.failed-${Date.now()}`); }
+				await abandonRestoredEngineRecovery(options.profileDir, target);
+			} catch (restoreError) { progress(`Could not restore the previous engine: ${String(restoreError)}`); }
+			progress(`Could not install the engine: ${String(error)}`);
+			return { ok: false, message: l10n.t('Package {0} could not be updated.', 'memory engine') };
 		}
 		if (hadBackup) {
 			try { fs.rmSync(backup, { force: true }); } catch { /* leave it; harmless */ }
 		}
-		// Says which version this is, so a newer engine shipped by a later PiCode wins over it.
-		try { fs.writeFileSync(path.join(targetDir, ENGRAM_VERSION_FILE), `${release.version}\n`); } catch { /* without it, this engine keeps winning */ }
 
 		return {
 			ok: true,
 			restart: true,
 			message: l10n.t('Memory engine {0} is installed. Restart the engine to use it.', release.version),
 		};
+		}, target).catch(error => {
+			progress(`Could not lock engine recovery: ${String(error)}`);
+			return { ok: false, message: l10n.t('Package {0} could not be updated.', 'memory engine') };
+		});
 	} finally {
 		try { fs.rmSync(tempRoot, { recursive: true, force: true }); } catch { /* best effort */ }
 	}

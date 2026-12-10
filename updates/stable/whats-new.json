@@ -1,6 +1,10 @@
 {
 	"versions": [
 		{
+			"version": "3.1.27",
+			"notes": "### 🐛 Fixed\n\n- cloud sync keeps working in PiCode 3.1.27\n- accept a ref that still arrives framed as an ETag\n- cloud sync rejected the ref it had stored with ETag quotes"
+		},
+		{
 			"version": "3.1.26",
 			"notes": "### 🐛 Fixed\n\n- Gentle AI updates can no longer break PiCode in PiCode 3.1.26"
 		},
@@ -115,10 +119,6 @@
 		{
 			"version": "3.0.2",
 			"notes": "### 🐛 Fixed\n\n- **Each window keeps its own layout.** With two PiCode windows open, one can be in Agent and the other in Editor: switching one no longer switches the other. Each folder remembers its layout, and a new window opens in the one you picked last.\n- **PiCode shows its own name in Start.** Pinned to the Start menu, PiCode appeared under a borrowed name. Now it says PiCode, as it should."
-		},
-		{
-			"version": "3.0.1",
-			"notes": "### 🐛 Fixed\n\n- **Pictures stay whole when you switch chats.** Coming back to a conversation with a generated image no longer leaves just a thin strip of it.\n- **Cropping looks clean.** While you pick the part to keep, the picture only dims a little, and the chat no longer shows through the photo.\n- **Moving to the one PiCode brings everything along.** If you had tried the stable version before, coming over from beta or experimental now brings your account, your layout and your pi setup in full. The old stable copy is kept aside; nothing is deleted."
 		}
 	]
 }

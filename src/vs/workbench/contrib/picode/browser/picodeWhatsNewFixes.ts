@@ -24,6 +24,10 @@ export interface IWhatsNewFix {
 export function whatsNewFixes(): readonly IWhatsNewFix[] {
 	return [
 		{
+			since: '3.1.28',
+			text: localize('picodeWhatsNew.fix.updateRecovery', "**Safer updates.** If an update doesn't work or is interrupted, PiCode can return to the previous version and keep your answers working."),
+		},
+		{
 			since: '3.1.27',
 			text: localize('picodeWhatsNew.fix.cloudSyncRef', "**Cloud sync keeps working.** PiCode no longer stops with \"Invalid ref\" when it resumes a sync: it reads the identifier the way the server sends it and repairs the one it had already saved, so your settings, agents and skills keep travelling between computers."),
 		},

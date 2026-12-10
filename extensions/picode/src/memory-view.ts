@@ -199,7 +199,7 @@ function columnRow(row: MemoryRow) {
 }
 
 class MemoryProvider implements vscode.TreeDataProvider<MemoryNode> {
-	constructor(private readonly getCompatibility: () => Promise<{ testedVersions: unknown; installedVersions: Readonly<Record<string, string | null | undefined>> } | undefined>) { }
+	constructor(private readonly getCompatibility: () => Promise<{ profileDir: string; testedVersions: unknown; installedVersions: Readonly<Record<string, string | null | undefined>> } | undefined>) { }
 	private readonly changed = new vscode.EventEmitter<MemoryNode | undefined | void>();
 	readonly onDidChangeTreeData = this.changed.event;
 
@@ -871,7 +871,8 @@ class MemoryProvider implements vscode.TreeDataProvider<MemoryNode> {
 
 	/** Starts the engine again so the downloaded version is the one that runs; one somebody else started is left alone. */
 	private async restartEngine(): Promise<void> {
-		const outcome = await restartMemory(line => console.log(`[memory] ${line}`));
+		const compatibility = await this.getCompatibility();
+		const outcome = await restartMemory(line => console.log(`[memory] ${line}`), compatibility?.profileDir);
 		if (outcome === 'restarted') {
 			void vscode.window.showInformationMessage(vscode.l10n.t('The memory engine was restarted.'));
 		} else if (outcome === 'not-ours') {
@@ -943,7 +944,7 @@ class MemoryProvider implements vscode.TreeDataProvider<MemoryNode> {
 }
 
 /** Registers the block, its six actions and the one context key the clear button hangs on. */
-export function registerMemoryView(getCompatibility: () => Promise<{ testedVersions: unknown; installedVersions: Readonly<Record<string, string | null | undefined>> } | undefined>): vscode.Disposable {
+export function registerMemoryView(getCompatibility: () => Promise<{ profileDir: string; testedVersions: unknown; installedVersions: Readonly<Record<string, string | null | undefined>> } | undefined>): vscode.Disposable {
 	const provider = new MemoryProvider(getCompatibility);
 	const view = vscode.window.createTreeView(MEMORY_VIEW_ID, { treeDataProvider: provider, showCollapseAll: false });
 
