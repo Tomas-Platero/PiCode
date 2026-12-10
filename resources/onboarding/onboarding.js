@@ -2536,7 +2536,7 @@ function addonsView() {
 	} else if (rows.length === 0) {
 		body = el('div', { class: 'addons-empty', text: state.addonsQuery.trim() ? t('addonsNothing') : t('addonsOffline') });
 	} else {
-		body = el('div', { class: `addons-list${state.addonsSearching ? ' busy' : ''}` }, rows.map(addonRow));
+		body = el('div', { class: `addons-list${state.addonsSearching ? ' searching' : ''}` }, rows.map(addonRow));
 	}
 	return [
 		el('h2', { class: 'step-title', tabindex: '-1', text: state.addonsKind === 'package' ? `🧩 ${t('addonsPackages')}` : `🧰 ${t('addonsExtensions')}` }),

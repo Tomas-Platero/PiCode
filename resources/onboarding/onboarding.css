@@ -2301,7 +2301,7 @@ button.secondary.compact {
 .addons-search { flex: 1; min-width: 0; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); font: inherit; }
 .addons-search:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .addons-list { display: flex; flex-direction: column; gap: 2px; overflow-y: auto; margin: 0 -6px; padding: 0 6px; transition: opacity var(--speed); }
-.addons-list.busy { opacity: .55; }
+.addons-list.searching { opacity: .55; pointer-events: none; }
 .addons-empty { padding: 28px 0; text-align: center; color: var(--comment); font-size: 13px; }
 .addon { display: flex; align-items: center; gap: 12px; padding: 10px 8px; border-radius: 10px; transition: background var(--speed); }
 .addon:hover { background: var(--panel-raised); }
