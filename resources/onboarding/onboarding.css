@@ -2248,3 +2248,14 @@ button.secondary.compact {
 .step[data-step='welcome'] {
 	justify-content: flex-start;
 }
+
+/* The guide has a few bubbles per screen: dots to go back, Next to move on. */
+.coach-nav { display: flex; align-items: center; gap: 6px; margin-top: 10px; }
+.coach-nav[hidden] { display: none; }
+.coach-dot { width: 7px; height: 7px; padding: 0; border: 0; border-radius: 4px; background: color-mix(in srgb, currentColor 28%, transparent); cursor: pointer; transition: width 0.25s ease, background 0.25s ease; }
+.coach-dot.current { width: 20px; background: var(--accent); }
+.coach-next { margin-left: auto; padding: 3px 8px; border: 0; border-radius: 7px; background: none; color: var(--accent); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.coach-next:hover { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.coach-bubble { cursor: pointer; }
+.coach-bubble.coach-pop { animation: coach-pop 0.32s cubic-bezier(0.2, 1.3, 0.4, 1); }
+@keyframes coach-pop { from { transform: scale(0.97); opacity: 0.6; } to { transform: none; opacity: 1; } }

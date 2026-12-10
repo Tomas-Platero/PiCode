@@ -582,9 +582,22 @@ let shownStep = -1;
  * The coach: PiCode explains each screen in a speech bubble
  * ------------------------------------------------------------------ */
 
-const coach = { key: undefined, text: '', typed: 0, timer: undefined, quiet: false, parts: undefined };
+const coach = { key: undefined, lines: [], index: 0, reaction: undefined, text: '', typed: 0, timer: undefined, wait: undefined, hover: false, quiet: false, pending: undefined, model: undefined, parts: undefined };
 
-/** Which line fits the screen the person is looking at. */
+/** What PiCode says on each screen, one bubble after another. */
+const COACH_SCENES = {
+	coachWelcome: ['coachWelcome', 'coachWelcome2', 'coachWelcome3'],
+	coachSignedIn: ['coachSignedIn', 'coachSignedIn2'],
+	coachCloud: ['coachCloud', 'coachCloud2'],
+	coachConflicts: ['coachConflicts'],
+	coachImport: ['coachImport', 'coachImport2'],
+	coachLayout: ['coachLayout', 'coachLayout2', 'coachLayout3'],
+	coachAgent: ['coachAgent', 'coachAgent2', 'coachAgent3'],
+	coachLook: ['coachLook', 'coachLook2'],
+	coachDone: ['coachDone', 'coachDone2'],
+};
+
+/** Which conversation fits the screen the person is looking at. */
 function coachKey() {
 	const name = STEPS[state.step];
 	if (name !== 'welcome') {
@@ -600,6 +613,21 @@ function coachKey() {
 	return signedIn ? 'coachSignedIn' : 'coachWelcome';
 }
 
+/** Asks PiCode to answer what the person just picked; the next paint says it. */
+function coachReact(key) {
+	coach.pending = key;
+}
+
+/** A short reply to what the person did on this screen: a choice they made, or a model that just became ready. */
+function coachReaction() {
+	const model = hasModel();
+	const ready = STEPS[state.step] === 'agent' && model && coach.model === false;
+	coach.model = model;
+	const pending = coach.pending;
+	coach.pending = undefined;
+	return pending ?? (ready ? 'coachModelReady' : undefined);
+}
+
 /** Built once and kept outside the steps, so repainting a step never restarts what PiCode is saying. */
 function buildCoach(host) {
 	const mark = robotMark();
@@ -607,22 +635,78 @@ function buildCoach(host) {
 	const ghost = el('span', { class: 'coach-ghost', 'aria-hidden': 'true' });
 	const typed = el('span', { class: 'coach-typed', 'aria-hidden': 'true' });
 	const close = el('button', { type: 'button', class: 'coach-close', text: '×' });
-	const bubble = el('div', { class: 'coach-bubble' }, el('div', { class: 'coach-text' }, ghost, typed), spoken, close);
+	const nav = el('div', { class: 'coach-nav' });
+	const bubble = el('div', { class: 'coach-bubble' }, el('div', { class: 'coach-text' }, ghost, typed), spoken, nav, close);
 	const face = el('button', { type: 'button', class: 'coach-face' }, mark);
-	bubble.addEventListener('click', () => finishTalking());
-	close.addEventListener('click', event => {
-		event.stopPropagation();
+	bubble.addEventListener('click', event => {
+		if (event.target.closest('button')) { return; }
+		if (coach.typed < coach.text.length) {
+			finishTalking();
+		} else {
+			coachNext();
+		}
+	});
+	bubble.addEventListener('mouseenter', () => { coach.hover = true; clearTimeout(coach.wait); });
+	bubble.addEventListener('mouseleave', () => { coach.hover = false; waitThenContinue(); });
+	close.addEventListener('click', () => {
 		finishTalking();
+		clearTimeout(coach.wait);
 		coach.quiet = true;
 		host.classList.add('quiet');
 	});
 	face.addEventListener('click', () => {
 		coach.quiet = false;
 		host.classList.remove('quiet');
-		say(coach.text);
+		speak();
 	});
 	host.append(face, bubble);
-	return { host, mark, spoken, ghost, typed, close, face };
+	return { host, mark, bubble, spoken, ghost, typed, nav, close, face };
+}
+
+function coachLine() {
+	return coach.reaction ?? coach.lines[coach.index];
+}
+
+function coachGoTo(index) {
+	coach.reaction = undefined;
+	coach.index = Math.max(0, Math.min(index, coach.lines.length - 1));
+	speak();
+}
+
+/** The next bubble of this screen; after a reply to a choice, the conversation carries on where it was. */
+function coachNext() {
+	if (coach.reaction !== undefined) {
+		coach.reaction = undefined;
+		if (coach.index < coach.lines.length - 1) { coach.index++; }
+		speak();
+		return;
+	}
+	if (coach.index < coach.lines.length - 1) {
+		coachGoTo(coach.index + 1);
+	}
+}
+
+/** Leaves time to read the bubble, then goes on by itself; hovering the bubble holds it. */
+function waitThenContinue() {
+	clearTimeout(coach.wait);
+	if (coach.quiet || coach.hover || coach.typed < coach.text.length || coach.reaction !== undefined || coach.index >= coach.lines.length - 1) {
+		return;
+	}
+	coach.wait = setTimeout(coachNext, 2200 + Array.from(coach.text).length * 40);
+}
+
+function renderCoachNav() {
+	const { nav } = coach.parts;
+	const many = coach.lines.length > 1;
+	nav.hidden = !many;
+	if (!many) { nav.replaceChildren(); return; }
+	const current = coach.reaction === undefined ? coach.index : -1;
+	const dots = coach.lines.map((_, index) => el('button', {
+		type: 'button', class: `coach-dot${index === current ? ' current' : ''}`, 'aria-label': `${index + 1} / ${coach.lines.length}`,
+		onclick: () => coachGoTo(index),
+	}));
+	const more = coach.reaction !== undefined || coach.index < coach.lines.length - 1;
+	nav.replaceChildren(...dots, more ? el('button', { type: 'button', class: 'coach-next', text: `${t('coachNext')} ›`, onclick: () => coachNext() }) : undefined);
 }
 
 function finishTalking() {
@@ -631,17 +715,27 @@ function finishTalking() {
 	coach.typed = coach.text.length;
 	coach.parts.typed.textContent = coach.text;
 	coach.parts.mark.classList.remove('talking');
+	waitThenContinue();
+}
+
+function speak() {
+	renderCoachNav();
+	say(t(coachLine()));
 }
 
 /** Types the line out while the mark talks; with reduced motion it is simply there. */
 function say(text) {
 	const parts = coach.parts;
 	clearTimeout(coach.timer);
+	clearTimeout(coach.wait);
 	coach.text = text;
 	coach.typed = 0;
 	parts.ghost.textContent = text;
 	parts.spoken.textContent = text;
 	parts.typed.textContent = '';
+	parts.bubble.classList.remove('coach-pop');
+	void parts.bubble.offsetWidth;
+	parts.bubble.classList.add('coach-pop');
 	if (coach.quiet || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
 		finishTalking();
 		return;
@@ -651,7 +745,9 @@ function say(text) {
 		coach.typed++;
 		parts.typed.textContent = letters.slice(0, coach.typed).join('');
 		if (coach.typed >= letters.length) {
+			coach.typed = text.length;
 			parts.mark.classList.remove('talking');
+			waitThenContinue();
 			return;
 		}
 		const last = letters[coach.typed - 1];
@@ -669,13 +765,27 @@ function renderCoach() {
 	coach.parts.close.setAttribute('aria-label', t('coachHide'));
 	coach.parts.close.title = t('coachHide');
 	coach.parts.face.setAttribute('aria-label', t('coachShow'));
+	const reaction = coachReaction();
 	const key = coachKey();
-	const text = t(key);
-	if (key === coach.key && text === coach.text) { return; }
-	const moved = coach.key !== undefined && key !== coach.key;
-	coach.key = key;
-	if (moved) { coach.parts.mark.dispatchEvent(new Event('mouseenter')); }
-	say(text);
+	if (key !== coach.key) {
+		const moved = coach.key !== undefined;
+		coach.key = key;
+		coach.lines = COACH_SCENES[key];
+		coach.index = 0;
+		coach.reaction = undefined;
+		if (moved) { coach.parts.mark.dispatchEvent(new Event('mouseenter')); }
+		speak();
+		return;
+	}
+	if (reaction !== undefined) {
+		coach.reaction = reaction;
+		coach.parts.mark.dispatchEvent(new Event('mouseenter'));
+		speak();
+		return;
+	}
+	if (t(coachLine()) !== coach.text) {
+		speak();
+	}
 }
 
 const VIEWS = {
@@ -1112,6 +1222,7 @@ function layoutCard(layout) {
 }
 
 async function chooseLayout(layout) {
+	if (state.layout !== layout) { coachReact(layout === 'agent' ? 'coachPickAgent' : 'coachPickEditor'); }
 	state.layout = layout;
 	render();
 	await withBusy('', async () => { await command('setLayout', { layout }); });
@@ -1985,6 +2096,7 @@ function themePreview(theme) {
 }
 
 async function chooseTheme(theme) {
+	if (state.theme !== theme.id) { coachReact('coachPickTheme'); }
 	state.theme = theme.id;
 	render();
 	await withBusy('', async () => { await command('setTheme', { id: theme.id }); });
