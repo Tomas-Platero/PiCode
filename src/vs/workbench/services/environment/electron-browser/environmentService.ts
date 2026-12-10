@@ -57,6 +57,7 @@ export interface INativeWorkbenchEnvironmentService extends IBrowserWorkbenchEnv
 }
 
 export class NativeWorkbenchEnvironmentService extends AbstractNativeEnvironmentService implements INativeWorkbenchEnvironmentService {
+	get isOnboardingSyncWindow(): boolean { return this.configuration.isOnboardingSyncWindow === true; }
 
 	@memoize
 	get mainPid() { return this.configuration.mainPid; }

@@ -49,6 +49,7 @@ import { FocusMode } from '../../native/common/native.js';
 import { Color } from '../../../base/common/color.js';
 
 export interface IWindowCreationOptions {
+	readonly isOnboardingSyncWindow?: boolean;
 	readonly state: IWindowState;
 	readonly extensionDevelopmentPath?: string[];
 	readonly isExtensionTestHost?: boolean;
@@ -598,6 +599,7 @@ export abstract class BaseWindow extends Disposable implements IBaseWindow {
 }
 
 export class CodeWindow extends BaseWindow implements ICodeWindow {
+	readonly isOnboardingSyncWindow: boolean;
 
 	//#region Events
 
@@ -695,6 +697,7 @@ export class CodeWindow extends BaseWindow implements ICodeWindow {
 		@IInstantiationService instantiationService: IInstantiationService
 	) {
 		super(configurationService, stateService, environmentMainService, logService);
+		this.isOnboardingSyncWindow = config.isOnboardingSyncWindow === true;
 
 		//#region create browser window
 		{
@@ -710,11 +713,16 @@ export class CodeWindow extends BaseWindow implements ICodeWindow {
 				additionalArguments: [`--vscode-window-config=${this.configObjectUrl.resource.toString()}`],
 				v8CacheOptions: this.environmentMainService.useCodeCache ? 'bypassHeatCheck' : 'none'
 			};
-			if (config.isSessionsWindow) {
+			if (config.isSessionsWindow || this.isOnboardingSyncWindow) {
 				webPreferences.backgroundThrottling = false; // keep agents window responsive when in background
 			}
 
 			const options = instantiationService.invokeFunction(defaultBrowserWindowOptions, this.windowState, undefined, webPreferences);
+			if (this.isOnboardingSyncWindow) {
+				options.show = false;
+				options.focusable = false;
+				options.skipTaskbar = true;
+			}
 
 			// Create the browser window
 			mark('code/willCreateCodeBrowserWindow');
@@ -725,7 +733,9 @@ export class CodeWindow extends BaseWindow implements ICodeWindow {
 			this.setWin(this._win, options);
 
 			// Apply some state after window creation
-			this.applyState(this.windowState, hasMultipleDisplays);
+			if (!this.isOnboardingSyncWindow) {
+				this.applyState(this.windowState, hasMultipleDisplays);
+			}
 
 			this._lastFocusTime = Date.now(); // since we show directly, we need to set the last focus time too
 		}
@@ -1225,7 +1235,7 @@ export class CodeWindow extends BaseWindow implements ICodeWindow {
 
 		// Make window visible if it did not open in N seconds because this indicates an error
 		// Only do this when running out of sources and not when running tests
-		if (!this.environmentMainService.isBuilt && !this.environmentMainService.extensionTestsLocationURI) {
+		if (!this.isOnboardingSyncWindow && !this.environmentMainService.isBuilt && !this.environmentMainService.extensionTestsLocationURI) {
 			this._register(new RunOnceScheduler(() => {
 				if (this._win && !this._win.isVisible() && !this._win.isMinimized()) {
 					this._win.show();

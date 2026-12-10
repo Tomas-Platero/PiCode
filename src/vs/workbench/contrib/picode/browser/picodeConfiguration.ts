@@ -16,6 +16,7 @@ import './picodeAutoTrust.js';
 import './settings/picodeImportPage.js';
 import './settings/picodeInstructionsPage.js';
 import './picodeSetupNudge.js';
+import './picodeSetupPending.js';
 import './account/picodeAccount.contribution.js';
 import './account/issues/picodeIssues.contribution.js';
 import './account/picodePlanRefresh.js';
@@ -344,7 +345,7 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration).regis
 			items: { type: 'string' },
 			default: [],
 			scope: ConfigurationScope.APPLICATION,
-			markdownDescription: localize('picode.pi.disabledTools', "Agent tools that stay off, by name: `bash`, `edit`, `write`, `read`, `grep`, `background`, and every MCP tool as `mcp_servername` or the tool's own name. The session rebuilds when the list changes. This is what the agent cannot reach, not a security boundary — its commands still ask before they run."),
+			markdownDescription: localize('picode.pi.disabledTools', "Tools you've turned off. The agent won't use them in any chat. You can also switch them in Settings › Tools."),
 		},
 		// The MCP servers are the **editor's** (its screen, its `mcp.json`, its trust and its
 		// credentials) and the connector gives their tools to pi, through `lm.invokeTool` — one path

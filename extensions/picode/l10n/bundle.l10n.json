@@ -345,7 +345,7 @@
 	"PiCode: the agent installed on your computer and its packages update where they live. PiCode never writes to them.": "PiCode: the agent installed on your computer and its packages update where they live. PiCode never writes to them.",
 	"PiCode: the agent installed on your computer keeps its own sign-ins, and PiCode never writes to them. Use a provider key instead, or switch to the built-in agent.": "PiCode: the agent installed on your computer keeps its own sign-ins, and PiCode never writes to them. Use a provider key instead, or switch to the built-in agent.",
 	"PiCode: the agent on your computer has no conversations to bring in.": "PiCode: the agent on your computer has no conversations to bring in.",
-	"PiCode: the agents' transcripts could not be read — {0}.": "PiCode: the agents' transcripts could not be read — {0}.",
+	"PiCode couldn't read what the agents did. Give it another try.": "PiCode couldn't read what the agents did. Give it another try.",
 	"PiCode: the cloud holds no conversations to restore.": "PiCode: the cloud holds no conversations to restore.",
 	"PiCode: the cloud holds no conversations to restore. ({0} unreadable ones were skipped.)": "PiCode: the cloud holds no conversations to restore. ({0} unreadable ones were skipped.)",
 	"PiCode: the conversation could not continue — {0}": "PiCode: the conversation could not continue — {0}",

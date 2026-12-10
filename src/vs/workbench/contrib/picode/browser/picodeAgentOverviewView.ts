@@ -690,21 +690,21 @@ export class PicodeAgentOverview extends Disposable {
 		if (connectors === undefined) {
 			if (isLoading('connectors')) {
 				// pi has not listed its MCPs yet: the title and a few rows, so the column does not shift when they land.
-				const loading = this.titledSection(parent, 'connectors', localize('picode.overview.connectors', "MCPs"));
+				const loading = this.titledSection(parent, 'connectors', localize('picode.overview.connectors', "MCP servers"));
 				if (loading?.open) {
 					this.skeleton(loading.section, 4);
 				}
 			}
 			return;
 		}
-		const titled = this.titledSection(parent, 'connectors', localize('picode.overview.connectors', "MCPs"));
+		const titled = this.titledSection(parent, 'connectors', localize('picode.overview.connectors', "MCP servers"));
 		if (!titled) {
 			return;
 		}
 		const { section, heading, open } = titled;
 		if (connectors.length === 0) {
 			if (open) {
-				const row = this.row(section, Codicon.plug, localize('picode.overview.noConnectors', "No MCPs yet"));
+				const row = this.row(section, Codicon.plug, localize('picode.overview.noConnectors', "No MCP servers yet"));
 				this.action(row, localize('picode.overview.addConnector', "Add"), () => void this.commandService.executeCommand('picode.mcp.addServer'));
 			}
 			return;

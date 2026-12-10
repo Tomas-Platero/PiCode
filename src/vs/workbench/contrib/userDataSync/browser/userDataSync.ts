@@ -191,16 +191,14 @@ export class UserDataSyncWorkbenchContribution extends Disposable implements IWo
 					const handle = this.notificationService.prompt(Severity.Warning, localize('conflicts detected', "Unable to sync due to conflicts in {0}. Please resolve them to continue.", conflictsArea.toLowerCase()),
 						[
 							{
-								label: localize('replace remote', "Replace Remote"),
-								run: () => {
-									this.acceptLocal(conflict, conflict.conflicts[0]);
-								}
+								// PiCode: one choice for every file in conflict, not only the first. A part
+								// such as Agents can hold a hundred files: one click each was unusable.
+								label: localize('picodeSyncKeepDeviceVersion', "Keep This Device's Version"),
+								run: () => this.acceptAll(conflict, 'local')
 							},
 							{
-								label: localize('replace local', "Replace Local"),
-								run: () => {
-									this.acceptRemote(conflict, conflict.conflicts[0]);
-								}
+								label: localize('picodeSyncKeepCloudVersion', "Keep Cloud Version"),
+								run: () => this.acceptAll(conflict, 'remote')
 							},
 							{
 								label: localize('show conflicts', "Show Conflicts"),
@@ -227,17 +225,31 @@ export class UserDataSyncWorkbenchContribution extends Disposable implements IWo
 		}
 	}
 
-	private async acceptRemote(syncResource: IUserDataSyncResource, conflict: IResourcePreview) {
-		try {
-			await this.userDataSyncService.accept(syncResource, conflict.remoteResource, undefined, this.userDataSyncEnablementService.isEnabled());
-		} catch {
-			this.notificationService.error(localize('accept failed', "Error while accepting changes. Please check [logs]({0}) for more details.", `command:${SHOW_SYNC_LOG_COMMAND_ID}`));
+	/** Keeps one side for every file in conflict, then applies once, after the last. */
+	private async acceptAll(syncResource: IUserDataSyncResource & { readonly conflicts: readonly IResourcePreview[] }, side: 'local' | 'remote'): Promise<void> {
+		const previews = [...syncResource.conflicts];
+		// One file is what the button says; several at once are asked about first.
+		if (previews.length > 1) {
+			const { confirmed } = await this.dialogService.confirm({
+				message: side === 'local'
+					? localize('picodeSyncKeepDeviceAll', "Keep this device's version of {0} files?", previews.length)
+					: localize('picodeSyncKeepCloudAll', "Keep the cloud version of {0} files?", previews.length),
+				detail: side === 'local'
+					? localize('picodeSyncKeepDeviceAllDetail', "The cloud copies will be replaced with the ones on this device.")
+					: localize('picodeSyncKeepCloudAllDetail', "The copies on this device will be replaced with the ones in the cloud."),
+				primaryButton: side === 'local'
+					? localize('picodeSyncKeepDeviceVersion', "Keep This Device's Version")
+					: localize('picodeSyncKeepCloudVersion', "Keep Cloud Version"),
+			});
+			if (!confirmed) { return; }
 		}
-	}
-
-	private async acceptLocal(syncResource: IUserDataSyncResource, conflict: IResourcePreview): Promise<void> {
+		const target = { syncResource: syncResource.syncResource, profile: syncResource.profile };
 		try {
-			await this.userDataSyncService.accept(syncResource, conflict.localResource, undefined, this.userDataSyncEnablementService.isEnabled());
+			for (let index = 0; index < previews.length; index++) {
+				const preview = previews[index];
+				const last = index === previews.length - 1;
+				await this.userDataSyncService.accept(target, side === 'local' ? preview.localResource : preview.remoteResource, undefined, last && this.userDataSyncEnablementService.isEnabled());
+			}
 		} catch {
 			this.notificationService.error(localize('accept failed', "Error while accepting changes. Please check [logs]({0}) for more details.", `command:${SHOW_SYNC_LOG_COMMAND_ID}`));
 		}

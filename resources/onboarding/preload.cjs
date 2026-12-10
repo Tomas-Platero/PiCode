@@ -32,9 +32,21 @@ const CHANNELS = {
 	loginAnswer: 'picode-onboarding:login-answer',
 	loginCancel: 'picode-onboarding:login-cancel',
 	loginEvent: 'picode-onboarding:login-event',
+	syncStart: 'picode-onboarding:sync-start',
+	syncResolve: 'picode-onboarding:sync-resolve',
+	syncFinish: 'picode-onboarding:sync-finish',
+	syncCancel: 'picode-onboarding:sync-cancel',
+	syncAbort: 'picode-onboarding:sync-abort',
 };
 
 contextBridge.exposeInMainWorld('picode', {
+	sync: {
+		start: () => ipcRenderer.invoke(CHANNELS.syncStart),
+		resolve: (id, side) => ipcRenderer.invoke(CHANNELS.syncResolve, id, side),
+		finish: () => ipcRenderer.invoke(CHANNELS.syncFinish),
+		cancel: () => ipcRenderer.invoke(CHANNELS.syncCancel),
+		abort: () => ipcRenderer.invoke(CHANNELS.syncAbort),
+	},
 	/** What this window is, what is configured, and where the flag lives. */
 	bootstrap: () => ipcRenderer.invoke(CHANNELS.bootstrap),
 

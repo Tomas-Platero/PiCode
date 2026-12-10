@@ -234,7 +234,7 @@ export class PiCodeAccountContribution extends Disposable implements IWorkbenchC
 					},
 					error => {
 						logService.warn('[picode.account] the setup sign-in could not be completed', error);
-						notificationService.warn(localize('picode.account.notSignedIn', "PiCode could not finish the sign-in: {0}", error instanceof Error ? error.message : String(error)));
+						notificationService.warn(localize('picode.account.notSignedIn', "The sign-in didn't finish. Give it another try."));
 					},
 				);
 			},
@@ -260,7 +260,7 @@ export class PiCodeAccountContribution extends Disposable implements IWorkbenchC
 				},
 				error => {
 					logService.warn('[picode.account] the setup asked for a sign-in and it did not finish', error);
-					notificationService.warn(localize('picode.account.notSignedIn', "PiCode could not finish the sign-in: {0}", error instanceof Error ? error.message : String(error)));
+					notificationService.warn(localize('picode.account.notSignedIn', "The sign-in didn't finish. Give it another try."));
 				},
 			);
 		}

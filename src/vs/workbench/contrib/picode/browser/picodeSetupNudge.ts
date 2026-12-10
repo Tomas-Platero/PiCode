@@ -16,6 +16,7 @@ import './media/picodeSetupNudge.css';
 import { $, addDisposableListener, append, getWindow } from '../../../../base/browser/dom.js';
 import { renderIcon } from '../../../../base/browser/ui/iconLabel/iconLabels.js';
 import { Codicon } from '../../../../base/common/codicons.js';
+import { ThemeIcon } from '../../../../base/common/themables.js';
 import { Disposable, DisposableMap, DisposableStore, toDisposable } from '../../../../base/common/lifecycle.js';
 import { dirname, joinPath } from '../../../../base/common/resources.js';
 import { localize } from '../../../../nls.js';
@@ -23,7 +24,7 @@ import { ICommandService } from '../../../../platform/commands/common/commands.j
 import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
 import { IEnvironmentService } from '../../../../platform/environment/common/environment.js';
 import { IFileService } from '../../../../platform/files/common/files.js';
-import { IStorageService, StorageScope, StorageTarget } from '../../../../platform/storage/common/storage.js';
+import { IStorageService, StorageScope } from '../../../../platform/storage/common/storage.js';
 import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase } from '../../../common/contributions.js';
 import { IChatWidget, IChatWidgetService } from '../../chat/browser/chat.js';
 import { ChatAgentLocation } from '../../chat/common/constants.js';
@@ -98,7 +99,7 @@ class PicodeSetupNudgeContribution extends Disposable implements IWorkbenchContr
 		const wasWaiting = this.state !== 'ready';
 		this.state = next;
 		if (next === 'ready') {
-			// Ready again: the card may come back one day if the chat is left without a provider.
+			// A "Not now" from an older version is forgotten: the card is no longer dismissable.
 			this.storageService.remove(DISMISSED_KEY, StorageScope.PROFILE);
 			if (wasWaiting && this.shown) {
 				this.celebrate();
@@ -119,8 +120,9 @@ class PicodeSetupNudgeContribution extends Disposable implements IWorkbenchContr
 	}
 
 	private paintAll(): void {
-		const dismissed = this.storageService.getBoolean(DISMISSED_KEY, StorageScope.PROFILE, false);
-		const visible = this.celebrating || (this.state !== 'ready' && !dismissed);
+		// No way to put it away: until there is a provider and a model the chat cannot answer, so the
+		// card keeps saying what is left.
+		const visible = this.celebrating || this.state !== 'ready';
 		for (const widget of this.chatWidgetService.getWidgetsByLocations(ChatAgentLocation.Chat)) {
 			if (!visible) {
 				this.cards.deleteAndDispose(widget);
@@ -146,10 +148,22 @@ class PicodeSetupNudgeContribution extends Disposable implements IWorkbenchContr
 		store.add(toDisposable(() => card.remove()));
 
 		// It floats just above the box you type in, and follows it as it grows.
-		const place = () => { card.style.bottom = `${widget.inputPart.element.offsetHeight + 10}px`; };
+		// Same left edge and width as the box you type in.
+		const place = () => {
+			const input = widget.inputPart.element;
+			card.style.bottom = `${input.offsetHeight + 10}px`;
+			const box = (input.querySelector('.chat-input-container') as HTMLElement | null) ?? input;
+			const outer = host.getBoundingClientRect();
+			const inner = box.getBoundingClientRect();
+			if (inner.width > 0) {
+				card.style.left = `${inner.left - outer.left}px`;
+				card.style.width = `${inner.width}px`;
+			}
+		};
 		place();
 		const observer = new ResizeObserver(place);
 		observer.observe(widget.inputPart.element);
+		observer.observe(host);
 		store.add(toDisposable(() => observer.disconnect()));
 
 		if (this.celebrating) {
@@ -162,52 +176,53 @@ class PicodeSetupNudgeContribution extends Disposable implements IWorkbenchContr
 			return;
 		}
 
+		const providerDone = this.state !== 'needs-provider';
+		const doneCount = providerDone ? 1 : 0;
+
+		// Head: PiCode's own mark, a warm title, and how far along the two steps are.
 		const head = append(card, $('.picode-setup-nudge-head'));
-		append(head, $('.picode-setup-nudge-mark')).appendChild(renderIcon(Codicon.sparkle));
+		append(head, $('.picode-setup-nudge-mark.robot'));
 		const text = append(head, $('.picode-setup-nudge-text'));
 		append(text, $('h3')).textContent = this.skipped
-			? localize('picodeNudge.skippedTitle', "You skipped this part of the setup")
-			: localize('picodeNudge.title', "Let's get the chat ready");
-		append(text, $('p')).textContent = localize('picodeNudge.lead', "To chat with PiCode you need two things: a provider, the service that runs the AI, and a model to talk to. It only takes a minute.");
-		const close = append(head, $('button.picode-setup-nudge-close')) as HTMLButtonElement;
-		close.type = 'button';
-		close.title = localize('picodeNudge.notNow', "Not now");
-		close.setAttribute('aria-label', close.title);
-		close.appendChild(renderIcon(Codicon.close));
-		store.add(addDisposableListener(close, 'click', () => {
-			this.storageService.store(DISMISSED_KEY, true, StorageScope.PROFILE, StorageTarget.USER);
-			this.paintAll();
-		}));
+			? localize('picodeNudge.skippedTitle', "Almost ready: two quick steps left")
+			: localize('picodeNudge.title', "Two quick steps to start chatting");
+		append(text, $('p')).textContent = localize('picodeNudge.lead', "Connect the service that runs the AI, then choose the model PiCode talks with.");
 
+		const progress = append(card, $('.picode-setup-nudge-progress'));
+		progress.setAttribute('role', 'progressbar');
+		progress.setAttribute('aria-valuemin', '0');
+		progress.setAttribute('aria-valuemax', '2');
+		progress.setAttribute('aria-valuenow', String(doneCount));
+		const bar = append(progress, $('.picode-setup-nudge-bar'));
+		append(bar, $('.picode-setup-nudge-fill')).style.width = `${doneCount * 50}%`;
+		append(progress, $('span.picode-setup-nudge-count')).textContent = localize('picodeNudge.progress', "{0} of 2", doneCount);
+
+		// The two steps as one thread: done, the one to do now, and what comes after.
 		const steps = append(card, $('ol.picode-setup-nudge-steps'));
-		const providerDone = this.state !== 'needs-provider';
-		const step = (index: number, done: boolean, current: boolean, title: string, hint: string, action: string, run: () => void) => {
+		const step = (index: number, done: boolean, current: boolean, icon: ThemeIcon, title: string, hint: string, action: string, run: () => void) => {
 			const item = append(steps, $('li.picode-setup-nudge-step'));
 			item.classList.toggle('done', done);
 			item.classList.toggle('current', current);
 			const badge = append(item, $('.picode-setup-nudge-badge'));
-			if (done) {
-				badge.appendChild(renderIcon(Codicon.check));
-			} else {
-				badge.textContent = String(index);
-			}
+			badge.appendChild(renderIcon(done ? Codicon.check : icon));
 			const words = append(item, $('.picode-setup-nudge-words'));
 			append(words, $('strong')).textContent = title;
 			append(words, $('span')).textContent = done ? localize('picodeNudge.done', "Done") : hint;
-			if (!done) {
+			if (current) {
 				const button = append(item, $('button.picode-setup-nudge-action')) as HTMLButtonElement;
 				button.type = 'button';
 				button.textContent = action;
-				button.disabled = !current;
 				store.add(addDisposableListener(button, 'click', run));
+			} else if (!done) {
+				append(item, $('span.picode-setup-nudge-later')).textContent = localize('picodeNudge.next', "Up next");
 			}
 		};
-		step(1, providerDone, !providerDone,
+		step(1, providerDone, !providerDone, Codicon.plug,
 			localize('picodeNudge.providerTitle', "Connect a provider"),
 			localize('picodeNudge.providerHint', "Sign in with your ChatGPT or Claude plan, or add a key."),
 			localize('picodeNudge.providerAction', "Connect"),
 			() => void this.commandService.executeCommand(PROVIDERS_COMMAND, 'providers'));
-		step(2, false, providerDone,
+		step(2, false, providerDone, Codicon.sparkle,
 			localize('picodeNudge.modelTitle', "Choose a model"),
 			localize('picodeNudge.modelHint', "Pick the one PiCode will talk with. You can change it any time."),
 			localize('picodeNudge.modelAction', "Choose"),
@@ -216,7 +231,8 @@ class PicodeSetupNudgeContribution extends Disposable implements IWorkbenchContr
 		const foot = append(card, $('.picode-setup-nudge-foot'));
 		const again = append(foot, $('button.picode-setup-nudge-link')) as HTMLButtonElement;
 		again.type = 'button';
-		again.textContent = localize('picodeNudge.setupAgain', "Or run the setup again");
+		again.appendChild(renderIcon(Codicon.listOrdered));
+		append(again, $('span')).textContent = localize('picodeNudge.setupAgain', "Open the full setup");
 		store.add(addDisposableListener(again, 'click', () => void this.commandService.executeCommand('picode.setup.reopen')));
 	}
 }

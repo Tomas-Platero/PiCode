@@ -5,6 +5,8 @@
 
 import { withFetchRetry } from './fetch-retry';
 import { gentleSettings, setGentleSetting, type GentleSettings } from './gentle-settings';
+import { instructionsState, writeInstructions } from './instructions';
+import { addonsState, searchAgentPackages, searchEditorExtensions, setAddonExtension, setAddonPackage, type AddonRow, type AddonsState } from './onboarding-addons';
 import { prepareEditorLanguage, type LanguageOutcome } from './display-language';
 import { existsSync, readFileSync } from 'node:fs';
 import * as path from 'node:path';
@@ -42,6 +44,7 @@ import {
 	setLayout,
 	writeEditorSettings,
 	type SetupPaths,
+	readComfort, setComfort, type SetupComfort,
 } from './onboarding-settings';
 
 /**
@@ -204,6 +207,9 @@ export interface SetupExtras {
 	readonly context: boolean;
 	/** Whether dictation is to be downloaded when the editor opens. Off unless the owner asked. */
 	readonly voice: boolean;
+	/** Memory on (the product default) and whether it asks before saving (off by default). */
+	readonly memory: boolean;
+	readonly memoryConfirm: boolean;
 }
 
 /** The whole picture the window renders, in one call. */
@@ -233,6 +239,8 @@ export interface SetupSnapshot {
 	readonly providers: readonly ProviderFacts[];
 	readonly featuredSubscriptions: readonly SubscriptionChoice[];
 	readonly packages: readonly string[];
+	/** Text size, auto save and motion, as the setup offers them. */
+	readonly comfort: SetupComfort;
 }
 
 /** Which pi runs, read from the editor's own setting. Anything else means the internal one. */
@@ -268,6 +276,8 @@ function readExtras(paths: SetupPaths): SetupExtras {
 		mcp: value('picode.mcp.enabled', true),
 		context: value('picode.context.attach', true),
 		voice: value('picode.voice.downloadOnStart', false),
+		memory: value('picode.memory.enabled', true),
+		memoryConfirm: value('picode.memory.confirmSave', false),
 	};
 }
 
@@ -346,6 +356,7 @@ export function setupSnapshot(paths: SetupPaths): SetupSnapshot {
 		providers: profileProviders(paths),
 		featuredSubscriptions: FEATURED_SUBSCRIPTIONS,
 		packages: readPackages(paths),
+		comfort: readComfort(paths),
 	};
 }
 
@@ -439,13 +450,13 @@ export function scan(externalProfile: string | undefined): ScanAnswer {
 
 /** What the Import window can offer: the external pi profile and every VS Code found. */
 export interface ImportScanAnswer {
-	readonly pi: SourceCatalog;
+	readonly pi?: SourceCatalog;
 	readonly vscode: readonly SourceCatalog[];
 }
 
-export function importScan(paths: SetupPaths, externalProfile: string | undefined): ImportScanAnswer {
-	const profile = typeof externalProfile === 'string' && externalProfile.length > 0 ? externalProfile : externalProfileDir();
-	return { pi: scanPiProfile(profile, paths.profileDir), vscode: scanVsCode(undefined, paths) };
+export function importScan(paths: SetupPaths, externalProfile: string | undefined, source?: 'pi' | 'vscode', product?: string, scanners: { pi: typeof scanPiProfile; vscode: typeof scanVsCode } = { pi: scanPiProfile, vscode: scanVsCode }): ImportScanAnswer {
+	const pi = source === 'vscode' ? undefined : scanners.pi(typeof externalProfile === 'string' && externalProfile.length > 0 ? externalProfile : externalProfileDir(), paths.profileDir);
+	return { pi, vscode: source === 'pi' ? [] : scanners.vscode(undefined, paths, product) };
 }
 
 /** Keeps only the shape a choice can have: ids per category, or `'all'`. Anything else is dropped. */
@@ -680,6 +691,9 @@ export type HostCommand =
 	| 'setRuntime'
 	| 'setExtras'
 	| 'setContextMode'
+	| 'addons'
+	| 'searchAddons'
+	| 'setAddon'
 	| 'clearHandover'
 	| 'publishSession'
 	| 'setAccountSignIn'
@@ -693,6 +707,9 @@ export type HostCommand =
 	| 'providerCatalog'
 	| 'gentle'
 	| 'setGentle'
+	| 'instructions'
+	| 'setInstructions'
+	| 'setComfort'
 	| 'prepareLanguage';
 
 /**
@@ -716,6 +733,9 @@ export type HostAnswer =
 	| readonly AvailableProvider[]
 	| { readonly providers: readonly AvailableProvider[]; readonly subscriptions: readonly SubscriptionChoice[] }
 	| GentleSettings
+	| { readonly text: string }
+	| { readonly addons: AddonsState }
+	| { readonly rows: readonly AddonRow[] }
 	| { readonly language: LanguageOutcome }
 	| { readonly snapshot: SetupSnapshot };
 
@@ -728,15 +748,26 @@ export async function runHostCommand(paths: SetupPaths, command: string, payload
 			return setupSnapshot(paths);
 		case 'scan':
 			return scan(stringOf(payload['profile']));
-		case 'importScan':
-			return importScan(paths, stringOf(payload['profile']) || undefined);
-		case 'importApply':
-			return importApply(paths, {
+		case 'importScan': {
+			const source = payload['source'];
+			const product = payload['product'];
+			if (source !== undefined && source !== 'pi' && source !== 'vscode') {
+				throw new Error('unknown import source');
+			}
+			if (product !== undefined && (source !== 'vscode' || (product !== 'code' && product !== 'insiders' && product !== 'vscodium'))) {
+				throw new Error('unknown editor source');
+			}
+			return importScan(paths, stringOf(payload['profile']) || undefined, source, typeof product === 'string' ? product : undefined);
+		}
+		case 'importApply': {
+			const outcome = await importApply(paths, {
 				source: stringOf(payload['source']),
 				product: stringOf(payload['product']) || undefined,
 				profile: stringOf(payload['profile']) || undefined,
 				choice: sanitizeChoice(payload['choice']),
 			});
+			return { ...outcome, snapshot: setupSnapshot(paths) };
+		}
 		case 'import':
 			return {
 				report: await runImport(
@@ -831,6 +862,27 @@ export async function runHostCommand(paths: SetupPaths, command: string, payload
 			return gentleSettings(paths.profileDir);
 		case 'setGentle':
 			return setGentleSetting(paths.profileDir, { key: payload['key'], value: payload['value'] });
+		// The owner's instructions: the same file Settings › Instructions edits, in PiCode's profile.
+		case 'instructions':
+			return { text: instructionsState(paths.profileDir, undefined).text };
+		case 'setInstructions':
+			return { text: writeInstructions(paths.profileDir, payload['text']).text };
+		case 'addons':
+			return { addons: addonsState(paths) };
+		case 'searchAddons': {
+			const query = typeof payload['query'] === 'string' ? payload['query'].slice(0, 100) : '';
+			const filter = typeof payload['filter'] === 'string' ? payload['filter'].slice(0, 20) : '';
+			return { rows: payload['kind'] === 'extension' ? await searchEditorExtensions(query, undefined, filter) : await searchAgentPackages(query, undefined, filter) };
+		}
+		case 'setAddon':
+			return {
+				addons: payload['kind'] === 'extension'
+					? setAddonExtension(paths, payload['id'], payload['on'] === true)
+					: setAddonPackage(paths, payload['id'], payload['on'] === true),
+			};
+		case 'setComfort':
+			setComfort(paths, payload['name'], payload['value']);
+			return { snapshot: setupSnapshot(paths) };
 		default:
 			throw new Error(`unknown setup command: ${command}`);
 	}

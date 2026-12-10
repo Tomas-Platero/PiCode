@@ -10,8 +10,10 @@
 	<link rel="stylesheet" href="import.css" />
 </head>
 
-<body>
-	<div id="import-view" class="import-view" hidden></div>
+<body class="booting">
+	<!-- Until the page has its state: no half-drawn steps in the wrong language, only PiCode waiting. -->
+	<div class="boot-loader" aria-hidden="true"><img class="boot-mark" src="media/picode.svg" alt="" /><span class="boot-dots"><i></i><i></i><i></i></span></div>
+	<div id="import-view" class="import-view" role="dialog" aria-modal="true" aria-labelledby="import-title" hidden></div>
 	<div class="shell">
 		<aside class="rail">
 			<div class="brand">
@@ -26,16 +28,24 @@
 		</aside>
 
 		<main class="content">
+			<div id="coach" class="coach"></div>
+
 			<div class="steps-scroll">
 			<div id="notice" class="notice" role="status" hidden>
 				<span class="notice-text" id="notice-text"></span>
 				<button id="notice-close" class="notice-close" type="button" title="Dismiss">×</button>
 			</div>
 
-			<!-- The five steps: painted from data by onboarding.js. -->
+			<!-- The eleven steps: painted from data by onboarding.js. -->
 			<section class="step" data-step="welcome" hidden></section>
 			<section class="step" data-step="layout" hidden></section>
+			<section class="step" data-step="provider" hidden></section>
 			<section class="step" data-step="agent" hidden></section>
+			<section class="step" data-step="gentle" hidden></section>
+			<section class="step" data-step="memory" hidden></section>
+			<section class="step" data-step="you" hidden></section>
+			<section class="step" data-step="packages" hidden></section>
+			<section class="step" data-step="extensions" hidden></section>
 			<section class="step" data-step="look" hidden></section>
 			<section class="step" data-step="done" hidden></section>
 			</div>

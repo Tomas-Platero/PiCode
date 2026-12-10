@@ -10,6 +10,7 @@ import { IdleDeadline, DeferredPromise, runWhenGlobalIdle } from '../../base/com
 import { mark } from '../../base/common/performance.js';
 import { ILogService } from '../../platform/log/common/log.js';
 import { IEnvironmentService } from '../../platform/environment/common/environment.js';
+import { IWorkbenchEnvironmentService } from '../services/environment/common/environmentService.js';
 import { getOrSet } from '../../base/common/map.js';
 import { Disposable, DisposableStore, isDisposable } from '../../base/common/lifecycle.js';
 import { IEditorPaneService } from '../services/editor/common/editorPaneService.js';
@@ -367,6 +368,9 @@ export class WorkbenchContributionsRegistry extends Disposable implements IWorkb
 	}
 
 	private safeCreateContribution(instantiationService: IInstantiationService, logService: ILogService, environmentService: IEnvironmentService, contribution: IWorkbenchContributionRegistration, phase: LifecyclePhase): void {
+		if ((environmentService as IWorkbenchEnvironmentService).isOnboardingSyncWindow && contribution.id !== 'workbench.contrib.userDataSyncServices') {
+			return;
+		}
 		if (typeof contribution.id === 'string' && this.instancesById.has(contribution.id)) {
 			return;
 		}

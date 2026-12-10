@@ -64,7 +64,11 @@ async function showWhatsNew(version: string, last: string, accessor: { readonly 
 		// Asked for by hand (Help menu), a version without its own summary shows the newest one the
 		// channel has, so the window is never empty when something is on record.
 		const current = notes ? { version, notes } : history.find(entry => entry.version === version) ?? (manual ? history[0] : undefined);
-		return current ? composeWhatsNew(whatsNewSince(last, current, history)) : undefined;
+		const composed = current ? composeWhatsNew(whatsNewSince(last, current, history)) : undefined;
+		// The version's own fixes come first, in the person's language; the release's raw list is only in English.
+		const fixes = fixesMarkdown(whatsNewFixes(), version, fixHeadings);
+		const own = fixes ? `### ${localize('picodeWhatsNew.bugsFixed', "Bugs fixed")}\n\n${fixes}` : undefined;
+		return [own, composed].filter(part => part).join('\n\n') || undefined;
 	})();
 	// Only the pages of the line being run (2.2.x): moving to a new line (2.1 to 2.2, 1.0 to 2.0)
 	// leaves the previous line's pages behind, whether the window opens after an update or from Help.

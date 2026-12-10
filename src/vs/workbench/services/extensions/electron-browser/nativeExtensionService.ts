@@ -546,6 +546,7 @@ export class NativeExtensionService extends AbstractExtensionService implements 
 class NativeExtensionHostFactory implements IExtensionHostFactory {
 
 	private readonly _webWorkerExtHostEnablement: LocalWebWorkerExtHostEnablement;
+	private readonly _onboardingSyncOnly: boolean;
 
 	constructor(
 		private readonly _extensionsProposedApi: ExtensionsProposedApi,
@@ -559,10 +560,14 @@ class NativeExtensionHostFactory implements IExtensionHostFactory {
 		@IRemoteAuthorityResolverService private readonly _remoteAuthorityResolverService: IRemoteAuthorityResolverService,
 		@ILogService private readonly _logService: ILogService,
 	) {
+		this._onboardingSyncOnly = environmentService.isOnboardingSyncWindow === true;
 		this._webWorkerExtHostEnablement = determineLocalWebWorkerExtHostEnablement(environmentService, configurationService);
 	}
 
 	public createExtensionHost(runningLocations: ExtensionRunningLocationTracker, runningLocation: ExtensionRunningLocation, isInitialStart: boolean): IExtensionHost | null {
+		if (this._onboardingSyncOnly) {
+			return null;
+		}
 		switch (runningLocation.kind) {
 			case ExtensionHostKind.LocalProcess: {
 				const startup = (

@@ -456,6 +456,7 @@ export interface IOSConfiguration {
 }
 
 export interface INativeWindowConfiguration extends IWindowConfiguration, NativeParsedArgs, ISandboxConfiguration {
+	readonly isOnboardingSyncWindow?: boolean;
 	mainPid: number;
 	handle?: VSBuffer;
 

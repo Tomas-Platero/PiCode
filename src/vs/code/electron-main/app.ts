@@ -123,7 +123,12 @@ import { ExtensionsScannerService } from '../../platform/extensionManagement/nod
 import { UserDataProfilesHandler } from '../../platform/userDataProfile/electron-main/userDataProfilesHandler.js';
 import { ProfileStorageChangesListenerChannel } from '../../platform/userDataProfile/electron-main/userDataProfileStorageIpc.js';
 import { Promises, raceTimeout, RunOnceScheduler, runWhenGlobalIdle } from '../../base/common/async.js';
-import { CancellationToken } from '../../base/common/cancellation.js';
+import { CancellationToken, CancellationTokenSource } from '../../base/common/cancellation.js';
+import { StorageScope, StorageTarget } from '../../platform/storage/common/storage.js';
+import { secretStorageKey } from '../../platform/secrets/common/secrets.js';
+import { authorizeSyncAccount } from './picodeOnboardingSyncAccount.js';
+import { createOnboardingSyncSession } from './picodeOnboardingSyncSession.js';
+import { openOnboardingSyncWindow } from './picodeOnboardingSyncWindow.js';
 import { resolveMachineId, resolveSqmId, resolveDevDeviceId, validateDevDeviceId } from '../../platform/telemetry/electron-main/telemetryUtils.js';
 import { ExtensionsProfileScannerService } from '../../platform/extensionManagement/node/extensionsProfileScannerService.js';
 import { LoggerChannel } from '../../platform/log/electron-main/logIpc.js';
@@ -759,7 +764,23 @@ export class CodeApplication extends Disposable {
 
 		// PiCode's setup window, as the editor's own command opens it again later. Registered here,
 		// before any window exists, so "PiCode: Setup" works from the first editor start onwards.
-		const picodeSetupDeps = appInstantiationService.invokeFunction(accessor => ({
+		const picodeSetupDeps = appInstantiationService.invokeFunction(accessor => {
+			const baseStorage = accessor.get(IApplicationStorageMainService) as unknown as EditorApplicationStore;
+			const storageMain = accessor.get(IStorageMainService);
+			// The editor opens its application stores only after the first window, which is after the
+			// setup; opening them here (init is idempotent) lets the setup read and write the account session.
+			// Both: the application storage is ready only once the shared one beside it is open too.
+			const setupStorage: EditorApplicationStore = {
+				get whenReady() { return Promise.all([storageMain.applicationStorage.init(), storageMain.applicationSharedStorage.init()]).then(() => baseStorage.whenReady); },
+				store: (key, value, scope, target) => baseStorage.store(key, value, scope, target),
+				get: (key, scope, fallback) => baseStorage.get(key, scope, fallback),
+				remove: (key, scope) => baseStorage.remove(key, scope),
+			};
+			const setupEncryption = accessor.get(IEncryptionMainService);
+			const setupProduct = accessor.get(IProductService);
+			const setupWindows = accessor.get(IWindowsMainService);
+			const setupEnvironment = accessor.get(IEnvironmentMainService);
+			return {
 			environmentMainService: accessor.get(IEnvironmentMainService),
 			productService: accessor.get(IProductService),
 			logService: accessor.get(ILogService),
@@ -767,9 +788,80 @@ export class CodeApplication extends Disposable {
 			// The application storage the editor reads its account from, and the encryption that
 			// protects its secret. Both live here, in the main process.
 			// The decorator is typed as the registry, so the cast is the price of using it from here.
-			applicationStorage: accessor.get(IApplicationStorageMainService) as unknown as EditorApplicationStore,
+			applicationStorage: setupStorage,
 			encryptionService: accessor.get(IEncryptionMainService),
-		}));
+			isSyncWindow: (id: number) => setupWindows.getWindowById(id)?.isOnboardingSyncWindow === true,
+			createSyncSession: async (signal: AbortSignal) => {
+				const storage = setupStorage;
+				const encryption = setupEncryption;
+				const product = setupProduct;
+				const windows = setupWindows;
+				const secret = secretStorageKey('picode.account.refreshToken');
+				const readUid = () => storage.get('picode.account.uid', StorageScope.APPLICATION);
+				const readEncryptedRefreshToken = () => storage.get(secret, StorageScope.APPLICATION);
+				return createOnboardingSyncSession({
+					syncHomePath: setupEnvironment.userDataSyncHome.path,
+					verifyAccount: async sessionSignal => {
+						if (!await raceTimeout(storage.whenReady.then(() => true), 10_000)) { throw new Error('The account storage did not open in time'); }
+						sessionSignal.throwIfAborted();
+						if (storage.get('sync.enable', StorageScope.APPLICATION) === 'true') { throw new Error('Sync is already enabled'); }
+						const account = await authorizeSyncAccount({
+							readUid, readEncryptedRefreshToken,
+							decrypt: value => encryption.decrypt(value),
+							saveRotatedRefreshToken: async (uid, previous, token, rotationSignal) => {
+								const encrypted = await encryption.encrypt(token);
+								if (rotationSignal.aborted || readUid() !== uid || readEncryptedRefreshToken() !== previous) { return false; }
+								storage.store(secret, encrypted, StorageScope.APPLICATION, StorageTarget.MACHINE);
+								return true;
+							},
+							firebaseApiKey: product.picode?.firebaseApiKey,
+							syncStoreUrl: product['configurationSync.store']?.url,
+							clientVersion: product.version,
+							fetch: (url, init) => fetch(url, init), signal: sessionSignal,
+						});
+						if (!account) { throw new Error('A verified Pro account is required'); }
+						return account;
+					},
+					openWindow: async sessionSignal => openOnboardingSyncWindow(async () => {
+						if (!windows.openOnboardingSyncWindow) { throw new Error('Sync window is unavailable'); }
+						const syncWindow = await windows.openOnboardingSyncWindow();
+						const lifetime = new AbortController();
+						const token = new CancellationTokenSource();
+						const stop = () => { lifetime.abort(); token.cancel(); };
+						const closed = syncWindow.onDidClose(stop);
+						const destroyed = syncWindow.onDidDestroy(stop);
+						const nativeWindow = syncWindow.win;
+						nativeWindow?.webContents.on('render-process-gone', stop);
+						return {
+							signal: lifetime.signal,
+							waitUntilReady: async () => {
+								await syncWindow.ready();
+								const client = await startForOnboarding();
+								if (!await client.getChannel('picodeOnboardingSyncUtil').call<boolean>('probe', [syncWindow.id], token.token)) { throw new Error('Sync utility is unavailable'); }
+							},
+							close: async () => {
+								stop(); closed.dispose(); destroyed.dispose();
+								nativeWindow?.webContents.removeListener('render-process-gone', stop);
+								if (nativeWindow && !nativeWindow.isDestroyed()) { nativeWindow.destroy(); }
+								token.dispose();
+							},
+						};
+					}, { signal: sessionSignal }),
+					channels: async sessionSignal => {
+						const client = await startForOnboarding();
+						sessionSignal.throwIfAborted();
+						return { sync: client.getChannel('userDataSync'), auto: client.getChannel('userDataAutoSync'), account: client.getChannel('userDataSyncAccount') };
+					},
+					bindAccount: async uid => {
+						signal.throwIfAborted();
+						if (readUid() !== uid || storage.get('sync.enable', StorageScope.APPLICATION) === 'true') { throw new Error('Sync account changed'); }
+						storage.store('userDataSyncAccountProvider', 'picode', StorageScope.APPLICATION, StorageTarget.MACHINE);
+						storage.store('userDataSyncAccountPreference', uid, StorageScope.APPLICATION, StorageTarget.MACHINE);
+					},
+				}, signal);
+			},
+			};
+		});
 		registerSetupWindowOpener(mode => openSetupWindowFromEditor(picodeSetupDeps, mode));
 		// The editor's "PiCode: Setup" reaches the application through the native host service, which
 		// is what every renderer already talks to; the opener above is what it calls.

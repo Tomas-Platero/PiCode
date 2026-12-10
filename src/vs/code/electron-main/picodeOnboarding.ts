@@ -11,11 +11,13 @@ import { dirname, join } from 'node:path';
 import { IEnvironmentMainService } from '../../platform/environment/electron-main/environmentMainService.js';
 import { ILogService } from '../../platform/log/common/log.js';
 import { IProductService } from '../../platform/product/common/productService.js';
-import { onboardingReason, readOnboardingFlag, writeOnboardingFlag } from './picodeOnboardingFlag.js';
+import { cleanProgress, hasOwnContent, leavingIsSkip, onboardingReason, readOnboardingFlag, SetupProgress, writeOnboardingFlag } from './picodeOnboardingFlag.js';
 import { registerSetupWindowState, signInFromSetup } from './picodeAccountSignIn.js';
 import { StorageScope, StorageTarget } from '../../platform/storage/common/storage.js';
 import { IEncryptionService } from '../../platform/encryption/common/encryptionService.js';
 import { secretStorageKey } from '../../platform/secrets/common/secrets.js';
+import { OnboardingSyncBridge, type OnboardingSyncSession } from './picodeOnboardingSyncBridge.js';
+import { OnboardingSync } from './picodeOnboardingSync.js';
 
 /**
  * PiCode's setup, in a window of its own and **before** the editor exists.
@@ -113,6 +115,9 @@ export interface OnboardingDeps {
 	/** The editor's own application storage and encryption: what the account session lives in. */
 	readonly applicationStorage?: EditorApplicationStore;
 	readonly encryptionService?: IEncryptionService;
+	/** The provider must verify the current account and its Pro entitlement before returning. */
+	readonly createSyncSession?: (signal: AbortSignal) => Promise<OnboardingSyncSession>;
+	readonly isSyncWindow?: (id: number) => boolean;
 }
 
 
@@ -394,7 +399,18 @@ function readSignedInPicture(deps: OnboardingDeps): string {
 	}
 }
 
+/**
+ * The steps the open setup page last reported as unfinished. One setup window exists at a time, so
+ * one value is enough; it starts from what an earlier setup left, so closing a reopened window
+ * without touching anything keeps the old reminder.
+ */
+let setupPending: SetupProgress = {};
+function setPending(progress: SetupProgress): void { setupPending = progress; }
+function getPending(): SetupProgress { return setupPending; }
+
 export async function showOnboardingWindow(deps: OnboardingDeps, mode: OnboardingMode): Promise<SetupWindowResult> {
+	const earlier = readOnboardingFlag(onboardingDataDir(deps));
+	setupPending = { pending: earlier?.pending ?? [], seen: earlier?.seen ?? [], kept: earlier?.kept ?? [], ...(earlier?.at ? { at: earlier.at } : {}) };
 	const resources = onboardingResourceDir(deps);
 	const connector = connectorOutDir(deps);
 	if (resources === undefined || connector === undefined) {
@@ -402,12 +418,20 @@ export async function showOnboardingWindow(deps: OnboardingDeps, mode: Onboardin
 		return {};
 	}
 
+	// Opened from the editor: it belongs to that window, above it and centred on it, like a settings
+	// dialog, so a click on the editor never hides it behind.
+	const owner = mode === 'setup' || mode === 'import' ? editorOwner(deps) : undefined;
+	const area = owner?.getBounds();
+	const width = area ? Math.max(880, Math.min(1240, area.width - 80)) : 1240;
+	const height = area ? Math.max(620, Math.min(820, area.height - 60)) : 820;
 	const window = new BrowserWindow({
-		width: 1100,
-		height: 720,
+		width,
+		height,
 		minWidth: 880,
 		minHeight: 620,
-		center: true,
+		...(owner && area
+			? { parent: owner, x: Math.round(area.x + (area.width - width) / 2), y: Math.round(area.y + (area.height - height) / 2) }
+			: { center: true }),
 		show: false,
 		autoHideMenuBar: true,
 		title: 'PiCode',
@@ -471,23 +495,7 @@ export async function showOnboardingWindow(deps: OnboardingDeps, mode: Onboardin
 		}
 		// Opened from the editor (`PiCode: Setup`), so another window already exists: there is no
 		// zero-window moment to protect against, and it can go straight away.
-		const otherWindows = BrowserWindow.getAllWindows().filter(other => other !== window && !other.isDestroyed());
-		if (otherWindows.length > 0) {
-			window.destroy();
-			settle(result);
-			return;
-		}
 		window.hide();
-		const destroyOnceAnotherWindowExists = (): void => {
-			clearTimeout(timer);
-			if (!window.isDestroyed()) {
-				window.destroy();
-			}
-		};
-		// If no other window ever appears there is nothing to protect, and a hidden window left
-		// behind would be worse than one that closes: close it either way, just not first.
-		const timer = setTimeout(destroyOnceAnotherWindowExists, 10_000);
-		app.once('browser-window-created', destroyOnceAnotherWindowExists);
 		settle(result);
 	};
 
@@ -504,8 +512,10 @@ export async function showOnboardingWindow(deps: OnboardingDeps, mode: Onboardin
 		const caller = new Error('close request').stack?.split('\n').slice(2, 6).map(line => line.trim()).join(' <- ') ?? 'sin traza';
 		deps.logService.info(`[picode-onboarding] the setup window got a close request (focused=${!window.isDestroyed() && window.isFocused()}, visible=${!window.isDestroyed() && window.isVisible()}, windows=${BrowserWindow.getAllWindows().length}); opening the editor`);
 		deps.logService.info(`[picode-onboarding] close request origin: ${caller}`);
-		// Closing the window before the end is a skip: the editor offers to finish preparing the chat.
-		writeOnboardingFlag(onboardingDataDir(deps), deps.productService.version, deps.logService, true);
+		// Closing the window before the end is a skip: the editor offers to finish preparing the chat,
+		// and reminds of the steps the page last reported as unfinished.
+		const skipped = leavingIsSkip(mode, earlier);
+		writeOnboardingFlag(onboardingDataDir(deps), deps.productService.version, deps.logService, skipped, skipped ? setupPending : { ...setupPending, at: undefined });
 		finish({}, 'close-request');
 	});
 
@@ -571,7 +581,12 @@ export async function showOnboardingWindow(deps: OnboardingDeps, mode: Onboardin
 		if (window.isDestroyed()) {
 			return;
 		}
-		window.setAlwaysOnTop(true);
+		if (owner === undefined) {
+			window.setAlwaysOnTop(true);
+			// Opens maximized: the setup is the only thing on screen at that moment, and its steps
+			// (the model table, the galleries) read better with the room.
+			window.maximize();
+		}
 		window.show();
 		window.focus();
 		setTimeout(() => {
@@ -597,7 +612,35 @@ export async function showOnboardingWindow(deps: OnboardingDeps, mode: Onboardin
 	try {
 		return await closed;
 	} finally {
-		channels.dispose();
+		// Cleaning up (the sync window above all) must never keep the editor from opening: a few
+		// seconds at most, then the editor opens and the cleanup finishes on its own.
+		const cleaned = await Promise.race([
+			channels.dispose().then(() => true, error => { deps.logService.warn('[picode-onboarding] the setup cleanup failed', error); return true; }),
+			new Promise<boolean>(resolve => setTimeout(() => resolve(false), 5000)),
+		]);
+		if (!cleaned) {
+			deps.logService.warn('[picode-onboarding] the setup cleanup is taking too long; opening the editor anyway');
+		}
+		// Opened from the editor ("PiCode: Setup"/Import), nothing is waiting to open an editor afterwards:
+		// holding the window hidden would keep the application alive with no visible window.
+		if (mode === 'setup' || mode === 'import') {
+			if (!window.isDestroyed()) { window.destroy(); }
+		} else {
+		// Keep the setup window alive through sync cleanup and until a real editor exists.
+		// A dedicated sync renderer must never satisfy the last-window safeguard.
+		const destroyAfterEditor = (): void => {
+			if (window.isDestroyed()) { return; }
+			if (BrowserWindow.getAllWindows().some(other => other !== window && !other.isDestroyed() && !deps.isSyncWindow?.(other.id))) {
+				window.destroy();
+			}
+		};
+		const onCreated = (): void => { setTimeout(destroyAfterEditor, 0); };
+		if (!window.isDestroyed()) {
+			app.on('browser-window-created', onCreated);
+			window.once('closed', () => app.removeListener('browser-window-created', onCreated));
+			destroyAfterEditor();
+		}
+		}
 	}
 }
 
@@ -632,6 +675,11 @@ const CHANNELS = {
 	loginAnswer: 'picode-onboarding:login-answer',
 	loginCancel: 'picode-onboarding:login-cancel',
 	loginEvent: 'picode-onboarding:login-event',
+	syncStart: 'picode-onboarding:sync-start',
+	syncResolve: 'picode-onboarding:sync-resolve',
+	syncFinish: 'picode-onboarding:sync-finish',
+	syncCancel: 'picode-onboarding:sync-cancel',
+	syncAbort: 'picode-onboarding:sync-abort',
 } as const;
 
 /**
@@ -698,8 +746,12 @@ function unregisterIpc(): void {
  * Every handler answers only to the setup window's own web contents: these are global channels,
  * and a page that is not this window must not be able to write into the profile.
  */
-function registerIpc(deps: OnboardingDeps, options: IpcOptions): { dispose: () => void } {
+function registerIpc(deps: OnboardingDeps, options: IpcOptions): { dispose: () => Promise<void> } {
 	const sender = options.window.webContents.id;
+	let syncBridge = new OnboardingSyncBridge(deps.createSyncSession, driver => new OnboardingSync(driver), error => deps.logService.warn('[picode-onboarding] sync failed', error));
+	// Attempts left with "Not now" while still connecting close here, behind the scenes. A new
+	// attempt waits for them: two sync transactions on one account must never overlap.
+	let retiring: Promise<void> = Promise.resolve();
 
 	const fromThisWindow = (event: Electron.IpcMainInvokeEvent): boolean => event.sender.id === sender;
 	const guard = <A extends unknown[], R>(handler: (...args: A) => Promise<R>): ((event: Electron.IpcMainInvokeEvent, ...args: A) => Promise<R | { ok: false; error: string }>) => {
@@ -716,7 +768,33 @@ function registerIpc(deps: OnboardingDeps, options: IpcOptions): { dispose: () =
 		};
 	};
 
+	ipcMain.handle(CHANNELS.syncStart, guard(async () => {
+		const bridge = syncBridge;
+		await retiring;
+		// Left, or signed out, while it waited: starting now would open a sync nobody is looking at.
+		if (bridge !== syncBridge) { return { ok: false, error: 'Sync was left before it started.', terminal: false }; }
+		return bridge.start();
+	}));
+	ipcMain.handle(CHANNELS.syncAbort, guard(async () => {
+		const left = syncBridge;
+		syncBridge = new OnboardingSyncBridge(deps.createSyncSession, driver => new OnboardingSync(driver), error => deps.logService.warn('[picode-onboarding] sync failed', error));
+		retiring = retiring.then(() => left.dispose()).catch(error => deps.logService.warn('[picode-onboarding] could not stop a left sync attempt', error));
+		deps.logService.info('[picode-onboarding] sync: left while connecting');
+		return { ok: true };
+	}));
+	ipcMain.handle(CHANNELS.syncResolve, guard((id: unknown, side: unknown) => syncBridge.resolve(id, side)));
+	ipcMain.handle(CHANNELS.syncFinish, guard(async () => {
+		const answer = await syncBridge.finish();
+		if (!answer.ok) { return answer; }
+		const state = await runHostCommand(deps, options.resources, options.connector, 'state', {});
+		return state.ok
+			? { ...answer, snapshot: state.data }
+			: { ok: false, terminal: true, error: 'Could not refresh your restored settings. Reopen setup to continue.' };
+	}));
+	ipcMain.handle(CHANNELS.syncCancel, guard(() => syncBridge.cancel()));
+
 	ipcMain.handle(CHANNELS.bootstrap, guard(async () => {
+		const saved = readOnboardingFlag(onboardingDataDir(deps));
 		deps.logService.info(`[picode-onboarding] the setup page asked for its state (${options.mode})`);
 		const state = await runHostCommand(deps, options.resources, options.connector, 'state', {});
 		return {
@@ -734,6 +812,17 @@ function registerIpc(deps: OnboardingDeps, options: IpcOptions): { dispose: () =
 			accountEmail: readSignedInEmail(deps),
 			accountPicture: readSignedInPicture(deps),
 			stateError: state.ok ? undefined : state.error,
+			// Offered only when the host can really open a sync session; the plan is still verified
+			// live with the service before any sync starts.
+			syncAvailable: deps.createSyncSession !== undefined,
+			// With work of its own here, a restore asks which side to keep.
+			hasOwnContent: hasOwnContent(deps.environmentMainService.userDataPath, internalProfileDir(deps)),
+			// What an earlier setup left unfinished, so a reopened one marks it and starts there.
+			pending: saved?.pending ?? [],
+			// What it saw and kept, and where it stopped, so the rail and the way back match.
+			seen: saved?.seen ?? [],
+			kept: saved?.kept ?? [],
+			...(saved?.at ? { at: saved.at } : {}),
 		};
 	}));
 
@@ -741,12 +830,26 @@ function registerIpc(deps: OnboardingDeps, options: IpcOptions): { dispose: () =
 		if (typeof name !== 'string' || name.length === 0) {
 			return { ok: false, error: 'the setup asked for nothing' };
 		}
+		// The page reports its unfinished steps as it goes: a window closed mid-way still records them.
+		if (name === 'setupPending') {
+			const report = (payload ?? {}) as Record<string, unknown>;
+			setPending(cleanProgress({ pending: report['steps'], seen: report['seen'], kept: report['kept'], at: report['at'] }));
+			return { ok: true };
+		}
 		const answer = await runHostCommand(deps, options.resources, options.connector, name, payload ?? {});
 		return { ...answer, snapshot: answer.ok ? ((answer.data as { snapshot?: unknown } | undefined)?.snapshot) : undefined };
 	}));
 
-	ipcMain.handle(CHANNELS.finish, guard(async (result: { folder?: unknown; skipped?: unknown; language?: unknown } | undefined) => {
-		writeOnboardingFlag(onboardingDataDir(deps), deps.productService.version, deps.logService, result?.skipped === true);
+	ipcMain.handle(CHANNELS.finish, guard(async (result: { folder?: unknown; skipped?: unknown; language?: unknown; pending?: unknown; seen?: unknown; kept?: unknown } | undefined) => {
+		// Finished: no stopping point, the rest as reported. Skipped: where it stood stays.
+		const last = getPending();
+		const done = result?.skipped !== true;
+		const progress = cleanProgress({
+			pending: result?.pending === undefined ? last.pending : result.pending,
+			seen: result?.seen ?? last.seen, kept: result?.kept ?? last.kept,
+			at: done ? undefined : last.at,
+		});
+		writeOnboardingFlag(onboardingDataDir(deps), deps.productService.version, deps.logService, result?.skipped === true && leavingIsSkip(options.mode, readOnboardingFlag(onboardingDataDir(deps))), progress);
 		const folder = typeof result?.folder === 'string' && result.folder.length > 0 ? result.folder : undefined;
 		const language = typeof result?.language === 'string' && /^[a-z]{2}(?:-[a-z]{2})?$/.test(result.language) ? result.language : undefined;
 		// The reply goes first; `finish` only hides the window, so the page is alive to receive it.
@@ -867,6 +970,8 @@ function registerIpc(deps: OnboardingDeps, options: IpcOptions): { dispose: () =
 	// the editor's own storage, the editor listens to it, and removing it is what both sides read as
 	// "signed out".
 	ipcMain.handle(CHANNELS.accountSignOut, guard(async () => {
+		await syncBridge.dispose();
+		syncBridge = new OnboardingSyncBridge(deps.createSyncSession, driver => new OnboardingSync(driver), error => deps.logService.warn('[picode-onboarding] sync failed', error));
 		const storage = deps.applicationStorage;
 		if (storage === undefined) {
 			return { ok: false, error: 'the editor stores are not reachable' };
@@ -883,6 +988,8 @@ function registerIpc(deps: OnboardingDeps, options: IpcOptions): { dispose: () =
 	}));
 
 	ipcMain.handle(CHANNELS.accountSignIn, guard(async () => {
+		await syncBridge.dispose();
+		syncBridge = new OnboardingSyncBridge(deps.createSyncSession, driver => new OnboardingSync(driver), error => deps.logService.warn('[picode-onboarding] sync failed', error));
 		const picode = deps.productService.picode;
 		if (picode?.webOrigin === undefined) {
 			return { ok: false, error: 'this build has no PiCode account configured' };
@@ -917,7 +1024,7 @@ function registerIpc(deps: OnboardingDeps, options: IpcOptions): { dispose: () =
 		if (result.ok && result.session !== undefined) {
 			// In the background: the window answers as soon as the password is approved, and the
 			// write either lands (storage was open) or is skipped with a line in the log.
-			void storeEditorSession(deps, { ...result.session, picture: result.picture });
+			await storeEditorSession(deps, { ...result.session, picture: result.picture });
 		}
 		if (result.ok && result.session !== undefined) {
 			// The session travels, not the code: the code was spent by the exchange above and is
@@ -975,11 +1082,15 @@ function registerIpc(deps: OnboardingDeps, options: IpcOptions): { dispose: () =
 	}));
 
 	return {
-		dispose: () => {
+		dispose: async () => {
 			if (currentWindow === options.window) {
 				stopLogin();
 				unregisterIpc();
 			}
+			deps.logService.info('[picode-onboarding] stopping sync');
+			await syncBridge.dispose().catch(error => deps.logService.warn('[picode-onboarding] could not stop sync', error));
+			await retiring;
+			deps.logService.info('[picode-onboarding] sync stopped');
 		},
 	};
 }
@@ -1028,6 +1139,14 @@ export async function runOnboardingGate(deps: OnboardingDeps): Promise<Onboardin
 		deps.logService.warn('[picode-onboarding] the setup failed; opening the editor', error);
 		return {};
 	}
+}
+
+/** The editor window a reopened setup belongs to: the focused one, else any visible editor. */
+function editorOwner(deps: OnboardingDeps): BrowserWindow | undefined {
+	const editor = (candidate: BrowserWindow | null | undefined): candidate is BrowserWindow =>
+		!!candidate && !candidate.isDestroyed() && candidate !== currentWindow && candidate.isVisible() && !deps.isSyncWindow?.(candidate.id);
+	const focused = BrowserWindow.getFocusedWindow();
+	return editor(focused) ? focused : BrowserWindow.getAllWindows().find(editor);
 }
 
 /** The setup window as the in-editor command opens it: same page, `setup` mode. */

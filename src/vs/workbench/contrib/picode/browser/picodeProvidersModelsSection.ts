@@ -955,8 +955,8 @@ export class PiCodeProvidersModelsSection extends Disposable implements IAICusto
 	private async logout(providerId: string): Promise<void> {
 		try {
 			await this.commandService.executeCommand('picode.providers.logout', providerId);
-		} catch (error) {
-			this.showPanelNote(localize('picodePv.logoutFailed', "It could not be disconnected: {0}", error instanceof Error ? error.message : String(error)));
+		} catch {
+			this.showPanelNote(localize('picodePv.logoutFailed', "It couldn't be disconnected. Give it another try."));
 		}
 		await Promise.all([this.loadCatalog(), this.loadProfileProviders()]);
 	}
@@ -1872,8 +1872,8 @@ export class PiCodeProvidersModelsSection extends Disposable implements IAICusto
 		this.store.add(makeDefault.onDidClick(async () => {
 			try {
 				await this.commandService.executeCommand('picode.setup.modelDefault', row.ref.replace(/^picode\//, ''));
-			} catch (error) {
-				this.showPanelNote(localize('picodePm.defaultFailed', "The default could not be saved: {0}", error instanceof Error ? error.message : String(error)));
+			} catch {
+				this.showPanelNote(localize('picodePm.defaultFailed', "Your default couldn't be saved. Give it another try."));
 			}
 			this.render();
 		}));

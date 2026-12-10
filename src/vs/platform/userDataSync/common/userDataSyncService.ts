@@ -158,7 +158,7 @@ export class UserDataSyncService extends Disposable implements IUserDataSyncServ
 		};
 	}
 
-	async createManualSyncTask(): Promise<IUserDataManualSyncTask> {
+	async createManualSyncTask(options?: { readonly strict?: boolean }): Promise<IUserDataManualSyncTask> {
 		this.checkEnablement();
 
 		if (this.userDataSyncEnablementService.isEnabled()) {
@@ -190,18 +190,21 @@ export class UserDataSyncService extends Disposable implements IUserDataSyncServ
 		return {
 			id: executionId,
 			async merge(): Promise<void> {
-				return that.sync(latestUserDataOrManifest, true, executionId, cancellableToken.token);
+				await that.sync(latestUserDataOrManifest, true, executionId, cancellableToken.token);
+				if (options?.strict && that._syncErrors.length > 0) {
+					throw that._syncErrors[0].error;
+				}
 			},
 			async apply(): Promise<void> {
 				try {
 					try {
-						await that.applyManualSync(latestUserDataOrManifest, executionId, cancellableToken.token);
+						await that.applyManualSync(latestUserDataOrManifest, executionId, cancellableToken.token, options?.strict === true);
 					} catch (error) {
-						if (UserDataSyncError.toUserDataSyncError(error).code === UserDataSyncErrorCode.MethodNotFound) {
+						if (!options?.strict && UserDataSyncError.toUserDataSyncError(error).code === UserDataSyncErrorCode.MethodNotFound) {
 							that.logService.info('Client is making invalid requests. Cleaning up data...');
 							await that.cleanUpRemoteData();
 							that.logService.info('Applying manual sync again...');
-							await that.applyManualSync(latestUserDataOrManifest, executionId, cancellableToken.token);
+							await that.applyManualSync(latestUserDataOrManifest, executionId, cancellableToken.token, options?.strict === true);
 						} else {
 							throw error;
 						}
@@ -209,6 +212,9 @@ export class UserDataSyncService extends Disposable implements IUserDataSyncServ
 				} catch (error) {
 					that.logService.error(error);
 					throw error;
+				}
+				if (options?.strict && that._syncErrors.length > 0) {
+					throw that._syncErrors[0].error;
 				}
 				that.logService.info(`Sync done. Took ${new Date().getTime() - startTime}ms`);
 				that.updateLastSyncTime();
@@ -277,7 +283,7 @@ export class UserDataSyncService extends Disposable implements IUserDataSyncServ
 		}
 	}
 
-	private async applyManualSync(manifestOrLatestData: IUserDataManifest | IUserDataSyncLatestData | null, executionId: string, token: CancellationToken): Promise<void> {
+	private async applyManualSync(manifestOrLatestData: IUserDataManifest | IUserDataSyncLatestData | null, executionId: string, token: CancellationToken, strict: boolean): Promise<void> {
 		try {
 			this.setStatus(SyncStatus.Syncing);
 			const profileSynchronizers = this.getActiveProfileSynchronizers();
@@ -285,7 +291,7 @@ export class UserDataSyncService extends Disposable implements IUserDataSyncServ
 				if (token.isCancellationRequested) {
 					return;
 				}
-				await profileSynchronizer.apply(executionId, token);
+				await profileSynchronizer.apply(executionId, token, strict);
 			}
 
 			const defaultProfileSynchronizer = profileSynchronizers.find(s => s.profile.isDefault);
@@ -805,7 +811,7 @@ class ProfileSynchronizer extends Disposable {
 		}
 	}
 
-	async apply(executionId: string, token: CancellationToken): Promise<void> {
+	async apply(executionId: string, token: CancellationToken, strict: boolean): Promise<void> {
 		const syncHeaders = createSyncHeaders(executionId);
 		for (const synchroniser of this.enabled) {
 			if (token.isCancellationRequested) {
@@ -816,7 +822,7 @@ class ProfileSynchronizer extends Disposable {
 			} catch (e) {
 				const userDataSyncError = UserDataSyncError.toUserDataSyncError(e);
 				reportUserDataSyncError(userDataSyncError, executionId, this.userDataSyncStoreManagementService, this.telemetryService);
-				if (canBailout(e)) {
+				if (strict || canBailout(e)) {
 					throw userDataSyncError;
 				}
 

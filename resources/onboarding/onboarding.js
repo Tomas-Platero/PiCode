@@ -146,7 +146,13 @@ const PLANS_URL = 'https://www.getpicode.app/pricing';
 const PASTE_FALLBACK_MS = 30000;
 const SIGN_IN_OPEN_TIMEOUT_MS = 30000;
 
-const STEPS = ['welcome', 'layout', 'agent', 'look', 'done'];
+const STEPS = ['welcome', 'layout', 'provider', 'agent', 'gentle', 'memory', 'you', 'packages', 'extensions', 'look', 'done'];
+/** Steps shown under a heading of their own in the rail: the heading's name and its steps. */
+const STEP_GROUPS = [
+	{ name: 'agentGroup', steps: ['provider', 'agent'] },
+	{ name: 'gentleGroup', steps: ['gentle', 'memory'] },
+	{ name: 'addons', steps: ['packages', 'extensions'] },
+];
 
 /* ------------------------------------------------------------------ *
  * State
@@ -195,19 +201,57 @@ const state = {
 	/** How PiCode is laid out (`picode.appearance.layout`). */
 	layout: 'editor',
 	/** The switches, as the editor has them in force; the backend says. */
-	extras: { mcp: true, context: true, voice: false, privacy: true },
+	extras: { mcp: true, context: true, voice: false, privacy: true, memory: true, memoryConfirm: false },
 	voiceAvailable: false,
 	/** How much of the editor travels with a message (`picode.context.mode`). */
 	contextMode: 'project',
 	gentle: undefined,
 	gentleLoading: false,
 	advancedOpen: false,
+	/** The owner's instructions as they stand in the profile; undefined until read. */
+	instructions: undefined,
+	/** The Model step's filter. */
+	modelQuery: '',
+	/** Walk only the steps still to do (chosen on the "already set" screen). */
+	fastTrack: false,
+	/** The furthest step reached: what lies before it was passed, even after going back. */
+	furthest: 0,
+	/** Steps the person came back to after leaving them behind, until they move on from them. */
+	backtracked: new Set(),
+	/** The "already set" screen is offered once, when leaving the welcome. */
+	readyOffered: false,
+	/** What an earlier setup left unfinished (from onboarding.json). */
+	savedPending: [],
+	/** What an earlier setup saw and left as it came, and the step it was closed on. */
+	savedSeen: [],
+	savedKept: [],
+	savedAt: undefined,
+	/** The last unfinished list sent to the window, so it is sent only when it changes. */
+	reportedPending: undefined,
+	/** The Model table's provider filter ('' = all) and sort column. */
+	modelProvider: '',
+	modelSort: 'model',
+	/** Add-ons: which gallery, the query, its rows and what is already added. */
+	addonsKind: 'package',
+	addonsFilter: '',
+	addonsQuery: '',
+	addonsRows: undefined,
+	addonsSearching: false,
+	addonsTimer: undefined,
+	addonsSeq: 0,
+	addons: undefined,
+	instructionsLoading: false,
+	instructionsTimer: undefined,
 	folder: undefined,
 	/** How the editor will start: a folder, a clone, or nothing. */
 	startKind: undefined,
 	cloneUrl: '',
 	/** The account card: idle, waiting in the browser, signed in, signed out, or failed. */
 	account: { state: 'idle', email: undefined, error: undefined },
+	welcomeStage: 'account',
+	syncAvailable: false,
+	sync: { phase: 'idle', conflicts: [], error: undefined },
+	importSource: 'pi',
 	accountCancelled: false,
 	/** How the editor's own language went: `ready`, `offline`… (the backend's word), until it is known. */
 	languageOutcome: undefined,
@@ -242,6 +286,31 @@ function bind(node, type) {
  * `key` names a node among its siblings so a patch finds it again; `value` and `checked` are
  * properties, not attributes; `html` sets the markup (only ever built here, from our own data).
  */
+/** The PiCode mark drawn in parts, as in the editor's greeting: the right end of the bar is an arm that waves. */
+const ROBOT_SVG = '<svg viewBox="0 0 1024 1024" focusable="false"><g class="logo-float"><g transform="translate(0,92)" fill="none" stroke="#C5C5C5" stroke-width="84" stroke-linecap="round" stroke-linejoin="round"><g class="logo-body">'
+	+ '<path d="M512 200 V152" stroke-width="60"/><circle class="logo-antenna" cx="512" cy="112" r="48" fill="#3B9BFF" stroke="none"/>'
+	+ '<path d="M360 640 V262 Q360 200 422 200 H602 Q664 200 664 262 V640"/><path d="M268 432 H664"/>'
+	+ '<g class="logo-arm"><path d="M664 432 H756"/><g class="logo-forearm"><path d="M756 432 H852"/></g></g>'
+	+ '<circle class="logo-eye" cx="452" cy="316" r="34" fill="#3B9BFF" stroke="none"/><circle class="logo-eye" cx="572" cy="316" r="34" fill="#3B9BFF" stroke="none"/>'
+	+ '<path class="logo-happy-eye" d="M424 332 Q452 290 480 332" stroke="#3B9BFF" stroke-width="36"/><path class="logo-happy-eye" d="M544 332 Q572 290 600 332" stroke="#3B9BFF" stroke-width="36"/>'
+	+ '<ellipse class="logo-mouth" cx="512" cy="378" rx="34" ry="16" fill="#3B9BFF" stroke="none"/>'
+	+ '<g class="logo-wave-lines" stroke="#3B9BFF" stroke-width="30"><path d="M852 250 Q884 286 866 332"/><path d="M902 214 Q952 276 926 352"/></g>'
+	+ '<path d="M424 590 L360 660 L424 730" stroke="#3B9BFF"/><path d="M600 590 L664 660 L600 730" stroke="#3B9BFF"/></g></g></g></svg>';
+
+/** The mark greets once when it appears and again each time the pointer reaches it. */
+function robotMark() {
+	const mark = el('span', { class: 'welcome-mark', 'aria-hidden': 'true' });
+	mark.innerHTML = ROBOT_SVG;
+	const wave = () => {
+		if (mark.classList.contains('waving')) { return; }
+		mark.classList.add('waving');
+		setTimeout(() => mark.classList.remove('waving'), 1950);
+	};
+	mark.addEventListener('mouseenter', wave);
+	setTimeout(wave, 450);
+	return mark;
+}
+
 function el(tag, attributes, ...children) {
 	const node = document.createElement(tag);
 	for (const [name, value] of Object.entries(attributes ?? {})) {
@@ -425,6 +494,14 @@ function adopt(next) {
 	state.snapshot = next;
 	state.theme = typeof next.theme === 'string' && next.theme.trim().length > 0 ? next.theme : DEFAULT_THEME;
 	state.layout = next.layout === 'agent' ? 'agent' : 'editor';
+	state.piChoice = next.runtime === 'external' ? 'external' : 'internal';
+	if (next.extras) {
+		state.extras = { ...state.extras, ...next.extras };
+	}
+	state.voiceAvailable = next.voiceAvailable === true;
+	if (typeof next.contextMode === 'string') {
+		state.contextMode = next.contextMode;
+	}
 }
 
 let noticeTimer;
@@ -468,10 +545,15 @@ function messageOf(error) {
 /** What each step holds right now, in a few words, and whether it wants a look. */
 function stepStatus(step) {
 	if (step === 'welcome') {
-		return { text: state.account.state === 'signed-in' ? t('accountSignedInShort') : t('railOptional') };
+		// Who is signed in, or plainly no account: PiCode works whole without one, so it is never a warning.
+		return { text: state.account.state === 'signed-in' ? (state.account.email ?? t('accountSignedInShort')) : t('railNoAccount') };
 	}
 	if (step === 'layout') {
 		return { text: state.layout === 'agent' ? t('layoutAgent') : t('layoutEditor') };
+	}
+	if (step === 'provider') {
+		const connected = providerList().filter(provider => provider.models.length > 0).length;
+		return connected > 0 ? { text: t('railProviders', connected) } : { text: t('railNoProvider'), attention: true };
 	}
 	if (step === 'agent') {
 		if (!hasModel()) {
@@ -480,6 +562,20 @@ function stepStatus(step) {
 		const ref = snapshot().defaultModel;
 		return { text: ref.slice(ref.lastIndexOf('/') + 1) };
 	}
+	if (step === 'gentle') {
+		const titleOf = (list, value) => list.find(option => option.value === value)?.title;
+		return { text: state.gentle ? [titleOf(PERSONAS(), state.gentle.persona), titleOf(PERMISSIONS(), state.gentle.permissions)].filter(Boolean).join(' · ') : '' };
+	}
+	if (step === 'memory') {
+		return { text: state.extras.memory ? t('memoryOnShort') : t('memoryOffShort') };
+	}
+	if (step === 'packages' || step === 'extensions') {
+		const count = step === 'packages' ? (state.addons?.addedPackages.length ?? 0) : (state.addons?.queuedExtensions.length ?? 0);
+		return { text: count > 0 ? t('addonsAdded', count) : t('railNoneAdded') };
+	}
+	if (step === 'you') {
+		return { text: (state.instructions ?? '').trim() ? t('railYouSet') : t('railYouNone') };
+	}
 	if (step === 'look') {
 		return { text: themeById(state.theme)?.label ?? state.theme };
 	}
@@ -487,27 +583,91 @@ function stepStatus(step) {
 }
 
 function renderRail() {
-	patch($('steps'), STEPS.map((step, index) => {
+	const rows = [];
+	let number = 0;
+	for (const [index, step] of STEPS.entries()) {
+		const group = STEP_GROUPS.find(g => g.steps.includes(step));
+		if (group === undefined) {
+			number += 1;
+			rows.push(railStep(step, index, String(number), false));
+			continue;
+		}
+		if (group.steps[0] === step) {
+			number += 1;
+			rows.push(railCategory(group, String(number)));
+		}
+		if (!railFolded(group)) {
+			rows.push(railStep(step, index, '', true));
+		}
+	}
+	patch($('steps'), rows);
+	$('rail-subtitle').textContent = t('railSubtitle');
+	$('steps').setAttribute('aria-label', t('railSubtitle'));
+}
+
+/**
+ * A category whose steps are all already set folds into its one row, so the list shows what is left.
+ * Opening one of its steps unfolds it.
+ */
+function railFolded(group) {
+	const indexes = group.steps.map(step => STEPS.indexOf(step));
+	return state.mode === 'first-run' && !indexes.includes(state.step) && group.steps.every(readyStep);
+}
+
+/** A category: a numbered row like any step, opening its first step; its steps sit under it. */
+function railCategory(group, number) {
+	const indexes = group.steps.map(step => STEPS.indexOf(step));
+	const current = indexes.includes(state.step);
+	const done = index => state.visited.has(index) || readyStep(STEPS[index]);
+	const folded = railFolded(group);
+	// A step the chat needs is missing: amber; otherwise a step left behind: red.
+	const attention = !current && group.steps.some(step => railNeeds(step, STEPS.indexOf(step)));
+	const skipped = !current && !attention && group.steps.some(step => leftBehind(step, STEPS.indexOf(step)));
+	const seen = !current && !attention && indexes.every(done);
+	// Every step of it left as it came: the category says so too.
+	const kept = seen && !skipped && group.steps.every(keptAsCame);
+	return el('button', {
+		type: 'button',
+		disabled: state.sync.phase !== 'idle' && state.sync.phase !== 'complete',
+		key: `group-${group.name}`,
+		class: `step-link category${current ? ' open' : ''}${seen ? ' seen' : ''}${skipped ? ' skipped' : ''}${(folded || indexes.some(index => state.visited.has(index))) && !current ? ' entered' : ''}${attention ? ' attention' : ''}${kept ? ' kept' : ''}${folded ? ' folded' : ''}`,
+		'aria-expanded': String(!folded),
+		onclick: () => go(indexes[0]),
+	},
+		el('span', { class: 'step-index', 'aria-hidden': 'true', text: skipped ? '✕' : attention ? '!' : seen ? '✓' : number }),
+		el('span', { class: 'step-text' },
+			el('span', { class: 'step-name', text: t('steps')[group.name] ?? group.name }),
+			folded ? el('span', { class: 'step-state', text: t('railAlreadySet') }) : undefined,
+		),
+	);
+}
+
+function railStep(step, index, number, inGroup) {
+	{
 		const current = index === state.step;
-		const seen = state.visited.has(index) && !current;
-		const status = stepStatus(step);
-		const attention = status.attention === true && seen;
+		const configured = stepConfigured(step);
+		// A step the chat needs, still empty: amber, opened or not.
+		const attention = railNeeds(step, index);
+		const seen = (state.visited.has(index) || configured) && !current && !attention;
+		const skipped = leftBehind(step, index);
+		const kept = seen && !skipped && keptAsCame(step);
+		const status = skipped ? { text: t('railSkipped') } : stepStatus(step);
 		return el('button', {
 			type: 'button',
+			disabled: state.sync.phase !== 'idle' && state.sync.phase !== 'complete',
 			key: step,
-			class: `step-link${current ? ' current' : ''}${seen ? ' seen' : ''}${attention ? ' attention' : ''}`,
+			class: `step-link${current ? ' current' : ''}${seen ? ' seen' : ''}${attention ? ' attention' : ''}${skipped ? ' skipped' : ''}${kept ? ' kept' : ''}${inGroup ? ' sub' : ''}`,
 			'aria-current': current ? 'step' : undefined,
 			onclick: () => go(index),
 		},
-			el('span', { class: 'step-index', 'aria-hidden': 'true', text: attention ? '!' : seen ? '✓' : String(index + 1) }),
+			el('span', { class: 'step-index', 'aria-hidden': 'true', text: inGroup ? '' : skipped ? '✕' : attention ? '!' : seen ? '✓' : number }),
 			el('span', { class: 'step-text' },
 				el('span', { class: 'step-name', text: t('steps')[step] ?? step }),
-				status.text ? el('span', { class: 'step-state', text: status.text }) : undefined,
+				// The value first; "default" after it, quieter, so the list keeps one rhythm.
+				status.text ? el('span', { class: 'step-state' }, status.text, !skipped && onDefault(step) ? defaultTag() : undefined) : undefined,
 			),
 		);
-	}));
-	$('rail-subtitle').textContent = t('railSubtitle');
-	$('steps').setAttribute('aria-label', t('railSubtitle'));
+	}
 }
 
 function renderNotice() {
@@ -526,10 +686,13 @@ function renderBusy() {
 /** One meaning for Skip: open the editor now, keeping whatever has been chosen. */
 function renderFooter() {
 	const last = state.step === STEPS.length - 1;
+	const choosingStart = state.mode === 'first-run' && state.step === 0 && (state.welcomeStage !== 'account' || (snapshot().accountAvailable === true && state.account.state !== 'signed-in'));
 	$('back').textContent = t('back');
 	$('back').hidden = state.step === 0;
+	$('next').hidden = choosingStart;
 	$('next').textContent = last ? t('startCoding') : state.step === 0 ? t('getStarted') : t('next');
 	$('skip').hidden = last;
+	$('skip').disabled = state.sync.phase !== 'idle' && state.sync.phase !== 'complete';
 	$('skip').textContent = t('skip');
 	$('skip').title = t('skipWhy');
 }
@@ -537,10 +700,322 @@ function renderFooter() {
 /** The step last painted: only arriving at another one starts at the top and moves the focus. */
 let shownStep = -1;
 
+/* ------------------------------------------------------------------ *
+ * The coach: PiCode explains each screen in a speech bubble
+ * ------------------------------------------------------------------ */
+
+const coach = { key: undefined, lines: [], index: 0, reaction: undefined, arrival: undefined, greeted: false, text: '', typed: 0, timer: undefined, wait: undefined, waitLeft: undefined, waitStart: 0, hover: false, quiet: false, pending: undefined, model: undefined, parts: undefined };
+
+/** What PiCode says on each screen, one bubble after another. */
+const COACH_SCENES = {
+	coachWelcome: ['coachWelcome', 'coachWelcome2', 'coachWelcome3'],
+	coachSignedIn: ['coachSignedIn', 'coachSignedIn2'],
+	coachReady: ['coachReady', 'coachReady2'],
+	coachCloud: ['coachCloud', 'coachCloud2'],
+	coachConflicts: ['coachConflicts'],
+	coachImport: ['coachImport', 'coachImport2'],
+	coachLayout: ['coachLayout', 'coachLayout2', 'coachLayout3'],
+	coachAgent: ['coachAgent', 'coachAgent3'],
+	coachModel: ['coachAgent2', 'coachModel2'],
+	coachGentle: ['coachGentle', 'coachGentle2'],
+	coachMemory: ['coachGentle3', 'coachMemory2'],
+	coachYou: ['coachYou', 'coachYou2'],
+	coachAddons: ['coachAddons', 'coachAddons2'],
+	coachAddonsExt: ['coachAddonsExt', 'coachAddonsExt2'],
+	coachLook: ['coachLook', 'coachLook2', 'coachLook3'],
+	coachDone: ['coachDone', 'coachDone2'],
+	coachDoneMissing: ['coachDoneMissing', 'coachDoneMissing2'],
+};
+
+/** Which conversation fits the screen the person is looking at. */
+function coachKey() {
+	const name = STEPS[state.step];
+	if (name !== 'welcome') {
+		return { layout: 'coachLayout', provider: 'coachAgent', agent: 'coachModel', gentle: 'coachGentle', memory: 'coachMemory', you: 'coachYou', packages: 'coachAddons', extensions: 'coachAddonsExt', look: 'coachLook', done: pendingSteps().length > 0 ? 'coachDoneMissing' : 'coachDone' }[name];
+	}
+	const signedIn = state.account.state === 'signed-in';
+	if (state.mode === 'first-run' && state.syncAvailable && state.welcomeStage === 'cloud' && signedIn && state.account.plan === 'pro') {
+		return state.sync?.conflicts?.length ? 'coachConflicts' : 'coachCloud';
+	}
+	if (state.mode === 'first-run' && state.welcomeStage === 'local') {
+		return 'coachImport';
+	}
+	if (state.welcomeStage === 'ready') {
+		return 'coachReady';
+	}
+	return signedIn ? 'coachSignedIn' : 'coachWelcome';
+}
+
+/** A few ways to say the same thing, so coming back does not sound like a recording. */
+const COACH_ARRIVALS = {
+	skipped: ['coachBackSkipped1', 'coachBackSkipped2', 'coachBackSkipped3'],
+	needed: ['coachBackNeeded1', 'coachBackNeeded2'],
+	resume: ['coachResume1', 'coachResume2'],
+	oneLess: ['coachOneLess1', 'coachOneLess2'],
+	oneLessNext: ['coachOneLessNext'],
+	chain: ['coachChain1', 'coachChain2', 'coachChain3'],
+	lastOne: ['coachLastOne'],
+	allDone: ['coachAllDone'],
+};
+
+/** Picks one of the ways to say it: each one once before any is said again. */
+function arrivalLine(kind) {
+	coach.said ??= new Map();
+	const options = COACH_ARRIVALS[kind];
+	const least = Math.min(...options.map(key => coach.said.get(key) ?? 0));
+	const fresh = options.filter(key => (coach.said.get(key) ?? 0) === least);
+	const key = fresh[Math.floor(Math.random() * fresh.length)];
+	coach.said.set(key, least + 1);
+	return key;
+}
+
+/**
+ * What PiCode notices about the move from one screen to another, said before the screen's own
+ * lines. Called before the move, while the old state still says why.
+ */
+function noticeArrival(from, to) {
+	const step = STEPS[to];
+	const fromStep = STEPS[from];
+	// Leaving a step that had been left behind, now done, straight into another one: both at once.
+	// Only a step really done counts: leaving the model step without a model is not "one less".
+	const finished = state.backtracked.has(fromStep) && to > from && !missingRequired(fromStep);
+	if (finished) { state.backtracked.delete(fromStep); }
+	// Arriving at a step that was left behind, or that the chat still needs and was already passed.
+	if (railNeeds(step, to)) { state.backtracked.add(step); return arrivalLine('needed'); }
+	if (leftBehind(step, to)) {
+		state.backtracked.add(step);
+		if (!finished) { return arrivalLine('skipped'); }
+		// Going through the left-behind steps one after another: "one less" once, then shorter
+		// lines that change, and the last one said as such.
+		const left = skippedSteps().filter(other => other !== fromStep);
+		if (left.length === 1 && left[0] === step) { return arrivalLine('lastOne'); }
+		if (!coach.saidOneLess) { coach.saidOneLess = true; return arrivalLine('oneLessNext'); }
+		return arrivalLine('chain');
+	}
+	// Leaving a step that had been left behind, now done: one less, or nothing left at all.
+	if (finished) {
+		const still = pendingSteps().filter(other => other !== fromStep);
+		if (still.length === 0) { return arrivalLine('allDone'); }
+		// "One less" was said already on the way: the screen's own lines are enough.
+		return coach.saidOneLess ? undefined : arrivalLine('oneLess');
+	}
+	return undefined;
+}
+
+/** Asks PiCode to answer what the person just picked; the next paint says it. */
+function coachReact(key) {
+	coach.pending = key;
+}
+
+/** A short reply to what the person did on this screen: a choice they made, or a model that just became ready. */
+function coachReaction() {
+	const model = hasModel();
+	const ready = STEPS[state.step] === 'agent' && model && coach.model === false;
+	coach.model = model;
+	const pending = coach.pending;
+	coach.pending = undefined;
+	return pending ?? (ready ? 'coachModelReady' : undefined);
+}
+
+/** Built once and kept outside the steps, so repainting a step never restarts what PiCode is saying. */
+function buildCoach(host) {
+	const mark = robotMark();
+	const spoken = el('span', { class: 'coach-spoken', 'aria-live': 'polite' });
+	const ghost = el('span', { class: 'coach-ghost', 'aria-hidden': 'true' });
+	const typed = el('span', { class: 'coach-typed', 'aria-hidden': 'true' });
+	const close = el('button', { type: 'button', class: 'coach-close', text: '×' });
+	const nav = el('div', { class: 'coach-nav' });
+	const bubble = el('div', { class: 'coach-bubble' }, el('div', { class: 'coach-text' }, ghost, typed), spoken, nav, close);
+	const face = el('button', { type: 'button', class: 'coach-face' }, mark);
+	bubble.addEventListener('click', event => {
+		if (event.target.closest('button')) { return; }
+		if (coach.typed < coach.text.length) {
+			finishTalking();
+		} else {
+			coachNext();
+		}
+	});
+	bubble.addEventListener('mouseenter', () => {
+		coach.hover = true;
+		host.classList.add('paused');
+		if (coach.waitLeft !== undefined) {
+			clearTimeout(coach.wait);
+			coach.waitLeft = Math.max(0, coach.waitLeft - (Date.now() - coach.waitStart));
+		}
+	});
+	bubble.addEventListener('mouseleave', () => {
+		coach.hover = false;
+		host.classList.remove('paused');
+		waitThenContinue();
+	});
+	close.addEventListener('click', () => {
+		finishTalking();
+		clearTimeout(coach.wait);
+		coach.quiet = true;
+		host.classList.add('quiet');
+	});
+	face.addEventListener('click', () => {
+		coach.quiet = false;
+		host.classList.remove('quiet');
+		speak();
+	});
+	host.append(face, bubble);
+	return { host, mark, bubble, spoken, ghost, typed, nav, close, face };
+}
+
+function coachLine() {
+	return coach.reaction ?? coach.lines[coach.index];
+}
+
+function coachGoTo(index) {
+	coach.reaction = undefined;
+	coach.index = Math.max(0, Math.min(index, coach.lines.length - 1));
+	speak();
+}
+
+/** The next bubble of this screen; after a reply to a choice, the conversation carries on where it was. */
+function coachNext() {
+	if (coach.reaction !== undefined) {
+		coach.reaction = undefined;
+		// After a greeting the screen's first line has not been said yet.
+		if (coach.greeted) { coach.greeted = false; } else if (coach.index < coach.lines.length - 1) { coach.index++; }
+		speak();
+		return;
+	}
+	if (coach.index < coach.lines.length - 1) {
+		coachGoTo(coach.index + 1);
+	}
+}
+
+/** Leaves time to read the bubble, then goes on by itself; the current dot fills up meanwhile, and hovering the bubble holds both. */
+function waitThenContinue() {
+	clearTimeout(coach.wait);
+	if (coach.quiet || coach.hover || coach.typed < coach.text.length || coach.reaction !== undefined || coach.index >= coach.lines.length - 1) {
+		return;
+	}
+	if (coach.waitLeft === undefined) {
+		coach.waitLeft = 2200 + Array.from(coach.text).length * 40;
+		const fill = coach.parts.nav.querySelector('.coach-dot.current .coach-fill');
+		if (fill) {
+			fill.style.animationDuration = `${coach.waitLeft}ms`;
+			fill.classList.add('run');
+		}
+	}
+	coach.waitStart = Date.now();
+	coach.wait = setTimeout(coachNext, coach.waitLeft);
+}
+
+function renderCoachNav() {
+	const { nav } = coach.parts;
+	const many = coach.lines.length > 1;
+	nav.hidden = !many;
+	if (!many) { nav.replaceChildren(); return; }
+	const current = coach.reaction === undefined ? coach.index : -1;
+	const dots = coach.lines.map((_, index) => el('button', {
+		type: 'button', class: `coach-dot${index === current ? ' current' : ''}${index < current ? ' read' : ''}`, 'aria-label': `${index + 1} / ${coach.lines.length}`,
+		onclick: () => coachGoTo(index),
+	}, index === current ? el('span', { class: `coach-fill${index === coach.lines.length - 1 ? ' full' : ''}` }) : undefined));
+	const more = coach.reaction !== undefined || coach.index < coach.lines.length - 1;
+	nav.replaceChildren(...dots);
+	if (more) {
+		nav.append(el('button', { type: 'button', class: 'coach-next', text: `${t('coachNext')} ›`, onclick: () => coachNext() }));
+	}
+}
+
+function finishTalking() {
+	clearTimeout(coach.timer);
+	if (!coach.parts) { return; }
+	coach.typed = coach.text.length;
+	coach.parts.typed.textContent = coach.text;
+	coach.parts.mark.classList.remove('talking');
+	waitThenContinue();
+}
+
+function speak() {
+	renderCoachNav();
+	say(t(coachLine()));
+}
+
+/** Types the line out while the mark talks; with reduced motion it is simply there. */
+function say(text) {
+	const parts = coach.parts;
+	clearTimeout(coach.timer);
+	clearTimeout(coach.wait);
+	coach.text = text;
+	coach.typed = 0;
+	coach.waitLeft = undefined;
+	parts.ghost.textContent = text;
+	parts.spoken.textContent = text;
+	parts.typed.textContent = '';
+	parts.bubble.classList.remove('coach-pop');
+	void parts.bubble.offsetWidth;
+	parts.bubble.classList.add('coach-pop');
+	if (coach.quiet || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+		finishTalking();
+		return;
+	}
+	const letters = Array.from(text);
+	const next = () => {
+		coach.typed++;
+		parts.typed.textContent = letters.slice(0, coach.typed).join('');
+		if (coach.typed >= letters.length) {
+			coach.typed = text.length;
+			parts.mark.classList.remove('talking');
+			waitThenContinue();
+			return;
+		}
+		const last = letters[coach.typed - 1];
+		const pause = '.!?。！？'.includes(last) ? 260 : ',:;，、：'.includes(last) ? 120 : 22;
+		parts.mark.classList.toggle('talking', pause === 22);
+		coach.timer = setTimeout(next, pause);
+	};
+	coach.timer = setTimeout(next, 250);
+}
+
+function renderCoach() {
+	const host = document.getElementById('coach');
+	if (!host) { return; }
+	coach.parts ??= buildCoach(host);
+	coach.parts.close.setAttribute('aria-label', t('coachHide'));
+	coach.parts.close.title = t('coachHide');
+	coach.parts.face.setAttribute('aria-label', t('coachShow'));
+	const reaction = coachReaction();
+	const key = coachKey();
+	if (key !== coach.key) {
+		const moved = coach.key !== undefined;
+		coach.key = key;
+		coach.lines = COACH_SCENES[key];
+		coach.index = 0;
+		// Arriving for a reason (a step jumped over, one the chat needs, where the last setup stopped):
+		// PiCode says it first, then the usual explanation follows.
+		coach.reaction = coach.arrival;
+		coach.greeted = coach.arrival !== undefined;
+		coach.arrival = undefined;
+		if (moved) { coach.parts.mark.dispatchEvent(new Event('mouseenter')); }
+		speak();
+		return;
+	}
+	if (reaction !== undefined) {
+		coach.reaction = reaction;
+		coach.parts.mark.dispatchEvent(new Event('mouseenter'));
+		speak();
+		return;
+	}
+	if (t(coachLine()) !== coach.text) {
+		speak();
+	}
+}
+
 const VIEWS = {
 	welcome: welcomeView,
 	layout: layoutView,
+	provider: providerView,
 	agent: agentView,
+	gentle: gentleView,
+	memory: memoryView,
+	you: youView,
+	packages: addonsView,
+	extensions: addonsView,
 	look: lookView,
 	done: doneView,
 };
@@ -556,8 +1031,10 @@ function render() {
 			patch(section, VIEWS[name]());
 		}
 	}
+	renderCoach();
 	renderRail();
 	renderFooter();
+	reportPending();
 	renderNotice();
 	renderBusy();
 	if (shownStep !== state.step) {
@@ -572,20 +1049,89 @@ function render() {
 }
 
 /* ------------------------------------------------------------------ *
+ * "Already set": what this computer or the account brought, and the way to what is left
+ * ------------------------------------------------------------------ */
+
+const READY_MARKS = { layout: '🧭', provider: '🔌', agent: '🧠', gentle: '🤝', memory: '🗂️', you: '💬', packages: '📦', extensions: '🧩', look: '🎨' };
+
+function readyView() {
+	const ready = STEPS.filter((step, index) => index > 0 && index < STEPS.length - 1 && readyStep(step));
+	const left = openSteps().filter(step => step !== 'done');
+	return [el('div', { class: 'welcome ready-screen' },
+		robotMark(),
+		el('h1', { class: 'step-title', tabindex: '-1', text: t('readyTitle') }),
+		el('p', { class: 'lead', text: t('readyLead') }),
+		el('div', { class: 'ready-list', role: 'list' }, ready.map(step => el('div', { class: 'ready-item', role: 'listitem', key: step },
+			el('span', { class: 'ready-mark', 'aria-hidden': 'true', text: READY_MARKS[step] ?? '✓' }),
+			el('span', { class: 'ready-name', text: t('steps')[step] ?? step }),
+			el('span', { class: 'ready-value', text: stepStatus(step).text ?? '' }),
+			el('span', { class: 'ready-check', 'aria-hidden': 'true', text: '✓' }),
+		))),
+		el('p', { class: 'ready-left', text: left.length > 0 ? t('readyLeft', left.length) : t('readyNothingLeft') }),
+		el('div', { class: 'setup-source-actions' },
+			el('button', { type: 'button', class: 'primary', onclick: () => { state.fastTrack = true; go(stepFrom(0, 1)); } }, left.length > 0 ? t('readyContinue') : t('readyFinish')),
+			el('button', { type: 'button', class: 'link quiet', onclick: () => { state.fastTrack = false; go(1); } }, t('readyReviewAll')),
+		),
+		el('button', { type: 'button', class: 'link quiet', onclick: () => setWelcomeStage('account') }, t('back')),
+	)];
+}
+
+/* ------------------------------------------------------------------ *
  * Step 1: welcome
  * ------------------------------------------------------------------ */
 
 function welcomeView() {
+	if (state.welcomeStage === 'ready') {
+		return readyView();
+	}
+	if (state.mode === 'first-run' && state.syncAvailable && state.welcomeStage === 'cloud' && state.account.state === 'signed-in' && state.account.plan === 'pro') {
+		return cloudView();
+	}
+	if (state.mode === 'first-run' && state.welcomeStage === 'local') {
+		return [el('div', { class: 'welcome' },
+			robotMark(),
+			el('h1', { class: 'step-title', tabindex: '-1', text: t('bringTitle') }),
+			el('div', { class: 'setup-sources', role: 'radiogroup', 'aria-label': t('impSources') },
+				[
+					{ id: 'pi', name: 'Pi', icon: 'media/source-pi.svg' },
+					{ id: 'vscode:code', name: 'VS Code', icon: 'media/source-vscode.svg' },
+					{ id: 'vscode:vscodium', name: 'VSCodium', icon: 'media/source-vscodium.svg' },
+				].map(source => el('button', {
+					type: 'button', key: source.id, role: 'radio', tabindex: state.importSource === source.id ? '0' : '-1', 'aria-checked': String(state.importSource === source.id),
+					class: `setup-source${state.importSource === source.id ? ' selected' : ''}`,
+					onclick: () => { state.importSource = source.id; render(); },
+					onkeydown: event => {
+						const direction = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 0;
+						if (direction === 0) { return; }
+						event.preventDefault();
+						const ids = ['pi', 'vscode:code', 'vscode:vscodium'];
+						state.importSource = ids[(ids.indexOf(source.id) + direction + ids.length) % ids.length];
+						render();
+						document.querySelector('.setup-source.selected')?.focus();
+					},
+				},
+					state.importSource === source.id ? el('span', { class: 'setup-source-check', 'aria-hidden': 'true', text: '✓' }) : undefined,
+					el('img', { class: `setup-source-icon${source.id === 'pi' ? ' source-pi' : ''}`, src: source.icon, alt: '' }),
+					el('span', { class: 'setup-source-name', text: source.name }),
+				)),
+			),
+			el('div', { class: 'setup-source-actions' },
+				el('button', { type: 'button', class: 'primary', onclick: () => void openImportView({ embedded: true, advanceOnDone: true, source: state.importSource }) }, t('next')),
+				el('button', { type: 'button', class: 'secondary', onclick: () => go(1) }, t('bringFresh')),
+			),
+			el('button', { type: 'button', class: 'link quiet', onclick: () => setWelcomeStage('account') }, t('back')),
+		)];
+	}
 	const line = state.mode === 'update' ? t('welcomeUpdateMode') : state.mode === 'setup' ? t('welcomeSetup') : t('welcomeFirst');
 	return [
 		el('div', { class: 'welcome' },
-			el('img', { class: 'welcome-mark', src: 'media/picode.svg', alt: '' }),
+			robotMark(),
 			el('h1', { class: 'step-title', tabindex: '-1', text: t('welcomeTitle') }),
-			el('p', { class: 'lead', text: line }),
-			state.mode === 'first-run' ? el('p', { class: 'lead-sub', text: t('welcomeHow') }) : undefined,
+			state.mode === 'first-run' && snapshot().accountAvailable === true ? undefined : el('p', { class: 'lead', text: line }),
+			state.mode === 'first-run' && snapshot().accountAvailable !== true ? el('p', { class: 'lead-sub', text: t('welcomeHow') }) : undefined,
 			accountCard(),
 			// Importing fills PiCode's own profile, so it is offered only while that is the one in use.
-			state.piChoice === 'internal' ? el('button', {
+			state.piChoice === 'internal' && !(state.mode === 'first-run' && state.account.state !== 'signed-in') ? el('button', {
 				type: 'button',
 				key: 'import',
 				class: 'import-action',
@@ -600,6 +1146,146 @@ function welcomeView() {
 			) : undefined,
 		),
 	];
+}
+
+/** Pro can recover from the cloud, or choose the independent local import path. */
+function cloudView() {
+	const sync = state.sync;
+	const busy = sync.phase === 'busy';
+	const starting = busy && sync.since !== undefined;
+	const pending = sync.phase === 'ready';
+	return [el('div', { class: 'welcome cloud-welcome' },
+		robotMark(),
+		el('h1', { class: 'step-title', tabindex: '-1', text: t('cloudTitle') }),
+		el('div', { class: 'cloud-account' },
+			state.account.picture ? el('img', { class: 'account-avatar', src: state.account.picture, alt: '' }) : el('span', { class: 'account-avatar', text: initialsOf(state.account.email) }),
+			el('span', { text: state.account.email ?? t('accountTitle') }), el('span', { class: 'account-plan', text: 'Pro' }),
+		),
+		el('div', { class: 'panel cloud-card' },
+			el('span', { class: 'cloud-icon', 'aria-hidden': 'true', html: '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 48H15a11 11 0 0 1-1-22 18 18 0 0 1 35-2 12 12 0 0 1 1 24h-5"/><path d="M32 24v24m-8-16 8-8 8 8m-8 16-8-8m8 8 8-8"/></svg>' }),
+			el('h2', { text: pending ? t('cloudConflicts') : t('cloudSync') }),
+			el('p', { text: pending ? t('cloudChoose') : t('cloudDescription') }),
+			// One choice for every difference: nobody can tell settings.json from mcp.json, nor should they have to.
+			pending && sync.conflicts.length > 0 ? el('div', { class: 'cloud-choice' },
+				el('button', { type: 'button', class: 'primary', onclick: () => void resolveAllCloud('remote') }, t('cloudUseRemote')),
+				el('button', { type: 'button', class: 'secondary', onclick: () => void resolveAllCloud('local') }, t('cloudUseLocal')),
+			) : undefined,
+			sync.error ? el('p', { class: 'cloud-error', role: 'alert', text: sync.error }) : undefined,
+			busy ? el('p', { class: 'account-line waiting', role: 'status' }, el('span', { class: 'spinner' }), t(state.sync.since !== undefined && Date.now() - state.sync.since > 10000 ? 'cloudSlow' : 'cloudWorking')) : undefined,
+			pending && sync.conflicts.length === 0
+				? el('button', { type: 'button', class: 'primary', onclick: () => void finishCloud() }, t('next'))
+				: !pending && sync.phase !== 'failed' ? el('button', { type: 'button', class: 'primary', disabled: busy, onclick: () => void startCloud() }, sync.error ? t('cloudRetry') : t('cloudActivate')) : undefined,
+			// While it connects and compares there is always a way out; only while it writes your
+			// settings is there none, since stopping half way could leave them half written.
+			el('button', { type: 'button', class: 'secondary', disabled: busy && !starting, onclick: () => void leaveCloud() }, t('cloudLater')),
+		),
+		el('button', { type: 'button', class: 'link cloud-import', disabled: busy && !starting, onclick: () => void leaveCloud() }, t('cloudImport')),
+		el('button', { type: 'button', class: 'link quiet', disabled: busy || pending, onclick: () => void signOutOfAccount() }, t('accountSignOut')),
+	)];
+}
+
+async function cloudCall(operation, ...args) {
+	if (typeof window.picode.sync?.[operation] !== 'function') { throw new Error(t('cloudUnavailable')); }
+	const answer = await window.picode.sync[operation](...args);
+	if (answer?.ok !== true) {
+		const error = new Error(answer?.error || t('cloudUnavailable'));
+		error.terminal = answer?.terminal === true;
+		throw error;
+	}
+	return answer;
+}
+
+async function startCloud() {
+	if (state.sync.phase !== 'idle') { return; }
+	// Left with "Not now" while this was still connecting: whatever it answers later is ignored.
+	const attempt = state.syncAttempt = (state.syncAttempt ?? 0) + 1;
+	state.sync = { phase: 'busy', conflicts: [], error: undefined, since: Date.now() };
+	setTimeout(() => { if (state.sync.phase === 'busy') { render(); } }, 10500);
+	render();
+	try {
+		const answer = await cloudCall('start');
+		if (state.syncAttempt !== attempt) { return; }
+		if (!Array.isArray(answer.conflicts)) { throw new Error(t('cloudUnavailable')); }
+		state.sync = { phase: 'ready', conflicts: answer.conflicts, error: undefined };
+		// A computer with only the defaults lets the cloud win without asking. One that already holds
+		// something of the person's shows the choice instead, as it does when that fails.
+		if (answer.conflicts.length > 0 && !state.hasOwnContent) { await resolveAllCloud('remote'); }
+		if (state.sync.phase === 'ready' && state.sync.conflicts.length === 0 && !state.sync.error) { await finishCloud(); return; }
+	} catch (error) {
+		if (state.syncAttempt !== attempt) { return; }
+		state.sync = { phase: error.terminal ? 'failed' : 'idle', conflicts: [], error: cloudProblem(error) };
+	}
+	render();
+}
+
+/** What went wrong, said plainly: the technical reason goes to the log, not the screen. */
+function cloudProblem(error) {
+	console.warn('[setup] cloud sync:', messageOf(error));
+	return t('cloudFailed');
+}
+
+/** Keeps one side for every difference, one at a time, as the sync expects. */
+async function resolveAllCloud(side) {
+	if (state.sync.phase !== 'ready') { return; }
+	const conflicts = state.sync.conflicts;
+	state.sync = { phase: 'busy', conflicts, error: undefined };
+	render();
+	try {
+		let left = conflicts;
+		for (let round = 0; left.length > 0 && round < 100; round++) {
+			const answer = await cloudCall('resolve', left[0].id, side);
+			if (!Array.isArray(answer.conflicts)) { throw new Error(t('cloudUnavailable')); }
+			left = answer.conflicts;
+		}
+		state.sync = { phase: 'ready', conflicts: left, error: undefined };
+	} catch (error) {
+		state.sync = { phase: 'ready', conflicts: state.sync.conflicts, error: cloudProblem(error) };
+	}
+	render();
+}
+
+async function finishCloud() {
+	if (state.sync.phase !== 'ready' || state.sync.conflicts.length) { return; }
+	state.sync.phase = 'busy';
+	render();
+	try {
+		const answer = await cloudCall('finish');
+		if (answer.snapshot) { adopt(answer.snapshot); }
+		state.sync = { phase: 'complete', conflicts: [], error: undefined };
+		state.welcomeStage = 'account';
+		go(1);
+	} catch (error) {
+		state.sync = { phase: error.terminal ? 'failed' : 'ready', conflicts: [], error: cloudProblem(error) };
+		render();
+	}
+}
+
+async function leaveCloud() {
+	if (state.sync.phase === 'busy') {
+		// Still connecting: leave now. The main process closes that attempt behind the scenes,
+		// and nothing it did is applied (applying only happens at the very end).
+		if (state.sync.since === undefined) { return; }
+		state.syncAttempt = (state.syncAttempt ?? 0) + 1;
+		void window.picode.sync?.abort?.();
+		state.sync = { phase: 'idle', conflicts: [], error: undefined };
+		setWelcomeStage('local');
+		return;
+	}
+	if (state.sync.phase === 'ready') {
+		state.sync.phase = 'busy';
+		render();
+		try { await cloudCall('cancel'); }
+		catch (error) { state.sync = { phase: 'ready', conflicts: state.sync.conflicts, error: cloudProblem(error) }; render(); return; }
+	}
+	state.sync = { phase: 'idle', conflicts: [], error: undefined };
+	setWelcomeStage('local');
+}
+
+/** Changing the page inside Welcome should be announced just like changing a step. */
+function setWelcomeStage(stage) {
+	state.welcomeStage = stage;
+	render();
+	document.querySelector('.step.active .step-title')?.focus({ preventScroll: true });
 }
 
 /** The account card: one line of status, one action, no repetition. */
@@ -633,19 +1319,24 @@ function accountCard() {
 				? el('p', { class: 'account-line error', text: t('accountFailed', account.error ?? '?') })
 				: undefined;
 
-	return el('div', { class: 'panel account-card', key: 'account' },
+	const firstRunSignedOut = state.mode === 'first-run' && !signedIn && !waiting;
+	const firstRunAccount = state.mode === 'first-run' && !signedIn;
+	return el('div', { class: `panel account-card${firstRunAccount ? ' account-card-first-run' : ''}`, key: 'account' },
 		el('div', { class: 'panel-head account-head' },
 			el('span', { class: 'panel-title', text: t('accountTitle') }),
 		),
 		signedIn ? el('div', { class: 'account-profile' },
 			avatar,
 			el('div', { class: 'account-identity' },
-				el('span', { class: 'account-name', text: account.email ?? t('accountTitle') }),
+				el('span', { class: 'account-name-line' },
+					el('span', { class: 'account-name', text: account.email ?? t('accountTitle') }),
+					account.plan === 'pro' ? el('span', { class: 'account-plan', text: 'Pro' }) : undefined,
+				),
 				el('span', { class: 'account-sub', text: t('accountSignedInShort') }),
 			),
-		) : el('p', { class: 'account-line', text: t('accountWhy') }),
+		) : firstRunAccount ? el('span', { class: 'account-welcome-avatar', 'aria-hidden': 'true', html: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6z"/></svg>' }) : el('p', { class: 'account-line', text: t('accountWhy') }),
 		status,
-		signedOut ? el('ul', { class: 'account-perks' },
+		signedOut && !firstRunSignedOut ? el('ul', { class: 'account-perks' },
 			el('li', {}, el('span', { class: 'perk-mark', text: '🆓' }), el('span', { text: t('accountFree') })),
 			el('li', {}, el('span', { class: 'perk-mark', text: '☁️' }), el('span', { text: t('accountPro') })),
 		) : undefined,
@@ -659,10 +1350,11 @@ function accountCard() {
 				: waiting
 					? el('button', { type: 'button', class: 'link quiet', onclick: () => cancelAccountSignIn() }, t('accountCancel'))
 					: el('button', { type: 'button', class: 'primary account-button', onclick: () => startAccountSignIn() },
-						el('span', { 'aria-hidden': 'true', text: '👤' }),
+						firstRunSignedOut ? undefined : el('span', { 'aria-hidden': 'true', text: '👤' }),
 						el('span', { text: account.state === 'failed' ? t('accountRetry') : t('accountSignIn') }),
 					),
-			signedOut ? el('button', { type: 'button', class: 'link quiet', onclick: () => window.picode.openExternal(PLANS_URL) }, t('accountPlans')) : undefined,
+			signedOut && !firstRunSignedOut ? el('button', { type: 'button', class: 'link quiet', onclick: () => window.picode.openExternal(PLANS_URL) }, t('accountPlans')) : undefined,
+			state.mode === 'first-run' && !signedIn && !waiting ? el('button', { type: 'button', class: 'secondary', onclick: () => setWelcomeStage('local') }, t('accountContinueWithout')) : undefined,
 		),
 	);
 }
@@ -695,8 +1387,13 @@ async function startAccountSignIn() {
 		return;
 	}
 	state.account = result?.ok === true
-		? { state: 'signed-in', email: result.email, picture: result.picture, error: undefined }
+		? { state: 'signed-in', email: result.email, picture: result.picture, plan: typeof result.plan === 'string' ? result.plan.trim().toLowerCase() : undefined, error: undefined }
 		: { state: 'failed', email: undefined, error: result?.error ?? t('errorTitle') };
+	// Offered from the first step only: signing in from the summary stays on the summary.
+	if (state.mode === 'first-run' && state.step === 0 && state.syncAvailable && state.account.state === 'signed-in' && state.account.plan === 'pro') {
+		setWelcomeStage('cloud');
+		return;
+	}
 	render();
 }
 
@@ -716,6 +1413,7 @@ async function cancelAccountSignIn() {
  * session lives in the editor's secret storage, which this window cannot reach.
  */
 async function signOutOfAccount() {
+	state.welcomeStage = 'account';
 	state.account = { state: 'signed-out', email: undefined, error: undefined };
 	render();
 	try {
@@ -808,6 +1506,7 @@ function layoutCard(layout) {
 }
 
 async function chooseLayout(layout) {
+	if (state.layout !== layout) { coachReact(layout === 'agent' ? 'coachPickAgent' : 'coachPickEditor'); }
 	state.layout = layout;
 	render();
 	await withBusy('', async () => { await command('setLayout', { layout }); });
@@ -938,16 +1637,102 @@ function countOf(models) {
 	return `${models} ${models === 1 ? t('modelWord') : t('modelCount')}`;
 }
 
-function agentView() {
+/** First half of the agent: where the thinking comes from (an account or a key). */
+function providerView() {
 	void loadProviders();
 	void loadSubscriptions();
 	return [
-		el('h2', { class: 'step-title', tabindex: '-1', text: t('agentTitle') }),
-		el('p', { class: 'lead', text: t('agentLead') }),
+		el('h2', { class: 'step-title', tabindex: '-1', text: t('providerTitle') }),
+		el('p', { class: 'lead', text: t('providerLead') }),
 		piRow(),
 		modelPanel(),
 		piAdvanced(),
 	];
+}
+
+/** Second half: one list with every model the connected providers offer, one click to use it. */
+function agentView() {
+	void loadProviders();
+	const providers = providerList().filter(provider => provider.models.length > 0);
+	const current = snapshot().defaultModel;
+	const query = state.modelQuery.trim().toLowerCase();
+	const head = [
+		el('h2', { class: 'step-title', tabindex: '-1', text: t('modelTitle') }),
+		el('p', { class: 'lead', text: t('modelLead') }),
+	];
+	if (providers.length === 0) {
+		return [...head, el('div', { class: 'panel model-empty', key: 'model-empty' },
+			el('p', { text: state.liveProviders === undefined ? t('addonsSearching') : t('modelNoProviders') }),
+			el('button', { type: 'button', class: 'primary', onclick: () => go(STEPS.indexOf('provider')) }, t('modelConnectFirst')),
+		)];
+	}
+	// A table, not cards: a provider can bring hundreds of models.
+	// Each model splits into who makes it (the part before the last "/") and its name, so a list of
+	// hundreds reads as a table: filter by provider when there are several, else by maker.
+	const items = providers.flatMap(provider => refsOf(provider).map(ref => {
+		const id = ref.slice(provider.id.length + 1);
+		const cut = id.lastIndexOf('/');
+		return { ref, provider, name: cut < 0 ? id : id.slice(cut + 1), maker: cut < 0 ? provider.name : id.slice(0, cut) };
+	}));
+	const matching = items.filter(item => query.length === 0 || item.ref.toLowerCase().includes(query) || item.provider.name.toLowerCase().includes(query));
+	const byProvider = providers.length > 1;
+	const facet = item => byProvider ? item.provider.id : item.maker;
+	const facets = [...new Map(matching.map(item => [facet(item), byProvider ? item.provider.name : item.maker])).entries()]
+		.map(([id, label]) => ({ id, label, count: matching.filter(item => facet(item) === id).length }))
+		.toSorted((left, right) => right.count - left.count || left.label.localeCompare(right.label));
+	if (state.modelProvider !== '' && !facets.some(f => f.id === state.modelProvider)) { state.modelProvider = ''; }
+	const shown = matching
+		.filter(item => state.modelProvider === '' || facet(item) === state.modelProvider)
+		.toSorted((left, right) => state.modelSort === 'maker'
+			? left.maker.localeCompare(right.maker) || left.name.localeCompare(right.name)
+			: left.name.localeCompare(right.name, undefined, { sensitivity: 'base' }));
+	const chip = (id, label, count, mark) => el('button', {
+		type: 'button', key: `f-${id || 'all'}`, class: `chip model-filter${state.modelProvider === id ? ' on' : ''}`,
+		'aria-pressed': state.modelProvider === id ? 'true' : 'false',
+		onclick: () => { state.modelProvider = id; render(); },
+	}, mark ? el('span', { class: 'model-mark' }, mark) : undefined, el('span', { text: label }), el('span', { class: 'model-count', text: String(count) }));
+	const filters = facets.length < 2 ? undefined : el('div', { class: 'model-filters', key: 'filters' },
+		chip('', t('modelAll'), matching.length),
+		facets.map(f => chip(f.id, f.label, f.count, byProvider ? providerMark(f.id) : undefined)),
+	);
+	const sortHead = (key, label) => el('th', { 'aria-sort': state.modelSort === key ? 'ascending' : 'none' },
+		el('button', { type: 'button', class: `model-sort${state.modelSort === key ? ' on' : ''}`, onclick: () => { state.modelSort = key; render(); } }, label, el('span', { class: 'model-arrow', 'aria-hidden': 'true', text: state.modelSort === key ? '↓' : '' })));
+	const rows = shown.map(item => {
+		const chosen = item.ref === current;
+		return el('tr', {
+			key: item.ref, class: `model-row${chosen ? ' chosen' : ''}`, role: 'radio', tabindex: '0', title: item.ref,
+			'aria-checked': chosen ? 'true' : 'false',
+			onclick: () => { if (!chosen) { void useModel(item.ref); } },
+			onkeydown: event => { if ((event.key === 'Enter' || event.key === ' ') && !chosen) { event.preventDefault(); void useModel(item.ref); } },
+		},
+			el('td', { class: 'model-name' }, el('span', { class: 'model-check', 'aria-hidden': 'true', text: chosen ? '✓' : '' }), el('span', { text: item.name })),
+			el('td', { class: 'model-maker', text: item.maker }),
+			byProvider ? el('td', { class: 'model-provider' }, el('span', { class: 'model-mark' }, providerMark(item.provider.id)), el('span', { text: item.provider.name })) : undefined,
+			el('td', { class: 'model-state' }, chosen ? el('span', { class: 'pill ok', text: t('inUse') }) : el('span', { class: 'model-use', text: t('modelUse') })),
+		);
+	});
+	const groups = matching.length === 0 ? [] : [filters, el('div', { class: 'model-table-wrap', key: 'table' },
+		el('table', { class: 'model-table', role: 'radiogroup', 'aria-label': t('modelTitle') },
+			el('thead', {}, el('tr', {},
+				sortHead('model', `${t('modelColModel')} · ${t('modelShown', rows.length)}`),
+				sortHead('maker', t('modelColMaker')),
+				byProvider ? el('th', { text: t('modelColProvider') }) : undefined,
+				el('th', {}),
+			)),
+			el('tbody', {}, rows),
+		),
+	)];
+	return [...head, el('div', { class: 'panel', key: 'models' },
+		el('label', { class: 'search', key: 'search' },
+			el('span', { class: 'search-mark', 'aria-hidden': 'true', text: '🔎' }),
+			el('input', {
+				type: 'search', value: state.modelQuery, placeholder: t('modelSearch'), 'aria-label': t('modelSearch'), spellcheck: 'false',
+				oninput: event => { state.modelQuery = event.target.value; render(); },
+			}),
+		),
+		groups.length > 0 ? groups : el('p', { class: 'hint', text: t('providerNoMatch', state.modelQuery.trim()) }),
+		el('p', { class: 'hint', text: t('modelAgentsNote') }),
+	)];
 }
 
 /** The pi in use, on one line: the built-in one is the default and needs no decision. */
@@ -1066,7 +1851,7 @@ function modelPanel() {
 	const nothing = connected.length + subscriptions.length + keys.length === 0;
 
 	return el('div', { class: 'panel model-panel', key: 'model' },
-		status,
+		stale ? status : undefined,
 		state.modelNote ? el('p', { class: 'model-status ok', key: 'note' }, el('span', { class: 'dot ok' }), state.modelNote) : undefined,
 		orphans.length > 0 ? el('p', { class: 'hint', key: 'orphans', text: t('modelOrphanKey', orphans.join(', ')) }) : undefined,
 		el('label', { class: 'search', key: 'search' },
@@ -1122,35 +1907,16 @@ function connectedRow(provider, current) {
 	const refs = refsOf(provider).toSorted((left, right) => left.localeCompare(right));
 	const holdsCurrent = refs.includes(current);
 	const note = `${countOf(refs.length)}${provider.subscription ? ` · ${t('subSignedIn')}` : provider.hasKey === false ? ` · ${t('modelNoKey')}` : ''}`;
-	const open = state.openProvider === key;
-	const picked = refs.includes(state.pickedModel[provider.id]) ? state.pickedModel[provider.id] : holdsCurrent ? current : refs[0];
+	// Its models are chosen on the Model step: the row takes you there, filtered to this provider.
 	return providerRow({
 		key,
 		mark: providerMark(provider.id),
 		name: provider.name,
 		note,
-		chip: holdsCurrent ? t('inUse') : undefined,
+		chip: holdsCurrent ? t('inUse') : t('connected'),
 		chipOk: true,
-		open,
-		onclick: () => toggleProvider(key),
-		body: open ? [
-			el('label', { class: 'field' },
-				el('span', { class: 'field-label', text: t('modelNewConversations') }),
-				el('select', {
-					value: picked,
-					onchange: event => { state.pickedModel[provider.id] = event.target.value; render(); },
-				}, refs.map(ref => el('option', { value: ref, text: ref }))),
-			),
-			el('p', { class: 'hint', text: t('modelAgentsNote') }),
-			el('div', { class: 'panel-actions' },
-				el('button', {
-					type: 'button',
-					class: 'primary',
-					disabled: picked === undefined || picked === current,
-					onclick: () => useModel(picked),
-				}, picked === current ? t('inUse') : t('modelSaveDefault')),
-			),
-		] : undefined,
+		open: false,
+		onclick: () => { state.modelQuery = provider.name; go(STEPS.indexOf('agent')); },
 	});
 }
 
@@ -1606,6 +2372,284 @@ function lookView() {
 			),
 			themePreview(previewed),
 		),
+		comfortPanel(),
+	];
+}
+
+/* ------------------------------------------------------------------ *
+ * Comfort: text size, saving and motion, beside the theme
+ * ------------------------------------------------------------------ */
+
+const COMFORT = () => [
+	{ name: 'fontSize', title: t('comfortFont'), options: [[12, t('comfortFontSmall')], [14, t('comfortFontNormal')], [16, t('comfortFontLarge')], [18, t('comfortFontLarger')]] },
+	{ name: 'reduceMotion', title: t('comfortMotion'), why: t('comfortMotionWhy'), options: [['auto', t('off')], ['on', t('on')]] },
+];
+
+/** Three small choices people usually change in their first hour, so they can do it now. */
+function comfortPanel() {
+	return el('div', { class: 'panel comfort', key: 'comfort' },
+		el('div', { class: 'panel-head' }, el('span', { class: 'panel-title', text: `🪄 ${t('comfortTitle')}` })),
+		COMFORT().map(comfortRow),
+	);
+}
+
+/** One choice as a label and a small segmented control. */
+function comfortRow(row) {
+	const comfort = snapshot().comfort ?? { fontSize: 14, autoSave: 'off', reduceMotion: 'auto' };
+	return el('div', { class: 'comfort-row', key: row.name },
+		el('span', { class: 'switch-text' },
+			el('strong', { text: row.title }),
+			row.why ? el('span', { class: 'switch-why', text: row.why }) : undefined,
+		),
+		el('div', { class: 'seg', role: 'radiogroup', 'aria-label': row.title }, row.options.map(([value, label]) => {
+			const chosen = comfort[row.name] === value;
+			return el('button', {
+				type: 'button', key: String(value), role: 'radio', class: `seg-option${chosen ? ' chosen' : ''}`,
+				'aria-checked': chosen ? 'true' : 'false',
+				onclick: () => void chooseComfort(row.name, value),
+			}, label);
+		})),
+	);
+}
+
+async function chooseComfort(name, value) {
+	const comfort = snapshot().comfort;
+	if (comfort?.[name] === value) { return; }
+	await withBusy('', async () => { await command('setComfort', { name, value }); });
+	render();
+}
+
+/* ------------------------------------------------------------------ *
+ * Add-ons: agent packages and editor extensions from their galleries
+ * ------------------------------------------------------------------ */
+
+function addonsCount() {
+	return state.addons ? state.addons.addedPackages.length + state.addons.queuedExtensions.length : 0;
+}
+
+/** Asks the chosen gallery; a newer search wins over a slower older one. */
+async function searchAddons() {
+	const seq = ++state.addonsSeq;
+	state.addonsSearching = true;
+	render();
+	let rows = [];
+	try {
+		const answer = await window.picode.command('searchAddons', { kind: state.addonsKind, query: state.addonsQuery, filter: state.addonsFilter ?? '' });
+		rows = answer?.ok === true && Array.isArray(answer.data?.rows) ? answer.data.rows : [];
+	} catch {
+		rows = [];
+	}
+	if (seq !== state.addonsSeq) { return; }
+	state.addonsRows = rows;
+	state.addonsSearching = false;
+	render();
+}
+
+async function loadAddons() {
+	if (state.addons !== undefined) { return; }
+	state.addons = { addedPackages: [], includedPackages: [], queuedExtensions: [], installedExtensions: [] };
+	try {
+		const answer = await window.picode.command('addons', {});
+		if (answer?.ok === true && answer.data?.addons) { state.addons = answer.data.addons; }
+	} catch {
+		// Nothing known yet is the same as nothing added.
+	}
+	void searchAddons();
+}
+
+/** Each add-ons step shows one gallery; arriving at it starts a fresh search there. */
+function switchAddons(kind) {
+	if (state.addonsKind === kind) { return; }
+	state.addonsKind = kind;
+	state.addonsQuery = '';
+	state.addonsFilter = '';
+	state.addonsRows = undefined;
+	if (state.addons !== undefined) { void searchAddons(); }
+}
+
+/** The quick filters over each gallery: the most used first, then what people usually look for. */
+const ADDON_FILTERS = {
+	package: [['', '⭐', 'addonsFilterPopular'], ['mcp', '🔌', 'addonsFilterMcp'], ['web', '🌐', 'addonsFilterWeb'], ['skills', '🎯', 'addonsFilterSkills'], ['git', '🌿', 'addonsFilterGit']],
+	extension: [['', '⭐', 'addonsFilterPopular'], ['languages', '🗣️', 'addonsFilterLanguages'], ['linters', '🧹', 'addonsFilterLinters'], ['debuggers', '🐞', 'addonsFilterDebuggers'], ['formatters', '✨', 'addonsFilterFormatters'], ['snippets', '🧩', 'addonsFilterSnippets'], ['ai', '🤖', 'addonsFilterAi']],
+};
+
+function setAddonsFilter(id) {
+	if ((state.addonsFilter ?? '') === id) { return; }
+	state.addonsFilter = id;
+	clearTimeout(state.addonsTimer);
+	void searchAddons();
+}
+
+function addonsFilters() {
+	const current = state.addonsFilter ?? '';
+	return el('div', { class: 'model-filters addons-filters', key: `filters-${state.addonsKind}`, role: 'group', 'aria-label': t('addonsFilters') },
+		ADDON_FILTERS[state.addonsKind].map(([id, mark, label]) => el('button', {
+			type: 'button', key: `af-${id || 'all'}`, class: `chip model-filter${current === id ? ' on' : ''}`,
+			'aria-pressed': current === id ? 'true' : 'false',
+			onclick: () => setAddonsFilter(id),
+		}, el('span', { class: 'model-mark', 'aria-hidden': 'true', text: mark }), el('span', { text: t(label) }))));
+}
+
+function onAddonsQuery(value) {
+	state.addonsQuery = value;
+	clearTimeout(state.addonsTimer);
+	state.addonsTimer = setTimeout(() => void searchAddons(), 350);
+}
+
+/** What a row can do: added (removable), already there, or add. */
+function addonMark(row) {
+	const a = state.addons ?? { addedPackages: [], includedPackages: [], queuedExtensions: [], installedExtensions: [] };
+	if (state.addonsKind === 'package') {
+		if (a.addedPackages.includes(row.id)) { return 'added'; }
+		if (a.includedPackages.includes(row.id)) { return 'included'; }
+	} else {
+		const id = row.id.toLowerCase();
+		if (a.queuedExtensions.some(q => q.toLowerCase() === id)) { return 'added'; }
+		if (a.installedExtensions.includes(id)) { return 'included'; }
+	}
+	return 'none';
+}
+
+async function toggleAddon(row, on) {
+	try {
+		const answer = await window.picode.command('setAddon', { kind: state.addonsKind, id: row.id, on });
+		if (answer?.ok === true && answer.data?.addons) { state.addons = answer.data.addons; }
+	} catch {
+		return;
+	}
+	if (on) { coachReact('coachAddedOne'); }
+	render();
+}
+
+function compactCount(value) {
+	if (typeof value !== 'number' || value <= 0) { return undefined; }
+	try {
+		return new Intl.NumberFormat(document.documentElement.lang || undefined, { notation: 'compact', maximumFractionDigits: 1 }).format(value);
+	} catch {
+		return String(value);
+	}
+}
+
+function addonRow(row) {
+	const mark = addonMark(row);
+	const downloads = compactCount(row.downloads);
+	const hue = [...row.id].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % 360;
+	return el('div', { class: 'addon', key: row.id },
+		row.icon
+			? el('img', { class: 'addon-icon', src: row.icon, alt: '', loading: 'lazy' })
+			: el('span', { class: 'addon-icon letter', style: `background:hsl(${hue} 55% 38%)`, text: (row.name.replace(/^@[^/]+\//, '')[0] ?? '?').toUpperCase() }),
+		el('span', { class: 'addon-text' },
+			el('strong', { text: row.name }),
+			el('span', { class: 'addon-meta', text: [row.publisher, downloads ? `⬇ ${downloads}` : undefined].filter(Boolean).join(' · ') }),
+			row.description ? el('span', { class: 'addon-desc', text: row.description }) : undefined,
+		),
+		mark === 'included'
+			? el('span', { class: 'addon-state', text: t('addonsIncluded') })
+			: el('button', {
+				type: 'button', class: mark === 'added' ? 'secondary compact added' : 'primary compact',
+				'aria-pressed': mark === 'added' ? 'true' : 'false',
+				onclick: () => void toggleAddon(row, mark !== 'added'),
+			}, mark === 'added' ? `✓ ${t('addonsAddedOne')}` : `+ ${t('addonsAdd')}`),
+	);
+}
+
+function addonsView() {
+	void loadAddons();
+	const rows = state.addonsRows;
+	let body;
+	if (rows === undefined || (state.addonsSearching && rows.length === 0)) {
+		body = el('div', { class: 'addons-empty', text: t('addonsSearching') });
+	} else if (rows.length === 0) {
+		body = el('div', { class: 'addons-empty', text: state.addonsQuery.trim() ? t('addonsNothing') : t('addonsOffline') });
+	} else {
+		body = el('div', { class: `addons-list${state.addonsSearching ? ' searching' : ''}` }, rows.map(addonRow));
+	}
+	return [
+		el('h2', { class: 'step-title', tabindex: '-1', text: state.addonsKind === 'package' ? `🧩 ${t('addonsPackages')}` : `🧰 ${t('addonsExtensions')}` }),
+		el('p', { class: 'lead', text: t('addonsLead') }),
+		el('div', { class: 'panel addons', key: 'addons' },
+			el('div', { class: 'addons-top' },
+				el('input', {
+					type: 'search', class: 'addons-search', 'aria-label': t('addonsSearch'),
+					placeholder: state.addonsKind === 'package' ? t('addonsSearchPackages') : t('addonsSearchExtensions'),
+					value: state.addonsQuery,
+					oninput: event => onAddonsQuery(event.target.value),
+				}),
+			),
+			addonsFilters(),
+			el('p', { class: 'hint', text: state.addonsKind === 'package' ? t('addonsPackagesWhy') : t('addonsExtensionsWhy') }),
+			body,
+		),
+		el('p', { class: 'hint', text: t('addonsLater') }),
+	];
+}
+
+/* ------------------------------------------------------------------ *
+ * About you: the instructions PiCode keeps in mind in every chat
+ * ------------------------------------------------------------------ */
+
+const IDEAS = () => [
+	{ label: t('youIdeaLanguageLabel'), line: t('youIdeaLanguage') },
+	{ label: t('youIdeaShortLabel'), line: t('youIdeaShort') },
+	{ label: t('youIdeaSimpleLabel'), line: t('youIdeaSimple') },
+	{ label: t('youIdeaAskLabel'), line: t('youIdeaAsk') },
+];
+
+/** The same file as Settings › Instructions, read once. */
+async function loadInstructions() {
+	if (state.instructions !== undefined || state.instructionsLoading) { return; }
+	state.instructionsLoading = true;
+	try {
+		const answer = await window.picode.command('instructions', {});
+		state.instructions = answer?.ok === true && typeof answer.data?.text === 'string' ? answer.data.text : '';
+	} catch {
+		state.instructions = '';
+	} finally {
+		state.instructionsLoading = false;
+	}
+	render();
+}
+
+/** Saves a moment after the last keystroke, so typing never waits on the disk. */
+function saveInstructionsSoon() {
+	clearTimeout(state.instructionsTimer);
+	state.instructionsTimer = setTimeout(() => void command('setInstructions', { text: state.instructions ?? '' }).catch(() => undefined), 600);
+}
+
+function addIdea(line) {
+	const text = (state.instructions ?? '').replace(/\s+$/, '');
+	if (text.split('\n').some(existing => existing.trim() === line)) { return; }
+	state.instructions = text ? `${text}\n${line}` : line;
+	coachReact('coachPickIdea');
+	saveInstructionsSoon();
+	render();
+}
+
+function youView() {
+	void loadInstructions();
+	const text = state.instructions ?? '';
+	const has = line => text.split('\n').some(existing => existing.trim() === line);
+	return [
+		el('h2', { class: 'step-title', tabindex: '-1', text: t('youTitle') }),
+		el('p', { class: 'lead', text: t('youLead') }),
+		el('div', { class: 'panel you', key: 'you' },
+			el('textarea', {
+				class: 'you-text', rows: '7', spellcheck: 'true', 'aria-label': t('youTitle'),
+				placeholder: t('youPlaceholder'), value: text, disabled: state.instructions === undefined,
+				oninput: event => { state.instructions = event.target.value; saveInstructionsSoon(); renderRail(); },
+			}),
+			el('div', { class: 'you-ideas' },
+				el('span', { class: 'hint', text: t('youIdeas') }),
+				IDEAS().filter(idea => !has(idea.line)).map(idea => el('button', {
+					type: 'button', key: idea.label, class: 'chip', onclick: () => addIdea(idea.line),
+				}, `+ ${idea.label}`)),
+			),
+		),
+		el('p', { class: 'hint', text: t('youLater') }),
+		el('div', { class: 'panel comfort', key: 'habits' },
+			el('div', { class: 'panel-head' }, el('span', { class: 'panel-title', text: `💾 ${t('habitsTitle')}` })),
+			comfortRow({ name: 'autoSave', title: t('comfortAutoSave'), why: t('comfortAutoSaveWhy'), options: [['off', t('off')], ['afterDelay', t('on')]] }),
+		),
 	];
 }
 
@@ -1681,6 +2725,7 @@ function themePreview(theme) {
 }
 
 async function chooseTheme(theme) {
+	if (state.theme !== theme.id) { coachReact('coachPickTheme'); }
 	state.theme = theme.id;
 	render();
 	await withBusy('', async () => { await command('setTheme', { id: theme.id }); });
@@ -1691,10 +2736,190 @@ async function chooseTheme(theme) {
  * Step 5: ready
  * ------------------------------------------------------------------ */
 
+/**
+ * Still on what came preselected, untouched or chosen back: said as such, so "seen" and "picked"
+ * read apart. Only steps that start with a value of their own.
+ */
+function onDefault(step) {
+	switch (step) {
+		case 'layout': return state.layout === 'agent' && (state.mode === 'first-run' || state.savedKept.includes('layout'));
+		// Not read yet: what the last setup recorded stands until it is.
+		case 'gentle': return state.gentle === undefined ? state.savedKept.includes('gentle') : state.gentle.persona === 'gentleman' && state.gentle.permissions === 'normal';
+		case 'memory': return state.extras.memory === true && state.extras.memoryConfirm !== true;
+		case 'look': return (state.theme ?? DEFAULT_THEME) === DEFAULT_THEME;
+		default: return false;
+	}
+}
+
+/**
+ * Left as it came: a preselected value kept, or an optional step left empty. Seen and fine, but
+ * not chosen, so it reads apart from what the person picked (violet, never a warning).
+ */
+function keptAsCame(step) {
+	if (onDefault(step)) { return true; }
+	switch (step) {
+		case 'you': return (state.instructions ?? '').trim().length === 0;
+		case 'packages': return (state.addons?.addedPackages.length ?? 0) === 0;
+		case 'extensions': return (state.addons?.queuedExtensions.length ?? 0) === 0;
+		default: return false;
+	}
+}
+
+/** "· default" after a value, quieter than the value itself: the same everywhere. */
+function defaultTag() {
+	return el('span', { class: 'step-default', text: ` · ${t('defaultTag').toLowerCase()}` });
+}
+
+/** Steps that must hold something for the chat to answer. */
+const REQUIRED_STEPS = ['provider', 'agent'];
+
+/**
+ * Whether a step already holds the person's own choice, wherever it was made (this setup, Settings,
+ * the cloud). Such a step counts as done even if it was never opened here.
+ */
+function stepConfigured(step) {
+	switch (step) {
+		case 'provider': return providerList().some(provider => provider.models.length > 0);
+		case 'agent': return hasModel();
+		case 'you': return (state.instructions ?? '').trim().length > 0;
+		case 'packages': return (state.addons?.addedPackages.length ?? 0) > 0;
+		case 'extensions': return (state.addons?.queuedExtensions.length ?? 0) > 0;
+		default: return false;
+	}
+}
+
+/** Steps a cloud restore brings back whole, even with nothing this page can count. */
+const RESTORED_STEPS = ['layout', 'gentle', 'memory', 'look'];
+
+/**
+ * Already set: holding the person's own choice from this computer or the account, so the setup
+ * can walk past it.
+ */
+function readyStep(step) {
+	return stepConfigured(step) || (state.sync.phase === 'complete' && RESTORED_STEPS.includes(step));
+}
+
+/** The steps a first setup still has to show: neither the welcome nor already set. */
+function openSteps() {
+	return STEPS.filter((step, index) => index > 0 && !readyStep(step));
+}
+
+/** Next (or previous) screen: every step, or on the fast track only what is still to do. */
+function stepFrom(index, direction) {
+	let next = index + direction;
+	while (state.fastTrack && next > 0 && next < STEPS.length - 1 && readyStep(STEPS[next])) {
+		next += direction;
+	}
+	return next;
+}
+
+/** A first setup on a fresh profile: only there does "not opened" mean "not done". */
+function freshFirstRun() {
+	return state.mode === 'first-run' && state.sync.phase !== 'complete';
+}
+
+/**
+ * Left behind: not opened, holding nothing, and either jumped past in a first setup or left
+ * unfinished by an earlier one.
+ */
+function leftBehind(step, index) {
+	// A step the chat needs is never "left behind": it is missing, said in amber (see railNeeds).
+	if (index === state.step || state.visited.has(index) || readyStep(step) || missingRequired(step) || step === 'welcome' || step === 'done') {
+		return false;
+	}
+	return (freshFirstRun() && index < state.furthest) || state.savedPending.includes(step);
+}
+
+/** Steps before this one that were left behind. */
+function skippedSteps() {
+	return STEPS.filter((step, index) => leftBehind(step, index));
+}
+
+/** A step the chat needs that still holds nothing, opened or not. */
+function missingRequired(step) {
+	return REQUIRED_STEPS.includes(step) && !stepConfigured(step);
+}
+
+/**
+ * What stays unfinished if the setup closed now: the steps the chat needs and lack, plus those
+ * neither opened nor configured (in a first setup) or still pending from an earlier one.
+ */
+function pendingSteps() {
+	return STEPS.filter((step, index) => {
+		if (step === 'welcome' || step === 'done') { return false; }
+		if (missingRequired(step)) { return true; }
+		if (state.visited.has(index) || readyStep(step)) { return false; }
+		// A first setup, restored from the cloud or not: what it never opened is still to do.
+		return state.mode === 'first-run' || state.savedPending.includes(step);
+	});
+}
+
+/**
+ * A step the chat needs, still empty, shown as such: always once the setup is past it or reopened,
+ * so the same lack reads the same whether the step was opened or jumped over.
+ */
+function railNeeds(step, index) {
+	return index !== state.step && missingRequired(step) && (state.visited.has(index) || index < state.furthest || !freshFirstRun());
+}
+
+/** Tells the window what is unfinished, so even a closed window leaves the right reminder. */
+/** The steps opened, and those among them left as they came: remembered for the next time. */
+function progressSteps() {
+	const inner = step => step !== 'welcome' && step !== 'done';
+	const opened = STEPS.filter((step, index) => inner(step) && state.visited.has(index));
+	// Already in place (restored from the cloud or set up) counts as seen too; only what was opened
+	// and left alone reads as "default".
+	const seen = STEPS.filter((step, index) => inner(step) && (state.visited.has(index) || readyStep(step)));
+	return { seen, kept: opened.filter(keptAsCame) };
+}
+
+function reportPending() {
+	// Not before the window said how it was opened: a reopened setup must not report a first run's list.
+	if (state.booted !== true) { return; }
+	const steps = pendingSteps();
+	const { seen, kept } = progressSteps();
+	const at = STEPS[state.step];
+	const key = [steps, seen, kept, at].join('|');
+	if (key === state.reportedPending) { return; }
+	state.reportedPending = key;
+	void window.picode.command('setupPending', { steps, seen, kept, at }).catch(() => undefined);
+}
+
+/** Said once at the end when steps were left behind: PiCode recommends going back, one click away. */
+/** "Leave the rest as it comes": every step jumped past counts as seen, its default kept. */
+function keepDefaults() {
+	for (const step of skippedSteps()) { state.visited.add(STEPS.indexOf(step)); }
+	coachReact('coachKeepDefaults');
+	render();
+}
+
+function missingNotice() {
+	const required = STEPS.filter(missingRequired);
+	// What the chat needs comes first, and so does the way back to it.
+	const missing = [...required, ...skippedSteps().filter(step => !required.includes(step))];
+	if (missing.length === 0) { return undefined; }
+	const names = missing.map(step => t('steps')[step] ?? step);
+	const blocking = required.length > 0;
+	return el('div', { class: `missing-notice${blocking ? ' blocking' : ''}`, key: 'missing', role: 'status' },
+		el('img', { class: 'missing-mark', src: 'media/picode.svg', alt: '' }),
+		el('div', { class: 'missing-text' },
+			el('strong', { text: blocking ? t('doneNeedsTitle') : t('doneMissingTitle') }),
+			el('span', { text: blocking ? t('doneNeedsBody', names.join(', ')) : t('doneMissingBody', names.join(', ')) }),
+			el('span', { class: 'missing-later', text: t('doneMissingLater') }),
+		),
+		el('div', { class: 'missing-actions' },
+			el('button', { type: 'button', class: 'primary compact', onclick: () => go(STEPS.indexOf(missing[0])) }, t('doneMissingAction')),
+			// Only when something optional was jumped past: what the chat needs cannot be defaulted.
+			missing.length > required.length ? el('button', { type: 'button', class: 'secondary compact', onclick: keepDefaults }, t('doneKeepDefaults')) : undefined,
+		),
+	);
+}
+
 function doneView() {
 	return [
 		el('h2', { class: 'step-title', tabindex: '-1', text: t('doneTitle') }),
 		el('p', { class: 'lead', text: t('doneLead') }),
+		missingNotice(),
 		summary(),
 		startPanel(),
 		privacyPanel(),
@@ -1711,23 +2936,41 @@ function summary() {
 		? `${t('piExternal')}${data.externalPi?.version ? ` · ${data.externalPi.version}` : ''}`
 		: `${t('piInternal')}${data.internalPiVersion ? ` · ${data.internalPiVersion}` : ''}`;
 	const rows = [
-		data.accountAvailable === true ? { key: 'account', mark: '👤', label: t('accountFact'), value: state.account.state === 'signed-in' ? (state.account.email ?? t('accountSignedInShort')) : t('accountNone'), step: 'welcome' } : undefined,
-		{ key: 'layout', mark: '🧭', label: t('layoutFact'), value: state.layout === 'agent' ? t('layoutAgent') : t('layoutEditor'), step: 'layout' },
-		{ key: 'pi', mark: '🤖', label: t('welcomeFactsPi'), value: piValue, step: 'agent' },
+		data.accountAvailable === true ? accountRow() : undefined,
+		{ key: 'layout', mark: '🧭', label: t('layoutFact'), value: state.layout === 'agent' ? t('layoutAgent') : t('layoutEditor'), step: 'layout', byDefault: onDefault('layout') },
+		{ key: 'pi', mark: '🤖', label: t('welcomeFactsPi'), value: piValue, step: 'provider' },
 		{ key: 'model', mark: '🧠', label: t('welcomeFactsModel'), value: hasModel() ? data.defaultModel : t('modelNothingYet'), step: 'agent', attention: !hasModel() },
-		{ key: 'theme', mark: '🎨', label: t('welcomeFactsTheme'), value: themeById(state.theme)?.label ?? state.theme ?? t('notSet'), step: 'look' },
+		(state.instructions ?? '').trim() ? { key: 'you', mark: '💬', label: t('youFact'), value: t('railYouSet'), step: 'you' } : undefined,
+		addonsCount() > 0 ? { key: 'addons', mark: '🧩', label: t('addonsFact'), value: t('addonsAdded', addonsCount()), step: 'packages' } : undefined,
+		{ key: 'theme', mark: '🎨', label: t('welcomeFactsTheme'), value: themeById(state.theme)?.label ?? state.theme ?? t('notSet'), step: 'look', byDefault: onDefault('look') },
 		languageRow(),
 	].filter(Boolean);
 	return el('div', { class: 'summary', key: 'summary' }, rows.map(row => el('div', { class: `summary-row${row.attention ? ' attention' : ''}`, key: row.key },
 		el('span', { class: 'summary-mark', 'aria-hidden': 'true', text: row.mark }),
 		el('span', { class: 'summary-label', text: row.label }),
-		el('span', { class: 'summary-value', text: row.value }),
+		el('span', { class: 'summary-value' }, row.value, row.byDefault ? defaultTag() : undefined),
+		row.action,
 		row.step === undefined ? undefined : el('button', {
 			type: 'button', class: 'link small',
 			'aria-label': `${t('summaryChange')}: ${row.label}`,
 			onclick: () => go(STEPS.indexOf(row.step)),
 		}, t('summaryChange')),
 	)));
+}
+
+/**
+ * The summary's account row. Without an account it signs in right here, so reaching the end without
+ * one never means going back to the start.
+ */
+function accountRow() {
+	const signedIn = state.account.state === 'signed-in';
+	const waiting = state.account.state === 'waiting';
+	return {
+		key: 'account', mark: '👤', label: t('accountFact'),
+		value: signedIn ? (state.account.email ?? t('accountSignedInShort')) : waiting ? t('accountWaiting') : t('accountNone'),
+		action: signedIn || waiting ? undefined : el('button', { type: 'button', class: 'secondary small', onclick: () => void startAccountSignIn() }, t('summarySignIn')),
+		step: signedIn ? 'welcome' : undefined,
+	};
 }
 
 /** The summary's language row: only while the editor still has to change, or could not get its pack. */
@@ -1854,20 +3097,62 @@ const PERMISSIONS = () => [
 	{ value: 'normal', title: t('permissionsNormal'), why: t('permissionsNormalWhy'), mark: '🛡️' },
 	{ value: 'auto', title: t('permissionsAuto'), why: t('permissionsAutoWhy'), mark: '⚙️' },
 	{ value: 'yolo', title: t('permissionsYolo'), why: t('permissionsYoloWhy'), mark: '🚀' },
+	{ value: 'super-yolo', title: t('permissionsSuperYolo'), why: t('permissionsSuperYoloWhy'), mark: '⚡' },
 ];
+
+/** How the agents work (Settings › Gentle AI) and what they remember (Settings › Memory), on one step. */
+function gentleView() {
+	void loadGentle();
+	return [
+		el('h2', { class: 'step-title', tabindex: '-1', text: t('gentleStepTitle') }),
+		el('p', { class: 'lead', text: t('gentleLead') }),
+		state.gentle === undefined ? undefined : el('div', { class: 'panel', key: 'gentle' },
+			el('div', { class: 'panel-head' }, el('span', { class: 'panel-title', text: `✨ ${t('gentleTitle')}` })),
+			el('p', { class: 'hint', text: t('gentleWhat') }),
+			choiceGroup('persona', t('gentlePersonaTitle'), undefined, state.gentle.persona, PERSONAS(), value => chooseGentle('persona', value)),
+			choiceGroup('permissions', t('gentlePermissionsTitle'), undefined, state.gentle.permissions, PERMISSIONS(), value => chooseGentle('permissions', value),
+				state.gentle.permissionsBroken ? t('gentlePermissionsBroken') : undefined),
+			el('label', { class: 'switch', key: 'switch-background' },
+				el('span', { class: 'switch-text' },
+					el('strong', { text: t('gentleBackground') }),
+					el('span', { class: 'switch-why', text: t('gentleBackgroundWhy') }),
+				),
+				el('input', {
+					type: 'checkbox', role: 'switch', checked: state.gentle.background === true,
+					onchange: event => void chooseGentle('background', event.target.checked ? 'on' : 'off'),
+				}),
+			),
+		),
+		// Credit where it is due: Gentle AI and Engram come from Gentleman Programming.
+		el('p', { class: 'credit', key: 'credit' },
+			`💛 ${t('gentleCreditBy')} `,
+			el('button', { type: 'button', class: 'link', onclick: () => void window.picode.openExternal('https://github.com/Gentleman-Programming') }, 'Gentleman Programming'),
+			`. ${t('gentleCreditThanks')}`,
+		),
+	];
+}
+
+/** What PiCode remembers across chats (Settings › Memory). */
+function memoryView() {
+	return [
+		el('h2', { class: 'step-title', tabindex: '-1', text: `🧠 ${t('memoryTitle')}` }),
+		el('p', { class: 'lead', text: t('memoryLead') }),
+		el('div', { class: 'panel', key: 'memory' },
+			toggleRow('memory', t('memoryOn'), t('memoryOnWhy')),
+			state.extras.memory ? toggleRow('memoryConfirm', t('memoryConfirm'), t('memoryConfirmWhy')) : undefined,
+		),
+	];
+}
 
 /**
  * Everything a first run does not have to decide, in one place that starts closed. Its header says
  * what is in force, so nobody has to open it to know.
  */
 function advancedBlock() {
-	void loadGentle();
 	const titleOf = (list, value) => list.find(option => option.value === value)?.title;
 	const parts = [
 		`${t('extraMcp')}: ${state.extras.mcp ? t('on') : t('off')}`,
 		state.extras.context === false ? `${t('contextTitle')}: ${t('off')}` : titleOf(CONTEXT_MODES(), state.contextMode),
-		state.gentle ? titleOf(PERSONAS(), state.gentle.persona) : undefined,
-		state.gentle ? titleOf(PERMISSIONS(), state.gentle.permissions) : undefined,
 	].filter(Boolean);
 	return disclosure({
 		key: 'advanced',
@@ -1881,10 +3166,6 @@ function advancedBlock() {
 			state.voiceAvailable ? toggleRow('voice', t('extraVoice'), t('extraVoiceWhy')) : undefined,
 			choiceGroup('context', t('contextTitle'), t('contextLead'), state.extras.context === false ? undefined : state.contextMode, CONTEXT_MODES(), value => chooseContextMode(value),
 				state.extras.context === false ? t('contextOffNote') : undefined),
-			state.gentle === undefined ? undefined : [
-				choiceGroup('persona', t('gentlePersonaTitle'), t('gentleLead'), state.gentle.persona, PERSONAS(), value => chooseGentle('persona', value)),
-				choiceGroup('permissions', t('gentlePermissionsTitle'), undefined, state.gentle.permissions, PERMISSIONS(), value => chooseGentle('permissions', value)),
-			],
 		],
 	});
 }
@@ -1954,7 +3235,7 @@ async function chooseContextMode(mode) {
 }
 
 async function chooseGentle(key, value) {
-	state.gentle = { ...state.gentle, [key]: value };
+	state.gentle = { ...state.gentle, [key]: key === 'background' ? value === 'on' : value };
 	render();
 	await withBusy('', async () => {
 		const answer = await command('setGentle', { key, value });
@@ -1970,15 +3251,32 @@ async function chooseGentle(key, value) {
  * ------------------------------------------------------------------ */
 
 function go(index) {
+	if (state.sync.phase === 'busy' || state.sync.phase === 'ready') { return; }
 	if (index < 0 || index >= STEPS.length) {
 		return;
 	}
+	// Leaving the welcome of a first setup with part of it already set: say so once, and offer the
+	// short way through what is left.
+	if (state.mode === 'first-run' && state.step === 0 && index > 0 && !state.readyOffered && state.welcomeStage !== 'ready'
+		&& STEPS.some((step, at) => at > 0 && at < STEPS.length - 1 && readyStep(step))) {
+		state.readyOffered = true;
+		setWelcomeStage('ready');
+		return;
+	}
+	coach.arrival = coach.arrival ?? noticeArrival(state.step, index);
+	// Back on the first step from elsewhere: the account, not the "already set" screen.
+	if (index === 0 && state.welcomeStage === 'ready') { state.welcomeStage = 'account'; }
+	if (STEPS[index] === 'packages') { switchAddons('package'); }
+	if (STEPS[index] === 'extensions') { switchAddons('extension'); }
 	state.step = index;
+	state.furthest = Math.max(state.furthest, index);
 	state.visited.add(index);
 	state.previewTheme = undefined;
 	// An alert belongs to the screen that raised it.
 	setNotice(undefined);
 	render();
+	// A greeting is for this arrival only; one the paint did not use is dropped, never said later.
+	coach.arrival = undefined;
 }
 
 /** Records the setup and lets the editor open. */
@@ -1997,18 +3295,31 @@ async function finish(skipped) {
 				clearTimeout(limit);
 			}
 		}
-		await window.picode.finish({ skipped: skipped === true, folder: state.folder, language });
+		await window.picode.finish({ skipped: skipped === true, folder: state.folder, language, pending: pendingSteps(), ...progressSteps() });
 	});
 }
 
 $('next').addEventListener('click', async () => {
+	if (state.mode === 'first-run' && state.step === 0 && state.welcomeStage === 'account' && state.account.state !== 'signed-in') {
+		setWelcomeStage('local');
+		return;
+	}
 	if (state.step === STEPS.length - 1) {
 		await finish(false);
 		return;
 	}
-	go(state.step + 1);
+	go(stepFrom(state.step, 1));
 });
-$('back').addEventListener('click', () => go(state.step - 1));
+$('back').addEventListener('click', () => {
+	// Back from the first open step of the short way returns to the "already set" screen.
+	const previous = stepFrom(state.step, -1);
+	if (previous === 0 && state.readyOffered) {
+		state.step = 0;
+		setWelcomeStage('ready');
+		return;
+	}
+	go(previous);
+});
 // Skip has one meaning everywhere: open the editor now, with whatever is already chosen.
 $('skip').addEventListener('click', () => void finish(true));
 $('notice-close').addEventListener('click', () => setNotice(undefined));
@@ -2173,7 +3484,7 @@ async function main() {
 			return;
 		}
 		state.account = signedIn
-			? { state: 'signed-in', email, picture, error: undefined }
+			? { state: 'signed-in', email, picture, plan: state.account.email === email ? state.account.plan : undefined, error: undefined }
 			: { state: 'idle', email: undefined, error: undefined };
 		render();
 		if (signedIn) {
@@ -2182,6 +3493,13 @@ async function main() {
 	});
 	try {
 		const boot = await window.picode.bootstrap();
+		const known = list => Array.isArray(list) ? list.filter(step => STEPS.includes(step)) : [];
+		state.savedPending = known(boot?.pending);
+		state.savedSeen = known(boot?.seen);
+		state.savedKept = known(boot?.kept);
+		state.savedAt = STEPS.includes(boot?.at) ? boot.at : undefined;
+		state.syncAvailable = boot.syncAvailable === true;
+		state.hasOwnContent = boot.hasOwnContent === true;
 		// The computer's language, from the system itself: the browser here speaks the editor's.
 		if (Array.isArray(boot.systemLanguages) && boot.systemLanguages.length > 0) {
 			const detected = initialLanguage(boot.systemLanguages);
@@ -2224,7 +3542,27 @@ async function main() {
 		setNotice(`${t('errorTitle')}: ${messageOf(error)}`, 'error');
 	}
 
-	go(0);
+	state.booted = true;
+	// Whether steps hold something is known up front, so the rail and the reminder are right from
+	// the first paint, not only after each step is opened.
+	void loadInstructions();
+	void loadAddons();
+	void loadProviders();
+	void loadGentle();
+	const reopened = state.mode !== 'first-run' && state.mode !== 'import';
+	if (reopened) {
+		// What was seen last time still counts as seen: its colour and "default" come back with it.
+		for (const step of state.savedSeen) { state.visited.add(STEPS.indexOf(step)); }
+	}
+	// Closed half way: start where it stopped. Finished: start from the top, like any reopened setup.
+	const resume = reopened && state.savedAt !== undefined ? STEPS.indexOf(state.savedAt) : -1;
+	if (resume > 0) {
+		// Reopened where the last setup stopped: PiCode remembers it, like a person would.
+		coach.arrival = arrivalLine('resume');
+		state.backtracked.add(STEPS[resume]);
+	}
+	go(resume > 0 ? resume : 0);
+	document.body.classList.remove('booting');
 	queueLanguagePreparation(language);
 	// Opened by the editor's Import command: that view is the whole window.
 	if (state.mode === 'import') {
@@ -2233,3 +3571,6 @@ async function main() {
 }
 
 main();
+
+// Never hidden for good: if the start fails before it shows the steps, show them anyway.
+setTimeout(() => document.body.classList.remove('booting'), 20000);

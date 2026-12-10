@@ -1212,7 +1212,8 @@ function registerCustomizations(globalState: vscode.Memento): vscode.Disposable[
 		try {
 			agents = launchedAgents(listProjectSessionFiles(sessionsDir, projectSlugsOfWindow()));
 		} catch (error) {
-			void vscode.window.showErrorMessage(vscode.l10n.t('PiCode: the agents\' transcripts could not be read — {0}.', error instanceof Error ? error.message : String(error)));
+			report(`could not list the agents: ${String(error)}`);
+			void vscode.window.showErrorMessage(vscode.l10n.t('PiCode couldn\'t read what the agents did. Give it another try.'));
 			return;
 		}
 		if (agents.length === 0) {

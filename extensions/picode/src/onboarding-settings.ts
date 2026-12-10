@@ -208,7 +208,42 @@ export const EXTRA_SETTINGS: Readonly<Record<string, string>> = {
 	voice: 'picode.voice.downloadOnStart',
 	// "Help Improve PiCode": whether update checks carry the anonymous usage counts (ADR-045).
 	privacy: 'picode.privacy.shareUsage',
+	// Memory: whether PiCode remembers across chats, and whether it asks before saving.
+	memory: 'picode.memory.enabled',
+	memoryConfirm: 'picode.memory.confirmSave',
 };
+
+/**
+ * The comfort choices the setup offers, each with the only values it may write. Like the extras, a
+ * whitelist: the page picks among these and nothing else reaches the settings file.
+ */
+export const COMFORT_SETTINGS = {
+	fontSize: { key: 'editor.fontSize', values: [12, 14, 16, 18], fallback: 14 },
+	autoSave: { key: 'files.autoSave', values: ['off', 'afterDelay'], fallback: 'off' },
+	reduceMotion: { key: 'workbench.reduceMotion', values: ['auto', 'on'], fallback: 'auto' },
+} as const;
+
+export type SetupComfort = { readonly fontSize: number; readonly autoSave: string; readonly reduceMotion: string };
+
+/** What is in force for each comfort choice; a value the setup does not offer reads as its default. */
+export function readComfort(paths: SetupPaths): SetupComfort {
+	const settings = readEditorSettings(paths).value;
+	const pick = <T>(entry: { key: string; values: readonly T[]; fallback: T }): T => {
+		const value = settings[entry.key] as T;
+		return entry.values.includes(value) ? value : entry.fallback;
+	};
+	return { fontSize: pick<number>(COMFORT_SETTINGS.fontSize), autoSave: pick<string>(COMFORT_SETTINGS.autoSave), reduceMotion: pick<string>(COMFORT_SETTINGS.reduceMotion) };
+}
+
+/** Writes one comfort choice, refusing a name or a value the setup does not offer. */
+export function setComfort(paths: SetupPaths, name: unknown, value: unknown): SetupComfort {
+	const entry = typeof name === 'string' && Object.hasOwn(COMFORT_SETTINGS, name) ? COMFORT_SETTINGS[name as keyof typeof COMFORT_SETTINGS] : undefined;
+	if (!entry || !(entry.values as readonly unknown[]).includes(value)) {
+		throw new Error('That is not a choice the setup offers.');
+	}
+	writeEditorSettings(paths, { [entry.key]: value });
+	return readComfort(paths);
+}
 
 /** Turns the extras on or off, ignoring any key the product does not declare. */
 export function setExtras(paths: SetupPaths, values: Record<string, unknown>): Record<string, boolean> {
@@ -404,17 +439,32 @@ export function readPackages(paths: SetupPaths): string[] {
  * window whose only job is to get somebody to their editor.
  */
 export function setPackages(paths: SetupPaths, options: { add?: readonly string[]; remove?: readonly string[] }): string[] {
-	const current = new Set(readPackages(paths));
-	for (const name of options.remove ?? []) {
-		current.delete(name);
-	}
+	// Every entry stays as it is, the object form included (`{ source, extensions }`, how PiCode
+	// declares gentle-pi): only plain strings named in `remove` go, and `add` only appends.
+	const declared = readProfileSettings(paths)['packages'];
+	const entries: unknown[] = Array.isArray(declared) ? [...declared] : [];
+	const remove = new Set(options.remove ?? []);
+	const kept = entries.filter(entry => !(typeof entry === 'string' && remove.has(entry)));
 	for (const name of options.add ?? []) {
-		if (typeof name === 'string' && name.trim().length > 0) {
-			current.add(name.trim());
+		const spec = typeof name === 'string' ? name.trim() : '';
+		if (spec.length > 0 && !kept.includes(spec)) {
+			kept.push(spec);
 		}
 	}
-	writeProfileSettings(paths, { packages: [...current] });
-	return [...current];
+	writeProfileSettings(paths, { packages: kept });
+	return kept.filter((entry): entry is string => typeof entry === 'string');
+}
+
+/** Every declared package's source, the object form included. */
+export function declaredPackageSources(paths: SetupPaths): string[] {
+	const declared = readProfileSettings(paths)['packages'];
+	if (!Array.isArray(declared)) {
+		return [];
+	}
+	return declared.flatMap(entry => {
+		const source = typeof entry === 'string' ? entry : typeof entry === 'object' && entry !== null ? (entry as { source?: unknown }).source : undefined;
+		return typeof source === 'string' ? [source] : [];
+	});
 }
 
 /** Makes a model the profile's default, and the one a new conversation opens with. */

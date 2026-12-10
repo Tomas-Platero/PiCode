@@ -4,10 +4,10 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as assert from 'assert';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { ONBOARDING_VERSION, majorVersion, onboardingReason, readOnboardingFlag, writeOnboardingFlag } from '../picodeOnboardingFlag.js';
+import { ONBOARDING_VERSION, hasOwnContent, leavingIsSkip, majorVersion, onboardingReason, readOnboardingFlag, writeOnboardingFlag } from '../picodeOnboardingFlag.js';
 
 /**
  * The start-up contract, as tests: a first run asks, every later run does not, an upgrade asks
@@ -25,6 +25,30 @@ suite('PiCode onboarding flag', () => {
 		rmSync(dataDir, { recursive: true, force: true });
 	});
 
+	test('closing a finished setup opened from the editor is not a skip', () => {
+		const done = { completed: true };
+		assert.strictEqual(leavingIsSkip('first-run', undefined), true);
+		assert.strictEqual(leavingIsSkip('update', done), true);
+		assert.strictEqual(leavingIsSkip('setup', done), false);
+		assert.strictEqual(leavingIsSkip('import', done), false);
+		assert.strictEqual(leavingIsSkip('setup', { completed: true, skipped: true }), true);
+	});
+
+	test('only work of the person makes a computer not empty', () => {
+		const user = join(dataDir, 'User');
+		const profile = join(dataDir, 'pi-agent');
+		mkdirSync(user, { recursive: true });
+		mkdirSync(join(profile, 'sessions'), { recursive: true });
+		// What the setup itself writes does not count.
+		writeFileSync(join(user, 'settings.json'), '{}');
+		assert.strictEqual(hasOwnContent(dataDir, profile), false);
+		mkdirSync(join(profile, 'sessions', 'project'));
+		assert.strictEqual(hasOwnContent(dataDir, profile), true);
+		assert.strictEqual(hasOwnContent(dataDir, undefined), false);
+		writeFileSync(join(user, 'keybindings.json'), '[]');
+		assert.strictEqual(hasOwnContent(dataDir, undefined), true);
+	});
+
 	test('a missing flag is a first run', () => {
 		assert.strictEqual(readOnboardingFlag(dataDir), undefined);
 		assert.strictEqual(onboardingReason(undefined, '1.142.1'), 'first-run');
@@ -35,6 +59,29 @@ suite('PiCode onboarding flag', () => {
 		const flag = readOnboardingFlag(dataDir);
 		assert.deepStrictEqual(flag, { completed: true, onboardingVersion: ONBOARDING_VERSION, productVersion: '1.142.1' });
 		assert.strictEqual(onboardingReason(flag, '1.142.9'), undefined);
+	});
+
+	test('the steps left unfinished are recorded, known ids only, in the setup order', () => {
+		writeOnboardingFlag(dataDir, '1.142.1', undefined, true, ['look', 'memory', 'bogus', 'memory', 'provider']);
+		const flag = readOnboardingFlag(dataDir);
+		assert.deepStrictEqual(flag?.pending, ['provider', 'memory', 'look']);
+		writeFileSync(join(dataDir, 'onboarding.json'), JSON.stringify({ completed: true, pending: 'memory' }));
+		assert.strictEqual(readOnboardingFlag(dataDir)?.pending, undefined);
+	});
+
+	test('a setup finished with nothing pending leaves no reminder behind', () => {
+		writeOnboardingFlag(dataDir, '1.142.1', undefined, true, ['memory']);
+		writeOnboardingFlag(dataDir, '1.142.1', undefined, false, []);
+		assert.strictEqual(readOnboardingFlag(dataDir)?.pending, undefined);
+	});
+
+	test('what was seen and kept, and where a closed setup stopped, come back as written', () => {
+		writeOnboardingFlag(dataDir, '1.142.1', undefined, true, { pending: ['provider'], seen: ['look', 'layout', 'bogus'], kept: ['layout'], at: 'packages' });
+		const flag = readOnboardingFlag(dataDir);
+		assert.deepStrictEqual([flag?.pending, flag?.seen, flag?.kept, flag?.at], [['provider'], ['layout', 'look'], ['layout'], 'packages']);
+		writeOnboardingFlag(dataDir, '1.142.1', undefined, false, { seen: ['layout'], at: 'done' });
+		const finished = readOnboardingFlag(dataDir);
+		assert.deepStrictEqual([finished?.seen, finished?.at], [['layout'], undefined]);
 	});
 
 	test('a skipped setup is recorded as done and as skipped', () => {

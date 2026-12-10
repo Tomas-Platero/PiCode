@@ -343,7 +343,7 @@
 	"PiCode: the agent installed on your computer and its packages update where they live. PiCode never writes to them.": "PiCode：安裝在你電腦上的代理及其套件會在它們所在的位置更新。PiCode 從不寫入它們。",
 	"PiCode: the agent installed on your computer keeps its own sign-ins, and PiCode never writes to them. Use a provider key instead, or switch to the built-in agent.": "PiCode：安裝在你電腦上的代理有自己的登入資訊，PiCode 從不寫入它們。請改用提供者金鑰，或切換到內建代理。",
 	"PiCode: the agent on your computer has no conversations to bring in.": "PiCode：你電腦上的代理沒有可匯入的對話。",
-	"PiCode: the agents' transcripts could not be read — {0}.": "PiCode: 無法讀取代理程式的記錄 — {0}。",
+	"PiCode couldn't read what the agents did. Give it another try.": "PiCode 無法讀取代理程式做了什麼，請再試一次。",
 	"PiCode: the cloud holds no conversations to restore.": "PiCode：雲端沒有可還原的對話。",
 	"PiCode: the cloud holds no conversations to restore. ({0} unreadable ones were skipped.)": "PiCode：雲端沒有可還原的對話。（已略過 {0} 個無法讀取的項目。）",
 	"PiCode: the conversation could not continue — {0}": "PiCode: 對話無法繼續 — {0}",

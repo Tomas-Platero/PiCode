@@ -81,7 +81,7 @@ export class UserDataSyncServiceChannel implements IServerChannel {
 			case 'getRemoteActivityData': return this.service.saveRemoteActivityData(URI.revive(args[0]));
 			case 'extractActivityData': return this.service.extractActivityData(URI.revive(args[0]), URI.revive(args[1]));
 
-			case 'createManualSyncTask': return this.createManualSyncTask();
+			case 'createManualSyncTask': return this.createManualSyncTask(args);
 		}
 
 		// manual sync
@@ -109,8 +109,8 @@ export class UserDataSyncServiceChannel implements IServerChannel {
 		return manualSyncTask;
 	}
 
-	private async createManualSyncTask(): Promise<string> {
-		const manualSyncTask = await this.service.createManualSyncTask();
+	private async createManualSyncTask(options?: { readonly strict?: boolean }): Promise<string> {
+		const manualSyncTask = await this.service.createManualSyncTask(options);
 		this.manualSyncTasks.set(this.createKey(manualSyncTask.id), manualSyncTask);
 		return manualSyncTask.id;
 	}
@@ -179,8 +179,8 @@ export class UserDataSyncServiceChannelClient extends Disposable implements IUse
 		throw new Error('not supported');
 	}
 
-	async createManualSyncTask(): Promise<IUserDataManualSyncTask> {
-		const id = await this.channel.call<string>('createManualSyncTask');
+	async createManualSyncTask(options?: { readonly strict?: boolean }): Promise<IUserDataManualSyncTask> {
+		const id = await this.channel.call<string>('createManualSyncTask', options);
 		const that = this;
 		const manualSyncTaskChannelClient = new ManualSyncTaskChannelClient(id, {
 			async call<T>(command: string, arg?: any, cancellationToken?: CancellationToken): Promise<T> {

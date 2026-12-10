@@ -767,7 +767,7 @@
 			"default": false
 		}
 	},
-	"version": "1.149.0",
-	"picodeVersion": "3.1.28",
+	"version": "1.149.1",
+	"picodeVersion": "3.2.0",
 	"hotfixPublicKey": "MCowBQYDK2VwAyEAZes8irGrgqOvvCEWRBn3rwOG6qxSNp+zxWOX3HqXyjo="
 }

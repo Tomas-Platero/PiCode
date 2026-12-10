@@ -639,10 +639,11 @@ function installedHere(extensionsPath: string | undefined): Set<string> {
 }
 
 /** Every VS Code installation found on this machine, with what each holds. Read-only. */
-export function scanVsCode(roots: VsCodeRoots = defaultVsCodeRoots(), paths?: Pick<SetupPaths, 'extensionsPath'>): SourceCatalog[] {
+export function scanVsCode(roots: VsCodeRoots = defaultVsCodeRoots(), paths?: Pick<SetupPaths, 'extensionsPath'>, selectedProduct?: string): SourceCatalog[] {
 	const have = installedHere(paths?.extensionsPath);
 	const catalogs: SourceCatalog[] = [];
 	for (const product of VSCODE_PRODUCTS) {
+		if (selectedProduct !== undefined && product.id !== selectedProduct) { continue; }
 		const userDir = path.join(roots.appData, product.dataDir, 'User');
 		const extensionsDir = path.join(roots.home, product.homeDir, 'extensions');
 		if (!isDirectory(userDir) && !isDirectory(extensionsDir)) { continue; }

@@ -149,7 +149,7 @@ Your preferences, your account and your AI live in one window, grouped on the le
 <td width="33%" valign="top"><b>🔄 Always up to date</b><br /><sub>Update the editor and its AI with one click, right from the app.</sub></td>
 </tr>
 <tr>
-<td width="33%" valign="top"><b>🚀 Ready in minutes</b><br /><sub>A short guided setup that greets you in your own language.</sub></td>
+<td width="33%" valign="top"><b>🚀 Ready in minutes</b><br /><sub>PiCode guides you step by step, in your own language. With Pro, it brings your whole setup back on a new computer.</sub></td>
 <td width="33%" valign="top"><b>🎁 See what's new</b><br /><sub>Every update shows you what changed, with demos you can try right there.</sub></td>
 <td width="33%" valign="top"><b>🌍 Speaks your language</b><br /><sub>Available in 13 languages, from Spanish to Japanese.</sub></td>
 </tr>
