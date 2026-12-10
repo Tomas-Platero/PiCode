@@ -1504,3 +1504,8 @@ button.picode-whatsnew-imagetool.active {
 .picode-whatsnew-list.guide .missed :is(.picode-whatsnew-row-icon, .picode-whatsnew-row-detail) {
 	color: var(--vscode-charts-red);
 }
+
+/* Pushes what follows it in a demo row to the far side. */
+.picode-whatsnew-row-space {
+	flex: 1;
+}

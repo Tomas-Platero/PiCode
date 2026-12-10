@@ -8,7 +8,7 @@ import { ThemeIcon } from '../../../../base/common/themables.js';
 import { localize } from '../../../../nls.js';
 
 /** The little working demo beside a highlight's explanation. */
-export type WhatsNewPreview = 'layout' | 'issues' | 'plan' | 'job' | 'plans' | 'sync' | 'import' | 'changedFiles' | 'exclude' | 'terminalDialogs' | 'problems' | 'statusSections' | 'context' | 'providers' | 'projects' | 'usage' | 'browser' | 'usageAlerts' | 'sessionBranches' | 'parallelSessions' | 'setup' | 'agentProfiles' | 'syncParts' | 'settings' | 'themes' | 'chatPreferences' | 'imageMarkup' | 'schedule' | 'inbox' | 'chatVisual' | 'browserSignIn' | 'askPassword' | 'controlled' | 'artifacts' | 'shareLink' | 'planMode' | 'imageGen' | 'wellbeing' | 'newSessionOffer' | 'askPermission' | 'enhance' | 'instructions' | 'pdf' | 'setupGuide' | 'cloudRestore';
+export type WhatsNewPreview = 'layout' | 'issues' | 'plan' | 'job' | 'plans' | 'sync' | 'import' | 'changedFiles' | 'exclude' | 'terminalDialogs' | 'problems' | 'statusSections' | 'context' | 'providers' | 'projects' | 'usage' | 'browser' | 'usageAlerts' | 'sessionBranches' | 'parallelSessions' | 'setup' | 'agentProfiles' | 'syncParts' | 'settings' | 'themes' | 'chatPreferences' | 'imageMarkup' | 'schedule' | 'inbox' | 'chatVisual' | 'browserSignIn' | 'askPassword' | 'controlled' | 'artifacts' | 'shareLink' | 'planMode' | 'imageGen' | 'wellbeing' | 'newSessionOffer' | 'askPermission' | 'enhance' | 'instructions' | 'pdf' | 'setupGuide' | 'cloudRestore' | 'aboutYou' | 'agentFreedom' | 'modelTable' | 'addOns' | 'chatReady' | 'syncOnce';
 
 /** What a highlight's button does for real in the editor (see `picodeWhatsNewWindow.ts`). */
 export type WhatsNewAction = 'switchLayout' | 'connect' | 'openAccount' | 'showTasks' | 'openImport' | 'fileList' | 'excludeSetting' | 'newTerminal' | 'browseExtensions' | 'chooseSections' | 'showStatus' | 'openProviders' | 'addProject' | 'showUsageLimits' | 'openBrowser' | 'newIsolatedSession' | 'openSetup' | 'openAgentProfiles' | 'openCloudSync' | 'openSettings' | 'openThemes' | 'openChat' | 'openScheduled' | 'tryAgentLayout' | 'openChatSettings' | 'openArtifacts' | 'openWellbeing' | 'openInstructions';
@@ -42,7 +42,7 @@ export function whatsNewHighlights(): readonly IWhatsNewHighlight[] {
 			plan: 'free',
 			icon: Codicon.rocket,
 			title: localize('picodeWhatsNew.setupGuide.title', "A setup that shows you the way"),
-			summary: localize('picodeWhatsNew.setupGuide.summary', "PiCode walks you through the first steps itself, with a few words on each one, and always shows what's done and what's left."),
+			summary: localize('picodeWhatsNew.setupGuide.summary', "The first-time setup has been redesigned. PiCode explains each step as you go, and you can always see what's ready and what's left."),
 			points: [
 				localize('picodeWhatsNew.setupGuide.point1', "The colours tell you where you are: green for what you chose, violet for what came ready, red for what you haven't opened yet."),
 				localize('picodeWhatsNew.setupGuide.point2', "In a hurry? Leave the rest as it comes and start right away. You can open the setup again whenever you like."),
@@ -57,13 +57,97 @@ export function whatsNewHighlights(): readonly IWhatsNewHighlight[] {
 			plan: 'pro',
 			icon: Codicon.cloudDownload,
 			title: localize('picodeWhatsNew.cloudRestore.title', "Your PiCode, on your new computer"),
-			summary: localize('picodeWhatsNew.cloudRestore.summary', "Sign in with Pro when you set up a computer and bring everything back: your settings, your agents, your extensions. Then PiCode takes you only through what's left."),
+			summary: localize('picodeWhatsNew.cloudRestore.summary', "With Pro, you can now get your settings, agents and extensions back as soon as you sign in. After that, you only see the steps you still need."),
 			points: [
 				localize('picodeWhatsNew.cloudRestore.point1', "One button and you're back where you left off."),
 				localize('picodeWhatsNew.cloudRestore.point2', "If that computer already has things of yours, PiCode asks which ones to keep."),
 				localize('picodeWhatsNew.cloudRestore.point3', "Keys and sign-ins never travel, so you connect your AI provider again on each computer."),
 			],
 			preview: 'cloudRestore',
+			action: 'openCloudSync',
+		},
+		{
+			id: 'aboutYou',
+			since: '3.2.0',
+			plan: 'free',
+			icon: Codicon.smiley,
+			title: localize('picodeWhatsNew.aboutYou.title', "Tell PiCode how you like to work"),
+			summary: localize('picodeWhatsNew.aboutYou.summary', "The setup has a new step to say how you'd like PiCode to answer you. It takes your preferences into account from the first chat."),
+			points: [
+				localize('picodeWhatsNew.aboutYou.point1', "Choose one of the suggestions or write your own."),
+				localize('picodeWhatsNew.aboutYou.point2', "You can also choose the text size and reduce animations, to work more comfortably."),
+			],
+			preview: 'aboutYou',
+			action: 'openInstructions',
+		},
+		{
+			id: 'agentFreedom',
+			since: '3.2.0',
+			plan: 'free',
+			icon: Codicon.hubot,
+			title: localize('picodeWhatsNew.agentFreedom.title', "Choose how freely your agents work"),
+			summary: localize('picodeWhatsNew.agentFreedom.summary', "While setting up PiCode, you can now decide whether your agents check with you before making changes or work more freely. Each option is explained."),
+			points: [
+				localize('picodeWhatsNew.agentFreedom.point1', "You can also choose their tone and whether they remember things between chats."),
+				localize('picodeWhatsNew.agentFreedom.point2', "If you allow background work, long jobs keep going while you chat."),
+			],
+			preview: 'agentFreedom',
+			action: 'openSetup',
+		},
+		{
+			id: 'modelTable',
+			since: '3.2.0',
+			plan: 'free',
+			icon: Codicon.table,
+			title: localize('picodeWhatsNew.modelTable.title', "A clearer list of models"),
+			summary: localize('picodeWhatsNew.modelTable.summary', "The setup now shows all your models in a table, so it's easier to find the one you want."),
+			points: [
+				localize('picodeWhatsNew.modelTable.point1', "Search by name, filter by provider and sort the list."),
+				localize('picodeWhatsNew.modelTable.point2', "New chats will use the model you choose, and you can change it any time."),
+			],
+			preview: 'modelTable',
+			action: 'openProviders',
+		},
+		{
+			id: 'addOns',
+			since: '3.2.0',
+			plan: 'free',
+			icon: Codicon.extensions,
+			title: localize('picodeWhatsNew.addOns.title', "Extensions and agent packages from the start"),
+			summary: localize('picodeWhatsNew.addOns.summary', "The setup includes two new galleries: one with extensions for the editor and another with extra tools for your agents."),
+			points: [
+				localize('picodeWhatsNew.addOns.point1', "Filters help you find languages, code checkers and other tools quickly."),
+				localize('picodeWhatsNew.addOns.point2', "What you add installs by itself when the editor opens."),
+			],
+			preview: 'addOns',
+			action: 'browseExtensions',
+		},
+		{
+			id: 'chatReady',
+			since: '3.2.0',
+			plan: 'free',
+			icon: Codicon.commentDiscussion,
+			title: localize('picodeWhatsNew.chatReady.title', "Getting the chat ready is simpler"),
+			summary: localize('picodeWhatsNew.chatReady.summary', "If PiCode still needs something before it can answer, a new card above the chat shows you what it is and takes you there."),
+			points: [
+				localize('picodeWhatsNew.chatReady.point1', "There are two steps: connect an AI provider and choose a model."),
+				localize('picodeWhatsNew.chatReady.point2', "The card disappears once both are done."),
+			],
+			preview: 'chatReady',
+			action: 'openChat',
+		},
+		{
+			id: 'syncOnce',
+			since: '3.2.0',
+			plan: 'pro',
+			icon: Codicon.sync,
+			title: localize('picodeWhatsNew.syncOnce.title', "Resolve sync conflicts in one go"),
+			summary: localize('picodeWhatsNew.syncOnce.summary', "If your files are different on two computers, you can now choose which version to keep for all of them at once."),
+			points: [
+				localize('picodeWhatsNew.syncOnce.point1', "Before replacing several files, PiCode tells you how many will change and asks you to confirm."),
+				localize('picodeWhatsNew.syncOnce.point2', "If you cancel, your files stay as they are."),
+			],
+			preview: 'syncOnce',
 			action: 'openCloudSync',
 		},
 		{

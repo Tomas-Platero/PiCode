@@ -501,6 +501,12 @@ const PREVIEWS: Record<WhatsNewPreview, (parent: HTMLElement, store: DisposableS
 	pdf: pdfPreview,
 	setupGuide: setupGuidePreview,
 	cloudRestore: cloudRestorePreview,
+	aboutYou: aboutYouPreview,
+	agentFreedom: agentFreedomPreview,
+	modelTable: modelTablePreview,
+	addOns: addOnsPreview,
+	chatReady: chatReadyPreview,
+	syncOnce: syncOncePreview,
 };
 
 /** A caption for the demo, and a button that plays it again. */
@@ -1655,6 +1661,217 @@ function cloudRestorePreview(parent: HTMLElement, store: DisposableStore): void 
 	demoBar(parent, localize('picodeWhatsNew.cloudRestore.demo', "Watch a computer get its settings back."), store, play);
 	list = append(parent, $('.picode-whatsnew-list'));
 	play();
+}
+
+/** A row of a small demo: an icon, what it says and what it adds. */
+function demoRow(parent: HTMLElement, icon: ThemeIcon, label: string, detail = '', kind = ''): HTMLElement {
+	const row = append(parent, $(`.picode-whatsnew-row${kind}`));
+	append(row, $(`span.picode-whatsnew-row-icon${ThemeIcon.asCSSSelector(icon)}`));
+	append(row, $('span.picode-whatsnew-row-label')).textContent = label;
+	if (detail) {
+		append(row, $('span.picode-whatsnew-row-detail')).textContent = detail;
+	}
+	return row;
+}
+
+/** A button of a small demo. */
+function demoChip(parent: HTMLElement, label: string, active: boolean, store: DisposableStore, run: () => void): void {
+	const button = append(parent, $(active ? 'button.picode-whatsnew-chip.active' : 'button.picode-whatsnew-chip', { type: 'button' }));
+	button.textContent = label;
+	store.add(addDisposableListener(button, EventType.CLICK, run));
+}
+
+function aboutYouPreview(parent: HTMLElement, store: DisposableStore): void {
+	demoBar(parent, localize('picodeWhatsNew.aboutYou.demo', "Choose a suggestion and a text size."), store);
+	const ideas = [
+		localize('picodeWhatsNew.setup.youIdeaSimple', "Explain things simply, without jargon."),
+		localize('picodeWhatsNew.setup.youIdeaShort', "Keep answers short."),
+		localize('picodeWhatsNew.setup.youIdeaAsk', "Ask before deleting files."),
+	];
+	const chosen = new Set<string>([ideas[0]]);
+	const chips = append(parent, $('.picode-whatsnew-chips'));
+	const tabs = append(parent, $('div'));
+	const list = append(parent, $('.picode-whatsnew-list'));
+	const drawStore = store.add(new DisposableStore());
+	let size = 14;
+	const draw = () => {
+		drawStore.clear();
+		clearNode(chips);
+		clearNode(list);
+		for (const idea of ideas) {
+			demoChip(chips, idea, chosen.has(idea), drawStore, () => {
+				if (!chosen.delete(idea)) {
+					chosen.add(idea);
+				}
+				draw();
+			});
+		}
+		for (const idea of ideas.filter(idea => chosen.has(idea))) {
+			demoRow(list, Codicon.check, idea).style.fontSize = `${size}px`;
+		}
+	};
+	demoTabs(tabs, store, [
+		['12', localize('picodeWhatsNew.setup.comfortFontSmall', "Small")],
+		['14', localize('picodeWhatsNew.setup.comfortFontNormal', "Normal")],
+		['16', localize('picodeWhatsNew.setup.comfortFontLarge', "Large")],
+		['18', localize('picodeWhatsNew.setup.comfortFontLarger', "Larger")],
+	], picked => {
+		size = Number(picked);
+		draw();
+	})('14');
+}
+
+function agentFreedomPreview(parent: HTMLElement, store: DisposableStore): void {
+	demoBar(parent, localize('picodeWhatsNew.agentFreedom.demo', "Try each option to see what it does."), store);
+	const modes = {
+		normal: { icon: Codicon.shield, label: localize('picodeWhatsNew.setup.permissionsNormal', "Ask first"), why: localize('picodeWhatsNew.setup.permissionsNormalWhy', "Asks before it changes files or runs commands. The default.") },
+		auto: { icon: Codicon.settingsGear, label: localize('picodeWhatsNew.setup.permissionsAuto', "Auto"), why: localize('picodeWhatsNew.setup.permissionsAutoWhy', "Lets safe actions through and still asks about the rest.") },
+		yolo: { icon: Codicon.rocket, label: localize('picodeWhatsNew.setup.permissionsYolo', "No questions"), why: localize('picodeWhatsNew.setup.permissionsYoloWhy', "Never asks. Only for work you can easily undo.") },
+		superYolo: { icon: Codicon.zap, label: localize('picodeWhatsNew.setup.permissionsSuperYolo', "Super YOLO"), why: localize('picodeWhatsNew.setup.permissionsSuperYoloWhy', "Never asks, except before touching your private files.") },
+	};
+	const tabs = append(parent, $('div'));
+	const list = append(parent, $('.picode-whatsnew-list'));
+	demoTabs<keyof typeof modes>(tabs, store, [
+		['normal', modes.normal.label],
+		['auto', modes.auto.label],
+		['yolo', modes.yolo.label],
+		['superYolo', modes.superYolo.label],
+	], id => {
+		clearNode(list);
+		demoRow(list, modes[id].icon, modes[id].why);
+	})('normal');
+}
+
+function modelTablePreview(parent: HTMLElement, store: DisposableStore): void {
+	demoBar(parent, localize('picodeWhatsNew.modelTable.demo', "Filter the list and choose a model."), store);
+	const models = [
+		['Claude Opus', 'Anthropic'],
+		['Claude Sonnet', 'Anthropic'],
+		['DeepSeek V4 Flash', 'DeepSeek'],
+		['GPT-6.2 Sol', 'OpenAI'],
+	];
+	let maker = '';
+	let used = models[0][0];
+	const list = append(parent, $('.picode-whatsnew-list'));
+	const drawStore = store.add(new DisposableStore());
+	const draw = () => {
+		drawStore.clear();
+		clearNode(list);
+		const chips = append(list, $('.picode-whatsnew-chips'));
+		for (const name of ['', 'Anthropic', 'DeepSeek', 'OpenAI']) {
+			demoChip(chips, name || localize('picodeWhatsNew.setup.modelAll', "All"), maker === name, drawStore, () => { maker = name; draw(); });
+		}
+		for (const [model, by] of models.filter(([, by]) => !maker || by === maker)) {
+			const row = demoRow(list, model === used ? Codicon.check : Codicon.blank, model, by);
+			append(row, $('span.picode-whatsnew-row-space'));
+			if (model !== used) {
+				demoChip(row, localize('picodeWhatsNew.setup.modelUse', "Use"), false, drawStore, () => { used = model; draw(); });
+			}
+		}
+	};
+	draw();
+}
+
+function addOnsPreview(parent: HTMLElement, store: DisposableStore): void {
+	demoBar(parent, localize('picodeWhatsNew.addOns.demo', "Choose a category and add something."), store);
+	const languages = localize('picodeWhatsNew.setup.addonsFilterLanguages', "Languages");
+	const linters = localize('picodeWhatsNew.setup.addonsFilterLinters', "Linters");
+	const formatters = localize('picodeWhatsNew.setup.addonsFilterFormatters', "Formatters");
+	const extensions = [
+		['Python', languages],
+		['Go', languages],
+		['ESLint', linters],
+		['Ruff', linters],
+		['Prettier', formatters],
+	];
+	const added = new Set<string>();
+	let kind = languages;
+	const list = append(parent, $('.picode-whatsnew-list'));
+	const drawStore = store.add(new DisposableStore());
+	const draw = () => {
+		drawStore.clear();
+		clearNode(list);
+		const chips = append(list, $('.picode-whatsnew-chips'));
+		for (const name of [languages, linters, formatters]) {
+			demoChip(chips, name, kind === name, drawStore, () => { kind = name; draw(); });
+		}
+		for (const [extension] of extensions.filter(([, of]) => of === kind)) {
+			const there = added.has(extension);
+			const row = demoRow(list, there ? Codicon.check : Codicon.extensions, extension);
+			append(row, $('span.picode-whatsnew-row-space'));
+			demoChip(row, there ? localize('picodeWhatsNew.setup.addonsAddedOne', "Added") : localize('picodeWhatsNew.setup.addonsAdd', "Add"), there, drawStore, () => {
+				if (!added.delete(extension)) {
+					added.add(extension);
+				}
+				draw();
+			});
+		}
+	};
+	draw();
+}
+
+function chatReadyPreview(parent: HTMLElement, store: DisposableStore): void {
+	demoBar(parent, localize('picodeWhatsNew.chatReady.demo', "Complete both steps."), store);
+	const list = append(parent, $('.picode-whatsnew-list'));
+	const drawStore = store.add(new DisposableStore());
+	const steps = [
+		{ label: localize('picodeNudge.providerTitle', "Connect a provider"), action: localize('picodeNudge.providerAction', "Connect") },
+		{ label: localize('picodeNudge.modelTitle', "Choose a model"), action: localize('picodeNudge.modelAction', "Choose") },
+	];
+	let done = 0;
+	const draw = () => {
+		drawStore.clear();
+		clearNode(list);
+		if (done === steps.length) {
+			demoRow(list, Codicon.passFilled, localize('picodeNudge.readyTitle', "All set!"), localize('picodeNudge.readyLead', "PiCode is ready. Say hello whenever you like."), '.restored');
+			demoChip(append(list, $('.picode-whatsnew-chips')), localize('picodeWhatsNew.instructions.demoAgain', "Start over"), false, drawStore, () => { done = 0; draw(); });
+			return;
+		}
+		demoRow(list, Codicon.hubot, localize('picodeNudge.title', "Two quick steps to start chatting"), localize('picodeNudge.progress', "{0} of 2", done), '.head');
+		steps.forEach(({ label, action }, index) => {
+			const row = demoRow(list, index < done ? Codicon.check : Codicon.circleLarge, label);
+			append(row, $('span.picode-whatsnew-row-space'));
+			if (index === done) {
+				demoChip(row, action, true, drawStore, () => { done++; draw(); });
+			}
+		});
+	};
+	draw();
+}
+
+function syncOncePreview(parent: HTMLElement, store: DisposableStore): void {
+	demoBar(parent, localize('picodeWhatsNew.syncOnce.demo', "Choose which version to keep."), store);
+	const list = append(parent, $('.picode-whatsnew-list'));
+	const drawStore = store.add(new DisposableStore());
+	const files = ['settings.json', 'keybindings.json', 'AGENTS.md'];
+	const device = localize('picodeSyncKeepDeviceVersion', "Keep This Device's Version");
+	const cloud = localize('picodeSyncKeepCloudVersion', "Keep Cloud Version");
+	let chosen: 'device' | 'cloud' | undefined;
+	let confirmed = false;
+	const draw = () => {
+		drawStore.clear();
+		clearNode(list);
+		for (const file of files) {
+			demoRow(list, confirmed ? Codicon.check : Codicon.warning, file);
+		}
+		if (confirmed) {
+			demoRow(list, Codicon.passFilled, localize('picodeWhatsNew.syncOnce.done', "All your files now match."), '', '.restored');
+		} else if (chosen) {
+			demoRow(list, Codicon.question, chosen === 'device'
+				? localize('picodeSyncKeepDeviceAll', "Keep this device's version of {0} files?", files.length)
+				: localize('picodeSyncKeepCloudAll', "Keep the cloud version of {0} files?", files.length), '', '.head');
+		}
+		const chips = append(list, $('.picode-whatsnew-chips'));
+		if (confirmed) {
+			demoChip(chips, localize('picodeWhatsNew.instructions.demoAgain', "Start over"), false, drawStore, () => { chosen = undefined; confirmed = false; draw(); });
+		} else if (chosen) {
+			demoChip(chips, chosen === 'device' ? device : cloud, true, drawStore, () => { confirmed = true; draw(); });
+		} else {
+			demoChip(chips, device, false, drawStore, () => { chosen = 'device'; draw(); });
+			demoChip(chips, cloud, false, drawStore, () => { chosen = 'cloud'; draw(); });
+		}
+	};
+	draw();
 }
 
 function parallelSessionsPreview(parent: HTMLElement, store: DisposableStore): void {

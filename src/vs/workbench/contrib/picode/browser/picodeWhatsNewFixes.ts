@@ -29,14 +29,6 @@ export function whatsNewFixes(): readonly IWhatsNewFix[] {
 		},
 		{
 			since: '3.2.0',
-			text: localize('picodeWhatsNew.fix.setupCard', "**What's missing, in one look.** If PiCode still needs a provider or a model, a clearer card above the chat box says which of the two steps is left."),
-		},
-		{
-			since: '3.2.0',
-			text: localize('picodeWhatsNew.fix.syncChoice', "**One answer for all your files.** When Cloud sync finds different versions on two computers, your choice now covers every file at once, and PiCode checks with you first."),
-		},
-		{
-			since: '3.2.0',
 			text: localize('picodeWhatsNew.fix.nan', "**Replies with NaN models stay steady.** Gentle AI 5.2 fixes at its source the problem that could stop them."),
 		},
 		{
