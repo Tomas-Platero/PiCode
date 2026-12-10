@@ -532,7 +532,8 @@ function messageOf(error) {
 /** What each step holds right now, in a few words, and whether it wants a look. */
 function stepStatus(step) {
 	if (step === 'welcome') {
-		return { text: state.account.state === 'signed-in' ? t('accountSignedInShort') : t('railOptional') };
+		// Who is signed in, or plainly no account: PiCode works whole without one, so it is never a warning.
+		return { text: state.account.state === 'signed-in' ? (state.account.email ?? t('accountSignedInShort')) : t('railNoAccount') };
 	}
 	if (step === 'layout') {
 		return { text: state.layout === 'agent' ? t('layoutAgent') : t('layoutEditor') };
@@ -557,10 +558,10 @@ function stepStatus(step) {
 	}
 	if (step === 'packages' || step === 'extensions') {
 		const count = step === 'packages' ? (state.addons?.addedPackages.length ?? 0) : (state.addons?.queuedExtensions.length ?? 0);
-		return { text: count > 0 ? t('addonsAdded', count) : t('railOptional') };
+		return { text: count > 0 ? t('addonsAdded', count) : t('railNoneAdded') };
 	}
 	if (step === 'you') {
-		return { text: (state.instructions ?? '').trim() ? t('railYouSet') : t('railOptional') };
+		return { text: (state.instructions ?? '').trim() ? t('railYouSet') : t('railYouNone') };
 	}
 	if (step === 'look') {
 		return { text: themeById(state.theme)?.label ?? state.theme };
@@ -1237,7 +1238,8 @@ async function startAccountSignIn() {
 	state.account = result?.ok === true
 		? { state: 'signed-in', email: result.email, picture: result.picture, plan: typeof result.plan === 'string' ? result.plan.trim().toLowerCase() : undefined, error: undefined }
 		: { state: 'failed', email: undefined, error: result?.error ?? t('errorTitle') };
-	if (state.mode === 'first-run' && state.syncAvailable && state.account.state === 'signed-in' && state.account.plan === 'pro') {
+	// Offered from the first step only: signing in from the summary stays on the summary.
+	if (state.mode === 'first-run' && state.step === 0 && state.syncAvailable && state.account.state === 'signed-in' && state.account.plan === 'pro') {
 		setWelcomeStage('cloud');
 		return;
 	}
@@ -2674,7 +2676,7 @@ function summary() {
 		? `${t('piExternal')}${data.externalPi?.version ? ` · ${data.externalPi.version}` : ''}`
 		: `${t('piInternal')}${data.internalPiVersion ? ` · ${data.internalPiVersion}` : ''}`;
 	const rows = [
-		data.accountAvailable === true ? { key: 'account', mark: '👤', label: t('accountFact'), value: state.account.state === 'signed-in' ? (state.account.email ?? t('accountSignedInShort')) : t('accountNone'), step: 'welcome' } : undefined,
+		data.accountAvailable === true ? accountRow() : undefined,
 		{ key: 'layout', mark: '🧭', label: t('layoutFact'), value: state.layout === 'agent' ? t('layoutAgent') : t('layoutEditor'), step: 'layout' },
 		{ key: 'pi', mark: '🤖', label: t('welcomeFactsPi'), value: piValue, step: 'provider' },
 		{ key: 'model', mark: '🧠', label: t('welcomeFactsModel'), value: hasModel() ? data.defaultModel : t('modelNothingYet'), step: 'agent', attention: !hasModel() },
@@ -2687,12 +2689,28 @@ function summary() {
 		el('span', { class: 'summary-mark', 'aria-hidden': 'true', text: row.mark }),
 		el('span', { class: 'summary-label', text: row.label }),
 		el('span', { class: 'summary-value', text: row.value }),
+		row.action,
 		row.step === undefined ? undefined : el('button', {
 			type: 'button', class: 'link small',
 			'aria-label': `${t('summaryChange')}: ${row.label}`,
 			onclick: () => go(STEPS.indexOf(row.step)),
 		}, t('summaryChange')),
 	)));
+}
+
+/**
+ * The summary's account row. Without an account it signs in right here, so reaching the end without
+ * one never means going back to the start.
+ */
+function accountRow() {
+	const signedIn = state.account.state === 'signed-in';
+	const waiting = state.account.state === 'waiting';
+	return {
+		key: 'account', mark: '👤', label: t('accountFact'),
+		value: signedIn ? (state.account.email ?? t('accountSignedInShort')) : waiting ? t('accountWaiting') : t('accountNone'),
+		action: signedIn || waiting ? undefined : el('button', { type: 'button', class: 'secondary small', onclick: () => void startAccountSignIn() }, t('summarySignIn')),
+		step: signedIn ? 'welcome' : undefined,
+	};
 }
 
 /** The summary's language row: only while the editor still has to change, or could not get its pack. */

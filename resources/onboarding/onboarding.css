@@ -2395,3 +2395,5 @@ button.primary.compact { padding: 5px 14px; font-size: 12px; }
 .model-table-wrap, .addons-list { flex: 1 1 0; min-height: 260px; }
 .missing-notice.blocking { border-color: color-mix(in srgb, var(--warn) 50%, var(--line)); background: color-mix(in srgb, var(--warn) 9%, var(--panel)); }
 .missing-later { font-size: 12px; opacity: .85; }
+/* Signing in from the summary: a small real button, not a link back to the first step. */
+.summary-row button.secondary.small { padding: 4px 12px; font-size: 12px; min-height: 0; }
