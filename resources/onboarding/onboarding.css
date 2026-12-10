@@ -2310,3 +2310,14 @@ button.secondary.compact {
 .addon > button.added { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 50%, transparent); }
 .addon-state { flex-shrink: 0; font-size: 12px; color: var(--comment); padding: 0 6px; }
 button.primary.compact { padding: 5px 14px; font-size: 12px; }
+/* Mini steps inside a step: numbered pills joined by a line, the current one lit. */
+.mini-steps { display: flex; align-items: center; gap: 0; }
+.mini-step { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px 6px 6px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--comment); font: inherit; font-size: 12px; cursor: pointer; transition: border-color var(--speed), color var(--speed), background var(--speed); }
+.mini-step + .mini-step { margin-left: 28px; position: relative; }
+.mini-step + .mini-step::before { content: ''; position: absolute; left: -29px; top: 50%; width: 28px; height: 1px; background: var(--line); }
+.mini-step.done + .mini-step::before { background: var(--ok); }
+.mini-step:hover { color: var(--fg); border-color: var(--line-strong); }
+.mini-step.current { color: var(--fg); border-color: var(--accent); background: var(--accent-soft); }
+.mini-dot { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--panel-raised); font-size: 11px; font-weight: 700; }
+.mini-step.current .mini-dot { background: var(--accent); color: var(--accent-ink); }
+.mini-step.done .mini-dot { background: var(--ok); color: #fff; }

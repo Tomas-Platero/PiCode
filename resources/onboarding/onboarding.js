@@ -619,6 +619,7 @@ const COACH_SCENES = {
 	coachGentle: ['coachGentle', 'coachGentle2', 'coachGentle3'],
 	coachYou: ['coachYou', 'coachYou2'],
 	coachAddons: ['coachAddons', 'coachAddons2'],
+	coachAddonsExt: ['coachAddonsExt', 'coachAddonsExt2'],
 	coachLook: ['coachLook', 'coachLook2', 'coachLook3'],
 	coachDone: ['coachDone', 'coachDone2'],
 };
@@ -627,7 +628,7 @@ const COACH_SCENES = {
 function coachKey() {
 	const name = STEPS[state.step];
 	if (name !== 'welcome') {
-		return { layout: 'coachLayout', agent: 'coachAgent', gentle: 'coachGentle', you: 'coachYou', addons: 'coachAddons', look: 'coachLook', done: 'coachDone' }[name];
+		return { layout: 'coachLayout', agent: 'coachAgent', gentle: 'coachGentle', you: 'coachYou', addons: state.addonsKind === 'extension' ? 'coachAddonsExt' : 'coachAddons', look: 'coachLook', done: 'coachDone' }[name];
 	}
 	const signedIn = state.account.state === 'signed-in';
 	if (state.mode === 'first-run' && state.syncAvailable && state.welcomeStage === 'cloud' && signedIn && state.account.plan === 'pro') {
@@ -2164,11 +2165,17 @@ async function loadAddons() {
 	void searchAddons();
 }
 
+/** The step's two mini steps: agent packages first, then editor extensions. */
+const ADDON_KINDS = ['package', 'extension'];
+
 function switchAddons(kind) {
 	if (state.addonsKind === kind) { return; }
 	state.addonsKind = kind;
+	state.addonsQuery = '';
 	state.addonsRows = undefined;
-	void searchAddons();
+	if (state.addons !== undefined) { void searchAddons(); }
+	render();
+	document.querySelector('.content')?.scrollTo?.({ top: 0 });
 }
 
 function onAddonsQuery(value) {
@@ -2237,6 +2244,7 @@ function addonRow(row) {
 function addonsView() {
 	void loadAddons();
 	const kinds = [['package', `🧩 ${t('addonsPackages')}`], ['extension', `🧰 ${t('addonsExtensions')}`]];
+	const at = ADDON_KINDS.indexOf(state.addonsKind);
 	const rows = state.addonsRows;
 	let body;
 	if (rows === undefined || (state.addonsSearching && rows.length === 0)) {
@@ -2250,12 +2258,19 @@ function addonsView() {
 		el('h2', { class: 'step-title', tabindex: '-1', text: t('addonsTitle') }),
 		el('p', { class: 'lead', text: t('addonsLead') }),
 		el('div', { class: 'panel addons', key: 'addons' },
-			el('div', { class: 'addons-top' },
-				el('div', { class: 'seg', role: 'tablist' }, kinds.map(([kind, label]) => el('button', {
-					type: 'button', key: kind, role: 'tab', class: `seg-option${state.addonsKind === kind ? ' chosen' : ''}`,
-					'aria-selected': state.addonsKind === kind ? 'true' : 'false',
+			// Mini steps: where you are, and the other one a click away.
+			el('div', { class: 'mini-steps', role: 'list', 'aria-label': t('addonsMiniStep', at + 1, kinds.length) },
+				kinds.map(([kind, label], index) => el('button', {
+					type: 'button', key: kind, role: 'listitem',
+					class: `mini-step${index === at ? ' current' : ''}${index < at ? ' done' : ''}`,
+					'aria-current': index === at ? 'step' : 'false',
 					onclick: () => switchAddons(kind),
-				}, label))),
+				},
+					el('span', { class: 'mini-dot', text: index < at ? '✓' : String(index + 1) }),
+					el('span', { class: 'mini-label', text: label }),
+				)),
+			),
+			el('div', { class: 'addons-top' },
 				el('input', {
 					type: 'search', class: 'addons-search', 'aria-label': t('addonsSearch'),
 					placeholder: state.addonsKind === 'package' ? t('addonsSearchPackages') : t('addonsSearchExtensions'),
@@ -2739,6 +2754,10 @@ function go(index) {
 	if (index < 0 || index >= STEPS.length) {
 		return;
 	}
+	if (STEPS[index] === 'addons' && index !== state.step) {
+		const kind = index < state.step ? ADDON_KINDS[ADDON_KINDS.length - 1] : ADDON_KINDS[0];
+		if (state.addonsKind !== kind) { state.addonsKind = kind; state.addonsQuery = ''; state.addonsRows = undefined; if (state.addons !== undefined) { void searchAddons(); } }
+	}
 	state.step = index;
 	state.visited.add(index);
 	state.previewTheme = undefined;
@@ -2776,9 +2795,19 @@ $('next').addEventListener('click', async () => {
 		await finish(false);
 		return;
 	}
+	if (STEPS[state.step] === 'addons' && ADDON_KINDS.indexOf(state.addonsKind) < ADDON_KINDS.length - 1) {
+		switchAddons(ADDON_KINDS[ADDON_KINDS.indexOf(state.addonsKind) + 1]);
+		return;
+	}
 	go(state.step + 1);
 });
-$('back').addEventListener('click', () => go(state.step - 1));
+$('back').addEventListener('click', () => {
+	if (STEPS[state.step] === 'addons' && ADDON_KINDS.indexOf(state.addonsKind) > 0) {
+		switchAddons(ADDON_KINDS[ADDON_KINDS.indexOf(state.addonsKind) - 1]);
+		return;
+	}
+	go(state.step - 1);
+});
 // Skip has one meaning everywhere: open the editor now, with whatever is already chosen.
 $('skip').addEventListener('click', () => void finish(true));
 $('notice-close').addEventListener('click', () => setNotice(undefined));
