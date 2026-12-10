@@ -237,7 +237,7 @@ test('the sync channel stages the chosen conflict without applying it prematurel
 			if (command === '_getInitialData') { return ['hasConflicts', [{ profile, syncResource: 'settings', conflicts: [preview] }], undefined]; }
 		},
 	};
-	const driver = new OnboardingSyncChannelDriver(channel, { async call() {} }, '/private/account/sync');
+	const driver = new OnboardingSyncChannelDriver(channel, { async call<T>(): Promise<T> { return undefined as T; } }, '/private/account/sync');
 	assert.equal(await driver.create(), 'task');
 	assert.deepEqual(calls[0], { command: 'createManualSyncTask', args: { strict: true } });
 	const [id] = await driver.conflicts();
@@ -252,12 +252,12 @@ test('individual files in the same profile have distinct relative labels without
 		localResource: { path: `/local/${name}` }, remoteResource: { path: `/remote/${name}` },
 	}));
 	const channel = {
-		async call(command: string, args?: any): Promise<any> {
+		async call(command: string, _args?: any): Promise<any> {
 			if (command === '_getInitialData') { return ['hasConflicts', [{ profile: { name: 'Default' }, syncResource: 'piProfile', conflicts: previews }]]; }
 			if (command === 'resolveContent') { throw new Error('conflict content must not be sent to the setup'); }
 		},
 	};
-	const driver = new OnboardingSyncChannelDriver(channel, { async call() {} }, '/private/account/sync');
+	const driver = new OnboardingSyncChannelDriver(channel, { async call<T>(): Promise<T> { return undefined as T; } }, '/private/account/sync');
 	await driver.conflicts();
 	const details = driver.describe();
 	assert.deepEqual(details.map(item => item.item), ['skills/review/preview/SKILL.md', 'skills/deploy/preview/SKILL.md']);
@@ -273,7 +273,7 @@ test('a replaced conflict cannot inherit the identifier of an earlier conflict',
 			}
 		},
 	};
-	const driver = new OnboardingSyncChannelDriver(channel, { async call() {} }, '/private/account/sync');
+	const driver = new OnboardingSyncChannelDriver(channel, { async call<T>(): Promise<T> { return undefined as T; } }, '/private/account/sync');
 	const [oldId] = await driver.conflicts();
 	resource = '/second';
 	const [newId] = await driver.conflicts();
@@ -289,7 +289,7 @@ test('a preview outside the sync folder never exposes its absolute path', async 
 			}
 		},
 	};
-	const driver = new OnboardingSyncChannelDriver(channel, { async call() {} }, '/private/account/sync');
+	const driver = new OnboardingSyncChannelDriver(channel, { async call<T>(): Promise<T> { return undefined as T; } }, '/private/account/sync');
 	await driver.conflicts();
 	assert.equal(driver.describe()[0].item, undefined);
 });
