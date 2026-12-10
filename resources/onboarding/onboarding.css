@@ -33,6 +33,7 @@
 	--warn: #F59E0B;
 	--error: #F87171;
 	--info: #06B6D4;
+	--kept: #A78BFA;
 
 	--radius: 10px;
 	--gap: 16px;
@@ -2364,9 +2365,11 @@ button.primary.compact { padding: 5px 14px; font-size: 12px; }
    red when either was jumped past, grey while the way ahead is still open. */
 .step-link.seen:not(:last-child)::after { background: var(--line); }
 .step-link:is(.seen, .current, .open, .entered) + .step-link:is(.seen, .current, .open, .entered)::before, .step-link:is(.seen, .current, .open, .entered):has(+ .step-link:is(.seen, .current, .open, .entered)):not(:last-child)::after { background: color-mix(in srgb, var(--ok) 55%, var(--line)); }
+/* A stretch touching a step left as it came goes violet like its marker (amber and red still win). */
+#steps .step-link.kept:not(:first-child)::before, #steps .step-link.kept + .step-link::before, #steps .step-link.kept:not(:last-child)::after, #steps .step-link:has(+ .step-link.kept):not(:last-child)::after { background: color-mix(in srgb, var(--kept) 55%, var(--line)); }
 /* A step the chat needs and lacks: its stretches of thread go amber, like its marker. */
-.step-link.attention:not(:first-child)::before, .step-link.attention + .step-link::before, .step-link.attention:not(:last-child)::after, .step-link:has(+ .step-link.attention):not(:last-child)::after { background: color-mix(in srgb, var(--warn) 60%, var(--line)); }
-.step-link.skipped:not(.entered):not(:first-child)::before, .step-link.skipped:not(.entered) + .step-link::before, .step-link.skipped:not(.entered):not(:last-child)::after, .step-link:has(+ .step-link.skipped:not(.entered)):not(:last-child)::after { background: color-mix(in srgb, var(--error) 60%, var(--line)); }
+#steps .step-link.attention:not(:first-child)::before, #steps .step-link.attention + .step-link::before, #steps .step-link.attention:not(:last-child)::after, #steps .step-link:has(+ .step-link.attention):not(:last-child)::after { background: color-mix(in srgb, var(--warn) 60%, var(--line)); }
+#steps .step-link.skipped:not(.entered):not(:first-child)::before, #steps .step-link.skipped:not(.entered) + .step-link::before, #steps .step-link.skipped:not(.entered):not(:last-child)::after, #steps .step-link:has(+ .step-link.skipped:not(.entered)):not(:last-child)::after { background: color-mix(in srgb, var(--error) 60%, var(--line)); }
 /* End of the setup with steps left behind: a gentle nudge from PiCode, with the way back. */
 .missing-notice { display: flex; align-items: center; gap: 14px; margin-bottom: var(--gap); padding: 14px 16px; border: 1px solid color-mix(in srgb, var(--error) 45%, var(--line)); border-radius: var(--radius); background: color-mix(in srgb, var(--error) 9%, var(--panel)); }
 .missing-mark { width: 34px; height: 34px; flex: none; }
@@ -2412,5 +2415,9 @@ button.primary.compact { padding: 5px 14px; font-size: 12px; }
 @keyframes ready-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .ready-item { animation: none; } }
 /* "· default" after a value that came preselected and was kept: quiet, never a warning. */
-.step-default { opacity: .7; font-style: italic; }
-.summary-value .step-default { font-weight: 400; color: var(--comment); opacity: 1; }
+.step-default { color: var(--kept); font-style: italic; }
+.summary-value .step-default { font-weight: 400; }
+/* Left as it came (a default kept, an optional step left empty): violet, seen but not chosen. */
+.step-link.kept .step-index { background: color-mix(in srgb, var(--kept) 22%, transparent); color: var(--kept); }
+.step-link.sub.kept .step-index { background: var(--kept); }
+.step-link.kept .step-state { color: color-mix(in srgb, var(--kept) 80%, var(--comment)); }

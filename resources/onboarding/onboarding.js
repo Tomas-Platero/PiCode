@@ -619,11 +619,13 @@ function railCategory(group, number) {
 	const attention = !current && group.steps.some(step => railNeeds(step, STEPS.indexOf(step)));
 	const skipped = !current && !attention && group.steps.some(step => leftBehind(step, STEPS.indexOf(step)));
 	const seen = !current && !attention && indexes.every(done);
+	// Every step of it left as it came: the category says so too.
+	const kept = seen && !skipped && group.steps.every(keptAsCame);
 	return el('button', {
 		type: 'button',
 		disabled: state.sync.phase !== 'idle' && state.sync.phase !== 'complete',
 		key: `group-${group.name}`,
-		class: `step-link category${current ? ' open' : ''}${seen ? ' seen' : ''}${skipped ? ' skipped' : ''}${(folded || indexes.some(index => state.visited.has(index))) && !current ? ' entered' : ''}${attention ? ' attention' : ''}${folded ? ' folded' : ''}`,
+		class: `step-link category${current ? ' open' : ''}${seen ? ' seen' : ''}${skipped ? ' skipped' : ''}${(folded || indexes.some(index => state.visited.has(index))) && !current ? ' entered' : ''}${attention ? ' attention' : ''}${kept ? ' kept' : ''}${folded ? ' folded' : ''}`,
 		'aria-expanded': String(!folded),
 		onclick: () => go(indexes[0]),
 	},
@@ -643,12 +645,13 @@ function railStep(step, index, number, inGroup) {
 		const attention = railNeeds(step, index);
 		const seen = (state.visited.has(index) || configured) && !current && !attention;
 		const skipped = leftBehind(step, index);
+		const kept = seen && !skipped && keptAsCame(step);
 		const status = skipped ? { text: t('railSkipped') } : stepStatus(step);
 		return el('button', {
 			type: 'button',
 			disabled: state.sync.phase !== 'idle' && state.sync.phase !== 'complete',
 			key: step,
-			class: `step-link${current ? ' current' : ''}${seen ? ' seen' : ''}${attention ? ' attention' : ''}${skipped ? ' skipped' : ''}${inGroup ? ' sub' : ''}`,
+			class: `step-link${current ? ' current' : ''}${seen ? ' seen' : ''}${attention ? ' attention' : ''}${skipped ? ' skipped' : ''}${kept ? ' kept' : ''}${inGroup ? ' sub' : ''}`,
 			'aria-current': current ? 'step' : undefined,
 			onclick: () => go(index),
 		},
@@ -2691,6 +2694,20 @@ function onDefault(step) {
 		case 'gentle': return state.gentle !== undefined && state.gentle.persona === 'gentleman' && state.gentle.permissions === 'normal';
 		case 'memory': return state.extras.memory === true && state.extras.memoryConfirm !== true;
 		case 'look': return (state.theme ?? DEFAULT_THEME) === DEFAULT_THEME;
+		default: return false;
+	}
+}
+
+/**
+ * Left as it came: a preselected value kept, or an optional step left empty. Seen and fine, but
+ * not chosen, so it reads apart from what the person picked (violet, never a warning).
+ */
+function keptAsCame(step) {
+	if (onDefault(step)) { return true; }
+	switch (step) {
+		case 'you': return (state.instructions ?? '').trim().length === 0;
+		case 'packages': return (state.addons?.addedPackages.length ?? 0) === 0;
+		case 'extensions': return (state.addons?.queuedExtensions.length ?? 0) === 0;
 		default: return false;
 	}
 }
