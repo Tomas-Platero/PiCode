@@ -24,7 +24,7 @@
 	cloudImport: 'Importovat z tohoto počítače',
 	cloudWorking: 'Synchronizuji vaše nastavení…',
 	cloudSlow: 'Stále pracuji: připojuji se k vašemu účtu a porovnávám nastavení. Může to trvat minutu.',
-	coachWelcome: "Ahoj, jsem PiCode 👋 Dejte mi pár minut a nastavíme všechno podle vás. Jdeme na to?",
+	coachWelcome: "Ahoj, jsem PiCode 👋 Váš parťák při programování: řeknete mi nápad a postavíme ho spolu. Nejdřív pár minut, ať je všechno podle vás.",
 	coachSignedIn: "Jste přihlášeni! Pokračujeme, až budete chtít.",
 	coachCloud: "Vás přece znám! Vaše nastavení na vás čeká v cloudu. Mám ho přinést? Bez zeptání nic neměním.",
 	coachConflicts: "Něco jste změnili tady a něco v cloudu. Vyberte, co zůstane.",

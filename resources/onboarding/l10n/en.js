@@ -25,7 +25,7 @@
 	cloudWorking: 'Syncing your setup…',
 
 	cloudSlow: 'Still working: connecting to your account and comparing your settings. This can take a minute.',
-	coachWelcome: "Hi, I'm PiCode 👋 Give me a couple of minutes and we'll make this place yours. Ready?",
+	coachWelcome: "Hi, I'm PiCode 👋 Your coding buddy: you tell me the idea and we build it together. First, a couple of minutes to make this place yours.",
 	coachSignedIn: "You're in! We'll carry on whenever you're ready.",
 	coachCloud: "Hey, I know you! Your setup is waiting in the cloud. Want me to bring it over? I won't touch a thing without asking.",
 	coachConflicts: "You changed a few things here and in the cloud too. You choose which ones stay.",

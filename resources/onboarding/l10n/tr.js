@@ -24,7 +24,7 @@
 	cloudImport: 'Bu bilgisayardan içe aktar',
 	cloudWorking: 'Yapılandırmanız eşitleniyor…',
 	cloudSlow: 'Hâlâ çalışıyorum: hesabınıza bağlanıyor ve ayarlarınızı karşılaştırıyorum. Bir dakika sürebilir.',
-	coachWelcome: "Merhaba, ben PiCode 👋 Bana birkaç dakika ver, her şeyi sana göre ayarlayalım. Başlayalım mı?",
+	coachWelcome: "Merhaba, ben PiCode 👋 Kod yazarken yol arkadaşın: sen fikrini anlatırsın, birlikte hayata geçiririz. Önce birkaç dakikada her şeyi sana göre ayarlayalım.",
 	coachSignedIn: "Giriş yaptın! Hazır olduğunda devam ederiz.",
 	coachCloud: "Hey, seni tanıyorum! Ayarların bulutta seni bekliyor. Buraya getireyim mi? Sormadan hiçbir şeye dokunmam.",
 	coachConflicts: "Hem burada hem bulutta birkaç şeyi değiştirmişsin. Hangisinin kalacağına sen karar ver.",

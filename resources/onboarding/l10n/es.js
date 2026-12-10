@@ -24,7 +24,7 @@
 	cloudImport: 'Importar desde este equipo',
 	cloudWorking: 'Sincronizando tu configuración…',
 	cloudSlow: 'Sigo trabajando: conectando con tu cuenta y comparando tus ajustes. Puede tardar un minuto.',
-	coachWelcome: "¡Hola! Soy PiCode 👋 En un par de minutos lo dejamos todo a tu gusto. ¿Empezamos?",
+	coachWelcome: "¡Hola! Soy PiCode 👋 Tu compañero para programar: tú me cuentas la idea y la construimos juntos. Primero, un par de minutos para dejarlo todo a tu gusto.",
 	coachSignedIn: "¡Genial, ya estás dentro! Seguimos cuando quieras.",
 	coachCloud: "¡Te reconozco! Tengo tu configuración guardada en la nube. ¿Te la traigo? No toco nada sin preguntarte.",
 	coachConflicts: "Has cambiado algunas cosas aquí y también en la nube. Tú decides cuál se queda.",

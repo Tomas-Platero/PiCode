@@ -24,7 +24,7 @@
 	cloudImport: '從這部電腦匯入',
 	cloudWorking: '正在同步設定…',
 	cloudSlow: '仍在處理：正在連線你的帳號並比較設定。這可能需要一分鐘。',
-	coachWelcome: "你好，我是 PiCode 👋 花兩分鐘，我們把這裡調成你喜歡的樣子。開始吧？",
+	coachWelcome: "你好，我是 PiCode 👋 你的程式搭檔：你說出想法，我們一起把它做出來。先花兩分鐘，把這裡調成你喜歡的樣子。",
 	coachSignedIn: "已經登入囉！準備好了我們就繼續。",
 	coachCloud: "咦，是你呀！你的設定還在雲端，要我搬過來嗎？沒問過你，我什麼都不會動。",
 	coachConflicts: "你在這裡和雲端都改過一些東西，留哪個由你決定。",
