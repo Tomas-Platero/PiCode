@@ -136,6 +136,14 @@ test('extra switches only write keys the product declares', () => {
 	assert.ok(!Object.keys(settings).some(key => key.includes('somethingElse')));
 });
 
+test('the memory switches write the settings the memory page reads', () => {
+	const { paths } = profiles();
+	assert.deepStrictEqual(setExtras(paths, { memory: false, memoryConfirm: true }), { memory: false, memoryConfirm: true });
+	const settings = JSON.parse(readFileSync(editorSettingsPath(paths), 'utf8'));
+	assert.strictEqual(settings['picode.memory.enabled'], false);
+	assert.strictEqual(settings['picode.memory.confirmSave'], true);
+});
+
 test('comfort choices write only the values the setup offers', () => {
 	const { paths } = profiles();
 	assert.deepStrictEqual(readComfort(paths), { fontSize: 14, autoSave: 'off', reduceMotion: 'auto' });

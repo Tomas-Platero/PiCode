@@ -206,6 +206,9 @@ export interface SetupExtras {
 	readonly context: boolean;
 	/** Whether dictation is to be downloaded when the editor opens. Off unless the owner asked. */
 	readonly voice: boolean;
+	/** Memory on (the product default) and whether it asks before saving (off by default). */
+	readonly memory: boolean;
+	readonly memoryConfirm: boolean;
 }
 
 /** The whole picture the window renders, in one call. */
@@ -272,6 +275,8 @@ function readExtras(paths: SetupPaths): SetupExtras {
 		mcp: value('picode.mcp.enabled', true),
 		context: value('picode.context.attach', true),
 		voice: value('picode.voice.downloadOnStart', false),
+		memory: value('picode.memory.enabled', true),
+		memoryConfirm: value('picode.memory.confirmSave', false),
 	};
 }
 

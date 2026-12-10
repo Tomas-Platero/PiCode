@@ -208,6 +208,9 @@ export const EXTRA_SETTINGS: Readonly<Record<string, string>> = {
 	voice: 'picode.voice.downloadOnStart',
 	// "Help Improve PiCode": whether update checks carry the anonymous usage counts (ADR-045).
 	privacy: 'picode.privacy.shareUsage',
+	// Memory: whether PiCode remembers across chats, and whether it asks before saving.
+	memory: 'picode.memory.enabled',
+	memoryConfirm: 'picode.memory.confirmSave',
 };
 
 /**

@@ -146,7 +146,7 @@ const PLANS_URL = 'https://www.getpicode.app/pricing';
 const PASTE_FALLBACK_MS = 30000;
 const SIGN_IN_OPEN_TIMEOUT_MS = 30000;
 
-const STEPS = ['welcome', 'layout', 'agent', 'you', 'look', 'done'];
+const STEPS = ['welcome', 'layout', 'agent', 'gentle', 'you', 'look', 'done'];
 
 /* ------------------------------------------------------------------ *
  * State
@@ -195,14 +195,13 @@ const state = {
 	/** How PiCode is laid out (`picode.appearance.layout`). */
 	layout: 'editor',
 	/** The switches, as the editor has them in force; the backend says. */
-	extras: { mcp: true, context: true, voice: false, privacy: true },
+	extras: { mcp: true, context: true, voice: false, privacy: true, memory: true, memoryConfirm: false },
 	voiceAvailable: false,
 	/** How much of the editor travels with a message (`picode.context.mode`). */
 	contextMode: 'project',
 	gentle: undefined,
 	gentleLoading: false,
 	advancedOpen: false,
-	gentleOpen: false,
 	/** The owner's instructions as they stand in the profile; undefined until read. */
 	instructions: undefined,
 	instructionsLoading: false,
@@ -522,6 +521,10 @@ function stepStatus(step) {
 		const ref = snapshot().defaultModel;
 		return { text: ref.slice(ref.lastIndexOf('/') + 1) };
 	}
+	if (step === 'gentle') {
+		const persona = state.gentle ? PERSONAS().find(option => option.value === state.gentle.persona)?.title : undefined;
+		return { text: [persona, state.extras.memory ? t('memoryOnShort') : t('memoryOffShort')].filter(Boolean).join(' · ') };
+	}
 	if (step === 'you') {
 		return { text: (state.instructions ?? '').trim() ? t('railYouSet') : t('railOptional') };
 	}
@@ -601,6 +604,7 @@ const COACH_SCENES = {
 	coachImport: ['coachImport', 'coachImport2'],
 	coachLayout: ['coachLayout', 'coachLayout2', 'coachLayout3'],
 	coachAgent: ['coachAgent', 'coachAgent2', 'coachAgent3'],
+	coachGentle: ['coachGentle', 'coachGentle2', 'coachGentle3'],
 	coachYou: ['coachYou', 'coachYou2'],
 	coachLook: ['coachLook', 'coachLook2', 'coachLook3'],
 	coachDone: ['coachDone', 'coachDone2'],
@@ -610,7 +614,7 @@ const COACH_SCENES = {
 function coachKey() {
 	const name = STEPS[state.step];
 	if (name !== 'welcome') {
-		return { layout: 'coachLayout', agent: 'coachAgent', you: 'coachYou', look: 'coachLook', done: 'coachDone' }[name];
+		return { layout: 'coachLayout', agent: 'coachAgent', gentle: 'coachGentle', you: 'coachYou', look: 'coachLook', done: 'coachDone' }[name];
 	}
 	const signedIn = state.account.state === 'signed-in';
 	if (state.mode === 'first-run' && state.syncAvailable && state.welcomeStage === 'cloud' && signedIn && state.account.plan === 'pro') {
@@ -825,6 +829,7 @@ const VIEWS = {
 	welcome: welcomeView,
 	layout: layoutView,
 	agent: agentView,
+	gentle: gentleView,
 	you: youView,
 	look: lookView,
 	done: doneView,
@@ -1400,7 +1405,6 @@ function agentView() {
 		el('p', { class: 'lead', text: t('agentLead') }),
 		piRow(),
 		modelPanel(),
-		gentleBlock(),
 		piAdvanced(),
 	];
 }
@@ -2071,29 +2075,33 @@ function lookView() {
 
 const COMFORT = () => [
 	{ name: 'fontSize', title: t('comfortFont'), options: [[12, t('comfortFontSmall')], [14, t('comfortFontNormal')], [16, t('comfortFontLarge')], [18, t('comfortFontLarger')]] },
-	{ name: 'autoSave', title: t('comfortAutoSave'), why: t('comfortAutoSaveWhy'), options: [['off', t('off')], ['afterDelay', t('on')]] },
 	{ name: 'reduceMotion', title: t('comfortMotion'), why: t('comfortMotionWhy'), options: [['auto', t('off')], ['on', t('on')]] },
 ];
 
 /** Three small choices people usually change in their first hour, so they can do it now. */
 function comfortPanel() {
-	const comfort = snapshot().comfort ?? { fontSize: 14, autoSave: 'off', reduceMotion: 'auto' };
 	return el('div', { class: 'panel comfort', key: 'comfort' },
 		el('div', { class: 'panel-head' }, el('span', { class: 'panel-title', text: `🪄 ${t('comfortTitle')}` })),
-		COMFORT().map(row => el('div', { class: 'comfort-row', key: row.name },
-			el('span', { class: 'switch-text' },
-				el('strong', { text: row.title }),
-				row.why ? el('span', { class: 'switch-why', text: row.why }) : undefined,
-			),
-			el('div', { class: 'seg', role: 'radiogroup', 'aria-label': row.title }, row.options.map(([value, label]) => {
-				const chosen = comfort[row.name] === value;
-				return el('button', {
-					type: 'button', key: String(value), role: 'radio', class: `seg-option${chosen ? ' chosen' : ''}`,
-					'aria-checked': chosen ? 'true' : 'false',
-					onclick: () => void chooseComfort(row.name, value),
-				}, label);
-			})),
-		)),
+		COMFORT().map(comfortRow),
+	);
+}
+
+/** One choice as a label and a small segmented control. */
+function comfortRow(row) {
+	const comfort = snapshot().comfort ?? { fontSize: 14, autoSave: 'off', reduceMotion: 'auto' };
+	return el('div', { class: 'comfort-row', key: row.name },
+		el('span', { class: 'switch-text' },
+			el('strong', { text: row.title }),
+			row.why ? el('span', { class: 'switch-why', text: row.why }) : undefined,
+		),
+		el('div', { class: 'seg', role: 'radiogroup', 'aria-label': row.title }, row.options.map(([value, label]) => {
+			const chosen = comfort[row.name] === value;
+			return el('button', {
+				type: 'button', key: String(value), role: 'radio', class: `seg-option${chosen ? ' chosen' : ''}`,
+				'aria-checked': chosen ? 'true' : 'false',
+				onclick: () => void chooseComfort(row.name, value),
+			}, label);
+		})),
 	);
 }
 
@@ -2166,6 +2174,10 @@ function youView() {
 			),
 		),
 		el('p', { class: 'hint', text: t('youLater') }),
+		el('div', { class: 'panel comfort', key: 'habits' },
+			el('div', { class: 'panel-head' }, el('span', { class: 'panel-title', text: `💾 ${t('habitsTitle')}` })),
+			comfortRow({ name: 'autoSave', title: t('comfortAutoSave'), why: t('comfortAutoSaveWhy'), options: [['off', t('off')], ['afterDelay', t('on')]] }),
+		),
 	];
 }
 
@@ -2419,25 +2431,14 @@ const PERMISSIONS = () => [
 	{ value: 'super-yolo', title: t('permissionsSuperYolo'), why: t('permissionsSuperYoloWhy'), mark: '⚡' },
 ];
 
-/** How the agents work, the same three things as Settings › Gentle AI; closed, its header says what is in force. */
-function gentleBlock() {
+/** How the agents work (Settings › Gentle AI) and what they remember (Settings › Memory), on one step. */
+function gentleView() {
 	void loadGentle();
-	if (state.gentle === undefined) {
-		return undefined;
-	}
-	const titleOf = (list, value) => list.find(option => option.value === value)?.title;
-	return disclosure({
-		key: 'gentle',
-		title: `✨ ${t('gentleTitle')}`,
-		summary: [
-			titleOf(PERSONAS(), state.gentle.persona),
-			titleOf(PERMISSIONS(), state.gentle.permissions),
-			state.gentle.background ? t('gentleBackgroundOn') : undefined,
-		].filter(Boolean).join(' · '),
-		open: state.gentleOpen,
-		toggle: () => { state.gentleOpen = !state.gentleOpen; render(); },
-		body: [
-			el('p', { class: 'hint', text: t('gentleLead') }),
+	return [
+		el('h2', { class: 'step-title', tabindex: '-1', text: t('gentleStepTitle') }),
+		el('p', { class: 'lead', text: t('gentleLead') }),
+		state.gentle === undefined ? undefined : el('div', { class: 'panel', key: 'gentle' },
+			el('div', { class: 'panel-head' }, el('span', { class: 'panel-title', text: `✨ ${t('gentleTitle')}` })),
 			choiceGroup('persona', t('gentlePersonaTitle'), undefined, state.gentle.persona, PERSONAS(), value => chooseGentle('persona', value)),
 			choiceGroup('permissions', t('gentlePermissionsTitle'), undefined, state.gentle.permissions, PERMISSIONS(), value => chooseGentle('permissions', value),
 				state.gentle.permissionsBroken ? t('gentlePermissionsBroken') : undefined),
@@ -2451,8 +2452,14 @@ function gentleBlock() {
 					onchange: event => void chooseGentle('background', event.target.checked ? 'on' : 'off'),
 				}),
 			),
-		],
-	});
+		),
+		el('div', { class: 'panel', key: 'memory' },
+			el('div', { class: 'panel-head' }, el('span', { class: 'panel-title', text: `🧠 ${t('memoryTitle')}` })),
+			el('p', { class: 'hint', text: t('memoryLead') }),
+			toggleRow('memory', t('memoryOn'), t('memoryOnWhy')),
+			state.extras.memory ? toggleRow('memoryConfirm', t('memoryConfirm'), t('memoryConfirmWhy')) : undefined,
+		),
+	];
 }
 
 /**
