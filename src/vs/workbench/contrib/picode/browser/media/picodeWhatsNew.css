@@ -1509,3 +1509,8 @@ button.picode-whatsnew-imagetool.active {
 .picode-whatsnew-row-space {
 	flex: 1;
 }
+
+.picode-whatsnew-demo > .picode-whatsnew-chips:not(:last-child),
+.picode-whatsnew-list > .picode-whatsnew-chips:first-child {
+	margin-bottom: 8px;
+}
