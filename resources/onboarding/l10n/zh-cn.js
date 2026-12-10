@@ -20,7 +20,6 @@
 	cloudDescription: '在设备之间保存和恢复设置及智能体。',
 	cloudActivate: '开启同步',
 	cloudLater: '暂不',
-	cloudHint: '登录不会自动开启同步。',
 	cloudImport: '从此电脑导入',
 	cloudWorking: '正在同步配置…',
 	cloudSlow: '仍在处理：正在连接你的账户并比较设置。这可能需要一分钟。',

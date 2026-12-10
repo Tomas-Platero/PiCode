@@ -767,10 +767,11 @@ export class CodeApplication extends Disposable {
 		const picodeSetupDeps = appInstantiationService.invokeFunction(accessor => {
 			const baseStorage = accessor.get(IApplicationStorageMainService) as unknown as EditorApplicationStore;
 			const storageMain = accessor.get(IStorageMainService);
-			// The editor opens its application storage only after the first window, which is after the
-			// setup; opening it here (init is idempotent) lets the setup read and write the account session.
+			// The editor opens its application stores only after the first window, which is after the
+			// setup; opening them here (init is idempotent) lets the setup read and write the account session.
+			// Both: the application storage is ready only once the shared one beside it is open too.
 			const setupStorage: EditorApplicationStore = {
-				get whenReady() { return storageMain.applicationStorage.init().then(() => baseStorage.whenReady); },
+				get whenReady() { return Promise.all([storageMain.applicationStorage.init(), storageMain.applicationSharedStorage.init()]).then(() => baseStorage.whenReady); },
 				store: (key, value, scope, target) => baseStorage.store(key, value, scope, target),
 				get: (key, scope, fallback) => baseStorage.get(key, scope, fallback),
 				remove: (key, scope) => baseStorage.remove(key, scope),

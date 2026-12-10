@@ -20,7 +20,6 @@
 	cloudDescription: 'Zapisuj i przywracaj ustawienia oraz agentów na swoich urządzeniach.',
 	cloudActivate: 'Włącz synchronizację',
 	cloudLater: 'Nie teraz',
-	cloudHint: 'Samo zalogowanie nie włącza synchronizacji.',
 	cloudImport: 'Importuj z tego komputera',
 	cloudWorking: 'Synchronizowanie konfiguracji…',
 	cloudSlow: 'Wciąż pracuję: łączę się z Twoim kontem i porównuję ustawienia. To może potrwać minutę.',

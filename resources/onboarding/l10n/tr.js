@@ -20,7 +20,6 @@
 	cloudDescription: 'Ayarlarınızı ve ajanlarınızı cihazlarınız arasında kaydedin ve geri yükleyin.',
 	cloudActivate: 'Eşitlemeyi aç',
 	cloudLater: 'Şimdi değil',
-	cloudHint: 'Oturum açmak eşitlemeyi otomatik olarak açmaz.',
 	cloudImport: 'Bu bilgisayardan içe aktar',
 	cloudWorking: 'Yapılandırmanız eşitleniyor…',
 	cloudSlow: 'Hâlâ çalışıyorum: hesabınıza bağlanıyor ve ayarlarınızı karşılaştırıyorum. Bir dakika sürebilir.',

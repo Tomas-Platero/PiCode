@@ -20,7 +20,6 @@
 	cloudDescription: '設定とエージェントを保存し、デバイス間で復元します。',
 	cloudActivate: '同期を有効にする',
 	cloudLater: '後で',
-	cloudHint: 'サインインしても同期は自動的に有効になりません。',
 	cloudImport: 'このコンピューターからインポート',
 	cloudWorking: '設定を同期しています…',
 	cloudSlow: '処理中です：アカウントに接続し、設定を比較しています。1分ほどかかることがあります。',

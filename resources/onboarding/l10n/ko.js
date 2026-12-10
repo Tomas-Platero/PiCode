@@ -20,7 +20,6 @@
 	cloudDescription: '설정과 에이전트를 저장하고 다른 기기에서 복원합니다.',
 	cloudActivate: '동기화 켜기',
 	cloudLater: '나중에',
-	cloudHint: '로그인해도 동기화가 자동으로 켜지지 않습니다.',
 	cloudImport: '이 컴퓨터에서 가져오기',
 	cloudWorking: '설정을 동기화하는 중…',
 	cloudSlow: '작업 중입니다: 계정에 연결하고 설정을 비교하고 있어요. 1분 정도 걸릴 수 있습니다.',

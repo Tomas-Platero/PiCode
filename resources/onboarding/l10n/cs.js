@@ -20,7 +20,6 @@
 	cloudDescription: 'Ukládejte a obnovujte nastavení a agenty na svých zařízeních.',
 	cloudActivate: 'Zapnout synchronizaci',
 	cloudLater: 'Teď ne',
-	cloudHint: 'Přihlášením se synchronizace nezapne.',
 	cloudImport: 'Importovat z tohoto počítače',
 	cloudWorking: 'Synchronizuji vaše nastavení…',
 	cloudSlow: 'Stále pracuji: připojuji se k vašemu účtu a porovnávám nastavení. Může to trvat minutu.',

@@ -945,7 +945,6 @@ function cloudView() {
 				? el('button', { type: 'button', class: 'primary', onclick: () => void finishCloud() }, t('next'))
 				: !pending && sync.phase !== 'failed' ? el('button', { type: 'button', class: 'primary', disabled: busy, onclick: () => void startCloud() }, t('cloudActivate')) : undefined,
 			el('button', { type: 'button', class: 'secondary', disabled: busy, onclick: () => void leaveCloud() }, t('cloudLater')),
-			el('p', { class: 'cloud-hint', text: t('cloudHint') }),
 		),
 		el('button', { type: 'button', class: 'link cloud-import', disabled: busy, onclick: () => void leaveCloud() }, t('cloudImport')),
 		el('button', { type: 'button', class: 'link quiet', disabled: busy || pending, onclick: () => void signOutOfAccount() }, t('accountSignOut')),

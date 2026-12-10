@@ -713,7 +713,7 @@ function unregisterIpc(): void {
  */
 function registerIpc(deps: OnboardingDeps, options: IpcOptions): { dispose: () => Promise<void> } {
 	const sender = options.window.webContents.id;
-	let syncBridge = new OnboardingSyncBridge(deps.createSyncSession, driver => new OnboardingSync(driver));
+	let syncBridge = new OnboardingSyncBridge(deps.createSyncSession, driver => new OnboardingSync(driver), error => deps.logService.warn('[picode-onboarding] sync failed', error));
 
 	const fromThisWindow = (event: Electron.IpcMainInvokeEvent): boolean => event.sender.id === sender;
 	const guard = <A extends unknown[], R>(handler: (...args: A) => Promise<R>): ((event: Electron.IpcMainInvokeEvent, ...args: A) => Promise<R | { ok: false; error: string }>) => {
@@ -897,7 +897,7 @@ function registerIpc(deps: OnboardingDeps, options: IpcOptions): { dispose: () =
 	// "signed out".
 	ipcMain.handle(CHANNELS.accountSignOut, guard(async () => {
 		await syncBridge.dispose();
-		syncBridge = new OnboardingSyncBridge(deps.createSyncSession, driver => new OnboardingSync(driver));
+		syncBridge = new OnboardingSyncBridge(deps.createSyncSession, driver => new OnboardingSync(driver), error => deps.logService.warn('[picode-onboarding] sync failed', error));
 		const storage = deps.applicationStorage;
 		if (storage === undefined) {
 			return { ok: false, error: 'the editor stores are not reachable' };
@@ -915,7 +915,7 @@ function registerIpc(deps: OnboardingDeps, options: IpcOptions): { dispose: () =
 
 	ipcMain.handle(CHANNELS.accountSignIn, guard(async () => {
 		await syncBridge.dispose();
-		syncBridge = new OnboardingSyncBridge(deps.createSyncSession, driver => new OnboardingSync(driver));
+		syncBridge = new OnboardingSyncBridge(deps.createSyncSession, driver => new OnboardingSync(driver), error => deps.logService.warn('[picode-onboarding] sync failed', error));
 		const picode = deps.productService.picode;
 		if (picode?.webOrigin === undefined) {
 			return { ok: false, error: 'this build has no PiCode account configured' };

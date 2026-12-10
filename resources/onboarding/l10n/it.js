@@ -20,7 +20,6 @@
 	cloudDescription: 'Salva e recupera impostazioni e agenti sui tuoi dispositivi.',
 	cloudActivate: 'Attiva sincronizzazione',
 	cloudLater: 'Non ora',
-	cloudHint: 'Accedere non attiva la sincronizzazione automaticamente.',
 	cloudImport: 'Importa da questo computer',
 	cloudWorking: 'Sincronizzazione della configurazione…',
 	cloudSlow: 'Ancora al lavoro: mi collego al tuo account e confronto le impostazioni. Può richiedere un minuto.',

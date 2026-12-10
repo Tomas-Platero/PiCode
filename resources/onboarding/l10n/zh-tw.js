@@ -20,7 +20,6 @@
 	cloudDescription: '在裝置之間儲存及還原設定和代理程式。',
 	cloudActivate: '開啟同步',
 	cloudLater: '暫時不要',
-	cloudHint: '登入不會自動開啟同步。',
 	cloudImport: '從這部電腦匯入',
 	cloudWorking: '正在同步設定…',
 	cloudSlow: '仍在處理：正在連線你的帳號並比較設定。這可能需要一分鐘。',

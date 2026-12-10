@@ -20,7 +20,6 @@
 	cloudDescription: 'Enregistrez et récupérez vos paramètres et agents sur vos appareils.',
 	cloudActivate: 'Activer la synchronisation',
 	cloudLater: 'Pas maintenant',
-	cloudHint: 'La connexion n’active pas la synchronisation automatiquement.',
 	cloudImport: 'Importer depuis cet ordinateur',
 	cloudWorking: 'Synchronisation de votre configuration…',
 	cloudSlow: 'Toujours en cours : connexion à votre compte et comparaison de vos réglages. Cela peut prendre une minute.',

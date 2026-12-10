@@ -20,7 +20,6 @@
 	cloudDescription: 'Speichere und stelle deine Einstellungen und Agenten auf deinen Geräten wieder her.',
 	cloudActivate: 'Synchronisierung aktivieren',
 	cloudLater: 'Jetzt nicht',
-	cloudHint: 'Die Anmeldung aktiviert die Synchronisierung nicht automatisch.',
 	cloudImport: 'Von diesem Computer importieren',
 	cloudWorking: 'Konfiguration wird synchronisiert…',
 	cloudSlow: 'Noch in Arbeit: Ich verbinde mich mit deinem Konto und vergleiche deine Einstellungen. Das kann eine Minute dauern.',

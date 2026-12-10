@@ -26,14 +26,17 @@ export class OnboardingSyncBridge {
 	private readonly abort = new AbortController();
 	private readonly createSession: ((signal: AbortSignal) => Promise<OnboardingSyncSession>) | undefined;
 	private readonly createSync: (driver: OnboardingSyncDriver) => OnboardingSync;
-	constructor(createSession: ((signal: AbortSignal) => Promise<OnboardingSyncSession>) | undefined, createSync: (driver: OnboardingSyncDriver) => OnboardingSync) {
+	private readonly report: ((error: unknown) => void) | undefined;
+	constructor(createSession: ((signal: AbortSignal) => Promise<OnboardingSyncSession>) | undefined, createSync: (driver: OnboardingSyncDriver) => OnboardingSync, report?: (error: unknown) => void) {
 		this.createSession = createSession;
 		this.createSync = createSync;
+		this.report = report;
 	}
 
 	private run(fn: () => Promise<Result>): Promise<Result> {
 		if (this.closed || this.operation) { return Promise.resolve({ ok: false, error: 'Sync is unavailable or busy.', terminal: this.closed }); }
-		const operation = fn().catch(async (): Promise<Result> => {
+		const operation = fn().catch(async (error: unknown): Promise<Result> => {
+			this.report?.(error);
 			if (this.applyFailed) {
 				this.closed = true;
 				this.ready = false;

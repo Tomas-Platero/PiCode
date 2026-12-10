@@ -20,7 +20,6 @@
 	cloudDescription: 'Save and restore your settings and agents across your devices.',
 	cloudActivate: 'Turn on sync',
 	cloudLater: 'Not now',
-	cloudHint: 'Signing in does not turn on sync.',
 	cloudImport: 'Import from this computer',
 	cloudWorking: 'Syncing your setup…',
 

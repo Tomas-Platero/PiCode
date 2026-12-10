@@ -20,7 +20,6 @@
 	cloudDescription: 'Guarda y recupera tu configuración y agentes entre tus equipos.',
 	cloudActivate: 'Activar sincronización',
 	cloudLater: 'Ahora no',
-	cloudHint: 'Iniciar sesión no activa la sincronización por sí mismo.',
 	cloudImport: 'Importar desde este equipo',
 	cloudWorking: 'Sincronizando tu configuración…',
 	cloudSlow: 'Sigo trabajando: conectando con tu cuenta y comparando tus ajustes. Puede tardar un minuto.',
