@@ -287,6 +287,8 @@
 	doneNeedsTitle: "PiCode はまだ返事ができません",
 	doneNeedsBody: "{0} がまだです。これがないとチャットが返事できないので、今設定するのがおすすめです。",
 	doneMissingLater: "あとにする場合は、エディターでお知らせします。",
+	doneKeepDefaults: "残りはそのままにする",
+	coachKeepDefaults: "できました！残りは最初のままです。いつでも変えられます。",
 	coachDoneMissing: "あと少し！スキップした手順があります 🙈",
 	coachDoneMissing2: "このままでも始められますが、設定すればもっと上手に働けます。戻りましょうか？",
 	railProviders: "接続済み: {0}",

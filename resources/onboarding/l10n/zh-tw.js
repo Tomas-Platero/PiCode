@@ -287,6 +287,8 @@
 	doneNeedsTitle: "PiCode 還不能回覆",
 	doneNeedsBody: "還缺少：{0}。沒有它們聊天無法回覆，建議現在就完成。",
 	doneMissingLater: "如果想稍後再說，我會在編輯器裡提醒你。",
+	doneKeepDefaults: "其餘維持原樣",
+	coachKeepDefaults: "好了！其餘維持原樣，隨時都能再改。",
 	coachDoneMissing: "差一點！有幾個步驟你跳過了 🙈",
 	coachDoneMissing2: "現在也能開始，但完成後我會做得更好。要回去看看嗎？",
 	railProviders: "已連接：{0}",

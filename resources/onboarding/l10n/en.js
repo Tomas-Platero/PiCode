@@ -288,6 +288,8 @@
 	doneNeedsTitle: "PiCode can't answer yet",
 	doneNeedsBody: "Still missing: {0}. Without them the chat can't reply, so I'd do them now.",
 	doneMissingLater: "If you'd rather leave it for later, I'll remind you in the editor.",
+	doneKeepDefaults: "Leave the rest as it comes",
+	coachKeepDefaults: "Done! The rest stays as it came. You can change it whenever you like.",
 	coachDoneMissing: "Almost! There are a few steps you skipped 🙈",
 	coachDoneMissing2: "I can start like this, but I'll work much better if you finish them. Shall we go back?",
 	railProviders: "Connected: {0}",

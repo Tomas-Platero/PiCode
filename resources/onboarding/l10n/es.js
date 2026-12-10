@@ -287,6 +287,8 @@
 	doneNeedsTitle: "PiCode todavía no puede responder",
 	doneNeedsBody: "Falta: {0}. Sin esto el chat no puede contestar, así que te recomiendo hacerlo ahora.",
 	doneMissingLater: "Si prefieres dejarlo para luego, te lo recordaré en el editor.",
+	doneKeepDefaults: "Dejar el resto como viene",
+	coachKeepDefaults: "¡Hecho! Lo demás se queda como venía. Lo cambias cuando quieras.",
 	coachDoneMissing: "¡Casi! Hay algunos pasos que te has saltado 🙈",
 	coachDoneMissing2: "Puedo empezar así, pero trabajaré mucho mejor si los completas. ¿Volvemos?",
 	railProviders: "Conectados: {0}",

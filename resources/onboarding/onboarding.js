@@ -2864,6 +2864,13 @@ function reportPending() {
 }
 
 /** Said once at the end when steps were left behind: PiCode recommends going back, one click away. */
+/** "Leave the rest as it comes": every step jumped past counts as seen, its default kept. */
+function keepDefaults() {
+	for (const step of skippedSteps()) { state.visited.add(STEPS.indexOf(step)); }
+	coachReact('coachKeepDefaults');
+	render();
+}
+
 function missingNotice() {
 	const required = STEPS.filter(missingRequired);
 	// What the chat needs comes first, and so does the way back to it.
@@ -2878,7 +2885,11 @@ function missingNotice() {
 			el('span', { text: blocking ? t('doneNeedsBody', names.join(', ')) : t('doneMissingBody', names.join(', ')) }),
 			el('span', { class: 'missing-later', text: t('doneMissingLater') }),
 		),
-		el('button', { type: 'button', class: 'primary compact', onclick: () => go(STEPS.indexOf(missing[0])) }, t('doneMissingAction')),
+		el('div', { class: 'missing-actions' },
+			el('button', { type: 'button', class: 'primary compact', onclick: () => go(STEPS.indexOf(missing[0])) }, t('doneMissingAction')),
+			// Only when something optional was jumped past: what the chat needs cannot be defaulted.
+			missing.length > required.length ? el('button', { type: 'button', class: 'secondary compact', onclick: keepDefaults }, t('doneKeepDefaults')) : undefined,
+		),
 	);
 }
 
@@ -3514,6 +3525,7 @@ async function main() {
 	void loadInstructions();
 	void loadAddons();
 	void loadProviders();
+	void loadGentle();
 	const reopened = state.mode !== 'first-run' && state.mode !== 'import';
 	if (reopened) {
 		// What was seen last time still counts as seen: its colour and "default" come back with it.

@@ -287,6 +287,8 @@
 	doneNeedsTitle: "PiCode가 아직 답할 수 없어요",
 	doneNeedsBody: "{0}이(가) 아직 없어요. 이게 없으면 채팅이 답할 수 없으니 지금 해 두는 걸 추천해요.",
 	doneMissingLater: "나중에 하고 싶다면 에디터에서 다시 알려 드릴게요.",
+	doneKeepDefaults: "나머지는 그대로 두기",
+	coachKeepDefaults: "완료! 나머지는 처음 그대로예요. 언제든 바꿀 수 있어요.",
 	coachDoneMissing: "거의 다 왔어요! 건너뛴 단계가 있어요 🙈",
 	coachDoneMissing2: "이대로 시작해도 되지만, 마저 하면 훨씬 잘 일할 수 있어요. 돌아갈까요?",
 	railProviders: "연결됨: {0}",

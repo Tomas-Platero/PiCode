@@ -287,6 +287,8 @@
 	doneNeedsTitle: "PiCode zatím nemůže odpovídat",
 	doneNeedsBody: "Chybí: {0}. Bez toho chat neodpoví, proto doporučuji to udělat hned.",
 	doneMissingLater: "Pokud to chcete nechat na později, připomenu vám to v editoru.",
+	doneKeepDefaults: "Zbytek nechat, jak je",
+	coachKeepDefaults: "Hotovo! Zbytek zůstane, jak byl. Změníš ho, kdykoli budeš chtít.",
 	coachDoneMissing: "Skoro! Pár kroků jste přeskočili 🙈",
 	coachDoneMissing2: "Můžu začít i takhle, ale s nimi budu pracovat mnohem líp. Vrátíme se?",
 	railProviders: "Připojeno: {0}",

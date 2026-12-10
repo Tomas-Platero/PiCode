@@ -287,6 +287,8 @@
 	doneNeedsTitle: "PiCode henüz yanıt veremiyor",
 	doneNeedsBody: "Eksik: {0}. Bunlar olmadan sohbet yanıt veremez, o yüzden şimdi yapmanı öneririm.",
 	doneMissingLater: "Sonraya bırakmak istersen, editörde sana hatırlatırım.",
+	doneKeepDefaults: "Gerisini olduğu gibi bırak",
+	coachKeepDefaults: "Tamam! Gerisi geldiği gibi kalıyor. İstediğin zaman değiştirebilirsin.",
 	coachDoneMissing: "Az kaldı! Atladığın birkaç adım var 🙈",
 	coachDoneMissing2: "Böyle de başlayabilirim ama tamamlarsan çok daha iyi çalışırım. Geri dönelim mi?",
 	railProviders: "Bağlı: {0}",

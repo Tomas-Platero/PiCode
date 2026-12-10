@@ -2366,7 +2366,7 @@ button.primary.compact { padding: 5px 14px; font-size: 12px; }
 .step-link.seen:not(:last-child)::after { background: var(--line); }
 .step-link:is(.seen, .current, .open, .entered) + .step-link:is(.seen, .current, .open, .entered)::before, .step-link:is(.seen, .current, .open, .entered):has(+ .step-link:is(.seen, .current, .open, .entered)):not(:last-child)::after { background: color-mix(in srgb, var(--ok) 55%, var(--line)); }
 /* A stretch touching a step left as it came goes violet like its marker (amber and red still win). */
-#steps .step-link.kept:not(:first-child)::before, #steps .step-link.kept + .step-link::before, #steps .step-link.kept:not(:last-child)::after, #steps .step-link:has(+ .step-link.kept):not(:last-child)::after { background: color-mix(in srgb, var(--kept) 55%, var(--line)); }
+#steps .step-link.kept:not(:first-child)::before, #steps .step-link.kept + .step-link::before, #steps .step-link.kept:not(:last-child)::after, #steps .step-link:not(.attention):not(.skipped):has(+ .step-link.kept):not(:last-child)::after { background: color-mix(in srgb, var(--kept) 55%, var(--line)); }
 /* A step the chat needs and lacks: its stretches of thread go amber, like its marker. */
 #steps .step-link.attention:not(:first-child)::before, #steps .step-link.attention + .step-link::before, #steps .step-link.attention:not(:last-child)::after, #steps .step-link:has(+ .step-link.attention):not(:last-child)::after { background: color-mix(in srgb, var(--warn) 60%, var(--line)); }
 #steps .step-link.skipped:not(.entered):not(:first-child)::before, #steps .step-link.skipped:not(.entered) + .step-link::before, #steps .step-link.skipped:not(.entered):not(:last-child)::after, #steps .step-link:has(+ .step-link.skipped:not(.entered)):not(:last-child)::after { background: color-mix(in srgb, var(--error) 60%, var(--line)); }
@@ -2425,3 +2425,4 @@ button.primary.compact { padding: 5px 14px; font-size: 12px; }
 .model-filters { flex-shrink: 0; }
 .addons-filters { flex-wrap: wrap; overflow: visible; margin-top: 0; padding-bottom: 0; }
 .addons-top, .addons > .hint { flex-shrink: 0; }
+.missing-actions { display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }

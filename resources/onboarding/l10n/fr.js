@@ -287,6 +287,8 @@
 	doneNeedsTitle: "PiCode ne peut pas encore répondre",
 	doneNeedsBody: "Il manque : {0}. Sans cela, la discussion ne peut pas répondre : je vous conseille de le faire maintenant.",
 	doneMissingLater: "Si vous préférez plus tard, je vous le rappellerai dans l’éditeur.",
+	doneKeepDefaults: "Laisser le reste tel quel",
+	coachKeepDefaults: "C’est fait ! Le reste reste comme il était. Tu le changes quand tu veux.",
 	coachDoneMissing: "Presque ! Vous avez sauté quelques étapes 🙈",
 	coachDoneMissing2: "Je peux démarrer comme ça, mais je serai bien plus efficace si vous les terminez. On y retourne ?",
 	railProviders: "Connectés : {0}",
