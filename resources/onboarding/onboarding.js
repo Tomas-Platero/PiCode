@@ -597,7 +597,7 @@ function railCategory(group, number) {
 		type: 'button',
 		disabled: state.sync.phase !== 'idle' && state.sync.phase !== 'complete',
 		key: `group-${group.name}`,
-		class: `step-link category${current ? ' open' : ''}${seen ? ' seen' : ''}${skipped ? ' skipped' : ''}${attention ? ' attention' : ''}`,
+		class: `step-link category${current ? ' open' : ''}${seen ? ' seen' : ''}${skipped ? ' skipped' : ''}${indexes.some(index => state.visited.has(index)) && !current ? ' entered' : ''}${attention ? ' attention' : ''}`,
 		onclick: () => go(indexes[0]),
 	},
 		el('span', { class: 'step-index', 'aria-hidden': 'true', text: skipped ? '✕' : attention ? '!' : seen ? '✓' : number }),

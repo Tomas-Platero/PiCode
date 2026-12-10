@@ -2346,7 +2346,6 @@ button.primary.compact { padding: 5px 14px; font-size: 12px; }
 .step-link { --mark-half: 11px; }
 .step-link:not(:last-child)::after { top: calc(50% + var(--mark-half) + 2px); height: calc(50% - var(--mark-half) - 2px + 2px); }
 .step-link:not(:first-child)::before { content: ''; position: absolute; left: 20px; top: -2px; width: 2px; height: calc(50% - var(--mark-half) - 2px + 2px); border-radius: 1px; background: var(--line); }
-.step-link.seen:not(:first-child)::before, .step-link.current:not(:first-child)::before, .step-link.open:not(:first-child)::before { background: color-mix(in srgb, var(--ok) 55%, var(--line)); }
 .step-link.sub { --mark-half: 4px; min-height: 34px; padding-top: 4px; padding-bottom: 4px; }
 .step-link.sub .step-index { width: 8px; height: 8px; margin: 0 7px; font-size: 0; background: var(--line-strong); }
 .step-link.sub.current .step-index { background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
@@ -2356,11 +2355,13 @@ button.primary.compact { padding: 5px 14px; font-size: 12px; }
 .step-link.sub .step-state { font-size: 11px; }
 .step-link.category.open { color: var(--fg); }
 .step-link.category.open .step-index { background: var(--accent); color: var(--accent-ink); }
-/* An open category leads into its steps: its thread is already walked. */
-.step-link.category.open:not(:last-child)::after { background: color-mix(in srgb, var(--ok) 55%%, var(--line)); }
 /* Steps jumped past without being opened: red marker and red thread, "not done yet". */
 .step-link.skipped .step-index { background: color-mix(in srgb, var(--error) 22%, transparent); color: var(--error); }
 .step-link.sub.skipped .step-index { background: var(--error); box-shadow: none; }
 .step-link.skipped .step-state { color: var(--error); }
-.step-link.skipped:not(:first-child)::before, .step-link.skipped:not(:last-child)::after { background: color-mix(in srgb, var(--error) 60%, var(--line)); }
-.step-link.skipped + .step-link::before { background: color-mix(in srgb, var(--error) 60%, var(--line)) !important; }
+
+/* The thread: each stretch between two steps has one colour. Green when both ends were reached,
+   red when either was jumped past, grey while the way ahead is still open. */
+.step-link.seen:not(:last-child)::after { background: var(--line); }
+.step-link:is(.seen, .current, .open, .entered) + .step-link:is(.seen, .current, .open, .entered)::before, .step-link:is(.seen, .current, .open, .entered):has(+ .step-link:is(.seen, .current, .open, .entered)):not(:last-child)::after { background: color-mix(in srgb, var(--ok) 55%, var(--line)); }
+.step-link.skipped:not(.entered):not(:first-child)::before, .step-link.skipped:not(.entered) + .step-link::before, .step-link.skipped:not(.entered):not(:last-child)::after, .step-link:has(+ .step-link.skipped:not(.entered)):not(:last-child)::after { background: color-mix(in srgb, var(--error) 60%, var(--line)); }
