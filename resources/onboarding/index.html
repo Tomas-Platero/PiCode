@@ -10,7 +10,9 @@
 	<link rel="stylesheet" href="import.css" />
 </head>
 
-<body>
+<body class="booting">
+	<!-- Until the page has its state: no half-drawn steps in the wrong language, only PiCode waiting. -->
+	<div class="boot-loader" aria-hidden="true"><img class="boot-mark" src="media/picode.svg" alt="" /><span class="boot-dots"><i></i><i></i><i></i></span></div>
 	<div id="import-view" class="import-view" role="dialog" aria-modal="true" aria-labelledby="import-title" hidden></div>
 	<div class="shell">
 		<aside class="rail">

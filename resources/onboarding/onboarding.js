@@ -3539,6 +3539,7 @@ async function main() {
 		state.backtracked.add(STEPS[resume]);
 	}
 	go(resume > 0 ? resume : 0);
+	document.body.classList.remove('booting');
 	queueLanguagePreparation(language);
 	// Opened by the editor's Import command: that view is the whole window.
 	if (state.mode === 'import') {
@@ -3547,3 +3548,6 @@ async function main() {
 }
 
 main();
+
+// Never hidden for good: if the start fails before it shows the steps, show them anyway.
+setTimeout(() => document.body.classList.remove('booting'), 20000);
