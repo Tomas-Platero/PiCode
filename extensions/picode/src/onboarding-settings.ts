@@ -439,17 +439,32 @@ export function readPackages(paths: SetupPaths): string[] {
  * window whose only job is to get somebody to their editor.
  */
 export function setPackages(paths: SetupPaths, options: { add?: readonly string[]; remove?: readonly string[] }): string[] {
-	const current = new Set(readPackages(paths));
-	for (const name of options.remove ?? []) {
-		current.delete(name);
-	}
+	// Every entry stays as it is, the object form included (`{ source, extensions }`, how PiCode
+	// declares gentle-pi): only plain strings named in `remove` go, and `add` only appends.
+	const declared = readProfileSettings(paths)['packages'];
+	const entries: unknown[] = Array.isArray(declared) ? [...declared] : [];
+	const remove = new Set(options.remove ?? []);
+	const kept = entries.filter(entry => !(typeof entry === 'string' && remove.has(entry)));
 	for (const name of options.add ?? []) {
-		if (typeof name === 'string' && name.trim().length > 0) {
-			current.add(name.trim());
+		const spec = typeof name === 'string' ? name.trim() : '';
+		if (spec.length > 0 && !kept.includes(spec)) {
+			kept.push(spec);
 		}
 	}
-	writeProfileSettings(paths, { packages: [...current] });
-	return [...current];
+	writeProfileSettings(paths, { packages: kept });
+	return kept.filter((entry): entry is string => typeof entry === 'string');
+}
+
+/** Every declared package's source, the object form included. */
+export function declaredPackageSources(paths: SetupPaths): string[] {
+	const declared = readProfileSettings(paths)['packages'];
+	if (!Array.isArray(declared)) {
+		return [];
+	}
+	return declared.flatMap(entry => {
+		const source = typeof entry === 'string' ? entry : typeof entry === 'object' && entry !== null ? (entry as { source?: unknown }).source : undefined;
+		return typeof source === 'string' ? [source] : [];
+	});
 }
 
 /** Makes a model the profile's default, and the one a new conversation opens with. */

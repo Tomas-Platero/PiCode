@@ -20,7 +20,8 @@ import * as path from 'node:path';
 import { searchPackages, type FetchFn } from './packages-registry';
 import { packageNameOf } from './left-behind-packages';
 import { pendingExtensionsFile, readPendingExtensions } from './import-catalog';
-import { readPackages, setPackages, type SetupPaths } from './onboarding-settings';
+import { declaredPackageSources, setPackages, type SetupPaths } from './onboarding-settings';
+import { PRODUCT_PACKAGES } from './product-packages';
 
 /** One result row, the same shape for both galleries. */
 export interface AddonRow {
@@ -74,11 +75,13 @@ function installedExtensionIds(paths: SetupPaths): string[] {
 }
 
 export function addonsState(paths: SetupPaths): AddonsState {
-	const declared = readPackages(paths);
+	const declared = declaredPackageSources(paths);
 	const added = declared.filter(entry => entry === `npm:${packageNameOf(entry)}` && isPackageName(entry.slice(4))).map(entry => entry.slice(4));
+	// What PiCode ships counts as there even before the editor first writes it into the profile.
+	const included = new Set([...PRODUCT_PACKAGES.map(pkg => pkg.name), ...declared.map(packageNameOf)]);
 	return {
 		addedPackages: added,
-		includedPackages: [...new Set(declared.map(packageNameOf))].filter(name => !added.includes(name)),
+		includedPackages: [...included].filter(name => !added.includes(name)),
 		queuedExtensions: readPendingExtensions(paths.userDataPath),
 		installedExtensions: installedExtensionIds(paths),
 	};
@@ -89,9 +92,9 @@ export function setAddonPackage(paths: SetupPaths, name: unknown, on: boolean): 
 	if (!isPackageName(name)) {
 		throw new Error('not a package name');
 	}
-	const declared = readPackages(paths);
+	const declared = declaredPackageSources(paths);
 	if (on) {
-		if (!declared.some(entry => packageNameOf(entry) === name)) {
+		if (!declared.some(entry => packageNameOf(entry) === name) && !PRODUCT_PACKAGES.some(pkg => pkg.name === name)) {
 			setPackages(paths, { add: [`npm:${name}`] });
 		}
 	} else {

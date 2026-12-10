@@ -52,7 +52,23 @@ test("PiCode's own pinned packages show as included and are never removed from h
 	assert.deepStrictEqual(declared(p), ['npm:gentle-pi@5.1.0']);
 	const state = addonsState(p);
 	assert.deepStrictEqual(state.addedPackages, []);
-	assert.deepStrictEqual(state.includedPackages, ['gentle-pi']);
+	assert.ok(state.includedPackages.includes('gentle-pi'));
+});
+
+test("adding a package keeps PiCode's own entries, object form included, and lists what PiCode ships", () => {
+	const p = paths();
+	const gentle = { source: 'npm:gentle-pi@5.1.0', extensions: ['!extensions/x.ts'], themes: [] };
+	writeFileSync(path.join(p.profileDir, 'settings.json'), JSON.stringify({ packages: [gentle, 'npm:pi-intercom@0.19.0'] }));
+	setAddonPackage(p, 'pi-mcp-adapter', true);
+	assert.deepStrictEqual(declared(p), [gentle, 'npm:pi-intercom@0.19.0', 'npm:pi-mcp-adapter']);
+	setAddonPackage(p, 'pi-mcp-adapter', false);
+	assert.deepStrictEqual(declared(p), [gentle, 'npm:pi-intercom@0.19.0']);
+	const included = addonsState(paths()).includedPackages;
+	for (const name of ['gentle-pi', 'gentle-engram', 'pi-intercom', 'pi-web-access']) {
+		assert.ok(included.includes(name), name);
+	}
+	setAddonPackage(p, 'gentle-engram', true);
+	assert.deepStrictEqual(declared(p), [gentle, 'npm:pi-intercom@0.19.0']);
 });
 
 test('names and ids that are not plain package names or extension ids are refused', () => {

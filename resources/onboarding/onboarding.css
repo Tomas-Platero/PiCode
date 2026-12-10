@@ -265,6 +265,10 @@ button:disabled {
 	padding: 32px 44px 8px;
 	/* Both edges: with the gutter on the right only, every centred block sat 15 px off centre. */
 	scrollbar-gutter: stable both-edges;
+	/* Content scrolling under the guide fades out instead of being cut at a hard edge; at rest
+	   the padding keeps everything clear of the fade. */
+	-webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 28px, #000 calc(100% - 20px), transparent 100%);
+	mask-image: linear-gradient(to bottom, transparent 0, #000 28px, #000 calc(100% - 20px), transparent 100%);
 }
 
 .notice {
