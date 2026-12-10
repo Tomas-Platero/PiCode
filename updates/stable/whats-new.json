@@ -1,6 +1,10 @@
 {
 	"versions": [
 		{
+			"version": "3.1.28",
+			"notes": "### ✨ New\n\n- tell about PDF previews in What's New\n- open PDFs inside PiCode\n- duplicate a tab in the integrated browser\n\n### 🐛 Fixed\n\n- accept canonical Windows engine paths\n- recover interrupted component updates"
+		},
+		{
 			"version": "3.1.27",
 			"notes": "### 🐛 Fixed\n\n- cloud sync keeps working in PiCode 3.1.27\n- accept a ref that still arrives framed as an ETag\n- cloud sync rejected the ref it had stored with ETag quotes"
 		},
@@ -115,10 +119,6 @@
 		{
 			"version": "3.0.3",
 			"notes": "### ⬆️ Updated\n\n- **pi 1.7.0** comes built in, with prompt caching for GitHub Copilot models and fixes for several providers.\n- **A newer JavaScript debugger** (1.140.1), the same one VS Code 1.148 ships.\n\n### 🐛 Fixed\n\n- **A typo in your model file is named in the chat.** Instead of just saying a model was not found, the chat tells you what is wrong in the file.\n- **Help make PiCode better is now only about PiCode.** pi no longer sends its own install notice, so the switch in Settings › Account › Privacy covers only PiCode's anonymous counts."
-		},
-		{
-			"version": "3.0.2",
-			"notes": "### 🐛 Fixed\n\n- **Each window keeps its own layout.** With two PiCode windows open, one can be in Agent and the other in Editor: switching one no longer switches the other. Each folder remembers its layout, and a new window opens in the one you picked last.\n- **PiCode shows its own name in Start.** Pinned to the Start menu, PiCode appeared under a borrowed name. Now it says PiCode, as it should."
 		}
 	]
 }
