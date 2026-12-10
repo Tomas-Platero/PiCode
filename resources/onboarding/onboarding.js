@@ -214,6 +214,10 @@ const state = {
 	modelQuery: '',
 	/** Walk only the steps still to do (chosen on the "already set" screen). */
 	fastTrack: false,
+	/** The furthest step reached: what lies before it was passed, even after going back. */
+	furthest: 0,
+	/** Steps the person came back to after leaving them behind, until they move on from them. */
+	backtracked: new Set(),
 	/** The "already set" screen is offered once, when leaving the welcome. */
 	readyOffered: false,
 	/** What an earlier setup left unfinished (from onboarding.json). */
@@ -691,7 +695,7 @@ let shownStep = -1;
  * The coach: PiCode explains each screen in a speech bubble
  * ------------------------------------------------------------------ */
 
-const coach = { key: undefined, lines: [], index: 0, reaction: undefined, text: '', typed: 0, timer: undefined, wait: undefined, waitLeft: undefined, waitStart: 0, hover: false, quiet: false, pending: undefined, model: undefined, parts: undefined };
+const coach = { key: undefined, lines: [], index: 0, reaction: undefined, arrival: undefined, greeted: false, text: '', typed: 0, timer: undefined, wait: undefined, waitLeft: undefined, waitStart: 0, hover: false, quiet: false, pending: undefined, model: undefined, parts: undefined };
 
 /** What PiCode says on each screen, one bubble after another. */
 const COACH_SCENES = {
@@ -731,6 +735,47 @@ function coachKey() {
 		return 'coachReady';
 	}
 	return signedIn ? 'coachSignedIn' : 'coachWelcome';
+}
+
+/** A few ways to say the same thing, so coming back does not sound like a recording. */
+const COACH_ARRIVALS = {
+	skipped: ['coachBackSkipped1', 'coachBackSkipped2', 'coachBackSkipped3'],
+	needed: ['coachBackNeeded1', 'coachBackNeeded2'],
+	resume: ['coachResume1', 'coachResume2'],
+	oneLess: ['coachOneLess1', 'coachOneLess2'],
+	oneLessNext: ['coachOneLessNext'],
+	allDone: ['coachAllDone'],
+};
+
+/** Picks one of the ways to say it, never the same one twice in a row. */
+function arrivalLine(kind) {
+	const options = COACH_ARRIVALS[kind];
+	const fresh = options.filter(key => key !== coach.lastArrival);
+	const key = fresh[Math.floor(Math.random() * fresh.length)] ?? options[0];
+	coach.lastArrival = key;
+	return key;
+}
+
+/**
+ * What PiCode notices about the move from one screen to another, said before the screen's own
+ * lines. Called before the move, while the old state still says why.
+ */
+function noticeArrival(from, to) {
+	const step = STEPS[to];
+	const fromStep = STEPS[from];
+	// Leaving a step that had been left behind, now done, straight into another one: both at once.
+	// Only a step really done counts: leaving the model step without a model is not "one less".
+	const finished = state.backtracked.has(fromStep) && to > from && !missingRequired(fromStep);
+	if (finished) { state.backtracked.delete(fromStep); }
+	// Arriving at a step that was left behind, or that the chat still needs and was already passed.
+	if (railNeeds(step, to)) { state.backtracked.add(step); return arrivalLine('needed'); }
+	if (leftBehind(step, to)) { state.backtracked.add(step); return finished ? arrivalLine('oneLessNext') : arrivalLine('skipped'); }
+	// Leaving a step that had been left behind, now done: one less, or nothing left at all.
+	if (finished) {
+		const still = pendingSteps().filter(other => other !== fromStep);
+		return still.length === 0 ? arrivalLine('allDone') : arrivalLine('oneLess');
+	}
+	return undefined;
 }
 
 /** Asks PiCode to answer what the person just picked; the next paint says it. */
@@ -808,7 +853,8 @@ function coachGoTo(index) {
 function coachNext() {
 	if (coach.reaction !== undefined) {
 		coach.reaction = undefined;
-		if (coach.index < coach.lines.length - 1) { coach.index++; }
+		// After a greeting the screen's first line has not been said yet.
+		if (coach.greeted) { coach.greeted = false; } else if (coach.index < coach.lines.length - 1) { coach.index++; }
 		speak();
 		return;
 	}
@@ -916,7 +962,11 @@ function renderCoach() {
 		coach.key = key;
 		coach.lines = COACH_SCENES[key];
 		coach.index = 0;
-		coach.reaction = undefined;
+		// Arriving for a reason (a step jumped over, one the chat needs, where the last setup stopped):
+		// PiCode says it first, then the usual explanation follows.
+		coach.reaction = coach.arrival;
+		coach.greeted = coach.arrival !== undefined;
+		coach.arrival = undefined;
 		if (moved) { coach.parts.mark.dispatchEvent(new Event('mouseenter')); }
 		speak();
 		return;
@@ -2672,7 +2722,7 @@ function leftBehind(step, index) {
 	if (index === state.step || state.visited.has(index) || readyStep(step) || missingRequired(step) || step === 'welcome' || step === 'done') {
 		return false;
 	}
-	return (freshFirstRun() && index < state.step) || state.savedPending.includes(step);
+	return (freshFirstRun() && index < state.furthest) || state.savedPending.includes(step);
 }
 
 /** Steps before this one that were left behind. */
@@ -2703,7 +2753,7 @@ function pendingSteps() {
  * so the same lack reads the same whether the step was opened or jumped over.
  */
 function railNeeds(step, index) {
-	return index !== state.step && missingRequired(step) && (state.visited.has(index) || index < state.step || !freshFirstRun());
+	return index !== state.step && missingRequired(step) && (state.visited.has(index) || index < state.furthest || !freshFirstRun());
 }
 
 /** Tells the window what is unfinished, so even a closed window leaves the right reminder. */
@@ -2720,7 +2770,8 @@ function reportPending() {
 /** Said once at the end when steps were left behind: PiCode recommends going back, one click away. */
 function missingNotice() {
 	const required = STEPS.filter(missingRequired);
-	const missing = STEPS.filter(step => required.includes(step) || skippedSteps().includes(step));
+	// What the chat needs comes first, and so does the way back to it.
+	const missing = [...required, ...skippedSteps().filter(step => !required.includes(step))];
 	if (missing.length === 0) { return undefined; }
 	const names = missing.map(step => t('steps')[step] ?? step);
 	const blocking = required.length > 0;
@@ -3083,16 +3134,20 @@ function go(index) {
 		setWelcomeStage('ready');
 		return;
 	}
+	coach.arrival = coach.arrival ?? noticeArrival(state.step, index);
 	// Back on the first step from elsewhere: the account, not the "already set" screen.
 	if (index === 0 && state.welcomeStage === 'ready') { state.welcomeStage = 'account'; }
 	if (STEPS[index] === 'packages') { switchAddons('package'); }
 	if (STEPS[index] === 'extensions') { switchAddons('extension'); }
 	state.step = index;
+	state.furthest = Math.max(state.furthest, index);
 	state.visited.add(index);
 	state.previewTheme = undefined;
 	// An alert belongs to the screen that raised it.
 	setNotice(undefined);
 	render();
+	// A greeting is for this arrival only; one the paint did not use is dropped, never said later.
+	coach.arrival = undefined;
 }
 
 /** Records the setup and lets the editor open. */
@@ -3361,6 +3416,11 @@ async function main() {
 	void loadProviders();
 	// Reopened with steps still pending: start at the first one, the reason it was reopened.
 	const resume = state.mode !== 'first-run' && state.mode !== 'import' ? STEPS.findIndex(step => state.savedPending.includes(step) && !stepConfigured(step)) : -1;
+	if (resume > 0) {
+		// Reopened where the last setup stopped: PiCode remembers it, like a person would.
+		coach.arrival = arrivalLine('resume');
+		state.backtracked.add(STEPS[resume]);
+	}
 	go(resume > 0 ? resume : 0);
 	queueLanguagePreparation(language);
 	// Opened by the editor's Import command: that view is the whole window.
