@@ -582,7 +582,7 @@ let shownStep = -1;
  * The coach: PiCode explains each screen in a speech bubble
  * ------------------------------------------------------------------ */
 
-const coach = { key: undefined, lines: [], index: 0, reaction: undefined, text: '', typed: 0, timer: undefined, wait: undefined, hover: false, quiet: false, pending: undefined, model: undefined, parts: undefined };
+const coach = { key: undefined, lines: [], index: 0, reaction: undefined, text: '', typed: 0, timer: undefined, wait: undefined, waitLeft: undefined, waitStart: 0, hover: false, quiet: false, pending: undefined, model: undefined, parts: undefined };
 
 /** What PiCode says on each screen, one bubble after another. */
 const COACH_SCENES = {
@@ -646,8 +646,19 @@ function buildCoach(host) {
 			coachNext();
 		}
 	});
-	bubble.addEventListener('mouseenter', () => { coach.hover = true; clearTimeout(coach.wait); });
-	bubble.addEventListener('mouseleave', () => { coach.hover = false; waitThenContinue(); });
+	bubble.addEventListener('mouseenter', () => {
+		coach.hover = true;
+		host.classList.add('paused');
+		if (coach.waitLeft !== undefined) {
+			clearTimeout(coach.wait);
+			coach.waitLeft = Math.max(0, coach.waitLeft - (Date.now() - coach.waitStart));
+		}
+	});
+	bubble.addEventListener('mouseleave', () => {
+		coach.hover = false;
+		host.classList.remove('paused');
+		waitThenContinue();
+	});
 	close.addEventListener('click', () => {
 		finishTalking();
 		clearTimeout(coach.wait);
@@ -686,13 +697,22 @@ function coachNext() {
 	}
 }
 
-/** Leaves time to read the bubble, then goes on by itself; hovering the bubble holds it. */
+/** Leaves time to read the bubble, then goes on by itself; the current dot fills up meanwhile, and hovering the bubble holds both. */
 function waitThenContinue() {
 	clearTimeout(coach.wait);
 	if (coach.quiet || coach.hover || coach.typed < coach.text.length || coach.reaction !== undefined || coach.index >= coach.lines.length - 1) {
 		return;
 	}
-	coach.wait = setTimeout(coachNext, 2200 + Array.from(coach.text).length * 40);
+	if (coach.waitLeft === undefined) {
+		coach.waitLeft = 2200 + Array.from(coach.text).length * 40;
+		const fill = coach.parts.nav.querySelector('.coach-dot.current .coach-fill');
+		if (fill) {
+			fill.style.animationDuration = `${coach.waitLeft}ms`;
+			fill.classList.add('run');
+		}
+	}
+	coach.waitStart = Date.now();
+	coach.wait = setTimeout(coachNext, coach.waitLeft);
 }
 
 function renderCoachNav() {
@@ -702,11 +722,14 @@ function renderCoachNav() {
 	if (!many) { nav.replaceChildren(); return; }
 	const current = coach.reaction === undefined ? coach.index : -1;
 	const dots = coach.lines.map((_, index) => el('button', {
-		type: 'button', class: `coach-dot${index === current ? ' current' : ''}`, 'aria-label': `${index + 1} / ${coach.lines.length}`,
+		type: 'button', class: `coach-dot${index === current ? ' current' : ''}${index < current ? ' read' : ''}`, 'aria-label': `${index + 1} / ${coach.lines.length}`,
 		onclick: () => coachGoTo(index),
-	}));
+	}, index === current ? el('span', { class: `coach-fill${index === coach.lines.length - 1 ? ' full' : ''}` }) : undefined));
 	const more = coach.reaction !== undefined || coach.index < coach.lines.length - 1;
-	nav.replaceChildren(...dots, more ? el('button', { type: 'button', class: 'coach-next', text: `${t('coachNext')} ›`, onclick: () => coachNext() }) : undefined);
+	nav.replaceChildren(...dots);
+	if (more) {
+		nav.append(el('button', { type: 'button', class: 'coach-next', text: `${t('coachNext')} ›`, onclick: () => coachNext() }));
+	}
 }
 
 function finishTalking() {
@@ -730,6 +753,7 @@ function say(text) {
 	clearTimeout(coach.wait);
 	coach.text = text;
 	coach.typed = 0;
+	coach.waitLeft = undefined;
 	parts.ghost.textContent = text;
 	parts.spoken.textContent = text;
 	parts.typed.textContent = '';

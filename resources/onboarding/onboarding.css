@@ -2253,7 +2253,15 @@ button.secondary.compact {
 .coach-nav { display: flex; align-items: center; gap: 6px; margin-top: 10px; }
 .coach-nav[hidden] { display: none; }
 .coach-dot { width: 7px; height: 7px; padding: 0; border: 0; border-radius: 4px; background: color-mix(in srgb, currentColor 28%, transparent); cursor: pointer; transition: width 0.25s ease, background 0.25s ease; }
-.coach-dot.current { width: 20px; background: var(--accent); }
+.coach-dot { position: relative; overflow: hidden; }
+/* The current dot is a little bar that fills while PiCode waits to go on; hovering the bubble pauses it. */
+.coach-dot.current { width: 34px; background: color-mix(in srgb, var(--accent) 28%, transparent); }
+.coach-dot.read { background: color-mix(in srgb, var(--accent) 70%, transparent); }
+.coach-fill { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: inherit; background: var(--accent); }
+.coach-fill.full { width: 100%; }
+.coach-fill.run { animation: coach-fill linear forwards; }
+.coach.paused .coach-fill.run { animation-play-state: paused; }
+@keyframes coach-fill { from { width: 0; } to { width: 100%; } }
 .coach-next { margin-left: auto; padding: 3px 8px; border: 0; border-radius: 7px; background: none; color: var(--accent); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
 .coach-next:hover { background: color-mix(in srgb, var(--accent) 16%, transparent); }
 .coach-bubble { cursor: pointer; }
