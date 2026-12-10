@@ -499,6 +499,8 @@ const PREVIEWS: Record<WhatsNewPreview, (parent: HTMLElement, store: DisposableS
 	enhance: enhancePreview,
 	instructions: instructionsPreview,
 	pdf: pdfPreview,
+	setupGuide: setupGuidePreview,
+	cloudRestore: cloudRestorePreview,
 };
 
 /** A caption for the demo, and a button that plays it again. */
@@ -1579,6 +1581,80 @@ function setupPreview(parent: HTMLElement, store: DisposableStore): void {
 		});
 	};
 	draw();
+}
+
+function setupGuidePreview(parent: HTMLElement, store: DisposableStore): void {
+	// The setup's rail: opening a step tints it, and the ones jumped past stay in red.
+	const steps = [
+		{ icon: Codicon.account, label: localize('picodeWhatsNew.setupGuide.account', "Account"), detail: localize('picodeWhatsNew.setup.stepWelcomeDetail', "Sign in or sign up, or bring your settings from your agent or VS Code.") },
+		{ icon: Codicon.layout, label: localize('picodeWhatsNew.setup.stepLayout', "Layout"), detail: localize('picodeWhatsNew.setup.stepLayoutDetail', "Agent or Editor, each drawn with its parts named."), kept: true },
+		{ icon: Codicon.hubot, label: localize('picodeWhatsNew.setup.stepAgent', "Agent"), detail: localize('picodeWhatsNew.setup.stepAgentDetail', "Connect a provider and pick a model, with a search box.") },
+		{ icon: Codicon.smiley, label: localize('picodeWhatsNew.setupGuide.aboutYou', "About you"), detail: localize('picodeWhatsNew.setupGuide.aboutYouDetail', "Tell PiCode how you like to work, in your own words.") },
+		{ icon: Codicon.extensions, label: localize('picodeWhatsNew.setupGuide.addons', "Add-ons"), detail: localize('picodeWhatsNew.setupGuide.addonsDetail', "Pick agent packages and editor extensions from their galleries.") },
+		{ icon: Codicon.symbolColor, label: localize('picodeWhatsNew.setup.stepLook', "Look"), detail: localize('picodeWhatsNew.setup.stepLookDetail', "Pick a theme and see it beside the grid."), kept: true },
+		{ icon: Codicon.check, label: localize('picodeWhatsNew.setup.stepReady', "Ready"), detail: localize('picodeWhatsNew.setup.stepReadyDetail', "What you chose, and where to start.") },
+	];
+	const opened = new Set<number>([0]);
+	let chosen = 0;
+	demoBar(parent, localize('picodeWhatsNew.setupGuide.demo', "Jump to any step and watch the colours."), store);
+	const guide = append(parent, $('.picode-whatsnew-guide'));
+	append(guide, $(`span.picode-whatsnew-guide-face${ThemeIcon.asCSSSelector(Codicon.hubot)}`));
+	const bubble = append(guide, $('.picode-whatsnew-guide-bubble', { role: 'status' }));
+	const list = append(parent, $('.picode-whatsnew-list.guide'));
+	const rows = steps.map((step, index) => {
+		const row = append(list, $('button.picode-whatsnew-row.step', { type: 'button' }));
+		const icon = append(row, $('span'));
+		append(row, $('span.picode-whatsnew-row-label')).textContent = step.label;
+		const note = append(row, $('span.picode-whatsnew-row-detail'));
+		store.add(addDisposableListener(row, EventType.CLICK, () => {
+			chosen = index;
+			opened.add(index);
+			draw();
+		}));
+		return { row, icon, note };
+	});
+	const draw = () => {
+		bubble.textContent = steps[chosen].detail;
+		rows.forEach(({ row, icon, note }, index) => {
+			const step = steps[index];
+			const seen = opened.has(index);
+			const state = index === chosen ? 'doing' : seen ? step.kept ? 'kept' : 'done' : index < Math.max(...opened) ? 'missed' : 'pending';
+			row.className = `picode-whatsnew-row step ${state}`;
+			icon.className = `picode-whatsnew-row-icon ${ThemeIcon.asClassName(state === 'done' ? Codicon.check : step.icon)}`;
+			note.textContent = state === 'kept'
+				? localize('picodeWhatsNew.setupGuide.kept', "As it came")
+				: state === 'missed' ? localize('picodeWhatsNew.setupGuide.missed', "Not opened yet") : '';
+		});
+	};
+	draw();
+}
+
+function cloudRestorePreview(parent: HTMLElement, store: DisposableStore): void {
+	// What comes back from the cloud, one part at a time.
+	const parts = [
+		{ icon: Codicon.settingsGear, label: localize('picodeSyncSettings', "Settings") },
+		{ icon: Codicon.hubot, label: localize('picodeSyncAgents', "Agents and skills") },
+		{ icon: Codicon.mcp, label: localize('picodeSyncPartMcp', "MCP servers") },
+	];
+	let list: HTMLElement;
+	const play = playDemo(parts.length + 1, store, current => {
+		clearNode(list);
+		parts.forEach((part, index) => {
+			const state = index < current ? 'done' : index === current ? 'doing' : 'pending';
+			const row = append(list, $(`.picode-whatsnew-row.step.${state}`));
+			const icon = state === 'done' ? Codicon.check : state === 'doing' ? Codicon.loading : part.icon;
+			append(row, $(`span.picode-whatsnew-row-icon${ThemeIcon.asCSSSelector(icon)}`));
+			append(row, $('span.picode-whatsnew-row-label')).textContent = part.label;
+		});
+		if (current >= parts.length) {
+			const ready = append(list, $('.picode-whatsnew-row.restored'));
+			append(ready, $(`span${ThemeIcon.asCSSSelector(Codicon.passFilled)}`));
+			append(ready, $('span.picode-whatsnew-row-label')).textContent = localize('picodeWhatsNew.cloudRestore.ready', "This is already set");
+		}
+	});
+	demoBar(parent, localize('picodeWhatsNew.cloudRestore.demo', "Watch a computer get its settings back."), store, play);
+	list = append(parent, $('.picode-whatsnew-list'));
+	play();
 }
 
 function parallelSessionsPreview(parent: HTMLElement, store: DisposableStore): void {

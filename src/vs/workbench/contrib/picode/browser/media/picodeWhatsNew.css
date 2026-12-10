@@ -1457,3 +1457,50 @@ button.picode-whatsnew-imagetool.active {
 		transition: none;
 	}
 }
+
+/* The guided setup: what PiCode says about the step, over the rail with its colours. */
+.picode-whatsnew-guide {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	margin: 4px 0 10px;
+}
+
+.picode-whatsnew-guide-face {
+	flex: none;
+	font-size: 22px;
+	color: var(--vscode-textLink-foreground);
+}
+
+.picode-whatsnew-guide-bubble {
+	flex: 1;
+	min-height: 32px;
+	box-sizing: border-box;
+	padding: 8px 12px;
+	border-radius: 12px 12px 12px 4px;
+	background: color-mix(in srgb, var(--vscode-textLink-foreground) 12%, transparent);
+	font-size: 12px;
+	line-height: 1.4;
+}
+
+.picode-whatsnew-list.guide .picode-whatsnew-row {
+	border-left: 2px solid transparent;
+}
+
+.picode-whatsnew-list.guide .picode-whatsnew-row.doing {
+	border-left-color: var(--vscode-textLink-foreground);
+	background: color-mix(in srgb, var(--vscode-textLink-foreground) 10%, transparent);
+}
+
+.picode-whatsnew-list.guide .done .picode-whatsnew-row-icon,
+.picode-whatsnew-row.restored {
+	color: var(--vscode-charts-green);
+}
+
+.picode-whatsnew-list.guide .kept :is(.picode-whatsnew-row-icon, .picode-whatsnew-row-detail) {
+	color: var(--vscode-charts-purple);
+}
+
+.picode-whatsnew-list.guide .missed :is(.picode-whatsnew-row-icon, .picode-whatsnew-row-detail) {
+	color: var(--vscode-charts-red);
+}

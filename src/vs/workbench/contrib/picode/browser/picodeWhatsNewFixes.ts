@@ -24,6 +24,26 @@ export interface IWhatsNewFix {
 export function whatsNewFixes(): readonly IWhatsNewFix[] {
 	return [
 		{
+			since: '3.2.0',
+			text: localize('picodeWhatsNew.fix.setupClose', "**Closing the setup is just closing it.** Opening the setup again and closing it no longer brings back the reminder of steps you had already finished."),
+		},
+		{
+			since: '3.2.0',
+			text: localize('picodeWhatsNew.fix.setupCard', "**What's missing, in one look.** If PiCode still needs a provider or a model, a clearer card above the chat box says which of the two steps is left."),
+		},
+		{
+			since: '3.2.0',
+			text: localize('picodeWhatsNew.fix.syncChoice', "**One answer for all your files.** When Cloud sync finds different versions on two computers, your choice now covers every file at once, and PiCode checks with you first."),
+		},
+		{
+			since: '3.2.0',
+			text: localize('picodeWhatsNew.fix.nan', "**Replies with NaN models stay steady.** Gentle AI 5.2 fixes at its source the problem that could stop them."),
+		},
+		{
+			since: '3.2.0',
+			text: localize('picodeWhatsNew.fix.plainErrors', "**Problems in plain words.** When something doesn't work, PiCode says what happened and what to do, instead of showing a technical message."),
+		},
+		{
 			since: '3.1.28',
 			text: localize('picodeWhatsNew.fix.updateRecovery', "**Safer updates.** If an update doesn't work or is interrupted, PiCode can return to the previous version and keep your answers working."),
 		},

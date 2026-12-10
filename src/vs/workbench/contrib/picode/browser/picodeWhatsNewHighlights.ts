@@ -8,7 +8,7 @@ import { ThemeIcon } from '../../../../base/common/themables.js';
 import { localize } from '../../../../nls.js';
 
 /** The little working demo beside a highlight's explanation. */
-export type WhatsNewPreview = 'layout' | 'issues' | 'plan' | 'job' | 'plans' | 'sync' | 'import' | 'changedFiles' | 'exclude' | 'terminalDialogs' | 'problems' | 'statusSections' | 'context' | 'providers' | 'projects' | 'usage' | 'browser' | 'usageAlerts' | 'sessionBranches' | 'parallelSessions' | 'setup' | 'agentProfiles' | 'syncParts' | 'settings' | 'themes' | 'chatPreferences' | 'imageMarkup' | 'schedule' | 'inbox' | 'chatVisual' | 'browserSignIn' | 'askPassword' | 'controlled' | 'artifacts' | 'shareLink' | 'planMode' | 'imageGen' | 'wellbeing' | 'newSessionOffer' | 'askPermission' | 'enhance' | 'instructions' | 'pdf';
+export type WhatsNewPreview = 'layout' | 'issues' | 'plan' | 'job' | 'plans' | 'sync' | 'import' | 'changedFiles' | 'exclude' | 'terminalDialogs' | 'problems' | 'statusSections' | 'context' | 'providers' | 'projects' | 'usage' | 'browser' | 'usageAlerts' | 'sessionBranches' | 'parallelSessions' | 'setup' | 'agentProfiles' | 'syncParts' | 'settings' | 'themes' | 'chatPreferences' | 'imageMarkup' | 'schedule' | 'inbox' | 'chatVisual' | 'browserSignIn' | 'askPassword' | 'controlled' | 'artifacts' | 'shareLink' | 'planMode' | 'imageGen' | 'wellbeing' | 'newSessionOffer' | 'askPermission' | 'enhance' | 'instructions' | 'pdf' | 'setupGuide' | 'cloudRestore';
 
 /** What a highlight's button does for real in the editor (see `picodeWhatsNewWindow.ts`). */
 export type WhatsNewAction = 'switchLayout' | 'connect' | 'openAccount' | 'showTasks' | 'openImport' | 'fileList' | 'excludeSetting' | 'newTerminal' | 'browseExtensions' | 'chooseSections' | 'showStatus' | 'openProviders' | 'addProject' | 'showUsageLimits' | 'openBrowser' | 'newIsolatedSession' | 'openSetup' | 'openAgentProfiles' | 'openCloudSync' | 'openSettings' | 'openThemes' | 'openChat' | 'openScheduled' | 'tryAgentLayout' | 'openChatSettings' | 'openArtifacts' | 'openWellbeing' | 'openInstructions';
@@ -36,6 +36,36 @@ export interface IWhatsNewHighlight {
 
 export function whatsNewHighlights(): readonly IWhatsNewHighlight[] {
 	return [
+		{
+			id: 'setupGuide',
+			since: '3.2.0',
+			plan: 'free',
+			icon: Codicon.rocket,
+			title: localize('picodeWhatsNew.setupGuide.title', "A setup that shows you the way"),
+			summary: localize('picodeWhatsNew.setupGuide.summary', "PiCode walks you through the first steps itself, with a few words on each one, and always shows what's done and what's left."),
+			points: [
+				localize('picodeWhatsNew.setupGuide.point1', "The colours tell you where you are: green for what you chose, violet for what came ready, red for what you haven't opened yet."),
+				localize('picodeWhatsNew.setupGuide.point2', "In a hurry? Leave the rest as it comes and start right away. You can open the setup again whenever you like."),
+				localize('picodeWhatsNew.setupGuide.point3', "New along the way: tell PiCode about you, and pick agent packages and editor extensions."),
+			],
+			preview: 'setupGuide',
+			action: 'openSetup',
+		},
+		{
+			id: 'cloudRestore',
+			since: '3.2.0',
+			plan: 'pro',
+			icon: Codicon.cloudDownload,
+			title: localize('picodeWhatsNew.cloudRestore.title', "Your PiCode, on your new computer"),
+			summary: localize('picodeWhatsNew.cloudRestore.summary', "Sign in with Pro when you set up a computer and bring everything back: your settings, your agents, your extensions. Then PiCode takes you only through what's left."),
+			points: [
+				localize('picodeWhatsNew.cloudRestore.point1', "One button and you're back where you left off, in under a minute."),
+				localize('picodeWhatsNew.cloudRestore.point2', "If that computer already has things of yours, PiCode asks which ones to keep."),
+				localize('picodeWhatsNew.cloudRestore.point3', "Keys and sign-ins never travel, so you connect your AI provider again on each computer."),
+			],
+			preview: 'cloudRestore',
+			action: 'openCloudSync',
+		},
 		{
 			id: 'pdfPreview',
 			since: '3.1.28',
