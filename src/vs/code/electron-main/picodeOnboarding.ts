@@ -418,12 +418,20 @@ export async function showOnboardingWindow(deps: OnboardingDeps, mode: Onboardin
 		return {};
 	}
 
+	// Opened from the editor: it belongs to that window, above it and centred on it, like a settings
+	// dialog, so a click on the editor never hides it behind.
+	const owner = mode === 'setup' || mode === 'import' ? editorOwner(deps) : undefined;
+	const area = owner?.getBounds();
+	const width = area ? Math.max(880, Math.min(1240, area.width - 80)) : 1240;
+	const height = area ? Math.max(620, Math.min(820, area.height - 60)) : 820;
 	const window = new BrowserWindow({
-		width: 1240,
-		height: 820,
+		width,
+		height,
 		minWidth: 880,
 		minHeight: 620,
-		center: true,
+		...(owner && area
+			? { parent: owner, x: Math.round(area.x + (area.width - width) / 2), y: Math.round(area.y + (area.height - height) / 2) }
+			: { center: true }),
 		show: false,
 		autoHideMenuBar: true,
 		title: 'PiCode',
@@ -572,10 +580,12 @@ export async function showOnboardingWindow(deps: OnboardingDeps, mode: Onboardin
 		if (window.isDestroyed()) {
 			return;
 		}
-		window.setAlwaysOnTop(true);
-		// Opens maximized: the setup is the only thing on screen at that moment, and its steps
-		// (the model table, the galleries) read better with the room.
-		window.maximize();
+		if (owner === undefined) {
+			window.setAlwaysOnTop(true);
+			// Opens maximized: the setup is the only thing on screen at that moment, and its steps
+			// (the model table, the galleries) read better with the room.
+			window.maximize();
+		}
 		window.show();
 		window.focus();
 		setTimeout(() => {
@@ -1108,6 +1118,14 @@ export async function runOnboardingGate(deps: OnboardingDeps): Promise<Onboardin
 		deps.logService.warn('[picode-onboarding] the setup failed; opening the editor', error);
 		return {};
 	}
+}
+
+/** The editor window a reopened setup belongs to: the focused one, else any visible editor. */
+function editorOwner(deps: OnboardingDeps): BrowserWindow | undefined {
+	const editor = (candidate: BrowserWindow | null | undefined): candidate is BrowserWindow =>
+		!!candidate && !candidate.isDestroyed() && candidate !== currentWindow && candidate.isVisible() && !deps.isSyncWindow?.(candidate.id);
+	const focused = BrowserWindow.getFocusedWindow();
+	return editor(focused) ? focused : BrowserWindow.getAllWindows().find(editor);
 }
 
 /** The setup window as the in-editor command opens it: same page, `setup` mode. */
