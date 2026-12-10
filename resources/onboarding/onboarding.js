@@ -146,7 +146,13 @@ const PLANS_URL = 'https://www.getpicode.app/pricing';
 const PASTE_FALLBACK_MS = 30000;
 const SIGN_IN_OPEN_TIMEOUT_MS = 30000;
 
-const STEPS = ['welcome', 'layout', 'agent', 'gentle', 'you', 'addons', 'look', 'done'];
+const STEPS = ['welcome', 'layout', 'provider', 'agent', 'gentle', 'memory', 'you', 'packages', 'extensions', 'look', 'done'];
+/** Steps shown under a heading of their own in the rail: the heading's name and its steps. */
+const STEP_GROUPS = [
+	{ name: 'agentGroup', steps: ['provider', 'agent'] },
+	{ name: 'gentleGroup', steps: ['gentle', 'memory'] },
+	{ name: 'addons', steps: ['packages', 'extensions'] },
+];
 
 /* ------------------------------------------------------------------ *
  * State
@@ -204,6 +210,8 @@ const state = {
 	advancedOpen: false,
 	/** The owner's instructions as they stand in the profile; undefined until read. */
 	instructions: undefined,
+	/** The Model step's filter. */
+	modelQuery: '',
 	/** Add-ons: which gallery, the query, its rows and what is already added. */
 	addonsKind: 'package',
 	addonsQuery: '',
@@ -522,6 +530,10 @@ function stepStatus(step) {
 	if (step === 'layout') {
 		return { text: state.layout === 'agent' ? t('layoutAgent') : t('layoutEditor') };
 	}
+	if (step === 'provider') {
+		const connected = providerList().filter(provider => provider.models.length > 0).length;
+		return connected > 0 ? { text: t('railProviders', connected) } : { text: t('railNoProvider'), attention: true };
+	}
 	if (step === 'agent') {
 		if (!hasModel()) {
 			return { text: t('railNoModel'), attention: true };
@@ -530,11 +542,14 @@ function stepStatus(step) {
 		return { text: ref.slice(ref.lastIndexOf('/') + 1) };
 	}
 	if (step === 'gentle') {
-		const persona = state.gentle ? PERSONAS().find(option => option.value === state.gentle.persona)?.title : undefined;
-		return { text: [persona, state.extras.memory ? t('memoryOnShort') : t('memoryOffShort')].filter(Boolean).join(' · ') };
+		const titleOf = (list, value) => list.find(option => option.value === value)?.title;
+		return { text: state.gentle ? [titleOf(PERSONAS(), state.gentle.persona), titleOf(PERMISSIONS(), state.gentle.permissions)].filter(Boolean).join(' · ') : '' };
 	}
-	if (step === 'addons') {
-		const count = addonsCount();
+	if (step === 'memory') {
+		return { text: state.extras.memory ? t('memoryOnShort') : t('memoryOffShort') };
+	}
+	if (step === 'packages' || step === 'extensions') {
+		const count = step === 'packages' ? (state.addons?.addedPackages.length ?? 0) : (state.addons?.queuedExtensions.length ?? 0);
 		return { text: count > 0 ? t('addonsAdded', count) : t('railOptional') };
 	}
 	if (step === 'you') {
@@ -547,7 +562,46 @@ function stepStatus(step) {
 }
 
 function renderRail() {
-	patch($('steps'), STEPS.map((step, index) => {
+	const rows = [];
+	let number = 0;
+	for (const [index, step] of STEPS.entries()) {
+		const group = STEP_GROUPS.find(g => g.steps.includes(step));
+		if (group === undefined) {
+			number += 1;
+			rows.push(railStep(step, index, String(number), false));
+			continue;
+		}
+		if (group.steps[0] === step) {
+			number += 1;
+			rows.push(railCategory(group, String(number)));
+		}
+		rows.push(railStep(step, index, '', true));
+	}
+	patch($('steps'), rows);
+	$('rail-subtitle').textContent = t('railSubtitle');
+	$('steps').setAttribute('aria-label', t('railSubtitle'));
+}
+
+/** A category: a numbered row like any step, opening its first step; its steps sit under it. */
+function railCategory(group, number) {
+	const indexes = group.steps.map(step => STEPS.indexOf(step));
+	const current = indexes.includes(state.step);
+	const seen = !current && indexes.every(index => state.visited.has(index));
+	const attention = seen && group.steps.some(step => stepStatus(step).attention === true);
+	return el('button', {
+		type: 'button',
+		disabled: state.sync.phase !== 'idle' && state.sync.phase !== 'complete',
+		key: `group-${group.name}`,
+		class: `step-link category${current ? ' open' : ''}${seen ? ' seen' : ''}${attention ? ' attention' : ''}`,
+		onclick: () => go(indexes[0]),
+	},
+		el('span', { class: 'step-index', 'aria-hidden': 'true', text: attention ? '!' : seen ? '✓' : number }),
+		el('span', { class: 'step-text' }, el('span', { class: 'step-name', text: t('steps')[group.name] ?? group.name })),
+	);
+}
+
+function railStep(step, index, number, inGroup) {
+	{
 		const current = index === state.step;
 		const seen = state.visited.has(index) && !current;
 		const status = stepStatus(step);
@@ -556,19 +610,17 @@ function renderRail() {
 			type: 'button',
 			disabled: state.sync.phase !== 'idle' && state.sync.phase !== 'complete',
 			key: step,
-			class: `step-link${current ? ' current' : ''}${seen ? ' seen' : ''}${attention ? ' attention' : ''}`,
+			class: `step-link${current ? ' current' : ''}${seen ? ' seen' : ''}${attention ? ' attention' : ''}${inGroup ? ' sub' : ''}`,
 			'aria-current': current ? 'step' : undefined,
 			onclick: () => go(index),
 		},
-			el('span', { class: 'step-index', 'aria-hidden': 'true', text: attention ? '!' : seen ? '✓' : String(index + 1) }),
+			el('span', { class: 'step-index', 'aria-hidden': 'true', text: inGroup ? '' : attention ? '!' : seen ? '✓' : number }),
 			el('span', { class: 'step-text' },
 				el('span', { class: 'step-name', text: t('steps')[step] ?? step }),
 				status.text ? el('span', { class: 'step-state', text: status.text }) : undefined,
 			),
 		);
-	}));
-	$('rail-subtitle').textContent = t('railSubtitle');
-	$('steps').setAttribute('aria-label', t('railSubtitle'));
+	}
 }
 
 function renderNotice() {
@@ -615,8 +667,10 @@ const COACH_SCENES = {
 	coachConflicts: ['coachConflicts'],
 	coachImport: ['coachImport', 'coachImport2'],
 	coachLayout: ['coachLayout', 'coachLayout2', 'coachLayout3'],
-	coachAgent: ['coachAgent', 'coachAgent2', 'coachAgent3'],
-	coachGentle: ['coachGentle', 'coachGentle2', 'coachGentle3'],
+	coachAgent: ['coachAgent', 'coachAgent3'],
+	coachModel: ['coachAgent2', 'coachModel2'],
+	coachGentle: ['coachGentle', 'coachGentle2'],
+	coachMemory: ['coachGentle3', 'coachMemory2'],
 	coachYou: ['coachYou', 'coachYou2'],
 	coachAddons: ['coachAddons', 'coachAddons2'],
 	coachAddonsExt: ['coachAddonsExt', 'coachAddonsExt2'],
@@ -628,7 +682,7 @@ const COACH_SCENES = {
 function coachKey() {
 	const name = STEPS[state.step];
 	if (name !== 'welcome') {
-		return { layout: 'coachLayout', agent: 'coachAgent', gentle: 'coachGentle', you: 'coachYou', addons: state.addonsKind === 'extension' ? 'coachAddonsExt' : 'coachAddons', look: 'coachLook', done: 'coachDone' }[name];
+		return { layout: 'coachLayout', provider: 'coachAgent', agent: 'coachModel', gentle: 'coachGentle', memory: 'coachMemory', you: 'coachYou', packages: 'coachAddons', extensions: 'coachAddonsExt', look: 'coachLook', done: 'coachDone' }[name];
 	}
 	const signedIn = state.account.state === 'signed-in';
 	if (state.mode === 'first-run' && state.syncAvailable && state.welcomeStage === 'cloud' && signedIn && state.account.plan === 'pro') {
@@ -842,10 +896,13 @@ function renderCoach() {
 const VIEWS = {
 	welcome: welcomeView,
 	layout: layoutView,
+	provider: providerView,
 	agent: agentView,
 	gentle: gentleView,
+	memory: memoryView,
 	you: youView,
-	addons: addonsView,
+	packages: addonsView,
+	extensions: addonsView,
 	look: lookView,
 	done: doneView,
 };
@@ -1412,16 +1469,65 @@ function countOf(models) {
 	return `${models} ${models === 1 ? t('modelWord') : t('modelCount')}`;
 }
 
-function agentView() {
+/** First half of the agent: where the thinking comes from (an account or a key). */
+function providerView() {
 	void loadProviders();
 	void loadSubscriptions();
 	return [
-		el('h2', { class: 'step-title', tabindex: '-1', text: t('agentTitle') }),
-		el('p', { class: 'lead', text: t('agentLead') }),
+		el('h2', { class: 'step-title', tabindex: '-1', text: t('providerTitle') }),
+		el('p', { class: 'lead', text: t('providerLead') }),
 		piRow(),
 		modelPanel(),
 		piAdvanced(),
 	];
+}
+
+/** Second half: one list with every model the connected providers offer, one click to use it. */
+function agentView() {
+	void loadProviders();
+	const providers = providerList().filter(provider => provider.models.length > 0);
+	const current = snapshot().defaultModel;
+	const query = state.modelQuery.trim().toLowerCase();
+	const head = [
+		el('h2', { class: 'step-title', tabindex: '-1', text: t('modelTitle') }),
+		el('p', { class: 'lead', text: t('modelLead') }),
+	];
+	if (providers.length === 0) {
+		return [...head, el('div', { class: 'panel model-empty', key: 'model-empty' },
+			el('p', { text: state.liveProviders === undefined ? t('addonsSearching') : t('modelNoProviders') }),
+			el('button', { type: 'button', class: 'primary', onclick: () => go(STEPS.indexOf('provider')) }, t('modelConnectFirst')),
+		)];
+	}
+	const groups = providers.map(provider => {
+		const refs = refsOf(provider).filter(ref => query.length === 0 || ref.toLowerCase().includes(query) || provider.name.toLowerCase().includes(query))
+			.toSorted((left, right) => left.localeCompare(right));
+		return refs.length === 0 ? undefined : el('section', { class: 'pgroup', key: `models-${provider.id}` },
+			el('h3', { class: 'pgroup-title model-group' }, providerMark(provider.id), provider.name),
+			el('div', { class: 'model-list', role: 'radiogroup', 'aria-label': provider.name }, refs.map(ref => {
+				const chosen = ref === current;
+				return el('button', {
+					type: 'button', key: ref, role: 'radio', class: `model-option${chosen ? ' chosen' : ''}`,
+					'aria-checked': chosen ? 'true' : 'false',
+					onclick: () => { if (!chosen) { void useModel(ref); } },
+				},
+					el('span', { class: 'model-radio', 'aria-hidden': 'true' }),
+					el('span', { class: 'model-name', text: ref.slice(provider.id.length + 1) }),
+					chosen ? el('span', { class: 'pill ok', text: t('inUse') }) : undefined,
+				);
+			})),
+		);
+	}).filter(Boolean);
+	return [...head, el('div', { class: 'panel', key: 'models' },
+		el('label', { class: 'search', key: 'search' },
+			el('span', { class: 'search-mark', 'aria-hidden': 'true', text: '🔎' }),
+			el('input', {
+				type: 'search', value: state.modelQuery, placeholder: t('modelSearch'), 'aria-label': t('modelSearch'), spellcheck: 'false',
+				oninput: event => { state.modelQuery = event.target.value; render(); },
+			}),
+		),
+		groups.length > 0 ? groups : el('p', { class: 'hint', text: t('providerNoMatch', state.modelQuery.trim()) }),
+		el('p', { class: 'hint', text: t('modelAgentsNote') }),
+	)];
 }
 
 /** The pi in use, on one line: the built-in one is the default and needs no decision. */
@@ -1540,7 +1646,7 @@ function modelPanel() {
 	const nothing = connected.length + subscriptions.length + keys.length === 0;
 
 	return el('div', { class: 'panel model-panel', key: 'model' },
-		status,
+		stale ? status : undefined,
 		state.modelNote ? el('p', { class: 'model-status ok', key: 'note' }, el('span', { class: 'dot ok' }), state.modelNote) : undefined,
 		orphans.length > 0 ? el('p', { class: 'hint', key: 'orphans', text: t('modelOrphanKey', orphans.join(', ')) }) : undefined,
 		el('label', { class: 'search', key: 'search' },
@@ -1596,35 +1702,16 @@ function connectedRow(provider, current) {
 	const refs = refsOf(provider).toSorted((left, right) => left.localeCompare(right));
 	const holdsCurrent = refs.includes(current);
 	const note = `${countOf(refs.length)}${provider.subscription ? ` · ${t('subSignedIn')}` : provider.hasKey === false ? ` · ${t('modelNoKey')}` : ''}`;
-	const open = state.openProvider === key;
-	const picked = refs.includes(state.pickedModel[provider.id]) ? state.pickedModel[provider.id] : holdsCurrent ? current : refs[0];
+	// Its models are chosen on the Model step: the row takes you there, filtered to this provider.
 	return providerRow({
 		key,
 		mark: providerMark(provider.id),
 		name: provider.name,
 		note,
-		chip: holdsCurrent ? t('inUse') : undefined,
+		chip: holdsCurrent ? t('inUse') : t('connected'),
 		chipOk: true,
-		open,
-		onclick: () => toggleProvider(key),
-		body: open ? [
-			el('label', { class: 'field' },
-				el('span', { class: 'field-label', text: t('modelNewConversations') }),
-				el('select', {
-					value: picked,
-					onchange: event => { state.pickedModel[provider.id] = event.target.value; render(); },
-				}, refs.map(ref => el('option', { value: ref, text: ref }))),
-			),
-			el('p', { class: 'hint', text: t('modelAgentsNote') }),
-			el('div', { class: 'panel-actions' },
-				el('button', {
-					type: 'button',
-					class: 'primary',
-					disabled: picked === undefined || picked === current,
-					onclick: () => useModel(picked),
-				}, picked === current ? t('inUse') : t('modelSaveDefault')),
-			),
-		] : undefined,
+		open: false,
+		onclick: () => { state.modelQuery = provider.name; go(STEPS.indexOf('agent')); },
 	});
 }
 
@@ -2165,17 +2252,13 @@ async function loadAddons() {
 	void searchAddons();
 }
 
-/** The step's two mini steps: agent packages first, then editor extensions. */
-const ADDON_KINDS = ['package', 'extension'];
-
+/** Each add-ons step shows one gallery; arriving at it starts a fresh search there. */
 function switchAddons(kind) {
 	if (state.addonsKind === kind) { return; }
 	state.addonsKind = kind;
 	state.addonsQuery = '';
 	state.addonsRows = undefined;
 	if (state.addons !== undefined) { void searchAddons(); }
-	render();
-	document.querySelector('.content')?.scrollTo?.({ top: 0 });
 }
 
 function onAddonsQuery(value) {
@@ -2243,8 +2326,6 @@ function addonRow(row) {
 
 function addonsView() {
 	void loadAddons();
-	const kinds = [['package', `🧩 ${t('addonsPackages')}`], ['extension', `🧰 ${t('addonsExtensions')}`]];
-	const at = ADDON_KINDS.indexOf(state.addonsKind);
 	const rows = state.addonsRows;
 	let body;
 	if (rows === undefined || (state.addonsSearching && rows.length === 0)) {
@@ -2255,21 +2336,9 @@ function addonsView() {
 		body = el('div', { class: `addons-list${state.addonsSearching ? ' busy' : ''}` }, rows.map(addonRow));
 	}
 	return [
-		el('h2', { class: 'step-title', tabindex: '-1', text: t('addonsTitle') }),
+		el('h2', { class: 'step-title', tabindex: '-1', text: state.addonsKind === 'package' ? `🧩 ${t('addonsPackages')}` : `🧰 ${t('addonsExtensions')}` }),
 		el('p', { class: 'lead', text: t('addonsLead') }),
 		el('div', { class: 'panel addons', key: 'addons' },
-			// Mini steps: where you are, and the other one a click away.
-			el('div', { class: 'mini-steps', role: 'list', 'aria-label': t('addonsMiniStep', at + 1, kinds.length) },
-				kinds.map(([kind, label], index) => el('button', {
-					type: 'button', key: kind, role: 'listitem',
-					class: `mini-step${index === at ? ' current' : ''}${index < at ? ' done' : ''}`,
-					'aria-current': index === at ? 'step' : 'false',
-					onclick: () => switchAddons(kind),
-				},
-					el('span', { class: 'mini-dot', text: index < at ? '✓' : String(index + 1) }),
-					el('span', { class: 'mini-label', text: label }),
-				)),
-			),
 			el('div', { class: 'addons-top' },
 				el('input', {
 					type: 'search', class: 'addons-search', 'aria-label': t('addonsSearch'),
@@ -2459,10 +2528,10 @@ function summary() {
 	const rows = [
 		data.accountAvailable === true ? { key: 'account', mark: '👤', label: t('accountFact'), value: state.account.state === 'signed-in' ? (state.account.email ?? t('accountSignedInShort')) : t('accountNone'), step: 'welcome' } : undefined,
 		{ key: 'layout', mark: '🧭', label: t('layoutFact'), value: state.layout === 'agent' ? t('layoutAgent') : t('layoutEditor'), step: 'layout' },
-		{ key: 'pi', mark: '🤖', label: t('welcomeFactsPi'), value: piValue, step: 'agent' },
+		{ key: 'pi', mark: '🤖', label: t('welcomeFactsPi'), value: piValue, step: 'provider' },
 		{ key: 'model', mark: '🧠', label: t('welcomeFactsModel'), value: hasModel() ? data.defaultModel : t('modelNothingYet'), step: 'agent', attention: !hasModel() },
 		(state.instructions ?? '').trim() ? { key: 'you', mark: '💬', label: t('youFact'), value: t('railYouSet'), step: 'you' } : undefined,
-		addonsCount() > 0 ? { key: 'addons', mark: '🧩', label: t('addonsFact'), value: t('addonsAdded', addonsCount()), step: 'addons' } : undefined,
+		addonsCount() > 0 ? { key: 'addons', mark: '🧩', label: t('addonsFact'), value: t('addonsAdded', addonsCount()), step: 'packages' } : undefined,
 		{ key: 'theme', mark: '🎨', label: t('welcomeFactsTheme'), value: themeById(state.theme)?.label ?? state.theme ?? t('notSet'), step: 'look' },
 		languageRow(),
 	].filter(Boolean);
@@ -2628,17 +2697,23 @@ function gentleView() {
 				}),
 			),
 		),
-		el('div', { class: 'panel', key: 'memory' },
-			el('div', { class: 'panel-head' }, el('span', { class: 'panel-title', text: `🧠 ${t('memoryTitle')}` })),
-			el('p', { class: 'hint', text: t('memoryLead') }),
-			toggleRow('memory', t('memoryOn'), t('memoryOnWhy')),
-			state.extras.memory ? toggleRow('memoryConfirm', t('memoryConfirm'), t('memoryConfirmWhy')) : undefined,
-		),
-		// Credit where it is due: both pieces come from Gentleman Programming.
+		// Credit where it is due: Gentle AI and Engram come from Gentleman Programming.
 		el('p', { class: 'credit', key: 'credit' },
 			`💛 ${t('gentleCreditBy')} `,
 			el('button', { type: 'button', class: 'link', onclick: () => void window.picode.openExternal('https://github.com/Gentleman-Programming') }, 'Gentleman Programming'),
 			`. ${t('gentleCreditThanks')}`,
+		),
+	];
+}
+
+/** What PiCode remembers across chats (Settings › Memory). */
+function memoryView() {
+	return [
+		el('h2', { class: 'step-title', tabindex: '-1', text: `🧠 ${t('memoryTitle')}` }),
+		el('p', { class: 'lead', text: t('memoryLead') }),
+		el('div', { class: 'panel', key: 'memory' },
+			toggleRow('memory', t('memoryOn'), t('memoryOnWhy')),
+			state.extras.memory ? toggleRow('memoryConfirm', t('memoryConfirm'), t('memoryConfirmWhy')) : undefined,
 		),
 	];
 }
@@ -2754,10 +2829,8 @@ function go(index) {
 	if (index < 0 || index >= STEPS.length) {
 		return;
 	}
-	if (STEPS[index] === 'addons' && index !== state.step) {
-		const kind = index < state.step ? ADDON_KINDS[ADDON_KINDS.length - 1] : ADDON_KINDS[0];
-		if (state.addonsKind !== kind) { state.addonsKind = kind; state.addonsQuery = ''; state.addonsRows = undefined; if (state.addons !== undefined) { void searchAddons(); } }
-	}
+	if (STEPS[index] === 'packages') { switchAddons('package'); }
+	if (STEPS[index] === 'extensions') { switchAddons('extension'); }
 	state.step = index;
 	state.visited.add(index);
 	state.previewTheme = undefined;
@@ -2795,19 +2868,9 @@ $('next').addEventListener('click', async () => {
 		await finish(false);
 		return;
 	}
-	if (STEPS[state.step] === 'addons' && ADDON_KINDS.indexOf(state.addonsKind) < ADDON_KINDS.length - 1) {
-		switchAddons(ADDON_KINDS[ADDON_KINDS.indexOf(state.addonsKind) + 1]);
-		return;
-	}
 	go(state.step + 1);
 });
-$('back').addEventListener('click', () => {
-	if (STEPS[state.step] === 'addons' && ADDON_KINDS.indexOf(state.addonsKind) > 0) {
-		switchAddons(ADDON_KINDS[ADDON_KINDS.indexOf(state.addonsKind) - 1]);
-		return;
-	}
-	go(state.step - 1);
-});
+$('back').addEventListener('click', () => go(state.step - 1));
 // Skip has one meaning everywhere: open the editor now, with whatever is already chosen.
 $('skip').addEventListener('click', () => void finish(true));
 $('notice-close').addEventListener('click', () => setNotice(undefined));

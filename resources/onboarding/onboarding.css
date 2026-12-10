@@ -2314,14 +2314,28 @@ button.secondary.compact {
 .addon > button.added { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 50%, transparent); }
 .addon-state { flex-shrink: 0; font-size: 12px; color: var(--comment); padding: 0 6px; }
 button.primary.compact { padding: 5px 14px; font-size: 12px; }
-/* Mini steps inside a step: numbered pills joined by a line, the current one lit. */
-.mini-steps { display: flex; align-items: center; gap: 0; }
-.mini-step { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px 6px 6px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--comment); font: inherit; font-size: 12px; cursor: pointer; transition: border-color var(--speed), color var(--speed), background var(--speed); }
-.mini-step + .mini-step { margin-left: 28px; position: relative; }
-.mini-step + .mini-step::before { content: ''; position: absolute; left: -29px; top: 50%; width: 28px; height: 1px; background: var(--line); }
-.mini-step.done + .mini-step::before { background: var(--ok); }
-.mini-step:hover { color: var(--fg); border-color: var(--line-strong); }
-.mini-step.current { color: var(--fg); border-color: var(--accent); background: var(--accent-soft); }
-.mini-dot { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--panel-raised); font-size: 11px; font-weight: 700; }
-.mini-step.current .mini-dot { background: var(--accent); color: var(--accent-ink); }
-.mini-step.done .mini-dot { background: var(--ok); color: #fff; }
+/* Model step: models grouped by provider, each one a radio row. */
+.model-group { display: flex; align-items: center; gap: 8px; }
+.model-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px; }
+.model-option { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 9px; background: transparent; color: var(--fg); font: inherit; font-size: 13px; text-align: left; cursor: pointer; transition: border-color var(--speed), background var(--speed); }
+.model-option:hover { border-color: var(--line-strong); background: var(--panel-raised); }
+.model-option.chosen { border-color: var(--accent); background: var(--accent-soft); }
+.model-radio { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--line-strong); flex-shrink: 0; box-sizing: border-box; }
+.model-option.chosen .model-radio { border: 4px solid var(--accent); background: var(--accent-ink); }
+.model-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.model-empty { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+/* Categories and their steps. The thread is drawn per row in two halves (above and below the
+   marker), so rows of different heights still join up. Sub-steps are smaller, with a dot. */
+.step-link { --mark-half: 11px; }
+.step-link:not(:last-child)::after { top: calc(50% + var(--mark-half) + 2px); height: calc(50% - var(--mark-half) - 2px + 2px); }
+.step-link:not(:first-child)::before { content: ''; position: absolute; left: 20px; top: -2px; width: 2px; height: calc(50% - var(--mark-half) - 2px + 2px); border-radius: 1px; background: var(--line); }
+.step-link.seen:not(:first-child)::before, .step-link.current:not(:first-child)::before, .step-link.open:not(:first-child)::before { background: color-mix(in srgb, var(--ok) 55%, var(--line)); }
+.step-link.sub { --mark-half: 4px; min-height: 34px; padding-top: 4px; padding-bottom: 4px; }
+.step-link.sub .step-index { width: 8px; height: 8px; margin: 0 7px; font-size: 0; background: var(--line-strong); }
+.step-link.sub.current .step-index { background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.step-link.sub.seen .step-index { background: var(--ok); }
+.step-link.sub.attention .step-index { background: var(--warn); }
+.step-link.sub .step-name { font-size: 12.5px; }
+.step-link.sub .step-state { font-size: 11px; }
+.step-link.category.open { color: var(--fg); }
+.step-link.category.open .step-index { background: var(--accent); color: var(--accent-ink); }
