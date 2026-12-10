@@ -142,8 +142,7 @@ test('continuing without an account offers local import without scanning until r
 	assert.equal(await page.locator('.step.active').getAttribute('data-step'), 'welcome');
 	await page.evaluate(() => { (window as any).syncFails = false; (window as any).syncCalls = []; });
 	await page.getByRole('button', { name: 'Turn on sync' }).click();
-	await page.getByRole('button', { name: 'Use cloud version' }).click();
-	await page.getByRole('button', { name: 'Continue', exact: true }).click();
+	await page.locator('.step.active[data-step="layout"]').waitFor();
 	assert.deepEqual(await page.evaluate(() => (window as any).syncCalls), ['start', 'one:remote', 'finish']);
 	assert.equal(await page.locator('.step.active').getAttribute('data-step'), 'layout');
 	await page.locator('#back').click();

@@ -932,13 +932,11 @@ function cloudView() {
 			el('span', { class: 'cloud-icon', 'aria-hidden': 'true', html: '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 48H15a11 11 0 0 1-1-22 18 18 0 0 1 35-2 12 12 0 0 1 1 24h-5"/><path d="M32 24v24m-8-16 8-8 8 8m-8 16-8-8m8 8 8-8"/></svg>' }),
 			el('h2', { text: pending ? t('cloudConflicts') : t('cloudSync') }),
 			el('p', { text: pending ? t('cloudChoose') : t('cloudDescription') }),
-			pending ? el('div', { class: 'cloud-conflicts' }, sync.conflicts.map(conflict => el('div', { class: 'cloud-conflict', key: conflict.id },
-				el('strong', { text: [conflict.profile, conflict.item || conflict.resource].filter(Boolean).join(' · ') }),
-				el('div', { class: 'cloud-conflict-actions' },
-					el('button', { type: 'button', class: 'secondary', onclick: () => void resolveCloud(conflict.id, 'local') }, t('cloudUseLocal')),
-					el('button', { type: 'button', class: 'secondary', onclick: () => void resolveCloud(conflict.id, 'remote') }, t('cloudUseRemote')),
-				),
-			))) : undefined,
+			// One choice for every difference: nobody can tell settings.json from mcp.json, nor should they have to.
+			pending && sync.conflicts.length > 0 ? el('div', { class: 'cloud-choice' },
+				el('button', { type: 'button', class: 'primary', onclick: () => void resolveAllCloud('remote') }, t('cloudUseRemote')),
+				el('button', { type: 'button', class: 'secondary', onclick: () => void resolveAllCloud('local') }, t('cloudUseLocal')),
+			) : undefined,
 			sync.error ? el('p', { class: 'cloud-error', role: 'alert', text: sync.error }) : undefined,
 			busy ? el('p', { class: 'account-line waiting', role: 'status' }, el('span', { class: 'spinner' }), t(state.sync.since !== undefined && Date.now() - state.sync.since > 10000 ? 'cloudSlow' : 'cloudWorking')) : undefined,
 			pending && sync.conflicts.length === 0
@@ -971,24 +969,32 @@ async function startCloud() {
 		const answer = await cloudCall('start');
 		if (!Array.isArray(answer.conflicts)) { throw new Error(t('cloudUnavailable')); }
 		state.sync = { phase: 'ready', conflicts: answer.conflicts, error: undefined };
-		if (answer.conflicts.length === 0) { await finishCloud(); return; }
+		// A first start has nothing of its own yet, only the defaults: the cloud wins without asking.
+		// The choice is shown only if that fails.
+		if (answer.conflicts.length > 0) { await resolveAllCloud('remote'); }
+		if (state.sync.phase === 'ready' && state.sync.conflicts.length === 0 && !state.sync.error) { await finishCloud(); return; }
 	} catch (error) {
 		state.sync = { phase: error.terminal ? 'failed' : 'idle', conflicts: [], error: messageOf(error) };
 	}
 	render();
 }
 
-async function resolveCloud(id, side) {
+/** Keeps one side for every difference, one at a time, as the sync expects. */
+async function resolveAllCloud(side) {
 	if (state.sync.phase !== 'ready') { return; }
 	const conflicts = state.sync.conflicts;
 	state.sync = { phase: 'busy', conflicts, error: undefined };
 	render();
 	try {
-		const answer = await cloudCall('resolve', id, side);
-		if (!Array.isArray(answer.conflicts)) { throw new Error(t('cloudUnavailable')); }
-		state.sync = { phase: 'ready', conflicts: answer.conflicts, error: undefined };
+		let left = conflicts;
+		for (let round = 0; left.length > 0 && round < 100; round++) {
+			const answer = await cloudCall('resolve', left[0].id, side);
+			if (!Array.isArray(answer.conflicts)) { throw new Error(t('cloudUnavailable')); }
+			left = answer.conflicts;
+		}
+		state.sync = { phase: 'ready', conflicts: left, error: undefined };
 	} catch (error) {
-		state.sync = { phase: 'ready', conflicts, error: messageOf(error) };
+		state.sync = { phase: 'ready', conflicts: state.sync.conflicts, error: messageOf(error) };
 	}
 	render();
 }
