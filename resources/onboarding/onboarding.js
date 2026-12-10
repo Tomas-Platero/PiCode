@@ -202,6 +202,7 @@ const state = {
 	gentle: undefined,
 	gentleLoading: false,
 	advancedOpen: false,
+	gentleOpen: false,
 	folder: undefined,
 	/** How the editor will start: a folder, a clone, or nothing. */
 	startKind: undefined,
@@ -1390,6 +1391,7 @@ function agentView() {
 		el('p', { class: 'lead', text: t('agentLead') }),
 		piRow(),
 		modelPanel(),
+		gentleBlock(),
 		piAdvanced(),
 	];
 }
@@ -2299,20 +2301,54 @@ const PERMISSIONS = () => [
 	{ value: 'normal', title: t('permissionsNormal'), why: t('permissionsNormalWhy'), mark: '🛡️' },
 	{ value: 'auto', title: t('permissionsAuto'), why: t('permissionsAutoWhy'), mark: '⚙️' },
 	{ value: 'yolo', title: t('permissionsYolo'), why: t('permissionsYoloWhy'), mark: '🚀' },
+	{ value: 'super-yolo', title: t('permissionsSuperYolo'), why: t('permissionsSuperYoloWhy'), mark: '⚡' },
 ];
+
+/** How the agents work, the same three things as Settings › Gentle AI; closed, its header says what is in force. */
+function gentleBlock() {
+	void loadGentle();
+	if (state.gentle === undefined) {
+		return undefined;
+	}
+	const titleOf = (list, value) => list.find(option => option.value === value)?.title;
+	return disclosure({
+		key: 'gentle',
+		title: `✨ ${t('gentleTitle')}`,
+		summary: [
+			titleOf(PERSONAS(), state.gentle.persona),
+			titleOf(PERMISSIONS(), state.gentle.permissions),
+			state.gentle.background ? t('gentleBackgroundOn') : undefined,
+		].filter(Boolean).join(' · '),
+		open: state.gentleOpen,
+		toggle: () => { state.gentleOpen = !state.gentleOpen; render(); },
+		body: [
+			el('p', { class: 'hint', text: t('gentleLead') }),
+			choiceGroup('persona', t('gentlePersonaTitle'), undefined, state.gentle.persona, PERSONAS(), value => chooseGentle('persona', value)),
+			choiceGroup('permissions', t('gentlePermissionsTitle'), undefined, state.gentle.permissions, PERMISSIONS(), value => chooseGentle('permissions', value),
+				state.gentle.permissionsBroken ? t('gentlePermissionsBroken') : undefined),
+			el('label', { class: 'switch', key: 'switch-background' },
+				el('span', { class: 'switch-text' },
+					el('strong', { text: t('gentleBackground') }),
+					el('span', { class: 'switch-why', text: t('gentleBackgroundWhy') }),
+				),
+				el('input', {
+					type: 'checkbox', role: 'switch', checked: state.gentle.background === true,
+					onchange: event => void chooseGentle('background', event.target.checked ? 'on' : 'off'),
+				}),
+			),
+		],
+	});
+}
 
 /**
  * Everything a first run does not have to decide, in one place that starts closed. Its header says
  * what is in force, so nobody has to open it to know.
  */
 function advancedBlock() {
-	void loadGentle();
 	const titleOf = (list, value) => list.find(option => option.value === value)?.title;
 	const parts = [
 		`${t('extraMcp')}: ${state.extras.mcp ? t('on') : t('off')}`,
 		state.extras.context === false ? `${t('contextTitle')}: ${t('off')}` : titleOf(CONTEXT_MODES(), state.contextMode),
-		state.gentle ? titleOf(PERSONAS(), state.gentle.persona) : undefined,
-		state.gentle ? titleOf(PERMISSIONS(), state.gentle.permissions) : undefined,
 	].filter(Boolean);
 	return disclosure({
 		key: 'advanced',
@@ -2326,10 +2362,6 @@ function advancedBlock() {
 			state.voiceAvailable ? toggleRow('voice', t('extraVoice'), t('extraVoiceWhy')) : undefined,
 			choiceGroup('context', t('contextTitle'), t('contextLead'), state.extras.context === false ? undefined : state.contextMode, CONTEXT_MODES(), value => chooseContextMode(value),
 				state.extras.context === false ? t('contextOffNote') : undefined),
-			state.gentle === undefined ? undefined : [
-				choiceGroup('persona', t('gentlePersonaTitle'), t('gentleLead'), state.gentle.persona, PERSONAS(), value => chooseGentle('persona', value)),
-				choiceGroup('permissions', t('gentlePermissionsTitle'), undefined, state.gentle.permissions, PERMISSIONS(), value => chooseGentle('permissions', value)),
-			],
 		],
 	});
 }
@@ -2399,7 +2431,7 @@ async function chooseContextMode(mode) {
 }
 
 async function chooseGentle(key, value) {
-	state.gentle = { ...state.gentle, [key]: value };
+	state.gentle = { ...state.gentle, [key]: key === 'background' ? value === 'on' : value };
 	render();
 	await withBusy('', async () => {
 		const answer = await command('setGentle', { key, value });
