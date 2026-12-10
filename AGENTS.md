@@ -779,3 +779,4 @@ Si algo cambia en el proyecto, se actualiza la frase o se añade una nueva, pero
   * Mientras la nube conecta, *Ahora no* sale al momento; si falla, lo dice con palabras. El aviso de conflictos resuelve todos los archivos de una vez, y lo confirma antes.
   * gentle-pi 5.2.1 y Gentle AI 5.2.0: arreglan de raíz las respuestas con modelos NaN. Los errores de inicio de sesión, proveedores y agentes se dicen sin detalles técnicos («revisa errores de seguridad, de diseño, problemas…»).
   * Ideas de estadísticas apuntadas para después: coste por proyecto y modelo, previsión de límites, líneas de código por día, reutilización de la caché y tiempo de respuesta por modelo.
+  * Novedades con ocho páginas («es muy poco whatsnews no?»), escritas para explicar qué hay de nuevo y para qué sirve, en un tono cálido y claro («sé cálido y entendible por el usuario»).
