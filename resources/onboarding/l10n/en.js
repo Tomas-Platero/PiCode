@@ -19,6 +19,7 @@
 		done: 'Ready',
 	},
 	railOptional: 'Optional',
+	defaultTag: "Default",
 	railAlreadySet: "Already set",
 	readyTitle: "This is already set",
 	readyLead: "Your account and this computer already bring part of your setup. I'll only show you what's left.",

@@ -19,6 +19,7 @@
 		done: 'Pronto',
 	},
 	railOptional: 'Opcional',
+	defaultTag: "Padrão",
 	railAlreadySet: "Já pronto",
 	readyTitle: "Isso já está pronto",
 	readyLead: "Sua conta e este computador já trazem parte da configuração. Vou te mostrar só o que falta.",

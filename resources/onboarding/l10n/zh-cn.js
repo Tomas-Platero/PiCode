@@ -19,6 +19,7 @@
 		done: '就绪',
 	},
 	railOptional: '可选',
+	defaultTag: "默认",
 	railAlreadySet: "已就绪",
 	readyTitle: "这些已经准备好了",
 	readyLead: "你的账户和这台电脑已经带来了部分设置。我只给你看还缺的部分。",

@@ -19,6 +19,7 @@
 		done: 'Hazır',
 	},
 	railOptional: 'İsteğe bağlı',
+	defaultTag: "Varsayılan",
 	railAlreadySet: "Hazır",
 	readyTitle: "Bu zaten hazır",
 	readyLead: "Hesabın ve bu bilgisayar kurulumun bir kısmını zaten getiriyor. Sana yalnızca kalanları göstereceğim.",

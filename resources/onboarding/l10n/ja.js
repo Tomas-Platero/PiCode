@@ -19,6 +19,7 @@
 		done: '準備完了',
 	},
 	railOptional: '任意',
+	defaultTag: "既定",
 	railAlreadySet: "設定済み",
 	readyTitle: "ここはもう準備できています",
 	readyLead: "アカウントとこのパソコンに設定の一部がすでにあります。残っているところだけお見せします。",

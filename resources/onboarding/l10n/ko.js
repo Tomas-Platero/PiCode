@@ -19,6 +19,7 @@
 		done: '준비 완료',
 	},
 	railOptional: '선택 사항',
+	defaultTag: "기본값",
 	railAlreadySet: "이미 완료",
 	readyTitle: "이건 이미 준비됐어요",
 	readyLead: "계정과 이 컴퓨터에 설정의 일부가 이미 있어요. 남은 것만 보여 드릴게요.",

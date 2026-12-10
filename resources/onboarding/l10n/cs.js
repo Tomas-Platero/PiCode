@@ -19,6 +19,7 @@
 		done: 'Hotovo',
 	},
 	railOptional: 'Volitelné',
+	defaultTag: "Výchozí",
 	railAlreadySet: "Hotovo",
 	readyTitle: "Tohle už máte",
 	readyLead: "Váš účet a tento počítač už přinášejí část nastavení. Ukážu vám jen to, co zbývá.",

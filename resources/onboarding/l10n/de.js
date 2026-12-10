@@ -19,6 +19,7 @@
 		done: 'Fertig',
 	},
 	railOptional: 'Optional',
+	defaultTag: "Standard",
 	railAlreadySet: "Schon erledigt",
 	readyTitle: "Das ist schon eingerichtet",
 	readyLead: "Dein Konto und dieser Computer bringen schon einen Teil deiner Einrichtung mit. Ich zeige dir nur, was noch fehlt.",

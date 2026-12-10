@@ -655,7 +655,7 @@ function railStep(step, index, number, inGroup) {
 			el('span', { class: 'step-index', 'aria-hidden': 'true', text: inGroup ? '' : skipped ? '✕' : attention ? '!' : seen ? '✓' : number }),
 			el('span', { class: 'step-text' },
 				el('span', { class: 'step-name', text: t('steps')[step] ?? step }),
-				status.text ? el('span', { class: 'step-state', text: status.text }) : undefined,
+				status.text ? el('span', { class: 'step-state' }, !skipped && onDefault(step) ? defaultTag() : undefined, status.text) : undefined,
 			),
 		);
 	}
@@ -2680,6 +2680,25 @@ async function chooseTheme(theme) {
  * Step 5: ready
  * ------------------------------------------------------------------ */
 
+/**
+ * Still on what came preselected, untouched or chosen back: said as such, so "seen" and "picked"
+ * read apart. Only steps that start with a value of their own.
+ */
+function onDefault(step) {
+	switch (step) {
+		case 'layout': return state.mode === 'first-run' && state.layout === 'agent';
+		case 'gentle': return state.gentle !== undefined && state.gentle.persona === 'gentleman' && state.gentle.permissions === 'normal';
+		case 'memory': return state.extras.memory === true && state.extras.memoryConfirm !== true;
+		case 'look': return (state.theme ?? DEFAULT_THEME) === DEFAULT_THEME;
+		default: return false;
+	}
+}
+
+/** A small "Default" tag beside a value. */
+function defaultTag() {
+	return el('span', { class: 'default-tag', text: t('defaultTag') });
+}
+
 /** Steps that must hold something for the chat to answer. */
 const REQUIRED_STEPS = ['provider', 'agent'];
 
@@ -2823,18 +2842,18 @@ function summary() {
 		: `${t('piInternal')}${data.internalPiVersion ? ` · ${data.internalPiVersion}` : ''}`;
 	const rows = [
 		data.accountAvailable === true ? accountRow() : undefined,
-		{ key: 'layout', mark: '🧭', label: t('layoutFact'), value: state.layout === 'agent' ? t('layoutAgent') : t('layoutEditor'), step: 'layout' },
+		{ key: 'layout', mark: '🧭', label: t('layoutFact'), value: state.layout === 'agent' ? t('layoutAgent') : t('layoutEditor'), step: 'layout', byDefault: onDefault('layout') },
 		{ key: 'pi', mark: '🤖', label: t('welcomeFactsPi'), value: piValue, step: 'provider' },
 		{ key: 'model', mark: '🧠', label: t('welcomeFactsModel'), value: hasModel() ? data.defaultModel : t('modelNothingYet'), step: 'agent', attention: !hasModel() },
 		(state.instructions ?? '').trim() ? { key: 'you', mark: '💬', label: t('youFact'), value: t('railYouSet'), step: 'you' } : undefined,
 		addonsCount() > 0 ? { key: 'addons', mark: '🧩', label: t('addonsFact'), value: t('addonsAdded', addonsCount()), step: 'packages' } : undefined,
-		{ key: 'theme', mark: '🎨', label: t('welcomeFactsTheme'), value: themeById(state.theme)?.label ?? state.theme ?? t('notSet'), step: 'look' },
+		{ key: 'theme', mark: '🎨', label: t('welcomeFactsTheme'), value: themeById(state.theme)?.label ?? state.theme ?? t('notSet'), step: 'look', byDefault: onDefault('look') },
 		languageRow(),
 	].filter(Boolean);
 	return el('div', { class: 'summary', key: 'summary' }, rows.map(row => el('div', { class: `summary-row${row.attention ? ' attention' : ''}`, key: row.key },
 		el('span', { class: 'summary-mark', 'aria-hidden': 'true', text: row.mark }),
 		el('span', { class: 'summary-label', text: row.label }),
-		el('span', { class: 'summary-value', text: row.value }),
+		el('span', { class: 'summary-value' }, row.value, row.byDefault ? defaultTag() : undefined),
 		row.action,
 		row.step === undefined ? undefined : el('button', {
 			type: 'button', class: 'link small',

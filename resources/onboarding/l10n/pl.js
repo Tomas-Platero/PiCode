@@ -19,6 +19,7 @@
 		done: 'Gotowe',
 	},
 	railOptional: 'Opcjonalne',
+	defaultTag: "Domyślne",
 	railAlreadySet: "Już gotowe",
 	readyTitle: "To już jest gotowe",
 	readyLead: "Twoje konto i ten komputer mają już część konfiguracji. Pokażę Ci tylko to, czego brakuje.",

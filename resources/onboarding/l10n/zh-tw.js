@@ -19,6 +19,7 @@
 		done: '就緒',
 	},
 	railOptional: '選用',
+	defaultTag: "預設",
 	railAlreadySet: "已就緒",
 	readyTitle: "這些已經準備好了",
 	readyLead: "你的帳戶和這台電腦已經帶來部分設定。我只給你看還缺的部分。",
