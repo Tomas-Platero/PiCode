@@ -210,6 +210,38 @@ export const EXTRA_SETTINGS: Readonly<Record<string, string>> = {
 	privacy: 'picode.privacy.shareUsage',
 };
 
+/**
+ * The comfort choices the setup offers, each with the only values it may write. Like the extras, a
+ * whitelist: the page picks among these and nothing else reaches the settings file.
+ */
+export const COMFORT_SETTINGS = {
+	fontSize: { key: 'editor.fontSize', values: [12, 14, 16, 18], fallback: 14 },
+	autoSave: { key: 'files.autoSave', values: ['off', 'afterDelay'], fallback: 'off' },
+	reduceMotion: { key: 'workbench.reduceMotion', values: ['auto', 'on'], fallback: 'auto' },
+} as const;
+
+export type SetupComfort = { readonly fontSize: number; readonly autoSave: string; readonly reduceMotion: string };
+
+/** What is in force for each comfort choice; a value the setup does not offer reads as its default. */
+export function readComfort(paths: SetupPaths): SetupComfort {
+	const settings = readEditorSettings(paths).value;
+	const pick = <T>(entry: { key: string; values: readonly T[]; fallback: T }): T => {
+		const value = settings[entry.key] as T;
+		return entry.values.includes(value) ? value : entry.fallback;
+	};
+	return { fontSize: pick<number>(COMFORT_SETTINGS.fontSize), autoSave: pick<string>(COMFORT_SETTINGS.autoSave), reduceMotion: pick<string>(COMFORT_SETTINGS.reduceMotion) };
+}
+
+/** Writes one comfort choice, refusing a name or a value the setup does not offer. */
+export function setComfort(paths: SetupPaths, name: unknown, value: unknown): SetupComfort {
+	const entry = typeof name === 'string' && Object.hasOwn(COMFORT_SETTINGS, name) ? COMFORT_SETTINGS[name as keyof typeof COMFORT_SETTINGS] : undefined;
+	if (!entry || !(entry.values as readonly unknown[]).includes(value)) {
+		throw new Error('That is not a choice the setup offers.');
+	}
+	writeEditorSettings(paths, { [entry.key]: value });
+	return readComfort(paths);
+}
+
 /** Turns the extras on or off, ignoring any key the product does not declare. */
 export function setExtras(paths: SetupPaths, values: Record<string, unknown>): Record<string, boolean> {
 	const patch: Record<string, unknown> = {};

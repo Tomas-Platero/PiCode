@@ -5,6 +5,7 @@
 
 import { withFetchRetry } from './fetch-retry';
 import { gentleSettings, setGentleSetting, type GentleSettings } from './gentle-settings';
+import { instructionsState, writeInstructions } from './instructions';
 import { prepareEditorLanguage, type LanguageOutcome } from './display-language';
 import { existsSync, readFileSync } from 'node:fs';
 import * as path from 'node:path';
@@ -42,6 +43,7 @@ import {
 	setLayout,
 	writeEditorSettings,
 	type SetupPaths,
+	readComfort, setComfort, type SetupComfort,
 } from './onboarding-settings';
 
 /**
@@ -233,6 +235,8 @@ export interface SetupSnapshot {
 	readonly providers: readonly ProviderFacts[];
 	readonly featuredSubscriptions: readonly SubscriptionChoice[];
 	readonly packages: readonly string[];
+	/** Text size, auto save and motion, as the setup offers them. */
+	readonly comfort: SetupComfort;
 }
 
 /** Which pi runs, read from the editor's own setting. Anything else means the internal one. */
@@ -346,6 +350,7 @@ export function setupSnapshot(paths: SetupPaths): SetupSnapshot {
 		providers: profileProviders(paths),
 		featuredSubscriptions: FEATURED_SUBSCRIPTIONS,
 		packages: readPackages(paths),
+		comfort: readComfort(paths),
 	};
 }
 
@@ -693,6 +698,9 @@ export type HostCommand =
 	| 'providerCatalog'
 	| 'gentle'
 	| 'setGentle'
+	| 'instructions'
+	| 'setInstructions'
+	| 'setComfort'
 	| 'prepareLanguage';
 
 /**
@@ -716,6 +724,7 @@ export type HostAnswer =
 	| readonly AvailableProvider[]
 	| { readonly providers: readonly AvailableProvider[]; readonly subscriptions: readonly SubscriptionChoice[] }
 	| GentleSettings
+	| { readonly text: string }
 	| { readonly language: LanguageOutcome }
 	| { readonly snapshot: SetupSnapshot };
 
@@ -842,6 +851,14 @@ export async function runHostCommand(paths: SetupPaths, command: string, payload
 			return gentleSettings(paths.profileDir);
 		case 'setGentle':
 			return setGentleSetting(paths.profileDir, { key: payload['key'], value: payload['value'] });
+		// The owner's instructions: the same file Settings › Instructions edits, in PiCode's profile.
+		case 'instructions':
+			return { text: instructionsState(paths.profileDir, undefined).text };
+		case 'setInstructions':
+			return { text: writeInstructions(paths.profileDir, payload['text']).text };
+		case 'setComfort':
+			setComfort(paths, payload['name'], payload['value']);
+			return { snapshot: setupSnapshot(paths) };
 		default:
 			throw new Error(`unknown setup command: ${command}`);
 	}

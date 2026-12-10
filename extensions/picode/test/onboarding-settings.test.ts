@@ -37,6 +37,8 @@ import {
 	stripJsonComments,
 	writeEditorSettings,
 	type SetupPaths,
+	readComfort,
+	setComfort,
 } from '../src/onboarding-settings.ts';
 
 /** A profile pair in a temporary folder: `from` is the machine's, `to` is PiCode's. */
@@ -132,6 +134,24 @@ test('extra switches only write keys the product declares', () => {
 	assert.strictEqual(settings[EXTRA_SETTINGS['mcp']], true);
 	assert.strictEqual(settings[EXTRA_SETTINGS['context']], false);
 	assert.ok(!Object.keys(settings).some(key => key.includes('somethingElse')));
+});
+
+test('comfort choices write only the values the setup offers', () => {
+	const { paths } = profiles();
+	assert.deepStrictEqual(readComfort(paths), { fontSize: 14, autoSave: 'off', reduceMotion: 'auto' });
+
+	assert.deepStrictEqual(setComfort(paths, 'fontSize', 16), { fontSize: 16, autoSave: 'off', reduceMotion: 'auto' });
+	setComfort(paths, 'autoSave', 'afterDelay');
+	setComfort(paths, 'reduceMotion', 'on');
+	const settings = JSON.parse(readFileSync(editorSettingsPath(paths), 'utf8'));
+	assert.strictEqual(settings['editor.fontSize'], 16);
+	assert.strictEqual(settings['files.autoSave'], 'afterDelay');
+	assert.strictEqual(settings['workbench.reduceMotion'], 'on');
+
+	assert.throws(() => setComfort(paths, 'fontSize', 99));
+	assert.throws(() => setComfort(paths, 'editor.fontSize', 16));
+	assert.throws(() => setComfort(paths, 'constructor', 'x'));
+	assert.strictEqual(JSON.parse(readFileSync(editorSettingsPath(paths), 'utf8'))['editor.fontSize'], 16);
 });
 
 test('switching dictation on only leaves a note for the editor to act on', () => {

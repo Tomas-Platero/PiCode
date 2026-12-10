@@ -2271,3 +2271,19 @@ button.secondary.compact {
 /* Settings differ between this computer and the cloud: one choice for all of them. */
 .cloud-choice { display: flex; flex-direction: column; gap: 8px; align-self: stretch; }
 .cloud-choice > button { width: 100%; }
+
+/* About you: a roomy text box and one-click ideas under it. */
+.you { display: flex; flex-direction: column; gap: 10px; }
+.you-text { width: 100%; box-sizing: border-box; resize: vertical; min-height: 140px; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); font: inherit; line-height: 1.5; }
+.you-text:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
+.you-ideas { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.chip { border: 1px solid var(--line); background: transparent; color: var(--fg); border-radius: 999px; padding: 4px 12px; font: inherit; font-size: 12px; cursor: pointer; transition: border-color .15s, background .15s; }
+.chip:hover { border-color: var(--accent); background: var(--accent-soft); }
+
+/* Comfort: one row per choice, a small segmented control on the right. */
+.comfort { display: flex; flex-direction: column; gap: 12px; }
+.comfort-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); flex-shrink: 0; }
+.seg-option { border: 0; background: transparent; color: var(--comment); padding: 5px 12px; border-radius: 7px; font: inherit; font-size: 12px; cursor: pointer; transition: background .15s, color .15s; }
+.seg-option:hover { color: var(--fg); }
+.seg-option.chosen { background: var(--accent); color: var(--accent-ink); }

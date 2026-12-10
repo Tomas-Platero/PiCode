@@ -146,7 +146,7 @@ const PLANS_URL = 'https://www.getpicode.app/pricing';
 const PASTE_FALLBACK_MS = 30000;
 const SIGN_IN_OPEN_TIMEOUT_MS = 30000;
 
-const STEPS = ['welcome', 'layout', 'agent', 'look', 'done'];
+const STEPS = ['welcome', 'layout', 'agent', 'you', 'look', 'done'];
 
 /* ------------------------------------------------------------------ *
  * State
@@ -203,6 +203,10 @@ const state = {
 	gentleLoading: false,
 	advancedOpen: false,
 	gentleOpen: false,
+	/** The owner's instructions as they stand in the profile; undefined until read. */
+	instructions: undefined,
+	instructionsLoading: false,
+	instructionsTimer: undefined,
 	folder: undefined,
 	/** How the editor will start: a folder, a clone, or nothing. */
 	startKind: undefined,
@@ -518,6 +522,9 @@ function stepStatus(step) {
 		const ref = snapshot().defaultModel;
 		return { text: ref.slice(ref.lastIndexOf('/') + 1) };
 	}
+	if (step === 'you') {
+		return { text: (state.instructions ?? '').trim() ? t('railYouSet') : t('railOptional') };
+	}
 	if (step === 'look') {
 		return { text: themeById(state.theme)?.label ?? state.theme };
 	}
@@ -594,7 +601,8 @@ const COACH_SCENES = {
 	coachImport: ['coachImport', 'coachImport2'],
 	coachLayout: ['coachLayout', 'coachLayout2', 'coachLayout3'],
 	coachAgent: ['coachAgent', 'coachAgent2', 'coachAgent3'],
-	coachLook: ['coachLook', 'coachLook2'],
+	coachYou: ['coachYou', 'coachYou2'],
+	coachLook: ['coachLook', 'coachLook2', 'coachLook3'],
 	coachDone: ['coachDone', 'coachDone2'],
 };
 
@@ -602,7 +610,7 @@ const COACH_SCENES = {
 function coachKey() {
 	const name = STEPS[state.step];
 	if (name !== 'welcome') {
-		return { layout: 'coachLayout', agent: 'coachAgent', look: 'coachLook', done: 'coachDone' }[name];
+		return { layout: 'coachLayout', agent: 'coachAgent', you: 'coachYou', look: 'coachLook', done: 'coachDone' }[name];
 	}
 	const signedIn = state.account.state === 'signed-in';
 	if (state.mode === 'first-run' && state.syncAvailable && state.welcomeStage === 'cloud' && signedIn && state.account.plan === 'pro') {
@@ -817,6 +825,7 @@ const VIEWS = {
 	welcome: welcomeView,
 	layout: layoutView,
 	agent: agentView,
+	you: youView,
 	look: lookView,
 	done: doneView,
 };
@@ -2052,6 +2061,111 @@ function lookView() {
 			),
 			themePreview(previewed),
 		),
+		comfortPanel(),
+	];
+}
+
+/* ------------------------------------------------------------------ *
+ * Comfort: text size, saving and motion, beside the theme
+ * ------------------------------------------------------------------ */
+
+const COMFORT = () => [
+	{ name: 'fontSize', title: t('comfortFont'), options: [[12, t('comfortFontSmall')], [14, t('comfortFontNormal')], [16, t('comfortFontLarge')], [18, t('comfortFontLarger')]] },
+	{ name: 'autoSave', title: t('comfortAutoSave'), why: t('comfortAutoSaveWhy'), options: [['off', t('off')], ['afterDelay', t('on')]] },
+	{ name: 'reduceMotion', title: t('comfortMotion'), why: t('comfortMotionWhy'), options: [['auto', t('off')], ['on', t('on')]] },
+];
+
+/** Three small choices people usually change in their first hour, so they can do it now. */
+function comfortPanel() {
+	const comfort = snapshot().comfort ?? { fontSize: 14, autoSave: 'off', reduceMotion: 'auto' };
+	return el('div', { class: 'panel comfort', key: 'comfort' },
+		el('div', { class: 'panel-head' }, el('span', { class: 'panel-title', text: `🪄 ${t('comfortTitle')}` })),
+		COMFORT().map(row => el('div', { class: 'comfort-row', key: row.name },
+			el('span', { class: 'switch-text' },
+				el('strong', { text: row.title }),
+				row.why ? el('span', { class: 'switch-why', text: row.why }) : undefined,
+			),
+			el('div', { class: 'seg', role: 'radiogroup', 'aria-label': row.title }, row.options.map(([value, label]) => {
+				const chosen = comfort[row.name] === value;
+				return el('button', {
+					type: 'button', key: String(value), role: 'radio', class: `seg-option${chosen ? ' chosen' : ''}`,
+					'aria-checked': chosen ? 'true' : 'false',
+					onclick: () => void chooseComfort(row.name, value),
+				}, label);
+			})),
+		)),
+	);
+}
+
+async function chooseComfort(name, value) {
+	const comfort = snapshot().comfort;
+	if (comfort?.[name] === value) { return; }
+	await withBusy('', async () => { await command('setComfort', { name, value }); });
+	render();
+}
+
+/* ------------------------------------------------------------------ *
+ * About you: the instructions PiCode keeps in mind in every chat
+ * ------------------------------------------------------------------ */
+
+const IDEAS = () => [
+	{ label: t('youIdeaLanguageLabel'), line: t('youIdeaLanguage') },
+	{ label: t('youIdeaShortLabel'), line: t('youIdeaShort') },
+	{ label: t('youIdeaSimpleLabel'), line: t('youIdeaSimple') },
+	{ label: t('youIdeaAskLabel'), line: t('youIdeaAsk') },
+];
+
+/** The same file as Settings › Instructions, read once. */
+async function loadInstructions() {
+	if (state.instructions !== undefined || state.instructionsLoading) { return; }
+	state.instructionsLoading = true;
+	try {
+		const answer = await window.picode.command('instructions', {});
+		state.instructions = answer?.ok === true && typeof answer.data?.text === 'string' ? answer.data.text : '';
+	} catch {
+		state.instructions = '';
+	} finally {
+		state.instructionsLoading = false;
+	}
+	render();
+}
+
+/** Saves a moment after the last keystroke, so typing never waits on the disk. */
+function saveInstructionsSoon() {
+	clearTimeout(state.instructionsTimer);
+	state.instructionsTimer = setTimeout(() => void command('setInstructions', { text: state.instructions ?? '' }).catch(() => undefined), 600);
+}
+
+function addIdea(line) {
+	const text = (state.instructions ?? '').replace(/\s+$/, '');
+	if (text.split('\n').some(existing => existing.trim() === line)) { return; }
+	state.instructions = text ? `${text}\n${line}` : line;
+	coachReact('coachPickIdea');
+	saveInstructionsSoon();
+	render();
+}
+
+function youView() {
+	void loadInstructions();
+	const text = state.instructions ?? '';
+	const has = line => text.split('\n').some(existing => existing.trim() === line);
+	return [
+		el('h2', { class: 'step-title', tabindex: '-1', text: t('youTitle') }),
+		el('p', { class: 'lead', text: t('youLead') }),
+		el('div', { class: 'panel you', key: 'you' },
+			el('textarea', {
+				class: 'you-text', rows: '7', spellcheck: 'true', 'aria-label': t('youTitle'),
+				placeholder: t('youPlaceholder'), value: text, disabled: state.instructions === undefined,
+				oninput: event => { state.instructions = event.target.value; saveInstructionsSoon(); renderRail(); },
+			}),
+			el('div', { class: 'you-ideas' },
+				el('span', { class: 'hint', text: t('youIdeas') }),
+				IDEAS().filter(idea => !has(idea.line)).map(idea => el('button', {
+					type: 'button', key: idea.label, class: 'chip', onclick: () => addIdea(idea.line),
+				}, `+ ${idea.label}`)),
+			),
+		),
+		el('p', { class: 'hint', text: t('youLater') }),
 	];
 }
 
@@ -2162,6 +2276,7 @@ function summary() {
 		{ key: 'layout', mark: '🧭', label: t('layoutFact'), value: state.layout === 'agent' ? t('layoutAgent') : t('layoutEditor'), step: 'layout' },
 		{ key: 'pi', mark: '🤖', label: t('welcomeFactsPi'), value: piValue, step: 'agent' },
 		{ key: 'model', mark: '🧠', label: t('welcomeFactsModel'), value: hasModel() ? data.defaultModel : t('modelNothingYet'), step: 'agent', attention: !hasModel() },
+		(state.instructions ?? '').trim() ? { key: 'you', mark: '💬', label: t('youFact'), value: t('railYouSet'), step: 'you' } : undefined,
 		{ key: 'theme', mark: '🎨', label: t('welcomeFactsTheme'), value: themeById(state.theme)?.label ?? state.theme ?? t('notSet'), step: 'look' },
 		languageRow(),
 	].filter(Boolean);
