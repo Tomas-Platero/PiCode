@@ -21,7 +21,7 @@ registerHooks({
 	},
 });
 
-const { addonsState, extensionSearchUrl, parseExtensionSearch, searchEditorExtensions, setAddonExtension, setAddonPackage } = await import('../src/onboarding-addons.ts');
+const { addonsState, extensionSearchUrl, parseExtensionSearch, searchAgentPackages, searchEditorExtensions, setAddonExtension, setAddonPackage } = await import('../src/onboarding-addons.ts');
 
 function paths() {
 	const root = mkdtempSync(path.join(tmpdir(), 'picode-addons-'));
@@ -112,6 +112,20 @@ test("Open VSX's answer becomes rows; malformed entries and non-https icons are 
 	]);
 	assert.match(extensionSearchUrl(''), /sortBy=downloadCount/);
 	assert.match(extensionSearchUrl('go lang'), /query=go%20lang&.*sortBy=relevance/);
+});
+
+test('a quick filter narrows each gallery; an unknown one changes nothing', async () => {
+	assert.match(extensionSearchUrl('', 'linters'), /category=Linters&.*sortBy=downloadCount/);
+	assert.match(extensionSearchUrl('rust', 'languages'), /query=rust&category=Programming%20Languages&.*sortBy=relevance/);
+	assert.strictEqual(extensionSearchUrl('', 'nope'), extensionSearchUrl(''));
+	const asked: string[] = [];
+	const fetchFn = async (url: string) => { asked.push(url); return { ok: true, status: 200, json: async () => ({ objects: [] }) }; };
+	await searchAgentPackages('', fetchFn, 'mcp');
+	await searchAgentPackages('adapter', fetchFn, 'web');
+	await searchAgentPackages('', fetchFn, 'nope');
+	assert.match(asked[0], /text=keywords(:|%3A)pi-package(\+|%20)mcp(&|$)/);
+	assert.match(asked[1], /web(\+|%20)adapter/);
+	assert.doesNotMatch(asked[2], /nope/);
 });
 
 test('an unreachable gallery gives an empty list, not an error', async () => {

@@ -229,6 +229,7 @@ const state = {
 	modelSort: 'model',
 	/** Add-ons: which gallery, the query, its rows and what is already added. */
 	addonsKind: 'package',
+	addonsFilter: '',
 	addonsQuery: '',
 	addonsRows: undefined,
 	addonsSearching: false,
@@ -2407,7 +2408,7 @@ async function searchAddons() {
 	render();
 	let rows = [];
 	try {
-		const answer = await window.picode.command('searchAddons', { kind: state.addonsKind, query: state.addonsQuery });
+		const answer = await window.picode.command('searchAddons', { kind: state.addonsKind, query: state.addonsQuery, filter: state.addonsFilter ?? '' });
 		rows = answer?.ok === true && Array.isArray(answer.data?.rows) ? answer.data.rows : [];
 	} catch {
 		rows = [];
@@ -2435,8 +2436,32 @@ function switchAddons(kind) {
 	if (state.addonsKind === kind) { return; }
 	state.addonsKind = kind;
 	state.addonsQuery = '';
+	state.addonsFilter = '';
 	state.addonsRows = undefined;
 	if (state.addons !== undefined) { void searchAddons(); }
+}
+
+/** The quick filters over each gallery: the most used first, then what people usually look for. */
+const ADDON_FILTERS = {
+	package: [['', '⭐', 'addonsFilterPopular'], ['mcp', '🔌', 'addonsFilterMcp'], ['web', '🌐', 'addonsFilterWeb'], ['skills', '🎯', 'addonsFilterSkills'], ['git', '🌿', 'addonsFilterGit']],
+	extension: [['', '⭐', 'addonsFilterPopular'], ['languages', '🗣️', 'addonsFilterLanguages'], ['linters', '🧹', 'addonsFilterLinters'], ['debuggers', '🐞', 'addonsFilterDebuggers'], ['formatters', '✨', 'addonsFilterFormatters'], ['snippets', '🧩', 'addonsFilterSnippets'], ['ai', '🤖', 'addonsFilterAi']],
+};
+
+function setAddonsFilter(id) {
+	if ((state.addonsFilter ?? '') === id) { return; }
+	state.addonsFilter = id;
+	clearTimeout(state.addonsTimer);
+	void searchAddons();
+}
+
+function addonsFilters() {
+	const current = state.addonsFilter ?? '';
+	return el('div', { class: 'model-filters addons-filters', key: `filters-${state.addonsKind}`, role: 'group', 'aria-label': t('addonsFilters') },
+		ADDON_FILTERS[state.addonsKind].map(([id, mark, label]) => el('button', {
+			type: 'button', key: `af-${id || 'all'}`, class: `chip model-filter${current === id ? ' on' : ''}`,
+			'aria-pressed': current === id ? 'true' : 'false',
+			onclick: () => setAddonsFilter(id),
+		}, el('span', { class: 'model-mark', 'aria-hidden': 'true', text: mark }), el('span', { text: t(label) }))));
 }
 
 function onAddonsQuery(value) {
@@ -2525,6 +2550,7 @@ function addonsView() {
 					oninput: event => onAddonsQuery(event.target.value),
 				}),
 			),
+			addonsFilters(),
 			el('p', { class: 'hint', text: state.addonsKind === 'package' ? t('addonsPackagesWhy') : t('addonsExtensionsWhy') }),
 			body,
 		),

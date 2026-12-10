@@ -871,7 +871,8 @@ export async function runHostCommand(paths: SetupPaths, command: string, payload
 			return { addons: addonsState(paths) };
 		case 'searchAddons': {
 			const query = typeof payload['query'] === 'string' ? payload['query'].slice(0, 100) : '';
-			return { rows: payload['kind'] === 'extension' ? await searchEditorExtensions(query) : await searchAgentPackages(query) };
+			const filter = typeof payload['filter'] === 'string' ? payload['filter'].slice(0, 20) : '';
+			return { rows: payload['kind'] === 'extension' ? await searchEditorExtensions(query, undefined, filter) : await searchAgentPackages(query, undefined, filter) };
 		}
 		case 'setAddon':
 			return {

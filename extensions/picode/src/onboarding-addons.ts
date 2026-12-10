@@ -122,9 +122,19 @@ export function setAddonExtension(paths: SetupPaths, id: unknown, on: boolean): 
 	return addonsState(paths);
 }
 
-/** Agent packages from pi's catalog (npm, `keywords:pi-package`), most used first. */
-export async function searchAgentPackages(query: string, fetchFn?: FetchFn): Promise<AddonRow[]> {
-	const rows = await searchPackages(query, fetchFn ? { fetchFn } : {});
+/** The setup's quick filters for agent packages: each one is a word the catalog is searched for. */
+export const PACKAGE_FILTERS: Readonly<Record<string, string>> = { mcp: 'mcp', web: 'web', skills: 'skill', git: 'git' };
+
+/** The setup's quick filters for editor extensions: each one is an Open VSX category. */
+export const EXTENSION_FILTERS: Readonly<Record<string, string>> = {
+	languages: 'Programming Languages', linters: 'Linters', debuggers: 'Debuggers', formatters: 'Formatters', snippets: 'Snippets', ai: 'AI',
+};
+
+/** Agent packages from pi's catalog (npm, `keywords:pi-package`), most used first; a known filter narrows it. */
+export async function searchAgentPackages(query: string, fetchFn?: FetchFn, filter = ''): Promise<AddonRow[]> {
+	const term = PACKAGE_FILTERS[filter];
+	const text = [term, query.trim()].filter(Boolean).join(' ');
+	const rows = await searchPackages(text, fetchFn ? { fetchFn } : {});
 	return rows.slice(0, RESULTS).map(row => ({
 		id: row.name,
 		name: row.name,
@@ -134,11 +144,13 @@ export async function searchAgentPackages(query: string, fetchFn?: FetchFn): Pro
 	}));
 }
 
-/** Builds Open VSX's search URL: relevance for a query, most downloaded without one. */
-export function extensionSearchUrl(query: string): string {
+/** Builds Open VSX's search URL: relevance for a query, most downloaded without one; a known filter adds its category. */
+export function extensionSearchUrl(query: string, filter = ''): string {
 	const text = query.trim();
 	const order = text.length > 0 ? 'sortBy=relevance' : 'sortBy=downloadCount&sortOrder=desc';
-	return `${OPEN_VSX}/-/search?query=${encodeURIComponent(text)}&size=${RESULTS}&${order}&includeAllVersions=false`;
+	const category = EXTENSION_FILTERS[filter];
+	const narrow = category ? `&category=${encodeURIComponent(category)}` : '';
+	return `${OPEN_VSX}/-/search?query=${encodeURIComponent(text)}${narrow}&size=${RESULTS}&${order}&includeAllVersions=false`;
 }
 
 /** Turns Open VSX's answer into rows, skipping anything that is not a well-formed extension. */
@@ -167,12 +179,12 @@ export function parseExtensionSearch(payload: unknown): AddonRow[] {
 }
 
 /** Editor extensions from Open VSX, the gallery PiCode installs from. Empty when offline. */
-export async function searchEditorExtensions(query: string, fetchFn?: FetchFn): Promise<AddonRow[]> {
+export async function searchEditorExtensions(query: string, fetchFn?: FetchFn, filter = ''): Promise<AddonRow[]> {
 	const controller = new AbortController();
 	const timer = setTimeout(() => controller.abort(), SEARCH_TIMEOUT_MS);
 	try {
 		const run: FetchFn = fetchFn ?? ((url, init) => fetch(url, init));
-		const response = await run(extensionSearchUrl(query), { signal: controller.signal });
+		const response = await run(extensionSearchUrl(query, filter), { signal: controller.signal });
 		return response.ok ? parseExtensionSearch(await response.json()) : [];
 	} catch {
 		return [];
