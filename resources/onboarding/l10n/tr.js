@@ -90,6 +90,8 @@
 	coachWelcome3: "Başlamadan önce birkaç kısa adımda her şeyi sana göre ayarlayalım. Önce hesabın: giriş yapabilir ya da hesapsız devam edebilirsin, nasıl istersen.",
 	coachWelcome2: "Kod yazarken yol arkadaşın olacağım: ne yapmak istediğini anlatırsın, birlikte yaparız.",
 	cloudUnavailable: 'Eşitleme kullanılamıyor. Tekrar deneyin.',
+	cloudFailed: "Bu sefer ayarlarını buluttan getiremedim. Yeniden dene ya da onlarsız devam et: hiçbir şey değişmedi.",
+	cloudRetry: "Yeniden dene",
 	cloudConflicts: "Ayarların iki yerde",
 	cloudChoose: "Bu bilgisayarla bulutundaki ayarlar farklı. Hangilerini tutmak istersin?",
 	cloudUseLocal: "Bu bilgisayardakileri tut",

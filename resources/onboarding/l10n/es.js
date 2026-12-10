@@ -90,6 +90,8 @@
 	coachWelcome3: "Antes de empezar, te acompaño en unos pocos pasos para dejarlo todo a tu gusto. Lo primero es tu cuenta: puedes entrar o seguir sin ella, como prefieras.",
 	coachWelcome2: "Seré tu compañero para programar: tú me cuentas lo que quieres hacer y lo hacemos juntos.",
 	cloudUnavailable: 'La sincronización no está disponible. Inténtalo de nuevo.',
+	cloudFailed: "Esta vez no pude traer tu configuración de la nube. Vuelve a intentarlo o sigue sin ella: no ha cambiado nada.",
+	cloudRetry: "Volver a intentarlo",
 	cloudConflicts: "Tu configuración está en dos sitios",
 	cloudChoose: "Este equipo y tu nube tienen ajustes distintos. ¿Con cuáles te quedas?",
 	cloudUseLocal: "Mantener los de este equipo",

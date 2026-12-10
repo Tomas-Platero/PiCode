@@ -90,6 +90,8 @@
 	coachWelcome3: "Než začneme, v pár krocích si všechno nastavíme podle vás. Nejdřív účet: můžete se přihlásit, nebo pokračovat bez něj, jak chcete.",
 	coachWelcome2: "Budu váš parťák při programování: řeknete mi, co chcete udělat, a uděláme to spolu.",
 	cloudUnavailable: 'Synchronizace není dostupná. Zkuste to znovu.',
+	cloudFailed: "Tentokrát se mi nepodařilo načíst tvé nastavení z cloudu. Zkus to znovu, nebo pokračuj bez něj: nic se nezměnilo.",
+	cloudRetry: "Zkusit znovu",
 	cloudConflicts: "Vaše nastavení je na dvou místech",
 	cloudChoose: "Tento počítač a váš cloud mají odlišné nastavení. Které si chcete ponechat?",
 	cloudUseLocal: "Ponechat z tohoto počítače",

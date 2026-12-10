@@ -52,10 +52,13 @@ test('continuing without an account offers local import without scanning until r
 			onShowImport: () => () => { },
 			account: { onState: () => () => { }, onEvent: () => () => { }, signIn: async () => ({ ok: true, email: 'person@example.test', plan: mock.nextPlan }), signOut: async () => ({ ok: true }) },
 			sync: {
-				start: async () => { mock.syncCalls.push('start'); return mock.syncFails ? { ok: false, error: 'Offline' } : { ok: true, conflicts: [{ id: 'one', resource: 'settings', profile: '', item: undefined }] }; },
+				start: async () => {
+					if (mock.syncHangs) { mock.syncCalls.push('start'); return new Promise(resolve => { mock.releaseSync = () => resolve({ ok: true, conflicts: [] }); }); }
+					mock.syncCalls.push('start'); return mock.syncFails ? { ok: false, error: 'Offline' } : { ok: true, conflicts: [{ id: 'one', resource: 'settings', profile: '', item: undefined }] }; },
 				resolve: async (id: string, side: string) => { mock.syncCalls.push(`${id}:${side}`); return { ok: true, conflicts: [] }; },
 				finish: async () => { mock.syncCalls.push('finish'); return { ok: true, snapshot: { ...snapshot, layout: 'agent' } }; },
 				cancel: async () => ({ ok: true }),
+				abort: async () => { mock.syncCalls.push('abort'); return { ok: true }; },
 			},
 			signIn: { onEvent: () => () => { } },
 		};
@@ -135,13 +138,27 @@ test('continuing without an account offers local import without scanning until r
 	await page.getByRole('button', { name: 'Sign in or sign up' }).click();
 	await page.getByRole('heading', { name: 'Restore your setup' }).waitFor();
 	assert.equal(await page.locator('.account-plan').textContent(), 'Pro');
+	// Stuck while connecting: "Not now" still leaves at once, and a late answer changes nothing.
+	await page.evaluate(() => { (window as any).syncCalls = []; (window as any).syncHangs = true; });
+	await page.getByRole('button', { name: 'Turn on sync' }).click();
+	await page.getByRole('button', { name: 'Not now' }).click();
+	assert.deepEqual(await page.evaluate(() => (window as any).syncCalls), ['start', 'abort']);
+	assert.equal(await page.getByRole('heading', { name: 'Restore your setup' }).count(), 0);
+	await page.evaluate(() => { (window as any).syncHangs = false; (window as any).releaseSync(); });
+	await page.waitForTimeout(200);
+	assert.equal(await page.getByRole('heading', { name: 'This is already set' }).count(), 0);
+	await page.getByRole('button', { name: 'Back', exact: true }).click();
+	await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+	await page.getByRole('button', { name: 'Sign in or sign up' }).click();
+	await page.getByRole('heading', { name: 'Restore your setup' }).waitFor();
 	await page.evaluate(() => { (window as any).syncCalls = []; });
 	await page.evaluate(() => { (window as any).syncFails = true; });
 	await page.getByRole('button', { name: 'Turn on sync' }).click();
-	assert.equal(await page.getByRole('alert').textContent(), 'Offline');
+	// The technical reason stays out of sight: the person reads what happened and what to do.
+	assert.equal(await page.getByRole('alert').textContent(), "I couldn't bring your settings from the cloud this time. Try again, or carry on without them: nothing has changed.");
 	assert.equal(await page.locator('.step.active').getAttribute('data-step'), 'welcome');
 	await page.evaluate(() => { (window as any).syncFails = false; (window as any).syncCalls = []; });
-	await page.getByRole('button', { name: 'Turn on sync' }).click();
+	await page.getByRole('button', { name: 'Try again' }).click();
 	// A restored setup says what came back and offers the short way through what is left.
 	await page.getByRole('heading', { name: 'This is already set' }).waitFor();
 	assert.deepEqual(await page.evaluate(() => (window as any).syncCalls), ['start', 'one:remote', 'finish']);

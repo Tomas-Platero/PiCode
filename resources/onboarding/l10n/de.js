@@ -90,6 +90,8 @@
 	coachWelcome3: "Bevor es losgeht, richten wir in ein paar kurzen Schritten alles so ein, wie du es magst. Zuerst dein Konto: Du kannst dich anmelden oder ohne Konto weitermachen, ganz wie du willst.",
 	coachWelcome2: "Ich werde dein Begleiter beim Programmieren: Du erzählst mir, was du bauen willst, und wir machen es zusammen.",
 	cloudUnavailable: 'Synchronisierung nicht verfügbar. Versuche es erneut.',
+	cloudFailed: "Diesmal konnte ich deine Einstellungen nicht aus der Cloud holen. Versuch es noch einmal oder mach ohne sie weiter: Es hat sich nichts geändert.",
+	cloudRetry: "Erneut versuchen",
 	cloudConflicts: "Deine Einstellungen gibt es zweimal",
 	cloudChoose: "Dieser Computer und deine Cloud haben unterschiedliche Einstellungen. Welche möchtest du behalten?",
 	cloudUseLocal: "Die von diesem Computer behalten",

@@ -90,6 +90,8 @@
 	coachWelcome3: "开始之前，我们花几步把这里调成你喜欢的样子。先从账户开始：可以登录，也可以先不登录，随你喜欢。",
 	coachWelcome2: "我会是你的编程搭档：你告诉我想做什么，我们一起把它做出来。",
 	cloudUnavailable: '同步不可用，请重试。',
+	cloudFailed: "这次没能从云端取回你的设置。再试一次，或者先不用它继续：什么都没有改变。",
+	cloudRetry: "再试一次",
 	cloudConflicts: "你的设置在两个地方",
 	cloudChoose: "这台电脑和云端的设置不一样。你想保留哪一份？",
 	cloudUseLocal: "保留这台电脑的",

@@ -91,6 +91,8 @@
 	coachWelcome3: "Before we start, I'll walk you through a few quick steps to get everything just the way you like it. First up, your account: sign in, or carry on without one, whatever you prefer.",
 	coachWelcome2: "I'll be your coding companion: you tell me what you want to make, and we make it together.",
 	cloudUnavailable: 'Sync is unavailable. Try again.',
+	cloudFailed: "I couldn't bring your settings from the cloud this time. Try again, or carry on without them: nothing has changed.",
+	cloudRetry: "Try again",
 	cloudConflicts: "Your settings are in two places",
 	cloudChoose: "This computer and your cloud have different settings. Which ones do you want to keep?",
 	cloudUseLocal: "Keep this computer's",

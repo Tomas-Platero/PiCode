@@ -678,6 +678,7 @@ const CHANNELS = {
 	syncResolve: 'picode-onboarding:sync-resolve',
 	syncFinish: 'picode-onboarding:sync-finish',
 	syncCancel: 'picode-onboarding:sync-cancel',
+	syncAbort: 'picode-onboarding:sync-abort',
 } as const;
 
 /**
@@ -747,6 +748,9 @@ function unregisterIpc(): void {
 function registerIpc(deps: OnboardingDeps, options: IpcOptions): { dispose: () => Promise<void> } {
 	const sender = options.window.webContents.id;
 	let syncBridge = new OnboardingSyncBridge(deps.createSyncSession, driver => new OnboardingSync(driver), error => deps.logService.warn('[picode-onboarding] sync failed', error));
+	// Attempts left with "Not now" while still connecting close here, behind the scenes. A new
+	// attempt waits for them: two sync transactions on one account must never overlap.
+	let retiring: Promise<void> = Promise.resolve();
 
 	const fromThisWindow = (event: Electron.IpcMainInvokeEvent): boolean => event.sender.id === sender;
 	const guard = <A extends unknown[], R>(handler: (...args: A) => Promise<R>): ((event: Electron.IpcMainInvokeEvent, ...args: A) => Promise<R | { ok: false; error: string }>) => {
@@ -763,7 +767,17 @@ function registerIpc(deps: OnboardingDeps, options: IpcOptions): { dispose: () =
 		};
 	};
 
-	ipcMain.handle(CHANNELS.syncStart, guard(() => syncBridge.start()));
+	ipcMain.handle(CHANNELS.syncStart, guard(async () => {
+		await retiring;
+		return syncBridge.start();
+	}));
+	ipcMain.handle(CHANNELS.syncAbort, guard(async () => {
+		const left = syncBridge;
+		syncBridge = new OnboardingSyncBridge(deps.createSyncSession, driver => new OnboardingSync(driver), error => deps.logService.warn('[picode-onboarding] sync failed', error));
+		retiring = retiring.then(() => left.dispose()).catch(error => deps.logService.warn('[picode-onboarding] could not stop a left sync attempt', error));
+		deps.logService.info('[picode-onboarding] sync: left while connecting');
+		return { ok: true };
+	}));
 	ipcMain.handle(CHANNELS.syncResolve, guard((id: unknown, side: unknown) => syncBridge.resolve(id, side)));
 	ipcMain.handle(CHANNELS.syncFinish, guard(async () => {
 		const answer = await syncBridge.finish();
@@ -1069,6 +1083,7 @@ function registerIpc(deps: OnboardingDeps, options: IpcOptions): { dispose: () =
 			}
 			deps.logService.info('[picode-onboarding] stopping sync');
 			await syncBridge.dispose().catch(error => deps.logService.warn('[picode-onboarding] could not stop sync', error));
+			await retiring;
 			deps.logService.info('[picode-onboarding] sync stopped');
 		},
 	};

@@ -1152,6 +1152,7 @@ function welcomeView() {
 function cloudView() {
 	const sync = state.sync;
 	const busy = sync.phase === 'busy';
+	const starting = busy && sync.since !== undefined;
 	const pending = sync.phase === 'ready';
 	return [el('div', { class: 'welcome cloud-welcome' },
 		robotMark(),
@@ -1173,10 +1174,12 @@ function cloudView() {
 			busy ? el('p', { class: 'account-line waiting', role: 'status' }, el('span', { class: 'spinner' }), t(state.sync.since !== undefined && Date.now() - state.sync.since > 10000 ? 'cloudSlow' : 'cloudWorking')) : undefined,
 			pending && sync.conflicts.length === 0
 				? el('button', { type: 'button', class: 'primary', onclick: () => void finishCloud() }, t('next'))
-				: !pending && sync.phase !== 'failed' ? el('button', { type: 'button', class: 'primary', disabled: busy, onclick: () => void startCloud() }, t('cloudActivate')) : undefined,
-			el('button', { type: 'button', class: 'secondary', disabled: busy, onclick: () => void leaveCloud() }, t('cloudLater')),
+				: !pending && sync.phase !== 'failed' ? el('button', { type: 'button', class: 'primary', disabled: busy, onclick: () => void startCloud() }, sync.error ? t('cloudRetry') : t('cloudActivate')) : undefined,
+			// While it connects and compares there is always a way out; only while it writes your
+			// settings is there none, since stopping half way could leave them half written.
+			el('button', { type: 'button', class: 'secondary', disabled: busy && !starting, onclick: () => void leaveCloud() }, t('cloudLater')),
 		),
-		el('button', { type: 'button', class: 'link cloud-import', disabled: busy, onclick: () => void leaveCloud() }, t('cloudImport')),
+		el('button', { type: 'button', class: 'link cloud-import', disabled: busy && !starting, onclick: () => void leaveCloud() }, t('cloudImport')),
 		el('button', { type: 'button', class: 'link quiet', disabled: busy || pending, onclick: () => void signOutOfAccount() }, t('accountSignOut')),
 	)];
 }
@@ -1194,11 +1197,14 @@ async function cloudCall(operation, ...args) {
 
 async function startCloud() {
 	if (state.sync.phase !== 'idle') { return; }
+	// Left with "Not now" while this was still connecting: whatever it answers later is ignored.
+	const attempt = state.syncAttempt = (state.syncAttempt ?? 0) + 1;
 	state.sync = { phase: 'busy', conflicts: [], error: undefined, since: Date.now() };
 	setTimeout(() => { if (state.sync.phase === 'busy') { render(); } }, 10500);
 	render();
 	try {
 		const answer = await cloudCall('start');
+		if (state.syncAttempt !== attempt) { return; }
 		if (!Array.isArray(answer.conflicts)) { throw new Error(t('cloudUnavailable')); }
 		state.sync = { phase: 'ready', conflicts: answer.conflicts, error: undefined };
 		// A first start has nothing of its own yet, only the defaults: the cloud wins without asking.
@@ -1206,9 +1212,16 @@ async function startCloud() {
 		if (answer.conflicts.length > 0) { await resolveAllCloud('remote'); }
 		if (state.sync.phase === 'ready' && state.sync.conflicts.length === 0 && !state.sync.error) { await finishCloud(); return; }
 	} catch (error) {
-		state.sync = { phase: error.terminal ? 'failed' : 'idle', conflicts: [], error: messageOf(error) };
+		if (state.syncAttempt !== attempt) { return; }
+		state.sync = { phase: error.terminal ? 'failed' : 'idle', conflicts: [], error: cloudProblem(error) };
 	}
 	render();
+}
+
+/** What went wrong, said plainly: the technical reason goes to the log, not the screen. */
+function cloudProblem(error) {
+	console.warn('[setup] cloud sync:', messageOf(error));
+	return t('cloudFailed');
 }
 
 /** Keeps one side for every difference, one at a time, as the sync expects. */
@@ -1226,7 +1239,7 @@ async function resolveAllCloud(side) {
 		}
 		state.sync = { phase: 'ready', conflicts: left, error: undefined };
 	} catch (error) {
-		state.sync = { phase: 'ready', conflicts: state.sync.conflicts, error: messageOf(error) };
+		state.sync = { phase: 'ready', conflicts: state.sync.conflicts, error: cloudProblem(error) };
 	}
 	render();
 }
@@ -1242,18 +1255,27 @@ async function finishCloud() {
 		state.welcomeStage = 'account';
 		go(1);
 	} catch (error) {
-		state.sync = { phase: error.terminal ? 'failed' : 'ready', conflicts: [], error: messageOf(error) };
+		state.sync = { phase: error.terminal ? 'failed' : 'ready', conflicts: [], error: cloudProblem(error) };
 		render();
 	}
 }
 
 async function leaveCloud() {
-	if (state.sync.phase === 'busy') { return; }
+	if (state.sync.phase === 'busy') {
+		// Still connecting: leave now. The main process closes that attempt behind the scenes,
+		// and nothing it did is applied (applying only happens at the very end).
+		if (state.sync.since === undefined) { return; }
+		state.syncAttempt = (state.syncAttempt ?? 0) + 1;
+		void window.picode.sync?.abort?.();
+		state.sync = { phase: 'idle', conflicts: [], error: undefined };
+		setWelcomeStage('local');
+		return;
+	}
 	if (state.sync.phase === 'ready') {
 		state.sync.phase = 'busy';
 		render();
 		try { await cloudCall('cancel'); }
-		catch (error) { state.sync = { phase: 'ready', conflicts: state.sync.conflicts, error: messageOf(error) }; render(); return; }
+		catch (error) { state.sync = { phase: 'ready', conflicts: state.sync.conflicts, error: cloudProblem(error) }; render(); return; }
 	}
 	state.sync = { phase: 'idle', conflicts: [], error: undefined };
 	setWelcomeStage('local');
