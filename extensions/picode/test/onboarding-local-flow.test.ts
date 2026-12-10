@@ -149,13 +149,13 @@ test('continuing without an account offers local import without scanning until r
 	await page.getByRole('button', { name: 'Sign out', exact: true }).click();
 	await page.evaluate(() => { (window as any).nextPlan = 'free'; });
 	await page.getByRole('button', { name: 'Sign in or sign up' }).click();
-	await page.getByText('person@example.test').waitFor();
+	await page.locator('.account-card').getByText('person@example.test').waitFor();
 	assert.equal(await page.locator('.account-plan').count(), 0);
 	assert.equal(await page.getByRole('heading', { name: 'Restore your setup' }).count(), 0);
 	await page.getByRole('button', { name: 'Sign out', exact: true }).click();
 	await page.evaluate(() => { (window as any).nextPlan = undefined; });
 	await page.getByRole('button', { name: 'Sign in or sign up' }).click();
-	await page.getByText('person@example.test').waitFor();
+	await page.locator('.account-card').getByText('person@example.test').waitFor();
 	assert.equal(await page.locator('.account-plan').count(), 0);
 
 	const noAccount = await browser.newPage();
@@ -187,7 +187,7 @@ test('continuing without an account offers local import without scanning until r
 	});
 	await noSync.goto(pathToFileURL(join(process.cwd(), 'resources/onboarding/index.html')).href);
 	await noSync.getByRole('button', { name: 'Sign in or sign up' }).click();
-	await noSync.getByText('person@example.test').waitFor();
+	await noSync.locator('.account-card').getByText('person@example.test').waitFor();
 	assert.equal(await noSync.getByRole('button', { name: 'Turn on sync' }).count(), 0);
 
 	const standalone = await browser.newPage();
