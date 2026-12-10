@@ -682,13 +682,14 @@ const COACH_SCENES = {
 	coachAddonsExt: ['coachAddonsExt', 'coachAddonsExt2'],
 	coachLook: ['coachLook', 'coachLook2', 'coachLook3'],
 	coachDone: ['coachDone', 'coachDone2'],
+	coachDoneMissing: ['coachDoneMissing', 'coachDoneMissing2'],
 };
 
 /** Which conversation fits the screen the person is looking at. */
 function coachKey() {
 	const name = STEPS[state.step];
 	if (name !== 'welcome') {
-		return { layout: 'coachLayout', provider: 'coachAgent', agent: 'coachModel', gentle: 'coachGentle', memory: 'coachMemory', you: 'coachYou', packages: 'coachAddons', extensions: 'coachAddonsExt', look: 'coachLook', done: 'coachDone' }[name];
+		return { layout: 'coachLayout', provider: 'coachAgent', agent: 'coachModel', gentle: 'coachGentle', memory: 'coachMemory', you: 'coachYou', packages: 'coachAddons', extensions: 'coachAddonsExt', look: 'coachLook', done: skippedSteps().length > 0 ? 'coachDoneMissing' : 'coachDone' }[name];
 	}
 	const signedIn = state.account.state === 'signed-in';
 	if (state.mode === 'first-run' && state.syncAvailable && state.welcomeStage === 'cloud' && signedIn && state.account.plan === 'pro') {
@@ -2549,10 +2550,31 @@ async function chooseTheme(theme) {
  * Step 5: ready
  * ------------------------------------------------------------------ */
 
+/** Steps before this one that were jumped past without being opened. */
+function skippedSteps() {
+	return STEPS.filter((step, index) => index < state.step && !state.visited.has(index));
+}
+
+/** Said once at the end when steps were left behind: PiCode recommends going back, one click away. */
+function missingNotice() {
+	const missing = skippedSteps();
+	if (missing.length === 0) { return undefined; }
+	const names = missing.map(step => t('steps')[step] ?? step);
+	return el('div', { class: 'missing-notice', key: 'missing', role: 'status' },
+		el('img', { class: 'missing-mark', src: 'media/picode.svg', alt: '' }),
+		el('div', { class: 'missing-text' },
+			el('strong', { text: t('doneMissingTitle') }),
+			el('span', { text: t('doneMissingBody', names.join(', ')) }),
+		),
+		el('button', { type: 'button', class: 'primary compact', onclick: () => go(STEPS.indexOf(missing[0])) }, t('doneMissingAction')),
+	);
+}
+
 function doneView() {
 	return [
 		el('h2', { class: 'step-title', tabindex: '-1', text: t('doneTitle') }),
 		el('p', { class: 'lead', text: t('doneLead') }),
+		missingNotice(),
 		summary(),
 		startPanel(),
 		privacyPanel(),
