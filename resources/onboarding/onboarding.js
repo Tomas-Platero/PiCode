@@ -212,6 +212,9 @@ const state = {
 	instructions: undefined,
 	/** The Model step's filter. */
 	modelQuery: '',
+	/** The Model table's provider filter ('' = all) and sort column. */
+	modelProvider: '',
+	modelSort: 'model',
 	/** Add-ons: which gallery, the query, its rows and what is already added. */
 	addonsKind: 'package',
 	addonsQuery: '',
@@ -1498,25 +1501,47 @@ function agentView() {
 			el('button', { type: 'button', class: 'primary', onclick: () => go(STEPS.indexOf('provider')) }, t('modelConnectFirst')),
 		)];
 	}
-	const groups = providers.map(provider => {
-		const refs = refsOf(provider).filter(ref => query.length === 0 || ref.toLowerCase().includes(query) || provider.name.toLowerCase().includes(query))
-			.toSorted((left, right) => left.localeCompare(right));
-		return refs.length === 0 ? undefined : el('section', { class: 'pgroup', key: `models-${provider.id}` },
-			el('h3', { class: 'pgroup-title model-group' }, providerMark(provider.id), provider.name),
-			el('div', { class: 'model-list', role: 'radiogroup', 'aria-label': provider.name }, refs.map(ref => {
-				const chosen = ref === current;
-				return el('button', {
-					type: 'button', key: ref, role: 'radio', class: `model-option${chosen ? ' chosen' : ''}`,
-					'aria-checked': chosen ? 'true' : 'false',
-					onclick: () => { if (!chosen) { void useModel(ref); } },
-				},
-					el('span', { class: 'model-radio', 'aria-hidden': 'true' }),
-					el('span', { class: 'model-name', text: ref.slice(provider.id.length + 1) }),
-					chosen ? el('span', { class: 'pill ok', text: t('inUse') }) : undefined,
-				);
-			})),
-		);
-	}).filter(Boolean);
+	// A table, not cards: a provider can bring hundreds of models.
+	const matching = providers.flatMap(provider => refsOf(provider)
+		.filter(ref => query.length === 0 || ref.toLowerCase().includes(query) || provider.name.toLowerCase().includes(query))
+		.map(ref => ({ ref, provider, name: ref.slice(provider.id.length + 1) })));
+	const shown = matching
+		.filter(item => state.modelProvider === '' || item.provider.id === state.modelProvider)
+		.toSorted((left, right) => state.modelSort === 'provider'
+			? left.provider.name.localeCompare(right.provider.name) || left.name.localeCompare(right.name)
+			: left.name.localeCompare(right.name));
+	const chip = (id, label, count, mark) => el('button', {
+		type: 'button', key: `f-${id || 'all'}`, class: `chip model-filter${state.modelProvider === id ? ' on' : ''}`,
+		'aria-pressed': state.modelProvider === id ? 'true' : 'false',
+		onclick: () => { state.modelProvider = id; render(); },
+	}, mark ? el('span', { class: 'model-mark' }, mark) : undefined, el('span', { text: label }), el('span', { class: 'model-count', text: String(count) }));
+	const filters = providers.length < 2 ? undefined : el('div', { class: 'model-filters', key: 'filters' },
+		chip('', t('modelAll'), matching.length),
+		providers.map(provider => chip(provider.id, provider.name, matching.filter(item => item.provider.id === provider.id).length, providerMark(provider.id))),
+	);
+	const sortHead = (key, label) => el('th', { 'aria-sort': state.modelSort === key ? 'ascending' : 'none' },
+		el('button', { type: 'button', class: `model-sort${state.modelSort === key ? ' on' : ''}`, onclick: () => { state.modelSort = key; render(); } }, label, el('span', { 'aria-hidden': 'true', text: state.modelSort === key ? ' ↓' : '' })));
+	const rows = shown.map(({ ref, provider }) => {
+		{
+			const chosen = ref === current;
+			return el('tr', {
+				key: ref, class: `model-row${chosen ? ' chosen' : ''}`, role: 'radio', tabindex: '0',
+				'aria-checked': chosen ? 'true' : 'false',
+				onclick: () => { if (!chosen) { void useModel(ref); } },
+				onkeydown: event => { if ((event.key === 'Enter' || event.key === ' ') && !chosen) { event.preventDefault(); void useModel(ref); } },
+			},
+				el('td', { class: 'model-pick' }, el('span', { class: 'model-radio', 'aria-hidden': 'true' })),
+				el('td', { class: 'model-name', title: ref }, ref.slice(provider.id.length + 1), chosen ? el('span', { class: 'pill ok', text: t('inUse') }) : undefined),
+				el('td', { class: 'model-provider' }, el('span', { class: 'model-mark' }, providerMark(provider.id)), el('span', { text: provider.name })),
+			);
+		}
+	});
+	const groups = rows.length === 0 ? [] : [filters, el('p', { class: 'hint model-total', key: 'total', text: t('modelShown', rows.length) }), el('div', { class: 'model-table-wrap', key: 'table' },
+		el('table', { class: 'model-table', role: 'radiogroup', 'aria-label': t('modelTitle') },
+			el('thead', {}, el('tr', {}, el('th', {}), sortHead('model', t('modelColModel')), sortHead('provider', t('modelColProvider')))),
+			el('tbody', {}, rows),
+		),
+	)];
 	return [...head, el('div', { class: 'panel', key: 'models' },
 		el('label', { class: 'search', key: 'search' },
 			el('span', { class: 'search-mark', 'aria-hidden': 'true', text: '🔎' }),
