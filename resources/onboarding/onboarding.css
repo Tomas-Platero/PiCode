@@ -2411,6 +2411,6 @@ button.primary.compact { padding: 5px 14px; font-size: 12px; }
 .ready-screen .setup-source-actions { justify-content: center; }
 @keyframes ready-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .ready-item { animation: none; } }
-/* "Default": the value that came preselected and was kept. Quiet, never a warning. */
-.default-tag { display: inline-block; margin-right: 5px; padding: 0 5px; border-radius: 4px; border: 1px solid var(--line-strong); color: var(--comment); font-size: 10px; font-weight: 500; line-height: 14px; vertical-align: 1px; }
-.summary-value .default-tag { margin: 0 0 0 8px; font-size: 11px; line-height: 16px; }
+/* "· default" after a value that came preselected and was kept: quiet, never a warning. */
+.step-default { opacity: .7; font-style: italic; }
+.summary-value .step-default { font-weight: 400; color: var(--comment); opacity: 1; }

@@ -655,7 +655,8 @@ function railStep(step, index, number, inGroup) {
 			el('span', { class: 'step-index', 'aria-hidden': 'true', text: inGroup ? '' : skipped ? '✕' : attention ? '!' : seen ? '✓' : number }),
 			el('span', { class: 'step-text' },
 				el('span', { class: 'step-name', text: t('steps')[step] ?? step }),
-				status.text ? el('span', { class: 'step-state' }, !skipped && onDefault(step) ? defaultTag() : undefined, status.text) : undefined,
+				// The value first; "default" after it, quieter, so the list keeps one rhythm.
+				status.text ? el('span', { class: 'step-state' }, status.text, !skipped && onDefault(step) ? defaultTag() : undefined) : undefined,
 			),
 		);
 	}
@@ -2694,9 +2695,9 @@ function onDefault(step) {
 	}
 }
 
-/** A small "Default" tag beside a value. */
+/** "· default" after a value, quieter than the value itself: the same everywhere. */
 function defaultTag() {
-	return el('span', { class: 'default-tag', text: t('defaultTag') });
+	return el('span', { class: 'step-default', text: ` · ${t('defaultTag').toLowerCase()}` });
 }
 
 /** Steps that must hold something for the chat to answer. */
