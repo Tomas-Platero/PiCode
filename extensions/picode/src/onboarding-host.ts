@@ -6,6 +6,7 @@
 import { withFetchRetry } from './fetch-retry';
 import { gentleSettings, setGentleSetting, type GentleSettings } from './gentle-settings';
 import { instructionsState, writeInstructions } from './instructions';
+import { addonsState, searchAgentPackages, searchEditorExtensions, setAddonExtension, setAddonPackage, type AddonRow, type AddonsState } from './onboarding-addons';
 import { prepareEditorLanguage, type LanguageOutcome } from './display-language';
 import { existsSync, readFileSync } from 'node:fs';
 import * as path from 'node:path';
@@ -690,6 +691,9 @@ export type HostCommand =
 	| 'setRuntime'
 	| 'setExtras'
 	| 'setContextMode'
+	| 'addons'
+	| 'searchAddons'
+	| 'setAddon'
 	| 'clearHandover'
 	| 'publishSession'
 	| 'setAccountSignIn'
@@ -730,6 +734,8 @@ export type HostAnswer =
 	| { readonly providers: readonly AvailableProvider[]; readonly subscriptions: readonly SubscriptionChoice[] }
 	| GentleSettings
 	| { readonly text: string }
+	| { readonly addons: AddonsState }
+	| { readonly rows: readonly AddonRow[] }
 	| { readonly language: LanguageOutcome }
 	| { readonly snapshot: SetupSnapshot };
 
@@ -861,6 +867,18 @@ export async function runHostCommand(paths: SetupPaths, command: string, payload
 			return { text: instructionsState(paths.profileDir, undefined).text };
 		case 'setInstructions':
 			return { text: writeInstructions(paths.profileDir, payload['text']).text };
+		case 'addons':
+			return { addons: addonsState(paths) };
+		case 'searchAddons': {
+			const query = typeof payload['query'] === 'string' ? payload['query'].slice(0, 100) : '';
+			return { rows: payload['kind'] === 'extension' ? await searchEditorExtensions(query) : await searchAgentPackages(query) };
+		}
+		case 'setAddon':
+			return {
+				addons: payload['kind'] === 'extension'
+					? setAddonExtension(paths, payload['id'], payload['on'] === true)
+					: setAddonPackage(paths, payload['id'], payload['on'] === true),
+			};
 		case 'setComfort':
 			setComfort(paths, payload['name'], payload['value']);
 			return { snapshot: setupSnapshot(paths) };

@@ -146,7 +146,7 @@ const PLANS_URL = 'https://www.getpicode.app/pricing';
 const PASTE_FALLBACK_MS = 30000;
 const SIGN_IN_OPEN_TIMEOUT_MS = 30000;
 
-const STEPS = ['welcome', 'layout', 'agent', 'gentle', 'you', 'look', 'done'];
+const STEPS = ['welcome', 'layout', 'agent', 'gentle', 'you', 'addons', 'look', 'done'];
 
 /* ------------------------------------------------------------------ *
  * State
@@ -204,6 +204,14 @@ const state = {
 	advancedOpen: false,
 	/** The owner's instructions as they stand in the profile; undefined until read. */
 	instructions: undefined,
+	/** Add-ons: which gallery, the query, its rows and what is already added. */
+	addonsKind: 'package',
+	addonsQuery: '',
+	addonsRows: undefined,
+	addonsSearching: false,
+	addonsTimer: undefined,
+	addonsSeq: 0,
+	addons: undefined,
 	instructionsLoading: false,
 	instructionsTimer: undefined,
 	folder: undefined,
@@ -525,6 +533,10 @@ function stepStatus(step) {
 		const persona = state.gentle ? PERSONAS().find(option => option.value === state.gentle.persona)?.title : undefined;
 		return { text: [persona, state.extras.memory ? t('memoryOnShort') : t('memoryOffShort')].filter(Boolean).join(' · ') };
 	}
+	if (step === 'addons') {
+		const count = addonsCount();
+		return { text: count > 0 ? t('addonsAdded', count) : t('railOptional') };
+	}
 	if (step === 'you') {
 		return { text: (state.instructions ?? '').trim() ? t('railYouSet') : t('railOptional') };
 	}
@@ -606,6 +618,7 @@ const COACH_SCENES = {
 	coachAgent: ['coachAgent', 'coachAgent2', 'coachAgent3'],
 	coachGentle: ['coachGentle', 'coachGentle2', 'coachGentle3'],
 	coachYou: ['coachYou', 'coachYou2'],
+	coachAddons: ['coachAddons', 'coachAddons2'],
 	coachLook: ['coachLook', 'coachLook2', 'coachLook3'],
 	coachDone: ['coachDone', 'coachDone2'],
 };
@@ -614,7 +627,7 @@ const COACH_SCENES = {
 function coachKey() {
 	const name = STEPS[state.step];
 	if (name !== 'welcome') {
-		return { layout: 'coachLayout', agent: 'coachAgent', gentle: 'coachGentle', you: 'coachYou', look: 'coachLook', done: 'coachDone' }[name];
+		return { layout: 'coachLayout', agent: 'coachAgent', gentle: 'coachGentle', you: 'coachYou', addons: 'coachAddons', look: 'coachLook', done: 'coachDone' }[name];
 	}
 	const signedIn = state.account.state === 'signed-in';
 	if (state.mode === 'first-run' && state.syncAvailable && state.welcomeStage === 'cloud' && signedIn && state.account.plan === 'pro') {
@@ -831,6 +844,7 @@ const VIEWS = {
 	agent: agentView,
 	gentle: gentleView,
 	you: youView,
+	addons: addonsView,
 	look: lookView,
 	done: doneView,
 };
@@ -2113,6 +2127,150 @@ async function chooseComfort(name, value) {
 }
 
 /* ------------------------------------------------------------------ *
+ * Add-ons: agent packages and editor extensions from their galleries
+ * ------------------------------------------------------------------ */
+
+function addonsCount() {
+	return state.addons ? state.addons.addedPackages.length + state.addons.queuedExtensions.length : 0;
+}
+
+/** Asks the chosen gallery; a newer search wins over a slower older one. */
+async function searchAddons() {
+	const seq = ++state.addonsSeq;
+	state.addonsSearching = true;
+	render();
+	let rows = [];
+	try {
+		const answer = await window.picode.command('searchAddons', { kind: state.addonsKind, query: state.addonsQuery });
+		rows = answer?.ok === true && Array.isArray(answer.data?.rows) ? answer.data.rows : [];
+	} catch {
+		rows = [];
+	}
+	if (seq !== state.addonsSeq) { return; }
+	state.addonsRows = rows;
+	state.addonsSearching = false;
+	render();
+}
+
+async function loadAddons() {
+	if (state.addons !== undefined) { return; }
+	state.addons = { addedPackages: [], includedPackages: [], queuedExtensions: [], installedExtensions: [] };
+	try {
+		const answer = await window.picode.command('addons', {});
+		if (answer?.ok === true && answer.data?.addons) { state.addons = answer.data.addons; }
+	} catch {
+		// Nothing known yet is the same as nothing added.
+	}
+	void searchAddons();
+}
+
+function switchAddons(kind) {
+	if (state.addonsKind === kind) { return; }
+	state.addonsKind = kind;
+	state.addonsRows = undefined;
+	void searchAddons();
+}
+
+function onAddonsQuery(value) {
+	state.addonsQuery = value;
+	clearTimeout(state.addonsTimer);
+	state.addonsTimer = setTimeout(() => void searchAddons(), 350);
+}
+
+/** What a row can do: added (removable), already there, or add. */
+function addonMark(row) {
+	const a = state.addons ?? { addedPackages: [], includedPackages: [], queuedExtensions: [], installedExtensions: [] };
+	if (state.addonsKind === 'package') {
+		if (a.addedPackages.includes(row.id)) { return 'added'; }
+		if (a.includedPackages.includes(row.id)) { return 'included'; }
+	} else {
+		const id = row.id.toLowerCase();
+		if (a.queuedExtensions.some(q => q.toLowerCase() === id)) { return 'added'; }
+		if (a.installedExtensions.includes(id)) { return 'included'; }
+	}
+	return 'none';
+}
+
+async function toggleAddon(row, on) {
+	try {
+		const answer = await window.picode.command('setAddon', { kind: state.addonsKind, id: row.id, on });
+		if (answer?.ok === true && answer.data?.addons) { state.addons = answer.data.addons; }
+	} catch {
+		return;
+	}
+	if (on) { coachReact('coachAddedOne'); }
+	render();
+}
+
+function compactCount(value) {
+	if (typeof value !== 'number' || value <= 0) { return undefined; }
+	try {
+		return new Intl.NumberFormat(document.documentElement.lang || undefined, { notation: 'compact', maximumFractionDigits: 1 }).format(value);
+	} catch {
+		return String(value);
+	}
+}
+
+function addonRow(row) {
+	const mark = addonMark(row);
+	const downloads = compactCount(row.downloads);
+	const hue = [...row.id].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % 360;
+	return el('div', { class: 'addon', key: row.id },
+		row.icon
+			? el('img', { class: 'addon-icon', src: row.icon, alt: '', loading: 'lazy' })
+			: el('span', { class: 'addon-icon letter', style: `background:hsl(${hue} 55% 38%)`, text: (row.name.replace(/^@[^/]+\//, '')[0] ?? '?').toUpperCase() }),
+		el('span', { class: 'addon-text' },
+			el('strong', { text: row.name }),
+			el('span', { class: 'addon-meta', text: [row.publisher, downloads ? `⬇ ${downloads}` : undefined].filter(Boolean).join(' · ') }),
+			row.description ? el('span', { class: 'addon-desc', text: row.description }) : undefined,
+		),
+		mark === 'included'
+			? el('span', { class: 'addon-state', text: t('addonsIncluded') })
+			: el('button', {
+				type: 'button', class: mark === 'added' ? 'secondary compact added' : 'primary compact',
+				'aria-pressed': mark === 'added' ? 'true' : 'false',
+				onclick: () => void toggleAddon(row, mark !== 'added'),
+			}, mark === 'added' ? `✓ ${t('addonsAddedOne')}` : `+ ${t('addonsAdd')}`),
+	);
+}
+
+function addonsView() {
+	void loadAddons();
+	const kinds = [['package', `🧩 ${t('addonsPackages')}`], ['extension', `🧰 ${t('addonsExtensions')}`]];
+	const rows = state.addonsRows;
+	let body;
+	if (rows === undefined || (state.addonsSearching && rows.length === 0)) {
+		body = el('div', { class: 'addons-empty', text: t('addonsSearching') });
+	} else if (rows.length === 0) {
+		body = el('div', { class: 'addons-empty', text: state.addonsQuery.trim() ? t('addonsNothing') : t('addonsOffline') });
+	} else {
+		body = el('div', { class: `addons-list${state.addonsSearching ? ' busy' : ''}` }, rows.map(addonRow));
+	}
+	return [
+		el('h2', { class: 'step-title', tabindex: '-1', text: t('addonsTitle') }),
+		el('p', { class: 'lead', text: t('addonsLead') }),
+		el('div', { class: 'panel addons', key: 'addons' },
+			el('div', { class: 'addons-top' },
+				el('div', { class: 'seg', role: 'tablist' }, kinds.map(([kind, label]) => el('button', {
+					type: 'button', key: kind, role: 'tab', class: `seg-option${state.addonsKind === kind ? ' chosen' : ''}`,
+					'aria-selected': state.addonsKind === kind ? 'true' : 'false',
+					onclick: () => switchAddons(kind),
+				}, label))),
+				el('input', {
+					type: 'search', class: 'addons-search', 'aria-label': t('addonsSearch'),
+					placeholder: state.addonsKind === 'package' ? t('addonsSearchPackages') : t('addonsSearchExtensions'),
+					value: state.addonsQuery,
+					oninput: event => onAddonsQuery(event.target.value),
+				}),
+			),
+			el('p', { class: 'hint', text: state.addonsKind === 'package' ? t('addonsPackagesWhy') : t('addonsExtensionsWhy') }),
+			body,
+		),
+		el('p', { class: 'hint', text: t('addonsLater') }),
+	];
+}
+
+/* ------------------------------------------------------------------ *
  * About you: the instructions PiCode keeps in mind in every chat
  * ------------------------------------------------------------------ */
 
@@ -2289,6 +2447,7 @@ function summary() {
 		{ key: 'pi', mark: '🤖', label: t('welcomeFactsPi'), value: piValue, step: 'agent' },
 		{ key: 'model', mark: '🧠', label: t('welcomeFactsModel'), value: hasModel() ? data.defaultModel : t('modelNothingYet'), step: 'agent', attention: !hasModel() },
 		(state.instructions ?? '').trim() ? { key: 'you', mark: '💬', label: t('youFact'), value: t('railYouSet'), step: 'you' } : undefined,
+		addonsCount() > 0 ? { key: 'addons', mark: '🧩', label: t('addonsFact'), value: t('addonsAdded', addonsCount()), step: 'addons' } : undefined,
 		{ key: 'theme', mark: '🎨', label: t('welcomeFactsTheme'), value: themeById(state.theme)?.label ?? state.theme ?? t('notSet'), step: 'look' },
 		languageRow(),
 	].filter(Boolean);
