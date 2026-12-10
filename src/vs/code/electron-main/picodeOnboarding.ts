@@ -561,6 +561,9 @@ export async function showOnboardingWindow(deps: OnboardingDeps, mode: Onboardin
 			return;
 		}
 		window.setAlwaysOnTop(true);
+		// Opens maximized: the setup is the only thing on screen at that moment, and its steps
+		// (the model table, the galleries) read better with the room.
+		window.maximize();
 		window.show();
 		window.focus();
 		setTimeout(() => {

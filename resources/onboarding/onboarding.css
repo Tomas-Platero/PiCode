@@ -2371,3 +2371,19 @@ button.primary.compact { padding: 5px 14px; font-size: 12px; }
 .missing-text { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; font-size: 13px; color: var(--comment); line-height: 1.45; }
 .missing-text strong { color: var(--fg); font-size: 14px; }
 .missing-notice .primary { flex: none; }
+/* Large windows: the steps sit centred and grow with the room instead of leaving a narrow column
+   on the left; on very large screens everything is drawn a little bigger. */
+@media (min-width: 1400px) {
+	.step, .notice { max-width: 1040px; margin-inline: auto; width: 100%; }
+	.steps-scroll { padding-inline: 56px; }
+	.model-table-wrap { max-height: max(380px, calc(100vh - 460px)); }
+}
+@media (min-width: 1700px) and (min-height: 950px) {
+	html { zoom: 1.12; }
+	:root { --rail: 260px; }
+	.step, .notice { max-width: 1120px; }
+	.model-table-wrap { max-height: 500px; }
+}
+@media (min-width: 2300px) and (min-height: 1250px) {
+	html { zoom: 1.3; }
+}
