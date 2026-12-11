@@ -1288,7 +1288,7 @@
 	"picodeWhatsNew.safeCopies.button": "Wiederherstellen",
 	"picodeWhatsNew.safeCopies.result": "Sie sind zurück, auf deinem neuen Computer.",
 	"picodeWhatsNew.clientComments.title": "Dein Kunde zeigt drauf, du behebst es",
-	"picodeWhatsNew.clientComments.summary": "Teile eine Datei per Link. Wer ihn öffnet, tippt auf eine Stelle und schreibt dir, ohne etwas zu installieren.",
+	"picodeWhatsNew.clientComments.summary": "Teile eine Datei per Link. Wer sie öffnet, kann dir direkt darunter einen Kommentar hinterlassen, ohne etwas zu installieren.",
 	"picodeWhatsNew.clientComments.point1": "Der Kommentar landet in PiCode, und du entscheidest, ob er umgesetzt wird.",
 	"picodeWhatsNew.clientComments.point2": "Derselbe Link zeigt die neue Version.",
 	"picodeWhatsNew.clientComments.demo": "Ein Kommentar ist da.",

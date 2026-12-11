@@ -123,7 +123,7 @@ export function whatsNewHighlights(): readonly IWhatsNewHighlight[] {
 			plan: 'pro',
 			icon: Codicon.commentDiscussion,
 			title: localize('picodeWhatsNew.clientComments.title', "Your client points, you fix"),
-			summary: localize('picodeWhatsNew.clientComments.summary', "Share a file with a link. Whoever opens it taps a spot and writes to you, without installing anything."),
+			summary: localize('picodeWhatsNew.clientComments.summary', "Share a file with a link. Whoever opens it can leave you a comment right below, without installing anything."),
 			points: [
 				localize('picodeWhatsNew.clientComments.point1', "The comment reaches you inside PiCode, and you decide whether to fix it."),
 				localize('picodeWhatsNew.clientComments.point2', "The same link shows the new version."),

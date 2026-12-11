@@ -1288,7 +1288,7 @@
 	"picodeWhatsNew.safeCopies.button": "Recover",
 	"picodeWhatsNew.safeCopies.result": "They're back, on your new computer.",
 	"picodeWhatsNew.clientComments.title": "Your client points, you fix",
-	"picodeWhatsNew.clientComments.summary": "Share a file with a link. Whoever opens it taps a spot and writes to you, without installing anything.",
+	"picodeWhatsNew.clientComments.summary": "Share a file with a link. Whoever opens it can leave you a comment right below, without installing anything.",
 	"picodeWhatsNew.clientComments.point1": "The comment reaches you inside PiCode, and you decide whether to fix it.",
 	"picodeWhatsNew.clientComments.point2": "The same link shows the new version.",
 	"picodeWhatsNew.clientComments.demo": "A comment just arrived.",

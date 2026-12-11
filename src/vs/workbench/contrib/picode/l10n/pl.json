@@ -1288,7 +1288,7 @@
 	"picodeWhatsNew.safeCopies.button": "Odzyskaj",
 	"picodeWhatsNew.safeCopies.result": "Są z powrotem, na nowym komputerze.",
 	"picodeWhatsNew.clientComments.title": "Klient wskazuje, Ty poprawiasz",
-	"picodeWhatsNew.clientComments.summary": "Udostępnij plik linkiem. Kto go otworzy, dotyka miejsca i pisze do Ciebie, bez instalowania.",
+	"picodeWhatsNew.clientComments.summary": "Udostępnij plik linkiem. Kto go otworzy, może zostawić Ci komentarz tuż pod nim, bez instalowania czegokolwiek.",
 	"picodeWhatsNew.clientComments.point1": "Komentarz trafia do PiCode, a Ty decydujesz, czy go uwzględnić.",
 	"picodeWhatsNew.clientComments.point2": "Ten sam link pokazuje nową wersję.",
 	"picodeWhatsNew.clientComments.demo": "Właśnie przyszedł komentarz.",

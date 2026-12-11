@@ -1288,7 +1288,7 @@
 	"picodeWhatsNew.safeCopies.button": "Obnovit",
 	"picodeWhatsNew.safeCopies.result": "Jsou zpátky, na novém počítači.",
 	"picodeWhatsNew.clientComments.title": "Klient ukáže, vy opravíte",
-	"picodeWhatsNew.clientComments.summary": "Sdílejte soubor odkazem. Kdo ho otevře, ťukne na místo a napíše vám, bez instalace.",
+	"picodeWhatsNew.clientComments.summary": "Sdílejte soubor odkazem. Kdo ho otevře, může vám hned pod ním nechat komentář, aniž by cokoli instaloval.",
 	"picodeWhatsNew.clientComments.point1": "Komentář vám přijde do PiCode a vy rozhodnete, zda ho opravit.",
 	"picodeWhatsNew.clientComments.point2": "Stejný odkaz ukáže novou verzi.",
 	"picodeWhatsNew.clientComments.demo": "Právě přišel komentář.",

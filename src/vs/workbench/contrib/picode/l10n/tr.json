@@ -1288,7 +1288,7 @@
 	"picodeWhatsNew.safeCopies.button": "Kurtar",
 	"picodeWhatsNew.safeCopies.result": "Yeni bilgisayarınızda geri geldiler.",
 	"picodeWhatsNew.clientComments.title": "Müşteriniz gösterir, siz düzeltirsiniz",
-	"picodeWhatsNew.clientComments.summary": "Bir dosyayı bağlantıyla paylaşın. Açan kişi bir noktaya dokunup size yazar; hiçbir şey kurmadan.",
+	"picodeWhatsNew.clientComments.summary": "Bir dosyayı bağlantıyla paylaşın. Açan kişi hiçbir şey kurmadan hemen altına size bir yorum bırakabilir.",
 	"picodeWhatsNew.clientComments.point1": "Yorum PiCode’a gelir, düzeltip düzeltmeyeceğinize siz karar verirsiniz.",
 	"picodeWhatsNew.clientComments.point2": "Aynı bağlantı yeni sürümü gösterir.",
 	"picodeWhatsNew.clientComments.demo": "Az önce bir yorum geldi.",

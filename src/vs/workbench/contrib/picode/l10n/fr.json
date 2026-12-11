@@ -1288,7 +1288,7 @@
 	"picodeWhatsNew.safeCopies.button": "Récupérer",
 	"picodeWhatsNew.safeCopies.result": "Les voilà, sur votre nouvel ordinateur.",
 	"picodeWhatsNew.clientComments.title": "Votre client montre, vous corrigez",
-	"picodeWhatsNew.clientComments.summary": "Partagez un fichier par un lien. La personne touche un endroit et vous écrit, sans rien installer.",
+	"picodeWhatsNew.clientComments.summary": "Partagez un fichier avec un lien. La personne qui l’ouvre peut vous laisser un commentaire juste en dessous, sans rien installer.",
 	"picodeWhatsNew.clientComments.point1": "Le commentaire arrive dans PiCode et vous décidez de le corriger ou non.",
 	"picodeWhatsNew.clientComments.point2": "Le même lien affiche la nouvelle version.",
 	"picodeWhatsNew.clientComments.demo": "Un commentaire vient d’arriver.",

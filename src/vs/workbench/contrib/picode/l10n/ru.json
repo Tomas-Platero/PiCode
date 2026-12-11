@@ -1288,7 +1288,7 @@
 	"picodeWhatsNew.safeCopies.button": "Восстановить",
 	"picodeWhatsNew.safeCopies.result": "Они снова у вас, на новом компьютере.",
 	"picodeWhatsNew.clientComments.title": "Клиент показывает, вы исправляете",
-	"picodeWhatsNew.clientComments.summary": "Поделитесь файлом по ссылке. Открывший нажимает на нужное место и пишет вам, ничего не устанавливая.",
+	"picodeWhatsNew.clientComments.summary": "Поделитесь файлом по ссылке. Тот, кто его откроет, может оставить вам комментарий прямо под ним, ничего не устанавливая.",
 	"picodeWhatsNew.clientComments.point1": "Комментарий приходит в PiCode, и вы решаете, исправлять ли.",
 	"picodeWhatsNew.clientComments.point2": "По той же ссылке видна новая версия.",
 	"picodeWhatsNew.clientComments.demo": "Пришёл комментарий.",
