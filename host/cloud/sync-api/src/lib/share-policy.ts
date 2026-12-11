@@ -80,6 +80,45 @@ export function validateShare(input: { name: string; size: number; existing: num
   return { name, contentType, size: input.size };
 }
 
+/** A link takes this many comments; the owner makes room by marking them done. */
+export const MAX_COMMENTS_PER_SHARE = 100;
+const MAX_COMMENT_CHARS = 1000;
+const MAX_AUTHOR_CHARS = 60;
+
+export interface CommentInput {
+  readonly text: string;
+  readonly author: string;
+  /** Where on the file the person tapped, from 0 to 1 across and down. */
+  readonly x: number | null;
+  readonly y: number | null;
+}
+
+/** Anyone with the link may write, so everything is checked. Throws the HttpError to answer. */
+export function validateComment(input: unknown, existing: number): CommentInput {
+  const body = (typeof input === "object" && input !== null ? input : {}) as Record<string, unknown>;
+  // eslint-disable-next-line no-control-regex
+  const clean = (value: unknown) => (typeof value === "string" ? value.replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, "").trim() : "");
+  const text = clean(body.text);
+  if (!text) {
+    throw new HttpError(400, "BadRequest", "Write your comment first.");
+  }
+  if (text.length > MAX_COMMENT_CHARS) {
+    throw new HttpError(413, "TooLarge", `Comments can be up to ${MAX_COMMENT_CHARS} characters.`);
+  }
+  if (existing >= MAX_COMMENTS_PER_SHARE) {
+    throw new HttpError(429, "TooManyComments", "This file has too many comments waiting. Try again later.");
+  }
+  const point = (value: unknown) => (typeof value === "number" && value >= 0 && value <= 1 ? value : null);
+  const x = point(body.x);
+  const y = point(body.y);
+  return {
+    text,
+    author: clean(body.author).replace(/\s+/g, " ").slice(0, MAX_AUTHOR_CHARS),
+    x: x === null || y === null ? null : x,
+    y: x === null || y === null ? null : y,
+  };
+}
+
 /** What a share id looks like: anything else is answered as a missing link. */
 export function isShareId(id: string): boolean {
   return /^[A-Za-z0-9_-]{22}$/.test(id);
