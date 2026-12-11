@@ -200,6 +200,20 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration).regis
 			default: true,
 			description: localize('picodeSuggestInstructionsDesc', "When you tell PiCode how you like things done from now on, it offers to save that to your instructions. Nothing is saved unless you say so."),
 		},
+		// Both read by the connector (`extensions/picode/src/cloud-copies.ts`). Off until asked for:
+		// they send things to PiCode Cloud.
+		'picode.cloud.safeCopies': {
+			type: 'boolean',
+			default: false,
+			scope: ConfigurationScope.APPLICATION,
+			description: localize('picodeSafeCopiesDesc', "Keep a copy in the cloud of the files PiCode changes, so you can get them back on any computer. Files with keys or passwords stay on this one. Part of PiCode Pro."),
+		},
+		'picode.cloud.memory': {
+			type: 'boolean',
+			default: false,
+			scope: ConfigurationScope.APPLICATION,
+			description: localize('picodeCloudMemoryDesc', "What PiCode remembers about your projects travels with you to your other computers. Part of PiCode Pro."),
+		},
 		// Read by the connector on every checklist (`extensions/picode/src/report-checks.ts`).
 		'picode.chat.showChecks': {
 			type: 'boolean',

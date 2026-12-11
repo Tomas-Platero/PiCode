@@ -63,6 +63,7 @@ import {
 } from './chat-edits';
 import { beginSnapshot, recordedTurn, snapshotUri, storedContent, undoRecordedTurn, type RunningSnapshot } from './time-machine-live';
 import { markUnread } from './unread-live';
+import { copyToCloud } from './cloud-copies';
 import { confirmModelSwitch, recordAnswer } from './pulse-live';
 import { CommandProof, REPORT_CHECKS_SETTING, REPORT_CHECKS_TOOL, reportChecksExtension, type CheckItem, type JudgedCheck } from './report-checks';
 import {
@@ -816,6 +817,7 @@ async function pushTurnEditsCard(ledger: TurnEditLedger, stream: vscode.ChatResp
 			if (typeof model === 'string') {
 				recordAnswer(`${String(provider ?? '')}/${model}`, record.id);
 			}
+			void copyToCloud(record, log);
 			markUnread(record.changes.map(change => ({ file: path.join(record.root, change.path), before: change.before })), record.label);
 		}
 		if (typeof vscode.ChatResponseMultiDiffPart !== 'function') {

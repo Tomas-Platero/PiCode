@@ -119,6 +119,18 @@
 		],
 		"commands": [
 			{
+				"command": "picode.recoverFromCloud",
+				"title": "%command.recoverFromCloud%",
+				"category": "PiCode",
+				"icon": "$(cloud-download)"
+			},
+			{
+				"command": "picode.syncMemory",
+				"title": "%command.syncMemory%",
+				"category": "PiCode",
+				"icon": "$(sync)"
+			},
+			{
 				"command": "picode.pulse",
 				"title": "%command.pulse%",
 				"category": "PiCode",

@@ -13,7 +13,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { agentRoots, coalesce, discoverAgents, discoverSkills, nodeFs, skillRoots, type ResourceRoot } from './customizations';
 import { declarationsFromSetting, fillKeylessProviders, isRecord, projectDeclaration } from './declarations';
-import { memoryEnabled, restartMemory, startMemory, stopStartedMemory } from './engram-activation';
+import { memoryBinary, memoryEnabled, restartMemory, startMemory, stopStartedMemory } from './engram-activation';
 import { fetchModelIds } from './endpoint';
 import { splitModelId } from './providerIds';
 import { connectSubscription } from './login';
@@ -98,6 +98,7 @@ import { launchedAgents, lastActivity, type AgentState } from './agents';
 import { artifactKindOf, artifactsOfTranscripts } from './artifacts';
 import { showTimeMachine, startTimeMachine, TIME_MACHINE_COMMAND_ID } from './time-machine-live';
 import { startUnreadChanges } from './unread-live';
+import { startCloudCopies } from './cloud-copies';
 import { startPulse } from './pulse-live';
 import { OPEN_OUTSIDE_COMMAND, showOfficePreview } from './office-preview-panel';
 import { readWellbeingReport } from './wellbeing-report';
@@ -2898,6 +2899,7 @@ export function activate(context: vscode.ExtensionContext): void {
 	context.subscriptions.push(...registerAgentProfilesCommands(profileDirectory(context.extensionUri)));
 	context.subscriptions.push(startTimeMachine(context.globalStorageUri.fsPath, line => console.error(`[pi] ${line}`)));
 	context.subscriptions.push(startUnreadChanges(context.workspaceState));
+	context.subscriptions.push(startCloudCopies(context.globalState, memoryBinary, line => console.error(`[pi] ${line}`)));
 	context.subscriptions.push(startPulse(context.globalState, () => path.join(profileInForce(), 'sessions')));
 	const piParticipant = registerPiAgent(context, {
 		distributionRoot: distributionRoot(context.extensionUri),
