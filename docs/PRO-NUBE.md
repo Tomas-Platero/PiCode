@@ -18,3 +18,10 @@ Las dos apagadas de serie (*Settings › Chat and agent*) y sin cambios en el se
 ## Sin probar
 
 Contra la nube real: hace falta una cuenta Pro.
+
+## Comentarios de tu cliente
+
+- En la página del enlace, *Leave a comment*: se toca un punto y se escribe, sin cuenta. Hasta 1.000 letras y 100 comentarios sin atender por enlace.
+- Solo el dueño los lee. En PiCode sale un aviso (se mira cada 10 minutos) y *PiCode: Comments on Shared Files* deja: pedir el arreglo (queda escrito en el chat, sin enviar), poner la versión nueva en el mismo enlace o marcarlo como hecho.
+- Servidor: `POST /api/v1/share/:id/comments` (público), `GET /api/v1/share/comments`, `DELETE /api/v1/share/:id/comments/:comment`, `PUT /api/v1/share/:id`.
+- Sin desplegar: hasta publicar servidor y web no funciona.

@@ -507,7 +507,87 @@ const PREVIEWS: Record<WhatsNewPreview, (parent: HTMLElement, store: DisposableS
 	addOns: addOnsPreview,
 	chatReady: chatReadyPreview,
 	syncOnce: syncOncePreview,
+	timeMachine: timeMachinePreview,
+	unread: unreadPreview,
+	checks: checksPreview,
+	pulse: pulsePreview,
+	viewers: viewersPreview,
+	safeCopies: safeCopiesPreview,
+	clientComments: clientCommentsPreview,
 };
+
+/** The demo of the 4.0 pages: one thing as it is, one button, and what you get. */
+function tapDemo(parent: HTMLElement, store: DisposableStore, icon: ThemeIcon, caption: string, before: string, action: string, after: string): void {
+	demoBar(parent, caption, store);
+	const list = append(parent, $('.picode-whatsnew-list'));
+	const drawStore = store.add(new DisposableStore());
+	const draw = (done: boolean) => {
+		drawStore.clear();
+		clearNode(list);
+		demoRow(list, icon, before, '', '.head');
+		if (done) {
+			demoRow(list, Codicon.passFilled, after, '', '.restored');
+		}
+		demoChip(append(list, $('.picode-whatsnew-chips')), done ? localize('picodeWhatsNew.instructions.demoAgain', "Start over") : action, !done, drawStore, () => draw(!done));
+	};
+	draw(false);
+}
+
+function timeMachinePreview(parent: HTMLElement, store: DisposableStore): void {
+	tapDemo(parent, store, Codicon.history,
+		localize('picodeWhatsNew.timeMachine.demo', "Something went wrong? Go back."),
+		localize('picodeWhatsNew.timeMachine.row', "3 files changed, 1 deleted"),
+		localize('picodeWhatsNew.timeMachine.button', "Go back"),
+		localize('picodeWhatsNew.timeMachine.result', "Everything is as it was before."));
+}
+
+function unreadPreview(parent: HTMLElement, store: DisposableStore): void {
+	tapDemo(parent, store, Codicon.mail,
+		localize('picodeWhatsNew.unread.demo', "Open the file to mark it as read."),
+		localize('picodeWhatsNew.unread.row', "login.ts changed, not read yet"),
+		localize('picodeWhatsNew.unread.button', "Open it"),
+		localize('picodeWhatsNew.unread.result', "Read. Nothing left to look at."));
+}
+
+function checksPreview(parent: HTMLElement, store: DisposableStore): void {
+	tapDemo(parent, store, Codicon.passFilled,
+		localize('picodeWhatsNew.checks.demo', "Ask for something and see the list."),
+		localize('picodeWhatsNew.checks.row', "Add a sign-in button"),
+		localize('picodeWhatsNew.checks.button', "Check it"),
+		localize('picodeWhatsNew.checks.result', "Done and tested."));
+}
+
+function pulsePreview(parent: HTMLElement, store: DisposableStore): void {
+	tapDemo(parent, store, Codicon.pulse,
+		localize('picodeWhatsNew.pulse.demo', "Try switching AI halfway."),
+		localize('picodeWhatsNew.pulse.row', "This chat is already cheap to continue"),
+		localize('picodeWhatsNew.pulse.button', "Switch AI"),
+		localize('picodeWhatsNew.pulse.result', "PiCode asks first, because it would cost more."));
+}
+
+function viewersPreview(parent: HTMLElement, store: DisposableStore): void {
+	tapDemo(parent, store, Codicon.preview,
+		localize('picodeWhatsNew.viewers.demo', "Open a file."),
+		localize('picodeWhatsNew.viewers.row', "report.xlsx"),
+		localize('picodeWhatsNew.viewers.button', "Open"),
+		localize('picodeWhatsNew.viewers.result', "The spreadsheet opens inside PiCode."));
+}
+
+function safeCopiesPreview(parent: HTMLElement, store: DisposableStore): void {
+	tapDemo(parent, store, Codicon.cloud,
+		localize('picodeWhatsNew.safeCopies.demo', "Your computer broke. Now what?"),
+		localize('picodeWhatsNew.safeCopies.row', "Your files from yesterday"),
+		localize('picodeWhatsNew.safeCopies.button', "Recover"),
+		localize('picodeWhatsNew.safeCopies.result', "They're back, on your new computer."));
+}
+
+function clientCommentsPreview(parent: HTMLElement, store: DisposableStore): void {
+	tapDemo(parent, store, Codicon.commentDiscussion,
+		localize('picodeWhatsNew.clientComments.demo', "A comment just arrived."),
+		localize('picodeWhatsNew.clientComments.row', "“Could the title be bigger?”"),
+		localize('picodeWhatsNew.clientComments.button', "Ask PiCode to fix it"),
+		localize('picodeWhatsNew.clientComments.result', "Fixed. The same link shows the new version."));
+}
 
 /** A caption for the demo, and a button that plays it again. */
 function demoBar(parent: HTMLElement, caption: string, store: DisposableStore, replay?: () => void): void {

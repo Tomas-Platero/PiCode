@@ -22,14 +22,21 @@ Para después: PiCode en el móvil y el pulso de la comunidad.
 
 | Tarea | Specs | Estado |
 | --- | --- | --- |
-| T1 Ver todo dentro | S1 | Hecho (`4ac5a362`), falta probarlo en la app |
-| T2 Máquina del tiempo | S2 | En marcha |
-| T3 Código sin leer | S3 | Pendiente |
-| T4 Comprobado | S4 | Pendiente |
-| T5 Pulso y ahorro | S5, S6 | Pendiente |
-| T6 Copias a salvo | S7 | Pendiente |
-| T7 Memoria y comentarios | S8, S9 | Pendiente |
-| T8 Repaso, What's New, build | todas | Pendiente |
+| T1 Ver todo dentro | S1 | Hecho (`4ac5a362`) |
+| T2 Máquina del tiempo | S2 | Hecho (`62aab6e4`) |
+| T3 Código sin leer | S3 | Hecho (`462b54a4`) |
+| T4 Comprobado | S4 | Hecho (`98933c0f`) |
+| T5 Pulso y ahorro | S5, S6 | Hecho (`656dccaa`) |
+| T6 Copias a salvo | S7 | Hecho (`132f834d`), sin probar contra la nube real |
+| T7 Memoria y comentarios | S8, S9 | Hecho (`132f834d`, `34a846cb`; web `8f9db2a`), sin publicar |
+| T8 Repaso, What's New, build | todas | En marcha |
+
+## Para publicar (lo decide el dueño)
+
+1. Desplegar el servidor (`host/cloud/sync-api`): comentarios y versión nueva de un enlace.
+2. Publicar la web (repositorio `PiCode-Website`, rama `feat/share-comments`).
+3. Añadir a la política de privacidad las copias a salvo, la memoria en la nube y los comentarios.
+4. Sacar la 4.0.0.
 
 ## Registro
 
