@@ -1242,7 +1242,7 @@
 	"picodeWhatsNew.timeMachine.title": "Вернитесь к состоянию до любого запроса",
 	"picodeWhatsNew.timeMachine.summary": "Теперь каждый запрос оставляет точку восстановления. Не понравился результат — вернитесь, даже через несколько дней и после закрытия PiCode.",
 	"picodeWhatsNew.timeMachine.point1": "Возвращает и файлы, удалённые командой.",
-	"picodeWhatsNew.timeMachine.point2": "Откройте в любой момент: PiCode: Машина времени.",
+	"picodeWhatsNew.timeMachine.point2": "Откройте в любой момент: PiCode: Вернуться назад во времени.",
 	"picodeWhatsNew.timeMachine.demo": "Что-то пошло не так? Вернитесь назад.",
 	"picodeWhatsNew.timeMachine.row": "Изменено 3 файла, удалён 1",
 	"picodeWhatsNew.timeMachine.button": "Вернуться",

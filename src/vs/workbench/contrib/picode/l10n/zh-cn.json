@@ -1242,7 +1242,7 @@
 	"picodeWhatsNew.timeMachine.title": "回到任意一次请求之前",
 	"picodeWhatsNew.timeMachine.summary": "现在每次请求都会留下一个还原点。结果不满意就回去，哪怕过了几天、关过 PiCode 也行。",
 	"picodeWhatsNew.timeMachine.point1": "用命令删掉的文件也能找回来。",
-	"picodeWhatsNew.timeMachine.point2": "随时用「PiCode: 时光机」打开。",
+	"picodeWhatsNew.timeMachine.point2": "随时用「PiCode: 回到过去」打开。",
 	"picodeWhatsNew.timeMachine.demo": "出问题了？退回去。",
 	"picodeWhatsNew.timeMachine.row": "改了 3 个文件，删了 1 个",
 	"picodeWhatsNew.timeMachine.button": "退回去",

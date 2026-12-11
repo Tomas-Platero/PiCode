@@ -29,7 +29,7 @@ Para después: PiCode en el móvil y el pulso de la comunidad.
 | T5 Pulso y ahorro | S5, S6 | Hecho (`656dccaa`) |
 | T6 Copias a salvo | S7 | Hecho (`132f834d`), sin probar contra la nube real |
 | T7 Memoria y comentarios | S8, S9 | Hecho (`132f834d`, `34a846cb`; web `8f9db2a`), sin publicar |
-| T8 Repaso, What's New, build | todas | En marcha |
+| T8 Repaso, What's New, build | todas | Hecho; probado en la build lo que no necesita un modelo ni una cuenta |
 
 ## Para publicar (lo decide el dueño)
 
@@ -41,3 +41,8 @@ Para después: PiCode en el móvil y el pulso de la comunidad.
 ## Registro
 
 - L1 · 2026-12-11 · El dueño: «pues ponte a ello en una rama nueva desde master», «la rama es sobre la 4.0 todo esteo va a al 4.0», «y haz también lo que había en el plan».
+
+## Probado en la build (2026-12-11)
+
+- Con datos aislados y sin cuenta: What's New 4.0 y su demo, ver un CSV desde *Artifacts*, la página *Pulse and savings*, *Go Back in Time* sin puntos todavía, comentarios y recuperar copias pidiendo iniciar sesión, y los tres ajustes nuevos.
+- Sin probar: lo que necesita un modelo (deshacer real, código sin leer, *Comprobado*, ahorro) y lo que necesita una cuenta Pro.

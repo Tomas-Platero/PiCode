@@ -1242,7 +1242,7 @@
 	"picodeWhatsNew.timeMachine.title": "Go back to before any request",
 	"picodeWhatsNew.timeMachine.summary": "Every request now leaves a restore point. If you don't like what happened, go back, even days later and even after closing PiCode.",
 	"picodeWhatsNew.timeMachine.point1": "It also brings back files that were deleted with a command.",
-	"picodeWhatsNew.timeMachine.point2": "Open it any time with PiCode: Time Machine.",
+	"picodeWhatsNew.timeMachine.point2": "Open it any time with PiCode: Go Back in Time.",
 	"picodeWhatsNew.timeMachine.demo": "Something went wrong? Go back.",
 	"picodeWhatsNew.timeMachine.row": "3 files changed, 1 deleted",
 	"picodeWhatsNew.timeMachine.button": "Go back",

@@ -45,7 +45,7 @@ export function whatsNewHighlights(): readonly IWhatsNewHighlight[] {
 			summary: localize('picodeWhatsNew.timeMachine.summary', "Every request now leaves a restore point. If you don't like what happened, go back, even days later and even after closing PiCode."),
 			points: [
 				localize('picodeWhatsNew.timeMachine.point1', "It also brings back files that were deleted with a command."),
-				localize('picodeWhatsNew.timeMachine.point2', "Open it any time with PiCode: Time Machine."),
+				localize('picodeWhatsNew.timeMachine.point2', "Open it any time with PiCode: Go Back in Time."),
 			],
 			preview: 'timeMachine',
 		},

@@ -1242,7 +1242,7 @@
 	"picodeWhatsNew.timeMachine.title": "어떤 요청 전으로든 돌아가기",
 	"picodeWhatsNew.timeMachine.summary": "이제 요청할 때마다 복원 지점이 남습니다. 결과가 마음에 들지 않으면 며칠 뒤에도, PiCode를 닫은 뒤에도 되돌릴 수 있어요.",
 	"picodeWhatsNew.timeMachine.point1": "명령으로 삭제한 파일도 되살립니다.",
-	"picodeWhatsNew.timeMachine.point2": "PiCode: 타임머신으로 언제든 열 수 있어요.",
+	"picodeWhatsNew.timeMachine.point2": "PiCode: 과거로 되돌아가기에서 언제든 열 수 있어요.",
 	"picodeWhatsNew.timeMachine.demo": "뭔가 잘못됐나요? 되돌리세요.",
 	"picodeWhatsNew.timeMachine.row": "파일 3개 변경, 1개 삭제",
 	"picodeWhatsNew.timeMachine.button": "되돌리기",
