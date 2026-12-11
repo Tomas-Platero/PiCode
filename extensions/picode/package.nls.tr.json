@@ -20,6 +20,7 @@
 	"command.pi.openProfile": "Ajan profilini aç",
 	"command.pi.restart": "Ajanı yeniden başlat",
 	"command.pi.toggleThinking": "Sohbette düşünmeyi aç veya kapat",
+	"command.pulse": "Nabız ve Tasarruf",
 	"command.restoreSessions": "Sohbetleri buluttan geri yükle",
 	"command.session.createPullRequest": "Pull request oluştur",
 	"command.session.merge": "Ana dala birleştir…",

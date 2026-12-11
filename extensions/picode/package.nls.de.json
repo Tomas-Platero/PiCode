@@ -20,6 +20,7 @@
 	"command.pi.openProfile": "Agent-Profil öffnen",
 	"command.pi.restart": "Agent neu starten",
 	"command.pi.toggleThinking": "Denkprozess im Chat ein- und ausblenden",
+	"command.pulse": "Puls und Ersparnis",
 	"command.restoreSessions": "Unterhaltungen aus der Cloud wiederherstellen",
 	"command.session.createPullRequest": "Pull Request erstellen",
 	"command.session.merge": "In den Haupt-Branch zusammenführen…",

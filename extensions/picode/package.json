@@ -119,6 +119,12 @@
 		],
 		"commands": [
 			{
+				"command": "picode.pulse",
+				"title": "%command.pulse%",
+				"category": "PiCode",
+				"icon": "$(pulse)"
+			},
+			{
 				"command": "picode.unreadChanges",
 				"title": "%command.unreadChanges%",
 				"category": "PiCode",

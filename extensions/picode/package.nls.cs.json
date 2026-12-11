@@ -20,6 +20,7 @@
 	"command.pi.openProfile": "Otevřít profil agenta",
 	"command.pi.restart": "Restartovat agenta",
 	"command.pi.toggleThinking": "Přepnout zobrazení uvažování v chatu",
+	"command.pulse": "Puls a úspory",
 	"command.restoreSessions": "Obnovit konverzace z cloudu",
 	"command.session.createPullRequest": "Vytvořit pull request",
 	"command.session.merge": "Sloučit do hlavní větve…",

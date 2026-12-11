@@ -20,6 +20,7 @@
 	"command.pi.openProfile": "開啟代理設定檔",
 	"command.pi.restart": "重新啟動代理",
 	"command.pi.toggleThinking": "顯示或隱藏聊天中的思考過程",
+	"command.pulse": "脈搏與節省",
 	"command.restoreSessions": "從雲端還原對話",
 	"command.session.createPullRequest": "建立提取要求",
 	"command.session.merge": "合併到主要分支…",

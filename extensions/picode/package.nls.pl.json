@@ -20,6 +20,7 @@
 	"command.pi.openProfile": "Otwórz profil agenta",
 	"command.pi.restart": "Uruchom agenta ponownie",
 	"command.pi.toggleThinking": "Pokaż lub ukryj rozumowanie w czacie",
+	"command.pulse": "Puls i oszczędności",
 	"command.restoreSessions": "Przywróć rozmowy z chmury",
 	"command.session.createPullRequest": "Utwórz pull request",
 	"command.session.merge": "Scal z gałęzią główną…",

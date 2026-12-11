@@ -98,6 +98,7 @@ import { launchedAgents, lastActivity, type AgentState } from './agents';
 import { artifactKindOf, artifactsOfTranscripts } from './artifacts';
 import { showTimeMachine, startTimeMachine, TIME_MACHINE_COMMAND_ID } from './time-machine-live';
 import { startUnreadChanges } from './unread-live';
+import { startPulse } from './pulse-live';
 import { OPEN_OUTSIDE_COMMAND, showOfficePreview } from './office-preview-panel';
 import { readWellbeingReport } from './wellbeing-report';
 import { listProjectSessionFiles } from './sessions-provider';
@@ -2897,6 +2898,7 @@ export function activate(context: vscode.ExtensionContext): void {
 	context.subscriptions.push(...registerAgentProfilesCommands(profileDirectory(context.extensionUri)));
 	context.subscriptions.push(startTimeMachine(context.globalStorageUri.fsPath, line => console.error(`[pi] ${line}`)));
 	context.subscriptions.push(startUnreadChanges(context.workspaceState));
+	context.subscriptions.push(startPulse(context.globalState, () => path.join(profileInForce(), 'sessions')));
 	const piParticipant = registerPiAgent(context, {
 		distributionRoot: distributionRoot(context.extensionUri),
 		log: line => console.error(`[pi] ${line}`),

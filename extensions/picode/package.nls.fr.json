@@ -20,6 +20,7 @@
 	"command.pi.openProfile": "Ouvrir le profil de l'agent",
 	"command.pi.restart": "Redémarrer l'agent",
 	"command.pi.toggleThinking": "Afficher ou masquer le raisonnement dans le chat",
+	"command.pulse": "Pouls et économies",
 	"command.restoreSessions": "Restaurer les conversations depuis le cloud",
 	"command.session.createPullRequest": "Créer une pull request",
 	"command.session.merge": "Fusionner dans la branche principale…",

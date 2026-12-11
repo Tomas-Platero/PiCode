@@ -20,6 +20,7 @@
 	"command.pi.openProfile": "Abrir o perfil do agente",
 	"command.pi.restart": "Reiniciar o agente",
 	"command.pi.toggleThinking": "Mostrar ou ocultar o raciocínio no chat",
+	"command.pulse": "Pulso e Economia",
 	"command.restoreSessions": "Restaurar conversas da nuvem",
 	"command.session.createPullRequest": "Criar pull request",
 	"command.session.merge": "Mesclar no branch principal…",

@@ -63,6 +63,7 @@ import {
 } from './chat-edits';
 import { beginSnapshot, recordedTurn, snapshotUri, storedContent, undoRecordedTurn, type RunningSnapshot } from './time-machine-live';
 import { markUnread } from './unread-live';
+import { confirmModelSwitch, recordAnswer } from './pulse-live';
 import { CommandProof, REPORT_CHECKS_SETTING, REPORT_CHECKS_TOOL, reportChecksExtension, type CheckItem, type JudgedCheck } from './report-checks';
 import {
 	BACKGROUND_TOOL,
@@ -805,12 +806,16 @@ export async function undoTurnEditsCommand(key: unknown): Promise<boolean> {
  * the turn must not die with it — the card is a window onto the work, and losing the
  * window is reported, not fatal (the same posture as the other cards).
  */
-async function pushTurnEditsCard(ledger: TurnEditLedger, stream: vscode.ChatResponseStream, log: (line: string) => void, snapshot: RunningSnapshot | undefined): Promise<void> {
+async function pushTurnEditsCard(ledger: TurnEditLedger, stream: vscode.ChatResponseStream, log: (line: string) => void, snapshot: RunningSnapshot | undefined, answeredBy: unknown): Promise<void> {
 	try {
 		await ledger.whenSettled();
 		const edits = ledger.edits();
 		const record = await snapshot?.end(edits.map(edit => edit.path));
 		if (record !== undefined) {
+			const { provider, model } = (answeredBy ?? {}) as { provider?: unknown; model?: unknown };
+			if (typeof model === 'string') {
+				recordAnswer(`${String(provider ?? '')}/${model}`, record.id);
+			}
 			markUnread(record.changes.map(change => ({ file: path.join(record.root, change.path), before: change.before })), record.label);
 		}
 		if (typeof vscode.ChatResponseMultiDiffPart !== 'function') {
@@ -1096,7 +1101,7 @@ export async function runTurn(session: PiSession, prompt: string, stream: vscode
 					if (checks.length > 0) {
 						stream.markdown(checksMarkdown(proof.judge(checks)));
 					}
-					return pushTurnEditsCard(ledger, stream, log, snapshot);
+					return pushTurnEditsCard(ledger, stream, log, snapshot, lastAssistantMessage);
 				}).then(resolve, () => resolve());
 			}
 		});
@@ -3098,6 +3103,11 @@ const handler: vscode.ChatRequestHandler = async (request, _context, stream, tok
 				if (selected !== undefined) {
 					const model = chat.services?.modelRuntime.getModel(selected.providerId, selected.modelId);
 					if (model !== undefined && chat.session.model !== model) {
+						const entries = chat.session.sessionManager?.getBranch?.() ?? [];
+						if (!await confirmModelSwitch(entries, `${selected.providerId}/${selected.modelId}`)) {
+							stream.markdown(vscode.l10n.t('Nothing was sent. Pick the AI you were using and send your message again.'));
+							return {};
+						}
 						await chat.session.setModel(model);
 					}
 				}

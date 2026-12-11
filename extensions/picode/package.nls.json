@@ -6,6 +6,7 @@
 	"command.cancelQueuedTurns": "Cancel Queued Turns",
 	"command.compareModels": "Compare Models",
 	"command.unreadChanges": "Changes You Haven’t Looked At",
+	"command.pulse": "Pulse and Savings",
 	"command.timeMachine": "Go Back in Time",
 	"command.session.newOnBranch": "New Session on a Branch…",
 	"command.session.newIsolated": "New Session in a Separate Copy",

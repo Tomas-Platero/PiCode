@@ -20,6 +20,7 @@
 	"command.pi.openProfile": "에이전트 프로필 열기",
 	"command.pi.restart": "에이전트 다시 시작",
 	"command.pi.toggleThinking": "채팅의 사고 과정 표시를 전환합니다",
+	"command.pulse": "펄스와 절약",
 	"command.restoreSessions": "클라우드에서 대화 복원",
 	"command.session.createPullRequest": "pull request 만들기",
 	"command.session.merge": "기본 브랜치에 병합…",

@@ -20,6 +20,7 @@
 	"command.pi.openProfile": "Открыть профиль агента",
 	"command.pi.restart": "Перезапустить агента",
 	"command.pi.toggleThinking": "Показать или скрыть размышления в чате",
+	"command.pulse": "Пульс и экономия",
 	"command.restoreSessions": "Восстановить беседы из облака",
 	"command.session.createPullRequest": "Создать запрос на вытягивание",
 	"command.session.merge": "Слить в основную ветвь…",

@@ -20,6 +20,7 @@
 	"command.pi.openProfile": "エージェントのプロファイルを開く",
 	"command.pi.restart": "エージェントを再起動",
 	"command.pi.toggleThinking": "チャットの思考表示を切り替えます",
+	"command.pulse": "パルスと節約",
 	"command.restoreSessions": "クラウドから会話を復元",
 	"command.session.createPullRequest": "pull request を作成",
 	"command.session.merge": "メイン ブランチにマージ…",

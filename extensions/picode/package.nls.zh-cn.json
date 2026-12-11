@@ -20,6 +20,7 @@
 	"command.pi.openProfile": "打开智能体配置文件",
 	"command.pi.restart": "重启智能体",
 	"command.pi.toggleThinking": "显示或隐藏聊天中的思考过程",
+	"command.pulse": "脉搏与节省",
 	"command.restoreSessions": "从云端恢复对话",
 	"command.session.createPullRequest": "创建拉取请求",
 	"command.session.merge": "合并到主分支…",
