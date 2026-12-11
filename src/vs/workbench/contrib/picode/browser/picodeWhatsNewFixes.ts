@@ -24,6 +24,18 @@ export interface IWhatsNewFix {
 export function whatsNewFixes(): readonly IWhatsNewFix[] {
 	return [
 		{
+			since: '3.2.1',
+			text: localize('picodeWhatsNew.fix.googleUltra', "**Google AI Ultra joins the list.** If you pay for it, you can now sign in with it from Providers. Keep in mind that Google may review those chats and asks you to sign in again every 7 days."),
+		},
+		{
+			since: '3.2.1',
+			text: localize('picodeWhatsNew.fix.contextParts', "**A clearer picture of your context.** The newest parts of PiCode's instructions are now counted where they belong, so you can better see what is filling a chat."),
+		},
+		{
+			since: '3.2.1',
+			text: localize('picodeWhatsNew.fix.agentUpdate', "**A fresher agent inside.** The agent built into PiCode is up to date, with its latest improvements and fixes."),
+		},
+		{
 			since: '3.2.0',
 			text: localize('picodeWhatsNew.fix.setupClose', "**Closing the setup is just closing it.** Opening the setup again and closing it no longer brings back the reminder of steps you had already finished."),
 		},
