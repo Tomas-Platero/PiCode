@@ -70,6 +70,16 @@ export async function listShares(uid: string): Promise<ShareRecord[]> {
   return snapshot.docs.map(doc => toRecord(doc.id, doc.data())).sort((a, b) => b.createdAt - a.createdAt);
 }
 
+async function putOrReport(store: R2, id: string, bytes: Buffer, contentType: string): Promise<boolean> {
+  try {
+    await store.put(objectKey(id), bytes, contentType);
+    return true;
+  } catch (error) {
+    console.error(`R2 refused shared file ${id}, keeping it in Firestore:`, error);
+    return false;
+  }
+}
+
 /** Best effort: a link that cannot be moved keeps working where it is, and is tried again later. */
 async function moveOldShares(docs: FirebaseFirestore.QueryDocumentSnapshot[]): Promise<void> {
   const store = r2();
@@ -100,9 +110,9 @@ export async function createShare(uid: string, name: string, bytes: Buffer): Pro
   const id = newShareId();
   const shareRef = firestore().collection(SHARES).doc(id);
   const store = r2();
-  if (store) {
-    // The file goes first: a record without its file would be a broken link.
-    await store.put(objectKey(id), bytes, meta.contentType);
+  // The file goes first: a record without its file would be a broken link. When R2 refuses it,
+  // the link is still made, in Firestore, and moved later.
+  if (store && await putOrReport(store, id, bytes, meta.contentType)) {
     try {
       await shareRef.set({ uid, ...meta, storage: "r2", createdAt: Timestamp.now() });
     } catch (error) {

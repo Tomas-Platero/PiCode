@@ -64,6 +64,12 @@ test("a file is written, read back and deleted under the bucket, with signed req
   assert.equal(store.objects.size, 0);
 });
 
+test("a refusal says why, with the code R2 gave", async () => {
+  const refusal = "<?xml version=\"1.0\"?><Error><Code>SignatureDoesNotMatch</Code><Message>no</Message></Error>";
+  const r2 = createR2(r2ConfigFrom(ENV)!, async () => new Response(refusal, { status: 403 }));
+  await assert.rejects(r2.put("shares/abc", Buffer.from("x"), "text/plain"), /403 \(SignatureDoesNotMatch\)/);
+});
+
 test("a refusal from R2 is an error, never an empty file", async () => {
   const r2 = createR2(r2ConfigFrom(ENV)!, async () => new Response("denied", { status: 403 }));
   await assert.rejects(r2.put("shares/abc", Buffer.from("x"), "text/plain"), /403/);
