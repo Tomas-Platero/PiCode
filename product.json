@@ -282,6 +282,11 @@
 		"ms-vscode.vscode-commander",
 		"GitHub.vscode-pull-request-github"
 	],
+	"trustedExtensionAuthAccess": {
+		"picode": [
+			"picode.picode"
+		]
+	},
 	"extensionEnabledApiProposals": {
 		"mrleemurray.theme-2026": [
 			"css"
