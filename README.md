@@ -96,6 +96,15 @@ Some days you want to hand over the whole job. Other days you just want to write
 
 ## ✨ What it's like to work with
 
+### 🔍 You can trust what it writes
+
+An AI that writes fast is only useful if you can keep up with it. So PiCode helps you see what it did:
+
+- **⏪ Go back in time.** Undo any request, even days later, and even a file it deleted with a command.
+- **👀 Nothing slips past you.** Files the agent changed stay marked until you've looked at them, like unread mail.
+- **✅ Checked, point by point.** When it finishes, you see what you asked for and which command proved it.
+- **📊 Pulse and savings.** See which AI works best for you, how much you've saved, and get a heads-up before switching models costs you more.
+
 ### 💬 It shares out the work, and checks with you first
 
 When you ask for something big, like a review or a refactor, the agent can pass parts of it to specialist agents. A card in the chat tells you what each one is doing, in plain words, and you can keep chatting while they work.
@@ -138,7 +147,7 @@ You can use one model for everything, or give each agent its own, with a backup 
 **Around the editor**
 
 - **Everything at a glance.** The Status column shows what changed, what's still running, which tools are connected and which issues are waiting for you.
-- **A home for what the agent makes.** Its reports, web pages, pictures and PDFs all wait for you on the Artifacts page.
+- **A home for what the agent makes.** Reports, web pages, pictures, PDFs, spreadsheets, Word documents, video and audio, all opened right inside the Artifacts page.
 - **Settings in one place.** Your preferences, your account and your AI share one window with a search box. Every advanced setting is still there when you need it.
 - **Themes you can try on.** Hover over a theme to see how it looks, and install it from Open VSX with a click.
 - **Shortcuts you can look up.** The Keyboard page lists them all, with a search box.
@@ -174,7 +183,9 @@ Everything that runs on your computer is free, and you don't need an account to 
 | Your setup on every computer (your keys stay on yours) | — | ✅ |
 | Last week's chats, wherever you are | — | ✅ |
 | Your GitHub and Jira issues in the editor | — | ✅ |
-| Share anything the agent made with a link | — | ✅ |
+| Share anything the agent made with a link, and get comments back | — | ✅ |
+| Safe copies in the cloud of the files the agent changes | — | ✅ |
+| Your memory on every computer | — | ✅ |
 
 You'll find the prices on the [plans page](https://www.getpicode.app/pricing).
 

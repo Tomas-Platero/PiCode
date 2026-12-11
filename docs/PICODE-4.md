@@ -14,7 +14,7 @@ Rama: `feat/4.0` (desde `master`, tras la 3.2.1). Todo sale junto; nada se publi
 - **S6 · Ahorro** (free): cuánto se lleva ahorrado con la caché y un aviso antes de cambiar de IA a media conversación.
 - **S7 · Copias a salvo** (Pro): la máquina del tiempo también en la nube y cifrada.
 - **S8 · Tu memoria en todas partes** (Pro): la memoria de los proyectos viaja a cada ordenador.
-- **S9 · Comentarios de tu cliente** (Pro): quien abre un enlace compartido señala un punto y escribe; llega a PiCode, el dueño decide si la IA lo arregla y el mismo enlace enseña la versión nueva.
+- **S9 · Comentarios de tu cliente** (Pro): quien abre un enlace compartido escribe un comentario debajo del archivo; llega a PiCode, el dueño decide si la IA lo arregla y el mismo enlace enseña la versión nueva.
 
 Para después: PiCode en el móvil y el pulso de la comunidad.
 
@@ -33,10 +33,14 @@ Para después: PiCode en el móvil y el pulso de la comunidad.
 
 ## Para publicar (lo decide el dueño)
 
-1. Desplegar el servidor (`host/cloud/sync-api`): comentarios y versión nueva de un enlace.
-2. Publicar la web (repositorio `PiCode-Website`, rama `feat/share-comments`).
-3. Añadir a la política de privacidad las copias a salvo, la memoria en la nube y los comentarios.
-4. Sacar la 4.0.0.
+Hecho el 2026-12-11: servidor (#467), web con los comentarios (PiCode-Website #21 y #22) y política de privacidad.
+
+Queda:
+
+1. Subir `feat/4.0`, fusionarla en `master` y etiquetar `v4.0.0`.
+2. Cambiar el «What changed» por el de [`RELEASE-4.0.0.md`](RELEASE-4.0.0.md).
+3. Publicar las novedades en la web (PiCode-Website, rama `feat/whats-new-4`) y actualizar la wiki.
+4. Limpiar las ramas temporales.
 
 ## Registro
 
@@ -44,5 +48,6 @@ Para después: PiCode en el móvil y el pulso de la comunidad.
 
 ## Probado en la build (2026-12-11)
 
-- Con datos aislados y sin cuenta: What's New 4.0 y su demo, ver un CSV desde *Artifacts*, la página *Pulse and savings*, *Go Back in Time* sin puntos todavía, comentarios y recuperar copias pidiendo iniciar sesión, y los tres ajustes nuevos.
-- Sin probar: lo que necesita un modelo (deshacer real, código sin leer, *Comprobado*, ahorro) y lo que necesita una cuenta Pro.
+- Con un modelo real: cambios y *Deshacer*, volver atrás (recuperó un archivo borrado con un comando), código sin leer, *Comprobado*, ahorro y un CSV en *Artifacts*.
+- Con la cuenta Pro: copias a salvo (subir y recuperar), memoria en la nube (sin duplicados al repetir) y un comentario de la web a PiCode.
+- Sin probar: el aviso al cambiar de modelo (necesita una conversación muy larga) y la memoria llegando a un segundo ordenador.
