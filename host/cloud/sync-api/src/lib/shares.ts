@@ -1,5 +1,14 @@
 /*
- * Shared links: the Firestore half. The policy (types, sizes, headers) is `share-policy.ts`.
+ * Shared links: the storage half. The policy (types, sizes, headers) is `share-policy.ts`.
+ *
+ * Firestore holds one record per link and R2 holds the file (`r2.ts`):
+ *
+ *   shares/{id}                 doc: { uid, name, contentType, size, createdAt, storage: "r2" }
+ *   R2: shares/{id}             the bytes
+ *
+ * Links made before R2, or on a deployment without it, keep the bytes in Firestore and stay
+ * readable. Those are moved to R2 a few at a time when their owner lists them
+ * (`share-migration.ts`):
  *
  *   shares/{id}                 doc: { uid, name, contentType, size, chunks, createdAt }
  *   shares/{id}/chunks/{n}      doc: { data: Bytes }   (n = 0..chunks-1)
@@ -10,14 +19,34 @@
  * API does, through the Admin SDK.
  */
 
-import { Timestamp } from "firebase-admin/firestore";
+import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import { HttpError } from "./errors";
 import { firestore } from "./firebase-admin";
 import { readUserPlan } from "./quota";
+import { createR2, r2ConfigFrom, type R2 } from "./r2";
+import { moveShareToR2 } from "./share-migration";
 import { isShareId, joinChunks, newShareId, splitChunks, validateShare, type ShareMeta } from "./share-policy";
 
 const SHARES = "shares";
 const CHUNKS = "chunks";
+/** How many old links one listing moves, so the request stays short. */
+const MOVES_PER_LIST = 5;
+
+function r2(): R2 | null {
+  const config = r2ConfigFrom(process.env);
+  return config ? createR2(config) : null;
+}
+
+/** The R2 of a link that says its file is there: without the variables it cannot be reached. */
+function requireR2(): R2 {
+  const store = r2();
+  if (!store) {
+    throw new HttpError(503, "Unavailable", "The file storage is not available. Try again later.");
+  }
+  return store;
+}
+
+const objectKey = (id: string) => `${SHARES}/${id}`;
 
 export interface ShareRecord extends ShareMeta {
   readonly id: string;
@@ -37,15 +66,52 @@ function toRecord(id: string, data: FirebaseFirestore.DocumentData): ShareRecord
 
 export async function listShares(uid: string): Promise<ShareRecord[]> {
   const snapshot = await firestore().collection(SHARES).where("uid", "==", uid).get();
+  await moveOldShares(snapshot.docs);
   return snapshot.docs.map(doc => toRecord(doc.id, doc.data())).sort((a, b) => b.createdAt - a.createdAt);
+}
+
+/** Best effort: a link that cannot be moved keeps working where it is, and is tried again later. */
+async function moveOldShares(docs: FirebaseFirestore.QueryDocumentSnapshot[]): Promise<void> {
+  const store = r2();
+  if (!store) {
+    return;
+  }
+  for (const doc of docs.filter(doc => doc.get("storage") !== "r2").slice(0, MOVES_PER_LIST)) {
+    const key = objectKey(doc.id);
+    try {
+      await moveShareToR2({
+        size: Number(doc.get("size")),
+        readOld: () => readChunks(doc.id, Number(doc.get("chunks"))),
+        writeNew: bytes => store.put(key, bytes, String(doc.get("contentType"))),
+        readNew: () => store.get(key),
+        markMoved: async () => { await doc.ref.update({ storage: "r2", chunks: FieldValue.delete() }); },
+        removeNew: () => store.remove(key),
+        removeOld: () => firestore().recursiveDelete(doc.ref.collection(CHUNKS)),
+      });
+    } catch (error) {
+      console.error(`Could not move shared file ${doc.id} to R2:`, error);
+    }
+  }
 }
 
 export async function createShare(uid: string, name: string, bytes: Buffer): Promise<ShareRecord> {
   const existing = await firestore().collection(SHARES).where("uid", "==", uid).count().get();
   const meta = validateShare({ name, size: bytes.length, existing: existing.data().count });
   const id = newShareId();
-  const chunks = splitChunks(bytes);
   const shareRef = firestore().collection(SHARES).doc(id);
+  const store = r2();
+  if (store) {
+    // The file goes first: a record without its file would be a broken link.
+    await store.put(objectKey(id), bytes, meta.contentType);
+    try {
+      await shareRef.set({ uid, ...meta, storage: "r2", createdAt: Timestamp.now() });
+    } catch (error) {
+      await store.remove(objectKey(id)).catch(() => undefined);
+      throw error;
+    }
+    return { id, ...meta, createdAt: Date.now() };
+  }
+  const chunks = splitChunks(bytes);
   const batch = firestore().batch();
   chunks.forEach((chunk, index) => batch.set(shareRef.collection(CHUNKS).doc(String(index)), { data: chunk }));
   // The header goes last in the batch; the batch is atomic, so a half-written share never exists.
@@ -64,6 +130,10 @@ export async function deleteShare(uid: string, id: string): Promise<void> {
   if (!snapshot.exists || snapshot.data()?.uid !== uid) {
     throw new HttpError(404, "NotFound", "This link does not exist.");
   }
+  // The file goes first: if that fails the record stays and the person can try again.
+  if (snapshot.data()?.storage === "r2") {
+    await requireR2().remove(objectKey(id));
+  }
   await firestore().recursiveDelete(shareRef);
 }
 
@@ -71,7 +141,7 @@ export async function deleteShare(uid: string, id: string): Promise<void> {
  * A share as the public sees it. A link whose owner is no longer Pro stops answering (410), but is
  * kept: renewing Pro brings it back.
  */
-async function publicShare(id: string): Promise<{ record: ShareRecord; chunks: number }> {
+async function publicShare(id: string): Promise<{ record: ShareRecord; inR2: boolean; chunks: number }> {
   if (!isShareId(id)) {
     throw new HttpError(404, "NotFound", "This link does not exist.");
   }
@@ -83,7 +153,13 @@ async function publicShare(id: string): Promise<{ record: ShareRecord; chunks: n
   if (await readUserPlan(String(data.uid)) !== "pro") {
     throw new HttpError(410, "Gone", "This link is no longer available.");
   }
-  return { record: toRecord(id, data), chunks: Number(data.chunks) };
+  return { record: toRecord(id, data), inR2: data.storage === "r2", chunks: Number(data.chunks ?? 0) };
+}
+
+async function readChunks(id: string, chunks: number): Promise<Buffer> {
+  const shareRef = firestore().collection(SHARES).doc(id);
+  const parts = await Promise.all(Array.from({ length: chunks }, (_, index) => shareRef.collection(CHUNKS).doc(String(index)).get()));
+  return joinChunks(parts.map(part => part.get("data") as Uint8Array));
 }
 
 export async function readShareInfo(id: string): Promise<ShareRecord> {
@@ -91,10 +167,8 @@ export async function readShareInfo(id: string): Promise<ShareRecord> {
 }
 
 export async function readShareBytes(id: string): Promise<{ record: ShareRecord; bytes: Buffer }> {
-  const { record, chunks } = await publicShare(id);
-  const shareRef = firestore().collection(SHARES).doc(id);
-  const parts = await Promise.all(Array.from({ length: chunks }, (_, index) => shareRef.collection(CHUNKS).doc(String(index)).get()));
-  const bytes = joinChunks(parts.map(part => part.get("data") as Uint8Array));
+  const { record, inR2, chunks } = await publicShare(id);
+  const bytes = inR2 ? await requireR2().get(objectKey(id)) : await readChunks(id, chunks);
   if (bytes.length !== record.size) {
     throw new HttpError(500, "InternalError", "The shared file is incomplete.");
   }
