@@ -25,10 +25,11 @@ import { firestore } from "./firebase-admin";
 import { readUserPlan } from "./quota";
 import { createR2, r2ConfigFrom, type R2 } from "./r2";
 import { moveShareToR2 } from "./share-migration";
-import { isShareId, joinChunks, newShareId, splitChunks, validateShare, type ShareMeta } from "./share-policy";
+import { isShareId, joinChunks, newShareId, splitChunks, validateComment, validateShare, type CommentInput, type ShareMeta } from "./share-policy";
 
 const SHARES = "shares";
 const CHUNKS = "chunks";
+const COMMENTS = "comments";
 /** How many old links one listing moves, so the request stays short. */
 const MOVES_PER_LIST = 5;
 
@@ -128,6 +129,89 @@ export async function createShare(uid: string, name: string, bytes: Buffer): Pro
   batch.set(shareRef, { uid, ...meta, chunks: chunks.length, createdAt: Timestamp.now() });
   await batch.commit();
   return { id, ...meta, createdAt: Date.now() };
+}
+
+/** The owner's link, or the 404 anyone else gets. */
+async function ownShare(uid: string, id: string): Promise<FirebaseFirestore.DocumentSnapshot> {
+  const snapshot = isShareId(id) ? await firestore().collection(SHARES).doc(id).get() : undefined;
+  // Someone else's share answers exactly like a missing one: ids are not confirmed to strangers.
+  if (!snapshot?.exists || snapshot.data()?.uid !== uid) {
+    throw new HttpError(404, "NotFound", "This link does not exist.");
+  }
+  return snapshot;
+}
+
+/** The same link with a new version of the file. Name and type stay; the bytes change. */
+export async function replaceShare(uid: string, id: string, bytes: Buffer): Promise<ShareRecord> {
+  const snapshot = await ownShare(uid, id);
+  const meta = validateShare({ name: String(snapshot.data()!.name), size: bytes.length, existing: 0 });
+  const shareRef = snapshot.ref;
+  if (snapshot.data()?.storage === "r2") {
+    await requireR2().put(objectKey(id), bytes, meta.contentType);
+    await shareRef.update({ size: meta.size });
+  } else {
+    await firestore().recursiveDelete(shareRef.collection(CHUNKS));
+    const chunks = splitChunks(bytes);
+    const batch = firestore().batch();
+    chunks.forEach((chunk, index) => batch.set(shareRef.collection(CHUNKS).doc(String(index)), { data: chunk }));
+    batch.update(shareRef, { size: meta.size, chunks: chunks.length });
+    await batch.commit();
+  }
+  return { ...toRecord(id, snapshot.data()!), size: meta.size };
+}
+
+export interface ShareComment extends CommentInput {
+  readonly id: string;
+  readonly shareId: string;
+  readonly fileName: string;
+  readonly createdAt: number;
+}
+
+/** Anyone with the link leaves a comment. A link that no longer answers takes none. */
+export async function addComment(id: string, input: unknown): Promise<void> {
+  await publicShare(id);
+  const shareRef = firestore().collection(SHARES).doc(id);
+  await firestore().runTransaction(async transaction => {
+    const count = Number((await transaction.get(shareRef)).get("commentCount") ?? 0);
+    const comment = validateComment(input, count);
+    transaction.set(shareRef.collection(COMMENTS).doc(newShareId()), { ...comment, createdAt: Timestamp.now() });
+    transaction.update(shareRef, { commentCount: count + 1 });
+  });
+}
+
+/** Every comment waiting on the account's links, newest first. */
+export async function listComments(uid: string): Promise<ShareComment[]> {
+  const shares = await firestore().collection(SHARES).where("uid", "==", uid).get();
+  const perShare = await Promise.all(shares.docs.filter(doc => Number(doc.get("commentCount") ?? 0) > 0).map(async doc => {
+    const comments = await doc.ref.collection(COMMENTS).get();
+    return comments.docs.map((comment): ShareComment => ({
+      id: comment.id,
+      shareId: doc.id,
+      fileName: String(doc.get("name")),
+      text: String(comment.get("text")),
+      author: String(comment.get("author") ?? ""),
+      x: comment.get("x") ?? null,
+      y: comment.get("y") ?? null,
+      createdAt: (comment.get("createdAt") as Timestamp | undefined)?.toMillis?.() ?? 0,
+    }));
+  }));
+  return perShare.flat().sort((a, b) => b.createdAt - a.createdAt);
+}
+
+/** The owner marks a comment done: it is deleted. */
+export async function deleteComment(uid: string, id: string, commentId: string): Promise<void> {
+  const shareRef = (await ownShare(uid, id)).ref;
+  if (!isShareId(commentId)) {
+    throw new HttpError(404, "NotFound", "This comment does not exist.");
+  }
+  await firestore().runTransaction(async transaction => {
+    const commentRef = shareRef.collection(COMMENTS).doc(commentId);
+    const [share, comment] = [await transaction.get(shareRef), await transaction.get(commentRef)];
+    if (comment.exists) {
+      transaction.delete(commentRef);
+      transaction.update(shareRef, { commentCount: Math.max(0, Number(share.get("commentCount") ?? 1) - 1) });
+    }
+  });
 }
 
 export async function deleteShare(uid: string, id: string): Promise<void> {
