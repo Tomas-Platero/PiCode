@@ -1235,6 +1235,8 @@
 	"picodeSetAutoSaveWindow": "On window change",
 	"picodeSetChatDesc": "How you talk with PiCode, and what it sees and tells you.",
 	"picodeSetChatLook": "In the chat",
+	"picodeShowChecksSetting": "Show what was checked",
+	"picodeShowChecksDesc": "When PiCode finishes a task, it lists what you asked for and how it checked each point.",
 	"picodeSetContext": "Context",
 	"picodeSetContextFile": "Current file",
 	"picodeSetContextMode": "Context scope",

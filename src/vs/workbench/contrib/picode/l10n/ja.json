@@ -1235,6 +1235,8 @@
 	"picodeSetAutoSaveWindow": "ウィンドウ変更時",
 	"picodeSetChatDesc": "PiCode との話し方と、PiCode が見るもの・伝えること。",
 	"picodeSetChatLook": "チャット",
+	"picodeShowChecksSetting": "確認した内容を表示",
+	"picodeShowChecksDesc": "タスクが終わると、PiCode は依頼内容と各項目の確認方法を一覧にします。",
 	"picodeSetContext": "コンテキスト",
 	"picodeSetContextFile": "現在のファイル",
 	"picodeSetContextMode": "コンテキストの範囲",

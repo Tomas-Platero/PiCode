@@ -1235,6 +1235,8 @@
 	"picodeSetAutoSaveWindow": "視窗變更時",
 	"picodeSetChatDesc": "你如何與 PiCode 交談，以及它能看到和告訴你的內容。",
 	"picodeSetChatLook": "聊天中",
+	"picodeShowChecksSetting": "顯示已核對的內容",
+	"picodeShowChecksDesc": "PiCode 完成工作後，會列出你的要求以及每一項是怎麼核對的。",
 	"picodeSetContext": "內容",
 	"picodeSetContextFile": "目前的檔案",
 	"picodeSetContextMode": "內容範圍",

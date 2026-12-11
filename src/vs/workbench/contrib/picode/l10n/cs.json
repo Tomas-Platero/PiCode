@@ -1235,6 +1235,8 @@
 	"picodeSetAutoSaveWindow": "Při změně okna",
 	"picodeSetChatDesc": "Jak s PiCode mluvíte a co vidí a co vám říká.",
 	"picodeSetChatLook": "V chatu",
+	"picodeShowChecksSetting": "Zobrazit, co bylo ověřeno",
+	"picodeShowChecksDesc": "Když PiCode dokončí úkol, vypíše, co jste chtěli a jak každý bod ověřil.",
 	"picodeSetContext": "Kontext",
 	"picodeSetContextFile": "Aktuální soubor",
 	"picodeSetContextMode": "Rozsah kontextu",

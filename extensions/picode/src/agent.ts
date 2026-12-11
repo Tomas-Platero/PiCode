@@ -63,6 +63,7 @@ import {
 } from './chat-edits';
 import { beginSnapshot, recordedTurn, snapshotUri, storedContent, undoRecordedTurn, type RunningSnapshot } from './time-machine-live';
 import { markUnread } from './unread-live';
+import { CommandProof, REPORT_CHECKS_SETTING, REPORT_CHECKS_TOOL, reportChecksExtension, type CheckItem, type JudgedCheck } from './report-checks';
 import {
 	BACKGROUND_TOOL,
 	backgroundCallOf,
@@ -528,7 +529,7 @@ function pushToolCard(
  * twice.
  */
 function hasOwnToolCard(toolName: string): boolean {
-	return isBackgroundTool(toolName) || isSubagentTool(toolName) || isMemoryTool(toolName) || toolName === PRESENT_PLAN_TOOL || toolName === EXIT_PLAN_TOOL || toolName === PROPOSE_NEW_SESSION_TOOL || toolName === ASK_PERMISSION_TOOL || toolName === PROPOSE_INSTRUCTION_TOOL;
+	return isBackgroundTool(toolName) || isSubagentTool(toolName) || isMemoryTool(toolName) || toolName === PRESENT_PLAN_TOOL || toolName === EXIT_PLAN_TOOL || toolName === PROPOSE_NEW_SESSION_TOOL || toolName === ASK_PERMISSION_TOOL || toolName === PROPOSE_INSTRUCTION_TOOL || toolName === REPORT_CHECKS_TOOL;
 }
 
 /**
@@ -710,6 +711,19 @@ function recordToolResult(ledger: TurnEditLedger, toolName: string, args: unknow
 	}
 }
 
+/** The checklist under an answer: green only for what a command really showed. */
+function checksMarkdown(checks: readonly JudgedCheck[]): string {
+	const plain = (text: string) => text.replace(/[\\`*_{}[\]<>()#|~]/g, '\\$&');
+	const proven = checks.filter(check => check.verdict === 'proven').length;
+	const rows = checks.map(check => {
+		const mark = check.verdict === 'proven' ? '✅' : check.verdict === 'failed' ? '❌' : '⚪';
+		const how = check.verdict === 'failed' ? vscode.l10n.t('The check did not pass') : check.proof;
+		return `- ${mark} **${plain(check.asked)}**${how.length > 0 ? ` — ${plain(how)}` : ''}`;
+	});
+	const note = proven === checks.length ? '' : `\n\n_${vscode.l10n.t('✅ means a command showed it. ⚪ means PiCode says so, without a command to prove it.')}_`;
+	return `\n\n#### ${vscode.l10n.t('Checked: {0} of {1}', proven, checks.length)}\n\n${rows.join('\n')}${note}\n`;
+}
+
 /** A command can touch thousands of files; the card lists this many. All of them are undone. */
 const MAX_CARD_COMMAND_FILES = 40;
 
@@ -865,6 +879,9 @@ export async function runTurn(session: PiSession, prompt: string, stream: vscode
 	// One ledger per turn: the card says what THIS answer changed, even while another chat's turn
 	// is changing other files at the same time.
 	const ledger = new TurnEditLedger();
+	// What the answer ran, to hold its checklist against, and the checklist itself.
+	const proof = new CommandProof();
+	let checks: readonly CheckItem[] = [];
 	const imagePreviews: ReturnType<typeof generatedImagesOf>[] = [];
 	// The answer's own text, as it streamed.
 	let answer = '';
@@ -968,6 +985,11 @@ export async function runTurn(session: PiSession, prompt: string, stream: vscode
 				// A file this tool has written lands in the ledger — when the tool succeeded;
 				// a failed tool did not change the file, and the card never says it did.
 				recordToolResult(ledger, event.toolName, endArgs, event.isError, sessionCwd);
+				if (event.toolName === 'bash') {
+					proof.ran((endArgs as { command?: unknown } | undefined)?.command, event.isError !== true);
+				} else if (isFileMutationTool(event.toolName) && event.isError !== true) {
+					proof.fileChanged();
+				}
 				// Any tool that made an image gets the generated-image card, whatever it is called:
 				// `generatedImagesOf` decides from the tool and what it answered.
 				if (event.isError !== true) {
@@ -985,6 +1007,8 @@ export async function runTurn(session: PiSession, prompt: string, stream: vscode
 					pushPermissionCard(stream, event.toolCallId, event.result, event.isError === true, log);
 				} else if (event.toolName === PROPOSE_INSTRUCTION_TOOL) {
 					pushInstructionCard(stream, event.toolCallId, event.result, event.isError === true, log);
+				} else if (event.toolName === REPORT_CHECKS_TOOL) {
+					checks = (event.result as { details?: { items?: CheckItem[] } } | undefined)?.details?.items ?? checks;
 				} else if (!hasOwnToolCard(event.toolName)) {
 					pushToolCard(stream, event.toolName, event.toolCallId, endArgs, event.result, event.isError === true, log);
 				}
@@ -1068,7 +1092,12 @@ export async function runTurn(session: PiSession, prompt: string, stream: vscode
 						}
 						stream.markdown(generatedImageMarkdown(path));
 					}
-				}).finally(() => pushTurnEditsCard(ledger, stream, log, snapshot)).then(resolve, () => resolve());
+				}).finally(() => {
+					if (checks.length > 0) {
+						stream.markdown(checksMarkdown(proof.judge(checks)));
+					}
+					return pushTurnEditsCard(ledger, stream, log, snapshot);
+				}).then(resolve, () => resolve());
 			}
 		});
 
@@ -2925,7 +2954,7 @@ const handler: vscode.ChatRequestHandler = async (request, _context, stream, tok
 								extensions: base.extensions.filter(extension => !/[\\/]gentle-pi[\\/]extensions[\\/]gentle-ai\.ts$/i.test(extension.path)),
 							}),
 						} : {}),
-						extensionFactories: [...loaded.builtins, permissionExtension(deps.log, chat.turn), usageHeadersExtension(), chatModelExtension(), agentProfilesExtension(chat.key, agentDir) as unknown as PiInlineExtension, planModeExtension(chat.key, { plansDir: plansDirOf(agentDir, plansFallbackRoot), open: file => showChatPlan(chat.key, file), labels: planLabels() }) as unknown as PiInlineExtension, newSessionOfferExtension({ enabled: newSessionOffersEnabled, start: (_title, brief) => startSessionWithBrief(brief), labels: newSessionLabels() }) as unknown as PiInlineExtension, chatStyleExtension() as unknown as PiInlineExtension, askPermissionExtension({ ask: async (title, message, options) => selectAnswerText(await askExtensionInChat(chat.turn, 'select', title, message, options, deps.log)), labels: permissionLabels() }) as unknown as PiInlineExtension, instructionProposalExtension({ enabled: instructionProposalsEnabled, profileDir: () => agentDir, ask: async (title, options) => selectAnswerText(await askExtensionInChat(chat.turn, 'select', title, undefined, options, deps.log)), labels: instructionLabels() }) as unknown as PiInlineExtension, imageGenerationExtension({ imagesDir: path.join(agentDir ?? plansFallbackRoot, 'images') }) as unknown as PiInlineExtension, agentProgressExtension((agents, source) => gentleAgents.publishProgress(agents, chat.key, source), source => gentleAgents.beginProgress(chat.key, source), source => gentleAgents.endProgress(chat.key, source)) as unknown as PiInlineExtension],
+						extensionFactories: [...loaded.builtins, permissionExtension(deps.log, chat.turn), usageHeadersExtension(), chatModelExtension(), agentProfilesExtension(chat.key, agentDir) as unknown as PiInlineExtension, planModeExtension(chat.key, { plansDir: plansDirOf(agentDir, plansFallbackRoot), open: file => showChatPlan(chat.key, file), labels: planLabels() }) as unknown as PiInlineExtension, newSessionOfferExtension({ enabled: newSessionOffersEnabled, start: (_title, brief) => startSessionWithBrief(brief), labels: newSessionLabels() }) as unknown as PiInlineExtension, chatStyleExtension() as unknown as PiInlineExtension, askPermissionExtension({ ask: async (title, message, options) => selectAnswerText(await askExtensionInChat(chat.turn, 'select', title, message, options, deps.log)), labels: permissionLabels() }) as unknown as PiInlineExtension, instructionProposalExtension({ enabled: instructionProposalsEnabled, profileDir: () => agentDir, ask: async (title, options) => selectAnswerText(await askExtensionInChat(chat.turn, 'select', title, undefined, options, deps.log)), labels: instructionLabels() }) as unknown as PiInlineExtension, reportChecksExtension({ enabled: () => vscode.workspace.getConfiguration().get<boolean>(REPORT_CHECKS_SETTING, true) }) as unknown as PiInlineExtension, imageGenerationExtension({ imagesDir: path.join(agentDir ?? plansFallbackRoot, 'images') }) as unknown as PiInlineExtension, agentProgressExtension((agents, source) => gentleAgents.publishProgress(agents, chat.key, source), source => gentleAgents.beginProgress(chat.key, source), source => gentleAgents.endProgress(chat.key, source)) as unknown as PiInlineExtension],
 						// PiCode's own skills (`skills/`), next to the profile's; `out/` is one level down.
 						additionalSkillPaths: bundledSkillPaths(path.join(__dirname, '..')),
 						// The editor has no terminal for git or npm to write to or ask a password in: their

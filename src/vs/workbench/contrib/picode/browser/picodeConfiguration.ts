@@ -200,6 +200,12 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration).regis
 			default: true,
 			description: localize('picodeSuggestInstructionsDesc', "When you tell PiCode how you like things done from now on, it offers to save that to your instructions. Nothing is saved unless you say so."),
 		},
+		// Read by the connector on every checklist (`extensions/picode/src/report-checks.ts`).
+		'picode.chat.showChecks': {
+			type: 'boolean',
+			default: true,
+			description: localize('picodeShowChecksDesc', "When PiCode finishes a task, it lists what you asked for and how it checked each point."),
+		},
 		// Read by the ✨ button of the chat input (`picodeChatEnhance.ts`); the shortcut works either way.
 		'picode.chat.enhanceButton': {
 			type: 'boolean',

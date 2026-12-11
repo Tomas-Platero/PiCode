@@ -1235,6 +1235,8 @@
 	"picodeSetAutoSaveWindow": "Pencere değiştiğinde",
 	"picodeSetChatDesc": "PiCode ile nasıl konuştuğun, neyi gördüğü ve sana neyi söylediği.",
 	"picodeSetChatLook": "Sohbette",
+	"picodeShowChecksSetting": "Neyin kontrol edildiğini göster",
+	"picodeShowChecksDesc": "PiCode bir görevi bitirdiğinde ne istediğinizi ve her maddeyi nasıl kontrol ettiğini listeler.",
 	"picodeSetContext": "Bağlam",
 	"picodeSetContextFile": "Geçerli dosya",
 	"picodeSetContextMode": "Bağlam kapsamı",
