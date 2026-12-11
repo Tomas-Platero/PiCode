@@ -1,6 +1,10 @@
 {
 	"versions": [
 		{
+			"version": "3.2.0",
+			"notes": "### ✨ New\n\n- **A setup that explains each step.** PiCode guides you from your account to your model and theme, and shows what's ready and what's left. You can leave the rest as it comes and start right away.\n- **Your settings on a new computer.** *(PiCode Pro)* Sign in during setup to get your settings, agents and extensions back. If the computer already has work of its own, PiCode asks which one to keep.\n- **Tell PiCode how you like to work.** A new step lets you say how you'd like it to answer, choose the text size and reduce animations.\n- **Choose how freely your agents work.** Decide whether they ask before making changes, what tone they use and what they remember between chats.\n- **A clearer list of models.** See all your models in a table you can search, filter and sort.\n- **Extensions and agent packages from the start.** Two galleries in the setup, with filters to find what you need.\n\n### 🚀 Improved\n\n- **Getting the chat ready is simpler.** A card above the chat shows whether you still need a provider or a model, and takes you there.\n- **Sync conflicts in one go.** *(PiCode Pro)* Choose which version to keep for all your files at once. PiCode asks before replacing several of them.\n- **Problems in plain words.** When something doesn't work, PiCode says what happened and what you can do.\n\n### 🐛 Fixed\n\n- **Replies with NaN models stay steady.** Gentle AI 5.2 fixes the problem that could stop them.\n- **Closing the setup is just closing it.** It no longer brings back reminders of steps you had finished."
+		},
+		{
 			"version": "3.1.28",
 			"notes": "### ✨ New\n\n- tell about PDF previews in What's New\n- open PDFs inside PiCode\n- duplicate a tab in the integrated browser\n\n### 🐛 Fixed\n\n- accept canonical Windows engine paths\n- recover interrupted component updates"
 		},
@@ -115,10 +119,6 @@
 		{
 			"version": "3.1.0",
 			"notes": "### ✨ New\n\n- **Plan mode.** Turn on *Plan* in the chat (or type `/plan`) and PiCode looks around without changing anything, then hands you a plan to approve. It opens as its own document next to the chat and is saved with the conversation, so you can open it again later.\n- **Artifacts.** Everything PiCode makes for you — reports, web pages, pictures, PDFs — waits on its own page, as cards that open in the right viewer with a click.\n- **Share with a link (Pro).** Send anything PiCode made to anyone: they open it in their browser, no PiCode needed. Stop sharing whenever you like.\n- **Pictures with your ChatGPT plan.** On a ChatGPT model, ask PiCode to make or edit a picture and it's billed to the plan you already pay for.\n\n### 🐛 Fixed\n\n- Saying \"yes\" to a plan in your own words now approves it, and each plan only shows in the session that made it.\n- *Needs attention* no longer pings you about the session you're already in."
-		},
-		{
-			"version": "3.0.3",
-			"notes": "### ⬆️ Updated\n\n- **pi 1.7.0** comes built in, with prompt caching for GitHub Copilot models and fixes for several providers.\n- **A newer JavaScript debugger** (1.140.1), the same one VS Code 1.148 ships.\n\n### 🐛 Fixed\n\n- **A typo in your model file is named in the chat.** Instead of just saying a model was not found, the chat tells you what is wrong in the file.\n- **Help make PiCode better is now only about PiCode.** pi no longer sends its own install notice, so the switch in Settings › Account › Privacy covers only PiCode's anonymous counts."
 		}
 	]
 }
