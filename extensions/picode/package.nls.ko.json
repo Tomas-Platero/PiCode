@@ -37,6 +37,7 @@
 	"command.status.openProviderSettings": "제공자 설정을 엽니다",
 	"command.tasks.openTranscript": "대화 기록을 엽니다",
 	"command.tasks.refresh": "작업을 새로 고칩니다",
+	"command.timeMachine": "과거로 되돌아가기",
 	"command.updates.apply": "에이전트 업데이트",
 	"command.updates.check": "에이전트 업데이트 확인",
 	"command.updates.show": "보류 중인 업데이트를 표시합니다",

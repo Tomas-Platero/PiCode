@@ -37,6 +37,7 @@
 	"command.status.openProviderSettings": "開啟提供者設定",
 	"command.tasks.openTranscript": "開啟記錄",
 	"command.tasks.refresh": "重新整理工作",
+	"command.timeMachine": "回到過去",
 	"command.updates.apply": "更新代理",
 	"command.updates.check": "檢查代理更新",
 	"command.updates.show": "顯示待處理的更新",

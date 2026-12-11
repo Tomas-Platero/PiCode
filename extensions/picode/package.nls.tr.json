@@ -37,6 +37,7 @@
 	"command.status.openProviderSettings": "Sağlayıcı ayarlarını aç",
 	"command.tasks.openTranscript": "Dökümü aç",
 	"command.tasks.refresh": "Görevleri yenile",
+	"command.timeMachine": "Zamanda Geri Git",
 	"command.updates.apply": "Ajanı güncelle",
 	"command.updates.check": "Ajan güncellemelerini denetle",
 	"command.updates.show": "Bekleyen güncellemeleri göster",

@@ -119,6 +119,12 @@
 		],
 		"commands": [
 			{
+				"command": "picode.timeMachine",
+				"title": "%command.timeMachine%",
+				"category": "PiCode",
+				"icon": "$(history)"
+			},
+			{
 				"command": "picode.agents.chooseModels",
 				"title": "%command.agents.chooseModels%",
 				"category": "PiCode"

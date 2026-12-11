@@ -96,6 +96,7 @@ import { registerThemeGalleryCommands } from './theme-gallery';
 import { chatAgentDir, internalProfileDir, PICODE_RUNTIME_SETTING, piRuntimeRoot, projectSlugsOfWindow, readRuntimeMode, sdkEntryCandidates } from './runtime';
 import { launchedAgents, lastActivity, type AgentState } from './agents';
 import { artifactKindOf, artifactsOfTranscripts } from './artifacts';
+import { showTimeMachine, startTimeMachine, TIME_MACHINE_COMMAND_ID } from './time-machine-live';
 import { OPEN_OUTSIDE_COMMAND, showOfficePreview } from './office-preview-panel';
 import { readWellbeingReport } from './wellbeing-report';
 import { listProjectSessionFiles } from './sessions-provider';
@@ -1253,6 +1254,7 @@ function registerCustomizations(globalState: vscode.Memento): vscode.Disposable[
 	// "Cancel queued": every turn waiting for its slot in this window returns without running.
 	// The pill's Cancel button calls it; the turn in flight is never touched by it.
 	disposables.push(vscode.commands.registerCommand('picode.cancelQueuedTurns', () => cancelQueuedTurns()));
+	disposables.push(vscode.commands.registerCommand(TIME_MACHINE_COMMAND_ID, () => showTimeMachine()));
 	disposables.push(vscode.commands.registerCommand(UNDO_TURN_EDITS_COMMAND_ID, (key: unknown) => undoTurnEditsCommand(key)));
 	// The update check: which installed packages npm knows a newer version of. It runs after the
 	// page has rendered — the page calls it without holding the list open — and
@@ -2892,6 +2894,7 @@ export function activate(context: vscode.ExtensionContext): void {
 	context.subscriptions.push(...registerInstructionsCommands(() => chatAgentDir(distributionRoot(context.extensionUri)), resetChatSession));
 	// Gentle's agent profiles: the settings page, the chat's chip and each editor profile's own choice.
 	context.subscriptions.push(...registerAgentProfilesCommands(profileDirectory(context.extensionUri)));
+	context.subscriptions.push(startTimeMachine(context.globalStorageUri.fsPath, line => console.error(`[pi] ${line}`)));
 	const piParticipant = registerPiAgent(context, {
 		distributionRoot: distributionRoot(context.extensionUri),
 		log: line => console.error(`[pi] ${line}`),

@@ -261,7 +261,7 @@ export function piResumeRequestHandler(file: string, deps: AgentDeps): vscode.Ch
 				if (token.isCancellationRequested) {
 					return {};
 				}
-				await runTurn(resumedSession.session, framed, response, token, settings.showReasoning, deps.log, resumedSession.cwd, [], resumeTurnContext);
+				await runTurn(resumedSession.session, framed, response, token, settings.showReasoning, deps.log, resumedSession.cwd, [], resumeTurnContext, undefined, request.prompt);
 			} finally {
 				release();
 			}

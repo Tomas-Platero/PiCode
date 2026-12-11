@@ -1,0 +1,36 @@
+# PiCode 4.0
+
+Rama: `feat/4.0` (desde `master`, tras la 3.2.1). Todo sale junto; nada se publica sin que el dueño lo diga.
+
+> Lo que pasa en tu ordenador es **FREE**. Lo que usa nuestra nube es **PRO**. Nada de lo que hoy es gratis pasa a ser de pago.
+
+## Qué trae
+
+- **S1 · Ver todo dentro** (free): en *Artifacts*, PDF, vídeo, audio, CSV, Excel y Word se ven dentro de PiCode. PowerPoint sigue fuera.
+- **S2 · Máquina del tiempo** (free): mejora el *Deshacer* de hoy. Recupera también lo que la IA borra con un comando, sigue ahí tras cerrar PiCode y deja volver a cualquier encargo anterior.
+- **S3 · Código sin leer** (free): marca lo que la IA cambió y aún no se ha mirado, como el correo sin leer, y lo explica si se pide.
+- **S4 · Comprobado** (free): al terminar, punto por punto lo pedido y la prueba de que está hecho.
+- **S5 · Pulso** (free): qué IA va mejor, según cuánto se deshace o se repite.
+- **S6 · Ahorro** (free): cuánto se lleva ahorrado con la caché y un aviso antes de cambiar de IA a media conversación.
+- **S7 · Copias a salvo** (Pro): la máquina del tiempo también en la nube y cifrada.
+- **S8 · Tu memoria en todas partes** (Pro): la memoria de los proyectos viaja a cada ordenador.
+- **S9 · Comentarios de tu cliente** (Pro): quien abre un enlace compartido señala un punto y escribe; llega a PiCode, el dueño decide si la IA lo arregla y el mismo enlace enseña la versión nueva.
+
+Para después: PiCode en el móvil y el pulso de la comunidad.
+
+## Tareas
+
+| Tarea | Specs | Estado |
+| --- | --- | --- |
+| T1 Ver todo dentro | S1 | Hecho (`4ac5a362`), falta probarlo en la app |
+| T2 Máquina del tiempo | S2 | En marcha |
+| T3 Código sin leer | S3 | Pendiente |
+| T4 Comprobado | S4 | Pendiente |
+| T5 Pulso y ahorro | S5, S6 | Pendiente |
+| T6 Copias a salvo | S7 | Pendiente |
+| T7 Memoria y comentarios | S8, S9 | Pendiente |
+| T8 Repaso, What's New, build | todas | Pendiente |
+
+## Registro
+
+- L1 · 2026-12-11 · El dueño: «pues ponte a ello en una rama nueva desde master», «la rama es sobre la 4.0 todo esteo va a al 4.0», «y haz también lo que había en el plan».

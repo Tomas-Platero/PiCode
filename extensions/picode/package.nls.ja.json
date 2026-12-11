@@ -37,6 +37,7 @@
 	"command.status.openProviderSettings": "プロバイダーの設定を開きます",
 	"command.tasks.openTranscript": "会話記録を開きます",
 	"command.tasks.refresh": "タスクを更新します",
+	"command.timeMachine": "過去に戻る",
 	"command.updates.apply": "エージェントを更新",
 	"command.updates.check": "エージェントの更新を確認",
 	"command.updates.show": "保留中の更新を表示します",

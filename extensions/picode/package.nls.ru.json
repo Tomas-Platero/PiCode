@@ -37,6 +37,7 @@
 	"command.status.openProviderSettings": "Открыть настройки поставщиков",
 	"command.tasks.openTranscript": "Открыть расшифровку",
 	"command.tasks.refresh": "Обновить задачи",
+	"command.timeMachine": "Вернуться назад во времени",
 	"command.updates.apply": "Обновить агента",
 	"command.updates.check": "Проверить обновления агента",
 	"command.updates.show": "Показать ожидающие обновления",

@@ -50,6 +50,7 @@ import { TODO_TOOL_NAME, TodoTracker, todoFromResult, type TodoBoard } from './a
 import { BackgroundJobTracker, backgroundJobRows, finishedJobRows, backgroundJobStartOf, gentleJobEndedBy, gentleJobOfToolResult, type BackgroundJobCompletion } from './background-jobs';
 import {
 	beforeUriPathOf,
+	countLineChanges,
 	TurnEditLedger,
 	forgetUndoableTurn,
 	isFileMutationTool,
@@ -60,6 +61,7 @@ import {
 	undoEdits,
 	wasUndone,
 } from './chat-edits';
+import { beginSnapshot, recordedTurn, snapshotUri, storedContent, undoRecordedTurn, type RunningSnapshot } from './time-machine-live';
 import {
 	BACKGROUND_TOOL,
 	backgroundCallOf,
@@ -707,6 +709,14 @@ function recordToolResult(ledger: TurnEditLedger, toolName: string, args: unknow
 	}
 }
 
+/** A command can touch thousands of files; the card lists this many. All of them are undone. */
+const MAX_CARD_COMMAND_FILES = 40;
+
+function comparablePath(file: string): string {
+	const normal = path.resolve(file);
+	return process.platform === 'win32' ? normal.toLowerCase() : normal;
+}
+
 /** The title the multi-diff editor opens with; the card's own header is the renderer's. */
 const TURN_EDITS_TITLE = vscode.l10n.t('Changed files');
 
@@ -723,6 +733,15 @@ export const UNDO_TURN_EDITS_COMMAND_ID = 'picode.undoTurnEdits';
  * answer, so a card that was undone cannot be clicked again.
  */
 export async function undoTurnEditsCommand(key: unknown): Promise<boolean> {
+	// A card of an answer the time machine saved: it covers commands too, and outlives a restart.
+	const record = typeof key === 'string' && !wasUndone(key) ? await recordedTurn(key) : undefined;
+	if (record !== undefined) {
+		const done = await undoRecordedTurn(record);
+		if (done) {
+			forgetUndoableTurn(record.id);
+		}
+		return done;
+	}
 	if (typeof key === 'string' && wasUndone(key)) {
 		void vscode.window.showInformationMessage(vscode.l10n.t('These changes were already undone.'));
 		return true;
@@ -771,11 +790,20 @@ export async function undoTurnEditsCommand(key: unknown): Promise<boolean> {
  * the turn must not die with it — the card is a window onto the work, and losing the
  * window is reported, not fatal (the same posture as the other cards).
  */
-async function pushTurnEditsCard(ledger: TurnEditLedger, stream: vscode.ChatResponseStream, log: (line: string) => void): Promise<void> {
+async function pushTurnEditsCard(ledger: TurnEditLedger, stream: vscode.ChatResponseStream, log: (line: string) => void, snapshot: RunningSnapshot | undefined): Promise<void> {
 	try {
 		await ledger.whenSettled();
 		const edits = ledger.edits();
-		if (edits.length === 0 || typeof vscode.ChatResponseMultiDiffPart !== 'function') {
+		const record = await snapshot?.end(edits.map(edit => edit.path));
+		if (typeof vscode.ChatResponseMultiDiffPart !== 'function') {
+			return;
+		}
+		// What changed without an edit tool saying so (a command wrote or deleted it).
+		const edited = new Set(edits.map(edit => comparablePath(edit.path)));
+		const others = record === undefined ? [] : record.changes
+			.map(change => ({ change, file: path.join(record.root, change.path) }))
+			.filter(({ file }) => !edited.has(comparablePath(file)));
+		if (edits.length === 0 && others.length === 0) {
 			return;
 		}
 		const entries = edits.map((edit): vscode.ChatResponseDiffEntry => {
@@ -791,8 +819,19 @@ async function pushTurnEditsCard(ledger: TurnEditLedger, stream: vscode.ChatResp
 				removed: edit.removed,
 			};
 		});
+		for (const { change, file } of others.slice(0, MAX_CARD_COMMAND_FILES)) {
+			const [before, after] = await Promise.all([storedContent(change.before), storedContent(change.after)]);
+			const [added, removed] = countLineChanges(before?.toString('utf8') ?? '', after?.toString('utf8') ?? '');
+			const uri = vscode.Uri.file(file);
+			entries.push({
+				...(change.before === null ? {} : { originalUri: snapshotUri(record!.root, change) }),
+				...(change.after === null ? {} : { modifiedUri: uri, goToFileUri: uri }),
+				added,
+				removed,
+			});
+		}
 		stream.push(new vscode.ChatResponseMultiDiffPart(entries, TURN_EDITS_TITLE));
-		stream.button({ command: UNDO_TURN_EDITS_COMMAND_ID, title: vscode.l10n.t('$(discard) Undo these changes'), arguments: [rememberTurnForUndo(edits)] });
+		stream.button({ command: UNDO_TURN_EDITS_COMMAND_ID, title: vscode.l10n.t('$(discard) Undo these changes'), arguments: [record?.id ?? rememberTurnForUndo(edits)] });
 	} catch (error) {
 		log(`turn edits card failed: ${error instanceof Error ? error.message : String(error)}`);
 	}
@@ -818,7 +857,7 @@ export function generatedImageMarkdown(path: string): string {
 /** How long a slash command that began no agent run is given before its turn is ended, in milliseconds. */
 const COMMAND_GRACE_MS = 1_500;
 
-export async function runTurn(session: PiSession, prompt: string, stream: vscode.ChatResponseStream, token: vscode.CancellationToken, showReasoning: boolean, log: (line: string) => void, sessionCwd: string, images: readonly PiImage[] = [], turn: TurnHolder = turnContext, onAssistantResponse?: (message: unknown, cancelled: boolean) => Promise<void>): Promise<string> {
+export async function runTurn(session: PiSession, prompt: string, stream: vscode.ChatResponseStream, token: vscode.CancellationToken, showReasoning: boolean, log: (line: string) => void, sessionCwd: string, images: readonly PiImage[] = [], turn: TurnHolder = turnContext, onAssistantResponse?: (message: unknown, cancelled: boolean) => Promise<void>, asked: string = prompt): Promise<string> {
 	// One ledger per turn: the card says what THIS answer changed, even while another chat's turn
 	// is changing other files at the same time.
 	const ledger = new TurnEditLedger();
@@ -831,6 +870,10 @@ export async function runTurn(session: PiSession, prompt: string, stream: vscode
 	// Whether the next text is a new piece of the answer (a new message or text block).
 	let newPiece = false;
 	sessionsInChatTurn.add(session);
+	// How the project looks before this answer touches anything. A slash command is not a request.
+	// The first copy of a big project takes a few seconds, so it says what it is doing.
+	const saying = setTimeout(() => stream.progress(vscode.l10n.t('Saving a restore point…')), 800);
+	const snapshot = isSlashCommand(prompt) ? undefined : await beginSnapshot(sessionCwd, asked).finally(() => clearTimeout(saying));
 	await new Promise<void>((resolve, reject) => {
 		let settled = false;
 		// Whether pi began an agent run for this prompt. A slash command that an extension runs by
@@ -1021,7 +1064,7 @@ export async function runTurn(session: PiSession, prompt: string, stream: vscode
 						}
 						stream.markdown(generatedImageMarkdown(path));
 					}
-				}).finally(() => pushTurnEditsCard(ledger, stream, log)).then(resolve, () => resolve());
+				}).finally(() => pushTurnEditsCard(ledger, stream, log, snapshot)).then(resolve, () => resolve());
 			}
 		});
 
@@ -3136,7 +3179,7 @@ const handler: vscode.ChatRequestHandler = async (request, _context, stream, tok
 				const answeringBranch = chat.worktree === cwd ? await currentBranch(cwd) : undefined;
 				answeringChats.set(chat.turn, { name: chat.sessionManager?.getSessionName() ?? request.prompt.slice(0, 60), startedAt: Date.now(), ...(answeringBranch === undefined ? {} : { branch: answeringBranch }) });
 				await runTurn(chat.session, framed, stream, token, settings.showReasoning, deps.log, cwd, attached.images, chat.turn,
-					agentDir === undefined ? undefined : (message, cancelled) => settleFirstRecoveryResponse(agentDir, piRuntimeRoot(deps.distributionRoot), message, cancelled, deps.log));
+					agentDir === undefined ? undefined : (message, cancelled) => settleFirstRecoveryResponse(agentDir, piRuntimeRoot(deps.distributionRoot), message, cancelled, deps.log), request.prompt);
 				if (watched !== undefined && slash !== undefined && !token.isCancellationRequested
 					&& await judgeCommandRun(chat.session, slash.name, slash.args, watched, stream)) {
 					sessionChangedEmitter.fire();

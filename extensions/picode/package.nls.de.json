@@ -37,6 +37,7 @@
 	"command.status.openProviderSettings": "Anbietereinstellungen öffnen",
 	"command.tasks.openTranscript": "Protokoll öffnen",
 	"command.tasks.refresh": "Aufgaben aktualisieren",
+	"command.timeMachine": "In der Zeit zurück",
 	"command.updates.apply": "Agent aktualisieren",
 	"command.updates.check": "Nach Agent-Updates suchen",
 	"command.updates.show": "Ausstehende Updates anzeigen",

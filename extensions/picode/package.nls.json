@@ -5,6 +5,7 @@
 	"command.backupSessions": "Back up conversations to the cloud",
 	"command.cancelQueuedTurns": "Cancel Queued Turns",
 	"command.compareModels": "Compare Models",
+	"command.timeMachine": "Go Back in Time",
 	"command.session.newOnBranch": "New Session on a Branch…",
 	"command.session.newIsolated": "New Session in a Separate Copy",
 	"command.session.rename": "Rename…",
