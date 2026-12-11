@@ -41,7 +41,9 @@ export function createR2(config: R2Config, send: (request: Request) => Promise<R
   async function call(key: string, init: RequestInit): Promise<Response> {
     const response = await send(await signer.sign(`${config.endpoint}/${config.bucket}/${key}`, init));
     if (!response.ok) {
-      throw new HttpError(502, "StorageError", `The file storage answered ${response.status}.`);
+      // R2 explains itself in XML (AccessDenied, SignatureDoesNotMatch, NoSuchBucket...).
+      const code = /<Code>(\w+)<\/Code>/.exec(await response.text().catch(() => ""))?.[1];
+      throw new HttpError(502, "StorageError", `The file storage answered ${response.status}${code ? ` (${code})` : ""}.`);
     }
     return response;
   }
