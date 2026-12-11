@@ -2342,6 +2342,17 @@ Hacerlo en otro orden deja al puente sin un estable que lo reciba, o a la gente 
 - La página pública enseña Markdown como texto, sin formato.
 - Un enlace se asocia a su tarjeta por nombre y tamaño: si el fichero cambia, la tarjeta deja de marcarse como compartida (el enlace sigue con la copia vieja).
 
+### Adenda (2026-12-11) — Los archivos compartidos pasan a Cloudflare R2
+
+**Por qué.** Los archivos vivían troceados en Firestore, cuyo plan gratis da 1 GB en total: con hasta 200 enlaces de 4 MB, una sola cuenta podía casi llenarlo. R2 da 10 GB gratis y no cobra las descargas. AWS (S3) se descartó porque sí las cobra, y mover el resto a AWS obligaba a rehacer cuenta y sincronización sin ganar nada.
+
+**Qué se decide.**
+- Los enlaces nuevos guardan el archivo en R2 (`shares/{id}`) y solo su ficha en Firestore, con `storage: "r2"` (`host/cloud/sync-api/src/lib/r2.ts`).
+- Los enlaces anteriores se siguen leyendo de sus trozos y se pasan solos a R2, de cinco en cinco, cuando su dueño abre su lista de enlaces. La copia vieja solo se borra tras releer la nueva y comprobar que es idéntica.
+- Sin las variables `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID` y `R2_SECRET_ACCESS_KEY`, los enlaces nuevos siguen yendo a Firestore.
+- Borrar la cuenta (en la web) borra también sus archivos en R2, así que **la web necesita las mismas cuatro variables**, y hay que ponerlas antes de que el servidor empiece a escribir en R2.
+- La sincronización no cambia.
+
 ## ADR-051 — Bienestar: descansos, horas de silencio y un informe local
 
 > *"Me gustaría algo de esto"* — 2026-12-01, sobre *Configuración › Bienestar* de la app de Claude.
