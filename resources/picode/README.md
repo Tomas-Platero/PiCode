@@ -4,8 +4,7 @@
 
 | Fichero | Qué hace |
 | --- | --- |
-| `picode-banner.png` | La cabecera del README (en inglés). Se genera con `python resources/picode/banner.py`; no se retoca a mano. |
-| `banner.py` | El generador de esa cabecera: texto, colores y marca en un solo sitio. |
+| `picode-banner.png` | La cabecera del README (en inglés). Es una imagen hecha a mano: para cambiarla, se sustituye el fichero. |
 | `pi.svg` | La marca de pi, cuando hay que citarla. |
 | `vscodium.svg` | La marca de VSCodium, de la que procede el árbol. |
 

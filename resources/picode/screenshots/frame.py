@@ -1,7 +1,8 @@
-"""Builds the README screenshots: crops the website's captures and frames them.
+"""Builds the README screenshots: crops the raw captures and frames them.
 
-Usage: python frame.py <website-public-dir>
-Reads the raw captures from the website project and writes the framed PNGs here.
+Usage: python frame.py <captures-dir>
+The captures are full-window PNGs of PiCode at 3840x2160, showing demo data only:
+agent.png, editor.png, review.png, providers.png and themes.png.
 """
 import os
 import sys
@@ -10,72 +11,78 @@ from PIL import Image, ImageDraw, ImageFilter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
-# (output, source relative to the website's public dir, crop box or None)
+# (output, capture, crop box or None, width of the framed image)
+SETTINGS_WINDOW = (388, 257, 3452, 1901)
 SHOTS = [
-	('layout-agent.png', 'images/screenshots/picode-layout-agent.png', None),
-	('layout-editor.png', 'images/screenshots/picode-layout-editor.png', None),
-	('chat.png', 'images/screenshots/picode-subagent-tasks-sessions.png', (350, 36, 1604, 1052)),
-	('chat-settings.png', 'images/screenshots/picode-chat-settings-status.png', (262, 126, 1654, 940)),
-	('issues.png', 'email/demos/issues.png', None),
+	('layout-agent.png', 'agent.png', None, 2000),
+	('layout-editor.png', 'editor.png', None, 2000),
+	('chat.png', 'review.png', (684, 154, 3018, 2139), 1700),
+	('chat-settings.png', 'providers.png', SETTINGS_WINDOW, 1800),
+	('settings.png', 'themes.png', SETTINGS_WINDOW, 1800),
 ]
 
-BG_TOP = (11, 16, 32)
-BG_BOTTOM = (16, 36, 72)
-GLOW = (59, 155, 255)
-BORDER = (52, 66, 96)
+# Colour blobs of the backdrop: (x, y, radius, colour), relative to its width.
+BLOBS = [
+	(.05, .0, .6, (37, 99, 235)),
+	(.95, .1, .55, (124, 58, 237)),
+	(.9, 1, .6, (14, 165, 233)),
+	(.2, 1.05, .5, (79, 70, 229)),
+]
 
 
-def rounded(img, radius):
-	mask = Image.new('L', img.size, 0)
-	ImageDraw.Draw(mask).rounded_rectangle((0, 0, img.width - 1, img.height - 1), radius, fill=255)
-	out = img.convert('RGBA')
-	out.putalpha(mask)
-	return out
+def rounded_mask(size, radius):
+	mask = Image.new('L', (size[0] * 2, size[1] * 2), 0)
+	ImageDraw.Draw(mask).rounded_rectangle((0, 0, size[0] * 2 - 1, size[1] * 2 - 1), radius * 2, fill=255)
+	return mask.resize(size, Image.LANCZOS)
 
 
-def frame(shot, pad=64, radius=16):
-	w, h = shot.width + 2 * pad, shot.height + 2 * pad
-	canvas = Image.new('RGB', (w, h), BG_TOP)
-	draw = ImageDraw.Draw(canvas)
-	for y in range(h):
-		t = y / max(1, h - 1)
-		draw.line((0, y, w, y), fill=tuple(int(a + (b - a) * t) for a, b in zip(BG_TOP, BG_BOTTOM)))
-	# Soft brand glow behind the window.
-	glow = Image.new('L', (w, h), 0)
-	ImageDraw.Draw(glow).ellipse((w * 0.15, h * 0.25, w * 0.85, h * 1.1), fill=90)
-	glow = glow.filter(ImageFilter.GaussianBlur(min(w, h) // 6))
-	canvas = Image.composite(Image.new('RGB', (w, h), GLOW), canvas, glow)
+def backdrop(w, h):
+	# Painted small and scaled up, so the blobs melt into each other.
+	size = sw, sh = 160, max(2, 160 * h // w)
+	out = Image.new('RGB', size, (14, 20, 48))
+	for x, y, r, colour in BLOBS:
+		radius = r * sw * .75
+		mask = Image.new('L', size, 0)
+		ImageDraw.Draw(mask).ellipse((x * sw - radius, y * sh - radius, x * sw + radius, y * sh + radius), fill=205)
+		out = Image.composite(Image.new('RGB', size, colour), out, mask.filter(ImageFilter.GaussianBlur(sw * .14)))
+	return out.resize((w, h), Image.BICUBIC)
+
+
+def frame(shot, width, pad=56, radius=16):
+	inner = width - 2 * pad
+	shot = shot.resize((inner, round(shot.height * inner / shot.width)), Image.LANCZOS)
+	size = w, h = width, shot.height + 2 * pad
+	canvas = backdrop(w, h)
 	# Drop shadow.
-	shadow = Image.new('L', (w, h), 0)
-	ImageDraw.Draw(shadow).rounded_rectangle((pad, pad + 18, pad + shot.width, pad + shot.height + 18), radius, fill=170)
-	shadow = shadow.filter(ImageFilter.GaussianBlur(22))
-	canvas = Image.composite(Image.new('RGB', (w, h), (0, 0, 0)), canvas, shadow)
+	shadow = Image.new('L', size, 0)
+	ImageDraw.Draw(shadow).rounded_rectangle((pad, pad + 16, w - pad, h - pad + 16), radius, fill=165)
+	canvas = Image.composite(Image.new('RGB', size, (4, 6, 20)), canvas, shadow.filter(ImageFilter.GaussianBlur(24)))
 	# The window itself, with a thin border.
-	window = rounded(shot, radius)
-	canvas.paste(window, (pad, pad), window)
-	ImageDraw.Draw(canvas).rounded_rectangle((pad - 1, pad - 1, pad + shot.width, pad + shot.height), radius, outline=BORDER, width=1)
-	return rounded(canvas, 24)
+	border = Image.new('RGB', (shot.width + 2, shot.height + 2), (86, 98, 140))
+	canvas.paste(border, (pad - 1, pad - 1), rounded_mask(border.size, radius + 1))
+	canvas.paste(shot, (pad, pad), rounded_mask(shot.size, radius))
+	canvas = canvas.convert('RGBA')
+	canvas.putalpha(rounded_mask(size, 28))
+	return canvas
 
 
 def status_columns(agent):
 	"""The Status column of the Agent layout, split in two so it reads wide instead of tall."""
-	col = agent.crop((1610, 72, 1896, 1040))
-	top, bottom = col.crop((0, 0, col.width, 398)), col.crop((0, 398, col.width, col.height))
-	bg, gap = col.getpixel((col.width - 10, col.height - 10)), 28
-	out = Image.new('RGB', (2 * col.width + 3 * gap, max(top.height, bottom.height) + 2 * gap), bg)
-	out.paste(top, (gap, gap))
-	out.paste(bottom, (2 * gap + col.width, gap))
+	left, right = agent.crop((3034, 169, 3817, 1044)), agent.crop((3034, 1044, 3817, 1759))
+	out = Image.new('RGB', (left.width + right.width + 20, left.height + 30), left.getpixel((left.width - 20, left.height - 6)))
+	out.paste(left, (0, 10))
+	out.paste(right, (left.width + 20, 20))
 	return out
 
 
-def main(public):
-	for name, src, box in SHOTS:
-		img = Image.open(os.path.join(public, src)).convert('RGB')
-		if box:
-			img = img.crop(box)
-		frame(img).save(os.path.join(HERE, name), optimize=True)
-	agent = Image.open(os.path.join(public, SHOTS[0][1])).convert('RGB')
-	frame(status_columns(agent), pad=56).save(os.path.join(HERE, 'status.png'), optimize=True)
+def main(captures):
+	def load(name):
+		return Image.open(os.path.join(captures, name)).convert('RGB')
+
+	for name, src, box, width in SHOTS:
+		img = load(src)
+		frame(img.crop(box) if box else img, width).save(os.path.join(HERE, name), optimize=True)
+	frame(status_columns(load('agent.png')), 1200, pad=44).save(os.path.join(HERE, 'status.png'), optimize=True)
 
 
 if __name__ == '__main__':
