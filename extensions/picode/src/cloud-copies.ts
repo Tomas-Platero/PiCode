@@ -23,7 +23,7 @@ import { storedContent } from './time-machine-live';
 import type { TurnRecord } from './turn-snapshots';
 
 const run = promisify(execFile);
-const API = 'https://www.getpicode.app/api/v1';
+export const PICODE_API = 'https://www.getpicode.app/api/v1';
 const COPIES_RESOURCE = 'picodeSafeCopies';
 const MEMORY_RESOURCE = 'picodeMemory';
 const COPIES_SETTING = 'picode.cloud.safeCopies';
@@ -46,7 +46,7 @@ class CloudError extends Error {
 	}
 }
 
-async function cloud(url: string, init: RequestInit = {}): Promise<Response> {
+export async function cloud(url: string, init: RequestInit = {}): Promise<Response> {
 	const session = await vscode.authentication.getSession('picode', ['sync'], { createIfNone: false }) as (vscode.AuthenticationSession & { idToken?: string }) | undefined;
 	if (session === undefined) {
 		throw new CloudError(401);
@@ -59,17 +59,17 @@ async function cloud(url: string, init: RequestInit = {}): Promise<Response> {
 }
 
 async function refs(resource: string): Promise<{ url: string; created: number }[]> {
-	const list = await (await cloud(`${API}/resource/${resource}`)).json() as { url: string; created: number }[];
+	const list = await (await cloud(`${PICODE_API}/resource/${resource}`)).json() as { url: string; created: number }[];
 	// The server answers a full address; an older one answers only its last part.
-	return list.map(entry => ({ ...entry, url: entry.url.startsWith('http') ? entry.url : `${API}/resource/${resource}/${entry.url.split('/').pop()}` }))
+	return list.map(entry => ({ ...entry, url: entry.url.startsWith('http') ? entry.url : `${PICODE_API}/resource/${resource}/${entry.url.split('/').pop()}` }))
 		.sort((a, b) => b.created - a.created);
 }
 
 async function upload(resource: string, body: string): Promise<void> {
-	await cloud(`${API}/resource/${resource}`, { method: 'POST', body, headers: { 'content-type': 'text/plain' } });
+	await cloud(`${PICODE_API}/resource/${resource}`, { method: 'POST', body, headers: { 'content-type': 'text/plain' } });
 }
 
-function explain(error: unknown): string {
+export function explain(error: unknown): string {
 	const status = error instanceof CloudError ? error.status : 0;
 	if (status === 401) {
 		return vscode.l10n.t('Sign in to your PiCode account first.');

@@ -4,6 +4,7 @@
 	"command.agents.chooseModels": "选择 Agent 的模型",
 	"command.backupSessions": "将对话备份到云端",
 	"command.cancelQueuedTurns": "取消排队的轮次",
+	"command.clientComments": "分享文件的评论",
 	"command.compareModels": "比较模型",
 	"command.connectProvider": "连接订阅",
 	"command.importExternalSessions": "从你电脑上的智能体导入对话",

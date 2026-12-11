@@ -119,6 +119,12 @@
 		],
 		"commands": [
 			{
+				"command": "picode.clientComments",
+				"title": "%command.clientComments%",
+				"category": "PiCode",
+				"icon": "$(comment-discussion)"
+			},
+			{
 				"command": "picode.recoverFromCloud",
 				"title": "%command.recoverFromCloud%",
 				"category": "PiCode",

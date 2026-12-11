@@ -4,6 +4,7 @@
 	"command.agents.chooseModels": "Elegir modelos de los agentes",
 	"command.backupSessions": "Guardar las conversaciones en la nube",
 	"command.cancelQueuedTurns": "Cancelar turnos en cola",
+	"command.clientComments": "Comentarios en archivos compartidos",
 	"command.compareModels": "Comparar modelos",
 	"command.connectProvider": "Conectar una suscripción",
 	"command.importExternalSessions": "Importar conversaciones del agente de tu equipo",

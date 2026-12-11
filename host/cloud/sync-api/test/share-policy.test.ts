@@ -28,8 +28,7 @@ const {
   newShareId,
   rawHeaders,
   splitChunks,
-  validateShare,
-} = await import("../src/lib/share-policy.ts");
+  validateShare, MAX_COMMENTS_PER_SHARE, validateComment } = await import("../src/lib/share-policy.ts");
 
 test("a document or a picture can be shared; code and unknown types cannot", () => {
   assert.equal(validateShare({ name: "plan.md", size: 10, existing: 0 }).contentType, "text/markdown; charset=utf-8");
@@ -89,4 +88,17 @@ test("raw content is served sandboxed: no script reaches the site, no type sniff
   // RFC 5987: the encoded name escapes what encodeURIComponent leaves.
   assert.match(rawHeaders({ name: "it's (1).md", contentType: "text/markdown", size: 1 }, false)["Content-Disposition"], /filename\*=UTF-8''it%27s%20%281%29\.md$/);
   assert.equal(pdf["X-Content-Type-Options"], "nosniff");
+});
+
+test("a comment needs words, keeps a valid point and cuts a long name", () => {
+  assert.deepEqual(validateComment({ text: "  Bigger title  ", author: "Ana\n Ruiz", x: 0.5, y: 0.25 }, 0), { text: "Bigger title", author: "Ana Ruiz", x: 0.5, y: 0.25 });
+  assert.deepEqual(validateComment({ text: "ok", x: 4, y: 0.2 }, 0), { text: "ok", author: "", x: null, y: null });
+  assert.equal(validateComment({ text: "ok", author: "a".repeat(90) }, 0).author.length, 60);
+});
+
+test("empty, endless and one-too-many comments are refused", () => {
+  assert.throws(() => validateComment({ text: "   " }, 0), { status: 400 });
+  assert.throws(() => validateComment(null, 0), { status: 400 });
+  assert.throws(() => validateComment({ text: "a".repeat(1001) }, 0), { status: 413 });
+  assert.throws(() => validateComment({ text: "hi" }, MAX_COMMENTS_PER_SHARE), { status: 429 });
 });

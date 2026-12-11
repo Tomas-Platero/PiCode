@@ -4,6 +4,7 @@
 	"command.agents.chooseModels": "Wybierz modele dla agentów",
 	"command.backupSessions": "Utwórz kopię rozmów w chmurze",
 	"command.cancelQueuedTurns": "Anuluj tury w kolejce",
+	"command.clientComments": "Komentarze do udostępnionych plików",
 	"command.compareModels": "Porównaj modele",
 	"command.connectProvider": "Podłącz subskrypcję",
 	"command.importExternalSessions": "Importuj rozmowy z agenta na Twoim komputerze",

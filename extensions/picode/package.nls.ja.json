@@ -4,6 +4,7 @@
 	"command.agents.chooseModels": "エージェントのモデルを選択します",
 	"command.backupSessions": "会話をクラウドにバックアップ",
 	"command.cancelQueuedTurns": "待機中のターンをキャンセルします",
+	"command.clientComments": "共有ファイルへのコメント",
 	"command.compareModels": "モデルを比較します",
 	"command.connectProvider": "サブスクリプションを接続します",
 	"command.importExternalSessions": "コンピューター上のエージェントから会話をインポート",

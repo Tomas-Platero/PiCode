@@ -4,6 +4,7 @@
 	"command.agents.chooseModels": "Vybrat modely pro agenty",
 	"command.backupSessions": "Zálohovat konverzace do cloudu",
 	"command.cancelQueuedTurns": "Zrušit čekající kola",
+	"command.clientComments": "Komentáře ke sdíleným souborům",
 	"command.compareModels": "Porovnat modely",
 	"command.connectProvider": "Připojit předplatné",
 	"command.importExternalSessions": "Importovat konverzace z agenta ve vašem počítači",

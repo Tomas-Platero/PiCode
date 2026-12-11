@@ -4,6 +4,7 @@
 	"command.agents.chooseModels": "Выбрать модели для агентов",
 	"command.backupSessions": "Сохранить беседы в облаке",
 	"command.cancelQueuedTurns": "Отменить запросы в очереди",
+	"command.clientComments": "Комментарии к общим файлам",
 	"command.compareModels": "Сравнить модели",
 	"command.connectProvider": "Подключить подписку",
 	"command.importExternalSessions": "Импортировать беседы из агента на компьютере",

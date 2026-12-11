@@ -4,6 +4,7 @@
 	"command.agents.chooseModels": "Ajanlar için model seçin",
 	"command.backupSessions": "Sohbetleri buluta yedekle",
 	"command.cancelQueuedTurns": "Sıradaki turları iptal et",
+	"command.clientComments": "Paylaşılan Dosyalardaki Yorumlar",
 	"command.compareModels": "Modelleri karşılaştır",
 	"command.connectProvider": "Bir abonelik bağla",
 	"command.importExternalSessions": "Sohbetleri bilgisayarındaki ajandan içe aktar",

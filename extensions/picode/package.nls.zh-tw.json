@@ -4,6 +4,7 @@
 	"command.agents.chooseModels": "選擇代理程式的模型",
 	"command.backupSessions": "將對話備份到雲端",
 	"command.cancelQueuedTurns": "取消佇列中的輪次",
+	"command.clientComments": "分享檔案的留言",
 	"command.compareModels": "比較模型",
 	"command.connectProvider": "連線訂閱",
 	"command.importExternalSessions": "從你電腦上的代理匯入對話",

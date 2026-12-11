@@ -4,6 +4,7 @@
 	"command.agents.chooseModels": "Modelle für Agenten wählen",
 	"command.backupSessions": "Unterhaltungen in der Cloud sichern",
 	"command.cancelQueuedTurns": "Wartende Runden abbrechen",
+	"command.clientComments": "Kommentare zu geteilten Dateien",
 	"command.compareModels": "Modelle vergleichen",
 	"command.connectProvider": "Abo verbinden",
 	"command.importExternalSessions": "Unterhaltungen vom Agenten auf deinem Computer importieren",
