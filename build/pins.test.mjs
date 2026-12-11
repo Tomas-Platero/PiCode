@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { gzipSync } from 'node:zlib';
 import { extensionEntryPoints, isBreakingStep, nextRuntimePin, satisfies, tarFiles } from './pins.mjs';
+import { testDependencySpecs } from './test-deps.mjs';
 
 test('a runtime candidate keeps its package and asks for compatibility review', () => {
 	assert.deepEqual(nextRuntimePin({ package: '@earendil-works/pi-coding-agent', version: '1.8.0', note: 'Previous review.' }, '1.9.0'), {
@@ -67,4 +68,10 @@ test('the tarball lister reads plain, prefixed and long names', () => {
 		Buffer.alloc(1024),
 	]);
 	assert.deepEqual(tarFiles(gzipSync(tar)), ['package.json', 'extensions/a.ts', `${'deep/'.repeat(30)}file.ts`]);
+});
+
+test('the test dependencies come from the lockfile, aliases kept', () => {
+	const lock = { packages: { 'node_modules/typescript': { name: '@typescript/typescript6', version: '6.0.2' }, 'node_modules/playwright': { version: '1.57.0' } } };
+	assert.deepEqual(testDependencySpecs(lock, ['playwright', 'typescript']), ['playwright@1.57.0', 'typescript@npm:@typescript/typescript6@6.0.2']);
+	assert.throws(() => testDependencySpecs(lock, ['missing']));
 });

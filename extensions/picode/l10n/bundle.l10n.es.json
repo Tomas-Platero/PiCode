@@ -768,5 +768,6 @@
 	"🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.": "🧠 Razonamiento: **{0}**. Elige uno con `/thinking <nivel>`: {1}.",
 	"the target already exists and could not be read": "el destino ya existe y no se pudo leer",
 	"No tested update is available. Nothing was changed.": "No hay ninguna actualización probada disponible. No se ha cambiado nada.",
-	"We went back to the previous version of {0} because the new one didn't work with PiCode.": "Volvimos a la versión anterior de {0} porque la nueva no funcionaba con PiCode."
+	"We went back to the previous version of {0} because the new one didn't work with PiCode.": "Volvimos a la versión anterior de {0} porque la nueva no funcionaba con PiCode.",
+	"Google may review your chats · sign in again every 7 days": "Google puede revisar tus chats · vuelve a entrar cada 7 días"
 }

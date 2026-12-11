@@ -72,6 +72,11 @@ jobs:
             --jq "[.[] | select(.mergedAt == null and .title == env.TITLE)] | length")
           echo "skip=$([ "${DECLINED:-0}" -gt 0 ] && echo true || echo false)" >> "${GITHUB_OUTPUT}"
 
+      - name: Install what the connector tests load
+        if: steps.bump.outputs.changed == 'true' && steps.declined.outputs.skip != 'true'
+        shell: bash
+        run: node build/test-deps.mjs
+
       - name: Connector tests
         id: tests
         if: steps.bump.outputs.changed == 'true' && steps.declined.outputs.skip != 'true'
@@ -157,7 +162,10 @@ jobs:
             VERDICT="review"
             printf '\n### ❌ Connector tests failed\n\nThe pin moved and the connector tests did not pass: %s\n' "${RUN_URL}" >> "${BODY}"
           fi
-          if [ "${SMOKE}" != "success" ]; then
+          if [ "${SMOKE}" = "skipped" ]; then
+            VERDICT="review"
+            printf '\n### ⏭️ Installed package smoke not run\n\nIt waits for the connector tests to pass.\n' >> "${BODY}"
+          elif [ "${SMOKE}" != "success" ]; then
             VERDICT="review"
             printf '\n### ❌ Installed package smoke failed\n\nSee %s\n' "${RUN_URL}" >> "${BODY}"
           fi

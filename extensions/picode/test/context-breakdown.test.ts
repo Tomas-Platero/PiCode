@@ -108,3 +108,13 @@ test('your instructions (pi\'s addendum) are their own row, apart from the rest'
 	const breakdown = contextBreakdown({ systemPrompt: prompt, messages: [], tools: [], contextWindow: 1000, reserveTokens: 0 });
 	assert.equal(breakdown.parts.find(part => part.id === 'instructions')?.tokens, tokens('<addendum>\nReply in Spanish.\n</addendum>'));
 });
+
+test('pi\'s model section is its own, and the list of script tools counts as tools', () => {
+	const prompt = 'Preamble.\n<model>\nqwen\n</model>\n<codemode>\n- github: 12 tools\n</codemode>';
+	const parts = splitSystemPrompt(prompt);
+	assert.ok(parts.pi.includes('<model>'));
+	assert.ok(parts.tools.includes('<codemode>'));
+	assert.equal(parts.other, '');
+	const result = contextBreakdown({ systemPrompt: prompt, messages: [], tools: [], contextWindow: 1000, reserveTokens: 0 });
+	assert.equal(result.parts.find(part => part.id === 'tools')?.tokens, tokens(parts.tools));
+});
