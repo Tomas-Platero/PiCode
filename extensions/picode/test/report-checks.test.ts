@@ -52,3 +52,10 @@ test('the tool hands the items back, and says nothing when turned off', async ()
 	assert.equal(tool?.name, REPORT_CHECKS_TOOL);
 	assert.deepEqual((await tool!.execute('1', { items: [{ asked: 'a', proof: 'b' }] })).details.items, []);
 });
+
+test('a long command still earns its tick: it is never shortened before comparing', () => {
+	const command = `node -e "require('assert').ok(true)" ${'x'.repeat(400)}`;
+	const proof = new CommandProof();
+	proof.ran(command, true);
+	assert.equal(proof.judge(checkItems({ items: [{ asked: 'It works', proof: 'ran it', command }] }))[0].verdict, 'proven');
+});

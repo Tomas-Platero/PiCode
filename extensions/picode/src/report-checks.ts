@@ -43,7 +43,7 @@ export function checkItems(params: unknown): CheckItem[] {
 	return (Array.isArray(items) ? items : [])
 		.map(item => {
 			const raw = (typeof item === 'object' && item !== null ? item : {}) as Record<string, unknown>;
-			return { asked: line(raw['asked']), proof: line(raw['proof']), command: line(raw['command']) || undefined };
+			return { asked: line(raw['asked']), proof: line(raw['proof']), command: typeof raw['command'] === 'string' && raw['command'].trim() !== '' ? squeeze(raw['command']) : undefined };
 		})
 		.filter(item => item.asked.length > 0)
 		.slice(0, MAX_ITEMS);
