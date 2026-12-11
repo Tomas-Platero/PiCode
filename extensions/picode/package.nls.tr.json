@@ -38,6 +38,7 @@
 	"command.tasks.openTranscript": "Dökümü aç",
 	"command.tasks.refresh": "Görevleri yenile",
 	"command.timeMachine": "Zamanda Geri Git",
+	"command.unreadChanges": "Bakılmamış Değişiklikler",
 	"command.updates.apply": "Ajanı güncelle",
 	"command.updates.check": "Ajan güncellemelerini denetle",
 	"command.updates.show": "Bekleyen güncellemeleri göster",

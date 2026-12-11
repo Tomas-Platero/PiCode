@@ -38,6 +38,7 @@
 	"command.tasks.openTranscript": "Otwórz transkrypcję",
 	"command.tasks.refresh": "Odśwież zadania",
 	"command.timeMachine": "Cofnij się w czasie",
+	"command.unreadChanges": "Zmiany do przejrzenia",
 	"command.updates.apply": "Zaktualizuj agenta",
 	"command.updates.check": "Sprawdź aktualizacje agenta",
 	"command.updates.show": "Pokaż oczekujące aktualizacje",

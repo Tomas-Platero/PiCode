@@ -12,6 +12,7 @@
 import * as vscode from 'vscode';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { markRead } from './unread-live';
 import { ripgrepFiles, TimeMachine, type FileChange, type RestoreResult, type TurnRecord } from './turn-snapshots';
 
 export const TIME_MACHINE_COMMAND_ID = 'picode.timeMachine';
@@ -119,6 +120,7 @@ export async function undoRecordedTurn(record: TurnRecord): Promise<boolean> {
 		return false;
 	}
 	tell(await machine.undo(record.id));
+	markRead(record.changes.map(change => path.join(record.root, change.path)));
 	return true;
 }
 
@@ -155,5 +157,6 @@ export async function showTimeMachine(): Promise<void> {
 	);
 	if (answer === goBack) {
 		tell(await machine.rewind(picked.record.id));
+		markRead(files.map(file => path.join(picked.record.root, file)));
 	}
 }

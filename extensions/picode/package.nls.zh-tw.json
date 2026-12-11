@@ -38,6 +38,7 @@
 	"command.tasks.openTranscript": "開啟記錄",
 	"command.tasks.refresh": "重新整理工作",
 	"command.timeMachine": "回到過去",
+	"command.unreadChanges": "尚未查看的變更",
 	"command.updates.apply": "更新代理",
 	"command.updates.check": "檢查代理更新",
 	"command.updates.show": "顯示待處理的更新",

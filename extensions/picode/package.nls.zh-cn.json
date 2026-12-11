@@ -38,6 +38,7 @@
 	"command.tasks.openTranscript": "打开记录",
 	"command.tasks.refresh": "刷新任务",
 	"command.timeMachine": "回到过去",
+	"command.unreadChanges": "还没看的改动",
 	"command.updates.apply": "更新智能体",
 	"command.updates.check": "检查智能体更新",
 	"command.updates.show": "显示待处理的更新",

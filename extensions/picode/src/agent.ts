@@ -62,6 +62,7 @@ import {
 	wasUndone,
 } from './chat-edits';
 import { beginSnapshot, recordedTurn, snapshotUri, storedContent, undoRecordedTurn, type RunningSnapshot } from './time-machine-live';
+import { markUnread } from './unread-live';
 import {
 	BACKGROUND_TOOL,
 	backgroundCallOf,
@@ -795,6 +796,9 @@ async function pushTurnEditsCard(ledger: TurnEditLedger, stream: vscode.ChatResp
 		await ledger.whenSettled();
 		const edits = ledger.edits();
 		const record = await snapshot?.end(edits.map(edit => edit.path));
+		if (record !== undefined) {
+			markUnread(record.changes.map(change => ({ file: path.join(record.root, change.path), before: change.before })), record.label);
+		}
 		if (typeof vscode.ChatResponseMultiDiffPart !== 'function') {
 			return;
 		}

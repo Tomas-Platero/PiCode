@@ -119,6 +119,12 @@
 		],
 		"commands": [
 			{
+				"command": "picode.unreadChanges",
+				"title": "%command.unreadChanges%",
+				"category": "PiCode",
+				"icon": "$(eye)"
+			},
+			{
 				"command": "picode.timeMachine",
 				"title": "%command.timeMachine%",
 				"category": "PiCode",

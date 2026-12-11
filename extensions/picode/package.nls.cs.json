@@ -38,6 +38,7 @@
 	"command.tasks.openTranscript": "Otevřít přepis konverzace",
 	"command.tasks.refresh": "Aktualizovat úkoly",
 	"command.timeMachine": "Vrátit se v čase",
+	"command.unreadChanges": "Změny, které jste neviděli",
 	"command.updates.apply": "Aktualizovat agenta",
 	"command.updates.check": "Zkontrolovat aktualizace agenta",
 	"command.updates.show": "Zobrazit čekající aktualizace",
