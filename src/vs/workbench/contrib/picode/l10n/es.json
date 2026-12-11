@@ -1238,7 +1238,7 @@
 	"picodeSafeCopiesSetting": "Copias a salvo en la nube (Pro)",
 	"picodeSafeCopiesDesc": "Guarda en la nube una copia de los archivos que PiCode cambia, para recuperarlos en cualquier ordenador. Los archivos con claves o contraseñas se quedan en este. Parte de PiCode Pro.",
 	"picodeCloudMemorySetting": "Tu memoria en todos tus ordenadores (Pro)",
-	"picodeCloudMemoryDesc": "Lo que PiCode recuerda de tus proyectos te acompaña a tus otros ordenadores. Parte de PiCode Pro.",
+	"picodeCloudMemoryDesc": "Toda tu memoria te acompaña a tus otros ordenadores, incluidos los mensajes que has escrito a PiCode y a otras IAs que la comparten. Parte de PiCode Pro.",
 	"picodeWhatsNew.timeMachine.title": "Vuelve a antes de cualquier petición",
 	"picodeWhatsNew.timeMachine.summary": "Ahora cada petición deja un punto al que volver. Si no te gusta lo que ha pasado, vuelve atrás, incluso días después y aunque hayas cerrado PiCode.",
 	"picodeWhatsNew.timeMachine.point1": "También recupera los archivos que se borraron con un comando.",

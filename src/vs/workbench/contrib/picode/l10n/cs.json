@@ -1238,7 +1238,7 @@
 	"picodeSafeCopiesSetting": "Bezpečné kopie v cloudu (Pro)",
 	"picodeSafeCopiesDesc": "Ukládá v cloudu kopii souborů, které PiCode upraví, abyste je získali zpět na jakémkoli počítači. Soubory s klíči nebo hesly zůstávají zde. Součást PiCode Pro.",
 	"picodeCloudMemorySetting": "Vaše paměť na každém počítači (Pro)",
-	"picodeCloudMemoryDesc": "To, co si PiCode pamatuje o vašich projektech, cestuje s vámi na ostatní počítače. Součást PiCode Pro.",
+	"picodeCloudMemoryDesc": "Celá vaše paměť putuje na vaše další počítače, včetně zpráv, které jste napsali PiCode a dalším nástrojům AI, jež ji sdílejí. Součást PiCode Pro.",
 	"picodeWhatsNew.timeMachine.title": "Vraťte se před jakýkoli požadavek",
 	"picodeWhatsNew.timeMachine.summary": "Každý požadavek teď zanechá bod obnovení. Pokud se vám výsledek nelíbí, vraťte se, i po několika dnech a po zavření PiCode.",
 	"picodeWhatsNew.timeMachine.point1": "Obnoví i soubory smazané příkazem.",

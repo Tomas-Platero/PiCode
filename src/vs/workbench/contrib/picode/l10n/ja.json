@@ -1238,7 +1238,7 @@
 	"picodeSafeCopiesSetting": "クラウドの安全なコピー (Pro)",
 	"picodeSafeCopiesDesc": "PiCode が変更したファイルのコピーをクラウドに保存し、どのコンピューターでも取り戻せます。キーやパスワードを含むファイルはこのコンピューターに残ります。PiCode Pro の機能です。",
 	"picodeCloudMemorySetting": "どのコンピューターでも同じメモリ (Pro)",
-	"picodeCloudMemoryDesc": "PiCode がプロジェクトについて覚えていることを、ほかのコンピューターにも引き継ぎます。PiCode Pro の機能です。",
+	"picodeCloudMemoryDesc": "メモリのすべてが他のパソコンにも引き継がれます。PiCode や、このメモリを共有するほかの AI ツールに書いたメッセージも含まれます。PiCode Pro の機能です。",
 	"picodeWhatsNew.timeMachine.title": "どの依頼の前にも戻れます",
 	"picodeWhatsNew.timeMachine.summary": "依頼するたびに復元ポイントが残ります。結果が気に入らなければ、数日後でも、PiCode を閉じた後でも戻せます。",
 	"picodeWhatsNew.timeMachine.point1": "コマンドで削除されたファイルも戻ります。",

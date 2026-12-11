@@ -1238,7 +1238,7 @@
 	"picodeSafeCopiesSetting": "클라우드 안전 복사본 (Pro)",
 	"picodeSafeCopiesDesc": "PiCode가 바꾼 파일의 복사본을 클라우드에 보관해 어느 컴퓨터에서든 되찾을 수 있습니다. 키나 비밀번호가 든 파일은 이 컴퓨터에만 남습니다. PiCode Pro 기능입니다.",
 	"picodeCloudMemorySetting": "모든 컴퓨터에서 같은 메모리 (Pro)",
-	"picodeCloudMemoryDesc": "PiCode가 프로젝트에 대해 기억하는 내용이 다른 컴퓨터에도 따라갑니다. PiCode Pro 기능입니다.",
+	"picodeCloudMemoryDesc": "메모리 전체가 다른 컴퓨터로 함께 옮겨집니다. PiCode와 이 메모리를 함께 쓰는 다른 AI 도구에 보낸 메시지도 포함됩니다. PiCode Pro 기능입니다.",
 	"picodeWhatsNew.timeMachine.title": "어떤 요청 전으로든 돌아가기",
 	"picodeWhatsNew.timeMachine.summary": "이제 요청할 때마다 복원 지점이 남습니다. 결과가 마음에 들지 않으면 며칠 뒤에도, PiCode를 닫은 뒤에도 되돌릴 수 있어요.",
 	"picodeWhatsNew.timeMachine.point1": "명령으로 삭제한 파일도 되살립니다.",

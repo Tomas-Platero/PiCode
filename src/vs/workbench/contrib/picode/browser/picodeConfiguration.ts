@@ -212,7 +212,7 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration).regis
 			type: 'boolean',
 			default: false,
 			scope: ConfigurationScope.APPLICATION,
-			description: localize('picodeCloudMemoryDesc', "What PiCode remembers about your projects travels with you to your other computers. Part of PiCode Pro."),
+			description: localize('picodeCloudMemoryDesc', "Everything in your memory travels to your other computers, including the messages you've written to PiCode and to other AI tools that share it. Part of PiCode Pro."),
 		},
 		// Read by the connector on every checklist (`extensions/picode/src/report-checks.ts`).
 		'picode.chat.showChecks': {

@@ -1238,7 +1238,7 @@
 	"picodeSafeCopiesSetting": "云端安全备份（Pro）",
 	"picodeSafeCopiesDesc": "在云端保存 PiCode 改过的文件副本，换任何电脑都能找回。含密钥或密码的文件只留在本机。PiCode Pro 功能。",
 	"picodeCloudMemorySetting": "每台电脑都有你的记忆（Pro）",
-	"picodeCloudMemoryDesc": "PiCode 记住的项目信息会跟着你到其他电脑。PiCode Pro 功能。",
+	"picodeCloudMemoryDesc": "你的全部记忆会同步到你的其他电脑，包括你发给 PiCode 和其他共享该记忆的 AI 工具的消息。PiCode Pro 功能。",
 	"picodeWhatsNew.timeMachine.title": "回到任意一次请求之前",
 	"picodeWhatsNew.timeMachine.summary": "现在每次请求都会留下一个还原点。结果不满意就回去，哪怕过了几天、关过 PiCode 也行。",
 	"picodeWhatsNew.timeMachine.point1": "用命令删掉的文件也能找回来。",

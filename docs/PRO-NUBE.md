@@ -12,6 +12,7 @@ Las dos apagadas de serie (*Settings › Chat and agent*) y sin cambios en el se
 ## Memoria en todas partes
 
 - Al abrir y cada 30 minutos: importa lo último de la nube y envía la memoria entera si cambió. La fusión la hace el propio engram (`export` / `import`); importar dos veces no duplica (comprobado el 2026-12-11 con un almacén de prueba).
+- La memoria exportada incluye también los mensajes escritos a PiCode y a otros agentes que comparten el almacén; el ajuste y la política de privacidad lo dicen.
 - *PiCode: Sync Memory Now* lo hace al momento.
 - Límite actual: 3 MB comprimidos.
 
