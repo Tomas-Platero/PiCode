@@ -64,6 +64,8 @@
 	"picode.artifacts.kind.pdfs": "PDF’ler",
 	"picode.artifacts.kind.sheets": "Tablolar",
 	"picode.artifacts.kind.slides": "Slaytlar",
+	"picode.artifacts.kind.videos": "Videolar",
+	"picode.artifacts.kind.audio": "Ses",
 	"picode.artifacts.more": "Diğer eylemler",
 	"picode.artifacts.offline": "PiCode buluta ulaşamadı. Bağlantınızı kontrol edip yeniden deneyin.",
 	"picode.artifacts.open": "Aç",

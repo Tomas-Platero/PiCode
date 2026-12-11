@@ -64,6 +64,8 @@
 	"picode.artifacts.kind.pdfs": "PDFs",
 	"picode.artifacts.kind.sheets": "Planilhas",
 	"picode.artifacts.kind.slides": "Slides",
+	"picode.artifacts.kind.videos": "Vídeos",
+	"picode.artifacts.kind.audio": "Áudio",
 	"picode.artifacts.more": "Mais ações",
 	"picode.artifacts.offline": "O PiCode não conseguiu acessar a nuvem. Verifique sua conexão e tente de novo.",
 	"picode.artifacts.open": "Abrir",

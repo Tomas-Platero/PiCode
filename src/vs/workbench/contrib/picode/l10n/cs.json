@@ -64,6 +64,8 @@
 	"picode.artifacts.kind.pdfs": "PDF",
 	"picode.artifacts.kind.sheets": "Tabulky",
 	"picode.artifacts.kind.slides": "Prezentace",
+	"picode.artifacts.kind.videos": "Videa",
+	"picode.artifacts.kind.audio": "Zvuk",
 	"picode.artifacts.more": "Další akce",
 	"picode.artifacts.offline": "PiCode se nepodařilo spojit s cloudem. Zkontrolujte připojení a zkuste to znovu.",
 	"picode.artifacts.open": "Otevřít",

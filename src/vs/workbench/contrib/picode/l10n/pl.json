@@ -64,6 +64,8 @@
 	"picode.artifacts.kind.pdfs": "Pliki PDF",
 	"picode.artifacts.kind.sheets": "Arkusze",
 	"picode.artifacts.kind.slides": "Prezentacje",
+	"picode.artifacts.kind.videos": "Filmy",
+	"picode.artifacts.kind.audio": "Dźwięk",
 	"picode.artifacts.more": "Więcej akcji",
 	"picode.artifacts.offline": "PiCode nie może połączyć się z chmurą. Sprawdź połączenie i spróbuj ponownie.",
 	"picode.artifacts.open": "Otwórz",

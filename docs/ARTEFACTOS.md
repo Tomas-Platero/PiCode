@@ -9,7 +9,8 @@ Todo lo que pi crea en las sesiones (documentos, páginas, imágenes, PDF, hojas
 - **Fuera, las notas de trabajo de pi (3.1.6):** lo que pi escribe para organizarse dentro de la carpeta de la sesión, en `odd/`, `openspec/` o una carpeta oculta (`.atl`, `.pi`…), no sale como tarjeta. Fuera de esa carpeta se juzga por el tipo de archivo, porque el perfil guarda ahí las imágenes generadas.
 - **Tarjeta:** miniatura (la imagen, las primeras líneas de un documento o de una página, o su emoji), nombre, sesión, cuándo y tamaño. Clic: abre en su visor. Menú: *Open*, *Go to session*, *Show in folder*, *Copy path*, *Share link…* / *Copy link* / *Stop sharing*.
 - **Compartir de un clic** (3.1.1): al pasar el ratón, junto al menú, un botón de enlace: *Share link* si aún no está compartida, *Copy link* si ya lo está. Mientras sube, la tarjeta dice *Creating link…* y no se puede compartir dos veces; al terminar, el aviso dice que el enlace está listo y copiado.
-- **Visores:** imagen → el visor de PiCode; HTML → el navegador integrado; Markdown → la vista previa; txt y csv → el editor; PDF, docx, xlsx y pptx → el programa del equipo.
+- **Visores, todo dentro de PiCode (4.0):** imagen → el visor de PiCode; HTML → el navegador integrado; Markdown → la vista previa; txt → el editor; PDF, vídeo (mp4, webm) y audio (mp3, wav, ogg) → los visores del editor; CSV, Excel y Word → una pestaña propia, con tablas y formato sencillo y el enlace *Open in another app*. PowerPoint sigue en el programa del equipo.
+- **Qué lee la vista de Excel y Word:** `office-preview.ts` abre el zip y su XML sin dependencias nuevas. Excel: hojas, texto, números, fechas y porcentajes (hasta 1.000 filas y 60 columnas). Word: títulos, negrita, cursiva, listas, tablas e imágenes. Hasta 20 MB. La pestaña no ejecuta código y todo el texto del archivo se escapa.
 
 ## Cómo se arma la lista
 
@@ -21,7 +22,7 @@ Todo lo que pi crea en las sesiones (documentos, páginas, imágenes, PDF, hojas
 | `read`, `ls`, `grep`, `find`, `glob` | nunca (solo miran) |
 | cualquier otra (`bash`, generadores de imágenes, MCP) | ficheros con extensión de artefacto que nombra su llamada o su respuesta y que cambiaron después de la llamada |
 
-Extensiones: png, jpg, gif, webp, svg, html, md, txt, docx, pdf, csv, xlsx, pptx. Un mismo fichero hecho en dos sesiones sale una vez, con la más reciente. Comando: `picode.artifacts.list`. La página vuelve a preguntar cada 5 s mientras se ve y solo repinta si algo cambió.
+Extensiones: png, jpg, gif, webp, svg, html, md, txt, docx, pdf, csv, xlsx, pptx, mp4, webm, mp3, wav, ogg. Un mismo fichero hecho en dos sesiones sale una vez, con la más reciente. Comando: `picode.artifacts.list`. La página vuelve a preguntar cada 5 s mientras se ve y solo repinta si algo cambió.
 
 ## Compartir
 

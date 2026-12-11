@@ -77,6 +77,8 @@ const KIND_FILTERS: ReadonlyArray<{ readonly kind: PicodeArtifactKind; readonly 
 	{ kind: 'pdf', label: () => localize('picode.artifacts.kind.pdfs', "PDFs") },
 	{ kind: 'sheet', label: () => localize('picode.artifacts.kind.sheets', "Spreadsheets") },
 	{ kind: 'slides', label: () => localize('picode.artifacts.kind.slides', "Slides") },
+	{ kind: 'video', label: () => localize('picode.artifacts.kind.videos', "Videos") },
+	{ kind: 'audio', label: () => localize('picode.artifacts.kind.audio', "Audio") },
 ];
 
 // -- The cloud's shared links --------------------------------------------------------------------
@@ -463,20 +465,28 @@ class PicodeArtifactsEditor extends EditorPane {
 				} else if (/\.txt$/i.test(artifact.name)) {
 					await this.editorService.openEditor({ resource });
 				} else {
-					await this.openerService.open(resource, { openExternal: true });
+					await this.preview(resource);
 				}
 				return;
 			case 'sheet':
-				if (/\.csv$/i.test(artifact.name)) {
-					await this.editorService.openEditor({ resource });
-				} else {
-					await this.openerService.open(resource, { openExternal: true });
-				}
+				await this.preview(resource);
+				return;
+			case 'pdf':
+			case 'video':
+			case 'audio':
+				// The editor's own viewers take these by their extension.
+				await this.editorService.openEditor({ resource, options: { pinned: true } });
 				return;
 			default:
-				// PDFs and slides open in the program the computer uses for them.
+				// Slides open in the program the computer uses for them.
 				await this.openerService.open(resource, { openExternal: true });
 		}
+	}
+
+	/** A spreadsheet or Word document, drawn by the connector; the computer's program if it cannot. */
+	private async preview(resource: URI): Promise<void> {
+		await this.commandService.executeCommand('picode.artifacts.preview', resource.fsPath)
+			.catch(() => this.openerService.open(resource, { openExternal: true }));
 	}
 
 	private async openSession(artifact: IPicodeArtifact): Promise<void> {

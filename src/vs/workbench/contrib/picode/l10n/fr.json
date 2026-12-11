@@ -64,6 +64,8 @@
 	"picode.artifacts.kind.pdfs": "PDF",
 	"picode.artifacts.kind.sheets": "Feuilles de calcul",
 	"picode.artifacts.kind.slides": "Diapositives",
+	"picode.artifacts.kind.videos": "Vidéos",
+	"picode.artifacts.kind.audio": "Audio",
 	"picode.artifacts.more": "Plus d’actions",
 	"picode.artifacts.offline": "PiCode n’a pas pu joindre le cloud. Vérifiez votre connexion et réessayez.",
 	"picode.artifacts.open": "Ouvrir",

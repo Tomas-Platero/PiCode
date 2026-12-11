@@ -64,6 +64,8 @@
 	"picode.artifacts.kind.pdfs": "PDF",
 	"picode.artifacts.kind.sheets": "表格",
 	"picode.artifacts.kind.slides": "幻灯片",
+	"picode.artifacts.kind.videos": "视频",
+	"picode.artifacts.kind.audio": "音频",
 	"picode.artifacts.more": "更多操作",
 	"picode.artifacts.offline": "PiCode 无法连接到云端。请检查网络后重试。",
 	"picode.artifacts.open": "打开",

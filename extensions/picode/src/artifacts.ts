@@ -17,7 +17,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, statSync } from 'node:fs';
 import { basename, extname, isAbsolute, relative, resolve } from 'node:path';
 
-export type ArtifactKind = 'image' | 'page' | 'document' | 'pdf' | 'sheet' | 'slides';
+export type ArtifactKind = 'image' | 'page' | 'document' | 'pdf' | 'sheet' | 'slides' | 'video' | 'audio';
 
 const KINDS: Readonly<Record<string, ArtifactKind>> = {
 	'.png': 'image', '.jpg': 'image', '.jpeg': 'image', '.gif': 'image', '.webp': 'image', '.svg': 'image',
@@ -26,6 +26,8 @@ const KINDS: Readonly<Record<string, ArtifactKind>> = {
 	'.pdf': 'pdf',
 	'.csv': 'sheet', '.xlsx': 'sheet',
 	'.pptx': 'slides',
+	'.mp4': 'video', '.webm': 'video',
+	'.mp3': 'audio', '.wav': 'audio', '.ogg': 'audio',
 };
 
 /** One thing pi made, as the Artifacts page lists it. */
@@ -65,7 +67,7 @@ const WRITES = new Set(['write']);
 const CLOCK_SLACK_MS = 2000;
 const MAX_TEXT = 200_000;
 
-const EXT = String.raw`\.(?:png|jpe?g|gif|webp|svg|html?|md|markdown|txt|docx|pdf|csv|xlsx|pptx)(?![\w-])`;
+const EXT = String.raw`\.(?:png|jpe?g|gif|webp|svg|html?|md|markdown|txt|docx|pdf|csv|xlsx|pptx|mp4|webm|mp3|wav|ogg)(?![\w-])`;
 const WINDOWS_PATH = new RegExp(String.raw`(?<![\w])[A-Za-z]:[\\/][^\r\n<>"'\`|?*]*?` + EXT, 'gi');
 const POSIX_PATH = new RegExp(String.raw`(?<![\w:/.%-])/(?!/)[^\s<>"'\`|?*]*?` + EXT, 'gi');
 /** `out/brief.docx` in a command: resolved against the session's folder. */

@@ -64,6 +64,8 @@
 	"picode.artifacts.kind.pdfs": "PDF",
 	"picode.artifacts.kind.sheets": "스프레드시트",
 	"picode.artifacts.kind.slides": "슬라이드",
+	"picode.artifacts.kind.videos": "동영상",
+	"picode.artifacts.kind.audio": "오디오",
 	"picode.artifacts.more": "추가 작업",
 	"picode.artifacts.offline": "PiCode가 클라우드에 연결하지 못했습니다. 연결을 확인하고 다시 시도해 주세요.",
 	"picode.artifacts.open": "열기",

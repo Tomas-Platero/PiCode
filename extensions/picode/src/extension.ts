@@ -95,7 +95,8 @@ import { showAgentTranscript } from './agent-transcript-panel';
 import { registerThemeGalleryCommands } from './theme-gallery';
 import { chatAgentDir, internalProfileDir, PICODE_RUNTIME_SETTING, piRuntimeRoot, projectSlugsOfWindow, readRuntimeMode, sdkEntryCandidates } from './runtime';
 import { launchedAgents, lastActivity, type AgentState } from './agents';
-import { artifactsOfTranscripts } from './artifacts';
+import { artifactKindOf, artifactsOfTranscripts } from './artifacts';
+import { OPEN_OUTSIDE_COMMAND, showOfficePreview } from './office-preview-panel';
 import { readWellbeingReport } from './wellbeing-report';
 import { listProjectSessionFiles } from './sessions-provider';
 import { REASONING_SETTING, THINKING_TOGGLE_COMMAND } from './piConfig';
@@ -1192,6 +1193,12 @@ function registerCustomizations(globalState: vscode.Memento): vscode.Disposable[
 			return [];
 		}
 	}));
+
+	// Spreadsheets and Word documents, shown inside PiCode. Internal: the Artifacts page asks.
+	disposables.push(vscode.commands.registerCommand('picode.artifacts.preview', (file: unknown) =>
+		typeof file === 'string' ? showOfficePreview(file) : undefined));
+	disposables.push(vscode.commands.registerCommand(OPEN_OUTSIDE_COMMAND, (file: unknown) =>
+		typeof file === 'string' && artifactKindOf(file) !== undefined ? vscode.env.openExternal(vscode.Uri.file(file)) : undefined));
 
 	// Settings › Wellbeing › Your report: counts and times from every conversation in the profile
 	// over the last days. Nothing of the conversations' text is returned, and nothing leaves the computer.

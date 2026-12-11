@@ -64,6 +64,8 @@
 	"picode.artifacts.kind.pdfs": "PDFs",
 	"picode.artifacts.kind.sheets": "Tabellen",
 	"picode.artifacts.kind.slides": "Folien",
+	"picode.artifacts.kind.videos": "Videos",
+	"picode.artifacts.kind.audio": "Audio",
 	"picode.artifacts.more": "Weitere Aktionen",
 	"picode.artifacts.offline": "PiCode hat die Cloud nicht erreicht. Prüf deine Verbindung und versuch es noch einmal.",
 	"picode.artifacts.open": "Öffnen",

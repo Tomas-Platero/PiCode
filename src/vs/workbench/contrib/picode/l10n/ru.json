@@ -64,6 +64,8 @@
 	"picode.artifacts.kind.pdfs": "PDF",
 	"picode.artifacts.kind.sheets": "Таблицы",
 	"picode.artifacts.kind.slides": "Презентации",
+	"picode.artifacts.kind.videos": "Видео",
+	"picode.artifacts.kind.audio": "Аудио",
 	"picode.artifacts.more": "Другие действия",
 	"picode.artifacts.offline": "PiCode не удалось связаться с облаком. Проверьте подключение и попробуйте ещё раз.",
 	"picode.artifacts.open": "Открыть",

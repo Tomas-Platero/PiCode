@@ -64,6 +64,8 @@
 	"picode.artifacts.kind.pdfs": "PDF",
 	"picode.artifacts.kind.sheets": "試算表",
 	"picode.artifacts.kind.slides": "投影片",
+	"picode.artifacts.kind.videos": "影片",
+	"picode.artifacts.kind.audio": "音訊",
 	"picode.artifacts.more": "更多動作",
 	"picode.artifacts.offline": "PiCode 無法連線到雲端。請檢查網路後再試一次。",
 	"picode.artifacts.open": "開啟",

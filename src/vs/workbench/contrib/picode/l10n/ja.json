@@ -64,6 +64,8 @@
 	"picode.artifacts.kind.pdfs": "PDF",
 	"picode.artifacts.kind.sheets": "スプレッドシート",
 	"picode.artifacts.kind.slides": "スライド",
+	"picode.artifacts.kind.videos": "動画",
+	"picode.artifacts.kind.audio": "音声",
 	"picode.artifacts.more": "その他の操作",
 	"picode.artifacts.offline": "PiCode がクラウドに接続できませんでした。接続を確認して、もう一度お試しください。",
 	"picode.artifacts.open": "開く",
