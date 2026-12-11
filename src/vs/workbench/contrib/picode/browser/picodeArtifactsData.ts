@@ -9,7 +9,7 @@
  * and a type filter leave on screen.
  */
 
-export type PicodeArtifactKind = 'image' | 'page' | 'document' | 'pdf' | 'sheet' | 'slides';
+export type PicodeArtifactKind = 'image' | 'page' | 'document' | 'pdf' | 'sheet' | 'slides' | 'video' | 'audio';
 
 export interface IPicodeArtifact {
 	readonly id: string;
@@ -32,7 +32,7 @@ export interface IPicodeShare {
 
 export type PicodeArtifactsTab = 'all' | 'session' | 'shared';
 
-const KINDS: ReadonlySet<string> = new Set(['image', 'page', 'document', 'pdf', 'sheet', 'slides']);
+const KINDS: ReadonlySet<string> = new Set(['image', 'page', 'document', 'pdf', 'sheet', 'slides', 'video', 'audio']);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -116,6 +116,8 @@ export function kindEmoji(kind: PicodeArtifactKind): string {
 		case 'pdf': return '📕';
 		case 'sheet': return '📊';
 		case 'slides': return '📽️';
+		case 'video': return '🎬';
+		case 'audio': return '🎵';
 	}
 }
 

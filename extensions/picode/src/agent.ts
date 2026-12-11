@@ -50,6 +50,7 @@ import { TODO_TOOL_NAME, TodoTracker, todoFromResult, type TodoBoard } from './a
 import { BackgroundJobTracker, backgroundJobRows, finishedJobRows, backgroundJobStartOf, gentleJobEndedBy, gentleJobOfToolResult, type BackgroundJobCompletion } from './background-jobs';
 import {
 	beforeUriPathOf,
+	countLineChanges,
 	TurnEditLedger,
 	forgetUndoableTurn,
 	isFileMutationTool,
@@ -60,6 +61,11 @@ import {
 	undoEdits,
 	wasUndone,
 } from './chat-edits';
+import { beginSnapshot, recordedTurn, snapshotUri, storedContent, undoRecordedTurn, type RunningSnapshot } from './time-machine-live';
+import { markUnread } from './unread-live';
+import { copyToCloud } from './cloud-copies';
+import { confirmModelSwitch, recordAnswer } from './pulse-live';
+import { CommandProof, REPORT_CHECKS_SETTING, REPORT_CHECKS_TOOL, reportChecksExtension, type CheckItem, type JudgedCheck } from './report-checks';
 import {
 	BACKGROUND_TOOL,
 	backgroundCallOf,
@@ -525,7 +531,7 @@ function pushToolCard(
  * twice.
  */
 function hasOwnToolCard(toolName: string): boolean {
-	return isBackgroundTool(toolName) || isSubagentTool(toolName) || isMemoryTool(toolName) || toolName === PRESENT_PLAN_TOOL || toolName === EXIT_PLAN_TOOL || toolName === PROPOSE_NEW_SESSION_TOOL || toolName === ASK_PERMISSION_TOOL || toolName === PROPOSE_INSTRUCTION_TOOL;
+	return isBackgroundTool(toolName) || isSubagentTool(toolName) || isMemoryTool(toolName) || toolName === PRESENT_PLAN_TOOL || toolName === EXIT_PLAN_TOOL || toolName === PROPOSE_NEW_SESSION_TOOL || toolName === ASK_PERMISSION_TOOL || toolName === PROPOSE_INSTRUCTION_TOOL || toolName === REPORT_CHECKS_TOOL;
 }
 
 /**
@@ -707,6 +713,27 @@ function recordToolResult(ledger: TurnEditLedger, toolName: string, args: unknow
 	}
 }
 
+/** The checklist under an answer: green only for what a command really showed. */
+function checksMarkdown(checks: readonly JudgedCheck[]): string {
+	const plain = (text: string) => text.replace(/[\\`*_{}[\]<>()#|~]/g, '\\$&');
+	const proven = checks.filter(check => check.verdict === 'proven').length;
+	const rows = checks.map(check => {
+		const mark = check.verdict === 'proven' ? '✅' : check.verdict === 'failed' ? '❌' : '⚪';
+		const how = check.verdict === 'failed' ? vscode.l10n.t('The check did not pass') : check.proof;
+		return `- ${mark} **${plain(check.asked)}**${how.length > 0 ? ` — ${plain(how)}` : ''}`;
+	});
+	const note = proven === checks.length ? '' : `\n\n_${vscode.l10n.t('✅ means a command showed it. ⚪ means PiCode says so, without a command to prove it.')}_`;
+	return `\n\n#### ${vscode.l10n.t('Checked: {0} of {1}', proven, checks.length)}\n\n${rows.join('\n')}${note}\n`;
+}
+
+/** A command can touch thousands of files; the card lists this many. All of them are undone. */
+const MAX_CARD_COMMAND_FILES = 40;
+
+function comparablePath(file: string): string {
+	const normal = path.resolve(file);
+	return process.platform === 'win32' ? normal.toLowerCase() : normal;
+}
+
 /** The title the multi-diff editor opens with; the card's own header is the renderer's. */
 const TURN_EDITS_TITLE = vscode.l10n.t('Changed files');
 
@@ -723,6 +750,15 @@ export const UNDO_TURN_EDITS_COMMAND_ID = 'picode.undoTurnEdits';
  * answer, so a card that was undone cannot be clicked again.
  */
 export async function undoTurnEditsCommand(key: unknown): Promise<boolean> {
+	// A card of an answer the time machine saved: it covers commands too, and outlives a restart.
+	const record = typeof key === 'string' && !wasUndone(key) ? await recordedTurn(key) : undefined;
+	if (record !== undefined) {
+		const done = await undoRecordedTurn(record);
+		if (done) {
+			forgetUndoableTurn(record.id);
+		}
+		return done;
+	}
 	if (typeof key === 'string' && wasUndone(key)) {
 		void vscode.window.showInformationMessage(vscode.l10n.t('These changes were already undone.'));
 		return true;
@@ -771,11 +807,28 @@ export async function undoTurnEditsCommand(key: unknown): Promise<boolean> {
  * the turn must not die with it — the card is a window onto the work, and losing the
  * window is reported, not fatal (the same posture as the other cards).
  */
-async function pushTurnEditsCard(ledger: TurnEditLedger, stream: vscode.ChatResponseStream, log: (line: string) => void): Promise<void> {
+async function pushTurnEditsCard(ledger: TurnEditLedger, stream: vscode.ChatResponseStream, log: (line: string) => void, snapshot: RunningSnapshot | undefined, answeredBy: unknown): Promise<void> {
 	try {
 		await ledger.whenSettled();
 		const edits = ledger.edits();
-		if (edits.length === 0 || typeof vscode.ChatResponseMultiDiffPart !== 'function') {
+		const record = await snapshot?.end(edits.map(edit => edit.path));
+		if (record !== undefined) {
+			const { provider, model } = (answeredBy ?? {}) as { provider?: unknown; model?: unknown };
+			if (typeof model === 'string') {
+				recordAnswer(`${String(provider ?? '')}/${model}`, record.id);
+			}
+			void copyToCloud(record, log);
+			markUnread(record.changes.map(change => ({ file: path.join(record.root, change.path), before: change.before })), record.label);
+		}
+		if (typeof vscode.ChatResponseMultiDiffPart !== 'function') {
+			return;
+		}
+		// What changed without an edit tool saying so (a command wrote or deleted it).
+		const edited = new Set(edits.map(edit => comparablePath(edit.path)));
+		const others = record === undefined ? [] : record.changes
+			.map(change => ({ change, file: path.join(record.root, change.path) }))
+			.filter(({ file }) => !edited.has(comparablePath(file)));
+		if (edits.length === 0 && others.length === 0) {
 			return;
 		}
 		const entries = edits.map((edit): vscode.ChatResponseDiffEntry => {
@@ -791,8 +844,19 @@ async function pushTurnEditsCard(ledger: TurnEditLedger, stream: vscode.ChatResp
 				removed: edit.removed,
 			};
 		});
+		for (const { change, file } of others.slice(0, MAX_CARD_COMMAND_FILES)) {
+			const [before, after] = await Promise.all([storedContent(change.before), storedContent(change.after)]);
+			const [added, removed] = countLineChanges(before?.toString('utf8') ?? '', after?.toString('utf8') ?? '');
+			const uri = vscode.Uri.file(file);
+			entries.push({
+				...(change.before === null ? {} : { originalUri: snapshotUri(record!.root, change) }),
+				...(change.after === null ? {} : { modifiedUri: uri, goToFileUri: uri }),
+				added,
+				removed,
+			});
+		}
 		stream.push(new vscode.ChatResponseMultiDiffPart(entries, TURN_EDITS_TITLE));
-		stream.button({ command: UNDO_TURN_EDITS_COMMAND_ID, title: vscode.l10n.t('$(discard) Undo these changes'), arguments: [rememberTurnForUndo(edits)] });
+		stream.button({ command: UNDO_TURN_EDITS_COMMAND_ID, title: vscode.l10n.t('$(discard) Undo these changes'), arguments: [record?.id ?? rememberTurnForUndo(edits)] });
 	} catch (error) {
 		log(`turn edits card failed: ${error instanceof Error ? error.message : String(error)}`);
 	}
@@ -818,10 +882,13 @@ export function generatedImageMarkdown(path: string): string {
 /** How long a slash command that began no agent run is given before its turn is ended, in milliseconds. */
 const COMMAND_GRACE_MS = 1_500;
 
-export async function runTurn(session: PiSession, prompt: string, stream: vscode.ChatResponseStream, token: vscode.CancellationToken, showReasoning: boolean, log: (line: string) => void, sessionCwd: string, images: readonly PiImage[] = [], turn: TurnHolder = turnContext, onAssistantResponse?: (message: unknown, cancelled: boolean) => Promise<void>): Promise<string> {
+export async function runTurn(session: PiSession, prompt: string, stream: vscode.ChatResponseStream, token: vscode.CancellationToken, showReasoning: boolean, log: (line: string) => void, sessionCwd: string, images: readonly PiImage[] = [], turn: TurnHolder = turnContext, onAssistantResponse?: (message: unknown, cancelled: boolean) => Promise<void>, asked: string = prompt): Promise<string> {
 	// One ledger per turn: the card says what THIS answer changed, even while another chat's turn
 	// is changing other files at the same time.
 	const ledger = new TurnEditLedger();
+	// What the answer ran, to hold its checklist against, and the checklist itself.
+	const proof = new CommandProof();
+	let checks: readonly CheckItem[] = [];
 	const imagePreviews: ReturnType<typeof generatedImagesOf>[] = [];
 	// The answer's own text, as it streamed.
 	let answer = '';
@@ -831,6 +898,10 @@ export async function runTurn(session: PiSession, prompt: string, stream: vscode
 	// Whether the next text is a new piece of the answer (a new message or text block).
 	let newPiece = false;
 	sessionsInChatTurn.add(session);
+	// How the project looks before this answer touches anything. A slash command is not a request.
+	// The first copy of a big project takes a few seconds, so it says what it is doing.
+	const saying = setTimeout(() => stream.progress(vscode.l10n.t('Saving a restore point…')), 800);
+	const snapshot = isSlashCommand(prompt) ? undefined : await beginSnapshot(sessionCwd, asked).finally(() => clearTimeout(saying));
 	await new Promise<void>((resolve, reject) => {
 		let settled = false;
 		// Whether pi began an agent run for this prompt. A slash command that an extension runs by
@@ -921,6 +992,11 @@ export async function runTurn(session: PiSession, prompt: string, stream: vscode
 				// A file this tool has written lands in the ledger — when the tool succeeded;
 				// a failed tool did not change the file, and the card never says it did.
 				recordToolResult(ledger, event.toolName, endArgs, event.isError, sessionCwd);
+				if (event.toolName === 'bash') {
+					proof.ran((endArgs as { command?: unknown } | undefined)?.command, event.isError !== true);
+				} else if (isFileMutationTool(event.toolName) && event.isError !== true) {
+					proof.fileChanged();
+				}
 				// Any tool that made an image gets the generated-image card, whatever it is called:
 				// `generatedImagesOf` decides from the tool and what it answered.
 				if (event.isError !== true) {
@@ -938,6 +1014,8 @@ export async function runTurn(session: PiSession, prompt: string, stream: vscode
 					pushPermissionCard(stream, event.toolCallId, event.result, event.isError === true, log);
 				} else if (event.toolName === PROPOSE_INSTRUCTION_TOOL) {
 					pushInstructionCard(stream, event.toolCallId, event.result, event.isError === true, log);
+				} else if (event.toolName === REPORT_CHECKS_TOOL) {
+					checks = (event.result as { details?: { items?: CheckItem[] } } | undefined)?.details?.items ?? checks;
 				} else if (!hasOwnToolCard(event.toolName)) {
 					pushToolCard(stream, event.toolName, event.toolCallId, endArgs, event.result, event.isError === true, log);
 				}
@@ -1021,7 +1099,12 @@ export async function runTurn(session: PiSession, prompt: string, stream: vscode
 						}
 						stream.markdown(generatedImageMarkdown(path));
 					}
-				}).finally(() => pushTurnEditsCard(ledger, stream, log)).then(resolve, () => resolve());
+				}).finally(() => {
+					if (checks.length > 0) {
+						stream.markdown(checksMarkdown(proof.judge(checks)));
+					}
+					return pushTurnEditsCard(ledger, stream, log, snapshot, lastAssistantMessage);
+				}).then(resolve, () => resolve());
 			}
 		});
 
@@ -2878,7 +2961,7 @@ const handler: vscode.ChatRequestHandler = async (request, _context, stream, tok
 								extensions: base.extensions.filter(extension => !/[\\/]gentle-pi[\\/]extensions[\\/]gentle-ai\.ts$/i.test(extension.path)),
 							}),
 						} : {}),
-						extensionFactories: [...loaded.builtins, permissionExtension(deps.log, chat.turn), usageHeadersExtension(), chatModelExtension(), agentProfilesExtension(chat.key, agentDir) as unknown as PiInlineExtension, planModeExtension(chat.key, { plansDir: plansDirOf(agentDir, plansFallbackRoot), open: file => showChatPlan(chat.key, file), labels: planLabels() }) as unknown as PiInlineExtension, newSessionOfferExtension({ enabled: newSessionOffersEnabled, start: (_title, brief) => startSessionWithBrief(brief), labels: newSessionLabels() }) as unknown as PiInlineExtension, chatStyleExtension() as unknown as PiInlineExtension, askPermissionExtension({ ask: async (title, message, options) => selectAnswerText(await askExtensionInChat(chat.turn, 'select', title, message, options, deps.log)), labels: permissionLabels() }) as unknown as PiInlineExtension, instructionProposalExtension({ enabled: instructionProposalsEnabled, profileDir: () => agentDir, ask: async (title, options) => selectAnswerText(await askExtensionInChat(chat.turn, 'select', title, undefined, options, deps.log)), labels: instructionLabels() }) as unknown as PiInlineExtension, imageGenerationExtension({ imagesDir: path.join(agentDir ?? plansFallbackRoot, 'images') }) as unknown as PiInlineExtension, agentProgressExtension((agents, source) => gentleAgents.publishProgress(agents, chat.key, source), source => gentleAgents.beginProgress(chat.key, source), source => gentleAgents.endProgress(chat.key, source)) as unknown as PiInlineExtension],
+						extensionFactories: [...loaded.builtins, permissionExtension(deps.log, chat.turn), usageHeadersExtension(), chatModelExtension(), agentProfilesExtension(chat.key, agentDir) as unknown as PiInlineExtension, planModeExtension(chat.key, { plansDir: plansDirOf(agentDir, plansFallbackRoot), open: file => showChatPlan(chat.key, file), labels: planLabels() }) as unknown as PiInlineExtension, newSessionOfferExtension({ enabled: newSessionOffersEnabled, start: (_title, brief) => startSessionWithBrief(brief), labels: newSessionLabels() }) as unknown as PiInlineExtension, chatStyleExtension() as unknown as PiInlineExtension, askPermissionExtension({ ask: async (title, message, options) => selectAnswerText(await askExtensionInChat(chat.turn, 'select', title, message, options, deps.log)), labels: permissionLabels() }) as unknown as PiInlineExtension, instructionProposalExtension({ enabled: instructionProposalsEnabled, profileDir: () => agentDir, ask: async (title, options) => selectAnswerText(await askExtensionInChat(chat.turn, 'select', title, undefined, options, deps.log)), labels: instructionLabels() }) as unknown as PiInlineExtension, reportChecksExtension({ enabled: () => vscode.workspace.getConfiguration().get<boolean>(REPORT_CHECKS_SETTING, true) }) as unknown as PiInlineExtension, imageGenerationExtension({ imagesDir: path.join(agentDir ?? plansFallbackRoot, 'images') }) as unknown as PiInlineExtension, agentProgressExtension((agents, source) => gentleAgents.publishProgress(agents, chat.key, source), source => gentleAgents.beginProgress(chat.key, source), source => gentleAgents.endProgress(chat.key, source)) as unknown as PiInlineExtension],
 						// PiCode's own skills (`skills/`), next to the profile's; `out/` is one level down.
 						additionalSkillPaths: bundledSkillPaths(path.join(__dirname, '..')),
 						// The editor has no terminal for git or npm to write to or ask a password in: their
@@ -3022,6 +3105,11 @@ const handler: vscode.ChatRequestHandler = async (request, _context, stream, tok
 				if (selected !== undefined) {
 					const model = chat.services?.modelRuntime.getModel(selected.providerId, selected.modelId);
 					if (model !== undefined && chat.session.model !== model) {
+						const entries = chat.session.sessionManager?.getBranch?.() ?? [];
+						if (!await confirmModelSwitch(entries, `${selected.providerId}/${selected.modelId}`)) {
+							stream.markdown(vscode.l10n.t('Nothing was sent. Pick the AI you were using and send your message again.'));
+							return {};
+						}
 						await chat.session.setModel(model);
 					}
 				}
@@ -3136,7 +3224,7 @@ const handler: vscode.ChatRequestHandler = async (request, _context, stream, tok
 				const answeringBranch = chat.worktree === cwd ? await currentBranch(cwd) : undefined;
 				answeringChats.set(chat.turn, { name: chat.sessionManager?.getSessionName() ?? request.prompt.slice(0, 60), startedAt: Date.now(), ...(answeringBranch === undefined ? {} : { branch: answeringBranch }) });
 				await runTurn(chat.session, framed, stream, token, settings.showReasoning, deps.log, cwd, attached.images, chat.turn,
-					agentDir === undefined ? undefined : (message, cancelled) => settleFirstRecoveryResponse(agentDir, piRuntimeRoot(deps.distributionRoot), message, cancelled, deps.log));
+					agentDir === undefined ? undefined : (message, cancelled) => settleFirstRecoveryResponse(agentDir, piRuntimeRoot(deps.distributionRoot), message, cancelled, deps.log), request.prompt);
 				if (watched !== undefined && slash !== undefined && !token.isCancellationRequested
 					&& await judgeCommandRun(chat.session, slash.name, slash.args, watched, stream)) {
 					sessionChangedEmitter.fire();

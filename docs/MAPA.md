@@ -343,17 +343,23 @@
 │   ├── package-lock.json
 │   ├── package.json
 │   ├── pi-runtime.sh
+│   ├── pin-smoke-specs.mjs
 │   ├── pins.mjs
 │   ├── pins.test.mjs
 │   ├── README.md
 │   ├── release.mjs
 │   ├── release.test.mjs
 │   ├── setup-npm-registry.ts
+│   ├── smoke-pins.mjs
+│   ├── smoke-pins.test.mjs
 │   ├── stage-distribution.sh
 │   ├── stylelint.ts
+│   ├── test-deps.mjs
+│   ├── tested-pins.mjs
+│   ├── tested-pins.test.mjs
 │   ├── tsconfig.json
 │   └── verify-gentle-runtime.mjs
-│   └── … 50 files in total
+│   └── … 56 files in total
 ├── cli/ — Carpeta upstream: aquí no se documenta fichero a fichero. Es el código fuente del comando code (VS Code CLI) tal como desciende de… · ⬆️ upstream, no breakdown
 ├── docs/ — Los papeles que deciden cómo se junta todo. Las palabras del dueño viven en AGENTS.md; la cara pública (README, wiki) se escribe desde aquí, no al…
 │   ├── examples/ — Ejemplos que se pueden ejecutar tal cual para probar funciones de PiCode desde fuera del editor.
@@ -370,14 +376,21 @@
 │   ├── DISENO.md
 │   ├── DISTRIBUTION.md
 │   ├── ENGRAM.md
+│   ├── ENHANCE.md
 │   ├── ENTRADA-LOCAL.md
+│   ├── gentle-pi-nan-issue-draft.md
 │   ├── GITHUB.md
 │   ├── HARNESS.md
 │   ├── HOTFIX.md
 │   ├── howto-build.md
 │   ├── IDIOMAS.md
+│   ├── INSTRUCCIONES.md
 │   ├── MAPA.md
+│   ├── MAQUINA-DEL-TIEMPO.md
+│   ├── PERMISOS.md
+│   ├── PICODE-4.md
 │   ├── PINS.md
+│   ├── PRO-NUBE.md
 │   ├── README.md
 │   ├── RELEASES.md
 │   ├── RENDIMIENTO.md
@@ -388,7 +401,7 @@
 │   ├── VISION.md
 │   ├── VOZ.md
 │   └── VSCODE-1148.md
-│   └── … 29 files in total
+│   └── … 36 files in total
 ├── extensions/ — Casi todo lo que hay aquí es upstream: las extensiones que VS Code trae de serie (git, json, markdown, typescript-language-features…), tal como…
 │   ├── picode/ — La pieza que hace que el chat exista. Es el puente entre el editor y pi: registra al agente en el chat, descubre proveedores y modelos, entrega MCP,…
 │   │   ├── askpass/ — El ayudante al que git, ssh y sudo -A piden la contraseña cuando un comando de pi la necesita: se la pregunta a la ventana de PiCode, que la pide en…
@@ -446,7 +459,9 @@
 │   │   │   ├── agent-transcript.ts
 │   │   │   ├── agent.ts
 │   │   │   ├── agents.ts
+│   │   │   ├── answer-text.ts
 │   │   │   ├── artifacts.ts
+│   │   │   ├── ask-permission.ts
 │   │   │   ├── askpass.ts
 │   │   │   ├── background-cards.ts
 │   │   │   ├── background-jobs.ts
@@ -454,7 +469,10 @@
 │   │   │   ├── chat-commands.ts
 │   │   │   ├── chat-edits.ts
 │   │   │   ├── chat-images.ts
+│   │   │   ├── chat-style.ts
 │   │   │   ├── child-trace.ts
+│   │   │   ├── cloud-bundle.ts
+│   │   │   ├── cloud-copies.ts
 │   │   │   ├── command-registry.ts
 │   │   │   ├── commands.ts
 │   │   │   ├── compare-models.ts
@@ -484,6 +502,9 @@
 │   │   │   ├── import-catalog.ts
 │   │   │   ├── import-extensions.ts
 │   │   │   ├── import-project.ts
+│   │   │   ├── instruction-proposal.ts
+│   │   │   ├── instructions-ui.ts
+│   │   │   ├── instructions.ts
 │   │   │   ├── intercom-config.ts
 │   │   │   ├── l10n.ts
 │   │   │   ├── late-turn.ts
@@ -508,9 +529,13 @@
 │   │   │   ├── new-session-offer-ui.ts
 │   │   │   ├── new-session-offer.ts
 │   │   │   ├── npm-run.ts
+│   │   │   ├── office-preview-panel.ts
+│   │   │   ├── office-preview.ts
+│   │   │   ├── onboarding-addons.ts
 │   │   │   ├── onboarding-host.ts
 │   │   │   ├── onboarding-settings.ts
 │   │   │   ├── onboarding.ts
+│   │   │   ├── outside-path.ts
 │   │   │   ├── packages-data.ts
 │   │   │   ├── packages-install.ts
 │   │   │   ├── packages-manage.ts
@@ -526,17 +551,24 @@
 │   │   │   ├── piSdk.ts
 │   │   │   ├── plan-mode-ui.ts
 │   │   │   ├── plan-mode.ts
+│   │   │   ├── plan-steps.ts
 │   │   │   ├── product-env.ts
 │   │   │   ├── product-mcp.ts
 │   │   │   ├── product-packages.ts
 │   │   │   ├── profile-import.ts
+│   │   │   ├── profile-models-signature.ts
 │   │   │   ├── progress.ts
 │   │   │   ├── project-trust.ts
+│   │   │   ├── prompt-enhance.ts
 │   │   │   ├── provider-auth.ts
 │   │   │   ├── provider-stream.ts
 │   │   │   ├── providerIds.ts
 │   │   │   ├── providers-list.ts
 │   │   │   ├── providers.ts
+│   │   │   ├── pulse-live.ts
+│   │   │   ├── pulse.ts
+│   │   │   ├── report-checks.ts
+│   │   │   ├── review-mode.ts
 │   │   │   ├── runtime.ts
 │   │   │   ├── schedule-tool.ts
 │   │   │   ├── session-actions.ts
@@ -553,6 +585,8 @@
 │   │   │   ├── sessions-provider.ts
 │   │   │   ├── sessions-register.ts
 │   │   │   ├── sessions-resume.ts
+│   │   │   ├── share-comments-live.ts
+│   │   │   ├── share-comments.ts
 │   │   │   ├── status-contract.ts
 │   │   │   ├── status-data.ts
 │   │   │   ├── subagent-failure.ts
@@ -561,9 +595,15 @@
 │   │   │   ├── subscriptions.ts
 │   │   │   ├── tasks-rows.ts
 │   │   │   ├── tasks-view.ts
+│   │   │   ├── tested-versions.ts
 │   │   │   ├── theme-catalog.ts
 │   │   │   ├── theme-gallery.ts
 │   │   │   ├── theme-types.ts
+│   │   │   ├── time-machine-live.ts
+│   │   │   ├── turn-snapshots.ts
+│   │   │   ├── unread-changes.ts
+│   │   │   ├── unread-live.ts
+│   │   │   ├── update-recovery.ts
 │   │   │   ├── updates-check.ts
 │   │   │   ├── usage-data.ts
 │   │   │   ├── usage-history.ts
@@ -577,8 +617,9 @@
 │   │   │   ├── wellbeing-report.ts
 │   │   │   ├── wizard-models.ts
 │   │   │   └── workspace-area.ts
-│   │   │   └── … 142 files in total
+│   │   │   └── … 169 files in total
 │   │   ├── test/
+│   │   │   ├── account-access.test.ts
 │   │   │   ├── agent-bridge-task.test.ts
 │   │   │   ├── agent-cards.test.ts
 │   │   │   ├── agent-profiles-live.test.ts
@@ -587,7 +628,9 @@
 │   │   │   ├── agent-todo.test.ts
 │   │   │   ├── agent-transcript.test.ts
 │   │   │   ├── agents.test.ts
+│   │   │   ├── answer-text.test.ts
 │   │   │   ├── artifacts.test.ts
+│   │   │   ├── ask-permission.test.ts
 │   │   │   ├── askpass.test.ts
 │   │   │   ├── background-cards.test.ts
 │   │   │   ├── background-jobs.test.ts
@@ -595,7 +638,9 @@
 │   │   │   ├── chat-commands.test.ts
 │   │   │   ├── chat-edits.test.ts
 │   │   │   ├── chat-images.test.ts
+│   │   │   ├── chat-style.test.ts
 │   │   │   ├── child-trace.test.ts
+│   │   │   ├── cloud-bundle.test.ts
 │   │   │   ├── command-registry.test.ts
 │   │   │   ├── compare-models.test.ts
 │   │   │   ├── context-breakdown.test.ts
@@ -618,6 +663,8 @@
 │   │   │   ├── gentle-settings.test.ts
 │   │   │   ├── image-generation.test.ts
 │   │   │   ├── import-catalog.test.ts
+│   │   │   ├── instruction-proposal.test.ts
+│   │   │   ├── instructions.test.ts
 │   │   │   ├── intercom-config.test.ts
 │   │   │   ├── late-turn.test.ts
 │   │   │   ├── learned-commands.test.ts
@@ -637,7 +684,15 @@
 │   │   │   ├── models-cache.test.ts
 │   │   │   ├── new-session-offer.test.ts
 │   │   │   ├── npm-run.test.ts
+│   │   │   ├── office-preview.test.ts
+│   │   │   ├── onboarding-addons.test.ts
+│   │   │   ├── onboarding-cloud-sync.test.ts
+│   │   │   ├── onboarding-local-flow.test.ts
 │   │   │   ├── onboarding-settings.test.ts
+│   │   │   ├── onboarding-sync-account.test.ts
+│   │   │   ├── onboarding-sync-session.test.ts
+│   │   │   ├── onboarding-sync-window.test.ts
+│   │   │   ├── outside-path.test.ts
 │   │   │   ├── packages-data.test.ts
 │   │   │   ├── packages-install.test.ts
 │   │   │   ├── packages-manage.test.ts
@@ -657,14 +712,20 @@
 │   │   │   ├── picode-issue-sources.test.ts
 │   │   │   ├── pin-sync.test.ts
 │   │   │   ├── plan-mode.test.ts
+│   │   │   ├── plan-steps.test.ts
 │   │   │   ├── product-mcp.test.ts
 │   │   │   ├── product-packages.test.ts
+│   │   │   ├── profile-import-merge.test.ts
 │   │   │   ├── progress.test.ts
 │   │   │   ├── project-trust.test.ts
+│   │   │   ├── prompt-enhance.test.ts
 │   │   │   ├── provider-auth-status.test.ts
 │   │   │   ├── provider-gallery.test.ts
 │   │   │   ├── provider-stream.test.ts
 │   │   │   ├── providers-list.test.ts
+│   │   │   ├── pulse.test.ts
+│   │   │   ├── report-checks.test.ts
+│   │   │   ├── review-mode.test.ts
 │   │   │   ├── schedule-tool.test.ts
 │   │   │   ├── session-cwd.test.ts
 │   │   │   ├── session-folder.test.ts
@@ -679,13 +740,18 @@
 │   │   │   ├── sessions-listing-cache.test.ts
 │   │   │   ├── sessions-provider.test.ts
 │   │   │   ├── setup-host-no-editor.test.ts
+│   │   │   ├── share-comments.test.ts
 │   │   │   ├── status-layout.test.ts
 │   │   │   ├── subagent-failure.test.ts
 │   │   │   ├── subscription-usage.test.ts
 │   │   │   ├── tasks-rows.test.ts
+│   │   │   ├── tested-versions.test.ts
 │   │   │   ├── theme-catalog.test.ts
+│   │   │   ├── turn-snapshots.test.ts
+│   │   │   ├── unread-changes.test.ts
 │   │   │   ├── update-intercom-broker.test.ts
 │   │   │   ├── update-memory-engine.test.ts
+│   │   │   ├── update-recovery.test.ts
 │   │   │   ├── updates-check.test.ts
 │   │   │   ├── usage-data.test.ts
 │   │   │   ├── usage-history.test.ts
@@ -696,7 +762,7 @@
 │   │   │   ├── voice-session.test.ts
 │   │   │   ├── wellbeing-report.test.ts
 │   │   │   └── workspace-area.test.ts
-│   │   │   └── … 117 files in total
+│   │   │   └── … 143 files in total
 │   │   ├── package.json
 │   │   ├── package.nls.cs.json
 │   │   ├── package.nls.de.json
@@ -725,7 +791,7 @@
 │   ├── postinstall.mjs
 │   ├── README.md
 │   ├── tsconfig.base.json
-│   └── … and 86 upstream built-in extensions (only picode/ is ours)
+│   └── … and 87 upstream built-in extensions (only picode/ is ours)
 ├── host/ — PiCode's own code, grouped so the repository root is not a pile of unrelated folders. VS Code's build system needs src/, extensions/, resources/ and…
 │   ├── cloud/ — Todo lo que vive en la nube: la única parte de pago del producto. El editor es gratis y completo; esto es la sincronización y el respaldo de la…
 │   │   ├── sync-api/ — The backend of PiCode's sync service: it implements the REST contract the editor's Settings Sync engine expects, authenticates against Firebase Auth,…
@@ -752,7 +818,9 @@
 │   │   │   │       ├── http.ts
 │   │   │   │       ├── plans.ts
 │   │   │   │       ├── quota.ts
+│   │   │   │       ├── r2.ts
 │   │   │   │       ├── retention.ts
+│   │   │   │       ├── share-migration.ts
 │   │   │   │       ├── share-policy.ts
 │   │   │   │       ├── shares.ts
 │   │   │   │       ├── stats-auth.ts
@@ -767,7 +835,10 @@
 │   │   │   │   ├── crypto.test.ts
 │   │   │   │   ├── manifest.test.ts
 │   │   │   │   ├── plans.test.ts
+│   │   │   │   ├── r2.test.ts
+│   │   │   │   ├── refs.test.ts
 │   │   │   │   ├── retention.test.ts
+│   │   │   │   ├── share-migration.test.ts
 │   │   │   │   ├── share-policy.test.ts
 │   │   │   │   └── usage.test.ts
 │   │   │   ├── firebase.json
@@ -809,13 +880,15 @@
 │   ├── tasks/ — Cada documento recoge las peticiones, los cambios y las comprobaciones de una mejora.
 │   │   ├── cloud-sync-improvements.md
 │   │   ├── cloud-sync-performance.md
+│   │   ├── fix-update-recovery.md
 │   │   ├── gentle-5-integration.md
-│   │   └── README.md
+│   │   ├── README.md
+│   │   └── setup-cloud-import.md
 │   └── README.md
 ├── remote/ · ⬆️ upstream, no breakdown
 ├── resources/
 │   ├── picode/ — Las imágenes del propio repositorio (no las del producto): lo que se ve en el README público y en la cabecera de GitHub.
-│   │   ├── screenshots/ — Product images shown in the root README.md, taken from the website (getpicode.app). Demo data only: the northwind-shop project and a fictional…
+│   │   ├── screenshots/ — Product images shown in the root README.md, taken from PiCode 3.2.0. Demo data only: the northwind-shop project, with no account signed in.
 │   │   │   ├── chat-settings.png
 │   │   │   ├── chat.png
 │   │   │   ├── frame.py
@@ -825,7 +898,6 @@
 │   │   │   ├── README.md
 │   │   │   ├── settings.png
 │   │   │   └── status.png
-│   │   ├── banner.py
 │   │   ├── divider.svg
 │   │   ├── pi.svg
 │   │   ├── picode-banner.png
@@ -860,6 +932,7 @@
 │   │   │       │   └── latest.json
 │   │   │       └── user/
 │   │   │           └── latest.json
+│   │   ├── tested-packages.json
 │   │   └── whats-new.json
 │   └── README.md
 ├── _typos.toml — False positives of the `typos` spell checker.
@@ -867,6 +940,7 @@
 ├── cglicenses.json
 ├── cgmanifest.json
 ├── CODE_OF_CONDUCT.md — 🤝 The repository's code of conduct.
+├── CONTINUAR-SYNC-PRO.md
 ├── CONTRIBUTING.md — 🤝 How to contribute and how the tree of our own is published.
 ├── gulpfile.mjs
 ├── LICENSE — The product's MIT license.

@@ -2457,3 +2457,23 @@ Detalle: [`INSTRUCCIONES.md`](INSTRUCCIONES.md).
 **Consecuencias.** Las claves e inicios de sesión no viajan: el paso del proveedor sigue pendiente tras recuperar.
 
 **Reversión.** Dejar de pasar `createSyncSession`: el asistente vuelve a la importación local.
+
+---
+
+## ADR-056 — PiCode 4.0: poder fiarse de lo que escribe
+
+**Fecha:** 2026-12-11 · **Estado:** aceptada
+
+**Contexto:** el dueño quiere que la 4.0 destaque y dé más a Pro: «todo esto iría para la release 4.0».
+
+**Qué se decide.**
+- **Lo local es gratis; lo que usa nuestra nube es Pro.** Nada gratis pasa a ser de pago.
+- **La máquina del tiempo guarda sus copias en el perfil**, no en el git del proyecto: funciona sin repositorio y no lo ensucia.
+- **Copias a salvo y memoria usan la API de sync que ya existe**, con recursos propios y apagadas de serie. No viajan los archivos con claves o contraseñas.
+- **Los comentarios son privados:** cualquiera con el enlace escribe, solo el dueño los lee. Lo que escribe un extraño llega a la caja del chat citado y marcado como opinión, y nunca se envía solo, porque pi actúa sin preguntar.
+
+**Consecuencias.** Los comentarios necesitan desplegar el servidor y la web antes de la release.
+
+**Reversión.** Cada pieza es un commit propio; las dos de nube se apagan con su ajuste.
+
+Detalle: [`PICODE-4.md`](PICODE-4.md), [`MAQUINA-DEL-TIEMPO.md`](MAQUINA-DEL-TIEMPO.md), [`PRO-NUBE.md`](PRO-NUBE.md).

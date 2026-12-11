@@ -13,7 +13,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { agentRoots, coalesce, discoverAgents, discoverSkills, nodeFs, skillRoots, type ResourceRoot } from './customizations';
 import { declarationsFromSetting, fillKeylessProviders, isRecord, projectDeclaration } from './declarations';
-import { memoryEnabled, restartMemory, startMemory, stopStartedMemory } from './engram-activation';
+import { memoryBinary, memoryEnabled, restartMemory, startMemory, stopStartedMemory } from './engram-activation';
 import { fetchModelIds } from './endpoint';
 import { splitModelId } from './providerIds';
 import { connectSubscription } from './login';
@@ -95,7 +95,13 @@ import { showAgentTranscript } from './agent-transcript-panel';
 import { registerThemeGalleryCommands } from './theme-gallery';
 import { chatAgentDir, internalProfileDir, PICODE_RUNTIME_SETTING, piRuntimeRoot, projectSlugsOfWindow, readRuntimeMode, sdkEntryCandidates } from './runtime';
 import { launchedAgents, lastActivity, type AgentState } from './agents';
-import { artifactsOfTranscripts } from './artifacts';
+import { artifactKindOf, artifactsOfTranscripts } from './artifacts';
+import { showTimeMachine, startTimeMachine, TIME_MACHINE_COMMAND_ID } from './time-machine-live';
+import { startUnreadChanges } from './unread-live';
+import { startCloudCopies } from './cloud-copies';
+import { startShareComments } from './share-comments-live';
+import { startPulse } from './pulse-live';
+import { OPEN_OUTSIDE_COMMAND, showOfficePreview } from './office-preview-panel';
 import { readWellbeingReport } from './wellbeing-report';
 import { listProjectSessionFiles } from './sessions-provider';
 import { REASONING_SETTING, THINKING_TOGGLE_COMMAND } from './piConfig';
@@ -1193,6 +1199,12 @@ function registerCustomizations(globalState: vscode.Memento): vscode.Disposable[
 		}
 	}));
 
+	// Spreadsheets and Word documents, shown inside PiCode. Internal: the Artifacts page asks.
+	disposables.push(vscode.commands.registerCommand('picode.artifacts.preview', (file: unknown) =>
+		typeof file === 'string' ? showOfficePreview(file) : undefined));
+	disposables.push(vscode.commands.registerCommand(OPEN_OUTSIDE_COMMAND, (file: unknown) =>
+		typeof file === 'string' && artifactKindOf(file) !== undefined ? vscode.env.openExternal(vscode.Uri.file(file)) : undefined));
+
 	// Settings › Wellbeing › Your report: counts and times from every conversation in the profile
 	// over the last days. Nothing of the conversations' text is returned, and nothing leaves the computer.
 	disposables.push(vscode.commands.registerCommand('picode.wellbeing.report', (days: unknown) => {
@@ -1246,6 +1258,7 @@ function registerCustomizations(globalState: vscode.Memento): vscode.Disposable[
 	// "Cancel queued": every turn waiting for its slot in this window returns without running.
 	// The pill's Cancel button calls it; the turn in flight is never touched by it.
 	disposables.push(vscode.commands.registerCommand('picode.cancelQueuedTurns', () => cancelQueuedTurns()));
+	disposables.push(vscode.commands.registerCommand(TIME_MACHINE_COMMAND_ID, () => showTimeMachine()));
 	disposables.push(vscode.commands.registerCommand(UNDO_TURN_EDITS_COMMAND_ID, (key: unknown) => undoTurnEditsCommand(key)));
 	// The update check: which installed packages npm knows a newer version of. It runs after the
 	// page has rendered — the page calls it without holding the list open — and
@@ -2885,6 +2898,11 @@ export function activate(context: vscode.ExtensionContext): void {
 	context.subscriptions.push(...registerInstructionsCommands(() => chatAgentDir(distributionRoot(context.extensionUri)), resetChatSession));
 	// Gentle's agent profiles: the settings page, the chat's chip and each editor profile's own choice.
 	context.subscriptions.push(...registerAgentProfilesCommands(profileDirectory(context.extensionUri)));
+	context.subscriptions.push(startTimeMachine(context.globalStorageUri.fsPath, line => console.error(`[pi] ${line}`)));
+	context.subscriptions.push(startUnreadChanges(context.workspaceState));
+	context.subscriptions.push(startShareComments(context.globalState));
+	context.subscriptions.push(startCloudCopies(context.globalState, memoryBinary, line => console.error(`[pi] ${line}`)));
+	context.subscriptions.push(startPulse(context.globalState, () => path.join(profileInForce(), 'sessions')));
 	const piParticipant = registerPiAgent(context, {
 		distributionRoot: distributionRoot(context.extensionUri),
 		log: line => console.error(`[pi] ${line}`),

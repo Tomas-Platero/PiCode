@@ -8,7 +8,7 @@ import { ThemeIcon } from '../../../../base/common/themables.js';
 import { localize } from '../../../../nls.js';
 
 /** The little working demo beside a highlight's explanation. */
-export type WhatsNewPreview = 'layout' | 'issues' | 'plan' | 'job' | 'plans' | 'sync' | 'import' | 'changedFiles' | 'exclude' | 'terminalDialogs' | 'problems' | 'statusSections' | 'context' | 'providers' | 'projects' | 'usage' | 'browser' | 'usageAlerts' | 'sessionBranches' | 'parallelSessions' | 'setup' | 'agentProfiles' | 'syncParts' | 'settings' | 'themes' | 'chatPreferences' | 'imageMarkup' | 'schedule' | 'inbox' | 'chatVisual' | 'browserSignIn' | 'askPassword' | 'controlled' | 'artifacts' | 'shareLink' | 'planMode' | 'imageGen' | 'wellbeing' | 'newSessionOffer' | 'askPermission' | 'enhance' | 'instructions' | 'pdf' | 'setupGuide' | 'cloudRestore' | 'aboutYou' | 'agentFreedom' | 'modelTable' | 'addOns' | 'chatReady' | 'syncOnce';
+export type WhatsNewPreview = 'layout' | 'issues' | 'plan' | 'job' | 'plans' | 'sync' | 'import' | 'changedFiles' | 'exclude' | 'terminalDialogs' | 'problems' | 'statusSections' | 'context' | 'providers' | 'projects' | 'usage' | 'browser' | 'usageAlerts' | 'sessionBranches' | 'parallelSessions' | 'setup' | 'agentProfiles' | 'syncParts' | 'settings' | 'themes' | 'chatPreferences' | 'imageMarkup' | 'schedule' | 'inbox' | 'chatVisual' | 'browserSignIn' | 'askPassword' | 'controlled' | 'artifacts' | 'shareLink' | 'planMode' | 'imageGen' | 'wellbeing' | 'newSessionOffer' | 'askPermission' | 'enhance' | 'instructions' | 'pdf' | 'setupGuide' | 'cloudRestore' | 'aboutYou' | 'agentFreedom' | 'modelTable' | 'addOns' | 'chatReady' | 'syncOnce' | 'timeMachine' | 'unread' | 'checks' | 'pulse' | 'viewers' | 'safeCopies' | 'clientComments';
 
 /** What a highlight's button does for real in the editor (see `picodeWhatsNewWindow.ts`). */
 export type WhatsNewAction = 'switchLayout' | 'connect' | 'openAccount' | 'showTasks' | 'openImport' | 'fileList' | 'excludeSetting' | 'newTerminal' | 'browseExtensions' | 'chooseSections' | 'showStatus' | 'openProviders' | 'addProject' | 'showUsageLimits' | 'openBrowser' | 'newIsolatedSession' | 'openSetup' | 'openAgentProfiles' | 'openCloudSync' | 'openSettings' | 'openThemes' | 'openChat' | 'openScheduled' | 'tryAgentLayout' | 'openChatSettings' | 'openArtifacts' | 'openWellbeing' | 'openInstructions';
@@ -36,6 +36,101 @@ export interface IWhatsNewHighlight {
 
 export function whatsNewHighlights(): readonly IWhatsNewHighlight[] {
 	return [
+		{
+			id: 'timeMachine',
+			since: '4.0.0',
+			plan: 'free',
+			icon: Codicon.history,
+			title: localize('picodeWhatsNew.timeMachine.title', "Go back to before any request"),
+			summary: localize('picodeWhatsNew.timeMachine.summary', "Every request now leaves a restore point. If you don't like what happened, go back, even days later and even after closing PiCode."),
+			points: [
+				localize('picodeWhatsNew.timeMachine.point1', "It also brings back files that were deleted with a command."),
+				localize('picodeWhatsNew.timeMachine.point2', "Open it any time with PiCode: Go Back in Time."),
+			],
+			preview: 'timeMachine',
+		},
+		{
+			id: 'unread',
+			since: '4.0.0',
+			plan: 'free',
+			icon: Codicon.mail,
+			title: localize('picodeWhatsNew.unread.title', "See what you haven't looked at yet"),
+			summary: localize('picodeWhatsNew.unread.summary', "The files PiCode changes are marked until you open them, like unread mail. So nothing slips by without you seeing it."),
+			points: [
+				localize('picodeWhatsNew.unread.point1', "A dot next to each file you haven't opened."),
+				localize('picodeWhatsNew.unread.point2', "Ask PiCode to explain a change in plain words."),
+			],
+			preview: 'unread',
+		},
+		{
+			id: 'checks',
+			since: '4.0.0',
+			plan: 'free',
+			icon: Codicon.passFilled,
+			title: localize('picodeWhatsNew.checks.title', "Proof that it's done"),
+			summary: localize('picodeWhatsNew.checks.summary', "When PiCode finishes, it goes through what you asked, point by point, and shows how it checked each one."),
+			points: [
+				localize('picodeWhatsNew.checks.point1', "You can tell what was tested from what PiCode only says."),
+				localize('picodeWhatsNew.checks.point2', "If a check failed, you see it instead of a cheerful “done”."),
+			],
+			preview: 'checks',
+			action: 'openChatSettings',
+		},
+		{
+			id: 'pulse',
+			since: '4.0.0',
+			plan: 'free',
+			icon: Codicon.pulse,
+			title: localize('picodeWhatsNew.pulse.title', "Spend less, and see which AI suits you"),
+			summary: localize('picodeWhatsNew.pulse.summary', "PiCode shows how much you have saved and which AI you keep the most work from."),
+			points: [
+				localize('picodeWhatsNew.pulse.point1', "Before switching AI halfway through a chat, it warns you if it would cost more."),
+				localize('picodeWhatsNew.pulse.point2', "Find it with PiCode: Pulse and Savings."),
+			],
+			preview: 'pulse',
+		},
+		{
+			id: 'viewers',
+			since: '4.0.0',
+			plan: 'free',
+			icon: Codicon.preview,
+			title: localize('picodeWhatsNew.viewers.title', "Open it right here"),
+			summary: localize('picodeWhatsNew.viewers.summary', "PDFs, videos, audio, spreadsheets and Word documents now open inside PiCode."),
+			points: [
+				localize('picodeWhatsNew.viewers.point1', "No need to leave PiCode or install anything else."),
+				localize('picodeWhatsNew.viewers.point2', "You find them all in Artifacts."),
+			],
+			preview: 'viewers',
+			action: 'openArtifacts',
+		},
+		{
+			id: 'safeCopies',
+			since: '4.0.0',
+			plan: 'pro',
+			icon: Codicon.cloud,
+			title: localize('picodeWhatsNew.safeCopies.title', "Safe even if your computer isn't"),
+			summary: localize('picodeWhatsNew.safeCopies.summary', "With Pro, a copy of what PiCode changes goes to the cloud, and its memory of your projects follows you to your other computers."),
+			points: [
+				localize('picodeWhatsNew.safeCopies.point1', "Files with keys or passwords never leave your computer."),
+				localize('picodeWhatsNew.safeCopies.point2', "Both are off until you turn them on."),
+			],
+			preview: 'safeCopies',
+			action: 'openChatSettings',
+		},
+		{
+			id: 'clientComments',
+			since: '4.0.0',
+			plan: 'pro',
+			icon: Codicon.commentDiscussion,
+			title: localize('picodeWhatsNew.clientComments.title', "Your client points, you fix"),
+			summary: localize('picodeWhatsNew.clientComments.summary', "Share a file with a link. Whoever opens it can leave you a comment right below, without installing anything."),
+			points: [
+				localize('picodeWhatsNew.clientComments.point1', "The comment reaches you inside PiCode, and you decide whether to fix it."),
+				localize('picodeWhatsNew.clientComments.point2', "The same link shows the new version."),
+			],
+			preview: 'clientComments',
+			action: 'openArtifacts',
+		},
 		{
 			id: 'setupGuide',
 			since: '3.2.0',

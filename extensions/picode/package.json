@@ -119,6 +119,42 @@
 		],
 		"commands": [
 			{
+				"command": "picode.clientComments",
+				"title": "%command.clientComments%",
+				"category": "PiCode",
+				"icon": "$(comment-discussion)"
+			},
+			{
+				"command": "picode.recoverFromCloud",
+				"title": "%command.recoverFromCloud%",
+				"category": "PiCode",
+				"icon": "$(cloud-download)"
+			},
+			{
+				"command": "picode.syncMemory",
+				"title": "%command.syncMemory%",
+				"category": "PiCode",
+				"icon": "$(sync)"
+			},
+			{
+				"command": "picode.pulse",
+				"title": "%command.pulse%",
+				"category": "PiCode",
+				"icon": "$(pulse)"
+			},
+			{
+				"command": "picode.unreadChanges",
+				"title": "%command.unreadChanges%",
+				"category": "PiCode",
+				"icon": "$(eye)"
+			},
+			{
+				"command": "picode.timeMachine",
+				"title": "%command.timeMachine%",
+				"category": "PiCode",
+				"icon": "$(history)"
+			},
+			{
 				"command": "picode.agents.chooseModels",
 				"title": "%command.agents.chooseModels%",
 				"category": "PiCode"

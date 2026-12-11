@@ -353,3 +353,8 @@ async function startMemoryReady(profileDir: string, log: (line: string) => void)
 		log(`memory: ${error instanceof Error ? error.message : String(error)}`);
 	});
 }
+
+/** The memory program this installation uses, for the cloud sync of the memory. */
+export function memoryBinary(): string | undefined {
+	return firstEngramBinary(memoryIo());
+}

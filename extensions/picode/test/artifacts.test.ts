@@ -43,6 +43,8 @@ test('kinds come from the extension; source code is not an artifact', () => {
 	assert.equal(artifactKindOf('paper.pdf'), 'pdf');
 	assert.equal(artifactKindOf('data.csv'), 'sheet');
 	assert.equal(artifactKindOf('deck.pptx'), 'slides');
+	assert.equal(artifactKindOf('demo.mp4'), 'video');
+	assert.equal(artifactKindOf('voice.MP3'), 'audio');
 	assert.equal(artifactKindOf('main.ts'), undefined);
 	assert.equal(artifactKindOf('README'), undefined);
 });
