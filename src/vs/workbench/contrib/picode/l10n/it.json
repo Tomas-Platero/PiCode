@@ -3337,6 +3337,7 @@
 	"picodeWhatsNew.cloudRestore.point3": "Chiavi e accessi non viaggiano mai, quindi ricolleghi il tuo fornitore di IA su ogni computer.",
 	"picodeWhatsNew.cloudRestore.demo": "Guarda un computer ritrovare le sue impostazioni.",
 	"picodeWhatsNew.cloudRestore.ready": "Questo è già pronto",
+	"picodeWhatsNew.fix.looseUpdates": "**Aggiornamenti di Gentle AI, della memoria e dell’agente integrato tra una versione e l’altra.** PiCode non li proponeva e bisognava aspettare la versione successiva. Ora li trovi in *Impostazioni › Aggiornamenti* appena sono stati provati. Alcune versioni di Gentle AI arriveranno ancora con un nuovo PiCode.",
 	"picodeWhatsNew.fix.secondChat": "**Aprire una seconda chat non disturba più la prima.** La prima poteva perdere i suoi file temporanei mentre stava ancora lavorando, e compariva un errore tecnico. Nelle risposte non appare più nemmeno una nota tecnica sulle ricerche.",
 	"picodeWhatsNew.fix.backgroundOn": "**Il lavoro in background è attivo da subito.** Con Gentle AI 5.3 i tuoi agenti possono lasciare in corso i lavori lunghi mentre continui a chattare, e li trovi in *Attività*. Se lo avevi disattivato, resta disattivato. Puoi cambiarlo in *Impostazioni › Gentle AI*.",
 	"picodeWhatsNew.fix.realExamples": "**Gli esempi delle novità sono reali.** Le pagine della 4.0 ora mostrano richieste, file e risposte di PiCode stesso, con gli stessi pulsanti e messaggi che vedi quando lo usi.",

@@ -24,6 +24,10 @@ export interface IWhatsNewFix {
 export function whatsNewFixes(): readonly IWhatsNewFix[] {
 	return [
 		{
+			since: '4.0.4',
+			text: localize('picodeWhatsNew.fix.looseUpdates', "**Updates for Gentle AI, the memory and the built-in agent between versions.** PiCode wasn't offering them, so you had to wait for the next PiCode. Now they show up in *Settings › Updates* once they've been tested. Some Gentle AI versions will still arrive with a new PiCode."),
+		},
+		{
 			since: '4.0.3',
 			text: localize('picodeWhatsNew.fix.secondChat', "**Starting a second chat no longer gets in the way of the first.** The first chat could lose its temporary files while it was still working, and a technical error showed up. A technical note about searches no longer appears in replies either."),
 		},
