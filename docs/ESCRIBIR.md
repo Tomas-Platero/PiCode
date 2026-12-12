@@ -45,6 +45,18 @@ Nada de cómo estaba roto por dentro.
 > - Los comentarios te llegan a PiCode, y desde ahí puedes pedirle que haga el cambio.
 > - Si actualizas el archivo, el enlace sigue siendo el mismo.
 
+## 🧪 Los ejemplos son de verdad
+
+> *"en los ejemplos necesitamos ejemplos reales también, no te los inventes."* — 2026-12-12
+
+- **Primero se hace en PiCode, luego se enseña.** El encargo, los archivos, las cifras y la respuesta de
+  un ejemplo salen de haberlo hecho en la app, no de imaginarlo.
+- **Se enseña la cosa, no una frase que la describe.** Un documento se ve abierto, con su título y su
+  lista; no «Una propuesta, con sus títulos y listas».
+- **Con las palabras de la pantalla.** Los botones, preguntas y avisos se copian de la app, en cada idioma.
+- **En la web y en la app, el mismo ejemplo.** Se traduce, pero no se cambia.
+- **Nada de nadie:** los datos son de un proyecto de prueba, nunca de una persona o un cliente real.
+
 ## 🖱️ Textos dentro de la app
 
 | Qué | Cómo | Ejemplo |
