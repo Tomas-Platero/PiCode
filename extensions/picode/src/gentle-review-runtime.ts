@@ -6,8 +6,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { lstatSync, readFileSync, mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import * as path from 'node:path';
 
-const supportedPackage = '5.3.0';
-const supportedRuntime = '5.3.0';
+const exactVersion = /^\d+\.\d+\.\d+$/;
 const upstreamDigest = 'd0d8dbcc825421d6d3ab38c512fd01278a7368843976d7ee1311f491964056d4';
 const adaptedDigest = '3fa6ac71a480c5fc6dc622b05d44809554ee980968a0c10e3e5a9a4d1a8d9556';
 const platformLine = '\tconst platform = options.platform ?? process.platform;';
@@ -67,6 +66,24 @@ export function isolateGentleReviewSource(source: string): string | undefined {
 	const override = undefined as GentleAiDevBinaryOverride | undefined;`);
 }
 
+/** The Gentle AI version this PiCode carries: `null` when it carries none, `undefined` when it cannot be read. */
+export function bundledGentleAiVersion(runtimeRoot: string): string | null | undefined {
+	try {
+		const version: unknown = JSON.parse(readFileSync(path.resolve(runtimeRoot, '..', 'gentle-ai', 'pin.json'), 'utf8')).gentleAiVersion;
+		return typeof version === 'string' && exactVersion.test(version) ? version : undefined;
+	} catch (error) {
+		return (error as NodeJS.ErrnoException).code === 'ENOENT' ? null : undefined;
+	}
+}
+
+/** The Gentle AI version an installed gentle-pi asks for, read without running it. */
+function requestedGentleAiVersion(packageDir: string): string | undefined {
+	const installer = path.join(packageDir, 'scripts', 'gentle-ai-installer.mjs');
+	return lstatSync(installer, { throwIfNoEntry: false })?.isFile()
+		? /^export const INSTALLER_VERSION = "(\d+\.\d+\.\d+)";$/m.exec(readFileSync(installer, 'utf8'))?.[1]
+		: undefined;
+}
+
 function replaceFile(file: string, contents: Buffer | string): void {
 	const temporary = `${file}.${randomUUID()}.tmp`;
 	try {
@@ -84,12 +101,8 @@ function realDirectory(directory: string): boolean {
 /** Stage the verified Windows bundle only in PiCode's matching internal npm package. */
 export function prepareGentleReview(runtimeRoot: string, profile: string): boolean {
 	const distribution = path.resolve(runtimeRoot, '..', 'gentle-ai');
-	const pinFile = path.join(distribution, 'pin.json');
-	if (!lstatSync(pinFile, { throwIfNoEntry: false })?.isFile()) {
-		return false;
-	}
-	const pin = JSON.parse(readFileSync(pinFile, 'utf8'));
-	if (pin.gentlePiVersion !== supportedPackage || pin.gentleAiVersion !== supportedRuntime) {
+	const supportedRuntime = bundledGentleAiVersion(runtimeRoot);
+	if (typeof supportedRuntime !== 'string') {
 		return false;
 	}
 	const npm = path.join(profile, 'npm');
@@ -99,10 +112,8 @@ export function prepareGentleReview(runtimeRoot: string, profile: string): boole
 	if (![profile, npm, modules, packageDir, lib].every(realDirectory)) {
 		return false;
 	}
-	const packageManifest = path.join(packageDir, 'package.json');
 	const sourceFile = path.join(lib, 'gentle-ai-binary.ts');
-	if (![packageManifest, sourceFile].every(file => lstatSync(file, { throwIfNoEntry: false })?.isFile())
-		|| JSON.parse(readFileSync(packageManifest, 'utf8')).version !== supportedPackage) {
+	if (!lstatSync(sourceFile, { throwIfNoEntry: false })?.isFile() || requestedGentleAiVersion(packageDir) !== supportedRuntime) {
 		return false;
 	}
 	for (const directory of ['gentle-review', 'gentle-ai']) {

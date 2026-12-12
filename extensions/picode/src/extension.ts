@@ -76,6 +76,7 @@ import { ensureGentleNanCompatibility, ensureProfilePackages, pinInstalledProduc
 import { LEFT_BEHIND_PACKAGE_NAMES } from './left-behind-packages';
 import { isProductPackage, PRODUCT_PACKAGES, withProductPackageVersion } from './product-packages';
 import { compatibleTestedVersion, fetchTestedVersions } from './tested-versions';
+import { bundledGentleAiVersion } from './gentle-review-runtime';
 import { runRecoverableNpmUpdate, runRecoverableRuntimeUpdate } from './update-recovery';
 import { probeEngineVersionAsync, updateEngine } from './memory-update';
 import { readDefaultModel, readGit, registerStatusDataCommand, registerUsagePanelCommand } from './status-data';
@@ -2282,6 +2283,7 @@ async function installedCompatibilityVersions(profileDir: string): Promise<Recor
 	const result: Record<string, string | null | undefined> = {
 		pi: readInternalPiVersion(distributionRoot(requireProfileUri())),
 	};
+	result['gentle-ai'] = bundledGentleAiVersion(piRuntimeRoot(distributionRoot(requireProfileUri())));
 	for (const pkg of PRODUCT_PACKAGES) { result[pkg.name] = installedProductVersion(profileDir, pkg.name); }
 	const binary = process.env['ENGRAM_BIN'];
 	result['engram'] = !memoryEnabled() ? null : binary !== undefined && fs.existsSync(binary) ? await probeEngineVersionAsync(binary) : undefined;

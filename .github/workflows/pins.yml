@@ -14,12 +14,23 @@
 # others, and a newer release refreshes the same pull request. Closing a pull request
 # without merging it skips that version: the next run leaves it alone and only opens
 # a new one when a later version comes out.
+#
+# Pins also move by hand. The `current` job runs when they change on `master`, and before the
+# daily look: if the versions pinned there are not in the tested list yet, it puts them through
+# the same checks and lists them. Without it, PiCode would offer nothing between releases.
 name: Pins
 
 on:
   schedule:
     - cron: '17 6 * * *'
   workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - 'extensions/picode/src/product-packages.ts'
+      - 'build/distribution/engram.json'
+      - 'build/distribution/gentle-ai.json'
+      - 'build/distribution/runtime.json'
 
 permissions:
   contents: write
@@ -30,7 +41,62 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  current:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: master
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - name: Check whether the pinned versions are listed
+        id: list
+        shell: bash
+        run: node build/tested-pins.mjs check --github-output "${GITHUB_OUTPUT}"
+
+      - name: Install what the connector tests load
+        if: steps.list.outputs.recorded == 'false'
+        shell: bash
+        run: node build/test-deps.mjs
+
+      - name: Connector tests
+        if: steps.list.outputs.recorded == 'false'
+        run: node build/checks.mjs test-connector
+
+      - name: Test installed runtime and product extensions
+        if: steps.list.outputs.recorded == 'false'
+        shell: pwsh
+        run: ./build/pin-smoke.ps1
+
+      - name: List the pinned versions as tested
+        if: steps.list.outputs.recorded == 'false'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          BRANCH="bot/tested-versions"
+          node build/tested-pins.mjs record
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "${BRANCH}"
+          git add updates/stable/tested-packages.json
+          git commit -m "release: list the pinned versions as tested [skip ci]"
+          git push --force origin "HEAD:refs/heads/${BRANCH}"
+          if [ "$(gh pr list --state open --head "${BRANCH}" --json number --jq length)" -eq 0 ]; then
+            gh pr create --base master --head "${BRANCH}" \
+              --title "release: list the pinned versions as tested" \
+              --body "The versions pinned on master passed the connector tests and the installed-package smoke, so PiCode can offer them. Opened by \`pins.yml\` (ADR-035)."
+          fi
+          gh pr merge "${BRANCH}" --squash --delete-branch
+
   pin:
+    # Runs even if the job above fails: a newer release may be the fix.
+    needs: current
+    if: ${{ !cancelled() && github.event_name != 'push' }}
     runs-on: windows-latest
     timeout-minutes: 20
     strategy:
@@ -88,54 +154,7 @@ jobs:
         if: steps.bump.outputs.changed == 'true' && steps.declined.outputs.skip != 'true' && steps.tests.outcome == 'success'
         continue-on-error: true
         shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $root = Join-Path ([System.IO.Path]::GetTempPath()) ("picode-pin-smoke-" + [guid]::NewGuid().ToString())
-          $runtime = Join-Path $root 'runtime'
-          $profile = Join-Path $root 'profile'
-          New-Item -ItemType Directory -Force $runtime, (Join-Path $profile 'npm') | Out-Null
-          $engineProcess = $null
-          try {
-            $specs = node build/pin-smoke-specs.mjs | ConvertFrom-Json
-            if ($LASTEXITCODE -ne 0) { throw 'Could not read exact pins' }
-            $engine = Get-Content -Raw build/distribution/engram.json | ConvertFrom-Json
-            if ($engine.version -notmatch '^\d+\.\d+\.\d+$' -or $engine.asset -notmatch '^engram_\d+\.\d+\.\d+_windows_amd64\.zip$' -or $engine.sha256 -notmatch '^[a-fA-F0-9]{64}$') { throw 'Invalid engine pin' }
-            $archive = Join-Path $root $engine.asset
-            Invoke-WebRequest -Uri "https://github.com/Gentleman-Programming/engram/releases/download/v$($engine.version)/$($engine.asset)" -OutFile $archive
-            if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne $engine.sha256) { throw 'Engine checksum mismatch' }
-            $engineDir = Join-Path $root 'engine'
-            Expand-Archive -LiteralPath $archive -DestinationPath $engineDir
-            $engineFile = Get-ChildItem -LiteralPath $engineDir -Filter 'engram.exe' -File -Recurse | Select-Object -First 1
-            if ($null -eq $engineFile) { throw 'Engine executable missing' }
-            $listener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, 0)
-            $listener.Start()
-            $port = $listener.LocalEndpoint.Port
-            $listener.Stop()
-            $env:ENGRAM_BIN = $engineFile.FullName
-            $env:ENGRAM_DATA_DIR = Join-Path $root 'memory'
-            $env:ENGRAM_PORT = [string]$port
-            $engineProcess = Start-Process -FilePath $engineFile.FullName -ArgumentList @('serve', [string]$port) -PassThru -WindowStyle Hidden
-            $healthy = $false
-            for ($attempt = 0; $attempt -lt 30; $attempt++) {
-              if ($engineProcess.HasExited) { break }
-              try { $health = Invoke-RestMethod -Uri "http://127.0.0.1:$port/health" -TimeoutSec 1; if ($health.service -eq 'engram' -and $health.status -eq 'ok' -and $health.version -eq $engine.version -and $health.instance_id) { $healthy = $true; break } } catch { }
-              Start-Sleep -Milliseconds 250
-            }
-            if (-not $healthy) { throw 'The candidate memory engine did not become healthy' }
-            npm install --prefix $runtime --ignore-scripts --no-save --no-audit --no-fund $specs.runtime
-            if ($LASTEXITCODE -ne 0) { throw 'Could not install the candidate runtime' }
-            npm install --prefix (Join-Path $profile 'npm') --ignore-scripts --no-save --no-audit --no-fund @($specs.packages)
-            if ($LASTEXITCODE -ne 0) { throw 'Could not install the candidate product packages' }
-            node build/smoke-pins.mjs $runtime $profile $root
-            if ($LASTEXITCODE -ne 0) { throw 'The installed packages failed the compatibility smoke' }
-          } finally {
-            if ($null -ne $engineProcess -and -not $engineProcess.HasExited) { Stop-Process -Id $engineProcess.Id -ErrorAction SilentlyContinue }
-            $tempRoot = [System.IO.Path]::GetFullPath([System.IO.Path]::GetTempPath())
-            $resolvedRoot = [System.IO.Path]::GetFullPath($root)
-            if ($resolvedRoot.StartsWith($tempRoot, [System.StringComparison]::OrdinalIgnoreCase) -and (Split-Path -Leaf $resolvedRoot).StartsWith('picode-pin-smoke-')) {
-              Remove-Item -LiteralPath $resolvedRoot -Recurse -Force -ErrorAction SilentlyContinue
-            }
-          }
+        run: ./build/pin-smoke.ps1
 
       - name: Record a tested product package
         if: steps.bump.outputs.changed == 'true' && steps.tests.outcome == 'success' && steps.smoke.outcome == 'success'
@@ -143,7 +162,7 @@ jobs:
         env:
           PIN: ${{ matrix.pin }}
           VERSION: ${{ steps.bump.outputs.to }}
-        run: node build/tested-pins.mjs "$PIN" "$VERSION"
+        run: node build/tested-pins.mjs record "$PIN" "$VERSION"
 
       - name: Open or refresh the pull request
         if: steps.bump.outputs.changed == 'true' && steps.declined.outputs.skip != 'true'

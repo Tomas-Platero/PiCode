@@ -5,7 +5,11 @@
 const TESTED_VERSIONS_URL = 'https://raw.githubusercontent.com/Tomas-Platero/PiCode/master/updates/stable/tested-packages.json';
 const COMPONENTS = ['pi', 'gentle-pi', 'gentle-engram', 'pi-intercom', 'pi-web-access', 'engram'] as const;
 
-/** Select a tested upgrade only when every other installed component matches its test. */
+/**
+ * Select a tested upgrade only when every other installed component matches its test. gentle-pi
+ * also needs the Gentle AI program this PiCode carries: one that asks for another version would
+ * leave code review off, so it waits for the PiCode release that brings both.
+ */
 export function compatibleTestedVersion(combinations: unknown, name: string, installed: Readonly<Record<string, string | null | undefined>>): string | undefined {
 	if (!COMPONENTS.includes(name as typeof COMPONENTS[number]) || !Array.isArray(combinations)) { return undefined; }
 	if (COMPONENTS.some(component => component !== 'engram' && typeof installed[component] !== 'string')) { return undefined; }
@@ -15,20 +19,25 @@ export function compatibleTestedVersion(combinations: unknown, name: string, ins
 		const row = combination as Record<string, unknown>;
 		if (COMPONENTS.some(component => typeof row[component] !== 'string')) { continue; }
 		if (COMPONENTS.some(component => component !== name && installed[component] !== null && row[component] !== installed[component])) { continue; }
+		if (name === 'gentle-pi' && installed['gentle-ai'] !== null && (installed['gentle-ai'] === undefined || row['gentle-ai'] !== installed['gentle-ai'])) { continue; }
 		matching.push(row[name] as string);
 	}
 	return testedVersion({ [name]: matching }, name, installed[name] ?? undefined);
 }
 
-/** Read the published list; any unavailable or malformed response means no new offer. */
+/**
+ * Read the published list, `tested`. The older `combinations` stays empty on purpose: the versions of
+ * PiCode that read it do not check the Gentle AI program. Any unavailable or malformed response
+ * means no new offer.
+ */
 export async function fetchTestedVersions(fetchFn: (url: string, init: { signal: AbortSignal }) => Promise<{ ok: boolean; json(): Promise<unknown> }> = fetch): Promise<unknown | undefined> {
 	try {
 		const response = await fetchFn(TESTED_VERSIONS_URL, { signal: AbortSignal.timeout(8_000) });
 		if (!response.ok) { return undefined; }
 		const payload: unknown = await response.json();
 		if (typeof payload !== 'object' || payload === null || Array.isArray(payload)) { return undefined; }
-		const combinations = (payload as Record<string, unknown>)['combinations'];
-		return Array.isArray(combinations) ? combinations : undefined;
+		const tested = (payload as Record<string, unknown>)['tested'];
+		return Array.isArray(tested) ? tested : undefined;
 	} catch {
 		return undefined;
 	}

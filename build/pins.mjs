@@ -17,6 +17,9 @@
  *   - its peer range for pi no longer includes the pi this product ships (`runtime.json`);
  *   - it is the memory engine: its store (`~/.engram`) is shared with every other agent on the
  *     machine, and a new engine can migrate it. That step never goes in a small update (ADR-034).
+ * gentle-pi asks for one exact version of the Gentle AI program, which PiCode builds and ships next
+ * to it (`build/distribution/gentle-ai.json`). Both move together, read from the package itself and
+ * checked against the public Go checksum database.
  *
  * Only stable releases at least `--min-age` hours old are taken (24 by default): a compromised
  * or broken publish is usually pulled within hours, and the pin should not catch it. An npm
@@ -44,6 +47,8 @@ const PRODUCT_PACKAGES = join(REPO, 'extensions', 'picode', 'src', 'product-pack
 const CONNECTOR_TESTS = join(REPO, 'extensions', 'picode', 'test');
 const ENGRAM_PIN = join(REPO, 'build', 'distribution', 'engram.json');
 const RUNTIME_PIN = join(REPO, 'build', 'distribution', 'runtime.json');
+const GENTLE_AI_PIN = join(REPO, 'build', 'distribution', 'gentle-ai.json');
+const REVIEW_RUNTIME = join(REPO, 'extensions', 'picode', 'src', 'gentle-review-runtime.ts');
 const ENGRAM_REPO = 'Gentleman-Programming/engram';
 
 /** The pieces this file looks after. */
@@ -203,10 +208,10 @@ async function latestRelease(pin, minAgeHours) {
 	return release ? { version: release.tag_name.replace(/^v/, ''), date: release.published_at, release } : undefined;
 }
 
-/** The file paths inside an npm tarball, without the leading `package/`. */
-function tarFiles(gz) {
+/** The files inside an npm tarball, by path without the leading `package/`. */
+function tarEntries(gz) {
 	const buf = gunzipSync(gz);
-	const files = [];
+	const files = new Map();
 	let offset = 0;
 	let longName;
 	while (offset + 512 <= buf.length) {
@@ -234,10 +239,71 @@ function tarFiles(gz) {
 		const name = longName ?? (prefix ? `${prefix}/${field(0, 100)}` : field(0, 100));
 		longName = undefined;
 		if (type === '0' || type === '7') {
-			files.push(name.replace(/^[^/]+\//, ''));
+			files.set(name.replace(/^[^/]+\//, ''), body);
 		}
 	}
 	return files;
+}
+
+function tarFiles(gz) {
+	return [...tarEntries(gz).keys()];
+}
+
+async function publishedFiles(manifest) {
+	return tarEntries(Buffer.from(await (await fetchOk(manifest.dist.tarball)).arrayBuffer()));
+}
+
+/** The Gentle AI program a gentle-pi release asks for, read from its installer without running it. */
+function gentleCompanion(installer) {
+	const read = (name, shape) => {
+		const value = new RegExp(`^export const ${name} = "([^"]+)";$`, 'm').exec(installer)?.[1];
+		if (value === undefined || !shape.test(value)) {
+			throw new Error(`gentle-pi's installer does not declare a readable ${name}`);
+		}
+		return value;
+	};
+	return {
+		gentleAiVersion: read('INSTALLER_VERSION', /^\d+\.\d+\.\d+$/),
+		goModule: read('GENTLE_AI_WINDOWS_SOURCE_MODULE', /^github\.com\/gentleman-programming\/gentle-ai(\/v\d+)?$/),
+		goModuleChecksum: read('GENTLE_AI_WINDOWS_SOURCE_MODULE_CHECKSUM', /^h1:[A-Za-z0-9+/]{43}=$/),
+	};
+}
+
+/** Whether a Go checksum database record lists this exact module version and sum. */
+function isPublishedModule(record, companion) {
+	return record.split('\n').includes(`${companion.goModule} v${companion.gentleAiVersion} ${companion.goModuleChecksum}`);
+}
+
+/** The Gentle AI pin that goes with a gentle-pi release, and what a person should look at first. */
+async function auditGentleCompanion(to) {
+	const files = await publishedFiles((await packument('gentle-pi')).versions[to]);
+	const text = path => {
+		const body = files.get(path);
+		if (body === undefined) {
+			throw new Error(`gentle-pi ${to} does not ship ${path}`);
+		}
+		return body.toString('utf8');
+	};
+	const companion = gentleCompanion(text('scripts/gentle-ai-installer.mjs'));
+	const record = await (await fetchOk(`https://sum.golang.org/lookup/${companion.goModule}@v${companion.gentleAiVersion}`)).text();
+	if (!isPublishedModule(record, companion)) {
+		throw new Error(`Gentle AI ${companion.gentleAiVersion} does not match its record in the Go checksum database`);
+	}
+	const current = JSON.parse(readFileSync(GENTLE_AI_PIN, 'utf8'));
+	const review = [];
+	if (isBreakingStep(current.gentleAiVersion, companion.gentleAiVersion)) {
+		review.push(`It asks for Gentle AI ${current.gentleAiVersion} → ${companion.gentleAiVersion}: by its own numbering the author says it may break.`);
+	}
+	// PiCode adapts this one file so reviews stay inside its profile, and only when it knows it.
+	const digest = createHash('sha256').update(text('lib/gentle-ai-binary.ts')).digest('hex');
+	if (!readFileSync(REVIEW_RUNTIME, 'utf8').includes(`'${digest}'`)) {
+		review.push('`lib/gentle-ai-binary.ts` changed. PiCode only adapts the version it knows, so code review would stay off until `gentle-review-runtime.ts` is checked against the new one.');
+	}
+	return {
+		review,
+		notes: [`Gentle AI program: ${current.gentleAiVersion} → ${companion.gentleAiVersion}, checked against the Go checksum database.`],
+		pin: { gentlePiVersion: to, ...companion },
+	};
 }
 
 /** What pi would load as extensions: each declared file, and each top-level entry of a declared folder. */
@@ -269,7 +335,7 @@ async function auditNpm(name, from, to) {
 	if (!a || !b) {
 		throw new Error(`${name}: ${!a ? from : to} is not published`);
 	}
-	const [filesA, filesB] = await Promise.all([a, b].map(async manifest => tarFiles(Buffer.from(await (await fetchOk(manifest.dist.tarball)).arrayBuffer()))));
+	const [filesA, filesB] = await Promise.all([a, b].map(async manifest => [...(await publishedFiles(manifest)).keys()]));
 	const review = [];
 	const notes = [];
 
@@ -465,7 +531,13 @@ async function cmdBump(cli) {
 	let touched = [];
 	if (pin.kind === 'npm') {
 		audit = await auditNpm(name, from, to);
+		const companion = name === 'gentle-pi' ? await auditGentleCompanion(to) : undefined;
 		touched = writeNpmPin(name, from, to);
+		if (companion) {
+			audit.review.push(...companion.review);
+			audit.notes.push(...companion.notes);
+			writeFileSync(GENTLE_AI_PIN, `${JSON.stringify(companion.pin, undefined, 2)}\n`);
+		}
 	} else if (pin.kind === 'runtime') {
 		audit = await auditNpm(pin.package, from, to);
 		audit.review.push('The runtime SDK and its compatibility with product extensions require review.');
@@ -548,4 +620,4 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
 	});
 }
 
-export { extensionEntryPoints, isBreakingStep, nextRuntimePin, satisfies, tarFiles };
+export { extensionEntryPoints, gentleCompanion, isBreakingStep, isPublishedModule, nextRuntimePin, satisfies, tarFiles };

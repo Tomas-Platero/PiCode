@@ -7,7 +7,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { gzipSync } from 'node:zlib';
-import { extensionEntryPoints, isBreakingStep, nextRuntimePin, satisfies, tarFiles } from './pins.mjs';
+import { extensionEntryPoints, gentleCompanion, isBreakingStep, isPublishedModule, nextRuntimePin, satisfies, tarFiles } from './pins.mjs';
 import { testDependencySpecs } from './test-deps.mjs';
 
 test('a runtime candidate keeps its package and asks for compatibility review', () => {
@@ -74,4 +74,20 @@ test('the test dependencies come from the lockfile, aliases kept', () => {
 	const lock = { packages: { 'node_modules/typescript': { name: '@typescript/typescript6', version: '6.0.2' }, 'node_modules/playwright': { version: '1.57.0' } } };
 	assert.deepEqual(testDependencySpecs(lock, ['playwright', 'typescript']), ['playwright@1.57.0', 'typescript@npm:@typescript/typescript6@6.0.2']);
 	assert.throws(() => testDependencySpecs(lock, ['missing']));
+});
+
+test('the Gentle AI program is read from the package that asks for it, and must match the public record', () => {
+	const sum = `h1:${'a'.repeat(43)}=`;
+	const installer = [
+		'export const INSTALLER_VERSION = "5.2.0";',
+		'export const GENTLE_AI_WINDOWS_SOURCE_MODULE = "github.com/gentleman-programming/gentle-ai/v5";',
+		`export const GENTLE_AI_WINDOWS_SOURCE_MODULE_CHECKSUM = "${sum}";`,
+	];
+	const companion = { gentleAiVersion: '5.2.0', goModule: 'github.com/gentleman-programming/gentle-ai/v5', goModuleChecksum: sum };
+	assert.deepEqual(gentleCompanion(installer.join('\n')), companion);
+	assert.throws(() => gentleCompanion(installer.slice(0, 2).join('\n')));
+	assert.throws(() => gentleCompanion(installer.join('\n').replace('gentleman-programming', 'someone-else')));
+	assert.equal(isPublishedModule(`1\n${companion.goModule} v5.2.0 ${sum}\n`, companion), true);
+	assert.equal(isPublishedModule(`1\n${companion.goModule} v5.2.0/go.mod ${sum}\n`, companion), false);
+	assert.equal(isPublishedModule(`1\n${companion.goModule} v5.2.0 h1:${'b'.repeat(43)}=\n`, companion), false);
 });

@@ -800,3 +800,7 @@ Si algo cambia en el proyecto, se actualiza la frase o se añade una nueva, pero
 * **2026-12-12** · Dos avisos técnicos fuera del chat, encontrados al probar la build: «Session transport startup failed…» y «Exploration budget…». El primero tenía un fallo detrás: gentle-pi borraba la carpeta temporal del chat anterior al abrir otro en la misma ventana, aunque siguiera trabajando; PiCode ya no carga esa pieza. El segundo es un recordatorio para el modelo, que lo sigue recibiendo. Detalle: ADR-031, adenda 8.
 
 * **2026-12-12** · PiCode 4.0.3 («Sí, prepárala», «y sube gentle»): lleva lo anterior y sube gentle-pi y Gentle AI a la 5.3.0. Gentle enciende de serie el trabajo en segundo plano; quien lo había apagado en PiCode lo conserva apagado. Sus notas salen en *What's New*, en «Bugs fixed».
+
+* **2026-12-12** · Las actualizaciones sueltas vuelven a funcionar («Compruebalo», «Sí, arréglalo»): entre versiones, PiCode no ofrecía nada nuevo de Gentle, la memoria ni el agente interno, porque la lista de versiones probadas estaba vacía. El bot ya sube juntas las dos partes de Gentle, y lo que se sube a mano pasa las mismas pruebas y se apunta. Un Gentle que pida otro programa de revisión llega con la siguiente versión de PiCode, para no dejarla apagada; y *Paquetes* ya dice que están al día en vez de que no se pudo consultar. Detalle: ADR-035, adenda 3.
+
+* **2026-12-12** · PiCode 4.0.4 («Sí, publícalo»): lleva el arreglo de las actualizaciones sueltas. Su nota sale en *What's New*, en «Bugs fixed».

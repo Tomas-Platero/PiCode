@@ -50,7 +50,8 @@ Una vez al día (`.github/workflows/pins.yml`, 06:17 UTC), para cada pieza:
    cogió).
 3. Compara los dos paquetes publicados y decide si es **segura** o **a revisar** (tabla de abajo).
 4. Mueve el pin (y los tests que nombran la versión; con pi, también `package.json` y su
-   lockfile), instala lo que las pruebas cargan (`build/test-deps.mjs`) y pasa las pruebas del
+   lockfile; con gentle-pi, también el programa de Gentle AI que pide, leído del propio paquete y
+   comprobado contra sum.golang.org), instala lo que las pruebas cargan (`build/test-deps.mjs`) y pasa las pruebas del
    conector.
 5. **Prueba de humo de verdad:** instala los pins en un perfil temporal, arranca el motor de memoria,
    carga las extensiones con el cargador real de pi y ejercita el proveedor NaN sin credenciales
@@ -59,6 +60,10 @@ Una vez al día (`.github/workflows/pins.yml`, 06:17 UTC), para cada pieza:
 6. Abre un PR contra `master` en su propia rama, `bot/pin-<pieza>`:
    - **segura y pruebas en verde** → se fusiona sola;
    - **cualquier otra cosa** → se queda abierto, con el motivo escrito en la descripción.
+
+**Lo que se sube a mano también se apunta.** Cuando un pin cambia en `master`, y cada día antes de mirar
+si hay algo nuevo, el trabajo `current` de `pins.yml` pasa las mismas pruebas a las versiones fijadas y,
+si van bien, las añade a la lista. Sin ese punto de partida, la app no tendría con qué comparar.
 
 Hasta aquí **no le ha llegado a nadie**: solo ha cambiado el código.
 
@@ -125,6 +130,13 @@ instaló, arrancó y cargó sus extensiones con el cargador real. Lo asumido: pu
 editor todavía no enseña (y una extensión solo de terminal carga hasta que el bot la filtre), pero sus
 arreglos llegan igual.
 
+**gentle-pi y su programa van juntos.** Cada gentle-pi pide una versión exacta del programa de Gentle AI
+(la revisión de código), que viaja dentro de PiCode y no con el paquete. Por eso la app solo ofrece un
+gentle-pi suelto si pide el programa que esa PiCode ya lleva; si pide otro, llega con la siguiente release.
+
+La lista útil es `tested`. `combinations` es la que leen las PiCode 3.1.26 a 4.0.3 y se queda vacía a
+propósito: esas versiones no miran qué programa pide gentle-pi y podrían quedarse sin revisión.
+
 ## 🔎 Segura o a revisar
 
 Una versión es **segura** cuando no se cumple ninguna de estas. Si se cumple alguna, espera revisión
@@ -138,6 +150,7 @@ y el PR lo dice:
 | Cambia un script de instalación (`postinstall`…) | se ejecuta en cada instalación |
 | Dependencias nuevas | código de terceros que no estaba |
 | Su rango de pi ya no incluye el pi que lleva el producto | no funcionaría con nuestro pi |
+| gentle-pi cambia `lib/gentle-ai-binary.ts` | PiCode adapta ese fichero y solo si lo conoce: la revisión se quedaría apagada |
 | **Es el motor de engram** | su almacén, `~/.engram`, es compartido con otros agentes y un motor nuevo puede migrarlo. Siempre espera |
 
 Del motor de engram, además, se descargan los dos zip de Windows y se comprueban contra el
@@ -175,6 +188,14 @@ node build/pins.mjs bump gentle-pi
 
 Mueve el pin en el árbol y dice si es segura. Las reglas tienen sus pruebas en
 `build/pins.test.mjs`.
+
+```bash
+node build/tested-pins.mjs check
+```
+
+Si las versiones fijadas ahora están en la lista. La prueba de humo completa, en un perfil temporal, es
+`pwsh build/pin-smoke.ps1`; con ella y las pruebas del conector en verde, `node build/tested-pins.mjs record`
+las apunta.
 
 ## ⚠️ Límites
 
