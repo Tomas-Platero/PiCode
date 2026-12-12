@@ -1,6 +1,10 @@
 {
 	"versions": [
 		{
+			"version": "4.0.1",
+			"notes": "### 🐛 Bugs fixed\n\n- 📰 **What's New is easier to read.** The 4.0 pages now say what each feature does, what its limits are and where to find it, in all 14 languages. You can read them again from *Help › Show What's New*.\n\nThis is a small update. Everything in PiCode 4.0 works as before."
+		},
+		{
 			"version": "4.0.0",
 			"notes": "### ✨ New, for everyone\n\n- **Undo any request.** You can now put your files back the way they were before any request, even days later or after closing PiCode. It also restores files that a command deleted.\n- **A dot on files you haven't reviewed.** The files PiCode changes show a dot until you open them, and you can ask PiCode to explain any change.\n- **A checklist when PiCode finishes.** It lists what you asked for and how it checked each point, including anything that doesn't work.\n- **Your savings, and how each AI is doing.** See how much PiCode saved you in the last 30 days and which AI works best for you. If switching AI in the middle of a long chat is going to cost more, PiCode tells you first.\n- **Open spreadsheets, documents and videos in PiCode.** Excel, Word, PDF, video and audio files open from Artifacts. You don't need Excel or Word installed.\n\n### ⭐ New in Pro\n\n- **Cloud copies of your files.** PiCode can keep a copy of the files it changes, so you can recover them on any computer. Off by default.\n- **Memory on all your computers.** What PiCode remembers about your projects, including the messages you've written, can go with you to your other computers. Off by default.\n- **Comments on shared files.** Anyone with the link can leave a comment below the file, without PiCode or an account. You get it in PiCode and can ask it to make the change."
 		},
@@ -115,10 +119,6 @@
 		{
 			"version": "3.1.3",
 			"notes": "### 🐛 Fixed\n\n- **No more \"Session transport startup failed\" in the chat.** If you came over from beta or experimental, a folder PiCode uses to let your chats reach each other was copied without its private permissions, so every new chat warned about it. PiCode now sets it up again, and your chats can message each other as before."
-		},
-		{
-			"version": "3.1.2",
-			"notes": "### 🐛 Fixed\n\n- **The tabs on the right are back in Agent.** Files, search, changes, terminal and the rest are back as tabs on top of the right bar, so you can switch between them in one click, also after opening Extensions from the menu."
 		}
 	]
 }
