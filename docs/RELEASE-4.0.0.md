@@ -7,15 +7,15 @@ Cuando la release esté publicada, esta sección sustituye al «What changed» g
 
 ### ✨ New, for everyone
 
-- **Go back in time.** Undo any request, even days later, and even a file the agent deleted with a command.
-- **Nothing slips past you.** Files the agent changed stay marked until you've looked at them, like unread mail.
-- **Checked, point by point.** When it finishes, you see what you asked for and which command proved it.
-- **Pulse and savings.** See which AI works best for you, how much you've saved, and get a heads-up before switching models costs you more.
-- **See everything inside PiCode.** Spreadsheets, Word documents, PDFs, video and audio now open right on the Artifacts page.
+- **Undo any request.** You can now put your files back the way they were before any request, even days later or after closing PiCode. It also restores files that a command deleted.
+- **A dot on files you haven't reviewed.** The files PiCode changes show a dot until you open them, and you can ask PiCode to explain any change.
+- **A checklist when PiCode finishes.** It lists what you asked for and how it checked each point, including anything that doesn't work.
+- **Your savings, and how each AI is doing.** See how much PiCode saved you in the last 30 days and which AI works best for you. If switching AI in the middle of a long chat is going to cost more, PiCode tells you first.
+- **Open spreadsheets, documents and videos in PiCode.** Excel, Word, PDF, video and audio files open from Artifacts. You don't need Excel or Word installed.
 
 ### ⭐ New in Pro
 
-- **Safe copies in the cloud.** The files the agent changes are kept safe, so you can get them back on any computer.
-- **Your memory on every computer.** What PiCode remembers travels with you, including the messages you've written.
-- **Comments on what you share.** Whoever opens your link can leave you a comment, and PiCode can fix it for you under the same link.
+- **Cloud copies of your files.** PiCode can keep a copy of the files it changes, so you can recover them on any computer. Off by default.
+- **Memory on all your computers.** What PiCode remembers about your projects, including the messages you've written, can go with you to your other computers. Off by default.
+- **Comments on shared files.** Anyone with the link can leave a comment below the file, without PiCode or an account. You get it in PiCode and can ask it to make the change.
 ```

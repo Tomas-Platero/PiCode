@@ -535,58 +535,58 @@ function tapDemo(parent: HTMLElement, store: DisposableStore, icon: ThemeIcon, c
 
 function timeMachinePreview(parent: HTMLElement, store: DisposableStore): void {
 	tapDemo(parent, store, Codicon.history,
-		localize('picodeWhatsNew.timeMachine.demo', "Something went wrong? Go back."),
+		localize('picodeWhatsNew.timeMachine.demo', "Undo the last request."),
 		localize('picodeWhatsNew.timeMachine.row', "3 files changed, 1 deleted"),
 		localize('picodeWhatsNew.timeMachine.button', "Go back"),
-		localize('picodeWhatsNew.timeMachine.result', "Everything is as it was before."));
+		localize('picodeWhatsNew.timeMachine.result', "Your files are back the way they were."));
 }
 
 function unreadPreview(parent: HTMLElement, store: DisposableStore): void {
 	tapDemo(parent, store, Codicon.mail,
-		localize('picodeWhatsNew.unread.demo', "Open the file to mark it as read."),
-		localize('picodeWhatsNew.unread.row', "login.ts changed, not read yet"),
+		localize('picodeWhatsNew.unread.demo', "Open the file to clear its dot."),
+		localize('picodeWhatsNew.unread.row', "login.ts has changed"),
 		localize('picodeWhatsNew.unread.button', "Open it"),
-		localize('picodeWhatsNew.unread.result', "Read. Nothing left to look at."));
+		localize('picodeWhatsNew.unread.result', "No files left to review."));
 }
 
 function checksPreview(parent: HTMLElement, store: DisposableStore): void {
 	tapDemo(parent, store, Codicon.passFilled,
-		localize('picodeWhatsNew.checks.demo', "Ask for something and see the list."),
+		localize('picodeWhatsNew.checks.demo', "See how PiCode checks a point."),
 		localize('picodeWhatsNew.checks.row', "Add a sign-in button"),
 		localize('picodeWhatsNew.checks.button', "Check it"),
-		localize('picodeWhatsNew.checks.result', "Done and tested."));
+		localize('picodeWhatsNew.checks.result', "✅ Confirmed by running the tests."));
 }
 
 function pulsePreview(parent: HTMLElement, store: DisposableStore): void {
 	tapDemo(parent, store, Codicon.pulse,
-		localize('picodeWhatsNew.pulse.demo', "Try switching AI halfway."),
-		localize('picodeWhatsNew.pulse.row', "This chat is already cheap to continue"),
+		localize('picodeWhatsNew.pulse.demo', "Switch AI in the middle of a chat."),
+		localize('picodeWhatsNew.pulse.row', "A long chat with the same AI"),
 		localize('picodeWhatsNew.pulse.button', "Switch AI"),
-		localize('picodeWhatsNew.pulse.result', "PiCode asks first, because it would cost more."));
+		localize('picodeWhatsNew.pulse.result', "Switching now will cost more. Continue?"));
 }
 
 function viewersPreview(parent: HTMLElement, store: DisposableStore): void {
 	tapDemo(parent, store, Codicon.preview,
-		localize('picodeWhatsNew.viewers.demo', "Open a file."),
+		localize('picodeWhatsNew.viewers.demo', "Open the spreadsheet."),
 		localize('picodeWhatsNew.viewers.row', "report.xlsx"),
 		localize('picodeWhatsNew.viewers.button', "Open"),
-		localize('picodeWhatsNew.viewers.result', "The spreadsheet opens inside PiCode."));
+		localize('picodeWhatsNew.viewers.result', "The spreadsheet is open in PiCode."));
 }
 
 function safeCopiesPreview(parent: HTMLElement, store: DisposableStore): void {
 	tapDemo(parent, store, Codicon.cloud,
-		localize('picodeWhatsNew.safeCopies.demo', "Your computer broke. Now what?"),
+		localize('picodeWhatsNew.safeCopies.demo', "Recover your files on another computer."),
 		localize('picodeWhatsNew.safeCopies.row', "Your files from yesterday"),
 		localize('picodeWhatsNew.safeCopies.button', "Recover"),
-		localize('picodeWhatsNew.safeCopies.result', "They're back, on your new computer."));
+		localize('picodeWhatsNew.safeCopies.result', "Your files are on this computer again."));
 }
 
 function clientCommentsPreview(parent: HTMLElement, store: DisposableStore): void {
 	tapDemo(parent, store, Codicon.commentDiscussion,
-		localize('picodeWhatsNew.clientComments.demo', "A comment just arrived."),
+		localize('picodeWhatsNew.clientComments.demo', "You have a new comment."),
 		localize('picodeWhatsNew.clientComments.row', "“Could the title be bigger?”"),
 		localize('picodeWhatsNew.clientComments.button', "Ask PiCode to fix it"),
-		localize('picodeWhatsNew.clientComments.result', "Fixed. The same link shows the new version."));
+		localize('picodeWhatsNew.clientComments.result', "Done. The link now shows the new version."));
 }
 
 /** A caption for the demo, and a button that plays it again. */
