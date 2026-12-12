@@ -1,3 +1,14 @@
 {
-  "combinations": []
+  "combinations": [],
+  "tested": [
+    {
+      "pi": "1.9.1",
+      "gentle-pi": "5.3.0",
+      "gentle-engram": "0.8.0",
+      "pi-intercom": "0.19.0",
+      "pi-web-access": "0.48.0",
+      "engram": "3.7.2",
+      "gentle-ai": "5.3.0"
+    }
+  ]
 }

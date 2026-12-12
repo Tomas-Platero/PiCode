@@ -249,7 +249,8 @@ export async function checkPackageUpdates(rows: readonly PackageUpdateRowInput[]
 			return { path: row.path, name: row.name, state: 'uncheckable' as const, reason: l10n.t('Its version is fixed') };
 		}
 		const latest = isProductPackage(checkable.name)
-			? compatibleTestedVersion(deps.testedVersions, checkable.name, deps.installedVersions ?? {})
+			// With the list read and nothing newer in it, the installed version is the one to have.
+			? compatibleTestedVersion(deps.testedVersions, checkable.name, deps.installedVersions ?? {}) ?? (deps.testedVersions === undefined ? undefined : row.version)
 			: await npmLatestFor(checkable.name, deps, cache, flights);
 		return { path: row.path, name: row.name, ...updateStatusFor(row.version, latest, checkable) };
 	}));

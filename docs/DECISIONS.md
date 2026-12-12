@@ -1711,6 +1711,30 @@ este fallo demuestra que una versión nueva puede romper el agente sin que nadie
   prueba (`compatibleTestedVersion`, `tested-versions.ts`), así que combinar versiones probadas por
   separado no oferta una mezcla que nadie probó.
 
+### Adenda 3 (2026-12-12) · La lista de versiones probadas se rellena de verdad
+
+> *"Compruebalo"* · *"Sí, arréglalo"* — al ver que la lista llevaba vacía desde que se creó.
+
+**Contexto:** con la lista vacía, la app no ofrecía nada entre versiones. El bot lo intentó tres veces
+(gentle-pi 5.2.1 y 5.3.0, pi 1.9.0) y las pruebas fallaron siempre antes de apuntarla: gentle-pi y el
+programa de Gentle AI van a la par y el bot solo movía uno; lo de pi se arregló en la 3.2.1. Lo que se
+subía a mano no pasaba por ahí. Además, la página *Paquetes* decía que no se había podido consultar npm.
+
+**Decisión:**
+
+- `pins.mjs` lee del paquete gentle-pi qué programa pide, comprueba su suma en sum.golang.org y mueve las
+  dos piezas. Si cambia `lib/gentle-ai-binary.ts`, el fichero que PiCode adapta, espera revisión.
+- `pins.yml` gana el trabajo `current`, que prueba y apunta las versiones fijadas aunque se suban a mano.
+- Cada fila lleva también la versión del programa (`gentle-ai`). La app ofrece un gentle-pi suelto solo si
+  pide el programa que ya lleva (`compatibleTestedVersion`); `prepareGentleReview` compara lo mismo, en vez
+  de exigir una versión exacta de gentle-pi escrita en el código.
+- Las filas van en `tested`. `combinations`, la que leen las versiones 3.1.26 a 4.0.3, se queda vacía: no
+  comprueban el programa y un gentle-pi nuevo las dejaría sin revisión.
+- Con la lista leída y nada más nuevo, *Paquetes* dice que la pieza está al día.
+
+**Consecuencias:** las actualizaciones sueltas vuelven a partir de la primera PiCode que lleve este cambio.
+Un gentle-pi que pida otro programa sigue llegando solo con una release.
+
 ## ADR-036 — Los límites de ChatGPT y Claude, en la vista de estado
 
 **Estado:** aceptada (2026-10-29).
