@@ -516,77 +516,223 @@ const PREVIEWS: Record<WhatsNewPreview, (parent: HTMLElement, store: DisposableS
 	clientComments: clientCommentsPreview,
 };
 
-/** The demo of the 4.0 pages: one thing as it is, one button, and what you get. */
-function tapDemo(parent: HTMLElement, store: DisposableStore, icon: ThemeIcon, caption: string, before: string, action: string, after: string): void {
+// The demos of the 4.0 pages show real examples: the requests, files, checks, figures and comments
+// come from a test project run in PiCode, and the words are the ones its screens use.
+
+const REAL_FILES = ['greeting.js', 'greeting.test.js', 'old-notes.txt'];
+
+function realRequest(): string {
+	return localize('picodeWhatsNew.real.request', "Add a goodbye function to greeting.js with a test, and delete old-notes.txt. Run the tests.");
+}
+
+function realCloudRequest(): string {
+	return localize('picodeWhatsNew.real.cloudRequest', "Create a file cloud-test.txt with the text: safe copy of PiCode 4.0");
+}
+
+/** A demo with steps: `draw` paints the step, and `go` moves to another one. */
+function stepDemo<T>(parent: HTMLElement, store: DisposableStore, caption: string, first: T, draw: (body: HTMLElement, store: DisposableStore, step: T, go: (next: T) => void) => void): void {
 	demoBar(parent, caption, store);
-	const list = append(parent, $('.picode-whatsnew-list'));
+	const body = append(parent, $('.picode-whatsnew-real'));
 	const drawStore = store.add(new DisposableStore());
-	const draw = (done: boolean) => {
+	const go = (step: T) => {
 		drawStore.clear();
-		clearNode(list);
-		demoRow(list, icon, before, '', '.head');
-		if (done) {
-			demoRow(list, Codicon.passFilled, after, '', '.restored');
-		}
-		demoChip(append(list, $('.picode-whatsnew-chips')), done ? localize('picodeWhatsNew.instructions.demoAgain', "Start over") : action, !done, drawStore, () => draw(!done));
+		clearNode(body);
+		draw(body, drawStore, step, go);
 	};
-	draw(false);
+	go(first);
+}
+
+/** A list like the ones PiCode opens at the top of the window. */
+function realList(parent: HTMLElement, title: string): HTMLElement {
+	const list = append(parent, $('.picode-whatsnew-real-box'));
+	append(list, $('.picode-whatsnew-real-title')).textContent = title;
+	return list;
+}
+
+function realListRow(list: HTMLElement, store: DisposableStore, icon: ThemeIcon | undefined, label: string, detail: string, run: () => void): void {
+	const row = append(list, $('button.picode-whatsnew-real-row', { type: 'button' }));
+	if (icon) {
+		append(row, $(`span${ThemeIcon.asCSSSelector(icon)}`));
+	}
+	const text = append(row, $('span.picode-whatsnew-real-text'));
+	append(text, $('span')).textContent = label;
+	if (detail) {
+		append(text, $('span.picode-whatsnew-real-muted')).textContent = detail;
+	}
+	store.add(addDisposableListener(row, EventType.CLICK, run));
+}
+
+/** A question like the ones PiCode asks in its own window. */
+function realQuestion(parent: HTMLElement, store: DisposableStore, title: string, detail: string, files: readonly string[], buttons: readonly (readonly [string, () => void])[]): void {
+	const box = append(parent, $('.picode-whatsnew-real-box.question'));
+	append(box, $('strong')).textContent = title;
+	append(box, $('.picode-whatsnew-real-muted')).textContent = detail;
+	for (const file of files) {
+		append(box, $('.picode-whatsnew-real-file')).textContent = file;
+	}
+	const chips = append(box, $('.picode-whatsnew-chips'));
+	buttons.forEach(([label, run], index) => demoChip(chips, label, index === 0, store, run));
+}
+
+function realResult(parent: HTMLElement, store: DisposableStore, text: string, again: () => void): void {
+	demoRow(parent, Codicon.passFilled, text, '', '.restored');
+	demoChip(append(parent, $('.picode-whatsnew-chips')), localize('picodeWhatsNew.instructions.demoAgain', "Start over"), false, store, again);
+}
+
+function realTable(parent: HTMLElement, rows: readonly (readonly string[])[]): void {
+	const body = append(append(parent, $('table.picode-whatsnew-real-table')), $('tbody'));
+	for (const cells of rows) {
+		const row = append(body, $('tr'));
+		for (const cell of cells) {
+			append(row, $('td')).textContent = cell;
+		}
+	}
 }
 
 function timeMachinePreview(parent: HTMLElement, store: DisposableStore): void {
-	tapDemo(parent, store, Codicon.history,
-		localize('picodeWhatsNew.timeMachine.demo', "Undo the last request."),
-		localize('picodeWhatsNew.timeMachine.row', "3 files changed, 1 deleted"),
-		localize('picodeWhatsNew.timeMachine.button', "Go back"),
-		localize('picodeWhatsNew.timeMachine.result', "Your files are back the way they were."));
+	const files = localize('picodeWhatsNew.real.files', "{0} files", REAL_FILES.length);
+	stepDemo<'list' | 'ask' | 'done'>(parent, store, localize('picodeWhatsNew.timeMachine.demo', "Undo the last request."), 'list', (body, store, step, go) => {
+		if (step === 'list') {
+			realListRow(realList(body, localize('picodeWhatsNew.real.goBackTitle', "Go back in time")), store, Codicon.history, realRequest(), files, () => go('ask'));
+		} else if (step === 'ask') {
+			realQuestion(body, store,
+				localize('picodeWhatsNew.real.goBackAsk', "Go back to before “{0}”?", realRequest()),
+				localize('picodeWhatsNew.real.goBackDetail', "These files go back to how they were. Files you changed since are left as they are."),
+				REAL_FILES,
+				[[localize('picodeWhatsNew.real.goBack', "Go back"), () => go('done')], [localize('picodeWhatsNew.real.cancel', "Cancel"), () => go('list')]]);
+		} else {
+			realResult(body, store, localize('picodeWhatsNew.real.undid', "Undid the changes in {0}.", files), () => go('list'));
+		}
+	});
 }
 
 function unreadPreview(parent: HTMLElement, store: DisposableStore): void {
-	tapDemo(parent, store, Codicon.mail,
-		localize('picodeWhatsNew.unread.demo', "Open the file to clear its dot."),
-		localize('picodeWhatsNew.unread.row', "login.ts has changed"),
-		localize('picodeWhatsNew.unread.button', "Open it"),
-		localize('picodeWhatsNew.unread.result', "No files left to review."));
+	stepDemo<readonly string[]>(parent, store, localize('picodeWhatsNew.unread.demo', "Open the file to clear its dot."), REAL_FILES, (body, store, left, go) => {
+		if (left.length === 0) {
+			realResult(body, store, localize('picodeWhatsNew.real.upToDate', "You’re up to date: there is nothing new to look at."), () => go(REAL_FILES));
+			return;
+		}
+		const list = realList(body, localize('picodeWhatsNew.real.unreadTitle', "Changes you haven’t looked at"));
+		for (const file of left) {
+			realListRow(list, store, Codicon.circleFilled, file, realRequest(), () => go(left.filter(other => other !== file)));
+		}
+		realListRow(list, store, Codicon.checkAll, localize('picodeWhatsNew.real.markAll', "Mark all as read"), '', () => go([]));
+	});
 }
 
 function checksPreview(parent: HTMLElement, store: DisposableStore): void {
-	tapDemo(parent, store, Codicon.passFilled,
-		localize('picodeWhatsNew.checks.demo', "See how PiCode checks a point."),
-		localize('picodeWhatsNew.checks.row', "Add a sign-in button"),
-		localize('picodeWhatsNew.checks.button', "Check it"),
-		localize('picodeWhatsNew.checks.result', "✅ Confirmed by running the tests."));
+	const answers = [
+		{
+			file: 'greet.js', proven: 1, mark: '✅',
+			asked: localize('picodeWhatsNew.real.greetAsked', "Change the greeting in greet.js and check it by running a command."),
+			proof: localize('picodeWhatsNew.real.greetProof', "The command showed that greet('Ana') returns “Hello, Ana”."),
+		},
+		{
+			file: 'cloud-test.txt', proven: 0, mark: '⚪',
+			asked: localize('picodeWhatsNew.real.cloudAsked', "Create cloud-test.txt with the text given."),
+			proof: localize('picodeWhatsNew.real.cloudProof', "The file contains exactly “safe copy of PiCode 4.0”."),
+		},
+	];
+	stepDemo(parent, store, localize('picodeWhatsNew.real.checksDemo', "See the list PiCode wrote after two requests."), 0, (body, store, shown, go) => {
+		const chips = append(body, $('.picode-whatsnew-chips'));
+		answers.forEach(({ file }, index) => demoChip(chips, file, index === shown, store, () => go(index)));
+		const { proven, mark, asked, proof } = answers[shown];
+		append(body, $('strong')).textContent = localize('picodeWhatsNew.real.checked', "Checked: {0} of {1}", proven, 1);
+		const line = append(body, $('div'));
+		append(line, $('span')).textContent = `${mark} `;
+		append(line, $('strong')).textContent = asked;
+		append(line, $('span')).textContent = ` — ${proof}`;
+		append(body, $('.picode-whatsnew-real-muted')).textContent = localize('picodeWhatsNew.real.checksNote', "✅ means a command showed it. ⚪ means PiCode says so, without a command to prove it.");
+	});
 }
 
 function pulsePreview(parent: HTMLElement, store: DisposableStore): void {
-	tapDemo(parent, store, Codicon.pulse,
-		localize('picodeWhatsNew.pulse.demo', "Switch AI in the middle of a chat."),
-		localize('picodeWhatsNew.pulse.row', "A long chat with the same AI"),
-		localize('picodeWhatsNew.pulse.button', "Switch AI"),
-		localize('picodeWhatsNew.pulse.result', "Switching now will cost more. Continue?"));
+	stepDemo(parent, store, localize('picodeWhatsNew.pulse.demo', "Switch AI in the middle of a chat."), false, (body, store, asking, go) => {
+		if (asking) {
+			const back = () => go(false);
+			realQuestion(body, store,
+				localize('picodeWhatsNew.real.switchAsk', "Switch AI in the middle of this conversation?"),
+				localize('picodeWhatsNew.real.switchDetail', "The new one has to read everything again, about {0} tokens, so this message will cost more. Staying with the same AI is cheaper.", (67_200).toLocaleString(platformLanguage)),
+				[],
+				[[localize('picodeWhatsNew.real.switchAnyway', "Switch anyway"), back], [localize('picodeWhatsNew.real.dontAsk', "Don’t ask again"), back], [localize('picodeWhatsNew.real.cancel', "Cancel"), back]]);
+			return;
+		}
+		const saved = append(body, $('.picode-whatsnew-real-box.question'));
+		append(saved, $('strong')).textContent = `💰 ${localize('picodeWhatsNew.real.saved', "Saved in the last 30 days")}`;
+		append(saved, $('.picode-whatsnew-real-money')).textContent = `≈ ${(0.57).toLocaleString(platformLanguage, { style: 'currency', currency: 'USD' })}`;
+		append(saved, $('.picode-whatsnew-real-muted')).textContent = localize('picodeWhatsNew.real.reused', "{0} tokens reused instead of paid again", (772_352).toLocaleString(platformLanguage));
+		const models = append(body, $('.picode-whatsnew-real-box.question'));
+		append(models, $('strong')).textContent = `📊 ${localize('picodeWhatsNew.real.bestAi', "Which AI works best for you")}`;
+		for (const [model, answers] of [['deepseek-v4-pro', 2], ['gpt-6.1-terra', 4]] as const) {
+			const row = append(models, $('.picode-whatsnew-real-model'));
+			append(row, $('span')).textContent = model;
+			append(row, $('span.picode-whatsnew-real-muted')).textContent = localize('picodeWhatsNew.real.tooSoon', "Too soon to say · {0} answers", answers);
+		}
+		demoChip(append(body, $('.picode-whatsnew-chips')), localize('picodeWhatsNew.pulse.button', "Switch AI"), true, store, () => go(true));
+	});
 }
 
 function viewersPreview(parent: HTMLElement, store: DisposableStore): void {
-	tapDemo(parent, store, Codicon.preview,
-		localize('picodeWhatsNew.viewers.demo', "Open the spreadsheet."),
-		localize('picodeWhatsNew.viewers.row', "report.xlsx"),
-		localize('picodeWhatsNew.viewers.button', "Open"),
-		localize('picodeWhatsNew.viewers.result', "The spreadsheet is open in PiCode."));
+	const files = [localize('picodeWhatsNew.real.sheetFile', "sales.xlsx"), localize('picodeWhatsNew.real.docFile', "proposal.docx")];
+	stepDemo(parent, store, localize('picodeWhatsNew.real.viewersDemo', "Open a file."), 0, (body, store, shown, go) => {
+		const chips = append(body, $('.picode-whatsnew-chips'));
+		files.forEach((file, index) => demoChip(chips, `${index === 0 ? '📊' : '📄'} ${file}`, index === shown, store, () => go(index)));
+		const page = append(body, $('.picode-whatsnew-real-box.page'));
+		append(page, $('.picode-whatsnew-real-title')).textContent = files[shown];
+		if (shown === 0) {
+			realTable(page, [
+				[localize('picodeWhatsNew.real.coffee', "Coffee"), localize('picodeWhatsNew.real.october', "October"), localize('picodeWhatsNew.real.november', "November")],
+				[localize('picodeWhatsNew.real.houseBlend', "House blend"), '1240', '1385'],
+				[localize('picodeWhatsNew.real.decaf', "Decaf"), '410', '465'],
+				[localize('picodeWhatsNew.real.singleOrigin', "Single origin"), '890', '1020'],
+			]);
+			return;
+		}
+		append(page, $('.picode-whatsnew-real-h1')).textContent = localize('picodeWhatsNew.real.docTitle', "Website redesign");
+		append(page, $('div')).textContent = localize('picodeWhatsNew.real.docIntro', "A new online shop for Northside Coffee, ready before the spring menu.");
+		append(page, $('.picode-whatsnew-real-h2')).textContent = localize('picodeWhatsNew.real.docIncluded', "What is included");
+		const list = append(page, $('ul'));
+		for (const item of [
+			localize('picodeWhatsNew.real.docPages', "Home, shop and contact pages"),
+			localize('picodeWhatsNew.real.docPayments', "Card payments"),
+			localize('picodeWhatsNew.real.docChanges', "Two rounds of changes"),
+		]) {
+			append(list, $('li')).textContent = item;
+		}
+	});
 }
 
 function safeCopiesPreview(parent: HTMLElement, store: DisposableStore): void {
-	tapDemo(parent, store, Codicon.cloud,
-		localize('picodeWhatsNew.safeCopies.demo', "Recover your files on another computer."),
-		localize('picodeWhatsNew.safeCopies.row', "Your files from yesterday"),
-		localize('picodeWhatsNew.safeCopies.button', "Recover"),
-		localize('picodeWhatsNew.safeCopies.result', "Your files are on this computer again."));
+	stepDemo(parent, store, localize('picodeWhatsNew.safeCopies.demo', "Recover your files on another computer."), false, (body, store, back, go) => {
+		if (back) {
+			realResult(body, store, localize('picodeWhatsNew.real.recovered', "Recovered {0} file.", 1), () => go(false));
+			return;
+		}
+		realListRow(realList(body, localize('picodeWhatsNew.real.recoverTitle', "Recover files from the cloud")), store, undefined, realCloudRequest(), `live · ${localize('picodeWhatsNew.real.file', "{0} file", 1)}`, () => go(true));
+	});
 }
 
 function clientCommentsPreview(parent: HTMLElement, store: DisposableStore): void {
-	tapDemo(parent, store, Codicon.commentDiscussion,
-		localize('picodeWhatsNew.clientComments.demo', "You have a new comment."),
-		localize('picodeWhatsNew.clientComments.row', "“Could the title be bigger?”"),
-		localize('picodeWhatsNew.clientComments.button', "Ask PiCode to fix it"),
-		localize('picodeWhatsNew.clientComments.result', "Done. The link now shows the new version."));
+	const comment = localize('picodeWhatsNew.real.comment', "Carlos should be 1050, not 950.");
+	stepDemo<'new' | 'actions' | 'fixed'>(parent, store, localize('picodeWhatsNew.clientComments.demo', "You have a new comment."), 'new', (body, store, step, go) => {
+		realTable(body, [
+			[localize('picodeWhatsNew.real.name', "name"), localize('picodeWhatsNew.real.sales', "sales")],
+			['Ana', '1200'],
+			['Carlos', step === 'fixed' ? '1050' : '950'],
+			['Lucía', '1500'],
+		]);
+		if (step === 'new') {
+			demoRow(body, Codicon.commentDiscussion, localize('picodeWhatsNew.real.newComment', "New comment on {0}", localize('picodeWhatsNew.real.csvFile', "sales.csv")), '', '.head');
+			demoChip(append(body, $('.picode-whatsnew-chips')), localize('picodeWhatsNew.real.seeIt', "See it"), true, store, () => go('actions'));
+		} else if (step === 'actions') {
+			const list = realList(body, comment);
+			realListRow(list, store, Codicon.sparkle, localize('picodeWhatsNew.clientComments.button', "Ask PiCode to fix it"), '', () => go('fixed'));
+			realListRow(list, store, Codicon.cloudUpload, localize('picodeWhatsNew.real.sameLink', "Put the new version on the same link"), '', () => go('fixed'));
+			realListRow(list, store, Codicon.check, localize('picodeWhatsNew.real.markDone', "Mark as done"), '', () => go('new'));
+		} else {
+			realResult(body, store, localize('picodeWhatsNew.real.linkUpdated', "Done. The same link now shows the new version."), () => go('new'));
+		}
+	});
 }
 
 /** A caption for the demo, and a button that plays it again. */

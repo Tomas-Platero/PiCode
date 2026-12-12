@@ -52,6 +52,14 @@ Si algo cambia en el proyecto, se actualiza la frase o se añade una nueva, pero
 * **Una sola voz:** El mismo concepto se dice igual en todas partes; si un dato necesita explicación técnica, esa explicación va a `docs/` o a los ficheros de tareas, no a la pantalla.
 * **Acción = botón:** Si el texto pide hacer algo, se convierte en acción ejecutable (ver «Acciones directas» arriba); no se deja como instrucción de texto.
 
+### Cómo se escribe: la guía manda
+>
+> *"Crea un md para saber como has de escribir notas, textos y demás como has aprendido. Y úsalo siempre para saber como escribir dentro de la app"* — 2026-12-12
+
+* **Antes de escribir o traducir cualquier texto que lea una persona** (botones, avisos, ajustes, errores, *What's New*, la release, la web o los correos) **se lee [`docs/ESCRIBIR.md`](docs/ESCRIBIR.md)** y se sigue.
+* **En corto:** el título dice qué es, sin preguntas ni eslóganes; después, qué puedes hacer ahora, los límites y dónde está. Cada idioma se escribe de nuevo, como lo diría alguien de allí.
+* **Si el dueño corrige un texto,** la lección se apunta en esa guía.
+
 ### En pantalla se dice PiCode, no pi
 >
 > *"no hables de pi si no de PiCode pi es solo el agente y se menciona como algo que es interno"* — 2026-12-04
@@ -786,3 +794,5 @@ Si algo cambia en el proyecto, se actualiza la frase o se añade una nueva, pero
 * **2026-12-11** · PiCode 4.0, en la rama `feat/4.0` y sin publicar («la rama es sobre la 4.0 todo esteo va a al 4.0», «y haz también lo que había en el plan»). Gratis: *Máquina del tiempo* (volver a antes de cualquier encargo), *Código sin leer*, *Comprobado*, *Pulso y ahorro*, y PDF, vídeo, audio, hojas y Word dentro de PiCode. Pro: copias a salvo en la nube, la memoria en todos tus ordenadores y comentarios de quien abre un enlace compartido. Detalle: ADR-056, [`docs/PICODE-4.md`](docs/PICODE-4.md).
 
 * **2026-12-12** · Release 4.0.0 («Si hazlo») y 4.0.1 («Sí, sácala»), esta solo con los textos de *What's New* («las notas son muy IA quiero que las mejores, que sean cálidas y estén bien traducidas para cada idioma usandolo coloquialmente», «revisa otras notas como las de vscode, pi, gentle, etc para que sepas como han de sonar»). Desde ahora las novedades se escriben como las de otros programas: el título dice qué es, sin preguntas ni eslóganes; la primera frase cuenta el problema o qué puedes hacer ahora; después, los límites y dónde está, con el nombre que enseña la app en cada idioma.
+
+* **2026-12-12** · Release 4.0.2 («Sí, publica todo»): los ejemplos de *What's New* son de verdad («en los ejemplos necesitamos ejemplos reales también, no te los inventes»). Las siete demos de la 4.0, en la app y en la web, enseñan encargos, archivos, cifras y avisos sacados de usar PiCode con proyectos de prueba, con las palabras de sus pantallas en cada idioma. Entra también la guía para escribir textos ([`docs/ESCRIBIR.md`](docs/ESCRIBIR.md)), con esa regla.

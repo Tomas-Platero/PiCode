@@ -1446,6 +1446,7 @@ button.picode-whatsnew-imagetool.active {
 
 @media (prefers-reduced-motion: reduce) {
 	.picode-whatsnew-pop,
+	.picode-whatsnew-real-box,
 	.picode-whatsnew-mark,
 	.picode-whatsnew-visual-fill,
 	.picode-whatsnew-visual-source,
@@ -1513,4 +1514,136 @@ button.picode-whatsnew-imagetool.active {
 .picode-whatsnew-demo > .picode-whatsnew-chips:not(:last-child),
 .picode-whatsnew-list > .picode-whatsnew-chips:first-child {
 	margin-bottom: 8px;
+}
+
+/* The 4.0 demos: the lists, questions and files as PiCode shows them. */
+.picode-whatsnew-real {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	font-size: 13px;
+	line-height: 1.45;
+}
+
+.picode-whatsnew-real-box {
+	overflow: hidden;
+	border: 1px solid color-mix(in srgb, var(--vscode-foreground) 16%, transparent);
+	border-radius: 8px;
+	background: color-mix(in srgb, var(--vscode-foreground) 4%, transparent);
+	animation: picode-whatsnew-appear 0.25s ease-out;
+}
+
+.picode-whatsnew-real-box:is(.question, .page) {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	padding: 10px 12px;
+}
+
+.picode-whatsnew-real-box .picode-whatsnew-chips {
+	margin-top: 6px;
+}
+
+.picode-whatsnew-real-title {
+	padding: 5px 10px;
+	border-bottom: 1px solid color-mix(in srgb, var(--vscode-foreground) 12%, transparent);
+	font-size: 12px;
+	text-align: center;
+}
+
+.picode-whatsnew-real-box.page .picode-whatsnew-real-title {
+	margin-bottom: 6px;
+	padding: 0 0 6px;
+	font-weight: 600;
+	text-align: start;
+}
+
+button.picode-whatsnew-real-row {
+	display: flex;
+	align-items: baseline;
+	gap: 8px;
+	width: 100%;
+	padding: 6px 10px;
+	border: none;
+	background: none;
+	color: inherit;
+	font: inherit;
+	text-align: start;
+	cursor: pointer;
+}
+
+button.picode-whatsnew-real-row:hover {
+	background: var(--vscode-list-hoverBackground);
+}
+
+button.picode-whatsnew-real-row > .codicon {
+	flex: none;
+	align-self: flex-start;
+	margin-top: 1px;
+}
+
+button.picode-whatsnew-real-row > .codicon-circle-filled {
+	color: var(--vscode-charts-blue);
+	font-size: 10px;
+	line-height: 18px;
+}
+
+.picode-whatsnew-real-text {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+
+.picode-whatsnew-real-muted {
+	color: var(--vscode-descriptionForeground);
+	font-size: 12px;
+}
+
+.picode-whatsnew-real-file {
+	font-family: var(--monaco-monospace-font);
+	font-size: 12px;
+}
+
+.picode-whatsnew-real-money {
+	color: var(--vscode-charts-green);
+	font-size: 26px;
+	font-weight: 600;
+	line-height: 1.2;
+}
+
+.picode-whatsnew-real-model {
+	display: flex;
+	justify-content: space-between;
+	gap: 12px;
+}
+
+.picode-whatsnew-real-table {
+	align-self: flex-start;
+	border-collapse: collapse;
+}
+
+.picode-whatsnew-real-table td {
+	padding: 4px 10px;
+	border: 1px solid color-mix(in srgb, var(--vscode-foreground) 25%, transparent);
+}
+
+.picode-whatsnew-real-table tr:first-child td {
+	background: color-mix(in srgb, var(--vscode-foreground) 10%, transparent);
+	font-weight: 600;
+}
+
+.picode-whatsnew-real-h1 {
+	font-size: 19px;
+	font-weight: 600;
+}
+
+.picode-whatsnew-real-h2 {
+	margin-top: 4px;
+	font-size: 15px;
+	font-weight: 600;
+}
+
+.picode-whatsnew-real-box ul {
+	margin: 0;
+	padding-inline-start: 20px;
 }
