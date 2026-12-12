@@ -12,7 +12,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { test } from 'node:test';
-import { gentleSettings, setGentleSetting } from '../src/gentle-settings.ts';
+import { gentleSettings, keepBackgroundChoice, setGentleSetting } from '../src/gentle-settings.ts';
 
 function profile(): string {
 	return fs.mkdtempSync(path.join(os.tmpdir(), 'picode-gentle-'));
@@ -21,7 +21,7 @@ function profile(): string {
 const home = (dir: string, file: string): string => path.join(dir, 'gentle-ai', file);
 
 test('a profile with nothing saved starts on the default persona and normal permissions', () => {
-	assert.deepEqual(gentleSettings(profile()), { persona: 'gentleman', permissions: 'normal', permissionsBroken: false, background: false });
+	assert.deepEqual(gentleSettings(profile()), { persona: 'gentleman', permissions: 'normal', permissionsBroken: false, background: true });
 });
 
 test('the persona is written the way gentle writes it, and read back', () => {
@@ -66,12 +66,31 @@ test('a request for anything else is refused and writes nothing', () => {
 	assert.equal(fs.existsSync(path.join(dir, 'gentle-ai')), false);
 });
 
-test('background jobs are written in the shape gentle decodes, and start off', () => {
+test('background jobs are written in the shape gentle decodes, and start on', () => {
 	const dir = profile();
-	assert.equal(gentleSettings(dir).background, false);
+	assert.equal(gentleSettings(dir).background, true);
 	assert.equal(setGentleSetting(dir, { key: 'background', value: 'on' }).background, true);
 	assert.deepEqual(JSON.parse(fs.readFileSync(home(dir, 'background-subagents.json'), 'utf8')), { schema: 'gentle-pi.background-subagents/v1', policy: 'on' });
 	assert.equal(setGentleSetting(dir, { key: 'background', value: 'off' }).background, false);
+});
+
+test('background work stays off for whoever turned it off', () => {
+	// gentle-pi 5.3 turns a saved `off` on once unless this note says it was a choice.
+	const note = { schema: 'gentle-pi.background-subagents-default-on/v1' };
+	const chosen = profile();
+	setGentleSetting(chosen, { key: 'background', value: 'off' });
+	assert.deepEqual(JSON.parse(fs.readFileSync(home(chosen, 'background-subagents-default-on.json'), 'utf8')), note);
+	// Turned off with an earlier PiCode, which left no note.
+	const before = profile();
+	fs.mkdirSync(path.dirname(home(before, 'x')), { recursive: true });
+	fs.writeFileSync(home(before, 'background-subagents.json'), '{"schema":"gentle-pi.background-subagents/v1","policy":"off"}');
+	keepBackgroundChoice(before);
+	assert.deepEqual(JSON.parse(fs.readFileSync(home(before, 'background-subagents-default-on.json'), 'utf8')), note);
+	assert.equal(gentleSettings(before).background, false);
+	// Nothing chosen, or on: nothing to keep.
+	const untouched = profile();
+	keepBackgroundChoice(untouched);
+	assert.equal(fs.existsSync(path.join(untouched, 'gentle-ai')), false);
 });
 
 test('a background file gentle would not accept reads as off, as gentle fails closed', () => {

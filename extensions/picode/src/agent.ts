@@ -92,6 +92,7 @@ import { VENDOR } from './providers';
 import { gentleAgents, isActiveStatus } from './gentle-agents-store';
 import { conversationName, isSlashCommand } from './context';
 import { isAgentModelsCommand } from './gentle-models';
+import { keepBackgroundChoice } from './gentle-settings';
 import { isExpectedHelperNotice, isSessionTransportNotice, isStartupHousekeepingNotice, styledExtensionNotice } from './extension-notices';
 import { recordUsageHeaders } from './subscription-usage';
 import { CHAT_MODEL_ENV } from './subagent-model-fallback';
@@ -2944,6 +2945,11 @@ const handler: vscode.ChatRequestHandler = async (request, _context, stream, tok
 				chat.gentleReviewAvailable = false;
 				let omitUnmanagedGentle = false;
 				if (agentDir !== undefined) {
+					try {
+						keepBackgroundChoice(agentDir);
+					} catch (error) {
+						deps.log(`The background work choice could not be kept: ${String(error)}`);
+					}
 					try {
 						const prepared = prepareGentleReview(runtimeRoot, agentDir);
 						chat.gentleReviewAvailable = reviewEnabled && prepared;

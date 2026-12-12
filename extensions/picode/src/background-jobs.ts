@@ -231,6 +231,8 @@ export interface GentleJob {
 function gentleJobOutcome(status: unknown, exitCode: unknown): GentleJob['outcome'] {
 	switch (status) {
 		case 'running': return 'running';
+		// 'stopping' is a stop gentle-pi asked for and did not see end in two seconds: no notice follows it.
+		case 'stopping':
 		case 'stopped': return 'stopped';
 		case 'failed': return 'failed';
 		default: return typeof exitCode === 'number' && exitCode !== 0 ? 'failed' : 'finished';

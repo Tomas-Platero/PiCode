@@ -119,6 +119,8 @@ test('a job of gentle-pi opens from the answer of the tool that started it', () 
 
 test('job_stop closes a job and can never open one', () => {
 	assert.strictEqual(gentleJobOfToolResult('job_stop', { details: details('stopped') })?.running, false);
+	// Asked to stop and still ending: gentle-pi sends nothing more about it.
+	assert.strictEqual(gentleJobOfToolResult('job_stop', { details: details('stopping') })?.outcome, 'stopped');
 	assert.strictEqual(gentleJobOfToolResult('job_stop', { details: details('running') }), undefined);
 });
 

@@ -6,8 +6,8 @@ import { createHash, randomUUID } from 'node:crypto';
 import { lstatSync, readFileSync, mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import * as path from 'node:path';
 
-const supportedPackage = '5.2.1';
-const supportedRuntime = '5.2.0';
+const supportedPackage = '5.3.0';
+const supportedRuntime = '5.3.0';
 const upstreamDigest = 'd0d8dbcc825421d6d3ab38c512fd01278a7368843976d7ee1311f491964056d4';
 const adaptedDigest = '3fa6ac71a480c5fc6dc622b05d44809554ee980968a0c10e3e5a9a4d1a8d9556';
 const platformLine = '\tconst platform = options.platform ?? process.platform;';
