@@ -3337,6 +3337,8 @@
 	"picodeWhatsNew.cloudRestore.point3": "Klucze i logowania nigdy nie są przenoszone, więc dostawcę AI łączysz ponownie na każdym komputerze.",
 	"picodeWhatsNew.cloudRestore.demo": "Zobacz, jak komputer odzyskuje ustawienia.",
 	"picodeWhatsNew.cloudRestore.ready": "To już gotowe",
+	"picodeWhatsNew.fix.secondChat": "**Otwarcie drugiego czatu nie przeszkadza już pierwszemu.** Pierwszy mógł stracić pliki tymczasowe, choć wciąż pracował, i pojawiał się błąd techniczny. W odpowiedziach nie pokazuje się już też techniczna uwaga o wyszukiwaniu.",
+	"picodeWhatsNew.fix.backgroundOn": "**Praca w tle jest od razu włączona.** Dzięki Gentle AI 5.3 agenci mogą zostawić długie zadania w toku, a ty dalej prowadzisz rozmowę. Znajdziesz je w *Zadania w tle*. Jeśli ta opcja była wyłączona, taka pozostanie. Zmienisz ją w *Ustawienia › Gentle AI*.",
 	"picodeWhatsNew.fix.realExamples": "**Przykłady w nowościach są prawdziwe.** Strony o wersji 4.0 pokazują teraz prośby, pliki i odpowiedzi z samego PiCode, z tymi samymi przyciskami i komunikatami, które widzisz na co dzień.",
 	"picodeWhatsNew.fix.clearerNews": "**Nowości czyta się łatwiej.** Strony o wersji 4.0 mówią teraz, co robi każda funkcja, jakie ma ograniczenia i gdzie ją znaleźć.",
 	"picodeWhatsNew.fix.googleUltra": "**Google AI Ultra dołącza do listy.** Jeśli masz ten abonament, możesz teraz zalogować się nim w sekcji Dostawcy. Pamiętaj, że Google może przeglądać te czaty i co 7 dni prosi o ponowne logowanie.",

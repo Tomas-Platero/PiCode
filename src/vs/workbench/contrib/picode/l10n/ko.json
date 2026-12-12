@@ -3337,6 +3337,8 @@
 	"picodeWhatsNew.cloudRestore.point3": "키와 로그인 정보는 옮겨지지 않으니, AI 제공자는 컴퓨터마다 다시 연결해 주세요.",
 	"picodeWhatsNew.cloudRestore.demo": "컴퓨터가 설정을 되찾는 모습을 보세요.",
 	"picodeWhatsNew.cloudRestore.ready": "이미 준비됐어요",
+	"picodeWhatsNew.fix.secondChat": "**두 번째 채팅을 열어도 첫 번째 채팅에 영향을 주지 않아요.** 전에는 아직 작업 중인 채팅의 임시 파일이 사라지고 기술적인 오류가 표시될 수 있었어요. 검색에 관한 기술적인 메모도 이제 답변에 나오지 않아요.",
+	"picodeWhatsNew.fix.backgroundOn": "**백그라운드 작업이 처음부터 켜져 있어요.** Gentle AI 5.3에서는 채팅을 계속하는 동안 에이전트가 오래 걸리는 작업을 이어서 할 수 있어요. 작업은 ‘작업’에서 볼 수 있어요. 꺼 두었다면 그대로 꺼져 있어요. ‘설정 › Gentle AI’에서 바꿀 수 있어요.",
 	"picodeWhatsNew.fix.realExamples": "**새로운 기능 안내의 예시가 실제 사례로 바뀌었습니다.** 이제 4.0 페이지에서 PiCode로 실제 처리한 요청, 파일, 답변을 사용할 때와 같은 버튼과 메시지로 볼 수 있습니다.",
 	"picodeWhatsNew.fix.clearerNews": "**새로운 기능 안내가 읽기 쉬워졌어요.** 이제 4.0 페이지에서 각 기능이 무엇을 하는지, 어떤 제한이 있는지, 어디에 있는지 알려 줘요.",
 	"picodeWhatsNew.fix.googleUltra": "**Google AI Ultra가 목록에 추가됐어요.** 구독 중이라면 이제 제공자 화면에서 바로 로그인할 수 있어요. Google이 해당 대화를 검토할 수 있고, 7일마다 다시 로그인해야 한다는 점은 알아 두세요.",

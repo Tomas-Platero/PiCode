@@ -3337,6 +3337,8 @@
 	"picodeWhatsNew.cloudRestore.point3": "Las claves y los inicios de sesión nunca viajan: en cada equipo vuelves a conectar tu proveedor de IA.",
 	"picodeWhatsNew.cloudRestore.demo": "Mira cómo un equipo recupera sus ajustes.",
 	"picodeWhatsNew.cloudRestore.ready": "Esto ya está listo",
+	"picodeWhatsNew.fix.secondChat": "**Abrir un segundo chat ya no molesta al primero.** El primero podía quedarse sin sus archivos temporales mientras seguía trabajando, y salía un error técnico. Tampoco aparece ya en las respuestas una nota técnica sobre las búsquedas.",
+	"picodeWhatsNew.fix.backgroundOn": "**El trabajo en segundo plano viene activado.** Con Gentle AI 5.3, tus agentes pueden dejar tareas largas en marcha mientras sigues hablando, y las encuentras en *Tareas*. Si lo habías desactivado, sigue desactivado. Puedes cambiarlo en *Ajustes › Gentle AI*.",
 	"picodeWhatsNew.fix.realExamples": "**Los ejemplos de las novedades son reales.** Las páginas de la 4.0 enseñan ahora encargos, archivos y respuestas del propio PiCode, con los mismos botones y mensajes que ves al usarlo.",
 	"picodeWhatsNew.fix.clearerNews": "**Las novedades se entienden mejor.** Las páginas de la 4.0 ahora dicen qué hace cada función, qué límites tiene y dónde encontrarla.",
 	"picodeWhatsNew.fix.googleUltra": "**Google AI Ultra, ya en la lista.** Si lo tienes contratado, ahora puedes entrar con él desde Proveedores. Ten en cuenta que Google puede revisar esos chats y te pide volver a entrar cada 7 días.",

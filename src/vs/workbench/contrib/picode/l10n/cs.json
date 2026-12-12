@@ -3337,6 +3337,8 @@
 	"picodeWhatsNew.cloudRestore.point3": "Klíče a přihlášení nikdy necestují, takže poskytovatele AI připojíš na každém počítači znovu.",
 	"picodeWhatsNew.cloudRestore.demo": "Podívej se, jak počítač dostává svá nastavení zpět.",
 	"picodeWhatsNew.cloudRestore.ready": "Tohle už je hotové",
+	"picodeWhatsNew.fix.secondChat": "**Otevření druhého chatu už neruší ten první.** První mohl přijít o dočasné soubory, i když ještě pracoval, a objevila se technická chyba. V odpovědích se už neukazuje ani technická poznámka o vyhledávání.",
+	"picodeWhatsNew.fix.backgroundOn": "**Práce na pozadí je od začátku zapnutá.** S Gentle AI 5.3 mohou vaši agenti nechat běžet dlouhé úlohy, zatímco si dál píšete, a najdete je v části *Úlohy*. Pokud jste ji vypnuli, zůstane vypnutá. Změnit to můžete v *Nastavení › Gentle AI*.",
 	"picodeWhatsNew.fix.realExamples": "**Příklady v novinkách jsou skutečné.** Stránky o verzi 4.0 teď ukazují požadavky, soubory a odpovědi přímo z PiCode, se stejnými tlačítky a zprávami, jaké vidíte při práci.",
 	"picodeWhatsNew.fix.clearerNews": "**Novinky se lépe čtou.** Stránky o verzi 4.0 teď říkají, co která funkce dělá, jaká má omezení a kde ji najdete.",
 	"picodeWhatsNew.fix.googleUltra": "**Google AI Ultra je v seznamu.** Pokud ho máte předplacené, můžete se s ním teď přihlásit v části Poskytovatelé. Počítejte s tím, že Google může tyto chaty procházet a každých 7 dní chce nové přihlášení.",

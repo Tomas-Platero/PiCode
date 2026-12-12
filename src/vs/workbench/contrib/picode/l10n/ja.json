@@ -3337,6 +3337,8 @@
 	"picodeWhatsNew.cloudRestore.point3": "キーやサインイン情報は移りません。AIプロバイダーはパソコンごとに接続し直してください。",
 	"picodeWhatsNew.cloudRestore.demo": "パソコンに設定が戻る様子を見てみましょう。",
 	"picodeWhatsNew.cloudRestore.ready": "もう準備できています",
+	"picodeWhatsNew.fix.secondChat": "**2 つ目のチャットを開いても、1 つ目に影響しなくなりました。** これまでは、作業中のチャットの一時ファイルが消え、技術的なエラーが表示されることがありました。検索に関する技術的なメモも、回答に表示されなくなりました。",
+	"picodeWhatsNew.fix.backgroundOn": "**バックグラウンド作業が最初からオンになりました。** Gentle AI 5.3 では、チャットを続けながら、時間のかかる作業をエージェントに任せておけます。作業は「タスク」で確認できます。オフにしていた場合は、オフのままです。「設定 › Gentle AI」で変更できます。",
 	"picodeWhatsNew.fix.realExamples": "**新機能の紹介の例が本物になりました。** 4.0 のページでは、実際に PiCode で行った依頼、ファイル、回答を、使うときと同じボタンやメッセージで見られます。",
 	"picodeWhatsNew.fix.clearerNews": "**新機能の説明が読みやすくなりました。** 4.0 の各ページで、何ができるか、どんな制限があるか、どこにあるかがわかります。",
 	"picodeWhatsNew.fix.googleUltra": "**Google AI Ultra が一覧に加わりました。** 契約している方は、「プロバイダー」からサインインできるようになりました。Google がそのチャットを確認する場合があり、7 日ごとに再サインインが必要です。",

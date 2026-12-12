@@ -24,6 +24,14 @@ export interface IWhatsNewFix {
 export function whatsNewFixes(): readonly IWhatsNewFix[] {
 	return [
 		{
+			since: '4.0.3',
+			text: localize('picodeWhatsNew.fix.secondChat', "**Starting a second chat no longer gets in the way of the first.** The first chat could lose its temporary files while it was still working, and a technical error showed up. A technical note about searches no longer appears in replies either."),
+		},
+		{
+			since: '4.0.3',
+			text: localize('picodeWhatsNew.fix.backgroundOn', "**Background work is on from the start.** Gentle AI 5.3 lets your agents leave long jobs running while you keep chatting, and you'll find them in *Tasks*. If you turned it off, it stays off. You can change it in *Settings › Gentle AI*."),
+		},
+		{
 			since: '4.0.2',
 			text: localize('picodeWhatsNew.fix.realExamples', "**The examples in What's New are real.** The 4.0 pages now show requests, files and answers from PiCode itself, with the same buttons and messages you see when you use it."),
 		},
