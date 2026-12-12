@@ -3337,6 +3337,7 @@
 	"picodeWhatsNew.cloudRestore.point3": "Keys and sign-ins never travel, so you connect your AI provider again on each computer.",
 	"picodeWhatsNew.cloudRestore.demo": "Watch a computer get its settings back.",
 	"picodeWhatsNew.cloudRestore.ready": "This is already set",
+	"picodeWhatsNew.fix.realExamples": "**The examples in What's New are real.** The 4.0 pages now show requests, files and answers from PiCode itself, with the same buttons and messages you see when you use it.",
 	"picodeWhatsNew.fix.clearerNews": "**What's New is easier to read.** The 4.0 pages now say what each feature does, what its limits are and where to find it.",
 	"picodeWhatsNew.fix.googleUltra": "**Google AI Ultra joins the list.** If you pay for it, you can now sign in with it from Providers. Keep in mind that Google may review those chats and asks you to sign in again every 7 days.",
 	"picodeWhatsNew.fix.contextParts": "**A clearer picture of your context.** The newest parts of PiCode's instructions are now counted where they belong, so you can better see what is filling a chat.",

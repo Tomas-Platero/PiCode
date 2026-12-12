@@ -3337,6 +3337,7 @@
 	"picodeWhatsNew.cloudRestore.point3": "金鑰和登入資訊從不同步，因此每台電腦都要重新連接 AI 提供者。",
 	"picodeWhatsNew.cloudRestore.demo": "看看一台電腦如何找回它的設定。",
 	"picodeWhatsNew.cloudRestore.ready": "這些已經準備好了",
+	"picodeWhatsNew.fix.realExamples": "**新功能介紹裡的範例都是真實的。** 4.0 的頁面現在展示 PiCode 實際處理過的要求、檔案和回答，按鈕和訊息也與你平常看到的一樣。",
 	"picodeWhatsNew.fix.clearerNews": "**新功能介紹更好懂了。** 4.0 的頁面現在會說明每項功能能做什麼、有什麼限制、在哪裡可以找到。",
 	"picodeWhatsNew.fix.googleUltra": "**Google AI Ultra 加入清單。** 如果你有訂閱，現在可以在「供應商」中用它登入。請注意，Google 可能會審閱這些聊天內容，並要求你每 7 天重新登入一次。",
 	"picodeWhatsNew.fix.contextParts": "**內容脈絡看得更清楚。** PiCode 指示中的新內容現在會歸到正確的類別，讓你更容易看出是什麼占用了對話。",

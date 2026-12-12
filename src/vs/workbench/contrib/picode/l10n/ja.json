@@ -3337,6 +3337,7 @@
 	"picodeWhatsNew.cloudRestore.point3": "キーやサインイン情報は移りません。AIプロバイダーはパソコンごとに接続し直してください。",
 	"picodeWhatsNew.cloudRestore.demo": "パソコンに設定が戻る様子を見てみましょう。",
 	"picodeWhatsNew.cloudRestore.ready": "もう準備できています",
+	"picodeWhatsNew.fix.realExamples": "**新機能の紹介の例が本物になりました。** 4.0 のページでは、実際に PiCode で行った依頼、ファイル、回答を、使うときと同じボタンやメッセージで見られます。",
 	"picodeWhatsNew.fix.clearerNews": "**新機能の説明が読みやすくなりました。** 4.0 の各ページで、何ができるか、どんな制限があるか、どこにあるかがわかります。",
 	"picodeWhatsNew.fix.googleUltra": "**Google AI Ultra が一覧に加わりました。** 契約している方は、「プロバイダー」からサインインできるようになりました。Google がそのチャットを確認する場合があり、7 日ごとに再サインインが必要です。",
 	"picodeWhatsNew.fix.contextParts": "**コンテキストがより分かりやすく。** PiCode の指示の新しい部分が正しい場所に数えられるようになり、チャットを何が占めているのかが見やすくなりました。",

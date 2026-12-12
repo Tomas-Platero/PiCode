@@ -24,6 +24,10 @@ export interface IWhatsNewFix {
 export function whatsNewFixes(): readonly IWhatsNewFix[] {
 	return [
 		{
+			since: '4.0.2',
+			text: localize('picodeWhatsNew.fix.realExamples', "**The examples in What's New are real.** The 4.0 pages now show requests, files and answers from PiCode itself, with the same buttons and messages you see when you use it."),
+		},
+		{
 			since: '4.0.1',
 			text: localize('picodeWhatsNew.fix.clearerNews', "**What's New is easier to read.** The 4.0 pages now say what each feature does, what its limits are and where to find it."),
 		},
