@@ -1412,6 +1412,27 @@ play. Unverified in a running editor.
   (`provider: deepseek`), y su `web_search` choca con la del paquete del producto.
 - `@rohaquinlop/pi-deepseek-cache` es otro paquete (caché de DeepSeek) y se queda.
 
+### Adenda 8 (2026-12-12) · La carpeta temporal por sesión de gentle-pi, fuera; y dos avisos técnicos, fuera del chat
+
+- **Lo que se veía:** al abrir un segundo chat en la misma ventana, *«Session transport startup failed: phase=start
+  class=rejected code=protocol lastStartupMarker=script-entered bootstrap=diagnostic-other»*.
+- **La causa, medida:** `extensions/session-scratch.ts` de gentle-pi da a cada sesión una carpeta temporal
+  (`%TEMP%\gpXXXXXX`), apunta a ella `TEMP`, `TMP` y `TMPDIR` **del proceso** y la borra al empezar la siguiente
+  sesión. Da por hecho una sesión por proceso; en PiCode todos los chats de la ventana comparten el suyo. Al abrir
+  el segundo chat, `gentle-agents.ts` lanza primero su ayudante de Windows, que hereda el `TEMP` del chat anterior,
+  y justo después `session-scratch.ts` borra esa carpeta mientras el ayudante compila dentro. El error real, que
+  gentle-pi no enseña: `DirectoryNotFoundException … %TEMP%\gpFpZ4iS\ruyp5lao.tmp`, en `Add-Type`. El reintento
+  automático, tres segundos después, sí arrancaba.
+- **Por qué no bastaba con ocultarlo:** el chat anterior, quizá aún trabajando, se quedaba sin su carpeta temporal.
+- **Decisión:** `session-scratch.ts` entra en la lista de extensiones de gentle-pi que PiCode no carga
+  (`product-packages.ts`). Los perfiles existentes la reciben al arrancar. Los subagentes conservan su carpeta
+  temporal: la crea y la borra quien los lanza (`lib/agents-runner.ts`). Se pierde `/gentle:scratch` y la limpieza al
+  cerrar de lo que un comando deje en la carpeta temporal del sistema.
+- **Si el canal entre sesiones falla por otro motivo,** el aviso va al registro del editor (`renderer.log`) y no al chat: el chat responde
+  igual, gentle-pi reintenta una vez y las herramientas que usan ese canal lo dicen al usarlas.
+- **El otro aviso:** *«Exploration budget: 4 tracked lookups…»* es un recordatorio de gentle-pi para el modelo, enviado con
+  `display: true`. El modelo lo sigue recibiendo; el chat ya no lo pinta (`chat-commands.ts`).
+
 ## ADR-033 — pi-intercom viene de serie: las sesiones de pi hablan entre sí
 
 **Estado:** aceptada (2026-10-26).
@@ -2164,6 +2185,7 @@ usuario; la App da lectura de issues y solo en los repos que el usuario elija al
 - **gentle-pi 4.9.0** (2026-11-19): según sus notas, los chats nuevos «que lo admiten» usan el agente principal del perfil que les toca sin tocar el predeterminado. Comprobado el 2026-11-20 en su código (`lib/session-profile-freeze.ts`, `resolveInheritedProfile`): sí incluye el perfil fijado, así que un chat nuevo en un proyecto fijado arranca también el agente principal con el modelo de ese perfil. La marca *This project* ya lo dice así. El servicio de perfiles (`gentle-pi.desktop-profiles-service/v1`) no cambia. Sus extensiones nuevas `gentle-desktop-feed.ts`, `gentle-herdr-desktop-status.ts` y `gentle-tower.ts` quedan en el filtro de `product-packages.ts` (`node build/pins.mjs audit gentle-pi 4.8.0 4.9.0` solo marcaba esas tres).
 - **gentle-pi 5.1.0 y Gentle AI 5.1.0** (2026-11-28, «revisa gentle 5.1»): `audit` la da por segura y solo deja de traer `extensions/codegraph-tools.ts`, que no estaba en el filtro. Trae **Controlled Engineering**, una opción por perfil, apagada de serie, que pide a los agentes que escriben no construir más de lo que pide el trabajo. Gentle la guarda en `workflow.<perfil>`: el modo siempre y `controlledEngineering: true` solo mientras está encendida. El editor la lee y la cambia con el interruptor *Avoid over-engineering*, junto al modo de trabajo (`agent-profiles.ts`, edición `controlled`). Al revisarlo apareció un fallo: cambiar el modo desde el editor reescribía la entrada entera y habría borrado la opción; ahora se conservan las dos, y copiar un perfil también las copia. El programa de revisión empaquetado sube a la par (`build/distribution/gentle-ai.json`, `gentle-review-runtime.ts`). La suma del módulo se comprobó contra sum.golang.org, y `lib/gentle-ai-binary.ts`, el fichero que el editor retoca, es idéntico al de la 5.0.0 (misma huella). `build/gentle-runtime.sh` lo compiló y lo verificó en local, y responde `gentle-ai 5.1.0`. Las rutas fuera del worktree de la sesión ahora piden permiso, y en el chat esa pregunta sale en el carrusel de siempre. pi-intercom 0.19.0 queda para su propia revisión.
 - **gentle-pi 5.2.1 y Gentle AI 5.2.0** (2026-12-10): corrige en origen el fallo de NaN que PiCode parcheaba. La 5.2.1 pide el programa de revisión 5.2.0 (no hay 5.2.1), por eso el bot no podía subirla solo. La suma del módulo se comprobó contra sum.golang.org y `lib/gentle-ai-binary.ts` es idéntico al de la 5.1.0. La 5.3.0, del mismo día, espera al bot.
+- **gentle-pi 5.3.0 y Gentle AI 5.3.0** (2026-12-12, «y sube gentle»): `audit` la da por segura; el bot no podía subirla porque los dos números van a la par. `lib/gentle-ai-binary.ts` es idéntico al de la 5.2.1 y la suma del módulo coincide con sum.golang.org. El **trabajo en segundo plano pasa a venir encendido**, y gentle-pi enciende una vez cualquier `off` guardado sin su marca (`background-subagents-default-on.json`). En PiCode un `off` solo lo escribe la persona con el interruptor, así que el conector pone la marca antes de cargar gentle-pi (`keepBackgroundChoice`) y al cambiar la opción. `job_stop` puede responder `stopping`: en *Tasks* cuenta como detenido, porque no llega otro aviso. El canal entre sesiones de Windows aguanta carpetas con más de 64 registros viejos. `lib/package-acquisition-policy.ts` viene en el paquete pero nada lo usa todavía.
 
 ## ADR-045 — «Ayuda a mejorar PiCode»: el recuento anónimo se elige
 

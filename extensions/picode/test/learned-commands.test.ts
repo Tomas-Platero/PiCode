@@ -73,6 +73,9 @@ test('what an extension posts for the person to read is shown', () => {
 	assert.equal(displayedCustomText({ role: 'custom', display: true, content: 'Monitor reported:\n\u001b[32mok\u001b[39m build' }), 'Monitor reported:\nok build');
 	assert.equal(displayedCustomText({ role: 'custom', display: true, content: [{ type: 'text', text: 'a' }, { type: 'image' }, { type: 'text', text: 'b' }] }), 'a\nb');
 	assert.equal(displayedCustomText({ role: 'custom', display: false, content: 'hidden' }), undefined);
+	// gentle-pi posts this one as visible, but it speaks to the model, not to the person.
+	assert.equal(displayedCustomText({ role: 'custom', customType: 'gentle-pi.exploration-budget', display: true, content: 'Exploration budget: 4 tracked lookups and 859 UTF-8 text bytes. This notice grants no mutation or guard bypass authority.' }), undefined);
+	assert.equal(displayedCustomText({ role: 'custom', customType: 'other-package.report', display: true, content: 'Exploration budget' }), 'Exploration budget');
 	assert.equal(displayedCustomText({ role: 'assistant', content: 'x' }), undefined);
 	assert.equal(displayedCustomText({ role: 'custom', display: true, content: '  ' }), undefined);
 });

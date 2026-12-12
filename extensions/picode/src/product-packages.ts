@@ -81,6 +81,11 @@ export const GENTLE_PI_TERMINAL_EXTENSIONS: readonly string[] = [
 	'!extensions/gentle-desktop-feed.ts',
 	'!extensions/gentle-herdr-desktop-status.ts',
 	'!extensions/gentle-tower.ts',
+	// Not a terminal one, but written for one session per process: it gives the session a scratch folder,
+	// points TEMP at it and deletes it when the next session starts. Every chat of a window shares this
+	// process, so a new chat deleted the folder the others were still using (ADR-031, addendum 8).
+	// Subagents keep theirs: gentle-pi's runner makes it, not this extension.
+	'!extensions/session-scratch.ts',
 ];
 
 /**
@@ -114,7 +119,7 @@ export const REMOVED_PACKAGE_NAMES: readonly string[] = [
 
 /** What the product pins, in the order it declares them. */
 export const PRODUCT_PACKAGES: readonly ProductPackage[] = [
-	{ name: 'gentle-pi', version: '5.2.1', extensions: GENTLE_PI_TERMINAL_EXTENSIONS, themes: [] },
+	{ name: 'gentle-pi', version: '5.3.0', extensions: GENTLE_PI_TERMINAL_EXTENSIONS, themes: [] },
 	{ name: 'gentle-engram', version: '0.8.0' },
 	{ name: 'pi-intercom', version: '0.19.0' },
 	// Gentle AI installs it next to gentle-pi: gentle-pi's explorer asks for its web tools

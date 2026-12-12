@@ -3337,6 +3337,8 @@
 	"picodeWhatsNew.cloudRestore.point3": "金鑰和登入資訊從不同步，因此每台電腦都要重新連接 AI 提供者。",
 	"picodeWhatsNew.cloudRestore.demo": "看看一台電腦如何找回它的設定。",
 	"picodeWhatsNew.cloudRestore.ready": "這些已經準備好了",
+	"picodeWhatsNew.fix.secondChat": "**開啟第二個聊天不再影響第一個。** 以前，第一個聊天還在工作時，暫存檔可能會遺失，並跳出一則技術錯誤。回答裡也不再出現關於搜尋的技術提示。",
+	"picodeWhatsNew.fix.backgroundOn": "**背景工作預設開啟。** 有了 Gentle AI 5.3，你繼續聊天時，代理程式可以讓耗時的工作接著執行，你可以在「工作」裡找到它們。如果你之前關掉了，它會維持關閉。可以在「設定 › Gentle AI」裡變更。",
 	"picodeWhatsNew.fix.realExamples": "**新功能介紹裡的範例都是真實的。** 4.0 的頁面現在展示 PiCode 實際處理過的要求、檔案和回答，按鈕和訊息也與你平常看到的一樣。",
 	"picodeWhatsNew.fix.clearerNews": "**新功能介紹更好懂了。** 4.0 的頁面現在會說明每項功能能做什麼、有什麼限制、在哪裡可以找到。",
 	"picodeWhatsNew.fix.googleUltra": "**Google AI Ultra 加入清單。** 如果你有訂閱，現在可以在「供應商」中用它登入。請注意，Google 可能會審閱這些聊天內容，並要求你每 7 天重新登入一次。",

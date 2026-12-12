@@ -31,7 +31,7 @@ registerHooks({
 const { pointChildPiAtThisPi } = await import('../src/product-env.ts');
 const { DISPLACED_PACKAGE_NAMES, GENTLE_PI_TERMINAL_EXTENSIONS, PRODUCT_PACKAGES, isNewerRelease, isProductPackage, productEntry, switchedOff, withProductPackages, withProductPackageVersion } = await import('../src/product-packages.ts');
 
-const GENTLE_PI = { source: 'npm:gentle-pi@5.2.1', extensions: [...GENTLE_PI_TERMINAL_EXTENSIONS], themes: [] };
+const GENTLE_PI = { source: 'npm:gentle-pi@5.3.0', extensions: [...GENTLE_PI_TERMINAL_EXTENSIONS], themes: [] };
 
 test('the packaged review runtime matches the gentle-pi version shipped by the product', () => {
 	const pin = JSON.parse(readFileSync(new URL('../../../build/distribution/gentle-ai.json', import.meta.url), 'utf8')) as { gentlePiVersion: string; gentleAiVersion: string };
@@ -40,7 +40,7 @@ test('the packaged review runtime matches the gentle-pi version shipped by the p
 });
 
 test('the product pins gentle-pi, gentle-engram, pi-intercom and pi-web-access at exact versions', () => {
-	assert.deepEqual(PRODUCT_PACKAGES.map(pkg => `${pkg.name}@${pkg.version}`), ['gentle-pi@5.2.1', 'gentle-engram@0.8.0', 'pi-intercom@0.19.0', 'pi-web-access@0.48.0']);
+	assert.deepEqual(PRODUCT_PACKAGES.map(pkg => `${pkg.name}@${pkg.version}`), ['gentle-pi@5.3.0', 'gentle-engram@0.8.0', 'pi-intercom@0.19.0', 'pi-web-access@0.48.0']);
 	for (const pkg of PRODUCT_PACKAGES) {
 		assert.match(pkg.version, /^\d+\.\d+\.\d+$/, `${pkg.name} is pinned exactly, never a range`);
 	}
@@ -55,6 +55,16 @@ test('gentle-pi loses its terminal experience and keeps the rest; gentle-engram 
 	assert.ok(GENTLE_PI_TERMINAL_EXTENSIONS.includes('!extensions/history/**'));
 	// Only exclusions: pi reads that as "everything except these".
 	assert.ok(GENTLE_PI_TERMINAL_EXTENSIONS.every(pattern => pattern.startsWith('!')));
+});
+
+test('gentle-pi does not move the temporary folder of a process that several chats share', () => {
+	// Its session scratch points TEMP at a folder of one chat and deletes it when the next one opens.
+	assert.ok(GENTLE_PI_TERMINAL_EXTENSIONS.includes('!extensions/session-scratch.ts'));
+	// A profile written before this gets the exclusion on the next start.
+	const before = { ...GENTLE_PI, extensions: GENTLE_PI_TERMINAL_EXTENSIONS.filter(pattern => pattern !== '!extensions/session-scratch.ts') };
+	const result = withProductPackages(JSON.stringify({ packages: [before] }));
+	assert.equal(result.changed, true);
+	assert.deepEqual(JSON.parse(result.text!).packages[0], GENTLE_PI);
 });
 
 test('a profile with no settings gets every product package declared', () => {

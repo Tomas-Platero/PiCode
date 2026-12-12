@@ -999,7 +999,7 @@ registerPage({
 	description: localize('picodeGentlePageDesc', "How your agents talk to you, what they may do on their own, and the work they can leave running."),
 	keywords: ['gentle', 'persona', 'gentleman', 'neutral', 'permissions', 'yolo', 'background', 'jobs', 'subagents', 'review'],
 	build: (page, { commandService, configurationService }) => {
-		let state: IGentleSettings = { persona: 'gentleman', permissions: 'normal', permissionsBroken: false, background: false };
+		let state: IGentleSettings = { persona: 'gentleman', permissions: 'normal', permissionsBroken: false, background: true };
 		const repaint: Array<() => void> = [];
 		// Each change is written by the connector into PiCode's own profile, where Gentle reads it.
 		const save = async (key: 'persona' | 'permissions' | 'background', value: string, saved: HTMLElement) => {

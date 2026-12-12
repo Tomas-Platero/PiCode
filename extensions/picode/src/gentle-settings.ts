@@ -33,13 +33,19 @@ const PERMISSIONS_SCHEMA = 'gentle-pi.permission-mode/v1';
 /** Gentle's background jobs policy file (`lib/background-subagents-policy.ts` in gentle-pi). */
 const BACKGROUND_SCHEMA = 'gentle-pi.background-subagents/v1';
 
+/**
+ * Gentle's note that an `off` is the person's own choice. Without it, gentle-pi 5.3 takes a saved
+ * `off` for its old default and turns it on, once, when a chat starts.
+ */
+const BACKGROUND_CHOICE_SCHEMA = 'gentle-pi.background-subagents-default-on/v1';
+
 export interface GentleSettings {
 	readonly persona: Persona;
 	/** What new sessions start with. */
 	readonly permissions: Permissions;
 	/** The permissions file exists but gentle could not read it: it must be repaired before it is replaced. */
 	readonly permissionsBroken: boolean;
-	/** Agents may start jobs that keep running while the chat goes on. Gentle's default is off. */
+	/** Agents may start jobs that keep running while the chat goes on. Gentle's default is on. */
 	readonly background: boolean;
 }
 
@@ -53,6 +59,10 @@ function permissionsFile(profileDir: string): string {
 
 function backgroundFile(profileDir: string): string {
 	return path.join(profileDir, 'gentle-ai', 'background-subagents.json');
+}
+
+function backgroundChoiceFile(profileDir: string): string {
+	return path.join(profileDir, 'gentle-ai', 'background-subagents-default-on.json');
 }
 
 export function isPersona(value: unknown): value is Persona {
@@ -98,9 +108,12 @@ function readPermissions(profileDir: string): { readonly mode: Permissions; read
 	return { mode: 'normal', broken: true };
 }
 
-/** On only with exactly the schema and `on`, as gentle decodes it; anything else fails closed to off. */
+/** On until it is turned off; a file that is not exactly the schema and `on` reads as off, as gentle decodes it. */
 function readBackground(profileDir: string): boolean {
-	const { value } = readJson(backgroundFile(profileDir));
+	const { found, value } = readJson(backgroundFile(profileDir));
+	if (!found) {
+		return true;
+	}
 	if (typeof value !== 'object' || value === null || Array.isArray(value) || Object.keys(value).length !== 2) {
 		return false;
 	}
@@ -120,6 +133,21 @@ function writeAtomic(file: string, text: string): void {
 	fs.renameSync(temporary, file);
 }
 
+function writeBackgroundChoice(profileDir: string): void {
+	writeAtomic(backgroundChoiceFile(profileDir), `${JSON.stringify({ schema: BACKGROUND_CHOICE_SCHEMA })}\n`);
+}
+
+/**
+ * Keeps background work off for whoever turned it off in PiCode before gentle-pi 5.3. PiCode only
+ * ever wrote `off` when the person moved the switch, so it is never the old default. Called before a
+ * chat loads gentle-pi, which would otherwise turn it on.
+ */
+export function keepBackgroundChoice(profileDir: string): void {
+	if (readJson(backgroundFile(profileDir)).found && !readBackground(profileDir) && !readJson(backgroundChoiceFile(profileDir)).found) {
+		writeBackgroundChoice(profileDir);
+	}
+}
+
 /**
  * One change from the settings page: `key` is `persona`, `permissions` or `background`. Anything else is
  * refused, and so is replacing a permissions file gentle could not read — that one needs a person.
@@ -134,6 +162,8 @@ export function setGentleSetting(profileDir: string, request: unknown): GentleSe
 		}
 		writeAtomic(permissionsFile(profileDir), `${JSON.stringify({ schema: PERMISSIONS_SCHEMA, mode: value })}\n`);
 	} else if (key === 'background' && (value === 'on' || value === 'off')) {
+		// The note goes first: a chat starting in between must not take this for the old default.
+		writeBackgroundChoice(profileDir);
 		writeAtomic(backgroundFile(profileDir), `${JSON.stringify({ schema: BACKGROUND_SCHEMA, policy: value })}\n`);
 	} else {
 		throw new Error(l10n.t('That is not a setting Gentle has.'));

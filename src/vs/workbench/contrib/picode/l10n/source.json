@@ -3337,6 +3337,8 @@
 	"picodeWhatsNew.cloudRestore.point3": "Keys and sign-ins never travel, so you connect your AI provider again on each computer.",
 	"picodeWhatsNew.cloudRestore.demo": "Watch a computer get its settings back.",
 	"picodeWhatsNew.cloudRestore.ready": "This is already set",
+	"picodeWhatsNew.fix.secondChat": "**Starting a second chat no longer gets in the way of the first.** The first chat could lose its temporary files while it was still working, and a technical error showed up. A technical note about searches no longer appears in replies either.",
+	"picodeWhatsNew.fix.backgroundOn": "**Background work is on from the start.** Gentle AI 5.3 lets your agents leave long jobs running while you keep chatting, and you'll find them in *Tasks*. If you turned it off, it stays off. You can change it in *Settings › Gentle AI*.",
 	"picodeWhatsNew.fix.realExamples": "**The examples in What's New are real.** The 4.0 pages now show requests, files and answers from PiCode itself, with the same buttons and messages you see when you use it.",
 	"picodeWhatsNew.fix.clearerNews": "**What's New is easier to read.** The 4.0 pages now say what each feature does, what its limits are and where to find it.",
 	"picodeWhatsNew.fix.googleUltra": "**Google AI Ultra joins the list.** If you pay for it, you can now sign in with it from Providers. Keep in mind that Google may review those chats and asks you to sign in again every 7 days.",

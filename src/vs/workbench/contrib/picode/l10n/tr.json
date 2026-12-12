@@ -3337,6 +3337,8 @@
 	"picodeWhatsNew.cloudRestore.point3": "Anahtarlar ve oturumlar asla taşınmaz; yapay zekâ sağlayıcını her bilgisayarda yeniden bağlarsın.",
 	"picodeWhatsNew.cloudRestore.demo": "Bir bilgisayarın ayarlarına kavuşmasını izle.",
 	"picodeWhatsNew.cloudRestore.ready": "Burası zaten hazır",
+	"picodeWhatsNew.fix.secondChat": "**İkinci bir sohbet açmak artık ilkini etkilemiyor.** İlk sohbet hâlâ çalışırken geçici dosyalarını kaybedebiliyor ve teknik bir hata görünüyordu. Aramalarla ilgili teknik bir not da artık yanıtlarda çıkmıyor.",
+	"picodeWhatsNew.fix.backgroundOn": "**Arka plan işleri baştan açık geliyor.** Gentle AI 5.3 ile ajanlarınız, siz sohbete devam ederken uzun işleri çalışır durumda bırakabilir. Bunları *Görevler* bölümünde bulursunuz. Kapattıysanız kapalı kalır. *Ayarlar › Gentle AI* içinden değiştirebilirsiniz.",
 	"picodeWhatsNew.fix.realExamples": "**Yeniliklerdeki örnekler gerçek.** 4.0 sayfaları artık doğrudan PiCode’dan istekleri, dosyaları ve yanıtları gösteriyor; düğmeler ve iletiler de kullanırken gördüklerinizle aynı.",
 	"picodeWhatsNew.fix.clearerNews": "**Yenilikleri okumak artık daha kolay.** 4.0 sayfaları artık her özelliğin ne yaptığını, sınırlarını ve nerede bulunduğunu söylüyor.",
 	"picodeWhatsNew.fix.googleUltra": "**Google AI Ultra listeye eklendi.** Aboneliğin varsa artık Sağlayıcılar bölümünden onunla giriş yapabilirsin. Google bu sohbetleri inceleyebilir ve her 7 günde bir yeniden giriş ister.",
