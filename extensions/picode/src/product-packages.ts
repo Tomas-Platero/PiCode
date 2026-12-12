@@ -81,6 +81,11 @@ export const GENTLE_PI_TERMINAL_EXTENSIONS: readonly string[] = [
 	'!extensions/gentle-desktop-feed.ts',
 	'!extensions/gentle-herdr-desktop-status.ts',
 	'!extensions/gentle-tower.ts',
+	// Not a terminal one, but written for one session per process: it gives the session a scratch folder,
+	// points TEMP at it and deletes it when the next session starts. Every chat of a window shares this
+	// process, so a new chat deleted the folder the others were still using (ADR-031, addendum 8).
+	// Subagents keep theirs: gentle-pi's runner makes it, not this extension.
+	'!extensions/session-scratch.ts',
 ];
 
 /**

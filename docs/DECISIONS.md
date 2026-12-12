@@ -1412,6 +1412,27 @@ play. Unverified in a running editor.
   (`provider: deepseek`), y su `web_search` choca con la del paquete del producto.
 - `@rohaquinlop/pi-deepseek-cache` es otro paquete (caché de DeepSeek) y se queda.
 
+### Adenda 8 (2026-12-12) · La carpeta temporal por sesión de gentle-pi, fuera; y dos avisos técnicos, fuera del chat
+
+- **Lo que se veía:** al abrir un segundo chat en la misma ventana, *«Session transport startup failed: phase=start
+  class=rejected code=protocol lastStartupMarker=script-entered bootstrap=diagnostic-other»*.
+- **La causa, medida:** `extensions/session-scratch.ts` de gentle-pi da a cada sesión una carpeta temporal
+  (`%TEMP%\gpXXXXXX`), apunta a ella `TEMP`, `TMP` y `TMPDIR` **del proceso** y la borra al empezar la siguiente
+  sesión. Da por hecho una sesión por proceso; en PiCode todos los chats de la ventana comparten el suyo. Al abrir
+  el segundo chat, `gentle-agents.ts` lanza primero su ayudante de Windows, que hereda el `TEMP` del chat anterior,
+  y justo después `session-scratch.ts` borra esa carpeta mientras el ayudante compila dentro. El error real, que
+  gentle-pi no enseña: `DirectoryNotFoundException … %TEMP%\gpFpZ4iS\ruyp5lao.tmp`, en `Add-Type`. El reintento
+  automático, tres segundos después, sí arrancaba.
+- **Por qué no bastaba con ocultarlo:** el chat anterior, quizá aún trabajando, se quedaba sin su carpeta temporal.
+- **Decisión:** `session-scratch.ts` entra en la lista de extensiones de gentle-pi que PiCode no carga
+  (`product-packages.ts`). Los perfiles existentes la reciben al arrancar. Los subagentes conservan su carpeta
+  temporal: la crea y la borra quien los lanza (`lib/agents-runner.ts`). Se pierde `/gentle:scratch` y la limpieza al
+  cerrar de lo que un comando deje en la carpeta temporal del sistema.
+- **Si el canal entre sesiones falla por otro motivo,** el aviso va al registro del editor (`renderer.log`) y no al chat: el chat responde
+  igual, gentle-pi reintenta una vez y las herramientas que usan ese canal lo dicen al usarlas.
+- **El otro aviso:** *«Exploration budget: 4 tracked lookups…»* es un recordatorio de gentle-pi para el modelo, enviado con
+  `display: true`. El modelo lo sigue recibiendo; el chat ya no lo pinta (`chat-commands.ts`).
+
 ## ADR-033 — pi-intercom viene de serie: las sesiones de pi hablan entre sí
 
 **Estado:** aceptada (2026-10-26).

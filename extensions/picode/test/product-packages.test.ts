@@ -57,6 +57,16 @@ test('gentle-pi loses its terminal experience and keeps the rest; gentle-engram 
 	assert.ok(GENTLE_PI_TERMINAL_EXTENSIONS.every(pattern => pattern.startsWith('!')));
 });
 
+test('gentle-pi does not move the temporary folder of a process that several chats share', () => {
+	// Its session scratch points TEMP at a folder of one chat and deletes it when the next one opens.
+	assert.ok(GENTLE_PI_TERMINAL_EXTENSIONS.includes('!extensions/session-scratch.ts'));
+	// A profile written before this gets the exclusion on the next start.
+	const before = { ...GENTLE_PI, extensions: GENTLE_PI_TERMINAL_EXTENSIONS.filter(pattern => pattern !== '!extensions/session-scratch.ts') };
+	const result = withProductPackages(JSON.stringify({ packages: [before] }));
+	assert.equal(result.changed, true);
+	assert.deepEqual(JSON.parse(result.text!).packages[0], GENTLE_PI);
+});
+
 test('a profile with no settings gets every product package declared', () => {
 	const result = withProductPackages(undefined);
 	assert.equal(result.changed, true);

@@ -242,6 +242,12 @@ export function panelText(lines: readonly string[]): string | undefined {
 }
 
 /**
+ * Messages an extension marks as visible although they speak to the model: gentle-pi's reminder of
+ * how much the agent has read. pi still hands them to the model; the chat does not draw them.
+ */
+const MODEL_ONLY_MESSAGE_TYPES: ReadonlySet<unknown> = new Set(['gentle-pi.exploration-budget']);
+
+/**
  * The text of a message an extension posted for the person to read (`pi.sendMessage` with
  * `display: true`), or `undefined` for any other message. pi's terminal draws these; without this
  * the chat showed nothing for a command that answers that way.
@@ -250,8 +256,8 @@ export function displayedCustomText(message: unknown): string | undefined {
 	if (typeof message !== 'object' || message === null) {
 		return undefined;
 	}
-	const record = message as { role?: unknown; display?: unknown; content?: unknown };
-	if (record.role !== 'custom' || record.display !== true) {
+	const record = message as { role?: unknown; customType?: unknown; display?: unknown; content?: unknown };
+	if (record.role !== 'custom' || record.display !== true || MODEL_ONLY_MESSAGE_TYPES.has(record.customType)) {
 		return undefined;
 	}
 	const parts = typeof record.content === 'string'

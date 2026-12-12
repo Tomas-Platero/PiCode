@@ -9,7 +9,7 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { isExpectedHelperNotice, isStartupHousekeepingNotice, styledExtensionNotice } from '../src/extension-notices.ts';
+import { isExpectedHelperNotice, isSessionTransportNotice, isStartupHousekeepingNotice, styledExtensionNotice } from '../src/extension-notices.ts';
 
 test('the notice about the helper program that the product does not install is dropped', () => {
 	const notice = 'Gentle AI: receipt-driven-development status is unavailable: native `gentle-ai review mode status` failed (package-local-binary-missing): package-local-binary-missing: Gentle AI v4.2.0 is not installed at D:\\x\\gentle-ai.exe. If GENTLE_PI_SKIP_GENTLE_AI_INSTALL is set, remove or unset it.';
@@ -33,6 +33,13 @@ test('a notice that asks for something is still shown', () => {
 	assert.equal(isStartupHousekeepingNotice('Gentle AI activity push failed: boom'), false);
 	assert.equal(isStartupHousekeepingNotice('Skill registry refreshed (41 skills)'), false);
 	assert.equal(isStartupHousekeepingNotice(''), false);
+});
+
+test('a failed start of the channel between sessions is a notice for the log', () => {
+	assert.equal(isSessionTransportNotice('Session transport startup failed: phase=start class=rejected code=protocol lastStartupMarker=script-entered bootstrap=diagnostic-other.'), true);
+	assert.equal(isSessionTransportNotice('Session transport startup failed: phase=listener diagnostics=unavailable.'), true);
+	assert.equal(isSessionTransportNotice('Session message could not be delivered'), false);
+	assert.equal(isSessionTransportNotice(''), false);
 });
 
 test('the note that a chat started with its profile and nothing changed is dropped', () => {

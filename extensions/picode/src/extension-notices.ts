@@ -24,6 +24,18 @@ export function isExpectedHelperNotice(message: string): boolean {
 }
 
 /**
+ * Whether a notice says that gentle-pi could not open its channel between sessions ("Session
+ * transport startup failed: phase=…").
+ *
+ * The chat answers the same without it, gentle-pi tries once more by itself, and the tools that need
+ * the channel say so when they are used. The notice is a line of codes nobody can act on, so it
+ * goes to the log.
+ */
+export function isSessionTransportNotice(message: string): boolean {
+	return message.trimStart().startsWith('Session transport startup failed:');
+}
+
+/**
  * Whether a notice is gentle-pi's start-up housekeeping report ("applied saved model config to 6
  * agent(s). Global delegation/review assets ready: 10 new agent(s)…").
  *
