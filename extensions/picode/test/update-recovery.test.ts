@@ -301,7 +301,7 @@ test('a failed package update restores the previous profile and retains the fail
 		writeFileSync(join(npm, 'package.json'), '{"version":"old"}');
 		await beginNpmRecovery(profile, [{ name: 'gentle-pi', from: '5.1.0', to: '5.2.1' }]);
 		writeFileSync(join(npm, 'package.json'), '{"version":"new"}');
-		writeFileSync(join(profile, 'settings.json'), JSON.stringify({ packages: [{ source: 'npm:gentle-pi@5.2.1', extensions: ['new'] }], theme: 'new' }));
+		writeFileSync(join(profile, 'settings.json'), JSON.stringify({ packages: [{ source: 'npm:gentle-pi@5.3.0', extensions: ['new'] }], theme: 'new' }));
 		await sealNpmRecovery(profile);
 		await assert.rejects(() => beginNpmRecovery(profile, [{ name: 'gentle-pi', from: '5.2.1', to: '5.3.0' }]));
 		const restored = await restoreNpmRecovery(profile);
