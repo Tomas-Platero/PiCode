@@ -1,10 +1,10 @@
 {
 	"nameShort": "PiCode",
-	"nameLong": "PiCode — Agentic Code Editor (local build)",
+	"nameLong": "PiCode — Agentic Code Editor",
 	"applicationName": "picode",
 	"dataFolderName": ".picode",
 	"sharedDataFolderName": ".picode-shared",
-	"win32MutexName": "picode-local-build",
+	"win32MutexName": "picode",
 	"licenseName": "MIT",
 	"licenseUrl": "https://github.com/Tomas-Platero/PiCode/blob/HEAD/LICENSE",
 	"serverLicenseUrl": "https://github.com/Tomas-Platero/PiCode/blob/HEAD/LICENSE",
@@ -16,12 +16,12 @@
 	"tunnelApplicationName": "picode-tunnel",
 	"win32DirName": "PiCode",
 	"win32NameVersion": "PiCode",
-	"win32RegValueName": "PiCodeLocalBuild",
+	"win32RegValueName": "PiCode",
 	"win32x64AppId": "{{88DA3577-054F-4CA1-8122-7D820494CFFB}",
 	"win32arm64AppId": "{{67DEE444-3D04-4258-B92A-BC1F0FF2CAE4}",
 	"win32x64UserAppId": "{{2E1F05D1-C245-4562-81EE-28188DB6FD17}",
 	"win32arm64UserAppId": "{{57FD70A5-1B8D-4875-9F40-C5553F094828}",
-	"win32AppUserModelId": "PiCode.PiCode.LocalBuild",
+	"win32AppUserModelId": "PiCode.PiCode",
 	"win32ShellNameShort": "PiCode",
 	"win32TunnelServiceMutex": "picode-tunnelservice",
 	"win32TunnelMutex": "picode-tunnel",
@@ -38,14 +38,8 @@
 		"webOrigin": "https://www.getpicode.app",
 		"firebaseApiKey": "AIzaSyD9-rAr8osUnCbCrnxBsKERgr3_CJvG75g",
 		"connectors": {
-			"github": {
-				"clientId": "Iv23liRr00evsVkdr5uG",
-				"appSlug": "picode-editor"
-			},
-			"atlassian": {
-				"clientId": "HU84kfMVJRYo7QcZZ7H6f8CMVQIQSPcN",
-				"redirectUri": "https://www.getpicode.app/api/v1/connect/atlassian/callback"
-			}
+			"github": { "clientId": "Iv23liRr00evsVkdr5uG", "appSlug": "picode-editor" },
+			"atlassian": { "clientId": "HU84kfMVJRYo7QcZZ7H6f8CMVQIQSPcN", "redirectUri": "https://www.getpicode.app/api/v1/connect/atlassian/callback" }
 		}
 	},
 	"configurationSync.store": {
@@ -223,7 +217,7 @@
 		"https://openrouter.ai"
 	],
 	"releaseNotesUrl": "https://github.com/Tomas-Platero/PiCode/releases",
-	"updateUrl": "https://www.getpicode.app/api/feed/master/updates",
+	"updateUrl": "https://www.getpicode.app/api/feed/HEAD/updates",
 	"downloadUrl": "https://github.com/Tomas-Platero/PiCode/releases",
 	"quality": "stable",
 	"win32AppId": "{{763CBF88-25C6-4B10-952F-326AE657F16B}",
@@ -780,6 +774,5 @@
 	},
 	"version": "1.149.7",
 	"picodeVersion": "4.0.4",
-	"hotfixPublicKey": "MCowBQYDK2VwAyEAZes8irGrgqOvvCEWRBn3rwOG6qxSNp+zxWOX3HqXyjo=",
-	"picodeLocalBuild": true
+	"hotfixPublicKey": "MCowBQYDK2VwAyEAZes8irGrgqOvvCEWRBn3rwOG6qxSNp+zxWOX3HqXyjo="
 }
