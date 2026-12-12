@@ -52,6 +52,14 @@ Si algo cambia en el proyecto, se actualiza la frase o se añade una nueva, pero
 * **Una sola voz:** El mismo concepto se dice igual en todas partes; si un dato necesita explicación técnica, esa explicación va a `docs/` o a los ficheros de tareas, no a la pantalla.
 * **Acción = botón:** Si el texto pide hacer algo, se convierte en acción ejecutable (ver «Acciones directas» arriba); no se deja como instrucción de texto.
 
+### Cómo se escribe: la guía manda
+>
+> *"Crea un md para saber como has de escribir notas, textos y demás como has aprendido. Y úsalo siempre para saber como escribir dentro de la app"* — 2026-12-12
+
+* **Antes de escribir o traducir cualquier texto que lea una persona** (botones, avisos, ajustes, errores, *What's New*, la release, la web o los correos) **se lee [`docs/ESCRIBIR.md`](docs/ESCRIBIR.md)** y se sigue.
+* **En corto:** el título dice qué es, sin preguntas ni eslóganes; después, qué puedes hacer ahora, los límites y dónde está. Cada idioma se escribe de nuevo, como lo diría alguien de allí.
+* **Si el dueño corrige un texto,** la lección se apunta en esa guía.
+
 ### En pantalla se dice PiCode, no pi
 >
 > *"no hables de pi si no de PiCode pi es solo el agente y se menciona como algo que es interno"* — 2026-12-04

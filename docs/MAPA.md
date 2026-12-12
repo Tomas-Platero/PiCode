@@ -378,6 +378,7 @@
 │   ├── ENGRAM.md
 │   ├── ENHANCE.md
 │   ├── ENTRADA-LOCAL.md
+│   ├── ESCRIBIR.md
 │   ├── gentle-pi-nan-issue-draft.md
 │   ├── GITHUB.md
 │   ├── HARNESS.md
@@ -392,6 +393,7 @@
 │   ├── PINS.md
 │   ├── PRO-NUBE.md
 │   ├── README.md
+│   ├── RELEASE-4.0.0.md
 │   ├── RELEASES.md
 │   ├── RENDIMIENTO.md
 │   ├── SESION-NUEVA.md
@@ -401,7 +403,7 @@
 │   ├── VISION.md
 │   ├── VOZ.md
 │   └── VSCODE-1148.md
-│   └── … 36 files in total
+│   └── … 38 files in total
 ├── extensions/ — Casi todo lo que hay aquí es upstream: las extensiones que VS Code trae de serie (git, json, markdown, typescript-language-features…), tal como…
 │   ├── picode/ — La pieza que hace que el chat exista. Es el puente entre el editor y pi: registra al agente en el chat, descubre proveedores y modelos, entrega MCP,…
 │   │   ├── askpass/ — El ayudante al que git, ssh y sudo -A piden la contraseña cuando un comando de pi la necesita: se la pregunta a la ventana de PiCode, que la pide en…
