@@ -1,6 +1,6 @@
 import * as assert from 'assert';
 import { test } from 'node:test';
-import { conversationFiles, firstUserPrompt, listProjectConversations, listProjectSessionFiles, listingForPanel, ownerPrompt, reuseRows, sessionTurns, listSessionFiles, piProjectSlug, type SessionsFs } from '../src/sessions-provider.ts';
+import { conversationFiles, firstUserPrompt, listProjectConversations, listProjectSessionFiles, listingForPanel, ownerPrompt, reuseRows, sessionTurns, replayWithNotice, listSessionFiles, piProjectSlug, type SessionsFs } from '../src/sessions-provider.ts';
 
 test('firstUserPrompt answers the first user text', () => {
 	const jsonl = [
@@ -327,4 +327,28 @@ test('sessionReplay hands each answer the successful tool results of its turn, f
 	]);
 	// The plain turns stay as they were for everything else that reads them.
 	assert.deepStrictEqual(sessionTurns(jsonl).map(turn => turn.text), ['una imagen', 'Primera', 'Hecho', 'otra']);
+});
+
+const line = (message: unknown) => JSON.stringify({ type: 'message', message });
+const asked = line({ role: 'user', content: [{ type: 'text', text: 'go' }] });
+const calling = line({ role: 'assistant', stopReason: 'toolUse', content: [{ type: 'toolCall', name: 'bash' }] });
+const answered = line({ role: 'assistant', stopReason: 'stop', content: [{ type: 'text', text: 'done' }] });
+const replayed = (...lines: string[]) => replayWithNotice(lines.join('\n'), 'cut off').map(turn => [turn.role, turn.text]);
+
+test('a conversation cut off before any answer says so', () => {
+	const expected = [['user', 'go'], ['assistant', 'cut off']];
+	assert.deepStrictEqual(replayed(asked), expected);
+	assert.deepStrictEqual(replayed(asked, calling), expected);
+	assert.deepStrictEqual(replayed(asked, calling, line({ role: 'toolResult', content: [] })), expected);
+});
+
+test('a half written answer keeps its text and says it was cut off', () => {
+	const half = line({ role: 'assistant', stopReason: 'aborted', content: [{ type: 'text', text: 'half' }] });
+	assert.deepStrictEqual(replayed(asked, half), [['user', 'go'], ['assistant', 'half\n\ncut off']]);
+});
+
+test('a finished conversation replays as it was', () => {
+	assert.deepStrictEqual(replayed(asked, answered), [['user', 'go'], ['assistant', 'done']]);
+	assert.deepStrictEqual(replayed(asked, calling, answered, line({ role: 'system', content: [] })), [['user', 'go'], ['assistant', 'done']]);
+	assert.deepStrictEqual(replayed(), []);
 });

@@ -271,6 +271,38 @@ export function sessionReplay(text: string): PiReplayTurn[] {
 }
 
 /**
+ * The replay of a conversation, saying so when its last answer never ended: PiCode was closed, or
+ * the answer was stopped, while the agent was still at work. Without the notice the chat shows an
+ * empty answer, or half of one, as if that were all there was.
+ */
+export function replayWithNotice(text: string, notice: string): PiReplayTurn[] {
+	const turns = sessionReplay(text);
+	let unfinished = false;
+	for (const entry of entries(text)) {
+		const message = entry['type'] === 'message' ? entry['message'] : undefined;
+		if (!isRecord(message)) {
+			continue;
+		}
+		const role = message['role'];
+		if (role === 'user' || role === 'toolResult') {
+			unfinished = true;
+		} else if (role === 'assistant') {
+			unfinished = message['stopReason'] === 'toolUse' || message['stopReason'] === 'aborted';
+		}
+	}
+	if (!unfinished) {
+		return turns;
+	}
+	const last = turns.at(-1);
+	if (last?.role === 'assistant') {
+		turns[turns.length - 1] = { ...last, text: last.text ? `${last.text}\n\n${notice}` : notice };
+	} else {
+		turns.push({ role: 'assistant', text: notice });
+	}
+	return turns;
+}
+
+/**
  * The transcript's own tail: the last message entry that is a turn's own role
  * (`user` or `assistant`), whatever the session ended with.
  *

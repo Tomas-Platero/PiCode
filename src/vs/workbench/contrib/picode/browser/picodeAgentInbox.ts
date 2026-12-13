@@ -10,6 +10,7 @@ import { Emitter } from '../../../../base/common/event.js';
 import { Disposable, DisposableMap, DisposableStore } from '../../../../base/common/lifecycle.js';
 import { ThemeIcon } from '../../../../base/common/themables.js';
 import { generateUuid } from '../../../../base/common/uuid.js';
+import { URI } from '../../../../base/common/uri.js';
 import { localize } from '../../../../nls.js';
 import { ICommandService } from '../../../../platform/commands/common/commands.js';
 import { IInstantiationService } from '../../../../platform/instantiation/common/instantiation.js';
@@ -58,6 +59,8 @@ export class PicodeAgentInbox extends Disposable {
 	/** What each new chat holds right now, by chat: saved as a draft when you leave it. */
 	private readonly typing = new Map<string, string>();
 	private readonly widgetListeners = this._register(new DisposableMap<IChatWidget>());
+	/** The row each new chat writes in the sessions list, by chat: its resource is not the row's. */
+	private readonly conversations = new Map<string, string>();
 
 	constructor(
 		container: HTMLElement,
@@ -130,9 +133,24 @@ export class PicodeAgentInbox extends Disposable {
 			const resource = widget.viewModel?.sessionResource.toString();
 			if (resource && widget.visible) {
 				open.add(resource);
+				const conversation = this.conversations.get(resource);
+				if (conversation) {
+					open.add(conversation);
+				} else {
+					void this.learnConversation(resource);
+				}
 			}
 		}
 		return open;
+	}
+
+	/** Asks which conversation a chat writes; a chat that has sent nothing has none yet. */
+	private async learnConversation(chat: string): Promise<void> {
+		const id = await this.commandService.executeCommand<string | undefined>('picode.agent.conversationOf', chat).catch(() => undefined);
+		if (id && !this.conversations.has(chat) && !this._store.isDisposed) {
+			this.conversations.set(chat, URI.from({ scheme: 'pi', path: `/${id}` }).toString());
+			this.render();
+		}
 	}
 
 	private readDrafts(): IDraft[] {

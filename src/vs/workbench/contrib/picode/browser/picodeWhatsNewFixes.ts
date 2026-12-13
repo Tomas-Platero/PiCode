@@ -24,6 +24,14 @@ export interface IWhatsNewFix {
 export function whatsNewFixes(): readonly IWhatsNewFix[] {
 	return [
 		{
+			since: '4.0.8',
+			text: localize('picodeWhatsNew.fix.cutOffAnswer', "**An interrupted answer says so.** If you close PiCode while it is working, the conversation now tells you that the answer was cut off. Send another message to carry on."),
+		},
+		{
+			since: '4.0.8',
+			text: localize('picodeWhatsNew.fix.openChatWaiting', "**Needs attention leaves out the chat in front of you.** A new chat no longer shows up there while you are in it. It does when you move to another one and there is something for you to see."),
+		},
+		{
 			since: '4.0.7',
 			text: localize('picodeWhatsNew.fix.extensionsPage', "**Extensions have their own page.** Search, browse the popular categories, see what you have installed and update it. Open it with *Extensions* under *Customization*, or with its icon on the left in *Editor*."),
 		},

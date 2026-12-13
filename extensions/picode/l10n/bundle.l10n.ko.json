@@ -808,6 +808,7 @@
 	"… {0} more characters": "… {0}자 더",
 	"ℹ️ /{0} only works in the terminal, so the chat will not offer it any more.": "ℹ️ /{0}은(는) 터미널에서만 작동해서 채팅에서 더 이상 제안하지 않아요.",
 	"ℹ️ /{0} shows nothing in the editor: it only works in the terminal, so the chat will not offer it any more.": "ℹ️ /{0}은(는) 편집기에서 아무것도 보여 주지 않아요. 터미널에서만 작동해서 채팅에서 더 이상 제안하지 않아요.",
+	"⏹️ This answer was cut off before it finished. Send another message to carry on.": "⏹️ 이 답변은 끝나기 전에 중단되었습니다. 계속하려면 메시지를 다시 보내세요.",
 	"☁️ Not used: cloud sync. Memory lives on this machine and PiCode keeps its cloud off, so the engine's note about it (leftover sync rows) changes nothing.": "☁️ 쓰지 않음: 클라우드 동기화. 메모리는 이 컴퓨터에 있고 PiCode는 클라우드를 꺼 두므로, 엔진이 말하는 내용(남은 동기화 행)은 아무것도 바꾸지 않습니다.",
 	"♻️ Tokens from cache": "♻️ 캐시에서 온 토큰",
 	"✅ Everything that matters checked out ({0} of {1} checks).": "✅ 중요한 것은 모두 확인했습니다(점검 {1}건 중 {0}건).",

@@ -808,6 +808,7 @@
 	"… {0} more characters": "… ещё символов: {0}",
 	"ℹ️ /{0} only works in the terminal, so the chat will not offer it any more.": "ℹ️ /{0} работает только в терминале, поэтому чат больше не будет его предлагать.",
 	"ℹ️ /{0} shows nothing in the editor: it only works in the terminal, so the chat will not offer it any more.": "ℹ️ /{0} ничего не показывает в редакторе: команда работает только в терминале, поэтому чат больше не будет её предлагать.",
+	"⏹️ This answer was cut off before it finished. Send another message to carry on.": "⏹️ Этот ответ прервался, не дойдя до конца. Отправьте ещё одно сообщение, чтобы продолжить.",
 	"☁️ Not used: cloud sync. Memory lives on this machine and PiCode keeps its cloud off, so the engine's note about it (leftover sync rows) changes nothing.": "☁️ Не используется: облачная синхронизация. Память хранится на этом компьютере, а PiCode держит своё облако выключенным, поэтому замечание механизма о ней (остатки строк синхронизации) ничего не меняет.",
 	"♻️ Tokens from cache": "♻️ Токены из кэша",
 	"✅ Everything that matters checked out ({0} of {1} checks).": "✅ Всё важное в порядке (проверок: {0} из {1}).",

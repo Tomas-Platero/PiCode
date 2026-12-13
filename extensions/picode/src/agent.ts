@@ -2595,6 +2595,9 @@ export function registerPiAgent(context: vscode.ExtensionContext, deps: AgentDep
 			await new Promise(resolve => setTimeout(resolve, 200));
 		}
 	}));
+	// A new chat and its row in the sessions list have different resources; this is how the list's
+	// side of the window learns they are the same conversation.
+	context.subscriptions.push(vscode.commands.registerCommand('picode.agent.conversationOf', (resource: unknown) => typeof resource === 'string' ? chatSessionIds.get(resource) : undefined));
 	context.subscriptions.push(vscode.commands.registerCommand('picode.agent.findTaskSession', (_folder: unknown, taskId: unknown, promptHash: unknown) => {
 		const agentDir = chatAgentDir(deps.distributionRoot);
 		if (agentDir === undefined || typeof taskId !== 'string' || typeof promptHash !== 'string') {
