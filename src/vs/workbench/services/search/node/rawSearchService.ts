@@ -218,7 +218,9 @@ export class SearchService implements IRawSearchService {
 	}
 
 	private trySortedSearchFromCache(config: IFileQuery, progressCallback: IFileProgressCallback, token?: CancellationToken): Promise<[ISerializedSearchSuccess, IRawFileMatch[]]> | undefined {
-		const cache = config.cacheKey && this.caches[config.cacheKey];
+		// PiCode: a cached answer is filtered by plain text, which a glob never matches, so the second
+		// search for the same glob came back empty.
+		const cache = !config.shouldGlobMatchFilePattern && config.cacheKey && this.caches[config.cacheKey];
 		if (!cache) {
 			return undefined;
 		}

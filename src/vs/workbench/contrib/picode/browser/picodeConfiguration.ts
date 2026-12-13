@@ -36,6 +36,7 @@ import './settings/picodeToolsPage.js';
 import './settings/picodeThemesPage.js';
 import './picodeUsageMeter.js';
 import './picodeChatBranchChip.js';
+import './picodeChatFiles.js';
 import './picodeChatProfileChip.js';
 import './picodeChatPlanChip.js';
 import './picodeChatEnhance.js';
