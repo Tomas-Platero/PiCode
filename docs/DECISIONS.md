@@ -2572,3 +2572,22 @@ Detalle: [`INSTRUCCIONES.md`](INSTRUCCIONES.md).
 **Reversión.** Cada pieza es un commit propio; las dos de nube se apagan con su ajuste.
 
 Detalle: [`PICODE-4.md`](PICODE-4.md), [`MAQUINA-DEL-TIEMPO.md`](MAQUINA-DEL-TIEMPO.md), [`PRO-NUBE.md`](PRO-NUBE.md).
+
+---
+
+## ADR-057 — Una tienda de extensiones propia
+
+**Fecha:** 2026-12-13 · **Estado:** aceptada
+
+**Contexto:** el dueño quiere descubrir y actualizar extensiones en «una ventana como la de artefactos», desde los dos diseños.
+
+**Qué se decide.**
+- **Es una pantalla, no otro gestor:** todo pasa por los servicios de extensiones del editor.
+- **En *Editor*, el icono de extensiones abre la tienda.** La vista clásica queda en Ctrl+Shift+X y en el menú de la página, para no perder funciones.
+- **En *Editor*, *Artifacts* tiene icono propio** en la barra izquierda.
+
+**Consecuencias.** Un cambio pequeño en `paneCompositeBar.ts` (marcado `PiCode`), a revisar al subir de VS Code.
+
+**Reversión.** Quitar las dos entradas de `picodeActivityPages` devuelve los iconos a como estaban.
+
+Detalle: [`EXTENSIONES.md`](EXTENSIONES.md).

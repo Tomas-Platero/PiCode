@@ -33,6 +33,7 @@ import { AgentSessionsFilter, AgentSessionsGrouping } from '../../chat/browser/a
 import { PICODE_LAYOUT_SETTING } from './picodeLayoutStyle.js';
 import { PICODE_AGENT_SEARCH_COMMAND_ID, PICODE_AGENT_SEARCH_ICON, PICODE_CUSTOMIZATION_COMMAND_ID, PICODE_CUSTOMIZATION_ICON } from './picodeAgentSearch.js';
 import { PICODE_SHOW_ARTIFACTS_COMMAND_ID } from './picodeArtifacts.js';
+import { PICODE_SHOW_EXTENSIONS_COMMAND_ID } from './picodeExtensions.js';
 import { PicodeAgentInbox } from './picodeAgentInbox.js';
 import { PicodeAgentProjects } from './picodeAgentProjects.js';
 import { setupSessionBranchHover } from './picodeSessionBranchHover.js';
@@ -98,6 +99,7 @@ class PicodeAgentSessionsView extends ViewPane {
 		row(PICODE_AGENT_SEARCH_ICON, localize('picode.sessions.search', "Search"), () => this.commandService.executeCommand(PICODE_AGENT_SEARCH_COMMAND_ID));
 		row(Codicon.library, localize('picode.sessions.artifacts', "Artifacts"), () => this.commandService.executeCommand(PICODE_SHOW_ARTIFACTS_COMMAND_ID));
 		row(PICODE_CUSTOMIZATION_ICON, localize('picode.sessions.customization', "Customization"), () => this.commandService.executeCommand(PICODE_CUSTOMIZATION_COMMAND_ID, 'personalInstructions'));
+		row(Codicon.extensions, localize('picode.sessions.extensions', "Extensions"), () => this.commandService.executeCommand(PICODE_SHOW_EXTENSIONS_COMMAND_ID));
 
 		// What waits on you and what you left unsent, then the workspace's projects, then the conversations.
 		const inbox = this._register(this.instantiationService.createInstance(PicodeAgentInbox, actions));

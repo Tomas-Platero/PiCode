@@ -48,7 +48,6 @@ import { EditorInput } from '../../../common/editor/editorInput.js';
 import { IAuthenticationService } from '../../../services/authentication/common/authentication.js';
 import { IEditorGroup } from '../../../services/editor/common/editorGroupsService.js';
 import { IEditorService } from '../../../services/editor/common/editorService.js';
-import { IWorkbenchLayoutService, Parts } from '../../../services/layout/browser/layoutService.js';
 import { IChatWidgetService } from '../../chat/browser/chat.js';
 import { openSessionByResource } from '../../chat/browser/agentSessions/agentSessionsOpener.js';
 import { IPicodeProEntitlement } from './account/picodeProEntitlement.js';
@@ -57,9 +56,19 @@ import {
 	artifactsOf, IPicodeArtifact, IPicodeShare, kindEmoji, PICODE_MAX_SHARE_BYTES, PicodeArtifactKind, PicodeArtifactsTab,
 	shareOfArtifact, sharesOf, shareUrl, sizeLabel, visibleArtifacts,
 } from './picodeArtifactsData.js';
+import { picodeActivityPages } from '../../../common/picodeActivityPages.js';
+import { ContextKeyExpr } from '../../../../platform/contextkey/common/contextkey.js';
+import { ViewPaneContainer } from '../../../browser/parts/views/viewPaneContainer.js';
+import { IViewPaneOptions, ViewPane } from '../../../browser/parts/views/viewPane.js';
+import { IContextKeyService } from '../../../../platform/contextkey/common/contextkey.js';
+import { IHoverService } from '../../../../platform/hover/browser/hover.js';
+import { IKeybindingService } from '../../../../platform/keybinding/common/keybinding.js';
+import { IViewDescriptorService } from '../../../common/views.js';
+import { Extensions as ViewExtensions, IViewContainersRegistry, IViewsRegistry, ViewContainerLocation } from '../../../common/views.js';
+import { openPicodePage } from './picodePageBesideChat.js';
 import { PICODE_ARTIFACTS_EDITOR_ID, PICODE_ARTIFACTS_INPUT_ID, PicodeArtifactsInput } from './picodeArtifactsInput.js';
 import { PICODE_OPEN_IMAGE_COMMAND_ID } from './picodeImageViewer.js';
-import { picodeLayoutOf } from './picodeLayoutStyle.js';
+import { PICODE_LAYOUT_SETTING, picodeLayoutOf } from './picodeLayoutStyle.js';
 
 export const PICODE_SHOW_ARTIFACTS_COMMAND_ID = 'picode.artifacts.show';
 /** The connector's list of what pi made (`extensions/picode/src/artifacts.ts`). */
@@ -612,6 +621,32 @@ function pageText(html: string): string {
 	return `${title.trim()}\n${body}`.split('\n').map(line => line.replace(/\s+/g, ' ').trim()).join('\n');
 }
 
+/** Behind the activity bar icon: one button to the page. */
+class PicodeArtifactsLauncherView extends ViewPane {
+	constructor(
+		options: IViewPaneOptions,
+		@IKeybindingService keybindingService: IKeybindingService,
+		@IContextMenuService contextMenuService: IContextMenuService,
+		@IConfigurationService configurationService: IConfigurationService,
+		@IContextKeyService contextKeyService: IContextKeyService,
+		@IViewDescriptorService viewDescriptorService: IViewDescriptorService,
+		@IInstantiationService instantiationService: IInstantiationService,
+		@IOpenerService openerService: IOpenerService,
+		@IThemeService themeService: IThemeService,
+		@IHoverService hoverService: IHoverService,
+		@ICommandService private readonly commandService: ICommandService,
+	) {
+		super(options, keybindingService, contextMenuService, configurationService, contextKeyService, viewDescriptorService, instantiationService, openerService, themeService, hoverService);
+	}
+
+	protected override renderBody(parent: HTMLElement): void {
+		super.renderBody(parent);
+		const button = append(append(parent, $('.picode-artifacts-launcher')), $('button.picode-artifacts-primary', { type: 'button' }));
+		button.textContent = localize('picode.artifacts.launch', "Open Artifacts");
+		this._register(addDisposableListener(button, EventType.CLICK, () => void this.commandService.executeCommand(PICODE_SHOW_ARTIFACTS_COMMAND_ID)));
+	}
+}
+
 // -- Registration --------------------------------------------------------------------------------
 
 Registry.as<IEditorPaneRegistry>(EditorExtensions.EditorPane).registerEditorPane(
@@ -633,46 +668,6 @@ class PicodeArtifactsInputSerializer implements IEditorSerializer {
 }
 Registry.as<IEditorFactoryRegistry>(EditorExtensions.EditorFactory).registerEditorSerializer(PICODE_ARTIFACTS_INPUT_ID, PicodeArtifactsInputSerializer);
 
-/**
- * In the Agent layout the page takes the chat's place: the chat (the panel) steps aside while the
- * page is open, and comes back when the page closes. Opening a session brings the chat back, and
- * then the page has done its job and closes.
- */
-let chatSteppedAside: DisposableStore | undefined;
-
-async function showArtifacts(accessor: ServicesAccessor): Promise<void> {
-	const editorService = accessor.get(IEditorService);
-	const layoutService = accessor.get(IWorkbenchLayoutService);
-	const configurationService = accessor.get(IConfigurationService);
-	const input = editorService.editors.find(editor => editor instanceof PicodeArtifactsInput) ?? new PicodeArtifactsInput();
-	await editorService.openEditor(input, { pinned: true });
-	if (picodeLayoutOf(configurationService) !== 'agent' || chatSteppedAside || !layoutService.isVisible(Parts.PANEL_PART)) {
-		return;
-	}
-	const store = new DisposableStore();
-	chatSteppedAside = store;
-	store.add(toDisposable(() => { chatSteppedAside = undefined; }));
-	layoutService.setPartHidden(true, Parts.PANEL_PART);
-	let closing = false;
-	store.add(editorService.onDidCloseEditor(event => {
-		if (event.editor instanceof PicodeArtifactsInput && !closing) {
-			closing = true;
-			layoutService.setPartHidden(false, Parts.PANEL_PART);
-			store.dispose();
-		}
-	}));
-	store.add(layoutService.onDidChangePartVisibility(event => {
-		if (event.partId === Parts.PANEL_PART && event.visible && !closing) {
-			closing = true;
-			const open = editorService.editors.find(editor => editor instanceof PicodeArtifactsInput);
-			store.dispose();
-			if (open) {
-				void editorService.closeEditors(editorService.findEditors(open));
-			}
-		}
-	}));
-}
-
 registerAction2(class extends Action2 {
 	constructor() {
 		super({
@@ -684,6 +679,38 @@ registerAction2(class extends Action2 {
 		});
 	}
 	run(accessor: ServicesAccessor): Promise<void> {
-		return showArtifacts(accessor);
+		return openPicodePage(accessor, PicodeArtifactsInput, () => new PicodeArtifactsInput());
 	}
+});
+
+// The Editor layout's activity bar gets an Artifacts icon; clicking it opens the page. The view
+// behind it only shows if something else opens it, and offers the same page.
+const ARTIFACTS_CONTAINER_ID = 'workbench.view.picodeArtifacts';
+const ARTIFACTS_VIEW_ID = 'picode.artifacts.launcher';
+const editorLayoutOnly = ContextKeyExpr.equals(`config.${PICODE_LAYOUT_SETTING}`, 'editor');
+
+const artifactsContainer = Registry.as<IViewContainersRegistry>(ViewExtensions.ViewContainersRegistry).registerViewContainer({
+	id: ARTIFACTS_CONTAINER_ID,
+	title: localize2('picode.artifacts.title', "Artifacts"),
+	icon: Codicon.library,
+	ctorDescriptor: new SyncDescriptor(ViewPaneContainer, [ARTIFACTS_CONTAINER_ID, { mergeViewWithContainerWhenSingleView: true }]),
+	storageId: ARTIFACTS_CONTAINER_ID,
+	hideIfEmpty: true,
+	// After Extensions.
+	order: 5,
+}, ViewContainerLocation.Sidebar, { doNotRegisterOpenCommand: true });
+
+Registry.as<IViewsRegistry>(ViewExtensions.ViewsRegistry).registerViews([{
+	id: ARTIFACTS_VIEW_ID,
+	name: localize2('picode.artifacts.title', "Artifacts"),
+	containerIcon: Codicon.library,
+	ctorDescriptor: new SyncDescriptor(PicodeArtifactsLauncherView),
+	canToggleVisibility: false,
+	canMoveView: false,
+	when: editorLayoutOnly,
+}], artifactsContainer);
+
+picodeActivityPages.set(ARTIFACTS_CONTAINER_ID, {
+	commandId: PICODE_SHOW_ARTIFACTS_COMMAND_ID,
+	applies: configurationService => picodeLayoutOf(configurationService) === 'editor',
 });

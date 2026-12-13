@@ -24,6 +24,14 @@ export interface IWhatsNewFix {
 export function whatsNewFixes(): readonly IWhatsNewFix[] {
 	return [
 		{
+			since: '4.0.7',
+			text: localize('picodeWhatsNew.fix.extensionsPage', "**Extensions have their own page.** Search, browse the popular categories, see what you have installed and update it. Open it with *Extensions* under *Customization*, or with its icon on the left in *Editor*."),
+		},
+		{
+			since: '4.0.7',
+			text: localize('picodeWhatsNew.fix.artifactsIcon', "**Artifacts, one click away in Editor.** A new icon on the left opens everything PiCode has made for you."),
+		},
+		{
 			since: '4.0.6',
 			text: localize('picodeWhatsNew.fix.pickedFileName', "**A cleaner message when you pick a file with @.** Choose a file from the list and you'll see just its name in your message. If you press ✨ to improve it, PiCode now takes those files into account too."),
 		},

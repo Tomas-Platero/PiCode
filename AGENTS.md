@@ -287,6 +287,14 @@ Si algo cambia en el proyecto, se actualiza la frase o se añade una nueva, pero
 * **Cada archivo se abre en su visor** y, con Pro, **se comparte con un enlace** que cualquiera abre en el navegador, sin PiCode.
 * Detalle: [`docs/ARTEFACTOS.md`](docs/ARTEFACTOS.md) · decisión: ADR-050.
 
+### Las extensiones tienen su tienda
+>
+> *"Quiero un enlace de bajo de Personalización donde nos abra una ventana como la de artefactos pero para los plugins de VSCODE con su buscador, filtros, varias categorías más buscadas etc. y tambien ver las instaladas y ver si hay que actualizar algo."* — 2026-12-13
+
+* **Una página, *Extensions*:** descubrir, instaladas y actualizaciones, con buscador y categorías. En *Agent*, en la columna de sesiones bajo *Customization*.
+* **En *Editor*,** el icono de extensiones de la izquierda lleva a esa página, y *Artifacts* tiene su propio icono debajo (solo en *Editor*).
+* Detalle: [`docs/EXTENSIONES.md`](docs/EXTENSIONES.md) · decisión: ADR-057.
+
 ### Lo distinto, en una sesión nueva; y se puede apagar
 >
 > *"mola que me pidas empezar en una sesión nueva y eso, eso también lo quiero, pero igual que aquí, que tendrás una 'opción'"* — 2026-12-01
@@ -836,3 +844,6 @@ Si algo cambia en el proyecto, se actualiza la frase o se añade una nueva, pero
 * **2026-12-13** · Al elegir un archivo con `@`, en el mensaje queda solo su nombre, y la lista deja de enseñar las herramientas internas del editor («Oye lo de @file:changelog.md queda feo, no sería mejor que saliese solo el nombre del fichero elegido?», «y esos que son?»): `@agent`, `@execute` y las demás no hacían nada en PiCode. *Mejorar el mensaje* lee ya los archivos elegidos así. Y en *What's New* cada arreglo sale bajo la versión que lo trajo, con la etiqueta *New* también en la lista de la izquierda; si la versión solo trae arreglos, la ventana abre en ellos («aqui ha de añadirse incremental y falta etiqueta de "nuevo"»). Va en la 4.0.6.
 
 * **2026-12-13** · PiCode 4.0.6 («Sí, publícala»): lleva los cambios de `@` y de *What's New*. Sus tres notas salen en «Bugs fixed».
+* **2026-12-13** · La tienda de extensiones («una ventana como la de artefactos pero para los plugins de VSCODE», «en editor a la izq también salga un icono»): página *Extensions* con descubrir, instaladas y actualizaciones, accesible desde la columna de sesiones en *Agent* y desde el icono de extensiones en *Editor*, donde *Artifacts* gana también su icono (ADR-057, [`docs/EXTENSIONES.md`](docs/EXTENSIONES.md)).
+
+* **2026-12-13** · PiCode 4.0.7 («mete todo en una nueva release»): la página de extensiones y el icono de *Artifacts* en *Editor*. Sus dos notas salen en *What's New*, en «Bugs fixed».
