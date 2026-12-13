@@ -6,7 +6,7 @@
 
 ## 📊 Status
 
-- **28** folders documented · **22** without a README.
+- **29** folders documented · **22** without a README.
 - Root files described: 13.
 
 ## 🌳 Tree
@@ -574,6 +574,7 @@
 │   │   │   ├── providers.ts
 │   │   │   ├── pulse-live.ts
 │   │   │   ├── pulse.ts
+│   │   │   ├── replace-file.ts
 │   │   │   ├── report-checks.ts
 │   │   │   ├── review-mode.ts
 │   │   │   ├── runtime.ts
@@ -624,7 +625,7 @@
 │   │   │   ├── wellbeing-report.ts
 │   │   │   ├── wizard-models.ts
 │   │   │   └── workspace-area.ts
-│   │   │   └── … 169 files in total
+│   │   │   └── … 170 files in total
 │   │   ├── test/
 │   │   │   ├── account-access.test.ts
 │   │   │   ├── agent-bridge-task.test.ts
@@ -731,6 +732,7 @@
 │   │   │   ├── provider-stream.test.ts
 │   │   │   ├── providers-list.test.ts
 │   │   │   ├── pulse.test.ts
+│   │   │   ├── replace-file.test.ts
 │   │   │   ├── report-checks.test.ts
 │   │   │   ├── review-mode.test.ts
 │   │   │   ├── schedule-tool.test.ts
@@ -769,7 +771,7 @@
 │   │   │   ├── voice-session.test.ts
 │   │   │   ├── wellbeing-report.test.ts
 │   │   │   └── workspace-area.test.ts
-│   │   │   └── … 143 files in total
+│   │   │   └── … 144 files in total
 │   │   ├── package.json
 │   │   ├── package.nls.cs.json
 │   │   ├── package.nls.de.json
@@ -882,6 +884,13 @@
 │   │   ├── mensajes.md
 │   │   ├── post.md
 │   │   └── README.md
+│   ├── promo/ — Presentación de PiCode lista para pegar: en Markdown, en BBCode y un resumen corto. La comparación entre Agent y Editor va como animación para los…
+│   │   ├── agent-editor.gif
+│   │   ├── comparar-para-pegar.html
+│   │   ├── README.md
+│   │   ├── resumen-es.txt
+│   │   ├── texto-es-bbcode.txt
+│   │   └── texto-es.md
 │   └── README.md
 ├── odd/ — Seguimiento de los cambios de PiCode que requieren varias fases.
 │   ├── tasks/ — Cada documento recoge las peticiones, los cambios y las comprobaciones de una mejora.

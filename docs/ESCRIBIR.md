@@ -85,6 +85,9 @@ Nada de cómo estaba roto por dentro.
 - Palabras de anuncio: *potente*, *revolucionario*, *sin esfuerzo*, *lleva tu trabajo al siguiente nivel*.
 - Entusiasmo de relleno, exclamaciones seguidas o bromas con cosas serias, como perder archivos.
 - Frases cortadas para que suenen rotundas. «Hecho. Probado. Listo.»
+- Títulos que le hablan al lector en vez de nombrar la cosa. «Le pides algo y sigues a lo tuyo» es
+  «Varios agentes a la vez»; «También sirve para escribir código tú» es «Dos diseños: Agent y Editor».
+  Vale también para los textos de promoción, no solo para la app (2026-12-13).
 
 ## 🌍 En cada idioma
 
