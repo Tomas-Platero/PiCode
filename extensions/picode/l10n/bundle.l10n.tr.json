@@ -808,6 +808,7 @@
 	"… {0} more characters": "… {0} karakter daha",
 	"ℹ️ /{0} only works in the terminal, so the chat will not offer it any more.": "ℹ️ /{0} yalnızca terminalde çalışır, bu yüzden sohbet artık bunu önermeyecek.",
 	"ℹ️ /{0} shows nothing in the editor: it only works in the terminal, so the chat will not offer it any more.": "ℹ️ /{0} editörde hiçbir şey göstermez: yalnızca terminalde çalışır, bu yüzden sohbet artık bunu önermeyecek.",
+	"⏹️ This answer was cut off before it finished. Send another message to carry on.": "⏹️ Bu yanıt tamamlanmadan yarıda kesildi. Devam etmek için yeni bir mesaj gönderin.",
 	"☁️ Not used: cloud sync. Memory lives on this machine and PiCode keeps its cloud off, so the engine's note about it (leftover sync rows) changes nothing.": "☁️ Kullanılmıyor: bulut eşitleme. Hafıza bu makinede yaşıyor ve PiCode bulutunu kapalı tutuyor, bu yüzden motorun bununla ilgili notu (kalan eşitleme satırları) hiçbir şeyi değiştirmiyor.",
 	"♻️ Tokens from cache": "♻️ Önbellekten gelen belirteçler",
 	"✅ Everything that matters checked out ({0} of {1} checks).": "✅ Önemli olan her şey yerinde ({1} denetimden {0}).",

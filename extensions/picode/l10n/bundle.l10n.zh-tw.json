@@ -808,6 +808,7 @@
 	"… {0} more characters": "… 另有 {0} 個字元",
 	"ℹ️ /{0} only works in the terminal, so the chat will not offer it any more.": "ℹ️ /{0} 只能在終端機中使用，所以聊天不會再提供它。",
 	"ℹ️ /{0} shows nothing in the editor: it only works in the terminal, so the chat will not offer it any more.": "ℹ️ /{0} 在編輯器中不會顯示任何內容：它只能在終端機中使用，所以聊天不會再提供它。",
+	"⏹️ This answer was cut off before it finished. Send another message to carry on.": "⏹️ 這則回覆在完成前中斷了。再傳一則訊息即可繼續。",
 	"☁️ Not used: cloud sync. Memory lives on this machine and PiCode keeps its cloud off, so the engine's note about it (leftover sync rows) changes nothing.": "☁️ 未使用: 雲端同步。記憶儲存在這部電腦上，而 PiCode 會保持其雲端同步關閉，因此引擎關於它的提示 (殘留的同步資料列) 不會改變任何內容。",
 	"♻️ Tokens from cache": "♻️ 快取中的 token",
 	"✅ Everything that matters checked out ({0} of {1} checks).": "✅ 所有重要項目都已通過 ({1} 項檢查中的 {0} 項)。",

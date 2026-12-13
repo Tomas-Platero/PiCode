@@ -808,6 +808,7 @@
 	"… {0} more characters": "… mais {0} caracteres",
 	"ℹ️ /{0} only works in the terminal, so the chat will not offer it any more.": "ℹ️ /{0} só funciona no terminal, então o chat não vai mais oferecê-lo.",
 	"ℹ️ /{0} shows nothing in the editor: it only works in the terminal, so the chat will not offer it any more.": "ℹ️ /{0} não mostra nada no editor: só funciona no terminal, então o chat não vai mais oferecê-lo.",
+	"⏹️ This answer was cut off before it finished. Send another message to carry on.": "⏹️ Esta resposta foi interrompida antes de terminar. Envie outra mensagem para continuar.",
 	"☁️ Not used: cloud sync. Memory lives on this machine and PiCode keeps its cloud off, so the engine's note about it (leftover sync rows) changes nothing.": "☁️ Não usado: sincronização na nuvem. A memória vive nesta máquina e o PiCode mantém a nuvem dele desligada, então a nota do mecanismo sobre isso (linhas de sincronização restantes) não muda nada.",
 	"♻️ Tokens from cache": "♻️ Tokens do cache",
 	"✅ Everything that matters checked out ({0} of {1} checks).": "✅ Tudo o que importa está certo ({0} de {1} verificações).",

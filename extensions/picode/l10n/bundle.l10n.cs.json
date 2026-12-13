@@ -808,6 +808,7 @@
 	"… {0} more characters": "… dalších znaků: {0}",
 	"ℹ️ /{0} only works in the terminal, so the chat will not offer it any more.": "ℹ️ /{0} funguje jen v terminálu, takže ho chat už nebude nabízet.",
 	"ℹ️ /{0} shows nothing in the editor: it only works in the terminal, so the chat will not offer it any more.": "ℹ️ /{0} v editoru nic nezobrazí: funguje jen v terminálu, takže ho chat už nebude nabízet.",
+	"⏹️ This answer was cut off before it finished. Send another message to carry on.": "⏹️ Tato odpověď se přerušila dřív, než byla hotová. Chcete-li pokračovat, pošlete další zprávu.",
 	"☁️ Not used: cloud sync. Memory lives on this machine and PiCode keeps its cloud off, so the engine's note about it (leftover sync rows) changes nothing.": "☁️ Nepoužívá se: cloudová synchronizace. Paměť žije na tomto počítači a PiCode má své cloudové úložiště vypnuté, takže na poznámce jádra o ní (zbytky řádků synchronizace) nic nemění.",
 	"♻️ Tokens from cache": "♻️ Tokeny z mezipaměti",
 	"✅ Everything that matters checked out ({0} of {1} checks).": "✅ Vše důležité v pořádku ({0} z {1} kontrol).",

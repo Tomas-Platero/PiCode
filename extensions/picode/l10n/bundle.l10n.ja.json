@@ -808,6 +808,7 @@
 	"… {0} more characters": "… さらに{0}文字",
 	"ℹ️ /{0} only works in the terminal, so the chat will not offer it any more.": "ℹ️ /{0} はターミナルでのみ動作するため、チャットでは今後表示されません。",
 	"ℹ️ /{0} shows nothing in the editor: it only works in the terminal, so the chat will not offer it any more.": "ℹ️ /{0} はエディターでは何も表示しません。ターミナルでのみ動作するため、チャットでは今後表示されません。",
+	"⏹️ This answer was cut off before it finished. Send another message to carry on.": "⏹️ この回答は完了する前に中断されました。続けるにはもう一度メッセージを送ってください。",
 	"☁️ Not used: cloud sync. Memory lives on this machine and PiCode keeps its cloud off, so the engine's note about it (leftover sync rows) changes nothing.": "☁️ 未使用: クラウド同期。メモリはこのマシンにあり、PiCodeはクラウドをオフにしているため、エンジンの指摘（残った同期の行）は何も変えません。",
 	"♻️ Tokens from cache": "♻️ キャッシュからのトークン",
 	"✅ Everything that matters checked out ({0} of {1} checks).": "✅ 重要な点はすべて問題ありません（{1}件中{0}件のチェック）。",
