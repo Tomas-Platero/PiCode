@@ -8,6 +8,7 @@ las que faltan. Las más nuevas, arriba.
 
 | Pieza | Versión | Fecha | Qué trae y qué se hizo |
 | --- | --- | --- | --- |
+| pi | 1.10.0 | 2026-12-13 | ✅ GPT-6.3 Astra, los niveles de razonamiento de llama.cpp, los MCP lentos ya solo frenan lo que los usa, y arreglos (modelo correcto tras cambiarlo, `AGENTS.md` sin repetir, Qwen). 🖥️ Pintado más rápido de conversaciones largas y sin la presentación de Radius: son de la pantalla del terminal. Nada que adaptar: ni PiCode ni sus paquetes usan `reachesTools`, y el aviso de caché de PiCode es propio |
 | pi | 1.9.1 | 2026-12-11 | Punto de partida. 🧩 Google AI Ultra entre las suscripciones y dos partes nuevas en *Contexto* |
 | gentle-pi | 5.3.0 | 2026-12-12 | Punto de partida. 🧩 Trabajo en segundo plano encendido de serie |
 | gentle-ai | 5.3.0 | 2026-12-12 | Punto de partida |
