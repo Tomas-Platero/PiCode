@@ -845,3 +845,5 @@ Si algo cambia en el proyecto, se actualiza la frase o se añade una nueva, pero
 
 * **2026-12-13** · PiCode 4.0.6 («Sí, publícala»): lleva los cambios de `@` y de *What's New*. Sus tres notas salen en «Bugs fixed».
 * **2026-12-13** · La tienda de extensiones («una ventana como la de artefactos pero para los plugins de VSCODE», «en editor a la izq también salga un icono»): página *Extensions* con descubrir, instaladas y actualizaciones, accesible desde la columna de sesiones en *Agent* y desde el icono de extensiones en *Editor*, donde *Artifacts* gana también su icono (ADR-057, [`docs/EXTENSIONES.md`](docs/EXTENSIONES.md)).
+
+* **2026-12-13** · PiCode 4.0.7 («mete todo en una nueva release»): la página de extensiones y el icono de *Artifacts* en *Editor*. Sus dos notas salen en *What's New*, en «Bugs fixed».

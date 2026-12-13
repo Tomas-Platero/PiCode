@@ -158,6 +158,7 @@ You can use one model for everything, or give each agent its own, with a backup 
 - **Start a chat from another app.** A task board or a script on your computer can hand the agent a job. Only your own Windows account can connect, and each job starts just once.
 - **A profile for each project.** Pin a set of models to a project, or let each editor profile bring its own.
 - **Updates that stay out of your way.** PiCode, the agent, its packages and your extensions update on their own, and never in the middle of an answer.
+- **An extensions page of its own.** Search, popular categories, what you have installed and what has a new version, in *Agent* and in *Editor*.
 - **A tour of what's new.** Each update shows you what changed, with demos you can try right there.
 - **Your own language.** PiCode speaks English and 13 other languages, from Spanish to Japanese.
 
