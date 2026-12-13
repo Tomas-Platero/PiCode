@@ -5,11 +5,13 @@
  */
 
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { gzipSync } from 'node:zlib';
 import { excludeExtensions, extensionEntryPoints, gentleCompanion, isBreakingStep, isMitLicense, isPublishedModule, nextRuntimePin, satisfies, tarFiles } from './pins.mjs';
-import { testDependencySpecs } from './test-deps.mjs';
+import { moveDirectory, testDependencySpecs } from './test-deps.mjs';
 
 test('a runtime candidate keeps its package and the notes of earlier versions', () => {
 	assert.deepEqual(nextRuntimePin({ package: '@earendil-works/pi-coding-agent', version: '1.8.0', note: 'Previous review.' }, '1.9.0'), {
@@ -93,6 +95,20 @@ test('the test dependencies come from the lockfile, aliases kept', () => {
 	const lock = { packages: { 'node_modules/typescript': { name: '@typescript/typescript6', version: '6.0.2' }, 'node_modules/playwright': { version: '1.57.0' } } };
 	assert.deepEqual(testDependencySpecs(lock, ['playwright', 'typescript']), ['playwright@1.57.0', 'typescript@npm:@typescript/typescript6@6.0.2']);
 	assert.throws(() => testDependencySpecs(lock, ['missing']));
+});
+
+test('the installed test dependencies move in even when the temporary folder is on another drive', () => {
+	const root = mkdtempSync(join(tmpdir(), 'picode-move-'));
+	try {
+		mkdirSync(join(root, 'from', 'a'), { recursive: true });
+		writeFileSync(join(root, 'from', 'a', 'file'), 'x');
+		moveDirectory(join(root, 'from'), join(root, 'to'), () => { throw Object.assign(new Error('cross-device'), { code: 'EXDEV' }); });
+		assert.equal(readFileSync(join(root, 'to', 'a', 'file'), 'utf8'), 'x');
+		assert.equal(existsSync(join(root, 'from')), false);
+		assert.throws(() => moveDirectory(join(root, 'to'), join(root, 'other'), () => { throw Object.assign(new Error('denied'), { code: 'EPERM' }); }), /denied/);
+	} finally {
+		rmSync(root, { recursive: true, force: true });
+	}
 });
 
 test('the Gentle AI program is read from the package that asks for it, and must match the public record', () => {
