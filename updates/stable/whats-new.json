@@ -1,6 +1,10 @@
 {
 	"versions": [
 		{
+			"version": "4.0.4",
+			"notes": "### 🐛 Bugs fixed\n\n- 🔄 **Updates for Gentle AI, the memory and the built-in agent between versions.** PiCode wasn't offering them, so you had to wait for the next PiCode. Now they show up in *Settings › Updates* once they've been tested. Some Gentle AI versions will still arrive with a new PiCode.\n\n### 📰 Earlier in 4.0\n\n- **Starting a second chat no longer gets in the way of the first** (4.0.3). It also no longer shows two technical notes in the chat.\n- **Background work is on from the start** (4.0.3). Your agents can leave long jobs running while you keep chatting. If you turned it off, it stays off.\n- **The examples in What's New are real** (4.0.2). They show requests, files and answers from PiCode itself.\n- **What's New is easier to read** (4.0.1). Each page says what the feature does, what its limits are and where to find it, in all 14 languages."
+		},
+		{
 			"version": "4.0.3",
 			"notes": "### 🐛 Bugs fixed\n\n- 💬 **Starting a second chat no longer gets in the way of the first.** The first chat could lose its temporary files while it was still working, and a technical error showed up. A technical note about searches no longer appears in replies either.\n\n### 🧩 Gentle AI 5.3\n\n- ⏳ **Background work is on from the start.** Your agents can leave long jobs running while you keep chatting, and you'll find them in *Tasks*. If you turned it off, it stays off. You can change it in *Settings › Gentle AI*.\n\n### 📰 Earlier in 4.0\n\n- **The examples in What's New are real** (4.0.2). They show requests, files and answers from PiCode itself.\n- **What's New is easier to read** (4.0.1). Each page says what the feature does, what its limits are and where to find it, in all 14 languages."
 		},
@@ -115,10 +119,6 @@
 		{
 			"version": "3.1.6",
 			"notes": "### ✨ New\n\n- **Take care of yourself, too.** Settings has a new Wellbeing page: break reminders you can snooze, quiet hours that remind and never block, and a report on how you work with PiCode, made on this computer.\n- **A fresh session for a new idea.** Ask for something unrelated mid-chat and PiCode asks: New session or Do it here. Turn it off in Settings › Chat and agent.\n\n### 🐛 Fixed\n\n- **Artifacts shows what PiCode made for you.** The notes PiCode writes to organise its own work, like its task lists and plans, no longer appear as cards in Artifacts."
-		},
-		{
-			"version": "3.1.5",
-			"notes": "### 🐛 Fixed\n\n- **No more false cache notices.** The notice that the prompt cache was missed no longer appears when you come back to an old conversation with another model: each provider keeps its own cache, so there was nothing to reuse. Nor does it appear for the small leftover every request has.\n- **The changed-files card reads better.** The card under an answer shows its added and removed lines in its header, each file has its own row with its counts (new files too), and **Undo these changes** is now a quiet button under it.\n- **Each MCP server shows once.** Servers with hyphens in their name no longer appear twice in Status, once with their logo and once with their initials."
 		}
 	]
 }
