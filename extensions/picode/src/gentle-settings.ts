@@ -20,6 +20,7 @@ import * as path from 'node:path';
  */
 
 import { l10n } from './l10n.ts';
+import { replaceFile } from './replace-file.ts';
 
 export type Persona = 'gentleman' | 'neutral';
 export type Permissions = 'normal' | 'auto' | 'yolo' | 'super-yolo';
@@ -126,15 +127,8 @@ export function gentleSettings(profileDir: string): GentleSettings {
 	return { persona: readPersona(profileDir), permissions: permissions.mode, permissionsBroken: permissions.broken, background: readBackground(profileDir) };
 }
 
-function writeAtomic(file: string, text: string): void {
-	fs.mkdirSync(path.dirname(file), { recursive: true });
-	const temporary = `${file}.${process.pid}.tmp`;
-	fs.writeFileSync(temporary, text, 'utf8');
-	fs.renameSync(temporary, file);
-}
-
 function writeBackgroundChoice(profileDir: string): void {
-	writeAtomic(backgroundChoiceFile(profileDir), `${JSON.stringify({ schema: BACKGROUND_CHOICE_SCHEMA })}\n`);
+	replaceFile(backgroundChoiceFile(profileDir), `${JSON.stringify({ schema: BACKGROUND_CHOICE_SCHEMA })}\n`);
 }
 
 /**
@@ -155,16 +149,16 @@ export function keepBackgroundChoice(profileDir: string): void {
 export function setGentleSetting(profileDir: string, request: unknown): GentleSettings {
 	const { key, value } = (typeof request === 'object' && request !== null ? request : {}) as Record<string, unknown>;
 	if (key === 'persona' && isPersona(value)) {
-		writeAtomic(personaFile(profileDir), `${JSON.stringify({ mode: value }, undefined, 2)}\n`);
+		replaceFile(personaFile(profileDir), `${JSON.stringify({ mode: value }, undefined, 2)}\n`);
 	} else if (key === 'permissions' && isPermissions(value)) {
 		if (readPermissions(profileDir).broken) {
 			throw new Error(l10n.t('The saved permissions could not be read. Delete the file and try again.'));
 		}
-		writeAtomic(permissionsFile(profileDir), `${JSON.stringify({ schema: PERMISSIONS_SCHEMA, mode: value })}\n`);
+		replaceFile(permissionsFile(profileDir), `${JSON.stringify({ schema: PERMISSIONS_SCHEMA, mode: value })}\n`);
 	} else if (key === 'background' && (value === 'on' || value === 'off')) {
 		// The note goes first: a chat starting in between must not take this for the old default.
 		writeBackgroundChoice(profileDir);
-		writeAtomic(backgroundFile(profileDir), `${JSON.stringify({ schema: BACKGROUND_SCHEMA, policy: value })}\n`);
+		replaceFile(backgroundFile(profileDir), `${JSON.stringify({ schema: BACKGROUND_SCHEMA, policy: value })}\n`);
 	} else {
 		throw new Error(l10n.t('That is not a setting Gentle has.'));
 	}

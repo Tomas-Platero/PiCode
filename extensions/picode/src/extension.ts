@@ -72,7 +72,7 @@ import { gentleAgents } from './gentle-agents-store';
 import { disposeResumedSessions } from './sessions-resume';
 import { readInternalPiVersion, registerSetupCommands } from './onboarding';
 import { registerPendingExtensions } from './import-extensions';
-import { ensureGentleNanCompatibility, ensureProfilePackages, pinInstalledProductDependencies } from './packages-install';
+import { ensureGentleCompatibility, ensureProfilePackages, pinInstalledProductDependencies } from './packages-install';
 import { LEFT_BEHIND_PACKAGE_NAMES } from './left-behind-packages';
 import { isProductPackage, PRODUCT_PACKAGES, withProductPackageVersion } from './product-packages';
 import { compatibleTestedVersion, fetchTestedVersions } from './tested-versions';
@@ -1312,7 +1312,7 @@ function registerCustomizations(globalState: vscode.Memento): vscode.Disposable[
 			: await updateUnmanagedPackage(target, profileDir);
 		if (result.ok) {
 			try {
-				ensureGentleNanCompatibility(profileDir);
+				ensureGentleCompatibility(profileDir);
 			} catch (error) {
 				report(`gentle-pi compatibility fix failed: ${String(error)}`);
 				return { ok: false, message: vscode.l10n.t('Package {0} could not be updated.', 'gentle-pi') };
@@ -2473,7 +2473,7 @@ function registerUpdateChecks(context: vscode.ExtensionContext): void {
 				return false;
 			}
 			try {
-				ensureGentleNanCompatibility(profileInForce());
+				ensureGentleCompatibility(profileInForce());
 			} catch (error) {
 				report(`gentle-pi compatibility fix failed: ${String(error)}`);
 				tell(vscode.l10n.t('Package {0} could not be updated.', 'gentle-pi'));
@@ -2488,7 +2488,7 @@ function registerUpdateChecks(context: vscode.ExtensionContext): void {
 				return false;
 			}
 			try {
-				ensureGentleNanCompatibility(profileInForce());
+				ensureGentleCompatibility(profileInForce());
 			} catch (error) {
 				report(`gentle-pi compatibility fix failed: ${String(error)}`);
 				tell(vscode.l10n.t('Package {0} could not be updated.', 'gentle-pi'));

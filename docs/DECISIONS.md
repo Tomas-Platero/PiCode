@@ -1681,9 +1681,13 @@ este fallo demuestra que una versión nueva puede romper el agente sin que nadie
 
 - **Parche de compatibilidad.** Mientras el gentle-pi instalado tenga ese `catch` sin `MODULE_NOT_FOUND`,
   PiCode lo corrige al arrancar y después de cada actualización de paquetes
-  (`patchGentleNanProvider` / `ensureGentleNanCompatibility`, `packages-install.ts`), igual que se quita
+  (`patchGentleNanProvider` / `ensureGentleCompatibility`, `packages-install.ts`), igual que se quita
   `pi-deepseek-search` (ADR-031, adenda 7). Es idempotente, toca solo ese fichero y esa línea, y no hace
   nada cuando ya está arreglado.
+- **Segundo parche, el de guardar los agentes (2026-12-13).** gentle-pi reescribe los agentes al empezar cada
+  chat y sustituye cada fichero con un solo `rename`. Windows lo rechaza (`EPERM`) si alguien lo está leyendo
+  en ese instante, y los agentes siguientes se quedaban sin su modelo. PiCode añade ahí una espera corta con
+  reintentos (`patchGentleAgentWrites`, junto al anterior) y deja de aplicarlo si gentle-pi cambia esa función.
 - **La app solo ofrece versiones probadas.** *Updates*, la página de paquetes y la vista Memory dejan de
   ofrecer lo último de npm para pi, gentle-pi, gentle-engram, pi-intercom, pi-web-access y el motor de
   engram. Solo ofrecen la versión más alta que el bot ya probó y publicó en

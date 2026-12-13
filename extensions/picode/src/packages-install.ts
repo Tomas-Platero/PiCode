@@ -41,7 +41,7 @@
  */
 
 import { execFile } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import * as path from 'node:path';
 import { isSafeNpmInstallSpec, npmInstallSpec } from './packages-registry';
 import { npmRunEnv, planNpmRun } from './npm-run';
@@ -115,9 +115,39 @@ export function patchGentleNanProvider(source: string): string {
 	return source.slice(0, start) + section.replace(condition, replacement) + source.slice(compat);
 }
 
-/** Patch only the installed provider in PiCode's profile. */
-export function ensureGentleNanCompatibility(profileDir: string, io?: PackagesFileIo): void {
-	const file = path.join(profileDir, 'npm', 'node_modules', 'gentle-pi', 'lib', 'nan-provider.ts');
+/**
+ * Let gentle-pi wait a moment when an agent's file is in use.
+ *
+ * Every chat start writes the agents again and then puts each one's model back, replacing the files
+ * one by one. Windows refuses to replace a file somebody is reading (another chat, the editor, an
+ * antivirus), and gentle-pi gave up on the first refusal: the agents after that one were left
+ * without their model. Inert once gentle-pi changes that function.
+ */
+export function patchGentleAgentWrites(source: string): string {
+	const start = source.indexOf('function replaceManagedAssetFileAtomically(');
+	const end = source.indexOf('\n}', start);
+	const bare = /^([ \t]*)renameSync\(temporaryPath, path\);$/m;
+	const section = start < 0 || end < 0 ? '' : source.slice(start, end);
+	if (!bare.test(section) || !source.includes('function waitForManagedAssetsLock(') || section.includes('waitForManagedAssetsLock(')) {
+		return source;
+	}
+	const patched = section.replace(bare, (_line, indent: string) => [
+		'for (let attempt = 1; ; attempt++) {',
+		'\ttry {',
+		'\t\trenameSync(temporaryPath, path);',
+		'\t\tbreak;',
+		'\t} catch (error) {',
+		'\t\tif (attempt === 12 || !["EPERM", "EACCES", "EBUSY"].includes(String((error as { code?: unknown }).code))) throw error;',
+		'\t\twaitForManagedAssetsLock(Math.min(10 * 2 ** attempt, 200));',
+		'\t}',
+		'}',
+	].map(line => indent + line).join('\n'));
+	return source.slice(0, start) + patched + source.slice(end);
+}
+
+/** Patch one file of the gentle-pi installed in PiCode's profile, and nothing else. */
+function patchInstalledGentle(profileDir: string, name: string, patch: (source: string) => string, io?: PackagesFileIo): void {
+	const file = path.join(profileDir, 'npm', 'node_modules', 'gentle-pi', 'lib', name);
 	let source: string | undefined;
 	if (io !== undefined) {
 		source = io.readSettingsText(file);
@@ -134,9 +164,36 @@ export function ensureGentleNanCompatibility(profileDir: string, io?: PackagesFi
 	if (source === undefined) {
 		return;
 	}
-	const patched = patchGentleNanProvider(source);
+	const patched = patch(source);
 	if (patched !== source) {
 		(io?.writeText ?? realIo.writeText)!(file, patched);
+	}
+}
+
+/** The fixes gentle-pi needs inside the editor, put back after every install or update. */
+export function ensureGentleCompatibility(profileDir: string, io?: PackagesFileIo): void {
+	patchInstalledGentle(profileDir, 'nan-provider.ts', patchGentleNanProvider, io);
+	patchInstalledGentle(profileDir, 'agent-assets.ts', patchGentleAgentWrites, io);
+}
+
+/** Remove the half-written agents a closed or crashed chat left behind; a recent one may be in use. */
+export function removeStaleAgentWrites(profileDir: string, now = Date.now()): void {
+	const agents = path.join(profileDir, 'agents');
+	let names: string[];
+	try {
+		names = readdirSync(agents);
+	} catch {
+		return; // no agents yet
+	}
+	for (const name of names.filter(candidate => /^\.[0-9a-f-]{36}\.tmp$/.test(candidate))) {
+		const file = path.join(agents, name);
+		try {
+			if (now - statSync(file).mtimeMs > 60_000) {
+				rmSync(file);
+			}
+		} catch {
+			// Gone already, or still in use: the next start looks again.
+		}
 	}
 }
 
@@ -747,8 +804,11 @@ async function runEnsure(options: EnsureProfilePackagesOptions): Promise<Package
 	}
 
 	try {
-		if (options.io === undefined) { pinInstalledProductDependencies(profileDir); }
-		ensureGentleNanCompatibility(profileDir, options.io);
+		if (options.io === undefined) {
+			pinInstalledProductDependencies(profileDir);
+			removeStaleAgentWrites(profileDir);
+		}
+		ensureGentleCompatibility(profileDir, options.io);
 	} catch (error) {
 		failed += 1;
 		log(`Could not apply gentle-pi compatibility fix: ${error instanceof Error ? error.message : String(error)}`);
