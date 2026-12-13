@@ -93,7 +93,7 @@ import { gentleAgents, isActiveStatus } from './gentle-agents-store';
 import { conversationName, isSlashCommand } from './context';
 import { isAgentModelsCommand } from './gentle-models';
 import { keepBackgroundChoice } from './gentle-settings';
-import { isExpectedHelperNotice, isSessionTransportNotice, isStartupHousekeepingNotice, styledExtensionNotice } from './extension-notices';
+import { isAgentModelsNotice, isExpectedHelperNotice, isSessionTransportNotice, isStartupHousekeepingNotice, styledExtensionNotice } from './extension-notices';
 import { recordUsageHeaders } from './subscription-usage';
 import { CHAT_MODEL_ENV } from './subagent-model-fallback';
 import { conversationExportFormat, displayedCustomText, EDITOR_COMMANDS, editorCommandDestination, isKnownCommand, isListedCommand, LEARNED_TERMINAL_ONLY, panelText, parseSlash, routeSlash, sessionStatsMarkdown, type SlashContext, type UnavailableCommand, withColonForm } from './chat-commands';
@@ -1591,7 +1591,7 @@ function extensionUiContext(log: (line: string) => void, turn: TurnHolder, chatK
 				return;
 			}
 			// Before anything else: it arrives on its own time, with or without a turn in flight.
-			if (isSessionTransportNotice(message)) {
+			if (isSessionTransportNotice(message) || isAgentModelsNotice(message)) {
 				log(message.trim());
 				return;
 			}

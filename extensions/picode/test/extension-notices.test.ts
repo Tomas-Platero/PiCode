@@ -9,7 +9,7 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { isExpectedHelperNotice, isSessionTransportNotice, isStartupHousekeepingNotice, styledExtensionNotice } from '../src/extension-notices.ts';
+import { isAgentModelsNotice, isExpectedHelperNotice, isSessionTransportNotice, isStartupHousekeepingNotice, styledExtensionNotice } from '../src/extension-notices.ts';
 
 test('the notice about the helper program that the product does not install is dropped', () => {
 	const notice = 'Gentle AI: receipt-driven-development status is unavailable: native `gentle-ai review mode status` failed (package-local-binary-missing): package-local-binary-missing: Gentle AI v4.2.0 is not installed at D:\\x\\gentle-ai.exe. If GENTLE_PI_SKIP_GENTLE_AI_INSTALL is set, remove or unset it.';
@@ -33,6 +33,11 @@ test('a notice that asks for something is still shown', () => {
 	assert.equal(isStartupHousekeepingNotice('Gentle AI activity push failed: boom'), false);
 	assert.equal(isStartupHousekeepingNotice('Skill registry refreshed (41 skills)'), false);
 	assert.equal(isStartupHousekeepingNotice(''), false);
+});
+
+test('agents\' models that could not be put back are a notice for the log', () => {
+	assert.equal(isAgentModelsNotice('el Gentleman model config sweep failed: EPERM: operation not permitted, rename \'C:\\p\\agents\\.67ad.tmp\' -> \'C:\\p\\agents\\review-reliability.md\''), true);
+	assert.equal(isAgentModelsNotice('el Gentleman skipped model config because models.json is invalid JSON or not an object.'), false, 'that one can be fixed by the person');
 });
 
 test('a failed start of the channel between sessions is a notice for the log', () => {

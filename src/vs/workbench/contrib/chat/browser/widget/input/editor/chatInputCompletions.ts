@@ -12,7 +12,8 @@ import { isPatternInWord } from '../../../../../../../base/common/filters.js';
 import { Disposable, DisposableStore, toDisposable } from '../../../../../../../base/common/lifecycle.js';
 import { ResourceSet } from '../../../../../../../base/common/map.js';
 import { Schemas } from '../../../../../../../base/common/network.js';
-import { basename } from '../../../../../../../base/common/resources.js';
+import * as glob from '../../../../../../../base/common/glob.js';
+import { basename, isEqual, relativePath } from '../../../../../../../base/common/resources.js';
 import { ThemeIcon } from '../../../../../../../base/common/themables.js';
 import { assertType } from '../../../../../../../base/common/types.js';
 import { URI } from '../../../../../../../base/common/uri.js';
@@ -42,9 +43,10 @@ import { EditorsOrder, isDiffEditorInput } from '../../../../../../common/editor
 import { IEditorService } from '../../../../../../services/editor/common/editorService.js';
 import { IHistoryService } from '../../../../../../services/history/common/history.js';
 import { LifecyclePhase } from '../../../../../../services/lifecycle/common/lifecycle.js';
-import { ISearchService } from '../../../../../../services/search/common/search.js';
+import { getExcludes, ISearchConfiguration, ISearchService } from '../../../../../../services/search/common/search.js';
 import { McpPromptArgumentPick } from '../../../../../mcp/browser/mcpPromptArgumentPick.js';
 import { IMcpPrompt, IMcpPromptMessage, IMcpServer, IMcpService, McpResourceURI } from '../../../../../mcp/common/mcpTypes.js';
+import { noteFilesLookedUp, rootEntries, rootsOfChat } from '../../../../../picode/browser/picodeChatFilesData.js';
 import { searchFilesAndFolders } from '../../../../../search/browser/searchChatContext.js';
 import { IChatAgentData, IChatAgentNameService, IChatAgentService, getFullyQualifiedId } from '../../../../common/participants/chatAgents.js';
 import { getAttachableImageExtension } from '../../../../common/model/chatModel.js';
@@ -916,6 +918,8 @@ class BuiltinDynamicCompletions extends Disposable {
 		@IChatAgentService private readonly chatAgentService: IChatAgentService,
 		@IInstantiationService private readonly instantiationService: IInstantiationService,
 		@IChatSessionsService private readonly chatSessionsService: IChatSessionsService,
+		@ICommandService private readonly commandService: ICommandService,
+		@IFileService private readonly fileService: IFileService,
 	) {
 		super();
 
@@ -965,10 +969,11 @@ class BuiltinDynamicCompletions extends Disposable {
 
 		// File/Folder completions in one go and m
 		const fileWordPattern = new RegExp(`[${escapeForCharClass(chatVariableLeader)}${escapeForCharClass(chatAgentLeader)}][^\\s]*`, 'g');
-		this.registerVariableCompletions('fileAndFolder', async ({ widget, range }, token) => {
+		this.registerVariableCompletions('fileAndFolder', async ({ widget, range, model }, token) => {
 			if (!widget.supportsFileReferences) {
 				return;
 			}
+			noteFilesLookedUp(model, getCompletionRangeWord(range) ?? '');
 
 			const result: CompletionList = { suggestions: [] };
 
@@ -1181,10 +1186,15 @@ class BuiltinDynamicCompletions extends Disposable {
 
 		const typedLeader = info.varWord?.word?.charAt(0) === chatAgentLeader ? chatAgentLeader : chatVariableLeader;
 
+		// PiCode: a chat in its own worktree lists the files of that worktree, not the window's copy.
+		const folders = this.workspaceContextService.getWorkspace().folders.map(folder => folder.uri);
+		const roots = await rootsOfChat(this.commandService, widget.viewModel?.sessionResource, folders);
+		const worktree = roots.find(root => !folders.some(folder => isEqual(folder, root)));
+
 		const makeCompletionItem = (resource: URI, kind: FileKind, description?: string, boostPriority?: boolean): CompletionItem => {
 			const basename = this.labelService.getUriBasenameLabel(resource);
 			const text = `${typedLeader}file:${basename}`;
-			const uriLabel = this.labelService.getUriLabel(resource, { relative: true });
+			const uriLabel = worktree && relativePath(worktree, resource) || this.labelService.getUriLabel(resource, { relative: true });
 			const labelDescription = description
 				? localize('fileEntryDescription', '{0} ({1})', uriLabel, description)
 				: uriLabel;
@@ -1193,7 +1203,8 @@ class BuiltinDynamicCompletions extends Disposable {
 
 			return {
 				label: { label: basename, description: labelDescription },
-				filterText: `${basename} ${typedLeader}${basename} ${uriLabel}`,
+				// PiCode: the typed form first, so a file ranks level with a tool of the same start.
+				filterText: `${typedLeader}${basename} ${basename} ${uriLabel}`,
 				insertText: info.varWord?.endColumn === info.replace.endColumn ? `${text} ` : text,
 				range: info,
 				kind: kind === FileKind.FILE ? CompletionItemKind.File : CompletionItemKind.Folder,
@@ -1249,9 +1260,8 @@ class BuiltinDynamicCompletions extends Disposable {
 		if (pattern) {
 
 			const cacheKey = this.updateCacheKey();
-			const workspaces = this.workspaceContextService.getWorkspace().folders.map(folder => folder.uri);
 
-			for (const workspace of workspaces) {
+			for (const workspace of roots) {
 				const { folders, files } = await searchFilesAndFolders(workspace, pattern, true, token, cacheKey.key, this.configurationService, this.searchService);
 				for (const file of files) {
 					if (!seen.has(file)) {
@@ -1263,6 +1273,17 @@ class BuiltinDynamicCompletions extends Disposable {
 					if (!seen.has(folder)) {
 						result.suggestions.push(makeCompletionItem(folder, FileKind.FOLDER));
 						seen.add(folder);
+					}
+				}
+			}
+		} else {
+			// PiCode: before any letter, what sits at the top of the project.
+			for (const root of roots) {
+				const excludes = glob.parseExcludeExpression(getExcludes(this.configurationService.getValue<ISearchConfiguration>({ resource: root })) ?? {});
+				for (const { resource, isDirectory } of await rootEntries(this.fileService, root, name => typeof excludes.matches(name) === 'string')) {
+					if (!seen.has(resource)) {
+						result.suggestions.push(makeCompletionItem(resource, isDirectory ? FileKind.FOLDER : FileKind.FILE));
+						seen.add(resource);
 					}
 				}
 			}

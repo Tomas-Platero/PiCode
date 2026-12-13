@@ -36,6 +36,17 @@ export function isSessionTransportNotice(message: string): boolean {
 }
 
 /**
+ * Whether a notice says that gentle-pi could not put the agents' models back at the start of a chat
+ * ("el Gentleman model config sweep failed: EPERM…").
+ *
+ * The chat answers the same, and the next one puts them back by itself. The notice is a file error
+ * with paths in it, so it goes to the log.
+ */
+export function isAgentModelsNotice(message: string): boolean {
+	return message.trimStart().startsWith('el Gentleman model config sweep failed:');
+}
+
+/**
  * Whether a notice is gentle-pi's start-up housekeeping report ("applied saved model config to 6
  * agent(s). Global delegation/review assets ready: 10 new agent(s)…").
  *

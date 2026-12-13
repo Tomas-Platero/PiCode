@@ -303,6 +303,8 @@
 │   │   ├── inno_updater.exe
 │   │   ├── signature.ts
 │   │   └── vcruntime140.dll
+│   ├── auto-release.mjs
+│   ├── auto-release.test.mjs
 │   ├── branding.mjs
 │   ├── build-builder.cmd
 │   ├── build-cli.sh
@@ -360,13 +362,14 @@
 │   ├── tested-pins.test.mjs
 │   ├── tsconfig.json
 │   └── verify-gentle-runtime.mjs
-│   └── … 57 files in total
+│   └── … 59 files in total
 ├── cli/ — Carpeta upstream: aquí no se documenta fichero a fichero. Es el código fuente del comando code (VS Code CLI) tal como desciende de… · ⬆️ upstream, no breakdown
 ├── docs/ — Los papeles que deciden cómo se junta todo. Las palabras del dueño viven en AGENTS.md; la cara pública (README, wiki) se escribe desde aquí, no al…
 │   ├── examples/ — Ejemplos que se pueden ejecutar tal cual para probar funciones de PiCode desde fuera del editor.
 │   │   ├── README.md
 │   │   └── start-pi-session.ps1
 │   ├── AGENT-PROFILES.md
+│   ├── AGENTE-DIARIO.md
 │   ├── AJUSTES.md
 │   ├── ARCHITECTURE.md
 │   ├── ARTEFACTOS.md
@@ -389,6 +392,7 @@
 │   ├── INSTRUCCIONES.md
 │   ├── MAPA.md
 │   ├── MAQUINA-DEL-TIEMPO.md
+│   ├── NOVEDADES-MOTOR.md
 │   ├── PERMISOS.md
 │   ├── PICODE-4.md
 │   ├── PINS.md
@@ -404,7 +408,7 @@
 │   ├── VISION.md
 │   ├── VOZ.md
 │   └── VSCODE-1148.md
-│   └── … 38 files in total
+│   └── … 40 files in total
 ├── extensions/ — Casi todo lo que hay aquí es upstream: las extensiones que VS Code trae de serie (git, json, markdown, typescript-language-features…), tal como…
 │   ├── picode/ — La pieza que hace que el chat exista. Es el puente entre el editor y pi: registra al agente en el chat, descubre proveedores y modelos, entrega MCP,…
 │   │   ├── askpass/ — El ayudante al que git, ssh y sudo -A piden la contraseña cuando un comando de pi la necesita: se la pregunta a la ventana de PiCode, que la pide en…

@@ -14,7 +14,10 @@
 
 import assert from 'assert';
 import * as path from 'node:path';
-import { registerHooks } from 'node:module';
+import { randomUUID } from 'node:crypto';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, unlinkSync, utimesSync, writeFileSync } from 'node:fs';
+import { registerHooks, stripTypeScriptTypes } from 'node:module';
+import { tmpdir } from 'node:os';
 import { test } from 'node:test';
 
 /**
@@ -38,7 +41,9 @@ registerHooks({
 
 const {
 	ensureProfilePackages,
+	patchGentleAgentWrites,
 	patchGentleNanProvider,
+	removeStaleAgentWrites,
 	withExactProductDependencies,
 	isSafeNpmInstallSpec,
 	runtimeFamilyPins,
@@ -60,6 +65,67 @@ test('gentle-pi NaN fallback accepts the CommonJS module-not-found error only on
 	assert.equal(patchGentleNanProvider(before), after);
 	assert.equal(patchGentleNanProvider(after), after);
 	assert.equal(patchGentleNanProvider('const unrelated = true;'), 'const unrelated = true;');
+});
+
+/** gentle-pi's own write of one agent, as it ships in 5.3. */
+const AGENT_WRITE = `function waitForManagedAssetsLock(milliseconds: number): void {
+	Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, milliseconds);
+}
+
+function replaceManagedAssetFileAtomically(path: string, content: string): void {
+	const temporaryPath = join(dirname(path), \`.\${randomUUID()}.tmp\`);
+	try {
+		writeFileSync(temporaryPath, content, { encoding: "utf8", flag: "wx" });
+		renameSync(temporaryPath, path);
+	} finally {
+		try {
+			unlinkSync(temporaryPath);
+		} catch {
+			// Renamed.
+		}
+	}
+}
+`;
+
+test('gentle-pi waits for an agent file that is in use instead of giving up', async t => {
+	const dir = mkdtempSync(path.join(tmpdir(), 'picode-agent-write-'));
+	t.after(() => rmSync(dir, { recursive: true, force: true }));
+	const patched = patchGentleAgentWrites(AGENT_WRITE);
+	assert.notEqual(patched, AGENT_WRITE);
+	assert.equal(patchGentleAgentWrites(patched), patched, 'applied once');
+	assert.equal(patchGentleAgentWrites('const unrelated = true;'), 'const unrelated = true;');
+
+	// The function as written, over a rename that Windows refuses the first times.
+	const load = (source: string, refusals: number, code: string) => {
+		let left = refusals;
+		const body = stripTypeScriptTypes(source);
+		return new Function('join', 'dirname', 'randomUUID', 'writeFileSync', 'unlinkSync', 'renameSync', `${body}\nreturn replaceManagedAssetFileAtomically;`)(
+			path.join, path.dirname, randomUUID, writeFileSync, unlinkSync, (from: string, to: string) => {
+				if (left-- > 0) { throw Object.assign(new Error(`${code}: rename`), { code }); }
+				renameSync(from, to);
+			}) as (file: string, text: string) => void;
+	};
+	const agent = path.join(dir, 'review-reliability.md');
+	writeFileSync(agent, 'old');
+	assert.throws(() => load(AGENT_WRITE, 2, 'EPERM')(agent, 'new'), /EPERM/, 'what gentle-pi does on its own');
+	load(patched, 2, 'EPERM')(agent, 'new');
+	assert.equal(readFileSync(agent, 'utf8'), 'new');
+	assert.throws(() => load(patched, 1, 'ENOSPC')(agent, 'newer'), /ENOSPC/, 'any other error is still an error');
+	assert.deepEqual(readdirSync(dir), ['review-reliability.md'], 'no temporary file stays');
+});
+
+test('a half-written agent left by a closed chat is removed, a recent one is not', t => {
+	const profile = mkdtempSync(path.join(tmpdir(), 'picode-agent-tmp-'));
+	t.after(() => rmSync(profile, { recursive: true, force: true }));
+	removeStaleAgentWrites(profile); // no agents yet
+	const agents = path.join(profile, 'agents');
+	mkdirSync(agents);
+	const names = ['.67ad8b93-bde7-4abe-9cd7-b0cc44594951.tmp', '.00000000-0000-4000-8000-000000000000.tmp', 'mine.tmp', 'worker.md'];
+	names.forEach(name => writeFileSync(path.join(agents, name), 'x'));
+	const old = new Date(Date.now() - 120_000);
+	[names[0], names[2], names[3]].forEach(name => utimesSync(path.join(agents, name), old, old));
+	removeStaleAgentWrites(profile);
+	assert.deepEqual(readdirSync(agents).sort(), names.slice(1).sort());
 });
 
 /* ------------------------------------------------------------------ *

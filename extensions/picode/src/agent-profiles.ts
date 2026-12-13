@@ -7,6 +7,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { isThinkingLevel, modelRefOf, readAgentModels, type ThinkingLevel } from './gentle-models.ts';
 import { l10n } from './l10n.ts';
+import { replaceFile } from './replace-file.ts';
 
 /**
  * Gentle AI's agent profiles: named sets of "which model each agent answers with", which
@@ -124,10 +125,7 @@ function readJson(file: string): Read {
 
 /** Writes the file whole, through a temporary one, so a crash never leaves half a file. */
 function writeJson(file: string, value: Json): void {
-	fs.mkdirSync(path.dirname(file), { recursive: true });
-	const temporary = `${file}.${process.pid}.tmp`;
-	fs.writeFileSync(temporary, `${JSON.stringify(value, undefined, 2)}\n`, 'utf8');
-	fs.renameSync(temporary, file);
+	replaceFile(file, `${JSON.stringify(value, undefined, 2)}\n`);
 }
 
 function routeOf(value: unknown): ProfileRoute | undefined {

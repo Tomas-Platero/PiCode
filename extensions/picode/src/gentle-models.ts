@@ -20,6 +20,7 @@ import * as path from 'node:path';
  */
 
 import { l10n } from './l10n.ts';
+import { replaceFile } from './replace-file.ts';
 
 /** The effort levels Gentle accepts. */
 export const THINKING_LEVELS = ['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'] as const;
@@ -177,11 +178,7 @@ export function describeAgentModel(entry: AgentModel | undefined): string {
 
 /** Writes the file whole, through a temporary one, so a crash never leaves half a file. */
 export function writeAgentModels(profileDir: string, models: AgentModels): void {
-	const file = modelsFile(profileDir);
-	fs.mkdirSync(path.dirname(file), { recursive: true });
-	const temporary = `${file}.${process.pid}.tmp`;
-	fs.writeFileSync(temporary, `${JSON.stringify(models, undefined, 2)}\n`, 'utf8');
-	fs.renameSync(temporary, file);
+	replaceFile(modelsFile(profileDir), `${JSON.stringify(models, undefined, 2)}\n`);
 }
 
 /** What the settings page shows: the agents, and what each is set to. */

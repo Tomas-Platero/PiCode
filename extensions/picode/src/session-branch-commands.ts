@@ -165,6 +165,8 @@ export function registerSessionBranchCommands(): vscode.Disposable {
 	return vscode.Disposable.from(
 		vscode.commands.registerCommand(NEW_SESSION_ON_BRANCH_COMMAND, newSessionOnBranch),
 		vscode.commands.registerCommand(REMOVE_BRANCH_COPY_COMMAND, removeBranchCopy),
+		// Where the chat's `@` list looks for files, when the chat works in its own worktree.
+		vscode.commands.registerCommand('picode.session.worktreeFolder', (key: unknown) => typeof key === 'string' ? worktreeOfChatKey(key) : undefined),
 		// The "Worktree" box under a new chat: whether it can be ticked here, and ticking it.
 		vscode.commands.registerCommand(WORKTREE_OPTION_COMMAND, async (key: unknown) => {
 			if (typeof key !== 'string' || worktreeOfChatKey(key) !== undefined) {
