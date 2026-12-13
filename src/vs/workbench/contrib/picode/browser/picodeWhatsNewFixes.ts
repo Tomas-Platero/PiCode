@@ -24,6 +24,18 @@ export interface IWhatsNewFix {
 export function whatsNewFixes(): readonly IWhatsNewFix[] {
 	return [
 		{
+			since: '4.0.5',
+			text: localize('picodeWhatsNew.fix.projectFiles', "**Files from your project when you type @ in the chat.** Type @ and your project's files show up right away. Keep typing and the list gets shorter until you find the one you want. If the session works in its own worktree, you'll see the files it has there."),
+		},
+		{
+			since: '4.0.5',
+			text: localize('picodeWhatsNew.fix.agentsKeepModel', "**Agents keep the model you chose for them.** With several chats open, starting a new one could leave some agents without their model and show an error in the chat. Now each agent keeps its own."),
+		},
+		{
+			since: '4.0.5',
+			text: localize('picodeWhatsNew.fix.gptAstra', "**GPT-6.3 Astra.** You can choose OpenAI's new model with a ChatGPT plan or an OpenAI key. It always thinks before it answers, so its reasoning can't be turned off."),
+		},
+		{
 			since: '4.0.4',
 			text: localize('picodeWhatsNew.fix.looseUpdates', "**Updates for Gentle AI, the memory and the built-in agent between versions.** PiCode wasn't offering them, so you had to wait for the next PiCode. Now they show up in *Settings › Updates* once they've been tested. Some Gentle AI versions will still arrive with a new PiCode."),
 		},
