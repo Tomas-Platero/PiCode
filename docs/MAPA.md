@@ -344,6 +344,7 @@
 │   ├── package.json
 │   ├── pi-runtime.sh
 │   ├── pin-smoke-specs.mjs
+│   ├── pin-smoke.ps1
 │   ├── pins.mjs
 │   ├── pins.test.mjs
 │   ├── README.md
@@ -359,7 +360,7 @@
 │   ├── tested-pins.test.mjs
 │   ├── tsconfig.json
 │   └── verify-gentle-runtime.mjs
-│   └── … 56 files in total
+│   └── … 57 files in total
 ├── cli/ — Carpeta upstream: aquí no se documenta fichero a fichero. Es el código fuente del comando code (VS Code CLI) tal como desciende de… · ⬆️ upstream, no breakdown
 ├── docs/ — Los papeles que deciden cómo se junta todo. Las palabras del dueño viven en AGENTS.md; la cara pública (README, wiki) se escribe desde aquí, no al…
 │   ├── examples/ — Ejemplos que se pueden ejecutar tal cual para probar funciones de PiCode desde fuera del editor.

@@ -1755,8 +1755,30 @@ una extensión nueva, un script o una dependencia. El dueño no quiere hacer de 
   anterior si algo no arranca en el equipo de la persona.
 
 **Consecuencias:** ya no hay una lectura humana de cada paquete. Un problema que las pruebas no vean, incluido
-uno de seguridad que nadie haya detectado en 24 h, puede llegar a la gente. Las releases las sigue lanzando el
-dueño.
+uno de seguridad que nadie haya detectado en 24 h, puede llegar a la gente.
+
+### Adenda 5 (2026-12-13) · Un agente diario adapta, integra y publica
+
+> *"es algo que yo no quiero tener control pero no quiero perder ni nuevas funcionalidades ni mejoras en las versiones de Pi o Gentle"* · *"Sí, móntalo"*
+
+**Contexto:** con la adenda 4 las versiones entran solas, pero las funciones nuevas de Gentle se quedaban
+excluidas, lo que no pasaba las pruebas se quedaba esperando y las releases dependían del dueño.
+
+**Decisión:** una tarea programada de Claude, en el equipo del dueño, sigue cada día
+[`AGENTE-DIARIO.md`](AGENTE-DIARIO.md): adapta lo atascado, lee las notas de cada versión, integra lo que sirve,
+apunta el resto en [`NOVEDADES-MOTOR.md`](NOVEDADES-MOTOR.md) y publica. Los límites no son solo instrucciones:
+`build/auto-release.mjs` se niega a subir la versión o a dar el tag si
+
+- hay trabajo del dueño sin publicar desde la última release;
+- no hay nada que necesite una release;
+- la anterior tiene menos de una semana (un día si algo está roto), porque cada una manda un correo a los
+  suscriptores;
+- sube algo más que el último número, cambia un workflow, la firma, los feeds, los propios frenos o la identidad
+  del producto, o `master` no es exactamente lo que pasó las comprobaciones.
+
+**Consecuencias:** salen funciones y textos que el dueño no ha visto. La tarea gasta de su plan de Claude y solo
+corre con la app abierta. Lee textos de terceros con permiso para publicar: el manual los trata como datos y
+los frenos acotan el daño, pero ese riesgo se acepta. **Se revierte** apagando la tarea.
 
 ## ADR-036 — Los límites de ChatGPT y Claude, en la vista de estado
 

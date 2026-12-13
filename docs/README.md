@@ -15,6 +15,8 @@ Los papeles que deciden **cómo se junta todo**. Las palabras del dueño viven e
 | [RELEASES.md](RELEASES.md) | 🚀 Cómo se publica una release | ES |
 | [HOTFIX.md](HOTFIX.md) | 🩹 Actualizaciones pequeñas: hotfix, minor update y release, y qué las protege | ES |
 | [PINS.md](PINS.md) | 📌 Cómo se mantienen al día gentle-pi, gentle-engram, pi-intercom y engram sin dejar de estar fijados | ES |
+| [AGENTE-DIARIO.md](AGENTE-DIARIO.md) | 🤖 El manual del agente que cada día adapta e integra lo nuevo de pi y Gentle AI, y publica | ES |
+| [NOVEDADES-MOTOR.md](NOVEDADES-MOTOR.md) | 🧾 Qué se hizo con cada versión de pi, Gentle AI y la memoria | ES |
 | [HARNESS.md](HARNESS.md) | 🤖 Cómo está integrado hoy el harness de agentes: las capas de pi | ES |
 | [TAREAS.md](TAREAS.md) | 📋 **La única lista de qué queda.** Si otro papel dice otra cosa, gana este | ES |
 | [SETTINGS.md](SETTINGS.md) | ⚙️ El inventario de **todas** las opciones: clave, para qué, dónde aparece y dónde debe aparecer, con lo que se oculta y lo que no se toca | ES |

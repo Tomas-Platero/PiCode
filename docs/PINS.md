@@ -66,10 +66,10 @@ si van bien, las añade a la lista. Sin ese punto de partida, la app no tendría
 
 Desde aquí la app ya puede ofrecerla suelta («El atajo», abajo).
 
-### 2️⃣ Sale en una release (el dueño)
+### 2️⃣ Sale en una release (el agente diario o el dueño)
 
 Lo fusionado viaja con la siguiente release del canal, como cualquier otro cambio. El bot no
-publica releases. Una subida de los paquetes de pi cabe en un **Hotfix** (es código del conector);
+publica releases: cuando una versión la necesita, la publica el [agente diario](AGENTE-DIARIO.md). Una subida de los paquetes de pi cabe en un **Hotfix** (es código del conector);
 la del motor de engram, no: va siempre en una **Release** completa ([HOTFIX.md](HOTFIX.md)).
 
 ### 3️⃣ El editor la ofrece a cada persona
@@ -150,7 +150,7 @@ vuelve a probar al día siguiente. Solo se queda fuera en estos casos:
 | gentle-pi cambia `lib/gentle-ai-binary.ts` | comprobar `gentle-review-runtime.ts` con el fichero nuevo: hasta entonces la revisión de código se quedaría apagada |
 | El motor de engram deja la licencia MIT | decidir si PiCode puede seguir llevándolo |
 
-En todos queda un PR abierto con el motivo. No hay que aprobarlo: cuando llega una versión que sí pasa, el
+En todos queda un PR abierto con el motivo, y el [agente diario](AGENTE-DIARIO.md) adapta PiCode. No hay que aprobarlo: cuando llega una versión que sí pasa, el
 mismo PR se actualiza y se fusiona solo.
 
 Lo que antes hacía esperar ahora se apunta en el PR y sigue adelante:

@@ -187,6 +187,16 @@ Si algo cambia en el proyecto, se actualiza la frase o se añade una nueva, pero
 * **Lo que haya que adaptar es trabajo del agente,** no una pregunta para el dueño.
 * Detalle: ADR-035, adenda 4 · [`docs/PINS.md`](docs/PINS.md).
 
+### Un agente diario integra lo nuevo y lo publica
+>
+> *"es algo que yo no quiero tener control pero no quiero perder ni nuevas funcionalidades ni mejoras en las versiones de Pi o Gentle"* · *"Sí, móntalo"* — 2026-12-13
+
+* **Nada nuevo se pierde:** cada día un agente lee qué trae cada versión, adapta PiCode si hace falta, integra lo que sirve y apunta el resto con su motivo.
+* **Publica solo,** sin preguntar: sus cambios y las releases pequeñas (4.0.x), una por semana como mucho, o al día siguiente si algo está roto. La 4.1 y la 5.0 las decide el dueño.
+* **No toca el trabajo del dueño:** si hay algo suyo sin publicar, no saca la release.
+* **Al dueño le llega un resumen,** no preguntas.
+* Detalle: [`docs/AGENTE-DIARIO.md`](docs/AGENTE-DIARIO.md) · decisión: ADR-035, adenda 5.
+
 ### Todo se actualiza desde la app; lo fijado es el mínimo
 
 > ⚠️ **Sustituido en parte el 2026-12-08** por «La app solo ofrece versiones probadas» (ADR-035, adenda 2): la app ya no ofrece lo último de npm, sino solo la versión más alta que el bot probó y publicó. Se conserva la frase original.
@@ -816,3 +826,5 @@ Si algo cambia en el proyecto, se actualiza la frase o se añade una nueva, pero
 * **2026-12-12** · PiCode 4.0.4 («Sí, publícalo»): lleva el arreglo de las actualizaciones sueltas. Su nota sale en *What's New*, en «Bugs fixed».
 
 * **2026-12-13** · Nadie aprueba las versiones nuevas («Que yo no quiero dar ningun vusto bueno para upgradear pi o gentle»): el agente interno, Gentle y la memoria entran solos cuando pasan las pruebas, también los saltos grandes. Las extensiones nuevas de Gentle se quedan fuera del editor hasta integrarlas, y la memoria se prueba con una copia temporal que el motor anterior también tiene que poder leer. Detalle: ADR-035, adenda 4.
+
+* **2026-12-13** · Un agente diario se ocupa de lo nuevo de Pi y Gentle («no quiero tener control pero no quiero perder ni nuevas funcionalidades ni mejoras», «Sí, móntalo»): adapta PiCode, integra lo que sirve, apunta lo demás y publica las releases pequeñas sin preguntar, con unos frenos que no puede saltarse. Detalle: ADR-035, adenda 5.

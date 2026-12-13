@@ -195,7 +195,7 @@ jobs:
         run: node build/l10n.mjs check
 
       - name: Release tests
-        run: node --test build/release.test.mjs
+        run: node --test build/release.test.mjs build/auto-release.test.mjs
 
       - name: Build cache and CLI tests
         shell: bash
