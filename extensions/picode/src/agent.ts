@@ -3363,7 +3363,7 @@ const handler: vscode.ChatRequestHandler = async (request, _context, stream, tok
 			enhancing.get(chatKey)?.abort();
 		}
 	}));
-	context.subscriptions.push(vscode.commands.registerCommand(ENHANCE_COMMAND, async (chatKey: unknown, draft: unknown, picked: unknown): Promise<string | undefined> => {
+	context.subscriptions.push(vscode.commands.registerCommand(ENHANCE_COMMAND, async (chatKey: unknown, draft: unknown, picked: unknown, pickedFiles: unknown): Promise<string | undefined> => {
 		if (typeof chatKey !== 'string' || typeof draft !== 'string' || draft.trim().length === 0 || draft.length > 50_000) {
 			return undefined;
 		}
@@ -3390,7 +3390,7 @@ const handler: vscode.ChatRequestHandler = async (request, _context, stream, tok
 				throw new Error(vscode.l10n.t('Pick a model for this chat first.'));
 			}
 			const files: EnhanceFile[] = [];
-			for (const named of referencedPaths(draft)) {
+			for (const named of referencedPaths(draft, Array.isArray(pickedFiles) ? pickedFiles : [])) {
 				const full = path.resolve(cwd, named);
 				try {
 					if (fs.statSync(full).size <= 512 * 1024) {

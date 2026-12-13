@@ -1012,7 +1012,8 @@ class BuiltinDynamicCompletions extends Disposable {
 
 			const typedLeader = range.varWord?.word?.charAt(0) === chatAgentLeader ? chatAgentLeader : chatVariableLeader;
 			const basename = this.labelService.getUriBasenameLabel(currentResource);
-			const text = `${typedLeader}file:${basename}:${currentSelection.startLineNumber}-${currentSelection.endLineNumber}`;
+			// PiCode: what is picked reads as its name; the reference itself is kept by its range.
+			const text = `${basename}:${currentSelection.startLineNumber}-${currentSelection.endLineNumber}`;
 			const fullRangeText = `:${currentSelection.startLineNumber}:${currentSelection.startColumn}-${currentSelection.endLineNumber}:${currentSelection.endColumn}`;
 			const description = this.labelService.getUriLabel(currentResource, { relative: true }) + fullRangeText;
 
@@ -1193,7 +1194,7 @@ class BuiltinDynamicCompletions extends Disposable {
 
 		const makeCompletionItem = (resource: URI, kind: FileKind, description?: string, boostPriority?: boolean): CompletionItem => {
 			const basename = this.labelService.getUriBasenameLabel(resource);
-			const text = `${typedLeader}file:${basename}`;
+			const text = basename; // PiCode: just the name, not `@file:name`
 			const uriLabel = worktree && relativePath(worktree, resource) || this.labelService.getUriLabel(resource, { relative: true });
 			const labelDescription = description
 				? localize('fileEntryDescription', '{0} ({1})', uriLabel, description)
@@ -1301,7 +1302,7 @@ class BuiltinDynamicCompletions extends Disposable {
 		const typedLeader = info.varWord?.word?.charAt(0) === chatAgentLeader ? chatAgentLeader : chatVariableLeader;
 
 		const makeSymbolCompletionItem = (symbolItem: { name: string; location: Location; kind: SymbolKind }, pattern: string): CompletionItem => {
-			const text = `${typedLeader}sym:${symbolItem.name}`;
+			const text = symbolItem.name; // PiCode: just the name, not `@sym:name`
 			const resource = symbolItem.location.uri;
 			const uriLabel = this.labelService.getUriLabel(resource, { relative: true });
 			const sortText = pattern ? '{' /* after z */ : '|' /* after { */;
@@ -1377,7 +1378,11 @@ class BuiltinDynamicCompletions extends Disposable {
 
 Registry.as<IWorkbenchContributionsRegistry>(WorkbenchExtensions.Workbench).registerWorkbenchContribution(BuiltinDynamicCompletions, LifecyclePhase.Eventually);
 
-class ToolCompletions extends Disposable {
+/**
+ * PiCode: not registered. These are the editor's own tools (`@agent`, `@execute`, `@extensions`…);
+ * PiCode's agent has its own and picks them by itself, so naming one in a message did nothing.
+ */
+export class ToolCompletions extends Disposable {
 
 	private static readonly VariableNameDef = new RegExp(`(?<=^|\\s)[${escapeForCharClass(chatVariableLeader)}${escapeForCharClass(chatAgentLeader)}]\\w*`, 'g'); // MUST be using `g`-flag
 
@@ -1483,4 +1488,3 @@ class ToolCompletions extends Disposable {
 	}
 }
 
-Registry.as<IWorkbenchContributionsRegistry>(WorkbenchExtensions.Workbench).registerWorkbenchContribution(ToolCompletions, LifecyclePhase.Eventually);

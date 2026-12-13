@@ -182,9 +182,14 @@ export function workingSetOf(messages: readonly unknown[], max: number = ENHANCE
 	return { read, changed, commands, errors };
 }
 
-/** The paths the draft names with `@path`, in order, each once. An e-mail address is not a path. */
-export function referencedPaths(draft: string, max: number = ENHANCE_BUDGETS.referencedFiles): readonly string[] {
+/** The files picked from the chat's list, then the paths the draft names with `@path`, each once. An e-mail address is not a path. */
+export function referencedPaths(draft: string, picked: readonly unknown[] = [], max: number = ENHANCE_BUDGETS.referencedFiles): readonly string[] {
 	const paths: string[] = [];
+	for (const file of picked) {
+		if (typeof file === 'string') {
+			pushUnique(paths, file, max);
+		}
+	}
 	for (const match of draft.matchAll(/(?:^|[\s(])@([\w./\\-]+[\w/\\-])/g)) {
 		const candidate = match[1];
 		if (/[./\\]/.test(candidate)) {

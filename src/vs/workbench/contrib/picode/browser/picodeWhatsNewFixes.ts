@@ -24,6 +24,18 @@ export interface IWhatsNewFix {
 export function whatsNewFixes(): readonly IWhatsNewFix[] {
 	return [
 		{
+			since: '4.0.6',
+			text: localize('picodeWhatsNew.fix.pickedFileName', "**A cleaner message when you pick a file with @.** Choose a file from the list and you'll see just its name in your message. If you press ✨ to improve it, PiCode now takes those files into account too."),
+		},
+		{
+			since: '4.0.6',
+			text: localize('picodeWhatsNew.fix.shorterAtList', "**A shorter @ list.** It no longer shows the editor's internal tools, such as *@agent* or *@execute*, which did nothing in PiCode. You'll find your files sooner."),
+		},
+		{
+			since: '4.0.6',
+			text: localize('picodeWhatsNew.fix.byVersion', "**What's New, version by version.** The fixes are grouped under the version that brought them, and the list on the left marks what's new with a label."),
+		},
+		{
 			since: '4.0.5',
 			text: localize('picodeWhatsNew.fix.projectFiles', "**Files from your project when you type @ in the chat.** Type @ and your project's files show up right away. Keep typing and the list gets shorter until you find the one you want. If the session works in its own worktree, you'll see the files it has there."),
 		},

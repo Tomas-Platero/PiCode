@@ -20,7 +20,7 @@ import { IHostService } from '../../../services/host/browser/host.js';
 import { IWorkbenchLayoutService } from '../../../services/layout/browser/layoutService.js';
 import { IPaneCompositePartService } from '../../../services/panecomposite/browser/panecomposite.js';
 import { ILifecycleService, LifecyclePhase } from '../../../services/lifecycle/common/lifecycle.js';
-import { composeWhatsNew, fixesMarkdown, inVersionLine, sameVersionLine, extractWhatChanged, readHistory, shouldShowWhatsNew, whatsNewHistoryUrl, whatsNewSince, WhatsNewEntry } from './picodeWhatsNewData.js';
+import { compareVersions, composeWhatsNew, fixesMarkdown, inVersionLine, sameVersionLine, extractWhatChanged, readHistory, shouldShowWhatsNew, whatsNewHistoryUrl, whatsNewSince, WhatsNewEntry } from './picodeWhatsNewData.js';
 import { whatsNewFixes } from './picodeWhatsNewFixes.js';
 import { whatsNewHighlights } from './picodeWhatsNewHighlights.js';
 import { IPicodeProEntitlement } from './account/picodeProEntitlement.js';
@@ -53,22 +53,18 @@ async function showWhatsNew(version: string, last: string, accessor: { readonly 
 	const { requestService, productService, services } = accessor;
 	// Inside one line of versions (2.0.0 to 2.0.2) the window keeps the line's pages and lists every fix the line brought, in the person's language.
 	const fixesOnly = !manual && sameVersionLine(last, version);
-	// The fixes this version brings come first, apart from those earlier in its line.
-	const plain = version.replace(/-.*$/, '');
-	const fixHeadings = {
-		latest: localize('picodeWhatsNew.fixes.latest', "New in {0}", plain),
-		earlier: localize('picodeWhatsNew.fixes.earlier', "Earlier in {0}", plain.replace(/^(\d+\.\d+).*$/, '$1')),
-	};
-	const changes = fixesOnly ? Promise.resolve(fixesMarkdown(whatsNewFixes(), version, fixHeadings)) : (async () => {
+	// The fixes this version brings come first, then each earlier version of its line under its number.
+	const allFixes = whatsNewFixes();
+	const fixes = fixesMarkdown(allFixes, version, localize('picodeWhatsNew.fixes.latest', "New in {0}", version.replace(/-.*$/, '')));
+	const ownChanges = !fixes || fixesOnly ? fixes : `### ${localize('picodeWhatsNew.bugsFixed', "Bugs fixed")}\n\n${fixes}`;
+	const changes = fixesOnly ? Promise.resolve(ownChanges) : (async () => {
 		const [notes, history] = await Promise.all([fetchNotes(requestService, version), fetchHistory(requestService, productService.quality)]);
 		// Asked for by hand (Help menu), a version without its own summary shows the newest one the
 		// channel has, so the window is never empty when something is on record.
 		const current = notes ? { version, notes } : history.find(entry => entry.version === version) ?? (manual ? history[0] : undefined);
 		const composed = current ? composeWhatsNew(whatsNewSince(last, current, history)) : undefined;
 		// The version's own fixes come first, in the person's language; the release's raw list is only in English.
-		const fixes = fixesMarkdown(whatsNewFixes(), version, fixHeadings);
-		const own = fixes ? `### ${localize('picodeWhatsNew.bugsFixed', "Bugs fixed")}\n\n${fixes}` : undefined;
-		return [own, composed].filter(part => part).join('\n\n') || undefined;
+		return [ownChanges, composed].filter(part => part).join('\n\n') || undefined;
 	})();
 	// Only the pages of the line being run (2.2.x): moving to a new line (2.1 to 2.2, 1.0 to 2.0)
 	// leaves the previous line's pages behind, whether the window opens after an update or from Help.
@@ -81,7 +77,7 @@ async function showWhatsNew(version: string, last: string, accessor: { readonly 
 	const subtitle = last
 		? localize('picodeWhatsNew.subtitleSince', "New since {0}", last)
 		: localize('picodeWhatsNew.subtitleAll', "Try each one right here.");
-	showWhatsNewWindow({ version, subtitle, highlights, changes, fixesOnly, releaseUrl }, services);
+	showWhatsNewWindow({ version, subtitle, highlights, changes, ownChanges, newFixes: allFixes.some(fix => compareVersions(fix.since, version) === 0), fixesOnly, releaseUrl }, services);
 	return true;
 }
 

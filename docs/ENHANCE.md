@@ -25,7 +25,7 @@ Escribes una nota rápida en el chat, pulsas ✨ y PiCode la convierte en un enc
 | `AGENTS.md` y `CLAUDE.md` de la carpeta del chat | 8.000 caracteres |
 | Rama de git y ficheros con cambios sin guardar | 40 ficheros |
 | Los recuerdos de engram que encajan con el borrador, en los proyectos abiertos | 8, 600 caracteres cada uno; si engram no responde en 4 s, sigue sin ellos |
-| Los ficheros que el borrador nombra con `@ruta` | 4, 6.000 caracteres |
+| Los ficheros elegidos en la lista de `@` y los que el borrador nombra con `@ruta` | 4, 6.000 caracteres |
 
 ## Con qué modelo y cuánto cuesta
 

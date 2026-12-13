@@ -35,6 +35,10 @@ export interface IWhatsNewWindowOptions {
 	readonly highlights: readonly IWhatsNewHighlight[];
 	/** The releases' list of changes, as Markdown; it may arrive after the window opened. */
 	readonly changes: Promise<string | undefined>;
+	/** The part of `changes` PiCode carries itself, shown until the rest arrives. */
+	readonly ownChanges: string | undefined;
+	/** This very version fixed something: the list of changes is marked "New". */
+	readonly newFixes: boolean;
 	/** The update stays inside one line of versions (2.0.0 to 2.0.1): that list is the bugs fixed since. */
 	readonly fixesOnly: boolean;
 	readonly releaseUrl: string;
@@ -112,13 +116,19 @@ export function showWhatsNewWindow(options: IWhatsNewWindowOptions, services: IW
 		return [...group.filter(isLatest), ...group.filter(h => !isLatest(h))];
 	};
 	const highlights = [...inGroup('pro'), ...inGroup('free')];
-	let changes: string | undefined;
-	let active = Math.max(0, highlights.findIndex(isLatest));
+	let changes = options.ownChanges;
+	// A version that only brings fixes opens on their list, at the top; the pages of earlier versions follow.
+	const changesFirst = options.newFixes && !!changes && !highlights.some(isLatest);
+	const firstHighlight = changesFirst ? 1 : 0;
+	let active = changesFirst ? 0 : Math.max(0, highlights.findIndex(isLatest));
 	const changesTitle = () => options.fixesOnly ? localize('picodeWhatsNew.bugsFixed', "Bugs fixed") : localize('picodeWhatsNew.allChanges', "All changes");
 	const pageCount = () => highlights.length + (changes ? 1 : 0);
 
 	const renderNav = () => {
 		clearNode(nav);
+		if (changesFirst) {
+			navRow(Codicon.listUnordered, changesTitle(), 0, true);
+		}
 		let group: string | undefined;
 		highlights.forEach((highlight, index) => {
 			if (highlight.plan !== group) {
@@ -127,10 +137,10 @@ export function showWhatsNewWindow(options: IWhatsNewWindowOptions, services: IW
 				append(heading, $(`span${ThemeIcon.asCSSSelector(group === 'pro' ? Codicon.star : Codicon.heart)}`));
 				append(heading, $('span')).textContent = group === 'pro' ? localize('picodeWhatsNew.group.pro', "PiCode Pro") : localize('picodeWhatsNew.group.free', "Free for everyone");
 			}
-			navRow(highlight.icon, highlight.title, index, isLatest(highlight));
+			navRow(highlight.icon, highlight.title, index + firstHighlight, isLatest(highlight));
 		});
-		if (changes) {
-			navRow(Codicon.listUnordered, changesTitle(), highlights.length);
+		if (changes && !changesFirst) {
+			navRow(Codicon.listUnordered, changesTitle(), highlights.length, options.newFixes);
 		}
 	};
 	const navRow = (icon: ThemeIcon, label: string, index: number, latest = false) => {
@@ -154,7 +164,7 @@ export function showWhatsNewWindow(options: IWhatsNewWindowOptions, services: IW
 		pageStore.clear();
 		renderNav();
 		clearNode(page);
-		const highlight = highlights[active];
+		const highlight = highlights[active - firstHighlight];
 		if (highlight) {
 			renderHighlight(page, highlight, isLatest(highlight) ? options.version : undefined, pageStore, services, close, render);
 		} else if (changes) {
@@ -210,13 +220,15 @@ export function showWhatsNewWindow(options: IWhatsNewWindowOptions, services: IW
 	void options.changes.then(markdown => {
 		if (markdown && !disposables.isDisposed) {
 			changes = markdown;
-			if (highlights[active]) {
+			if (highlights[active - firstHighlight]) {
 				// One more page in the list; the one being read (and its demo) is left as it is.
 				renderNav();
 				renderFooter();
 			} else {
-				// Nothing of our own to show: this is the only page, and it was blank until now.
+				// The list being read grows with what arrived; the person stays where they were.
+				const top = page.scrollTop;
 				render();
+				page.scrollTop = top;
 			}
 		}
 	});
