@@ -54,6 +54,7 @@ import './picodeAgentSessionsView.js';
 import './picodeAgentSearch.js';
 import './picodeSessionsQuickAccess.js';
 import './picodeArtifacts.js';
+import './picodeExtensions.js';
 import './picodeImageViewer.js';
 import './picodeNewTabButton.js';
 import './picodeScheduler.js';

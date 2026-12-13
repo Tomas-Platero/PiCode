@@ -6,6 +6,8 @@
 import { localize } from '../../../nls.js';
 import { ActionsOrientation } from '../../../base/browser/ui/actionbar/actionbar.js';
 import { IActivityService } from '../../services/activity/common/activity.js';
+import { picodeActivityPages } from '../../common/picodeActivityPages.js';
+import { ICommandService } from '../../../platform/commands/common/commands.js';
 import { IWorkbenchLayoutService, Parts } from '../../services/layout/browser/layoutService.js';
 import { IInstantiationService } from '../../../platform/instantiation/common/instantiation.js';
 import { IDisposable, DisposableStore, Disposable, DisposableMap, combinedDisposable } from '../../../base/common/lifecycle.js';
@@ -775,6 +777,7 @@ class ViewContainerActivityAction extends CompositeBarAction {
 		@IWorkbenchLayoutService private readonly layoutService: IWorkbenchLayoutService,
 		@IConfigurationService private readonly configurationService: IConfigurationService,
 		@IActivityService private readonly activityService: IActivityService,
+		@ICommandService private readonly commandService: ICommandService,
 	) {
 		super(compositeBarActionItem);
 		this.updateActivity();
@@ -806,6 +809,13 @@ class ViewContainerActivityAction extends CompositeBarAction {
 		this.lastRun = now;
 
 		const focus = (event && 'preserveFocus' in event) ? !event.preserveFocus : true;
+
+		// PiCode: some icons open a page instead of their side bar view (`picodeActivityPages.ts`).
+		const page = picodeActivityPages.get(this.compositeBarActionItem.id);
+		if (page && this.part !== Parts.PANEL_PART && page.applies(this.configurationService)) {
+			await this.commandService.executeCommand(page.commandId);
+			return;
+		}
 
 		if (this.part === Parts.ACTIVITYBAR_PART) {
 			const sideBarVisible = this.layoutService.isVisible(Parts.SIDEBAR_PART);
