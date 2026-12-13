@@ -12,7 +12,7 @@
  */
 
 import { execSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -29,6 +29,17 @@ export function testDependencySpecs(lock, names = NEEDED) {
 	});
 }
 
+/** Moves a directory, copying it when the destination is on another drive (`rename` cannot cross them). */
+export function moveDirectory(from, to, rename = renameSync) {
+	try {
+		rename(from, to);
+	} catch (error) {
+		if (error.code !== 'EXDEV') { throw error; }
+		cpSync(from, to, { recursive: true, verbatimSymlinks: true });
+		rmSync(from, { recursive: true, force: true });
+	}
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
 	const target = join(REPO, 'node_modules');
 	if (existsSync(target)) {
@@ -38,6 +49,6 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
 		const aside = mkdtempSync(join(process.env.RUNNER_TEMP ?? tmpdir(), 'picode-test-deps-'));
 		writeFileSync(join(aside, 'package.json'), '{ "private": true }\n');
 		execSync(`npm install --no-audit --no-fund ${specs.map(spec => `"${spec}"`).join(' ')}`, { cwd: aside, stdio: 'inherit', env: { ...process.env, PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1' } });
-		renameSync(join(aside, 'node_modules'), target);
+		moveDirectory(join(aside, 'node_modules'), target);
 	}
 }
