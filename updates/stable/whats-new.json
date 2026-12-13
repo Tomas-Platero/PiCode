@@ -1,6 +1,10 @@
 {
 	"versions": [
 		{
+			"version": "4.0.6",
+			"notes": "### 🐛 Bugs fixed\n\n- 📄 **A cleaner message when you pick a file with @.** Choose a file from the list and you'll see just its name in your message. If you press ✨ to improve it, PiCode now takes those files into account too.\n- 🧹 **A shorter @ list.** It no longer shows the editor's internal tools, such as *@agent* or *@execute*, which did nothing in PiCode. You'll find your files sooner.\n- 📰 **What's New, version by version.** The fixes are grouped under the version that brought them, and the list on the left marks what's new with a label.\n\n### 📰 Earlier in 4.0\n\n- **Files from your project when you type @ in the chat** (4.0.5). They show up right away, and the list gets shorter as you type.\n- **Agents keep the model you chose for them** (4.0.5), also with several chats open.\n- **GPT-6.3 Astra** (4.0.5). You can choose it with a ChatGPT plan or an OpenAI key.\n- **Updates for Gentle AI, the memory and the built-in agent between versions** (4.0.4). They show up in *Settings › Updates* once they've been tested.\n- **Starting a second chat no longer gets in the way of the first** (4.0.3). It also no longer shows two technical notes in the chat.\n- **Background work is on from the start** (4.0.3). Your agents can leave long jobs running while you keep chatting. If you turned it off, it stays off.\n- **The examples in What's New are real** (4.0.2). They show requests, files and answers from PiCode itself.\n- **What's New is easier to read** (4.0.1). Each page says what the feature does, what its limits are and where to find it, in all 14 languages."
+		},
+		{
 			"version": "4.0.5",
 			"notes": "### 🐛 Bugs fixed\n\n- 📄 **Files from your project when you type @ in the chat.** Type @ and your project's files show up right away. Keep typing and the list gets shorter until you find the one you want. If the session works in its own worktree, you'll see the files it has there.\n- 🤖 **Agents keep the model you chose for them.** With several chats open, starting a new one could leave some agents without their model and show an error in the chat. Now each agent keeps its own.\n- ✨ **GPT-6.3 Astra.** You can choose OpenAI's new model with a ChatGPT plan or an OpenAI key. It always thinks before it answers, so its reasoning can't be turned off.\n\n### 📰 Earlier in 4.0\n\n- **Updates for Gentle AI, the memory and the built-in agent between versions** (4.0.4). They show up in *Settings › Updates* once they've been tested.\n- **Starting a second chat no longer gets in the way of the first** (4.0.3). It also no longer shows two technical notes in the chat.\n- **Background work is on from the start** (4.0.3). Your agents can leave long jobs running while you keep chatting. If you turned it off, it stays off.\n- **The examples in What's New are real** (4.0.2). They show requests, files and answers from PiCode itself.\n- **What's New is easier to read** (4.0.1). Each page says what the feature does, what its limits are and where to find it, in all 14 languages."
 		},
@@ -115,10 +119,6 @@
 		{
 			"version": "3.1.8",
 			"notes": "### ✨ New\n\n- **Loading looks like loading.** While PiCode starts up, Status, your conversations, your account and the plan-usage ring show soft placeholders instead of blank spaces or a \"Nothing running\" nobody had checked. Artifacts and Usage limits do the same, and nothing jumps when the real content arrives. Placeholders wait a moment before showing, so a quick answer never flashes them, and they stand still with Reduce motion on. (#395)"
-		},
-		{
-			"version": "3.1.7",
-			"notes": "### ✨ New\n\n- agents card, carried-on line and busy sessions (#391)"
 		}
 	]
 }
