@@ -175,7 +175,17 @@ Si algo cambia en el proyecto, se actualiza la frase o se añade una nueva, pero
 * **Lo seguro entra solo:** si la versión nueva no trae nada que pida mirarla y las pruebas pasan, se fusiona sola en `experimental` y sale con la siguiente release.
 * **Lo que no, espera con el motivo escrito:** salto grande, extensiones nuevas, otro pi, scripts de instalación… y siempre el motor de engram, porque su memoria es compartida.
 * **Cerrar el PR es decir «esta no»:** el bot no vuelve a proponer esa versión.
+* ⚠️ **Sustituido en parte el 2026-12-13** por «Nadie aprueba las versiones nuevas» (abajo): ya nada espera una revisión.
 * Detalle y uso: [`docs/PINS.md`](docs/PINS.md) · decisión: ADR-035.
+
+### Nadie aprueba las versiones nuevas
+>
+> *"Que yo no quiero dar ningun vusto bueno para upgradear pi o gentle"* — 2026-12-13
+
+* **Deciden las pruebas, no el dueño:** pi, gentle-pi, gentle-engram, pi-intercom, pi-web-access y el motor de engram entran solos cuando pasan las pruebas. Nunca se le pide que apruebe una versión.
+* **Si algo falla, no pasa nada:** PiCode se queda con la versión que tiene y el bot lo vuelve a intentar cada día.
+* **Lo que haya que adaptar es trabajo del agente,** no una pregunta para el dueño.
+* Detalle: ADR-035, adenda 4 · [`docs/PINS.md`](docs/PINS.md).
 
 ### Todo se actualiza desde la app; lo fijado es el mínimo
 
@@ -804,3 +814,5 @@ Si algo cambia en el proyecto, se actualiza la frase o se añade una nueva, pero
 * **2026-12-12** · Las actualizaciones sueltas vuelven a funcionar («Compruebalo», «Sí, arréglalo»): entre versiones, PiCode no ofrecía nada nuevo de Gentle, la memoria ni el agente interno, porque la lista de versiones probadas estaba vacía. El bot ya sube juntas las dos partes de Gentle, y lo que se sube a mano pasa las mismas pruebas y se apunta. Un Gentle que pida otro programa de revisión llega con la siguiente versión de PiCode, para no dejarla apagada; y *Paquetes* ya dice que están al día en vez de que no se pudo consultar. Detalle: ADR-035, adenda 3.
 
 * **2026-12-12** · PiCode 4.0.4 («Sí, publícalo»): lleva el arreglo de las actualizaciones sueltas. Su nota sale en *What's New*, en «Bugs fixed».
+
+* **2026-12-13** · Nadie aprueba las versiones nuevas («Que yo no quiero dar ningun vusto bueno para upgradear pi o gentle»): el agente interno, Gentle y la memoria entran solos cuando pasan las pruebas, también los saltos grandes. Las extensiones nuevas de Gentle se quedan fuera del editor hasta integrarlas, y la memoria se prueba con una copia temporal que el motor anterior también tiene que poder leer. Detalle: ADR-035, adenda 4.

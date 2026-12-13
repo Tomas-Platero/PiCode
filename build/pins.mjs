@@ -7,16 +7,16 @@
  * engine itself (`build/distribution/engram.json`). A pin means nobody gets a release nobody
  * tried; it also means that, without help, every new upstream release waits for someone to
  * notice it. This file is that help: it finds the newer release, reads what changed between the
- * two published artifacts, and says whether the step is one a machine may take on its own.
+ * two published artifacts, and says whether PiCode can take the step.
  *
- * A step is **safe** only when none of these hold, and **review** otherwise:
- *   - the version moves a major (or the minor of a 0.x): the author says it may break;
- *   - a package gains an extension entry point: a new extension is new code pi loads, and a
- *     terminal-only one (as in gentle-pi 4.4.0) has to be filtered out before it ships;
- *   - its pi manifest, install scripts or dependency names change;
- *   - its peer range for pi no longer includes the pi this product ships (`runtime.json`);
- *   - it is the memory engine: its store (`~/.engram`) is shared with every other agent on the
- *     machine, and a new engine can migrate it. That step never goes in a small update (ADR-034).
+ * Nobody approves a step (ADR-035, addendum 4): it merges itself once the tests pass. A step is
+ * **blocked** only when PiCode would stop working with it until its own code changes:
+ *   - the package's peer range for pi no longer includes the pi this product ships (`runtime.json`);
+ *   - gentle-pi changes the one file PiCode adapts, so code review would stay off;
+ *   - the memory engine is no longer under the MIT licence PiCode ships it with.
+ * Everything else a step changes (a major, new extensions, scripts or dependencies) is written in
+ * the pull request. A new gentle-pi extension is excluded from the editor as the pin moves: they
+ * have been terminal ones, and the editor takes one up when it is integrated.
  * gentle-pi asks for one exact version of the Gentle AI program, which PiCode builds and ships next
  * to it (`build/distribution/gentle-ai.json`). Both move together, read from the package itself and
  * checked against the public Go checksum database.
@@ -48,6 +48,7 @@ const CONNECTOR_TESTS = join(REPO, 'extensions', 'picode', 'test');
 const ENGRAM_PIN = join(REPO, 'build', 'distribution', 'engram.json');
 const RUNTIME_PIN = join(REPO, 'build', 'distribution', 'runtime.json');
 const GENTLE_AI_PIN = join(REPO, 'build', 'distribution', 'gentle-ai.json');
+const ENGRAM_LICENSE = join(REPO, 'build', 'distribution', 'LICENSE-engram.txt');
 const REVIEW_RUNTIME = join(REPO, 'extensions', 'picode', 'src', 'gentle-review-runtime.ts');
 const ENGRAM_REPO = 'Gentleman-Programming/engram';
 
@@ -86,7 +87,7 @@ function isBreakingStep(from, to) {
 /**
  * Whether `version` satisfies an npm range. Covers the forms peer ranges use (`*`, `x`, `>=1.2.0`,
  * `^1.2.0`, `~1.2.0`, `1.2.x`, `a || b`, space-joined comparators); `undefined` for anything else,
- * which the caller treats as a reason to review.
+ * which the caller notes: the installed-package smoke says whether it loads.
  */
 function satisfies(version, range) {
 	const v = parseVersion(version);
@@ -274,7 +275,7 @@ function isPublishedModule(record, companion) {
 	return record.split('\n').includes(`${companion.goModule} v${companion.gentleAiVersion} ${companion.goModuleChecksum}`);
 }
 
-/** The Gentle AI pin that goes with a gentle-pi release, and what a person should look at first. */
+/** The Gentle AI pin that goes with a gentle-pi release, and what would stop PiCode from taking it. */
 async function auditGentleCompanion(to) {
 	const files = await publishedFiles((await packument('gentle-pi')).versions[to]);
 	const text = path => {
@@ -290,17 +291,14 @@ async function auditGentleCompanion(to) {
 		throw new Error(`Gentle AI ${companion.gentleAiVersion} does not match its record in the Go checksum database`);
 	}
 	const current = JSON.parse(readFileSync(GENTLE_AI_PIN, 'utf8'));
-	const review = [];
-	if (isBreakingStep(current.gentleAiVersion, companion.gentleAiVersion)) {
-		review.push(`It asks for Gentle AI ${current.gentleAiVersion} → ${companion.gentleAiVersion}: by its own numbering the author says it may break.`);
-	}
+	const blocked = [];
 	// PiCode adapts this one file so reviews stay inside its profile, and only when it knows it.
 	const digest = createHash('sha256').update(text('lib/gentle-ai-binary.ts')).digest('hex');
 	if (!readFileSync(REVIEW_RUNTIME, 'utf8').includes(`'${digest}'`)) {
-		review.push('`lib/gentle-ai-binary.ts` changed. PiCode only adapts the version it knows, so code review would stay off until `gentle-review-runtime.ts` is checked against the new one.');
+		blocked.push('`lib/gentle-ai-binary.ts` changed. PiCode only adapts the version it knows, so code review would stay off until `gentle-review-runtime.ts` is checked against the new one.');
 	}
 	return {
-		review,
+		blocked,
 		notes: [`Gentle AI program: ${current.gentleAiVersion} → ${companion.gentleAiVersion}, checked against the Go checksum database.`],
 		pin: { gentlePiVersion: to, ...companion },
 	};
@@ -336,11 +334,11 @@ async function auditNpm(name, from, to) {
 		throw new Error(`${name}: ${!a ? from : to} is not published`);
 	}
 	const [filesA, filesB] = await Promise.all([a, b].map(async manifest => [...(await publishedFiles(manifest)).keys()]));
-	const review = [];
+	const blocked = [];
 	const notes = [];
 
 	if (isBreakingStep(from, to)) {
-		review.push(`The version moves ${from} → ${to}: by its own numbering the author says it may break.`);
+		notes.push(`The version moves ${from} → ${to}: by its own numbering the author says it may break.`);
 	}
 
 	const entriesA = extensionEntryPoints(a, filesA);
@@ -348,7 +346,7 @@ async function auditNpm(name, from, to) {
 	const added = entriesB.filter(entry => !entriesA.includes(entry));
 	const removed = entriesA.filter(entry => !entriesB.includes(entry));
 	if (added.length > 0) {
-		review.push(`New extensions pi would load: ${added.map(e => `\`${e}\``).join(', ')}. Check each one belongs in an editor; one that only makes sense in a terminal goes in the package filter (\`product-packages.ts\`).`);
+		notes.push(`New extensions: ${added.map(e => `\`${e}\``).join(', ')}.${name === 'gentle-pi' ? ' Excluded from the editor (`product-packages.ts`) until one is integrated.' : ''}`);
 	}
 	if (removed.length > 0) {
 		notes.push(`Extensions it no longer ships: ${removed.map(e => `\`${e}\``).join(', ')}. A filter line naming one of them can go.`);
@@ -356,12 +354,12 @@ async function auditNpm(name, from, to) {
 
 	const strip = manifest => JSON.stringify({ ...(manifest.pi ?? {}), image: undefined });
 	if (strip(a) !== strip(b)) {
-		review.push(`Its pi manifest changed: \`${JSON.stringify(a.pi ?? {})}\` → \`${JSON.stringify(b.pi ?? {})}\`.`);
+		notes.push(`Its pi manifest changed: \`${JSON.stringify(a.pi ?? {})}\` → \`${JSON.stringify(b.pi ?? {})}\`.`);
 	}
 
 	for (const script of INSTALL_SCRIPTS) {
 		if ((a.scripts?.[script] ?? '') !== (b.scripts?.[script] ?? '')) {
-			review.push(`Its \`${script}\` script changed: \`${a.scripts?.[script] ?? '(none)'}\` → \`${b.scripts?.[script] ?? '(none)'}\`. It runs on every install.`);
+			notes.push(`Its \`${script}\` script changed: \`${a.scripts?.[script] ?? '(none)'}\` → \`${b.scripts?.[script] ?? '(none)'}\`. It runs on every install.`);
 		}
 	}
 
@@ -369,7 +367,7 @@ async function auditNpm(name, from, to) {
 	const depsB = Object.keys(b.dependencies ?? {});
 	const newDeps = depsB.filter(dep => !depsA.includes(dep));
 	if (newDeps.length > 0) {
-		review.push(`New dependencies: ${newDeps.map(dep => `\`${dep}@${b.dependencies[dep]}\``).join(', ')}.`);
+		notes.push(`New dependencies: ${newDeps.map(dep => `\`${dep}@${b.dependencies[dep]}\``).join(', ')}.`);
 	}
 	const movedDeps = depsB.filter(dep => depsA.includes(dep) && a.dependencies[dep] !== b.dependencies[dep]);
 	if (movedDeps.length > 0) {
@@ -381,9 +379,9 @@ async function auditNpm(name, from, to) {
 	if (peer !== undefined) {
 		const ok = satisfies(pi, peer);
 		if (ok === false) {
-			review.push(`It asks for pi \`${peer}\`, and the product ships pi ${pi}.`);
+			blocked.push(`It asks for pi \`${peer}\`, and the product ships pi ${pi}.`);
 		} else if (ok === undefined) {
-			review.push(`Its pi range \`${peer}\` could not be read; check it includes pi ${pi}.`);
+			notes.push(`Its pi range \`${peer}\` could not be read; the installed-package smoke loads it with pi ${pi}.`);
 		}
 	}
 	if (JSON.stringify(a.engines ?? {}) !== JSON.stringify(b.engines ?? {})) {
@@ -391,7 +389,7 @@ async function auditNpm(name, from, to) {
 	}
 
 	notes.push(`Files: ${filesA.length} → ${filesB.length}. Compare: https://npmdiff.dev/${encodeURIComponent(name)}/${from}/${to}/`);
-	return { review, notes };
+	return { blocked, notes, added };
 }
 
 /** Reads the engine's release, checks its published sums against the downloaded archives, and returns the new pin. */
@@ -417,19 +415,24 @@ async function auditEngram(from, to, release) {
 		pin[assetKey] = file;
 		pin[shaKey] = hash;
 	}
-	const review = [
-		`It is the memory engine. Its store, \`~/.engram\`, is shared with every other agent on the machine, and a new engine may migrate it — so this step is never taken on its own, and it ships in a full release, not a small update (ADR-034).`,
-	];
+	const license = await (await fetchOk(`https://raw.githubusercontent.com/${ENGRAM_REPO}/v${to}/LICENSE`)).text();
+	const blocked = isMitLicense(license) ? [] : ['Its licence is no longer the MIT text PiCode ships it with.'];
+	const notes = [];
 	if (isBreakingStep(from, to)) {
-		review.push(`The version moves ${from} → ${to}: by its own numbering the author says it may break.`);
+		notes.push(`The version moves ${from} → ${to}: by its own numbering the author says it may break.`);
 	}
-	const notes = [
+	notes.push(
 		`Both Windows archives were downloaded and match the release's \`checksums.txt\`.`,
+		`Its store, \`~/.engram\`, is shared with other agents: the smoke opens a store written by ${from} with ${to}, and goes back to ${from}.`,
 		`Release notes: ${release.html_url}`,
-		`The \`note\` in \`build/distribution/engram.json\` still describes ${from}; rewrite it before merging.`,
-		`Verify the upstream licence for ${to}, update \`build/distribution/LICENSE-engram.txt\` if needed, and set \`licenseVersion\` to ${to} before merging.`,
-	];
-	return { review, notes, pin };
+	);
+	return { blocked, notes, pin, license };
+}
+
+/** Whether a licence text is the MIT one, whatever its copyright line says. */
+function isMitLicense(text) {
+	const body = value => value.replace(/^.*copyright \(c\).*$/im, '').replace(/\s+/g, ' ').trim();
+	return body(text) === body(readFileSync(ENGRAM_LICENSE, 'utf8'));
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -457,15 +460,35 @@ function writeNpmPin(name, from, to) {
 	return touched;
 }
 
-function writeEngramPin(to, pin) {
-	const current = JSON.parse(readFileSync(ENGRAM_PIN, 'utf8'));
-	writeFileSync(ENGRAM_PIN, `${JSON.stringify({ ...current, version: to, ...pin }, undefined, 2)}\n`);
+/** Adds new gentle-pi extensions to the editor's exclusion list, at its end. */
+function excludeExtensions(source, entries, version) {
+	const list = /(export const GENTLE_PI_TERMINAL_EXTENSIONS: readonly string\[\] = \[\r?\n)([\s\S]*?)(\r?\n\];)/;
+	const match = list.exec(source);
+	if (!match) {
+		throw new Error('the exclusion list is not in product-packages.ts');
+	}
+	const missing = entries.map(entry => `'!${entry.endsWith('/') ? `${entry}**` : entry}',`).filter(line => !match[2].includes(line));
+	if (missing.length === 0) {
+		return source;
+	}
+	const eol = match[3].startsWith('\r') ? '\r\n' : '\n';
+	const lines = [`// New in ${version}, not integrated in the editor yet (added by \`build/pins.mjs\`).`, ...missing];
+	return source.replace(list, (_all, head, body, tail) => `${head}${body}${lines.map(line => `${eol}\t${line}`).join('')}${tail}`);
 }
 
-/** Runtime upgrades always wait for a review of the SDK and its integrations. */
+/** Moves the engine pin. Without a licence to carry, `licenseVersion` stays behind and the build refuses the engine. */
+function writeEngramPin(to, pin, license) {
+	const current = JSON.parse(readFileSync(ENGRAM_PIN, 'utf8'));
+	if (license !== undefined) {
+		writeFileSync(ENGRAM_LICENSE, license);
+	}
+	writeFileSync(ENGRAM_PIN, `${JSON.stringify({ ...current, version: to, ...(license === undefined ? {} : { licenseVersion: to }), ...pin }, undefined, 2)}\n`);
+}
+
+/** The runtime pin at a new version. Its note keeps what was checked by hand for earlier ones. */
 function nextRuntimePin(current, version) {
 	if (!/^\d+\.\d+\.\d+$/.test(version)) { throw new Error('Invalid runtime version'); }
-	return { ...current, version, note: `${current.note ?? ''}\n\n${version} awaits compatibility review.`.trim() };
+	return { ...current, version, note: `Pi ${version}: taken by \`build/pins.mjs\` after the connector tests, their types and the installed-package smoke. Earlier: ${current.note ?? ''}`.trim() };
 }
 
 /**
@@ -533,32 +556,34 @@ async function cmdBump(cli) {
 		audit = await auditNpm(name, from, to);
 		const companion = name === 'gentle-pi' ? await auditGentleCompanion(to) : undefined;
 		touched = writeNpmPin(name, from, to);
+		if (name === 'gentle-pi' && audit.added.length > 0) {
+			writeFileSync(PRODUCT_PACKAGES, excludeExtensions(readFileSync(PRODUCT_PACKAGES, 'utf8'), audit.added, to));
+		}
 		if (companion) {
-			audit.review.push(...companion.review);
+			audit.blocked.push(...companion.blocked);
 			audit.notes.push(...companion.notes);
 			writeFileSync(GENTLE_AI_PIN, `${JSON.stringify(companion.pin, undefined, 2)}\n`);
 		}
 	} else if (pin.kind === 'runtime') {
 		audit = await auditNpm(pin.package, from, to);
-		audit.review.push('The runtime SDK and its compatibility with product extensions require review.');
 		const current = JSON.parse(readFileSync(RUNTIME_PIN, 'utf8'));
 		writeFileSync(RUNTIME_PIN, `${JSON.stringify(nextRuntimePin(current, to), undefined, 2)}\n`);
 		writeRuntimeDependency(to);
 	} else {
 		audit = await auditEngram(from, to, latest.release);
-		writeEngramPin(to, audit.pin);
+		writeEngramPin(to, audit.pin, audit.blocked.length === 0 ? audit.license : undefined);
 	}
-	const verdict = audit.review.length === 0 ? 'safe' : 'review';
+	const verdict = audit.blocked.length === 0 ? 'safe' : 'blocked';
 	const title = `deps(gentle): update ${name} to ${to}`;
 
 	const report = [
 		`Moves the **${name}** pin from **${from}** to **${to}** (published ${latest.date.slice(0, 10)}).`,
 		'',
 		verdict === 'safe'
-			? '✅ **Safe step.** Nothing in the published package asks for a person: it merges itself once the connector tests pass, and ships with the next release.'
-			: '🔎 **Needs a look before merging.**',
+			? '✅ **It merges itself** once the connector tests and the installed-package smoke pass.'
+			: '⛔ **PiCode has to change first.** Nothing to approve here: PiCode stays on the version it has.',
 		'',
-		...(audit.review.length > 0 ? ['### 🔎 Why it waits', '', ...audit.review.map(line => `- ${line}`), ''] : []),
+		...(audit.blocked.length > 0 ? ['### ⛔ What has to change', '', ...audit.blocked.map(line => `- ${line}`), ''] : []),
 		'### 📋 What changed',
 		'',
 		...audit.notes.map(line => `- ${line}`),
@@ -568,8 +593,8 @@ async function cmdBump(cli) {
 	].join('\n');
 
 	process.stdout.write(`${name} ${from} → ${to}: ${verdict}\n`);
-	for (const line of audit.review) {
-		process.stdout.write(`  review: ${line}\n`);
+	for (const line of audit.blocked) {
+		process.stdout.write(`  blocked: ${line}\n`);
 	}
 	const reportFile = option(cli, 'report');
 	if (reportFile) {
@@ -586,9 +611,9 @@ async function cmdAudit(cli) {
 		process.exit(2);
 	}
 	const audit = await auditNpm(name, from, to);
-	process.stdout.write(`${name} ${from} → ${to}: ${audit.review.length === 0 ? 'safe' : 'review'}\n`);
-	for (const line of audit.review) {
-		process.stdout.write(`  review: ${line}\n`);
+	process.stdout.write(`${name} ${from} → ${to}: ${audit.blocked.length === 0 ? 'safe' : 'blocked'}\n`);
+	for (const line of audit.blocked) {
+		process.stdout.write(`  blocked: ${line}\n`);
 	}
 	for (const line of audit.notes) {
 		process.stdout.write(`  note:   ${line}\n`);
@@ -620,4 +645,4 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
 	});
 }
 
-export { extensionEntryPoints, gentleCompanion, isBreakingStep, isPublishedModule, nextRuntimePin, satisfies, tarFiles };
+export { excludeExtensions, extensionEntryPoints, gentleCompanion, isBreakingStep, isMitLicense, isPublishedModule, nextRuntimePin, satisfies, tarFiles };

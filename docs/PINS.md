@@ -10,7 +10,7 @@ desde que su autor la publica hasta el perfil de cada persona. La decisión est�
 
 Las cinco piezas van **fijadas a versión exacta**: quien instala PiCode recibe justo las versiones
 con las que se probó, y su perfil nunca se mueve solo a una que nadie miró. Fijado no quiere decir
-congelado: un bot propone cada versión nueva, y la mayoría entra sin que nadie tenga que hacer nada.
+congelado: un bot prueba cada versión nueva y, si pasa, entra sin que nadie tenga que aprobarla.
 Y la versión fijada es un **mínimo**: desde la app se puede ir por delante cuando se quiera (abajo).
 
 | Pieza | Dónde está fijada | Qué es |
@@ -22,18 +22,17 @@ Y la versión fijada es un **mínimo**: desde la app se puede ir por delante cua
 | 🌐 `pi-web-access` | `extensions/picode/src/product-packages.ts` | que los agentes busquen y lean en internet |
 | 🗄️ motor de engram | `build/distribution/engram.json` | el programa de la memoria (`engram.exe`) |
 
-Pi también entra en el sistema del bot, pero sus subidas **siempre** esperan una revisión escrita a mano
-(`build/pins.mjs` lo marca para revisión); el resto puede pasar sola si es segura. Detalle en [ADR-035](DECISIONS.md), adenda 2.
+Todas siguen el mismo camino, también pi y el motor de engram. Detalle en [ADR-035](DECISIONS.md), adenda 4.
 
 ## 🛤️ El recorrido, en tres momentos
 
 ```mermaid
 flowchart LR
   A[El autor publica] -->|24 h como mínimo| B{El bot la mira}
-  B -->|segura y pruebas en verde| C[Se fusiona sola en master]
-  B -->|a revisar| D[PR abierto con el motivo]
-  D -->|el dueño la aprueba| C
-  D -->|el dueño cierra el PR| X[Esa versión se salta]
+  B -->|pruebas en verde| C[Se fusiona sola en master]
+  B -->|algo falla| D[PR abierto con el motivo]
+  D -->|al día siguiente| B
+  C -->|la app la ofrece suelta| G
   C --> E[Sale en la siguiente release]
   E -->|Hotfix: 6 h · resto: 120 h| F[El editor la ofrece]
   F --> G[La persona actualiza PiCode y su perfil recibe el pin nuevo]
@@ -48,24 +47,24 @@ Una vez al día (`.github/workflows/pins.yml`, 06:17 UTC), para cada pieza:
 2. En npm, **nunca por encima de la etiqueta `latest`**. Lo que el autor publica como `candidate` o
    `next` todavía no lo ha dado por terminado (el 2026-10-29, gentle-engram 0.5.1 estaba así y no se
    cogió).
-3. Compara los dos paquetes publicados y decide si es **segura** o **a revisar** (tabla de abajo).
+3. Compara los dos paquetes publicados y apunta qué cambia (tabla de abajo).
 4. Mueve el pin (y los tests que nombran la versión; con pi, también `package.json` y su
    lockfile; con gentle-pi, también el programa de Gentle AI que pide, leído del propio paquete y
    comprobado contra sum.golang.org), instala lo que las pruebas cargan (`build/test-deps.mjs`) y pasa las pruebas del
-   conector.
+   conector y la comprobación de tipos.
 5. **Prueba de humo de verdad:** instala los pins en un perfil temporal, arranca el motor de memoria,
    carga las extensiones con el cargador real de pi y ejercita el proveedor NaN sin credenciales
    (`build/smoke-pins.mjs`). Solo si también pasa, registra la combinación como probada en
    `updates/stable/tested-packages.json` (`build/tested-pins.mjs`).
 6. Abre un PR contra `master` en su propia rama, `bot/pin-<pieza>`:
-   - **segura y pruebas en verde** → se fusiona sola;
-   - **cualquier otra cosa** → se queda abierto, con el motivo escrito en la descripción.
+   - **pruebas en verde** → se fusiona sola, sin que nadie la apruebe;
+   - **algo falla** → se queda abierto, con el motivo escrito en la descripción.
 
 **Lo que se sube a mano también se apunta.** Cuando un pin cambia en `master`, y cada día antes de mirar
 si hay algo nuevo, el trabajo `current` de `pins.yml` pasa las mismas pruebas a las versiones fijadas y,
 si van bien, las añade a la lista. Sin ese punto de partida, la app no tendría con qué comparar.
 
-Hasta aquí **no le ha llegado a nadie**: solo ha cambiado el código.
+Desde aquí la app ya puede ofrecerla suelta («El atajo», abajo).
 
 ### 2️⃣ Sale en una release (el dueño)
 
@@ -127,7 +126,7 @@ recuperación para no modificar los mismos archivos a la vez.
 
 Por este atajo **no hay espera de release**, pero sí pasa por la prueba del bot: es una versión que ya se
 instaló, arrancó y cargó sus extensiones con el cargador real. Lo asumido: puede traer funciones que el
-editor todavía no enseña (y una extensión solo de terminal carga hasta que el bot la filtre), pero sus
+editor todavía no enseña (y una extensión solo de terminal carga hasta la siguiente PiCode, que ya la excluye), pero sus
 arreglos llegan igual.
 
 **gentle-pi y su programa van juntos.** Cada gentle-pi pide una versión exacta del programa de Gentle AI
@@ -137,36 +136,41 @@ gentle-pi suelto si pide el programa que esa PiCode ya lleva; si pide otro, lleg
 La lista útil es `tested`. `combinations` es la que leen las PiCode 3.1.26 a 4.0.3 y se queda vacía a
 propósito: esas versiones no miran qué programa pide gentle-pi y podrían quedarse sin revisión.
 
-## 🔎 Segura o a revisar
+## 🚦 Qué decide el bot
 
-Una versión es **segura** cuando no se cumple ninguna de estas. Si se cumple alguna, espera revisión
-y el PR lo dice:
+> *"Que yo no quiero dar ningun vusto bueno para upgradear pi o gentle"* — 2026-12-13
 
-| Motivo | Por qué para |
+**Nadie aprueba una versión.** Si las pruebas pasan, entra; si no, PiCode se queda con la que tiene y el bot
+vuelve a probar al día siguiente. Solo se queda fuera en estos casos:
+
+| Motivo | Qué falta |
 | --- | --- |
-| Salto mayor (`4.x` → `5.0`), o de menor en un `0.x` (`0.18` → `0.19`) | el propio autor avisa de que puede romper |
-| Una extensión nueva que pi cargaría | código nuevo; si es solo de terminal hay que filtrarla (pasó en gentle-pi 4.4.0 con `gentle-music`, `gentle-voice` y `gentle-design`) |
-| Cambia el manifiesto de pi del paquete | carga otras carpetas |
-| Cambia un script de instalación (`postinstall`…) | se ejecuta en cada instalación |
-| Dependencias nuevas | código de terceros que no estaba |
-| Su rango de pi ya no incluye el pi que lleva el producto | no funcionaría con nuestro pi |
-| gentle-pi cambia `lib/gentle-ai-binary.ts` | PiCode adapta ese fichero y solo si lo conoce: la revisión se quedaría apagada |
-| **Es el motor de engram** | su almacén, `~/.engram`, es compartido con otros agentes y un motor nuevo puede migrarlo. Siempre espera |
+| Fallan las pruebas del conector, sus tipos o la prueba de humo | que el autor lo arregle en otra versión, o adaptar PiCode |
+| Su rango de pi ya no incluye el pi que lleva el producto | subir pi antes |
+| gentle-pi cambia `lib/gentle-ai-binary.ts` | comprobar `gentle-review-runtime.ts` con el fichero nuevo: hasta entonces la revisión de código se quedaría apagada |
+| El motor de engram deja la licencia MIT | decidir si PiCode puede seguir llevándolo |
 
-Del motor de engram, además, se descargan los dos zip de Windows y se comprueban contra el
-`checksums.txt` de su release antes de escribir sus SHA-256. El campo `note` de `engram.json` lo
-reescribe una persona al aprobarlo.
+En todos queda un PR abierto con el motivo. No hay que aprobarlo: cuando llega una versión que sí pasa, el
+mismo PR se actualiza y se fusiona solo.
 
-## 👤 Qué hace el dueño
+Lo que antes hacía esperar ahora se apunta en el PR y sigue adelante:
+
+| Cambio | Qué lo cubre |
+| --- | --- |
+| Salto mayor, o de menor en un `0.x` | las pruebas |
+| Extensiones nuevas en gentle-pi | el bot las deja fuera del editor (`GENTLE_PI_TERMINAL_EXTENSIONS`) hasta que se integren: casi todas han sido de terminal |
+| Manifiesto, scripts de instalación o dependencias nuevas | la prueba de humo, que instala y carga todo sin ejecutar scripts |
+| Motor de engram | sumas y licencia comprobadas, y una prueba con un almacén temporal: lo que escribe el motor anterior lo lee el nuevo, y al revés, porque otros agentes pueden seguir con el anterior |
+
+## 👤 Qué puede hacer el dueño
+
+Nada es obligatorio.
 
 | Quiero… | Hago |
 | --- | --- |
-| aceptar una que espera revisión | revisar el PR (y, si trae una extensión de terminal, añadirla al filtro de `product-packages.ts`) y fusionarlo |
 | **decir «esta no»** | cerrar el PR sin fusionar: el bot no vuelve a proponer esa versión, sí la siguiente |
-| que salga ya a la gente | sacar la release del canal como siempre |
+| que salga ya a la gente lo que necesita una release | sacarla como siempre |
 | lanzarlo sin esperar al día siguiente | *Actions → Pins → Run workflow* |
-
-Una versión más nueva que llega mientras un PR espera **refresca el mismo PR**; no se acumulan.
 
 ## 🧰 A mano
 
