@@ -108,21 +108,22 @@ export function inVersionLine<T extends { readonly since: string }>(all: readonl
 /**
  * The fixes of the line up to `current`, as a Markdown list. Undefined when there are none.
  *
- * With `headings`, the fixes `current` itself brings come first under their own heading and the
- * rest of the line under another, so a fix release says what it adds to the ones before it.
+ * With `latestHeading`, each version's fixes come under their own heading, newest first, so it is
+ * clear which update brought what; the one of `current` says it is the new one.
  */
-export function fixesMarkdown(fixes: readonly { readonly since: string; readonly text: string }[], current: string, headings?: { readonly latest: string; readonly earlier: string }): string | undefined {
+export function fixesMarkdown(fixes: readonly { readonly since: string; readonly text: string }[], current: string, latestHeading?: string): string | undefined {
 	const line = inVersionLine(fixes, current);
 	if (line.length === 0) {
 		return undefined;
 	}
 	const items = (list: readonly { readonly text: string }[]) => list.map(fix => `- ${fix.text}`).join('\n');
-	const latest = line.filter(fix => compareVersions(fix.since, current) === 0);
-	const earlier = line.filter(fix => compareVersions(fix.since, current) !== 0);
-	if (!headings || latest.length === 0 || earlier.length === 0) {
+	if (!latestHeading) {
 		return items(line);
 	}
-	return `### ${headings.latest}\n\n${items(latest)}\n\n### ${headings.earlier}\n\n${items(earlier)}`;
+	return [...new Set(line.map(fix => fix.since))].map(since => {
+		const heading = compareVersions(since, current) === 0 ? latestHeading : since;
+		return `### ${heading}\n\n${items(line.filter(fix => fix.since === since))}`;
+	}).join('\n\n');
 }
 
 /**

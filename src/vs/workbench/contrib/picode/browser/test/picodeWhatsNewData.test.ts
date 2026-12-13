@@ -119,11 +119,9 @@ test('the fixes of the whole line are listed, newest first, and nothing from lat
 	assert.strictEqual(fixesMarkdown(fixes, '2.2.0'), undefined);
 });
 
-test('with headings, the fixes of this very version come apart from the earlier ones of its line', () => {
-	const fixes = [{ since: '2.0.3', text: 'c' }, { since: '2.0.2', text: 'b' }, { since: '2.0.2', text: 'b2' }, { since: '2.0.1', text: 'a' }];
-	const headings = { latest: 'New in 2.0.2', earlier: 'Earlier in 2.0' };
-	assert.strictEqual(fixesMarkdown(fixes, '2.0.2', headings), '### New in 2.0.2\n\n- b\n- b2\n\n### Earlier in 2.0\n\n- a');
-	// Nothing to set apart: one plain list, as before.
-	assert.strictEqual(fixesMarkdown(fixes, '2.0.1', headings), '- a');
-	assert.strictEqual(fixesMarkdown([{ since: '2.0.1', text: 'a' }], '2.0.2', headings), '- a');
+test('with a heading, every version of the line has its own, newest first, and this one is said to be new', () => {
+	const fixes = [{ since: '2.0.3', text: 'c' }, { since: '2.0.1', text: 'a' }, { since: '2.0.2', text: 'b' }, { since: '2.0.2', text: 'b2' }];
+	assert.strictEqual(fixesMarkdown(fixes, '2.0.3', 'New in 2.0.3'), '### New in 2.0.3\n\n- c\n\n### 2.0.2\n\n- b\n- b2\n\n### 2.0.1\n\n- a');
+	// A version without fixes of its own still says where the earlier ones came from.
+	assert.strictEqual(fixesMarkdown([{ since: '2.0.1', text: 'a' }], '2.0.2', 'New in 2.0.2'), '### 2.0.1\n\n- a');
 });

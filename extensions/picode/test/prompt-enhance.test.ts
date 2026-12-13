@@ -41,6 +41,7 @@ test('the working set lists changed and read files, commands and errors once eac
 
 test('@paths are found in the draft, but not e-mail addresses or bare words', () => {
 	assert.deepStrictEqual(referencedPaths('fix @src/login.ts and (@docs/README.md), ask me@example.com or @team'), ['src/login.ts', 'docs/README.md']);
+	assert.deepStrictEqual(referencedPaths('fix login.ts like @src/cart.ts', ['/app/src/login.ts', '/app/src/login.ts']), ['/app/src/login.ts', 'src/cart.ts']);
 });
 
 test('the request carries the context sections and ends with the draft', () => {

@@ -24,6 +24,7 @@ import { contentRefUrl } from '../../../common/widget/annotations.js';
 import { getFullyQualifiedId, IChatAgentCommand, IChatAgentData, IChatAgentNameService, IChatAgentService } from '../../../common/participants/chatAgents.js';
 import { chatSlashCommandBackground, chatSlashCommandForeground } from '../../../common/widget/chatColors.js';
 import { chatAgentLeader, ChatRequestAgentPart, ChatRequestAgentSubcommandPart, ChatRequestDynamicVariablePart, ChatRequestSlashCommandPart, ChatRequestSlashPromptPart, ChatRequestTextPart, ChatRequestToolPart, chatSubcommandLeader, IParsedChatRequest, IParsedChatRequestPart } from '../../../common/requestParser/chatParserTypes.js';
+import { escapeMarkdownSyntaxTokens } from '../../../../../../base/common/htmlContent.js';
 import { IChatMarkdownContent, IChatService } from '../../../common/chatService/chatService.js';
 import { ChatConfiguration } from '../../../common/constants.js';
 import { ILanguageModelToolsService } from '../../../common/tools/languageModelToolsService.js';
@@ -129,7 +130,8 @@ export class ChatMarkdownDecorationsRenderer extends Disposable {
 							'';
 
 		const args: IDecorationWidgetArgs = { title };
-		const text = part.text;
+		// PiCode: a file shows as its bare name, and `__init__.py` must not turn bold.
+		const text = part instanceof ChatRequestDynamicVariablePart ? escapeMarkdownSyntaxTokens(part.text) : part.text;
 		return `[${text}](${decorationRefUrl}?${encodeURIComponent(JSON.stringify(args))})`;
 	}
 

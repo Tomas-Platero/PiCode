@@ -12,6 +12,7 @@
 
 import { Codicon } from '../../../../base/common/codicons.js';
 import { KeyCode, KeyMod } from '../../../../base/common/keyCodes.js';
+import { URI } from '../../../../base/common/uri.js';
 import { localize, localize2 } from '../../../../nls.js';
 import { Action2, MenuId, registerAction2 } from '../../../../platform/actions/common/actions.js';
 import { ICommandService } from '../../../../platform/commands/common/commands.js';
@@ -23,6 +24,7 @@ import { registerIcon } from '../../../../platform/theme/common/iconRegistry.js'
 import { IChatWidget, IChatWidgetService } from '../../chat/browser/chat.js';
 import { ChatContextKeys } from '../../chat/common/actions/chatContextKeys.js';
 import { ChatAgentLocation } from '../../chat/common/constants.js';
+import { ChatRequestDynamicVariablePart } from '../../chat/common/requestParser/chatParserTypes.js';
 
 /** The setting that shows the ✨ button; the shortcut works either way. */
 export const PICODE_ENHANCE_BUTTON_SETTING = 'picode.chat.enhanceButton';
@@ -59,12 +61,14 @@ async function enhance(accessor: ServicesAccessor): Promise<void> {
 	if (widget === undefined || chatKey === undefined || draft.trim().length === 0 || running !== undefined) {
 		return;
 	}
+	// Files picked from the `@` list read as their bare name, so the connector is told which they are.
+	const files = widget.parsedInput.parts.flatMap(part => part instanceof ChatRequestDynamicVariablePart && part.isFile && URI.isUri(part.data) ? [part.data.fsPath] : []);
 	const metadata = widget.input.selectedLanguageModel.get()?.metadata;
 	running = chatKey;
 	enhancing.set(true);
 	let improved: string | undefined;
 	try {
-		improved = await commandService.executeCommand<string | undefined>(CONNECTOR_ENHANCE, chatKey, draft, metadata === undefined ? undefined : { vendor: metadata.vendor, id: metadata.id });
+		improved = await commandService.executeCommand<string | undefined>(CONNECTOR_ENHANCE, chatKey, draft, metadata === undefined ? undefined : { vendor: metadata.vendor, id: metadata.id }, files);
 	} finally {
 		running = undefined;
 		enhancing.set(false);
