@@ -21,6 +21,11 @@ test('the compatibility smoke runs against a temporary profile and rejects loade
 		writeFileSync(join(dist, 'core', 'extensions', 'loader.js'), `export async function loadExtensions() { return { errors: [], runtime: { pendingNativeProviderRegistrations: [{provider: {id:'nan', getModels: () => [{}], streamSimple: () => ({result: async () => ({stopReason:'aborted'})})}}] } }; }`);
 		const args = [resolve('build/smoke-pins.mjs'), runtime, profile, root];
 		assert.doesNotThrow(() => execFileSync(process.execPath, args, { stdio: 'pipe' }));
+		if (process.platform === 'win32') {
+			// GitHub's runners name their temporary folder with a short name (`RUNNER~1`).
+			const short = execFileSync('cmd.exe', ['/d', '/c', `for %I in ("${root}") do @echo %~sI`], { encoding: 'utf8', windowsVerbatimArguments: true }).trim();
+			assert.doesNotThrow(() => execFileSync(process.execPath, args, { stdio: 'pipe', env: { ...process.env, TEMP: short, TMP: short } }));
+		}
 		writeFileSync(index, 'export class DefaultResourceLoader { async reload() {} getExtensions() { return { errors: ["broken"] }; } }');
 		assert.throws(() => execFileSync(process.execPath, args, { stdio: 'pipe' }));
 	} finally {

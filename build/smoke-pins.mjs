@@ -11,7 +11,8 @@ if (!runtimeDir || !agentDir || !cwd) { throw new Error('Expected runtime direct
 const timeout = setTimeout(() => { console.error('Pinned package smoke timed out'); process.exit(1); }, 60_000);
 timeout.unref();
 const within = (parent, child) => {
-	const part = relative(realpathSync(parent), realpathSync(child));
+	// `native` also turns short Windows names (`RUNNER~1`) into the real ones.
+	const part = relative(realpathSync.native(parent), realpathSync.native(child));
 	return part.length > 0 && !part.startsWith('..') && !isAbsolute(part);
 };
 if (!within(tmpdir(), agentDir)) { throw new Error('The smoke test requires a temporary profile'); }
