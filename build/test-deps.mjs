@@ -4,7 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 /**
- * Installs the few packages the connector tests load from the repository root, for jobs that
+ * Installs the few packages the connector tests and their types load from the repository root, for jobs that
  * do not run the editor's full `npm ci` (`.github/workflows/pins.yml`). Versions come from the
  * root lockfile. They are installed aside and moved in, so npm never reads the root manifest.
  *
@@ -18,7 +18,7 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const REPO = resolve(import.meta.dirname, '..');
-const NEEDED = ['playwright', 'typescript', '@vscode/windows-mutex'];
+const NEEDED = ['playwright', 'typescript', '@vscode/windows-mutex', '@earendil-works/pi-coding-agent', '@types/node'];
 
 /** `name@version` for each package, keeping npm aliases (`typescript@npm:...`). */
 export function testDependencySpecs(lock, names = NEEDED) {

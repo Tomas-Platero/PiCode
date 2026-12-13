@@ -120,6 +120,7 @@ files, grouped by what it is for, each command keeping the name it always had:
 | `hotfix.mjs` | `make`, `check`, `apply`, `keygen` (the small update package; tests in `hotfix.test.mjs`) |
 | `branding.mjs` | `brand-copy`, `ico-to-png`, `make-inno-images`, `patch-inno-updater` |
 | `checks.mjs` | `check-mcp`, `patch-languageserver`, `patch-gulp-electron`, `prune-binaries` |
+| `auto-release.mjs` | `status`, `guard`, `bump`, `ready` (the brakes of the daily agent, `docs/AGENTE-DIARIO.md`; tests in `auto-release.test.mjs`) |
 | `pins.mjs` | `check`, `bump`, `audit` (the Gentle AI pins; run daily by `.github/workflows/pins.yml`, tests in `pins.test.mjs`) |
 
 Run one with `node build/<file>.mjs <command>`; run the file with no command (or

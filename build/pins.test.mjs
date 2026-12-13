@@ -1,18 +1,19 @@
 /*
- * Tests for build/pins.mjs: the rules that decide whether a pin may move on its own.
+ * Tests for build/pins.mjs: the rules that decide whether PiCode can take a newer version.
  *
  *   node --test build/pins.test.mjs
  */
 
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { gzipSync } from 'node:zlib';
-import { extensionEntryPoints, gentleCompanion, isBreakingStep, isPublishedModule, nextRuntimePin, satisfies, tarFiles } from './pins.mjs';
+import { excludeExtensions, extensionEntryPoints, gentleCompanion, isBreakingStep, isMitLicense, isPublishedModule, nextRuntimePin, satisfies, tarFiles } from './pins.mjs';
 import { testDependencySpecs } from './test-deps.mjs';
 
-test('a runtime candidate keeps its package and asks for compatibility review', () => {
+test('a runtime candidate keeps its package and the notes of earlier versions', () => {
 	assert.deepEqual(nextRuntimePin({ package: '@earendil-works/pi-coding-agent', version: '1.8.0', note: 'Previous review.' }, '1.9.0'), {
-		package: '@earendil-works/pi-coding-agent', version: '1.9.0', note: 'Previous review.\n\n1.9.0 awaits compatibility review.'
+		package: '@earendil-works/pi-coding-agent', version: '1.9.0', note: 'Pi 1.9.0: taken by `build/pins.mjs` after the connector tests, their types and the installed-package smoke. Earlier: Previous review.'
 	});
 	assert.throws(() => nextRuntimePin({ version: '1.8.0' }, 'latest'));
 });
@@ -45,6 +46,24 @@ test('pi loads each declared file and each top-level entry of a declared folder'
 	assert.deepEqual(extensionEntryPoints({ pi: { extensions: ['./extensions'] } }, files), ['extensions/a.ts', 'extensions/history/']);
 	assert.deepEqual(extensionEntryPoints({ pi: { extensions: ['./index.ts'] } }, files), ['index.ts']);
 	assert.deepEqual(extensionEntryPoints({}, files), []);
+});
+
+test('a new gentle-pi extension is excluded from the editor once, and the rest of the list stays', () => {
+	const source = readFileSync(new URL('../extensions/picode/src/product-packages.ts', import.meta.url), 'utf8');
+	const next = excludeExtensions(source, ['extensions/brand-new.ts', 'extensions/folder/', 'extensions/gentle-tower.ts'], '9.9.9');
+	assert.equal(next.split("'!extensions/brand-new.ts',").length, 2);
+	assert.equal(next.split("'!extensions/folder/**',").length, 2);
+	assert.equal(next.split("'!extensions/gentle-tower.ts',").length, 2, 'an extension already excluded is not repeated');
+	assert.equal(next.replace(/\r?\n\t\/\/ New in 9\.9\.9[^\n]*\r?\n\t'!extensions\/brand-new\.ts',\r?\n\t'!extensions\/folder\/\*\*',/, ''), source);
+	assert.equal(excludeExtensions(source, ['extensions/gentle-tower.ts'], '9.9.9'), source);
+	assert.throws(() => excludeExtensions('', ['extensions/a.ts'], '9.9.9'));
+});
+
+test('the memory engine keeps its licence check: MIT with any copyright line, nothing else', () => {
+	const license = readFileSync(new URL('./distribution/LICENSE-engram.txt', import.meta.url), 'utf8');
+	assert.equal(isMitLicense(license.replace('2026', '2027')), true);
+	assert.equal(isMitLicense('Apache License\nVersion 2.0'), false);
+	assert.equal(isMitLicense(`${license}\nThe Software may not be sold.`), false);
 });
 
 test('the tarball lister reads plain, prefixed and long names', () => {

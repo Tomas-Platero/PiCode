@@ -6,11 +6,12 @@
 # writes the new pin. The connector tests run against it here, because a pull request
 # opened with the workflow token does not start CI on its own.
 #
-#   - safe step, tests green -> the pull request merges itself into `master` (it ships with the next release)
-#     and ships with the next release;
-#   - anything else          -> the pull request stays open with the reasons.
+#   - tests green -> the pull request merges itself into `master`. Nobody approves it; PiCode can
+#     offer the version at once and it also ships with the next release;
+#   - tests red, or PiCode has to change first -> the pull request stays open with the reason and
+#     PiCode keeps the version it has. The next run tries again.
 #
-# One branch per pin (`bot/pin-<name>`), so a step that waits never holds back the
+# One branch per pin (`bot/pin-<name>`), so a step that cannot go in never holds back the
 # others, and a newer release refreshes the same pull request. Closing a pull request
 # without merging it skips that version: the next run leaves it alone and only opens
 # a new one when a later version comes out.
@@ -149,15 +150,22 @@ jobs:
         continue-on-error: true
         run: node build/checks.mjs test-connector
 
+      # The pull request does not start CI, so the connector is type-checked against the candidate here.
+      - name: Connector types
+        id: types
+        if: steps.tests.outcome == 'success'
+        continue-on-error: true
+        run: node node_modules/typescript/bin/tsc6 -p extensions/picode/tsconfig.test.json
+
       - name: Test installed runtime and product extensions
         id: smoke
-        if: steps.bump.outputs.changed == 'true' && steps.declined.outputs.skip != 'true' && steps.tests.outcome == 'success'
+        if: steps.bump.outputs.changed == 'true' && steps.declined.outputs.skip != 'true' && steps.types.outcome == 'success'
         continue-on-error: true
         shell: pwsh
         run: ./build/pin-smoke.ps1
 
       - name: Record a tested product package
-        if: steps.bump.outputs.changed == 'true' && steps.tests.outcome == 'success' && steps.smoke.outcome == 'success'
+        if: steps.bump.outputs.verdict == 'safe' && steps.tests.outcome == 'success' && steps.smoke.outcome == 'success'
         shell: bash
         env:
           PIN: ${{ matrix.pin }}
@@ -173,19 +181,23 @@ jobs:
           TITLE: ${{ steps.bump.outputs.title }}
           VERDICT: ${{ steps.bump.outputs.verdict }}
           TESTS: ${{ steps.tests.outcome }}
+          TYPES: ${{ steps.types.outcome }}
           SMOKE: ${{ steps.smoke.outcome }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           BODY="${RUNNER_TEMP}/body.md"
           if [ "${TESTS}" != "success" ]; then
-            VERDICT="review"
+            VERDICT="blocked"
             printf '\n### ❌ Connector tests failed\n\nThe pin moved and the connector tests did not pass: %s\n' "${RUN_URL}" >> "${BODY}"
           fi
+          if [ "${TYPES}" = "failure" ]; then
+            printf '\n### ❌ Connector types do not match\n\nSee %s\n' "${RUN_URL}" >> "${BODY}"
+          fi
           if [ "${SMOKE}" = "skipped" ]; then
-            VERDICT="review"
-            printf '\n### ⏭️ Installed package smoke not run\n\nIt waits for the connector tests to pass.\n' >> "${BODY}"
+            VERDICT="blocked"
+            printf '\n### ⏭️ Installed package smoke not run\n\nIt waits for the checks above to pass.\n' >> "${BODY}"
           elif [ "${SMOKE}" != "success" ]; then
-            VERDICT="review"
+            VERDICT="blocked"
             printf '\n### ❌ Installed package smoke failed\n\nSee %s\n' "${RUN_URL}" >> "${BODY}"
           fi
           BRANCH="bot/pin-${PIN}"
@@ -203,5 +215,5 @@ jobs:
             gh pr merge "${BRANCH}" --squash --delete-branch
             echo "### ✅ ${TITLE} — merged" >> "${GITHUB_STEP_SUMMARY}"
           else
-            echo "### 🔎 ${TITLE} — waiting for review" >> "${GITHUB_STEP_SUMMARY}"
+            echo "### ⛔ ${TITLE} — not taken: PiCode keeps its version" >> "${GITHUB_STEP_SUMMARY}"
           fi

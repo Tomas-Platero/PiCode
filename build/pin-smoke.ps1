@@ -1,32 +1,67 @@
 # Installs the pinned versions in a temporary profile, starts the memory engine and loads the
 # product extensions with the real loader (`build/smoke-pins.mjs`). It fails if anything does.
+# It also checks what PiCode writes into pi's MCP list with pi's own validator and, when the engine
+# moved from the last commit, that a store survives the step in both directions.
 # Used by `.github/workflows/pins.yml`; it also runs by hand from the repository root.
 $ErrorActionPreference = 'Stop'
 $root = Join-Path ([System.IO.Path]::GetTempPath()) ("picode-pin-smoke-" + [guid]::NewGuid().ToString())
-$runtime = Join-Path $root 'runtime'
+$pack = Join-Path $root 'pack'
+$runtime = Join-Path $pack 'resources/pi-runtime'
 $profile = Join-Path $root 'profile'
 New-Item -ItemType Directory -Force $runtime, (Join-Path $profile 'npm') | Out-Null
 $engineProcess = $null
+
+# Downloads a pinned engine, checks its sum and returns the path of its program.
+function Get-Engine($pin) {
+  if ($pin.version -notmatch '^\d+\.\d+\.\d+$' -or $pin.asset -notmatch '^engram_\d+\.\d+\.\d+_windows_amd64\.zip$' -or $pin.sha256 -notmatch '^[a-fA-F0-9]{64}$') { throw 'Invalid engine pin' }
+  $archive = Join-Path $root $pin.asset
+  Invoke-WebRequest -Uri "https://github.com/Gentleman-Programming/engram/releases/download/v$($pin.version)/$($pin.asset)" -OutFile $archive
+  if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne $pin.sha256) { throw 'Engine checksum mismatch' }
+  $folder = Join-Path $root "engine-$($pin.version)"
+  Expand-Archive -LiteralPath $archive -DestinationPath $folder
+  $file = Get-ChildItem -LiteralPath $folder -Filter 'engram.exe' -File -Recurse | Select-Object -First 1
+  if ($null -eq $file) { throw 'Engine executable missing' }
+  return $file.FullName
+}
+
+# Saves a memory with one engine, or fails.
+function Save-Memory($engine, $title) {
+  & $engine save $title 'Kept across engines' --type decision --project picode-smoke | Out-Null
+  if ($LASTEXITCODE -ne 0) { throw "The memory engine could not save '$title'" }
+}
+
+# Finds a memory by its title with one engine, or fails.
+function Assert-Memory($engine, $title) {
+  $found = (& $engine search $title --project picode-smoke) -join "`n"
+  if ($LASTEXITCODE -ne 0 -or -not $found.Contains($title)) { throw "The memory engine lost '$title'" }
+}
+
 try {
   $specs = node build/pin-smoke-specs.mjs | ConvertFrom-Json
   if ($LASTEXITCODE -ne 0) { throw 'Could not read exact pins' }
   $engine = Get-Content -Raw build/distribution/engram.json | ConvertFrom-Json
-  if ($engine.version -notmatch '^\d+\.\d+\.\d+$' -or $engine.asset -notmatch '^engram_\d+\.\d+\.\d+_windows_amd64\.zip$' -or $engine.sha256 -notmatch '^[a-fA-F0-9]{64}$') { throw 'Invalid engine pin' }
-  $archive = Join-Path $root $engine.asset
-  Invoke-WebRequest -Uri "https://github.com/Gentleman-Programming/engram/releases/download/v$($engine.version)/$($engine.asset)" -OutFile $archive
-  if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne $engine.sha256) { throw 'Engine checksum mismatch' }
-  $engineDir = Join-Path $root 'engine'
-  Expand-Archive -LiteralPath $archive -DestinationPath $engineDir
-  $engineFile = Get-ChildItem -LiteralPath $engineDir -Filter 'engram.exe' -File -Recurse | Select-Object -First 1
-  if ($null -eq $engineFile) { throw 'Engine executable missing' }
+  $engineFile = Get-Engine $engine
+  $previous = git show HEAD:build/distribution/engram.json | ConvertFrom-Json
+  if ($LASTEXITCODE -ne 0) { throw 'Could not read the previous engine pin' }
+  if ($previous.version -ne $engine.version) {
+    # The store is shared with other agents on the computer, which may still run the previous engine.
+    $env:ENGRAM_DATA_DIR = Join-Path $root 'upgraded-memory'
+    $previousFile = Get-Engine $previous
+    Save-Memory $previousFile 'Written before the update'
+    Assert-Memory $engineFile 'Written before the update'
+    Save-Memory $engineFile 'Written after the update'
+    Assert-Memory $previousFile 'Written before the update'
+    Assert-Memory $previousFile 'Written after the update'
+    Write-Output "memory kept between engines $($previous.version) and $($engine.version)"
+  }
   $listener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, 0)
   $listener.Start()
   $port = $listener.LocalEndpoint.Port
   $listener.Stop()
-  $env:ENGRAM_BIN = $engineFile.FullName
+  $env:ENGRAM_BIN = $engineFile
   $env:ENGRAM_DATA_DIR = Join-Path $root 'memory'
   $env:ENGRAM_PORT = [string]$port
-  $engineProcess = Start-Process -FilePath $engineFile.FullName -ArgumentList @('serve', [string]$port) -PassThru -WindowStyle Hidden
+  $engineProcess = Start-Process -FilePath $engineFile -ArgumentList @('serve', [string]$port) -PassThru -WindowStyle Hidden
   $healthy = $false
   for ($attempt = 0; $attempt -lt 30; $attempt++) {
     if ($engineProcess.HasExited) { break }
@@ -36,6 +71,8 @@ try {
   if (-not $healthy) { throw 'The candidate memory engine did not become healthy' }
   npm install --prefix $runtime --ignore-scripts --no-save --no-audit --no-fund $specs.runtime
   if ($LASTEXITCODE -ne 0) { throw 'Could not install the candidate runtime' }
+  node build/checks.mjs check-mcp --pack $pack
+  if ($LASTEXITCODE -ne 0) { throw 'The candidate runtime refuses the MCP entries PiCode writes' }
   npm install --prefix (Join-Path $profile 'npm') --ignore-scripts --no-save --no-audit --no-fund @($specs.packages)
   if ($LASTEXITCODE -ne 0) { throw 'Could not install the candidate product packages' }
   node build/smoke-pins.mjs $runtime $profile $root

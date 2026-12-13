@@ -30,6 +30,8 @@ flowchart LR
 
 4. El workflow **Release** hace el resto.
 
+Las que traen solo novedades de pi o Gentle AI las publica el [agente diario](AGENTE-DIARIO.md), con sus frenos.
+
 ## 🔢 Las dos versiones de `product.json`
 
 Hay que mover **las dos** en cada release, o el pipeline se para:
