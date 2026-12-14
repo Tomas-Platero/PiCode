@@ -25,7 +25,7 @@ export function whatsNewFixes(): readonly IWhatsNewFix[] {
 	return [
 		{
 			since: '4.0.9',
-			text: localize('picodeWhatsNew.fix.refreshProviders', "**New models arrive with Refresh.** *Settings › Providers and models* has a *Refresh* button that asks each connected service for its current list and adds what is new, without touching the models you already had. That is how NaN now shows Claude Opus 5.5, Sonnet 5.5 and Haiku 5.5, GPT 6 Astra, GPT 6.1 Sol and Terra, and GLM 5.4; and when a service has no key or refuses it, Refresh tells you which."),
+			text: localize('picodeWhatsNew.fix.refreshProviders', "**Refresh your providers' models.** *Settings › Providers and models* has a *Refresh* button that asks each connected service for its current list and adds what is new, without touching the models you already had. That is how NaN now shows Claude Opus 5.5, Sonnet 5.5 and Haiku 5.5, GPT 6 Astra, GPT 6.1 Sol and Terra, and GLM 5.4; and when a service has no key or refuses it, Refresh tells you which."),
 		},
 		{
 			since: '4.0.9',
@@ -33,7 +33,7 @@ export function whatsNewFixes(): readonly IWhatsNewFix[] {
 		},
 		{
 			since: '4.0.9',
-			text: localize('picodeWhatsNew.fix.modelFacts', "**Each model shows what it really takes.** The list no longer marks everything as taking images and tools: it follows what each service says. GLM 5.3 and DeepSeek V4 Pro no longer show *Vision*, the GPT 6 models no longer show *Tools*, and some output sizes are corrected: GLM 5.3 and MiMo V2.6 Flash go from 33K to 131K, and Gemma 4 shows its 32K."),
+			text: localize('picodeWhatsNew.fix.modelFacts', "**Models now show their tools.** The list no longer marks everything as taking images and tools: it follows what each service says. GLM 5.3 and DeepSeek V4 Pro no longer show *Vision*, the GPT 6 models no longer show *Tools*, and some output sizes are corrected: GLM 5.3 and MiMo V2.6 Flash go from 33K to 131K, and Gemma 4 shows its 32K."),
 		},
 		{
 			since: '4.0.9',
