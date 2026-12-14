@@ -834,5 +834,7 @@
 	"🤖 Answers": "🤖 回答",
 	"🧠 Model": "🧠 モデル",
 	"🧠 Thinking set to **{0}**.": "🧠 思考レベルを**{0}**に設定しました。",
-	"🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.": "🧠 思考: **{0}**。`/thinking <level>`で選べます: {1}。"
+	"🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.": "🧠 思考: **{0}**。`/thinking <level>`で選べます: {1}。",
+	"PiCode could not tell which provider to remove.": "PiCode は、削除するプロバイダーを特定できませんでした。",
+	"There was nothing left to remove.": "削除するものはもう残っていませんでした。"
 }

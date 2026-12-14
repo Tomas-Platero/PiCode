@@ -6,6 +6,7 @@
 import * as vscode from 'vscode';
 import { openLoginRuntime, type ConnectSubscriptionDeps } from './login';
 import { describeFailure, isNetworkFailure, withFetchRetry } from './fetch-retry';
+import { refreshProviderModels, removeProviderFromProfile, type ProviderRefreshAnswer, type ProviderRefreshRow } from './provider-models';
 import {
 	FEATURED_SUBSCRIPTIONS,
 	LoginCancelled,
@@ -37,6 +38,14 @@ export const PROVIDER_AUTH_ANSWER_COMMAND = 'picode.providers.auth.answer';
 export const PROVIDER_AUTH_CANCEL_COMMAND = 'picode.providers.auth.cancel';
 export const PROVIDER_AUTH_REOPEN_COMMAND = 'picode.providers.auth.reopen';
 export const PROVIDER_LOGOUT_COMMAND = 'picode.providers.logout';
+export const PROVIDER_REMOVE_COMMAND = 'picode.providers.remove';
+export const PROVIDER_REFRESH_MODELS_COMMAND = 'picode.providers.refreshModels';
+
+/** What taking a provider out answered: gone, or why it is not. */
+export interface ProviderRemoveAnswer {
+	readonly ok: boolean;
+	readonly error?: string;
+}
 
 /** How long the browser gets to come back by itself before pasting is offered. */
 const PASTE_FALLBACK_DELAY_MS = 30_000;
@@ -251,8 +260,57 @@ export function registerProviderAuthCommands(deps: ConnectSubscriptionDeps): vsc
 			return true;
 		}),
 
+		/**
+		 * Takes a provider out of PiCode: its models and its stored key.
+		 *
+		 * The panel's **Remove**. `logout` above empties a credential and leaves the declaration, which
+		 * is right for a subscription and useless for a server declared in `models.json`: the provider
+		 * stayed in the gallery with its models and no way to get rid of it. Both files pi reads are
+		 * edited here, and nothing else is touched.
+		 */
+		vscode.commands.registerCommand(PROVIDER_REMOVE_COMMAND, (providerId: unknown): ProviderRemoveAnswer => {
+			if (typeof providerId !== 'string' || providerId.length === 0) {
+				return { ok: false, error: vscode.l10n.t('PiCode could not tell which provider to remove.') };
+			}
+			try {
+				const removed = removeProviderFromProfile(deps.profileDir, providerId);
+				deps.refreshModels();
+				return removed ? { ok: true } : { ok: false, error: vscode.l10n.t('There was nothing left to remove.') };
+			} catch (error) {
+				return { ok: false, error: describeFailure(error) };
+			}
+		}),
+
+		/**
+		 * Asks each provider with an address what it offers now, and pi for the catalogues it keeps.
+		 *
+		 * A model that a service adds after the profile was connected is invisible until someone asks
+		 * again; this is that someone. Additions only, so a provider that answers with half a list
+		 * cannot take models away from a chat that is using them.
+		 */
+		vscode.commands.registerCommand(PROVIDER_REFRESH_MODELS_COMMAND, async (): Promise<ProviderRefreshAnswer> => {
+			const answer = await refreshProviderModels(deps.profileDir);
+			const nan = await refreshRuntimeSide(deps);
+			const providers: readonly ProviderRefreshRow[] = nan === undefined ? answer.providers : [...answer.providers, nan];
+			return { added: providers.reduce((sum, row) => sum + row.added.length, 0), providers };
+		}),
+
 		new vscode.Disposable(() => cancelActive()),
 	];
+}
+
+/**
+ * The runtime half of the Refresh: pi's catalogues, the models gentle-pi's NaN table lacks, and
+ * the list put in front of the editor without emptying it. The connector's own `refreshCatalog`
+ * does that in one pass; without it (a host that has no such runtime) the list is re-read the
+ * old way and there is nothing to say about NaN.
+ */
+async function refreshRuntimeSide(deps: ConnectSubscriptionDeps): Promise<ProviderRefreshRow | undefined> {
+	if (deps.refreshCatalog !== undefined) {
+		return deps.refreshCatalog(deps.profileDir);
+	}
+	deps.refreshModels();
+	return undefined;
 }
 
 function cancelActive(): void {

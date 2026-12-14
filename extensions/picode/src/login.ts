@@ -10,6 +10,7 @@ import { settingsForFolder } from './folder-trust';
 import { ensureProfilePackages } from './packages-install';
 import { locateNpmCli } from './npm-run';
 import { piRuntimeRoot, readRuntimeMode, sdkEntryCandidates } from './runtime';
+import type { ProviderRefreshRow } from './provider-models';
 import {
 	LoginCancelled,
 	defaultOptionOf,
@@ -190,6 +191,12 @@ export interface ConnectSubscriptionDeps {
 	readonly profileDir: string;
 	/** Called after a credential was stored, so the editor asks for models again. */
 	readonly refreshModels: () => void;
+	/**
+	 * The runtime half of the Providers panel's Refresh: pi's catalogues, the models gentle-pi's
+	 * NaN table lacks, and the list put in front of the editor without emptying it. It answers
+	 * with what it did for NaN, when it could do anything at all.
+	 */
+	readonly refreshCatalog?: (profileDir: string) => Promise<ProviderRefreshRow | undefined>;
 }
 
 /**

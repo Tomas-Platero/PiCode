@@ -834,5 +834,7 @@
 	"🤖 Answers": "🤖 Yanıtlar",
 	"🧠 Model": "🧠 Model",
 	"🧠 Thinking set to **{0}**.": "🧠 Düşünme **{0}** olarak ayarlandı.",
-	"🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.": "🧠 Düşünme: **{0}**. `/thinking <düzey>` ile birini seçin: {1}."
+	"🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.": "🧠 Düşünme: **{0}**. `/thinking <düzey>` ile birini seçin: {1}.",
+	"PiCode could not tell which provider to remove.": "PiCode hangi sağlayıcının kaldırılacağını belirleyemedi.",
+	"There was nothing left to remove.": "Kaldırılacak bir şey kalmamıştı."
 }

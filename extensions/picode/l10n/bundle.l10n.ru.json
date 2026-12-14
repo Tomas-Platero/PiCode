@@ -834,5 +834,7 @@
 	"🤖 Answers": "🤖 Ответы",
 	"🧠 Model": "🧠 Модель",
 	"🧠 Thinking set to **{0}**.": "🧠 Уровень рассуждений: **{0}**.",
-	"🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.": "🧠 Уровень рассуждений: **{0}**. Выберите командой `/thinking <level>`: {1}."
+	"🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.": "🧠 Уровень рассуждений: **{0}**. Выберите командой `/thinking <level>`: {1}.",
+	"PiCode could not tell which provider to remove.": "PiCode не понял, какого провайдера нужно удалить.",
+	"There was nothing left to remove.": "Удалять было уже нечего."
 }

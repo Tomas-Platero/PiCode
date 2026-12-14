@@ -48,6 +48,16 @@ export const PICODE_LAYOUT_SETTING = 'picode.appearance.layout';
 
 export type PicodeLayout = 'agent' | 'editor';
 
+/**
+ * The layout this window ended up in, for the pieces that cannot ask a service — the serializers
+ * that decide what survives a restart. `undefined` until the layout contribution has read it.
+ */
+let currentWindowLayout: PicodeLayout | undefined;
+
+export function currentPicodeLayout(): PicodeLayout | undefined {
+	return currentWindowLayout;
+}
+
 const PICODE_AGENT_LAYOUT_CLASS = 'picode-agent';
 const startupLayoutReady = new DeferredPromise<void>();
 export const picodeStartupLayoutReady = startupLayoutReady.p;
@@ -242,6 +252,7 @@ class PicodeLayoutContribution extends Disposable implements IWorkbenchContribut
 	) {
 		super();
 		const layout = this.windowLayout = picodeLayoutOf(this.configurationService);
+		currentWindowLayout = layout;
 		void this.layoutChanges.queue(() => this.applyLayout(layout)).then(() => startupLayoutReady.complete());
 
 		this._register(this.configurationService.onDidChangeConfiguration(e => {
@@ -255,6 +266,7 @@ class PicodeLayoutContribution extends Disposable implements IWorkbenchContribut
 					return;
 				}
 				this.windowLayout = next;
+				currentWindowLayout = next;
 				void this.layoutChanges.queue(() => this.switchLayout(next));
 			} else if (ownSettingWrites === 0 && this.windowLayout === 'agent' && AGENT_SETTINGS.some(([key]) => e.affectsConfiguration(key)) && !this.agentSettingsInPlace()) {
 				this.restoreWindowSettings().catch(onUnexpectedError);
@@ -356,6 +368,7 @@ class PicodeLayoutContribution extends Disposable implements IWorkbenchContribut
 	}
 
 	private applyLayout(layout: PicodeLayout): Promise<void> {
+		currentWindowLayout = layout;
 		this.applyClass(layout);
 		return (layout === 'agent' ? this.enterAgent() : this.leaveAgent()).catch(onUnexpectedError);
 	}

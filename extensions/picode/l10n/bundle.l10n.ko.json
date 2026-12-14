@@ -834,5 +834,7 @@
 	"🤖 Answers": "🤖 답변",
 	"🧠 Model": "🧠 모델",
 	"🧠 Thinking set to **{0}**.": "🧠 생각 수준을 **{0}**(으)로 설정했습니다.",
-	"🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.": "🧠 생각: **{0}**. `/thinking <level>`로 고를 수 있습니다: {1}."
+	"🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.": "🧠 생각: **{0}**. `/thinking <level>`로 고를 수 있습니다: {1}.",
+	"PiCode could not tell which provider to remove.": "PiCode가 어떤 공급자를 제거할지 알지 못했어요.",
+	"There was nothing left to remove.": "더 이상 제거할 것이 없었어요."
 }

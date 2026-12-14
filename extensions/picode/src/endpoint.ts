@@ -15,7 +15,7 @@
  * refusal to invent a list when it answers with neither — can be exercised by running them.
  */
 
-import { isRecord } from './declarations';
+import { isRecord } from './declarations.ts';
 import { l10n } from './l10n.ts';
 
 /**

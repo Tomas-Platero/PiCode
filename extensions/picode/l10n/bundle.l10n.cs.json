@@ -834,5 +834,7 @@
 	"🤖 Answers": "🤖 Odpovědi",
 	"🧠 Model": "🧠 Model",
 	"🧠 Thinking set to **{0}**.": "🧠 Úroveň uvažování: **{0}**.",
-	"🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.": "🧠 Úroveň uvažování: **{0}**. Vyberte ji přes `/thinking <level>`: {1}."
+	"🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.": "🧠 Úroveň uvažování: **{0}**. Vyberte ji přes `/thinking <level>`: {1}.",
+	"PiCode could not tell which provider to remove.": "PiCode nezjistil, kterého poskytovatele má odebrat.",
+	"There was nothing left to remove.": "Nezbylo nic k odebrání."
 }

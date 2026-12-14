@@ -52,7 +52,7 @@ import {
 	galleryText, letterHue, matchingInstalled, PicodeExtensionsSort, PicodeExtensionsTab, shortCount,
 } from './picodeExtensionsData.js';
 import { PICODE_EXTENSIONS_EDITOR_ID, PICODE_EXTENSIONS_INPUT_ID, PicodeExtensionsInput } from './picodeExtensionsInput.js';
-import { picodeLayoutOf } from './picodeLayoutStyle.js';
+import { currentPicodeLayout, picodeLayoutOf } from './picodeLayoutStyle.js';
 import { openPicodePage } from './picodePageBesideChat.js';
 import { skeletonBlock } from './picodeSkeleton.js';
 
@@ -676,7 +676,11 @@ Registry.as<IEditorPaneRegistry>(EditorExtensions.EditorPane).registerEditorPane
 
 class PicodeExtensionsInputSerializer implements IEditorSerializer {
 	canSerialize(editorInput: EditorInput): boolean {
-		return editorInput instanceof PicodeExtensionsInput;
+		// In the Agent layout this page takes the chat's place and closes when a session opens; it
+		// is not a tab of that layout. Restoring it on the next start put it beside the chat in a
+		// state the layout never has, so it is not written down at all and opens again from its
+		// own command or the Customization menu.
+		return editorInput instanceof PicodeExtensionsInput && currentPicodeLayout() !== 'agent';
 	}
 	serialize(): string {
 		return '{}';

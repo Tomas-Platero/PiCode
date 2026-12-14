@@ -68,7 +68,7 @@ import { Extensions as ViewExtensions, IViewContainersRegistry, IViewsRegistry, 
 import { openPicodePage } from './picodePageBesideChat.js';
 import { PICODE_ARTIFACTS_EDITOR_ID, PICODE_ARTIFACTS_INPUT_ID, PicodeArtifactsInput } from './picodeArtifactsInput.js';
 import { PICODE_OPEN_IMAGE_COMMAND_ID } from './picodeImageViewer.js';
-import { PICODE_LAYOUT_SETTING, picodeLayoutOf } from './picodeLayoutStyle.js';
+import { currentPicodeLayout, PICODE_LAYOUT_SETTING, picodeLayoutOf } from './picodeLayoutStyle.js';
 
 export const PICODE_SHOW_ARTIFACTS_COMMAND_ID = 'picode.artifacts.show';
 /** The connector's list of what pi made (`extensions/picode/src/artifacts.ts`). */
@@ -657,7 +657,11 @@ Registry.as<IEditorPaneRegistry>(EditorExtensions.EditorPane).registerEditorPane
 
 class PicodeArtifactsInputSerializer implements IEditorSerializer {
 	canSerialize(editorInput: EditorInput): boolean {
-		return editorInput instanceof PicodeArtifactsInput;
+		// In the Agent layout this page takes the chat's place and closes when a session opens; it
+		// is not a tab of that layout. Restoring it on the next start put it beside the chat in a
+		// state the layout never has, so it is not written down at all and opens again from its
+		// own command or the Customization menu.
+		return editorInput instanceof PicodeArtifactsInput && currentPicodeLayout() !== 'agent';
 	}
 	serialize(): string {
 		return '{}';
