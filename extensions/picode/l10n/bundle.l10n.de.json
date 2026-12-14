@@ -834,5 +834,7 @@
 	"🤖 Answers": "🤖 Antworten",
 	"🧠 Model": "🧠 Modell",
 	"🧠 Thinking set to **{0}**.": "🧠 Nachdenken auf **{0}** gesetzt.",
-	"🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.": "🧠 Nachdenken: **{0}**. Wähle mit `/thinking <level>` eine: {1}."
+	"🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.": "🧠 Nachdenken: **{0}**. Wähle mit `/thinking <level>` eine: {1}.",
+	"PiCode could not tell which provider to remove.": "PiCode konnte nicht erkennen, welcher Anbieter entfernt werden sollte.",
+	"There was nothing left to remove.": "Es war nichts mehr zum Entfernen da."
 }

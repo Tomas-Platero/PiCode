@@ -8,7 +8,7 @@ import { $, addDisposableListener, append, clearNode } from '../../../../base/br
 import { Button } from '../../../../base/browser/ui/button/button.js';
 import { Codicon } from '../../../../base/common/codicons.js';
 import { ThemeIcon } from '../../../../base/common/themables.js';
-import { Disposable, DisposableStore, MutableDisposable, toDisposable } from '../../../../base/common/lifecycle.js';
+import { Disposable, DisposableStore, IDisposable, MutableDisposable, toDisposable } from '../../../../base/common/lifecycle.js';
 import { Emitter } from '../../../../base/common/event.js';
 import { localize } from '../../../../nls.js';
 import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
@@ -83,6 +83,22 @@ interface ICatalogEntry {
 }
 
 type ICatalogAnswer = { readonly entries: readonly ICatalogEntry[] } | { readonly unavailable: string };
+
+/** One provider the connector asked for its model list, as it answered (`provider-models.ts`). */
+interface IProviderRefreshRow {
+	readonly id: string;
+	/** The ids the service named that the profile did not have. */
+	readonly added: readonly string[];
+	readonly total: number;
+	readonly error?: string;
+	/** The service said no to the key it was sent, or it was sent the placeholder of a keyless provider. */
+	readonly reason?: 'refused' | 'no-key';
+}
+
+interface IProviderRefreshAnswer {
+	readonly added: number;
+	readonly providers: readonly IProviderRefreshRow[];
+}
 
 /** Where a sign-in stands, as the connector reports it. */
 interface IAuthRunState {
@@ -449,11 +465,23 @@ export class PiCodeProvidersModelsSection extends Disposable implements IAICusto
 		custom.setTitle(localize('picodePv.customServerTooltip', "Connect your own server or any service that speaks the OpenAI dialect"));
 		this.store.add(custom.onDidClick(() => this.openProviderForm()));
 
+		this.store.add(this.refreshButton(toolbar));
+
 		append(this.body, $('.picode-pm-list.picode-pv-list'));
 		this.paintProviderList();
 		if (this.catalog === undefined && !this.catalogLoading) {
 			void this.loadCatalog();
 		}
+	}
+
+	/** The one button both tabs carry, so "are there new models?" has an answer on either. */
+	private refreshButton(toolbar: HTMLElement): IDisposable {
+		const store = new DisposableStore();
+		const refresh = store.add(new Button(toolbar, { ...defaultButtonStyles, secondary: true, supportIcons: true }));
+		refresh.label = `$(${Codicon.refresh.id}) ${localize('picodePv.refresh', "Refresh")}`;
+		refresh.setTitle(localize('picodePv.refreshTooltip', "Look for models these services added since you connected them"));
+		store.add(refresh.onDidClick(() => void this.refreshModels(refresh)));
+		return store;
 	}
 
 	/** Asks the connector for every provider pi can connect, and how each is connected now. */
@@ -608,7 +636,9 @@ export class PiCodeProvidersModelsSection extends Disposable implements IAICusto
 		}));
 	}
 
-	/** One provider the chat can already use. */
+	/**
+	 * One provider the chat can already use.
+	 */
 	private paintConnectedCard(grid: HTMLElement, id: string, entry: ICatalogEntry | undefined, row: IProviderRow | undefined): void {
 		const profile = this.profileProviders.find(candidate => candidate.id === id);
 		const card = append(grid, $('.picode-pv-card.connected'));
@@ -674,7 +704,7 @@ export class PiCodeProvidersModelsSection extends Disposable implements IAICusto
 		};
 		if (row !== undefined) {
 			action(Codicon.edit, localize('picodePv.edit', "Edit"), () => this.openProviderForm(row));
-			action(Codicon.trash, localize('picodePv.remove', "Remove"), () => this.setProviders(this.providers().filter(candidate => candidate.id !== id)), true);
+			action(Codicon.trash, localize('picodePv.remove', "Remove"), () => void this.removeProvider(id, entry), true);
 			return;
 		}
 		if (entry !== undefined && subscription && entry.oauth) {
@@ -682,7 +712,12 @@ export class PiCodeProvidersModelsSection extends Disposable implements IAICusto
 		} else if (entry !== undefined && keyStored && entry.apiKey) {
 			action(Codicon.key, localize('picodePv.changeKey', "Change key"), () => void this.startAuth(id, 'api_key'));
 		}
-		if (entry !== undefined && profile?.credential === true) {
+		// A provider the profile carries models for can live outside the settings list (`omni` does): it
+		// had a key and a model count and no way out, so it gets its own Remove. One that only holds a
+		// credential keeps its own wording, because nothing but the sign-in is there to take away.
+		if (profile?.models === true) {
+			action(Codicon.trash, localize('picodePv.remove', "Remove"), () => void this.removeProvider(id, entry), true);
+		} else if (entry !== undefined && profile?.credential === true) {
 			action(Codicon.signOut, subscription ? localize('picodePv.signOut', "Sign out") : localize('picodePv.removeKey', "Remove key"), () => void this.logout(id), true);
 		}
 	}
@@ -961,14 +996,127 @@ export class PiCodeProvidersModelsSection extends Disposable implements IAICusto
 		await Promise.all([this.loadCatalog(), this.loadProfileProviders()]);
 	}
 
-	/** One line of feedback at the top of the list, replaced each time. */
-	private showPanelNote(text: string): void {
-		const existing = this.body.querySelector<HTMLElement>('.picode-pm-note');
-		if (existing !== null) {
-			existing.textContent = text;
+	/**
+	 * Takes a provider out of PiCode, after asking.
+	 *
+	 * Three things can be behind one card — a settings row, a `models.json` entry and a stored key —
+	 * and all of them go: leaving any one behind puts the provider straight back on the next
+	 * listing, which is exactly the trap this closes. And a chat cannot keep a model that no longer
+	 * exists, so the default model moves off it.
+	 */
+	private async removeProvider(id: string, entry: ICatalogEntry | undefined): Promise<void> {
+		const name = entry?.name ?? displayNameOf(id);
+		const { confirmed } = await this.dialogService.confirm({
+			message: localize('picodePv.removeConfirm', "Remove {0} from PiCode?", name),
+			detail: localize(
+				'picodePv.removeDetail',
+				"Its models and its saved key are deleted here, and the chat stops offering them. You can connect it again whenever you like.",
+			),
+			primaryButton: localize('picodePv.removeButton', "Remove"),
+		});
+		if (!confirmed) {
 			return;
 		}
-		const note = append(this.body, $('p.picode-pm-note'));
+
+		let removed = false;
+		try {
+			const answer = await this.commandService.executeCommand<{ readonly ok: boolean; readonly error?: string }>('picode.providers.remove', id);
+			removed = answer?.ok === true;
+		} catch {
+			removed = false;
+		}
+		// The settings row is the editor's own copy of the same provider, and the connector cannot
+		// reach it: both have to go, or one of them brings the other back.
+		if (this.providers().some(candidate => candidate.id === id)) {
+			this.setProviders(this.providers().filter(candidate => candidate.id !== id));
+			removed = true;
+		}
+		if (this.activeRef.startsWith(`${id}/`)) {
+			void this.configurationService.updateValue('chat.defaultModel', '');
+		}
+		await Promise.all([this.loadCatalog(), this.loadProfileProviders()]);
+		this.showPanelNote(
+			removed
+				? localize('picodePv.removed', "{0} is no longer in PiCode.", name)
+				: localize('picodePv.removeFailed', "It couldn't be removed. Give it another try."),
+			!removed,
+		);
+		this.paintProviderList();
+	}
+
+	/**
+	 * Asks every service what it offers now — the one thing a provider cannot do for itself.
+	 *
+	 * A model a service adds after the profile was connected has no way of announcing itself: the
+	 * list on disk is a photograph. So the services with an address are asked, pi is asked for the
+	 * catalogues only it knows (a subscription has no address), and the answer is said out loud
+	 * instead of leaving the person to compare lists.
+	 */
+	private async refreshModels(button: Button): Promise<void> {
+		button.enabled = false;
+		this.showPanelNote(localize('picodePv.refreshing', "Asking each service what it offers..."), false);
+		let answer: IProviderRefreshAnswer | undefined;
+		let failed = false;
+		try {
+			answer = await this.commandService.executeCommand<IProviderRefreshAnswer>('picode.providers.refreshModels');
+		} catch {
+			failed = true;
+		}
+		button.enabled = true;
+		await Promise.all([this.loadCatalog(), this.loadProfileProviders()]);
+		if (this.tab === 'models') {
+			this.render();
+		}
+		this.showPanelNote(this.refreshNote(answer, failed), failed || (answer?.providers ?? []).some(row => row.error !== undefined));
+	}
+
+	/** What the refresh found, in one line. */
+	private refreshNote(answer: IProviderRefreshAnswer | undefined, failed: boolean): string {
+		if (failed) {
+			return localize('picodePv.refreshFailed', "The services could not be asked. Try again in a moment.");
+		}
+		const rows = answer?.providers ?? [];
+		const parts: string[] = [];
+		const withNew = rows.filter(row => row.added.length > 0);
+		if (withNew.length > 0) {
+			const total = withNew.reduce((sum, row) => sum + row.added.length, 0);
+			const names = withNew.map(row => this.nameOfProvider(row.id)).join(', ');
+			parts.push(total === 1
+				? localize('picodePv.refreshOne', "One new model from {0}.", names)
+				: localize('picodePv.refreshMany', "{0} new models from {1}.", total, names));
+		}
+		// A refusal and a missing key are said for what they are: told only "didn't answer", the
+		// owner goes looking at the network while the thing to change is the key.
+		const noKey = rows.filter(row => row.reason === 'no-key');
+		if (noKey.length > 0) {
+			parts.push(localize('picodePv.refreshNoKey', "{0} has no key yet, so it got no answer. Use Change key to add one.", noKey.map(row => this.nameOfProvider(row.id)).join(', ')));
+		}
+		const refused = rows.filter(row => row.reason === 'refused');
+		if (refused.length > 0) {
+			parts.push(localize('picodePv.refreshRefused', "{0} didn't accept the saved key, so its models stay as they were. Use Change key to put in a working one.", refused.map(row => this.nameOfProvider(row.id)).join(', ')));
+		}
+		const silent = rows.filter(row => row.error !== undefined && row.reason === undefined);
+		if (silent.length > 0) {
+			parts.push(localize('picodePv.refreshSilent', "{0} didn't answer, so its models are as they were.", silent.map(row => this.nameOfProvider(row.id)).join(', ')));
+		}
+		return parts.length > 0 ? parts.join(' ') : localize('picodePv.refreshNothing', "Everything is up to date.");
+	}
+
+	/** The name a provider is shown with: the catalogue's, or the one this panel writes for it. */
+	private nameOfProvider(id: string): string {
+		return this.catalog?.find(entry => entry.id === id)?.name ?? displayNameOf(id);
+	}
+
+	/** One line of feedback at the top of the list, replaced each time. */
+	private showPanelNote(text: string, warning = true): void {
+		let note = this.body.querySelector<HTMLElement>(':scope > .picode-pm-note, :scope > .picode-pm-saved');
+		if (note === null) {
+			note = $('p.picode-pm-note');
+			// Above the list: a line under it lands off-screen in a panel that scrolls to its own
+			// scrollbar, which is where nobody looks for an answer to what they just clicked.
+			this.body.insertBefore(note, this.body.children[1] ?? null);
+		}
+		note.className = warning ? 'picode-pm-note' : 'picode-pm-saved';
 		note.textContent = text;
 	}
 
@@ -1722,6 +1870,7 @@ export class PiCodeProvidersModelsSection extends Disposable implements IAICusto
 		};
 		const toolsChip = chip(localize('picodePm.chipTools', "Tools"));
 		const visionChip = chip(localize('picodePm.chipVision', "Vision"));
+		this.store.add(this.refreshButton(toolbar));
 
 		const list = append(this.body, $('.picode-pm-models'));
 		const activeRef = this.activeRef;

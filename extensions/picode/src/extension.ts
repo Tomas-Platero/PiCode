@@ -15,6 +15,8 @@ import { agentRoots, coalesce, discoverAgents, discoverSkills, nodeFs, skillRoot
 import { declarationsFromSetting, fillKeylessProviders, isRecord, projectDeclaration } from './declarations';
 import { memoryBinary, memoryEnabled, restartMemory, startMemory, stopStartedMemory } from './engram-activation';
 import { fetchModelIds } from './endpoint';
+import { refreshNanProviderModels, type ProviderRefreshRow } from './provider-models';
+import { NAN_PROVIDER_ID } from './usage-data';
 import { splitModelId } from './providerIds';
 import { connectSubscription } from './login';
 import { registerProviderAuthCommands } from './provider-auth';
@@ -185,6 +187,8 @@ interface PiModelEntry {
 	readonly reasoning?: boolean;
 	readonly cost?: PiModelCost;
 	readonly input?: readonly string[];
+	/** PiCode's own: NaN's service says this per model, and pi's schema has no field for it. */
+	readonly toolCalling?: boolean;
 }
 
 /** One provider as pi's `models.json` declares it. */
@@ -235,7 +239,9 @@ function toChatInformation(models: PiModelsFile): vscode.LanguageModelChatInform
 				maxInputTokens: model.contextWindow ?? 128000,
 				maxOutputTokens: model.maxTokens ?? 16384,
 				detail: providerId,
-				capabilities: { toolCalling: true, imageInput: true },
+				// What the model takes is what the entry says, not a blanket yes: a model with
+				// `input: ["text"]` does not look at pictures.
+				capabilities: { toolCalling: model.toolCalling !== false, imageInput: (model.input ?? []).includes('image') },
 				...modelPricing(model.cost),
 			});
 		}
@@ -1658,6 +1664,8 @@ interface PiRuntimeModel {
 	readonly maxTokens?: number;
 	readonly cost?: PiModelCost;
 	readonly input?: readonly string[];
+	readonly thinkingLevelMap?: unknown;
+	readonly compat?: unknown;
 }
 
 interface PiRuntimeProvider {
@@ -1670,6 +1678,14 @@ interface PiRuntimeServices {
 		getProviders?(): readonly PiRuntimeProvider[];
 		getModels?(providerId?: string): readonly PiRuntimeModel[];
 		hasConfiguredAuth?(providerId: string): boolean;
+		/**
+		 * Reads the model catalogues again, and over the network when asked.
+		 *
+		 * A subscription's models are pi's to know: the service that adds one publishes it in pi's
+		 * catalogue, which is only re-read when someone asks. `force` skips pi's own freshness window
+		 * — the difference between "check when convenient" and "I asked you just now".
+		 */
+		refresh?(options?: { readonly allowNetwork?: boolean; readonly force?: boolean }): Promise<unknown>;
 	};
 }
 
@@ -1808,6 +1824,12 @@ export function forgetPiRuntime(): void {
 let modelCacheFile: string | undefined;
 
 /**
+ * Tells the profile watcher a change it is about to see was already read, so the Refresh's own
+ * write does not start a second pass that empties the list behind the first.
+ */
+let noteModelsSignature: ((profileDir: string) => void) | undefined;
+
+/**
  * Reads the written-down catalogue into the cache, so the first listing of a window has it.
  *
  * Without this every window is a cold start: the picker opens with the profile's own rows and
@@ -1859,6 +1881,80 @@ export function warmUpModels(): void {
 	if (lastConfiguration?.endpoint !== undefined) {
 		refreshConfiguredModels(profileDirectory(requireProfileUri()), lastConfiguration, configuredModelsCacheKey(lastConfiguration));
 	}
+}
+
+/**
+ * The runtime half of the Providers panel's Refresh, in one pass.
+ *
+ * Asks pi for its own catalogues over the network, fills in the chat models gentle-pi's NaN
+ * table lacks — its provider has no address in `models.json`, so the service's own catalogue
+ * is where the missing ones come from — and puts the settled list in front of the editor
+ * **without emptying** the one it had.
+ *
+ * One runtime serves the whole pass: the chat's own when there is one, else the cached one,
+ * else one built here, because building it is the expensive part of the refresh. The list goes
+ * into the cache before the event fires, so no listing in between falls back to the profile
+ * rows alone, and the write is noted as known so the file watcher does not start a second pass
+ * for a change this one caused.
+ */
+export async function refreshProviderCatalogues(profileDir: string): Promise<ProviderRefreshRow | undefined> {
+	// The probes just wrote what they found; the watcher must not start a second pass for it.
+	noteModelsSignature?.(profileDir);
+	const root = distributionRoot(requireProfileUri());
+	const agentDir = chatAgentDir(root);
+	const cwd = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath ?? process.cwd();
+	let runtime = (liveChatServices(cwd, agentDir) as PiRuntimeServices | undefined)?.modelRuntime ?? runtimeCache?.services.modelRuntime;
+	if (runtime === undefined) {
+		try {
+			const loaded = await loadPiSdk<PiRuntimeSdk>(sdkEntryCandidates(root));
+			if ('problem' in loaded || typeof loaded.sdk.createAgentSessionServices !== 'function') {
+				return undefined;
+			}
+			await ensureProfilePackages({ profileDir, runtimeRoot: piRuntimeRoot(root), npmCli: locateNpmCli(), log: line => console.error(`[picode] ${line}`) });
+			runtimeCache = { cwd, agentDir, services: await loaded.sdk.createAgentSessionServices({ cwd, ...(agentDir === undefined ? {} : { agentDir }), ...settingsForFolder(loaded.sdk, cwd, agentDir) }) as PiRuntimeServices };
+			runtime = runtimeCache.services.modelRuntime;
+		} catch (error) {
+			report(`models: pi's runtime could not be built to refresh its catalogues (${error instanceof Error ? error.message : String(error)})`);
+			return undefined;
+		}
+	}
+	let nan: ProviderRefreshRow | undefined;
+	try {
+		// The runtime models are what pi already knows for NaN (gentle-pi's table plus what this
+		// wrote before): their ids tell what is new, and what they carry of pi's own
+		// (`thinkingLevelMap`, `compat`) is kept where NaN's answer does not say.
+		const known = runtime.getModels?.(NAN_PROVIDER_ID) ?? [];
+		nan = await refreshNanProviderModels(profileDir, known.map(model => ({
+			id: model.id,
+			...(model.thinkingLevelMap === undefined ? {} : { thinkingLevelMap: model.thinkingLevelMap }),
+			...(model.compat === undefined ? {} : { compat: model.compat }),
+		})));
+		// Noted here, right after the write: the watcher looks a second later, and the network
+		// refresh below can take much longer than that.
+		noteModelsSignature?.(profileDir);
+	} catch (error) {
+		report(`models: NaN's catalogue could not be read (${error instanceof Error ? error.message : String(error)})`);
+	}
+	if (typeof runtime.refresh === 'function') {
+		try {
+			await runtime.refresh({ allowNetwork: true, force: true });
+		} catch (error) {
+			report(`models: pi's catalogues could not be refreshed (${error instanceof Error ? error.message : String(error)})`);
+		}
+	}
+	// The list this pass leaves behind goes into the cache before anyone asks for it: a listing
+	// served in between would carry the profile rows alone, and the owner would watch the models
+	// pi knows vanish for as long as a rebuild takes.
+	try {
+		const models = await subscriptionModels(root, agentDir, cwd);
+		storeModels(subscriptionModelsCache, agentDir ?? '', models, Date.now());
+		persistCachedModels();
+	} catch {
+		// The next listing refreshes in the background, as it always did.
+	}
+	await refreshLiveCredentials(profileDir);
+	onDidChangeModels.fire();
+	return nan;
 }
 
 /**
@@ -1914,7 +2010,9 @@ async function subscriptionModels(distributionRoot: string, agentDir: string | u
 				maxInputTokens: model.contextWindow ?? 128000,
 				maxOutputTokens: model.maxTokens ?? 16384,
 				detail: provider.id,
-				capabilities: { toolCalling: true, imageInput: true },
+				// A model's own input list says whether it looks at pictures; pi models text-only
+				// ones as `["text"]`.
+				capabilities: { toolCalling: true, imageInput: (model.input ?? []).includes('image') },
 				...modelPricing(model.cost),
 			});
 		}
@@ -3200,6 +3298,11 @@ const setupDeps = {
 				}
 			}, 1000);
 		};
+		noteModelsSignature = dir => {
+			if (dir === profileDir) {
+				signature = profileModelsSignature(dir);
+			}
+		};
 		for (const name of ['auth.json', 'models.json']) {
 			const watcher = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(vscode.Uri.file(profileDir), name));
 			context.subscriptions.push(watcher, watcher.onDidChange(recheck), watcher.onDidCreate(recheck), watcher.onDidDelete(recheck));
@@ -3219,6 +3322,9 @@ const setupDeps = {
 		distributionRoot: distributionRoot(context.extensionUri),
 		profileDir: profileDirectory(context.extensionUri),
 		refreshModels: refreshConnectedModels,
+		// The runtime half of the panel's Refresh: pi's catalogues, NaN's missing models, and the
+		// list put in front of the editor without emptying it.
+		refreshCatalog: refreshProviderCatalogues,
 	}));
 
 	context.subscriptions.push(

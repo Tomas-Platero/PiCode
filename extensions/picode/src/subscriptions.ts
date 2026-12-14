@@ -90,6 +90,8 @@ export interface PiModelRuntime {
 	isUsingSubscription(providerId: string): boolean;
 	hasConfiguredAuth(providerId: string): boolean;
 	getProviderAuthStatus?(providerId: string): { readonly configured: boolean; readonly source?: string };
+	/** The models pi composes for one provider: built-in, models.json and extensions together. */
+	getModels?(providerId?: string): readonly { readonly id: string }[];
 	login?(providerId: string, type: PiAuthType, interaction: PiAuthInteraction): Promise<unknown>;
 	/** Removes the stored credential (a sign-in or a key) for a provider. */
 	logout?(providerId: string): Promise<void>;

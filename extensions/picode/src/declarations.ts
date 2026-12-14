@@ -368,7 +368,7 @@ export function fillKeylessProviders(profileDir: string): void {
  * ------------------------------------------------------------------ */
 
 /** One of pi's own files, parsed: the object it holds, or `undefined` when there is none. */
-function readJsonObject(file: string): Record<string, unknown> | undefined {
+export function readJsonObject(file: string): Record<string, unknown> | undefined {
 	try {
 		const value: unknown = JSON.parse(fs.readFileSync(file, 'utf8'));
 		return isRecord(value) ? value : undefined;
@@ -405,7 +405,7 @@ export function isInterpolated(key: string): boolean {
  * asks projects the declarations again. Rewriting two files on every one of them would be
  * churn on the owner's disk for nothing, so an identical write is skipped.
  */
-function writeIfChanged(file: string, value: unknown): void {
+export function writeIfChanged(file: string, value: unknown): void {
 	const text = `${JSON.stringify(value, null, 2)}\n`;
 	try {
 		if (fs.readFileSync(file, 'utf8') === text) {
