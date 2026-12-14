@@ -356,7 +356,7 @@ test('a NaN key the service refuses is said as refused', async () => {
 		const address = server.address();
 		assert.ok(address !== null && typeof address === 'object');
 		const dir = profileWith({ providers: {} }, { nan: { type: 'api_key', key: 'bad-key' } });
-		const row = await refreshNanProviderModels(dir, ['deepseek-v4-flash'], { baseUrl: `http://127.0.0.1:${address.port}/v1` });
+		const row = await refreshNanProviderModels(dir, [{ id: 'deepseek-v4-flash' }], { baseUrl: `http://127.0.0.1:${address.port}/v1` });
 		assert.strictEqual(row?.reason, 'refused');
 		assert.deepStrictEqual(row?.added, []);
 	} finally {
