@@ -12,6 +12,7 @@ import { CompositeActionViewItem, CompositeOverflowActivityAction, CompositeOver
 import { Dimension, $, addDisposableListener, EventType, EventHelper, isAncestor, getWindow } from '../../../base/browser/dom.js';
 import { StandardMouseEvent } from '../../../base/browser/mouseEvent.js';
 import { IContextMenuService } from '../../../platform/contextview/browser/contextView.js';
+import { IConfigurationService } from '../../../platform/configuration/common/configuration.js';
 import { Widget } from '../../../base/browser/ui/widget.js';
 import { isUndefinedOrNull } from '../../../base/common/types.js';
 import { IColorTheme } from '../../../platform/theme/common/themeService.js';
@@ -253,6 +254,7 @@ export class CompositeBar extends Widget implements ICompositeBar {
 		@IInstantiationService private readonly instantiationService: IInstantiationService,
 		@IContextMenuService private readonly contextMenuService: IContextMenuService,
 		@IViewDescriptorService private readonly viewDescriptorService: IViewDescriptorService,
+		@IConfigurationService private readonly configurationService: IConfigurationService,
 	) {
 		super();
 
@@ -662,7 +664,12 @@ export class CompositeBar extends Widget implements ICompositeBar {
 	}
 
 	getContextMenuActions(e?: MouseEvent | GestureEvent): IAction[] {
+		// In the Agent layout the classic Extensions view is not one of the review bar's own
+		// tabs (its page lives in the sessions column), so its show/hide entry has no business
+		// here and would only invite pinning a tab the layout then trims away again.
+		const agentLayout = this.configurationService.getValue<string>('picode.appearance.layout') === 'agent';
 		const actions: IAction[] = this.model.visibleItems
+			.filter(({ id }) => !(agentLayout && id === 'workbench.view.extensions'))
 			.map(({ id, name, activityAction }) => {
 				const isPinned = this.isPinned(id);
 				return toAction({
