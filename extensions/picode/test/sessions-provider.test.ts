@@ -15,7 +15,7 @@ test('firstUserPrompt tolerates junk and missing prompts', () => {
 	assert.strictEqual(firstUserPrompt('{"type":"session","id":"x"}'), undefined);
 });
 
-test('sessionTurns maps user and assistant messages, skipping thinking and tool results', () => {
+test('sessionTurns maps user and assistant messages, keeping thinking and dropping tool results', () => {
 	const jsonl = [
 		'{"type":"message","id":"e1","message":{"role":"user","content":[{"type":"text","text":"hola pi"}]}}',
 		'{"type":"message","id":"e2","message":{"role":"assistant","content":[{"type":"thinking","thinking":"..."},{"type":"text","text":"hola, que tal"}]}}',
@@ -24,7 +24,7 @@ test('sessionTurns maps user and assistant messages, skipping thinking and tool 
 	].join('\n');
 	assert.deepStrictEqual(sessionTurns(jsonl), [
 		{ role: 'user', text: 'hola pi' },
-		{ role: 'assistant', text: 'hola, que tal' },
+		{ role: 'assistant', text: 'hola, que tal', thinking: '...' },
 		{ role: 'assistant', text: 'segunda linea' },
 	]);
 });

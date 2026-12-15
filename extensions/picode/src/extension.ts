@@ -114,6 +114,7 @@ import { diffStat, DIFF_STAT_COMMAND } from './diff-stat';
 import { onSlowWork, recordTiming, timed, timingReport } from './perf-timings';
 import { modelPricing, type PiModelCost } from './model-info';
 import { worktreeOfChatKey } from './session-branch-commands';
+import { setCommandOutputSink } from './command-output';
 
 /**
  * PiCode's bridge, living **inside the core**.
@@ -2852,6 +2853,10 @@ export function activate(context: vscode.ExtensionContext): void {
 	// The PiCode log, kept with the window's logs: what pi reports and any work that ran slow.
 	const picodeLog = vscode.window.createOutputChannel('PiCode', { log: true });
 	context.subscriptions.push(picodeLog);
+	// The live output of the commands the agent runs, in its own channel of the Output panel.
+	const commandLog = vscode.window.createOutputChannel('PiCode Commands', { log: true });
+	context.subscriptions.push(commandLog);
+	setCommandOutputSink(commandLog);
 	onSlowWork(line => picodeLog.warn(line));
 	picodeLog.info(`activating, ${Math.round(process.uptime() * 1000)} ms after the extension host started`);
 	queueMicrotask(() => {

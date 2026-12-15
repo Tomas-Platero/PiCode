@@ -123,6 +123,19 @@ test('an empty plan is refused and nothing is saved', async () => {
 	assert.equal(existingPlan(dir, 's2'), undefined);
 });
 
+test('present_plan names the reason when it cannot save the plan', async () => {
+	const dir = scratch();
+	const { pi, tool } = fakePi();
+	planModeExtension('chat-no-session', { plansDir: dir, open: () => {} }).factory(pi);
+	setPlanning('chat-no-session', true);
+	// No `sessionManager` in the tool context: there is no id to file the plan under.
+	const result = await tool().execute('t1', { title: 'T', plan: 'p' }, undefined, undefined, {});
+	const details = result.details as { file?: string; saveError?: string };
+	assert.equal(details.file, undefined);
+	assert.equal(details.saveError, 'no session id to file the plan under');
+	setPlanning('chat-no-session', false);
+});
+
 test('a plan file never leaves the plans folder', () => {
 	const dir = path.join(os.tmpdir(), 'plans');
 	assert.equal(path.dirname(planFolderOf(dir, '../../evil')!), dir);

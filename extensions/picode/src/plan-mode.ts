@@ -154,9 +154,15 @@ export function savePlan(plansDir: string, sessionId: string, title: string, mar
 	fs.mkdirSync(folder, { recursive: true });
 	const file = path.join(folder, planFileName(title));
 	// One plan per conversation: a plan with another title replaces the old file.
+	// The old file can be open in its viewer, which on Windows locks it; a plan that
+	// cannot be removed must not stop the new one from being written.
 	for (const old of fs.readdirSync(folder)) {
 		if (old.endsWith('.md') && path.join(folder, old) !== file) {
-			fs.rmSync(path.join(folder, old), { force: true });
+			try {
+				fs.rmSync(path.join(folder, old), { force: true });
+			} catch {
+				// Leave the locked old plan; the new one is still saved below.
+			}
 		}
 	}
 	fs.writeFileSync(file, planDocument(title, markdown), 'utf8');
@@ -215,6 +221,8 @@ export interface PlanResultDetails {
 	readonly file?: string;
 	readonly title: string;
 	readonly approved: boolean;
+	/** Why the plan could not be saved, so the chat's log names the real cause. */
+	readonly saveError?: string;
 }
 
 function textResult(text: string, details: PlanResultDetails): { content: { type: 'text'; text: string }[]; details: PlanResultDetails } {
@@ -281,10 +289,15 @@ export function planModeExtension(chatKey: string, hooks: PlanModeHooks): { name
 					awaitingReply.delete(chatKey);
 					const sessionId = ctx?.sessionManager?.getSessionId();
 					let file: string | undefined;
-					try {
-						file = sessionId === undefined ? undefined : savePlan(hooks.plansDir, sessionId, name, plan);
-					} catch {
-						file = undefined;
+					let saveError: string | undefined;
+					if (sessionId === undefined || sessionId.length === 0) {
+						saveError = 'no session id to file the plan under';
+					} else {
+						try {
+							file = savePlan(hooks.plansDir, sessionId, name, plan);
+						} catch (error) {
+							saveError = error instanceof Error ? error.message : String(error);
+						}
 					}
 					if (file !== undefined) {
 						try {
@@ -297,15 +310,15 @@ export function planModeExtension(chatKey: string, hooks: PlanModeHooks): { name
 					const choice = ctx?.hasUI === false || ctx?.ui === undefined ? undefined : await ctx.ui.select(labels.question, [labels.approve, labels.keep]);
 					if (choice === labels.approve || choice === APPROVE_CHOICE) {
 						setPlanning(chatKey, false);
-						return textResult(APPROVED_TEXT, { file, title: name, approved: true });
+						return textResult(APPROVED_TEXT, { file, title: name, approved: true, ...(saveError === undefined ? {} : { saveError }) });
 					}
 					const reply = choice?.trim();
 					if (reply !== undefined && reply.length > 0 && reply !== labels.keep && reply !== KEEP_PLANNING_CHOICE) {
 						// The user wrote an answer instead of picking a button ("yes", "claro", "change step 2").
 						awaitingReply.add(chatKey);
-						return textResult(`The user answered in their own words: "${reply}". If that approves the plan, call ${EXIT_PLAN_TOOL} now and then carry the plan out. If it asks for changes, revise the plan and call ${PRESENT_PLAN_TOOL} again.`, { file, title: name, approved: false });
+						return textResult(`The user answered in their own words: "${reply}". If that approves the plan, call ${EXIT_PLAN_TOOL} now and then carry the plan out. If it asks for changes, revise the plan and call ${PRESENT_PLAN_TOOL} again.`, { file, title: name, approved: false, ...(saveError === undefined ? {} : { saveError }) });
 					}
-					return textResult('The user did not approve the plan yet. Stay in plan mode: ask what they want changed, then call present_plan again with the revised plan.', { file, title: name, approved: false });
+					return textResult('The user did not approve the plan yet. Stay in plan mode: ask what they want changed, then call present_plan again with the revised plan.', { file, title: name, approved: false, ...(saveError === undefined ? {} : { saveError }) });
 				},
 			});
 		},

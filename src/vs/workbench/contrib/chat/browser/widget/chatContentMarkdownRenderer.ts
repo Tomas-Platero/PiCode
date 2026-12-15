@@ -8,7 +8,8 @@ import { IRenderedMarkdown, MarkdownRenderOptions } from '../../../../../base/br
 import { getDefaultHoverDelegate } from '../../../../../base/browser/ui/hover/hoverDelegateFactory.js';
 import { IMarkdownString } from '../../../../../base/common/htmlContent.js';
 import { DisposableStore } from '../../../../../base/common/lifecycle.js';
-import { type MarkedExtension } from '../../../../../base/common/marked/marked.js';
+import { type MarkedExtension, type RendererThis, type TokenizerThis, type Tokens } from '../../../../../base/common/marked/marked.js';
+import { escape } from '../../../../../base/common/strings.js';
 import { IMarkdownRenderer, IMarkdownRendererService } from '../../../../../platform/markdown/browser/markdownRenderer.js';
 import { ILanguageService } from '../../../../../editor/common/languages/language.js';
 import { IConfigurationService } from '../../../../../platform/configuration/common/configuration.js';
@@ -18,6 +19,9 @@ import product from '../../../../../platform/product/common/product.js';
 import { Schemas } from '../../../../../base/common/network.js';
 import { AGENT_HOST_SCHEME } from '../../../../../platform/agentHost/common/agentHostUri.js';
 import { AGENT_HOST_SESSION_LINK_SCHEME } from '../../../../../platform/agentHost/common/openSessionLink.js';
+import { findNextWindowsPath, matchWindowsPathAt, WINDOWS_PATH_LINK_SCHEME } from '../../common/chatWindowsPath.js';
+
+export { getWindowsPathFromLinkHref, WINDOWS_PATH_LINK_SCHEME } from '../../common/chatWindowsPath.js';
 
 const _remoteImageDisallowed = () => false;
 
@@ -35,6 +39,46 @@ const literalSingleTildeExtension: MarkedExtension = {
 				return { type: 'text', raw: '~', text: '~' };
 			}
 			return undefined;
+		},
+	}]
+};
+
+/**
+ * PiCode: Windows file and folder paths in chat answers become clickable. The link carries a
+ * private scheme so the chat markdown part can recognize it in the DOM and open the real path
+ * with the system default handler (Explorer for folders, the default app for files).
+ */
+const WINDOWS_PATH_TOKEN_TYPE = 'picodeWindowsPath';
+
+const windowsPathExtension: MarkedExtension = {
+	extensions: [{
+		name: WINDOWS_PATH_TOKEN_TYPE,
+		level: 'inline',
+		start(this: TokenizerThis, source: string): number | undefined {
+			if (this.lexer.state.inLink) {
+				return undefined;
+			}
+			return findNextWindowsPath(source);
+		},
+		tokenizer(this: TokenizerThis, source: string): Tokens.Generic | undefined {
+			if (this.lexer.state.inLink) {
+				return undefined;
+			}
+			const path = matchWindowsPathAt(source);
+			if (!path) {
+				return undefined;
+			}
+			return {
+				type: WINDOWS_PATH_TOKEN_TYPE,
+				raw: path,
+				path,
+			};
+		},
+		renderer(this: RendererThis, token: Tokens.Generic): string {
+			const path = String(token.path ?? token.raw ?? '');
+			const href = `${WINDOWS_PATH_LINK_SCHEME}:${encodeURIComponent(path)}`;
+			const text = escape(path);
+			return `<a href="${href}" title="${text}">${text}</a>`;
 		},
 	}]
 };
@@ -97,18 +141,22 @@ export const allowedChatMarkdownHtmlTags = Object.freeze([
 ]);
 
 export function getChatMarkdownRenderOptions(options?: MarkdownRenderOptions): MarkdownRenderOptions {
+	const markedExtensions = [...(options?.markedExtensions ?? [])];
+	for (const extension of [literalSingleTildeExtension, windowsPathExtension]) {
+		if (!markedExtensions.includes(extension)) {
+			markedExtensions.push(extension);
+		}
+	}
 	return {
 		...options,
-		markedExtensions: options?.markedExtensions?.includes(literalSingleTildeExtension)
-			? options.markedExtensions
-			: [...(options?.markedExtensions ?? []), literalSingleTildeExtension],
+		markedExtensions,
 		sanitizerConfig: {
 			replaceWithPlaintext: true,
 			allowedTags: {
 				override: allowedChatMarkdownHtmlTags,
 			},
 			...options?.sanitizerConfig,
-			allowedLinkSchemes: { augment: [product.urlProtocol, 'copilot-skill', Schemas.vscodeBrowser, AGENT_HOST_SCHEME, AGENT_HOST_SESSION_LINK_SCHEME] },
+			allowedLinkSchemes: { augment: [product.urlProtocol, 'copilot-skill', Schemas.vscodeBrowser, AGENT_HOST_SCHEME, AGENT_HOST_SESSION_LINK_SCHEME, WINDOWS_PATH_LINK_SCHEME] },
 			remoteImageIsAllowed: _remoteImageDisallowed,
 		}
 	};

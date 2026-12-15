@@ -222,17 +222,18 @@ export function registerPiSessionsProvider(options: PiSessionsOptions): { fireCh
 					history.push(new vscode.ChatRequestTurn2(turn.text, undefined, [], PI_SESSION_SCHEME, [], undefined, undefined, undefined, undefined));
 				} else {
 					// The images the turn's tools made come back too, with the same card as the live
-					// answer: without them a reopened chat only names the file it saved.
+					// answer: without them a reopened chat only names the file it saved. The model's
+					// thinking rides first, shown again as its collapsible reasoning.
 					const images = await replayedImages(turn.toolResults);
 					const markdown = turn.text + images;
-					if (markdown.length === 0) {
+					if (markdown.length === 0 && turn.thinking === undefined) {
 						continue;
 					}
-					history.push(new vscode.ChatResponseTurn2(
-						[new vscode.ChatResponseMarkdownPart(new vscode.MarkdownString(markdown))],
-						{},
-						PI_SESSION_SCHEME,
-					));
+					const parts = [
+						...(turn.thinking === undefined ? [] : [new vscode.ChatResponseThinkingProgressPart(turn.thinking)]),
+						new vscode.ChatResponseMarkdownPart(new vscode.MarkdownString(markdown)),
+					];
+					history.push(new vscode.ChatResponseTurn2(parts, {}, PI_SESSION_SCHEME));
 				}
 			}
 			// A conversation whose folder is gone asks first: carry on here, or copy it into the open

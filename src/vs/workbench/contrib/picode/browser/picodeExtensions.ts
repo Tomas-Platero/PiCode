@@ -20,11 +20,12 @@ import { RunOnceScheduler } from '../../../../base/common/async.js';
 import { CancellationTokenSource } from '../../../../base/common/cancellation.js';
 import { Codicon } from '../../../../base/common/codicons.js';
 import { isCancellationError } from '../../../../base/common/errors.js';
-import { KeyCode } from '../../../../base/common/keyCodes.js';
+import { KeyCode, KeyMod } from '../../../../base/common/keyCodes.js';
 import { DisposableStore, toDisposable } from '../../../../base/common/lifecycle.js';
 import { ThemeIcon } from '../../../../base/common/themables.js';
 import { localize, localize2 } from '../../../../nls.js';
 import { Action2, registerAction2 } from '../../../../platform/actions/common/actions.js';
+import { KeybindingWeight, KeybindingsRegistry } from '../../../../platform/keybinding/common/keybindingsRegistry.js';
 import { IClipboardService } from '../../../../platform/clipboard/common/clipboardService.js';
 import { ICommandService } from '../../../../platform/commands/common/commands.js';
 import { IContextMenuService } from '../../../../platform/contextview/browser/contextView.js';
@@ -706,8 +707,16 @@ registerAction2(class extends Action2 {
 	}
 });
 
-// The Editor layout's Extensions icon opens this page. The classic view stays for the Agent layout's
-// review bar, for Ctrl+Shift+X and from the page's own menu.
+// The Editor layout's Extensions icon opens this page, and so does Ctrl+Shift+X everywhere: the
+// classic view stays only for the page's own menu. One above the workbench's own weight, so it
+// wins over the classic Extensions view's default keybinding.
+KeybindingsRegistry.registerKeybindingRule({
+	id: PICODE_SHOW_EXTENSIONS_COMMAND_ID,
+	weight: KeybindingWeight.WorkbenchContrib + 1,
+	when: undefined,
+	primary: KeyMod.CtrlCmd | KeyMod.Shift | KeyCode.KeyX,
+});
+
 picodeActivityPages.set(VIEWLET_ID, {
 	commandId: PICODE_SHOW_EXTENSIONS_COMMAND_ID,
 	applies: configurationService => picodeLayoutOf(configurationService) === 'editor',

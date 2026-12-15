@@ -21,14 +21,16 @@ import { timed } from './perf-timings.ts';
  * id, timestamp and cwd; the rest are `message` records whose `message.role` is `user`,
  * `assistant` or `toolResult` and whose `message.content` is a list of typed parts —
  * `text`, `thinking`, tool payloads. The listing reads the first user text for the label;
- * the content maps user messages to request turns and assistant *text* to response turns
- * (thinking and tool results stay out of the replay — they are pi's plumbing).
+ * the content maps user messages to request turns and assistant *text and thinking* to response
+ * turns (tool results stay out of the replay — they are pi's plumbing).
  */
 
 /** One mapped turn of a replayed session. */
 export interface PiSessionTurn {
 	readonly role: 'user' | 'assistant';
 	readonly text: string;
+	/** The model's reasoning, kept out of the answer and shown again as its thinking. */
+	readonly thinking?: string;
 	/** The transcript entry's own timestamp, in epoch ms — when it actually happened. */
 	readonly timestamp?: number;
 }
@@ -106,6 +108,20 @@ function textOfContent(content: unknown): string {
 	for (const part of content) {
 		if (isRecord(part) && part['type'] === 'text' && typeof part['text'] === 'string') {
 			parts.push(part['text']);
+		}
+	}
+	return parts.join('\n\n').trim();
+}
+
+/** The model's reasoning of one content part list, joined; `''` when the answer has none. */
+function thinkingOfContent(content: unknown): string {
+	if (!Array.isArray(content)) {
+		return '';
+	}
+	const parts: string[] = [];
+	for (const part of content) {
+		if (isRecord(part) && part['type'] === 'thinking' && typeof part['thinking'] === 'string') {
+			parts.push(part['thinking']);
 		}
 	}
 	return parts.join('\n\n').trim();
@@ -198,9 +214,12 @@ export function sessionTurns(text: string): PiSessionTurn[] {
 			}
 		} else if (role === 'assistant') {
 			const text = textOfContent(message['content']);
-			if (text.length > 0) {
+			const thinking = thinkingOfContent(message['content']);
+			// The answer or its thinking, not neither: a turn that only reasoned still shows.
+			if (text.length > 0 || thinking.length > 0) {
 				const stamp = entryTimestamp(entry);
-				turns.push(stamp === undefined ? { role: 'assistant', text } : { role: 'assistant', text, timestamp: stamp });
+				const turn: PiSessionTurn = { role: 'assistant', text, ...(thinking.length > 0 ? { thinking } : {}) };
+				turns.push(stamp === undefined ? turn : { ...turn, timestamp: stamp });
 			}
 		}
 	}

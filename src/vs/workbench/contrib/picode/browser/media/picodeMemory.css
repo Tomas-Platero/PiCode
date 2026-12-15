@@ -1,0 +1,479 @@
+/*---------------------------------------------------------------------------------------------
+ *  Copyright (c) PiCode. All rights reserved.
+ *  Licensed under the MIT License. See License.txt in the project root for license information.
+ *--------------------------------------------------------------------------------------------*/
+
+.picode-memory {
+	height: 100%;
+	overflow-y: auto;
+	outline: none;
+	scrollbar-width: thin;
+	scrollbar-color: var(--vscode-scrollbarSlider-background) transparent;
+	background: var(--vscode-editor-background);
+	color: var(--vscode-foreground);
+}
+
+.picode-memory-page {
+	max-width: 1080px;
+	margin: 0 auto;
+	padding: 56px 40px 64px;
+	animation: picode-memory-in 220ms ease-out both;
+}
+
+.picode-memory-header {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 16px;
+}
+
+.picode-memory-title {
+	margin: 0;
+	font-size: 30px;
+	font-weight: 600;
+	letter-spacing: -0.01em;
+}
+
+.picode-memory-subtitle {
+	margin: 6px 0 0;
+	color: var(--vscode-descriptionForeground);
+	font-size: 13px;
+}
+
+.picode-memory-status {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	flex-wrap: wrap;
+	margin-top: 12px;
+	font-size: 13px;
+}
+
+.picode-memory-status-text {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.picode-memory-status-text.warn {
+	color: var(--vscode-editorWarning-foreground);
+}
+
+.picode-memory-status-detail {
+	color: var(--vscode-descriptionForeground);
+}
+
+.picode-memory-bar {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+	margin-top: 28px;
+	flex-wrap: wrap;
+}
+
+.picode-memory-tabs {
+	display: inline-flex;
+	gap: 4px;
+	padding: 3px;
+	border-radius: 10px;
+	background: color-mix(in srgb, var(--vscode-foreground) 6%, transparent);
+}
+
+.picode-memory-tab {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	border: 0;
+	border-radius: 8px;
+	padding: 5px 12px;
+	background: transparent;
+	color: var(--vscode-descriptionForeground);
+	font: inherit;
+	font-size: 13px;
+	cursor: pointer;
+}
+
+.picode-memory-tab:hover {
+	color: var(--vscode-foreground);
+}
+
+.picode-memory-tab.selected {
+	background: var(--vscode-editor-background);
+	color: var(--vscode-foreground);
+	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+
+.picode-memory-tools {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	flex-wrap: wrap;
+}
+
+.picode-memory-search {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-width: 280px;
+	padding: 6px 10px;
+	border: 1px solid color-mix(in srgb, var(--vscode-foreground) 12%, transparent);
+	border-radius: 10px;
+	background: var(--vscode-input-background);
+	color: var(--vscode-descriptionForeground);
+}
+
+.picode-memory-search:focus-within {
+	border-color: var(--vscode-focusBorder);
+}
+
+.picode-memory-search input {
+	flex: 1;
+	border: 0;
+	outline: none;
+	background: transparent;
+	color: var(--vscode-input-foreground);
+	font: inherit;
+	font-size: 13px;
+}
+
+.picode-memory-search input:focus {
+	outline: none !important;
+}
+
+.picode-memory-content {
+	margin-top: 26px;
+}
+
+.picode-memory-shelf {
+	margin-top: 26px;
+}
+
+.picode-memory-shelf:first-child {
+	margin-top: 0;
+}
+
+.picode-memory-shelf-head {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	margin: 0 0 12px;
+}
+
+.picode-memory-shelf-head h2 {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	margin: 0;
+	font-size: 16px;
+	font-weight: 600;
+}
+
+.picode-memory-shelf-toggle {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	padding: 4px 8px;
+	margin-left: -8px;
+	border: 0;
+	border-radius: 8px;
+	background: transparent;
+	color: var(--vscode-foreground);
+	font: inherit;
+	cursor: pointer;
+}
+
+.picode-memory-shelf-toggle:hover {
+	background: color-mix(in srgb, var(--vscode-foreground) 6%, transparent);
+}
+
+.picode-memory-count {
+	min-width: 18px;
+	padding: 0 6px;
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--vscode-foreground) 12%, transparent);
+	color: var(--vscode-descriptionForeground);
+	font-size: 11px;
+	line-height: 17px;
+	text-align: center;
+}
+
+.picode-memory-link {
+	border: 0;
+	padding: 0 4px;
+	background: transparent;
+	color: var(--vscode-textLink-foreground);
+	font: inherit;
+	font-size: 12px;
+	cursor: pointer;
+}
+
+.picode-memory-link:hover {
+	text-decoration: underline;
+}
+
+.picode-memory-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+	gap: 14px;
+}
+
+.picode-memory-card {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	min-width: 0;
+	padding: 14px;
+	border: 1px solid color-mix(in srgb, var(--vscode-foreground) 10%, transparent);
+	border-radius: 14px;
+	background: color-mix(in srgb, var(--vscode-foreground) 3%, var(--vscode-editor-background));
+	cursor: pointer;
+	outline: none;
+	animation: picode-memory-in 260ms ease-out both;
+	animation-delay: var(--picode-memory-delay, 0ms);
+	transition: transform 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.picode-memory-card:hover,
+.picode-memory-card:focus-visible {
+	transform: translateY(-2px);
+	border-color: color-mix(in srgb, var(--vscode-foreground) 22%, transparent);
+	box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
+}
+
+.picode-memory-card:focus-visible {
+	border-color: var(--vscode-focusBorder);
+}
+
+.picode-memory-card-head {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+}
+
+.picode-memory-icon {
+	flex: none;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 44px;
+	height: 44px;
+	border-radius: 10px;
+	background: hsl(var(--picode-memory-hue, 225), 45%, 38%);
+	color: #fff;
+	font-size: 20px;
+}
+
+.picode-memory-names {
+	flex: 1;
+	min-width: 0;
+}
+
+.picode-memory-name {
+	font-size: 13px;
+	font-weight: 600;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.picode-memory-meta {
+	margin-top: 2px;
+	color: var(--vscode-descriptionForeground);
+	font-size: 12px;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.picode-memory-more {
+	display: flex;
+	justify-content: center;
+	margin-top: 14px;
+}
+
+.picode-memory-actions {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-top: 24px;
+	padding-top: 16px;
+	border-top: 1px solid color-mix(in srgb, var(--vscode-foreground) 10%, transparent);
+}
+
+.picode-memory-button {
+	flex: none;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 5px 14px;
+	border: 0;
+	border-radius: 8px;
+	font: inherit;
+	font-size: 12px;
+	cursor: pointer;
+}
+
+.picode-memory-button.primary {
+	background: var(--vscode-button-background);
+	color: var(--vscode-button-foreground);
+}
+
+.picode-memory-button.primary:hover:not(:disabled) {
+	background: var(--vscode-button-hoverBackground);
+}
+
+.picode-memory-button.secondary {
+	background: color-mix(in srgb, var(--vscode-foreground) 10%, transparent);
+	color: var(--vscode-foreground);
+}
+
+.picode-memory-button.secondary:hover:not(:disabled) {
+	background: color-mix(in srgb, var(--vscode-foreground) 16%, transparent);
+}
+
+.picode-memory-button.small {
+	padding: 4px 12px;
+}
+
+.picode-memory-button:disabled {
+	opacity: 0.5;
+	cursor: default;
+}
+
+.picode-memory-button .detail {
+	color: var(--vscode-descriptionForeground);
+	font-size: 11px;
+}
+
+.picode-memory-message {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 10px 12px;
+	border: 1px solid color-mix(in srgb, var(--vscode-foreground) 10%, transparent);
+	border-radius: 10px;
+	color: var(--vscode-descriptionForeground);
+	font-size: 13px;
+}
+
+.picode-memory-message.attention {
+	color: var(--vscode-editorWarning-foreground);
+}
+
+.picode-memory-check {
+	padding: 18px;
+	border: 1px solid color-mix(in srgb, var(--vscode-foreground) 10%, transparent);
+	border-radius: 14px;
+	background: color-mix(in srgb, var(--vscode-foreground) 3%, var(--vscode-editor-background));
+}
+
+.picode-memory-check-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+}
+
+.picode-memory-check-head h2 {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	margin: 0;
+	font-size: 15px;
+	font-weight: 600;
+}
+
+.picode-memory-check-result {
+	margin-top: 14px;
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	font-size: 13px;
+}
+
+.picode-memory-check-result:empty {
+	display: none;
+}
+
+.picode-memory-check-result .picode-memory-check-head {
+	justify-content: flex-start;
+	align-items: flex-start;
+}
+
+.picode-memory-check-result.ok .picode-memory-check-head > span:first-child {
+	color: var(--vscode-testing-iconPassed, var(--vscode-charts-green));
+}
+
+.picode-memory-check-result.warn .picode-memory-check-head > span:first-child {
+	color: var(--vscode-editorWarning-foreground);
+}
+
+.picode-memory-check-text {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+}
+
+.picode-memory-check-text span {
+	color: var(--vscode-descriptionForeground);
+	font-size: 12px;
+}
+
+.picode-memory-check-issue {
+	display: flex;
+	align-items: flex-start;
+	gap: 8px;
+	padding-left: 4px;
+}
+
+.picode-memory-check-issue > span:first-child {
+	color: var(--vscode-editorWarning-foreground);
+	margin-top: 1px;
+}
+
+.picode-memory-button:focus-visible,
+.picode-memory-tab:focus-visible,
+.picode-memory-link:focus-visible,
+.picode-memory-shelf-toggle:focus-visible {
+	outline: 2px solid var(--vscode-focusBorder);
+	outline-offset: 1px;
+}
+
+.picode-memory-skeleton {
+	min-height: 72px;
+}
+
+@keyframes picode-memory-in {
+	from { opacity: 0; transform: translateY(6px); }
+	to { opacity: 1; transform: none; }
+}
+
+.monaco-reduce-motion .picode-memory-page,
+.monaco-reduce-motion .picode-memory-card {
+	animation: none;
+	transition: none;
+}
+
+.monaco-reduce-motion .picode-memory-card:hover {
+	transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.picode-memory-page,
+	.picode-memory-card {
+		animation: none;
+		transition: none;
+	}
+}
+
+.picode-memory-launcher {
+	padding: 4px 20px;
+}
+
+.picode-memory-launcher button {
+	width: 100%;
+	margin-top: 8px;
+}

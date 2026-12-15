@@ -20,7 +20,6 @@ import { IAgentSession } from '../../chat/browser/agentSessions/agentSessionsMod
 import { openSession } from '../../chat/browser/agentSessions/agentSessionsOpener.js';
 import { IAgentSessionsService } from '../../chat/browser/agentSessions/agentSessionsService.js';
 import { IChatWidget, IChatWidgetService } from '../../chat/browser/chat.js';
-import { IChatService } from '../../chat/common/chatService/chatService.js';
 import { ChatSessionStatus } from '../../chat/common/chatSessionsService.js';
 import { isListedSession } from './picodeAgentSearch.js';
 import { addDraft, inboxSessions, type IDraft, readDrafts, readSeen } from './picodeInboxData.js';
@@ -39,8 +38,9 @@ function lastActivity(session: IAgentSession): number {
  *
  * - **Needs attention**: the sessions waiting on you (a question, still working, or an answer not
  *   read yet), newest first. The eye marks one seen; it comes back when something new happens.
- * - **Drafts**: what you wrote in a new chat and left without sending. Leaving such a chat keeps the
- *   text here; opening a draft starts a new chat with it, ready to send.
+ * - **Drafts**: what you wrote in a chat and left without sending — a new one or a conversation you
+ *   were already in. The text is kept while you type and saved when you leave the chat or close the
+ *   window; opening a draft brings that chat back with the text ready to send.
  *
  * Each section hides itself when it has nothing to show.
  */
@@ -56,17 +56,18 @@ export class PicodeAgentInbox extends Disposable {
 	private readonly draftsList: HTMLElement;
 	private readonly draftsCount: HTMLElement;
 	private readonly rows = this._register(new DisposableStore());
-	/** What each new chat holds right now, by chat: saved as a draft when you leave it. */
+	/** What each chat holds right now, by chat: saved as a draft when you leave it or close the window. */
 	private readonly typing = new Map<string, string>();
 	private readonly widgetListeners = this._register(new DisposableMap<IChatWidget>());
 	/** The row each new chat writes in the sessions list, by chat: its resource is not the row's. */
 	private readonly conversations = new Map<string, string>();
+	/** Persists `typing` to storage a moment after it stops changing, so a closed window keeps it. */
+	private typingTimer: ReturnType<typeof setTimeout> | undefined;
 
 	constructor(
 		container: HTMLElement,
 		@IAgentSessionsService private readonly agentSessionsService: IAgentSessionsService,
 		@IChatWidgetService private readonly chatWidgetService: IChatWidgetService,
-		@IChatService private readonly chatService: IChatService,
 		@IStorageService private readonly storageService: IStorageService,
 		@ICommandService private readonly commandService: ICommandService,
 		@IInstantiationService private readonly instantiationService: IInstantiationService,
@@ -95,35 +96,71 @@ export class PicodeAgentInbox extends Disposable {
 		this.render();
 	}
 
-	/** Remembers what a new, empty chat holds, and keeps it as a draft when the chat is left. */
+	/** Remembers what every chat holds, and keeps it as a draft when the chat is left or the window closes. */
 	private watch(widget: IChatWidget): void {
 		if (this.widgetListeners.has(widget)) {
 			return;
 		}
 		const store = new DisposableStore();
-		const isEmptyChat = (resource: string | undefined) => !!resource && !this.chatService.getSession(widget.viewModel!.sessionResource)?.getRequests().length;
 		store.add(widget.inputEditor.onDidChangeModelContent(() => {
 			const resource = widget.viewModel?.sessionResource.toString();
-			if (resource && isEmptyChat(resource)) {
+			if (resource) {
 				this.typing.set(resource, widget.getInput());
+				this.persistTypingSoon();
 			}
 		}));
 		store.add(widget.onDidAcceptInput(() => {
 			const resource = widget.viewModel?.sessionResource.toString();
 			if (resource) {
 				this.typing.delete(resource);
+				this.saveDrafts(this.readDrafts().filter(existing => existing.chat !== resource));
 			}
 		}));
 		store.add(widget.onDidChangeViewModel(() => this.render()));
 		store.add(widget.onDidChangeViewModel(e => {
 			const previous = e.previousSessionResource?.toString();
-			const text = previous ? this.typing.get(previous) : undefined;
-			if (previous && text?.trim()) {
+			if (previous) {
+				const text = this.typing.get(previous);
+				if (text?.trim()) {
+					this.saveDrafts(addDraft(this.readDrafts(), { id: generateUuid(), chat: previous, text, savedAt: Date.now() }));
+				}
 				this.typing.delete(previous);
-				this.saveDrafts(addDraft(this.readDrafts(), { id: generateUuid(), chat: previous, text, savedAt: Date.now() }));
 			}
+			// A session opened again brings its unsent text back into the input.
+			this.restoreDraft(widget);
 		}));
 		this.widgetListeners.set(widget, store);
+		// A chat the window reopened still carries the text it held when it closed.
+		this.restoreDraft(widget);
+	}
+
+	/** Puts a chat's unsent text back into its input, from the draft saved for it. */
+	private restoreDraft(widget: IChatWidget): void {
+		const current = widget.viewModel?.sessionResource.toString();
+		if (current === undefined) {
+			return;
+		}
+		const draft = this.readDrafts().find(existing => existing.chat === current);
+		if (draft !== undefined && widget.getInput() !== draft.text) {
+			widget.setInput(draft.text);
+			this.typing.set(current, draft.text);
+		}
+	}
+
+	/** Saves every chat's unsent text a moment after it stops changing, so closing the window keeps it. */
+	private persistTypingSoon(): void {
+		if (this.typingTimer !== undefined) {
+			return;
+		}
+		this.typingTimer = setTimeout(() => {
+			this.typingTimer = undefined;
+			let drafts = this.readDrafts();
+			for (const [chat, text] of this.typing) {
+				const existing = drafts.find(draft => draft.chat === chat);
+				drafts = addDraft(drafts, { id: existing?.id ?? generateUuid(), chat, text, savedAt: Date.now() });
+			}
+			this.saveDrafts(drafts);
+		}, 500);
 	}
 
 	/** The sessions open in a chat you can see: the one you are in never asks for your attention. */
@@ -221,12 +258,18 @@ export class PicodeAgentInbox extends Disposable {
 		}));
 	}
 
-	/** A new chat with the draft's text in the input, ready to send; the draft leaves the list. */
+	/** A new chat with the draft's text in the input, or the session the draft belongs to; the draft leaves the list. */
 	private async openDraft(draft: IDraft): Promise<void> {
-		await this.commandService.executeCommand(ACTION_ID_NEW_CHAT);
+		const existing = this.agentSessionsService.model.sessions.find(session => session.resource.toString() === draft.chat);
+		if (existing) {
+			await this.instantiationService.invokeFunction(openSession, existing);
+		}
+		else {
+			await this.commandService.executeCommand(ACTION_ID_NEW_CHAT);
+		}
 		const widget = this.chatWidgetService.lastFocusedWidget;
 		widget?.setInput(draft.text);
+		this.saveDrafts(this.readDrafts().filter(existingDraft => existingDraft.id !== draft.id));
 		widget?.focusInput();
-		this.saveDrafts(this.readDrafts().filter(existing => existing.id !== draft.id));
 	}
 }

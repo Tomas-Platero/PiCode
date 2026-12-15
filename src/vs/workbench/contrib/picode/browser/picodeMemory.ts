@@ -1,0 +1,556 @@
+/*---------------------------------------------------------------------------------------------
+ *  Copyright (c) PiCode. All rights reserved.
+ *  Licensed under the MIT License. See License.txt in the project root for license information.
+ *--------------------------------------------------------------------------------------------*/
+
+/**
+ * Memory: a page of what PiCode remembers for this window's projects, with the same look as the
+ * Artifacts and Extensions pages. It shows the connector's own memory summary, search and filter,
+ * opens each memory in its detail tab and runs the memory check in its own sub-tab.
+ *
+ * In the Agent layout the page takes the chat's place; in the Editor layout it is a tab, and the
+ * activity bar's Memory icon opens it.
+ */
+
+import './media/picodeMemory.css';
+import { $, addDisposableListener, append, clearNode, EventType, getWindow } from '../../../../base/browser/dom.js';
+import { StandardKeyboardEvent } from '../../../../base/browser/keyboardEvent.js';
+import { CancellationToken } from '../../../../base/common/cancellation.js';
+import { Codicon } from '../../../../base/common/codicons.js';
+import { KeyCode } from '../../../../base/common/keyCodes.js';
+import { DisposableStore, toDisposable } from '../../../../base/common/lifecycle.js';
+import { ThemeIcon } from '../../../../base/common/themables.js';
+import { localize, localize2 } from '../../../../nls.js';
+import { Action2, registerAction2 } from '../../../../platform/actions/common/actions.js';
+import { ICommandService } from '../../../../platform/commands/common/commands.js';
+import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
+import { ContextKeyExpr, IContextKeyService } from '../../../../platform/contextkey/common/contextkey.js';
+import { IContextMenuService } from '../../../../platform/contextview/browser/contextView.js';
+import { IEditorOptions } from '../../../../platform/editor/common/editor.js';
+import { IHoverService } from '../../../../platform/hover/browser/hover.js';
+import { SyncDescriptor } from '../../../../platform/instantiation/common/descriptors.js';
+import { IInstantiationService, ServicesAccessor } from '../../../../platform/instantiation/common/instantiation.js';
+import { IKeybindingService } from '../../../../platform/keybinding/common/keybinding.js';
+import { IOpenerService } from '../../../../platform/opener/common/opener.js';
+import { Registry } from '../../../../platform/registry/common/platform.js';
+import { IStorageService } from '../../../../platform/storage/common/storage.js';
+import { ITelemetryService } from '../../../../platform/telemetry/common/telemetry.js';
+import { IThemeService } from '../../../../platform/theme/common/themeService.js';
+import { EditorPaneDescriptor, IEditorPaneRegistry } from '../../../browser/editor.js';
+import { EditorPane } from '../../../browser/parts/editor/editorPane.js';
+import { ViewPaneContainer } from '../../../browser/parts/views/viewPaneContainer.js';
+import { IViewPaneOptions, ViewPane } from '../../../browser/parts/views/viewPane.js';
+import { picodeActivityPages } from '../../../common/picodeActivityPages.js';
+import { EditorExtensions, IEditorFactoryRegistry, IEditorOpenContext, IEditorSerializer } from '../../../common/editor.js';
+import { EditorInput } from '../../../common/editor/editorInput.js';
+import { IViewDescriptorService } from '../../../common/views.js';
+import { Extensions as ViewExtensions, IViewContainersRegistry, IViewsRegistry, ViewContainerLocation } from '../../../common/views.js';
+import { IEditorGroup } from '../../../services/editor/common/editorGroupsService.js';
+import {
+	IMemoryCheckSummary, IMemoryProject, IMemoryRow, IMemorySummary, memoryFingerprint, memoryIconHue,
+} from './picodeMemoryData.js';
+import { PICODE_MEMORY_EDITOR_ID, PICODE_MEMORY_INPUT_ID, PicodeMemoryInput } from './picodeMemoryInput.js';
+import { currentPicodeLayout, PICODE_LAYOUT_SETTING, picodeLayoutOf } from './picodeLayoutStyle.js';
+import { openPicodePage } from './picodePageBesideChat.js';
+import { skeletonBlock } from './picodeSkeleton.js';
+
+export const PICODE_SHOW_MEMORY_COMMAND_ID = 'picode.memory.show';
+
+const MEMORY_SUMMARY_COMMAND = 'picode.memory.summary';
+const MEMORY_SEARCH_COMMAND = 'picode.memory.search';
+const MEMORY_CLEAR_SEARCH_COMMAND = 'picode.memory.clearSearch';
+const MEMORY_OPEN_COMMAND = 'picode.memory.open';
+const MEMORY_TOGGLE_PROJECT_COMMAND = 'picode.memory.toggleProject';
+const MEMORY_SHOW_MORE_COMMAND = 'picode.memory.showMore';
+const MEMORY_FILTER_COMMAND = 'picode.memory.filter';
+const MEMORY_CLEAR_FILTER_COMMAND = 'picode.memory.clearFilter';
+const MEMORY_CHECK_COMMAND = 'picode.memory.check';
+const MEMORY_CHECK_SUMMARY_COMMAND = 'picode.memory.checkSummary';
+const MEMORY_UPDATE_COMMAND = 'picode.memory.updateEngine';
+
+type MemoryTab = 'memories' | 'status';
+
+/** While the page is on screen, it reads the summary again this often. */
+const REFRESH_MS = 5000;
+
+// -- The page ------------------------------------------------------------------------------------
+
+class PicodeMemoryEditor extends EditorPane {
+	static readonly ID = PICODE_MEMORY_EDITOR_ID;
+
+	private root!: HTMLElement;
+	private statusHost!: HTMLElement;
+	private tabsHost!: HTMLElement;
+	private search!: HTMLInputElement;
+	private content!: HTMLElement;
+	private summary: IMemorySummary | undefined;
+	private tab: MemoryTab = 'memories';
+	private loaded = false;
+	private lastDrawn = '';
+	private checking = false;
+	private checked = false;
+	private checkResult: IMemoryCheckSummary | undefined;
+	private readonly itemStore = this._register(new DisposableStore());
+	private readonly visibleStore = this._register(new DisposableStore());
+
+	constructor(
+		group: IEditorGroup,
+		@ITelemetryService telemetryService: ITelemetryService,
+		@IThemeService themeService: IThemeService,
+		@IStorageService storageService: IStorageService,
+		@ICommandService private readonly commandService: ICommandService,
+	) {
+		super(PicodeMemoryEditor.ID, group, telemetryService, themeService, storageService);
+	}
+
+	protected createEditor(parent: HTMLElement): void {
+		this.root = append(parent, $('.picode-memory', { tabindex: '-1' }));
+		const page = append(this.root, $('.picode-memory-page'));
+		const header = append(page, $('.picode-memory-header'));
+		const titles = append(header, $('div'));
+		append(titles, $('h1.picode-memory-title')).textContent = localize('picode.overview.memory', "Memory");
+		append(titles, $('p.picode-memory-subtitle')).textContent = localize('picode.memory.subtitle', "What PiCode remembers about your projects, kept here for you to search.");
+		this.statusHost = append(titles, $('.picode-memory-status'));
+
+		const bar = append(page, $('.picode-memory-bar'));
+		this.tabsHost = append(bar, $('.picode-memory-tabs', { role: 'tablist' }));
+		const tools = append(bar, $('.picode-memory-tools'));
+		const searchBox = append(tools, $('.picode-memory-search'));
+		append(searchBox, $(`span${ThemeIcon.asCSSSelector(Codicon.search)}`));
+		const searchLabel = localize('picode.overview.memorySearch', "Search memories…");
+		this.search = append(searchBox, $('input', { type: 'search', placeholder: searchLabel, 'aria-label': searchLabel })) as HTMLInputElement;
+		this._register(addDisposableListener(this.search, EventType.INPUT, () => this.draw()));
+
+		this.content = append(page, $('.picode-memory-content'));
+
+		this._register(addDisposableListener(this.root, EventType.KEY_DOWN, e => {
+			const event = new StandardKeyboardEvent(e);
+			if (event.equals(KeyCode.Escape) && getWindow(this.root).document.activeElement !== this.search) {
+				event.preventDefault();
+				void this.group.closeEditor(this.input ?? undefined);
+			}
+		}));
+	}
+
+	override async setInput(input: EditorInput, options: IEditorOptions | undefined, context: IEditorOpenContext, token: CancellationToken): Promise<void> {
+		await super.setInput(input, options, context, token);
+		await this.refresh();
+	}
+
+	protected override setEditorVisible(visible: boolean): void {
+		super.setEditorVisible(visible);
+		this.visibleStore.clear();
+		if (visible) {
+			const window = getWindow(this.root);
+			const timer = window.setInterval(() => void this.refresh(), REFRESH_MS);
+			this.visibleStore.add(toDisposable(() => window.clearInterval(timer)));
+			void this.refresh();
+		}
+	}
+
+	override focus(): void {
+		super.focus();
+		this.search?.focus();
+	}
+
+	override layout(): void {
+		// The page is a scrolling column: its own CSS sizes it.
+	}
+
+	private async refresh(): Promise<void> {
+		const summary = await this.commandService.executeCommand<IMemorySummary>(MEMORY_SUMMARY_COMMAND).catch(() => undefined);
+		if (summary !== undefined) {
+			this.summary = summary;
+		}
+		this.loaded = true;
+		this.draw();
+	}
+
+	private async run(command: string, ...args: unknown[]): Promise<void> {
+		await this.commandService.executeCommand(command, ...args).catch(() => undefined);
+		await this.refresh();
+	}
+
+	private drawTabs(): void {
+		clearNode(this.tabsHost);
+		const tabs: ReadonlyArray<{ id: MemoryTab; label: string }> = [
+			{ id: 'memories', label: localize('picode.memory.tab.memories', "Memories") },
+			{ id: 'status', label: localize('picode.memory.tab.status', "Status") },
+		];
+		for (const tab of tabs) {
+			const button = append(this.tabsHost, $('button.picode-memory-tab', { type: 'button', role: 'tab', 'aria-selected': String(tab.id === this.tab) }));
+			button.textContent = tab.label;
+			button.classList.toggle('selected', tab.id === this.tab);
+			this.itemStore.add(addDisposableListener(button, EventType.CLICK, () => {
+				this.tab = tab.id;
+				this.draw();
+			}));
+		}
+	}
+
+	private draw(): void {
+		if (!this.content) {
+			return;
+		}
+		const query = this.search.value.trim();
+		const fingerprint = `${memoryFingerprint(this.summary)}|${this.loaded}|${this.tab}|${query}|${this.checking}|${this.checked}|${JSON.stringify(this.checkResult ?? null)}`;
+		if (fingerprint === this.lastDrawn) {
+			return;
+		}
+		this.lastDrawn = fingerprint;
+		this.itemStore.clear();
+		this.drawTabs();
+		clearNode(this.content);
+		this.drawStatus();
+		if (this.tab === 'status') {
+			this.drawStatusTab();
+		} else {
+			this.drawMemoriesTab(query);
+		}
+	}
+
+	private drawStatus(): void {
+		clearNode(this.statusHost);
+		const summary = this.summary;
+		if (!summary || summary.state === 'loading') {
+			append(this.statusHost, $('span.picode-memory-status-text')).textContent = localize('picode.overview.memoryStarting', "Memory is starting…");
+			return;
+		}
+		if (summary.state === 'unavailable') {
+			const row = append(this.statusHost, $('span.picode-memory-status-text.warn'));
+			append(row, $(`span${ThemeIcon.asCSSSelector(Codicon.warning)}`));
+			append(row, $('span')).textContent = localize('picode.overview.memoryDown', "Memory is not answering");
+			const check = append(this.statusHost, $('button.picode-memory-link', { type: 'button' }));
+			check.textContent = localize('picode.overview.memoryCheck', "Check");
+			this.itemStore.add(addDisposableListener(check, EventType.CLICK, () => void this.run(MEMORY_CHECK_COMMAND)));
+			return;
+		}
+		const heading = append(this.statusHost, $('span.picode-memory-status-text'));
+		append(heading, $(`span${ThemeIcon.asCSSSelector(Codicon.database)}`));
+		append(heading, $('strong')).textContent = summary.heading ?? '';
+		if (summary.detail) {
+			append(heading, $('span.picode-memory-status-detail')).textContent = summary.detail;
+		}
+		if (summary.newerEngine) {
+			const update = append(this.statusHost, $('button.picode-memory-button.primary.small', { type: 'button' }));
+			update.textContent = localize('picode.overview.memoryUpdate', "Update");
+			this.itemStore.add(addDisposableListener(update, EventType.CLICK, () => void this.run(MEMORY_UPDATE_COMMAND)));
+		}
+	}
+
+	private matches(hit: { readonly title: string; readonly when: string }, project: string, query: string): boolean {
+		if (!query) {
+			return true;
+		}
+		const needle = query.toLowerCase();
+		return `${hit.title} ${hit.when} ${project}`.toLowerCase().includes(needle);
+	}
+
+	private drawMemoriesTab(query: string): void {
+		if (!this.loaded) {
+			this.content.setAttribute('aria-busy', 'true');
+			const grid = append(this.content, $('.picode-memory-grid'));
+			for (let i = 0; i < 6; i++) {
+				const card = skeletonBlock(grid, '96px');
+				card.classList.add('picode-memory-skeleton');
+				card.setAttribute('aria-hidden', 'true');
+			}
+			return;
+		}
+		this.content.removeAttribute('aria-busy');
+		const summary = this.summary;
+		if (!summary || summary.state === 'loading') {
+			this.drawMessage(Codicon.loading, localize('picode.overview.memoryStarting', "Memory is starting…"));
+			return;
+		}
+		if (summary.state === 'unavailable') {
+			const row = this.drawMessage(Codicon.warning, localize('picode.overview.memoryDown', "Memory is not answering"));
+			row.classList.add('attention');
+			const check = append(row, $('button.picode-memory-link', { type: 'button' }));
+			check.textContent = localize('picode.overview.memoryCheck', "Check");
+			this.itemStore.add(addDisposableListener(check, EventType.CLICK, () => void this.run(MEMORY_CHECK_COMMAND)));
+			this.drawMemoriesActions(summary);
+			return;
+		}
+
+		let shown = 0;
+		if (summary.search) {
+			const rows = summary.search.rows.filter(hit => this.matches(hit, hit.project, query));
+			shown += rows.length;
+			const shelf = append(this.content, $('.picode-memory-shelf'));
+			const head = append(shelf, $('.picode-memory-shelf-head'));
+			const title = append(head, $('h2'));
+			append(title, $(`span${ThemeIcon.asCSSSelector(Codicon.search)}`));
+			append(title, $('span')).textContent = localize('picode.overview.memoryResults', "“{0}”", summary.search.query);
+			append(head, $('span.picode-memory-count')).textContent = `${summary.search.total}${summary.search.capped ? '+' : ''}`;
+			const clear = append(head, $('button.picode-memory-link', { type: 'button' }));
+			clear.textContent = localize('picode.overview.memoryClear', "Clear");
+			this.itemStore.add(addDisposableListener(clear, EventType.CLICK, () => void this.run(MEMORY_CLEAR_SEARCH_COMMAND)));
+			if (rows.length > 0) {
+				const grid = append(shelf, $('.picode-memory-grid', { role: 'list' }));
+				rows.forEach((hit, index) => this.drawCard(grid, hit, hit.project, index));
+			} else if (summary.search.emptyLabel || query) {
+				this.drawMessage(Codicon.circleSlash, summary.search.emptyLabel ?? localize('picode.memory.empty', "No memories here yet."), shelf);
+			}
+			if (summary.search.moreLabel) {
+				this.drawMore(shelf, summary.search.moreLabel);
+			}
+		} else {
+			for (const project of summary.projects ?? []) {
+				const rows = (project.open ? project.rows ?? [] : []).filter(hit => this.matches(hit, project.name, query));
+				const projectMatches = !query || project.name.toLowerCase().includes(query.toLowerCase());
+				if (query && !projectMatches && rows.length === 0) {
+					continue;
+				}
+				shown += Math.max(rows.length, query && projectMatches ? 1 : 0);
+				this.drawProject(project, rows, projectMatches ? query : '');
+			}
+		}
+		this.drawMemoriesActions(summary);
+		if (shown === 0 && query && !summary.search) {
+			this.drawMessage(Codicon.circleSlash, localize('picode.memory.empty', "No memories here yet."));
+		}
+	}
+
+	private drawProject(project: IMemoryProject, rows: readonly IMemoryRow[], query: string): void {
+		const shelf = append(this.content, $('.picode-memory-shelf'));
+		const head = append(shelf, $('.picode-memory-shelf-head'));
+		const toggle = append(head, $('button.picode-memory-shelf-toggle', { type: 'button', 'aria-expanded': String(!!project.open) }));
+		append(toggle, $(`span${ThemeIcon.asCSSSelector(project.open ? Codicon.folderOpened : Codicon.folder)}`));
+		append(toggle, $('h2')).textContent = project.name;
+		append(toggle, $('span.picode-memory-count')).textContent = String(project.memories);
+		this.itemStore.add(addDisposableListener(toggle, EventType.CLICK, () => void this.run(MEMORY_TOGGLE_PROJECT_COMMAND, project.name)));
+		if (!project.open) {
+			return;
+		}
+		const visible = query ? rows : (project.rows ?? []);
+		if (visible.length > 0) {
+			const grid = append(shelf, $('.picode-memory-grid', { role: 'list' }));
+			visible.forEach((hit, index) => this.drawCard(grid, hit, project.name, index));
+		} else if (project.emptyLabel) {
+			this.drawMessage(Codicon.circleSlash, project.emptyLabel, shelf);
+		}
+		if (project.moreLabel) {
+			this.drawMore(shelf, project.moreLabel, project.name);
+		}
+	}
+
+	private drawCard(grid: HTMLElement, hit: IMemoryRow, project: string | undefined, index: number): void {
+		const card = append(grid, $('.picode-memory-card', { role: 'listitem', tabindex: '0', title: hit.title }));
+		card.style.setProperty('--picode-memory-delay', `${Math.min(index, 12) * 30}ms`);
+		const head = append(card, $('.picode-memory-card-head'));
+		const icon = append(head, $('.picode-memory-icon'));
+		icon.style.setProperty('--picode-memory-hue', String(memoryIconHue(hit.icon)));
+		append(icon, $(`span${ThemeIcon.asCSSSelector(ThemeIcon.fromId(hit.icon))}`));
+		const names = append(head, $('.picode-memory-names'));
+		append(names, $('.picode-memory-name')).textContent = hit.title;
+		const meta = [project, hit.when].filter(part => !!part).join(' · ');
+		if (meta) {
+			append(names, $('.picode-memory-meta')).textContent = meta;
+		}
+		const open = () => void this.commandService.executeCommand(MEMORY_OPEN_COMMAND, { id: hit.id });
+		this.itemStore.add(addDisposableListener(card, EventType.CLICK, open));
+		this.itemStore.add(addDisposableListener(card, EventType.KEY_DOWN, e => {
+			const event = new StandardKeyboardEvent(e);
+			if (event.equals(KeyCode.Enter) || event.equals(KeyCode.Space)) {
+				event.preventDefault();
+				open();
+			}
+		}));
+	}
+
+	private drawMore(parent: HTMLElement, label: string, project?: string): void {
+		const more = append(parent, $('.picode-memory-more'));
+		const button = append(more, $('button.picode-memory-link', { type: 'button' }));
+		button.textContent = label;
+		this.itemStore.add(addDisposableListener(button, EventType.CLICK, () => void this.run(MEMORY_SHOW_MORE_COMMAND, project)));
+	}
+
+	private drawMemoriesActions(summary: IMemorySummary): void {
+		const actions = append(this.content, $('.picode-memory-actions'));
+		const action = (icon: ThemeIcon, label: string, run: () => void, detail?: string) => {
+			const button = append(actions, $('button.picode-memory-button.secondary', { type: 'button' }));
+			append(button, $(`span${ThemeIcon.asCSSSelector(icon)}`));
+			append(button, $('span')).textContent = label;
+			if (detail) {
+				append(button, $('span.detail')).textContent = detail;
+			}
+			this.itemStore.add(addDisposableListener(button, EventType.CLICK, run));
+			return button;
+		};
+		action(Codicon.search, localize('picode.overview.memorySearch', "Search memories…"), () => void this.run(MEMORY_SEARCH_COMMAND));
+		if (summary.filter) {
+			const filter = action(Codicon.filter, summary.filter.label, () => void this.run(MEMORY_FILTER_COMMAND), summary.filter.detail);
+			if (summary.filter.clearLabel) {
+				const clear = append(filter, $('button.picode-memory-link', { type: 'button' }));
+				clear.textContent = summary.filter.clearLabel;
+				this.itemStore.add(addDisposableListener(clear, EventType.CLICK, e => { e.stopPropagation(); void this.run(MEMORY_CLEAR_FILTER_COMMAND); }));
+			}
+		}
+		action(Codicon.pulse, localize('picode.overview.memoryCheckRow', "Check memory"), () => void this.run(MEMORY_CHECK_COMMAND));
+	}
+
+	private drawStatusTab(): void {
+		const card = append(this.content, $('.picode-memory-check'));
+		const head = append(card, $('.picode-memory-check-head'));
+		const title = append(head, $('h2'));
+		append(title, $(`span${ThemeIcon.asCSSSelector(Codicon.pulse)}`));
+		append(title, $('span')).textContent = localize('picode.overview.memoryCheckRow', "Check memory");
+		const button = append(head, $('button.picode-memory-button.primary', { type: 'button' }));
+		button.textContent = localize('picodePrefMemoryCheck', "Check memory");
+		button.toggleAttribute('disabled', this.checking);
+		this.itemStore.add(addDisposableListener(button, EventType.CLICK, () => void this.runCheck()));
+
+		const result = append(card, $('.picode-memory-check-result'));
+		if (this.checking) {
+			result.classList.add('checking');
+			const row = append(result, $('.picode-memory-check-head'));
+			append(row, $(`span${ThemeIcon.asCSSSelector(ThemeIcon.modify(Codicon.loading, 'spin'))}`));
+			append(row, $('span')).textContent = localize('picodeSetMemoryChecking', "Taking a look at your memories…");
+			return;
+		}
+		if (!this.checked) {
+			return;
+		}
+		if (!this.checkResult) {
+			result.classList.add('warn');
+			const row = append(result, $('.picode-memory-check-head'));
+			append(row, $(`span${ThemeIcon.asCSSSelector(Codicon.warning)}`));
+			append(row, $('span')).textContent = localize('picodeSetMemoryNoAnswer', "The memory isn't answering right now. Try again in a moment.");
+			return;
+		}
+		const summary = this.checkResult;
+		result.classList.add(summary.healthy ? 'ok' : 'warn');
+		const heading = append(result, $('.picode-memory-check-head'));
+		append(heading, $(`span${ThemeIcon.asCSSSelector(summary.healthy ? Codicon.passFilled : Codicon.warning)}`));
+		const text = append(heading, $('.picode-memory-check-text'));
+		append(text, $('strong')).textContent = summary.headline;
+		append(text, $('span')).textContent = summary.passed === 1
+			? localize('picodeSetMemoryPassedOne', "1 check passed.")
+			: localize('picodeSetMemoryPassed', "{0} checks passed.", summary.passed);
+		for (const issue of summary.issues) {
+			const item = append(result, $('.picode-memory-check-issue'));
+			append(item, $(`span${ThemeIcon.asCSSSelector(issue.severity === 'error' ? Codicon.error : Codicon.warning)}`));
+			const body = append(item, $('.picode-memory-check-text'));
+			append(body, $('strong')).textContent = issue.title;
+			if (issue.detail) {
+				append(body, $('span')).textContent = issue.detail;
+			}
+		}
+	}
+
+	private async runCheck(): Promise<void> {
+		if (this.checking) {
+			return;
+		}
+		this.checking = true;
+		this.draw();
+		const result = await this.commandService.executeCommand<IMemoryCheckSummary | undefined>(MEMORY_CHECK_SUMMARY_COMMAND).catch(() => undefined);
+		this.checkResult = result;
+		this.checking = false;
+		this.checked = true;
+		this.draw();
+	}
+
+	private drawMessage(icon: ThemeIcon, text: string, parent = this.content): HTMLElement {
+		const row = append(parent, $('.picode-memory-message', { role: 'listitem' }));
+		append(row, $(`span${ThemeIcon.asCSSSelector(icon)}`));
+		append(row, $('span')).textContent = text;
+		return row;
+	}
+}
+
+/** Behind the activity bar icon: one button to the page. */
+class PicodeMemoryLauncherView extends ViewPane {
+	constructor(
+		options: IViewPaneOptions,
+		@IKeybindingService keybindingService: IKeybindingService,
+		@IContextMenuService contextMenuService: IContextMenuService,
+		@IConfigurationService configurationService: IConfigurationService,
+		@IContextKeyService contextKeyService: IContextKeyService,
+		@IViewDescriptorService viewDescriptorService: IViewDescriptorService,
+		@IInstantiationService instantiationService: IInstantiationService,
+		@IOpenerService openerService: IOpenerService,
+		@IThemeService themeService: IThemeService,
+		@IHoverService hoverService: IHoverService,
+		@ICommandService private readonly commandService: ICommandService,
+	) {
+		super(options, keybindingService, contextMenuService, configurationService, contextKeyService, viewDescriptorService, instantiationService, openerService, themeService, hoverService);
+	}
+
+	protected override renderBody(parent: HTMLElement): void {
+		super.renderBody(parent);
+		const button = append(append(parent, $('.picode-memory-launcher')), $('button.picode-memory-button.primary', { type: 'button' }));
+		button.textContent = localize('picode.memory.launch', "Open Memory");
+		this._register(addDisposableListener(button, EventType.CLICK, () => void this.commandService.executeCommand(PICODE_SHOW_MEMORY_COMMAND_ID)));
+	}
+}
+
+// -- Registration --------------------------------------------------------------------------------
+
+Registry.as<IEditorPaneRegistry>(EditorExtensions.EditorPane).registerEditorPane(
+	EditorPaneDescriptor.create(PicodeMemoryEditor, PICODE_MEMORY_EDITOR_ID, localize('picode.overview.memory', "Memory")),
+	// SAFETY: the registry never builds the input itself; the command and the serializer do.
+	[new SyncDescriptor(PicodeMemoryInput as unknown as { new(): PicodeMemoryInput })]
+);
+
+class PicodeMemoryInputSerializer implements IEditorSerializer {
+	canSerialize(editorInput: EditorInput): boolean {
+		// In the Agent layout this page takes the chat's place and closes when a session opens; it
+		// is not a tab of that layout.
+		return editorInput instanceof PicodeMemoryInput && currentPicodeLayout() !== 'agent';
+	}
+	serialize(): string {
+		return '{}';
+	}
+	deserialize(): PicodeMemoryInput {
+		return new PicodeMemoryInput();
+	}
+}
+Registry.as<IEditorFactoryRegistry>(EditorExtensions.EditorFactory).registerEditorSerializer(PICODE_MEMORY_INPUT_ID, PicodeMemoryInputSerializer);
+
+registerAction2(class extends Action2 {
+	constructor() {
+		super({
+			id: PICODE_SHOW_MEMORY_COMMAND_ID,
+			title: localize2('picode.memory.command', "Show Memory"),
+			category: localize2('picode.category', "PiCode"),
+			icon: Codicon.database,
+			f1: true,
+		});
+	}
+	run(accessor: ServicesAccessor): Promise<void> {
+		return openPicodePage(accessor, PicodeMemoryInput, () => new PicodeMemoryInput());
+	}
+});
+
+// The Editor layout's activity bar gets a Memory icon; clicking it opens the page.
+const MEMORY_CONTAINER_ID = 'workbench.view.picodeMemory';
+const MEMORY_VIEW_ID = 'picode.memory.launcher';
+const editorLayoutOnly = ContextKeyExpr.equals(`config.${PICODE_LAYOUT_SETTING}`, 'editor');
+
+const memoryContainer = Registry.as<IViewContainersRegistry>(ViewExtensions.ViewContainersRegistry).registerViewContainer({
+	id: MEMORY_CONTAINER_ID,
+	title: localize2('picode.overview.memory', "Memory"),
+	icon: Codicon.database,
+	ctorDescriptor: new SyncDescriptor(ViewPaneContainer, [MEMORY_CONTAINER_ID, { mergeViewWithContainerWhenSingleView: true }]),
+	storageId: MEMORY_CONTAINER_ID,
+	hideIfEmpty: true,
+	// After Artifacts.
+	order: 6,
+}, ViewContainerLocation.Sidebar, { doNotRegisterOpenCommand: true });
+
+Registry.as<IViewsRegistry>(ViewExtensions.ViewsRegistry).registerViews([{
+	id: MEMORY_VIEW_ID,
+	name: localize2('picode.overview.memory', "Memory"),
+	containerIcon: Codicon.database,
+	ctorDescriptor: new SyncDescriptor(PicodeMemoryLauncherView),
+	canToggleVisibility: false,
+	canMoveView: false,
+	when: editorLayoutOnly,
+}], memoryContainer);
+
+picodeActivityPages.set(MEMORY_CONTAINER_ID, {
+	commandId: PICODE_SHOW_MEMORY_COMMAND_ID,
+	applies: configurationService => picodeLayoutOf(configurationService) === 'editor',
+});

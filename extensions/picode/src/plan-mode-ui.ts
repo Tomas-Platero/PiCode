@@ -152,7 +152,9 @@ export function registerPlanMode(context: vscode.ExtensionContext, distributionR
 				void vscode.window.showInformationMessage(vscode.l10n.t('There’s no plan to show yet. It appears here as soon as the agent writes its steps.'));
 				return;
 			}
-			await openPlanFile(file);
+			// The step list belongs to the chat in front, so it closes with the same rule as a plan:
+			// opening it directly left it on screen after switching to another session.
+			await showChatPlan(focusedChat, file);
 		}),
 		vscode.commands.registerCommand(OPEN_PLAN_COMMAND, (file: unknown) => typeof file === 'string' ? showChatPlan(focusedChat, file) : undefined),
 		vscode.commands.registerCommand(PLAN_FOCUS_CHAT_COMMAND, (chatKey: unknown) => focusChat(typeof chatKey === 'string' && chatKey.length > 0 ? chatKey : undefined)),

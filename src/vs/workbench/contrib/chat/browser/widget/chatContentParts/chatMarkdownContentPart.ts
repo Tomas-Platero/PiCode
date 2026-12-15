@@ -41,6 +41,7 @@ import { IHoverService } from '../../../../../../platform/hover/browser/hover.js
 import { IInstantiationService } from '../../../../../../platform/instantiation/common/instantiation.js';
 import { ILabelService } from '../../../../../../platform/label/common/label.js';
 import { IMarkdownRenderer } from '../../../../../../platform/markdown/browser/markdownRenderer.js';
+import { IOpenerService } from '../../../../../../platform/opener/common/opener.js';
 import { IEditorService, SIDE_GROUP } from '../../../../../services/editor/common/editorService.js';
 import { AccessibilityWorkbenchSettingId } from '../../../../accessibility/browser/accessibilityConfiguration.js';
 import { IAiEditTelemetryService } from '../../../../editTelemetry/browser/telemetry/aiEditTelemetry/aiEditTelemetryService.js';
@@ -54,7 +55,7 @@ import { isRequestVM, isResponseVM } from '../../../common/model/chatViewModel.j
 import { ChatConfiguration } from '../../../common/constants.js';
 import { IChatCodeBlockInfo } from '../../chat.js';
 import { IChatOutputRendererService, type RenderedOutputPart } from '../../chatOutputItemRenderer.js';
-import { allowedChatMarkdownHtmlTags } from '../chatContentMarkdownRenderer.js';
+import { allowedChatMarkdownHtmlTags, getWindowsPathFromLinkHref } from '../chatContentMarkdownRenderer.js';
 import { IMarkdownDiffBlockData, MarkdownDiffBlockPart, parseUnifiedDiff } from './chatDiffBlockPart.js';
 import { ChatEditingActionContext } from '../../chatEditing/chatEditingActions.js';
 import { ChatMarkdownDecorationsRenderer } from './chatMarkdownDecorationsRenderer.js';
@@ -144,6 +145,46 @@ function openPicturesInViewer(element: HTMLElement, instantiationService: IInsta
 	return store;
 }
 
+/**
+ * PiCode: a click on a Windows file or folder path in an answer opens the real path with the
+ * system default handler (Explorer for folders, the default app for files), instead of trying
+ * to follow the private link scheme inside the editor.
+ */
+function openWindowsPathsExternally(element: HTMLElement, openerService: IOpenerService): IDisposable {
+	const store = new DisposableStore();
+	const pathOf = (target: EventTarget | null): string | undefined => {
+		if (!dom.isHTMLElement(target)) {
+			return undefined;
+		}
+		const anchor = target.closest<HTMLAnchorElement>('a[data-href]');
+		if (!anchor || !element.contains(anchor)) {
+			return undefined;
+		}
+		return getWindowsPathFromLinkHref(anchor.dataset['href']);
+	};
+	const open = (path: string) => {
+		void openerService.open(URI.file(path), { openExternal: true });
+	};
+	// Capture, so the markdown link handler does not try to open the private scheme first.
+	store.add(dom.addDisposableListener(element, dom.EventType.CLICK, (e: MouseEvent) => {
+		const path = e.button === 0 ? pathOf(e.target) : undefined;
+		if (path) {
+			e.preventDefault();
+			e.stopPropagation();
+			open(path);
+		}
+	}, true));
+	store.add(dom.addDisposableListener(element, dom.EventType.KEY_DOWN, (e: KeyboardEvent) => {
+		const path = (e.key === 'Enter' || e.key === ' ') && dom.isHTMLElement(e.target) ? pathOf(e.target) : undefined;
+		if (path) {
+			e.preventDefault();
+			e.stopPropagation();
+			open(path);
+		}
+	}, true));
+	return store;
+}
+
 export class ChatMarkdownContentPart extends Disposable implements IChatContentPart {
 
 	private static ID_POOL = 0;
@@ -193,6 +234,7 @@ export class ChatMarkdownContentPart extends Disposable implements IChatContentP
 		@IAiEditTelemetryService private readonly aiEditTelemetryService: IAiEditTelemetryService,
 		@IChatOutputRendererService private readonly chatOutputRendererService: IChatOutputRendererService,
 		@IChatSessionsService private readonly chatSessionsService: IChatSessionsService,
+		@IOpenerService private readonly openerService: IOpenerService,
 	) {
 		super();
 
@@ -455,6 +497,7 @@ export class ChatMarkdownContentPart extends Disposable implements IChatContentP
 
 			store.add(markdownDecorationsRenderer.walkTreeAndAnnotateReferenceLinks(this.markdown, result.element));
 			store.add(openPicturesInViewer(result.element, this.instantiationService));
+			store.add(openWindowsPathsExternally(result.element, this.openerService));
 
 			const layoutParticipants = new Lazy(() => {
 				const observer = store.add(new dom.DisposableResizeObserver('ChatMarkdownContentPart.mathLayout', () => this.mathLayoutParticipants.forEach(layout => layout())));

@@ -453,6 +453,7 @@ import { pathToFileURL } from 'node:url';
 	run('translations', process.execPath, ['build/l10n.mjs', 'check']);
 	run('MCP entries against pi', process.execPath, ['build/checks.mjs', 'check-mcp']);
 	run('connector tests', process.execPath, ['build/checks.mjs', 'test-connector']);
+	run('workbench pure tests', process.execPath, ['build/checks.mjs', 'test-workbench-pure']);
 
 	process.stdout.write('\n');
 	let failed = false;
@@ -486,9 +487,60 @@ import { pathToFileURL } from 'node:url';
 		}
 	}
 
+	// test-workbench-pure -- runs pure `src/vs/` tests (node:test based, no DOM/browser harness).
+	/*
+	 * The workbench has no unit test runner in PiCode, so pure modules are tested with plain
+	 * `node:test` files. Any `.test.ts` in a `test/common` folder under `src/vs/workbench/contrib`
+	 * that imports `node:test` and does not import `src/vs/base` (whose sources use TS syntax that
+	 * `--experimental-strip-types` cannot strip) is considered a pure test. The `.js` -> `.ts` loader
+	 * hook lets those tests keep the repo import convention.
+	 *
+	 * Usage: node build/checks.mjs test-workbench-pure
+	 */
+	async function cmdTestWorkbenchPure(cli) {
+		const { execFileSync } = await import('node:child_process');
+		const fs = await import('node:fs');
+		const path = await import('node:path');
+		const { pathToFileURL } = await import('node:url');
+		const root = path.resolve(import.meta.dirname, '..');
+		const contrib = path.join(root, 'src', 'vs', 'workbench', 'contrib');
+		const loader = pathToFileURL(path.join(root, 'build', 'ts-resolve-loader.mjs')).href;
+		const files = [];
+		const walk = (dir) => {
+			for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+				if (entry.name === 'node_modules' || entry.name === '.git') {
+					continue;
+				}
+				const full = path.join(dir, entry.name);
+				if (entry.isDirectory()) {
+					walk(full);
+				} else if (entry.isFile() && entry.name.endsWith('.test.ts') && /(?:^|[\\/])test[\\/]common[\\/]/.test(full)) {
+					const content = fs.readFileSync(full, 'utf8');
+					if (/from\s+['"]node:test['"]/.test(content) && !/from\s+['"][^'"]*\/base\//.test(content)) {
+						files.push(full);
+					}
+				}
+			}
+		};
+		walk(contrib);
+		files.sort();
+		let failed = false;
+		for (const full of files) {
+			process.stdout.write(`\n-- ${path.relative(root, full)}\n`);
+			try {
+				execFileSync(process.execPath, ['--experimental-strip-types', '--import', loader, '--test', path.relative(root, full)], { stdio: 'inherit', cwd: root });
+			} catch {
+				failed = true;
+			}
+		}
+		if (failed) {
+			process.exit(1);
+		}
+	}
 
 
-const USAGE = `usage: node build/checks.mjs <check-mcp|patch-languageserver|patch-gulp-electron|prune-binaries|test-connector|verify>\n`;
+
+const USAGE = `usage: node build/checks.mjs <check-mcp|patch-languageserver|patch-gulp-electron|prune-binaries|test-connector|test-workbench-pure|verify>\n`;
 const cli = process.argv.slice(2);
 
 async function dispatch() {
@@ -503,6 +555,8 @@ async function dispatch() {
 			return cmdPruneBinaries(cli.slice(1));
 		case 'test-connector':
 			return cmdTestConnector(cli.slice(1));
+		case 'test-workbench-pure':
+			return cmdTestWorkbenchPure(cli.slice(1));
 		case 'verify':
 			return cmdVerify(cli.slice(1));
 		default:

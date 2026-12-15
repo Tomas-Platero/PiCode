@@ -42,6 +42,7 @@ import {
 } from './permissions';
 import { editorTools, toolSetSignature, type EditorToolInfo } from './mcpTools';
 import { toolInputText, toolOutputText, toolProgress } from './progress';
+import { appendDelta, commandEnded, commandStarted, extractCommandText, extractStreamText, forgetCommand, isStreamedCommand } from './command-output';
 import { piNotice, type PiNotices } from './pi-notices';
 import { isMemoryTool, isMemoryWriteCall, memoryCard, memoryCardData, memoryToolCard, type MemoryCard, type MemoryCardState } from './memory-cards';
 import { LateTurnCollector, type LateTurnEvent } from './late-turn';
@@ -159,6 +160,7 @@ interface PiEvent {
 	readonly toolName?: string;
 	readonly args?: unknown;
 	readonly result?: unknown;
+	readonly partialResult?: unknown;
 	readonly isError?: boolean;
 }
 
@@ -543,6 +545,11 @@ function pushPlanCard(stream: vscode.ChatResponseStream, toolCallId: string, res
 	try {
 		const details = (result as { details?: PlanResultDetails } | undefined)?.details;
 		const running = result === undefined;
+		if (!running && details?.saveError !== undefined) {
+			// The reason the plan could not be saved, so the real cause is in the log instead of
+			// only the card's plain sentence.
+			log(`the plan could not be saved: ${details.saveError}`);
+		}
 		const part = new vscode.ChatToolInvocationPart(PRESENT_PLAN_TOOL, toolCallId);
 		part.invocationMessage = vscode.l10n.t('Writing the plan…');
 		part.pastTenseMessage = details?.file === undefined
@@ -883,7 +890,7 @@ export function generatedImageMarkdown(path: string): string {
 /** How long a slash command that began no agent run is given before its turn is ended, in milliseconds. */
 const COMMAND_GRACE_MS = 1_500;
 
-export async function runTurn(session: PiSession, prompt: string, stream: vscode.ChatResponseStream, token: vscode.CancellationToken, showReasoning: boolean, log: (line: string) => void, sessionCwd: string, images: readonly PiImage[] = [], turn: TurnHolder = turnContext, onAssistantResponse?: (message: unknown, cancelled: boolean) => Promise<void>, asked: string = prompt): Promise<string> {
+export async function runTurn(session: PiSession, prompt: string, stream: vscode.ChatResponseStream, token: vscode.CancellationToken, showReasoning: boolean, log: (line: string) => void, sessionCwd: string, images: readonly PiImage[] = [], turn: TurnHolder = turnContext, onAssistantResponse?: (message: unknown, cancelled: boolean) => Promise<void>, asked: string = prompt, sessionResource?: string): Promise<string> {
 	// One ledger per turn: the card says what THIS answer changed, even while another chat's turn
 	// is changing other files at the same time.
 	const ledger = new TurnEditLedger();
@@ -980,6 +987,12 @@ export async function runTurn(session: PiSession, prompt: string, stream: vscode
 				// A file this tool is about to write is snapshotted now — this is where the "before"
 				// still exists on disk; by the tool's end it does not.
 				snapshotToolTarget(ledger, event.toolName, event.args, sessionCwd);
+				// A shell command's live output goes to the "PiCode Commands" output channel, headed by
+				// the command it runs: pi sends cumulative snapshots while it runs (see below).
+				if (isStreamedCommand(event.toolName)) {
+					const command = extractCommandText(event.args);
+					commandStarted(command !== undefined ? `▶ ${command}` : `▶ ${event.toolName}`);
+				}
 				// Any other tool keeps a row of its own in the transcript: the pill's line is
 				// gone the moment it ends, and the answer should still say what was run.
 				if (!hasOwnToolCard(event.toolName) && typeof event.toolCallId === 'string') {
@@ -987,9 +1000,19 @@ export async function runTurn(session: PiSession, prompt: string, stream: vscode
 				}
 				return;
 			}
+			if (event.type === 'tool_execution_update' && typeof event.toolName === 'string' && typeof event.toolCallId === 'string') {
+				if (isStreamedCommand(event.toolName)) {
+					appendDelta(event.toolCallId, extractStreamText(event.partialResult));
+				}
+				return;
+			}
 			if (event.type === 'tool_execution_end' && typeof event.toolName === 'string' && typeof event.toolCallId === 'string') {
 				const endArgs = event.args ?? toolCallArgs.get(event.toolCallId);
 				toolCallArgs.delete(event.toolCallId);
+				if (isStreamedCommand(event.toolName)) {
+					commandEnded(event.isError === true ? '✖ failed' : '✔ finished');
+					forgetCommand(event.toolCallId);
+				}
 				// A file this tool has written lands in the ledger — when the tool succeeded;
 				// a failed tool did not change the file, and the card never says it did.
 				recordToolResult(ledger, event.toolName, endArgs, event.isError, sessionCwd);
@@ -1110,9 +1133,15 @@ export async function runTurn(session: PiSession, prompt: string, stream: vscode
 		});
 
 		const cancellation = token.onCancellationRequested(() => {
-			// Cancelling at pi is what makes the turn end; a host-side timeout would invent an
-			// ending pi never had.
-			void session.abort().catch(() => undefined);
+			// A cancellation is a Stop only while this request's session is still the one in
+			// front. When the user merely switched conversations, pi keeps working in the
+			// background — the model stays alive while its request runs — instead of being cut
+			// off mid-work.
+			const resource = sessionResource ?? turn.chatKey;
+			const active = vscode.window.activeChatPanelSessionResource?.toString();
+			if (active !== undefined && resource !== undefined && active === resource) {
+				void session.abort().catch(() => undefined);
+			}
 		});
 
 		// pi refuses a prompt while it is streaming unless it is told how to queue it: «Agent is already
@@ -2693,8 +2722,12 @@ export function registerPiAgent(context: vscode.ExtensionContext, deps: AgentDep
 		active = chat;
 		return chat;
 	};
-	/** The chat the person is looking at (its resource, from the core), or the one that spoke last. */
-	const chatOf = (key: unknown): ChatPi | undefined => (typeof key === 'string' ? chats.get(key) : undefined) ?? active;
+	/**
+	 * The chat the person is looking at (its resource, from the core), or the one that spoke last.
+	 * An explicit key that has no live chat yet (a session just opened, nothing sent) is not the
+	 * previous chat: answering with `active` would show another session's context, model and usage.
+	 */
+	const chatOf = (key: unknown): ChatPi | undefined => typeof key === 'string' && key.length > 0 ? chats.get(key) : active;
 	let lastContext: { readonly signature: string; readonly breakdown: IContextBreakdown } | undefined;
 	// pi 1.6 models such as GPT-6.2 refuse some levels, and pi quietly moves a refused choice to the
 	// nearest one it accepts: the chat's picker greys out what this model cannot do instead.
@@ -3241,7 +3274,7 @@ const handler: vscode.ChatRequestHandler = async (request, _context, stream, tok
 				const answeringBranch = chat.worktree === cwd ? await currentBranch(cwd) : undefined;
 				answeringChats.set(chat.turn, { name: chat.sessionManager?.getSessionName() ?? request.prompt.slice(0, 60), startedAt: Date.now(), ...(answeringBranch === undefined ? {} : { branch: answeringBranch }) });
 				await runTurn(chat.session, framed, stream, token, settings.showReasoning, deps.log, cwd, attached.images, chat.turn,
-					agentDir === undefined ? undefined : (message, cancelled) => settleFirstRecoveryResponse(agentDir, piRuntimeRoot(deps.distributionRoot), message, cancelled, deps.log), request.prompt);
+					agentDir === undefined ? undefined : (message, cancelled) => settleFirstRecoveryResponse(agentDir, piRuntimeRoot(deps.distributionRoot), message, cancelled, deps.log), request.prompt, chat.key);
 				if (watched !== undefined && slash !== undefined && !token.isCancellationRequested
 					&& await judgeCommandRun(chat.session, slash.name, slash.args, watched, stream)) {
 					sessionChangedEmitter.fire();

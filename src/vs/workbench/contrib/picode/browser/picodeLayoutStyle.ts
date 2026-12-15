@@ -100,14 +100,13 @@ const REVIEW_TAB_ORDER = [
 	'workbench.panel.output',
 	'workbench.panel.repl',
 	'workbench.view.debug',
-	'workbench.view.extensions',
 ];
 
-/** Tabs the panel brought that the Agent layout keeps off the review bar's row (problems, output, debug console). */
-const SELDOM_USED_TABS = ['workbench.panel.markers', 'workbench.panel.output', 'workbench.panel.repl'];
+/** Tabs the Agent layout keeps off the review bar's row: the panel's own (problems, output, debug console) and the classic Extensions view (the Extensions page has its own entry in the sessions column). */
+const SELDOM_USED_TABS = ['workbench.panel.markers', 'workbench.panel.output', 'workbench.panel.repl', 'workbench.view.extensions'];
 
-/** Whether those tabs already left the row once. */
-const TABS_TRIMMED_KEY = 'picode.layout.reviewTabsTrimmed';
+/** Whether those tabs already left the row once. Bumped when the set changes, so the trim re-applies once. */
+const TABS_TRIMMED_KEY = 'picode.layout.reviewTabsTrimmed2';
 
 /** This workspace's own layout, so each window keeps the one it was given. */
 const WINDOW_LAYOUT_KEY = 'picode.layout.window';
@@ -417,6 +416,9 @@ class PicodeLayoutContribution extends Disposable implements IWorkbenchContribut
 			this.openLayoutPane(SESSIONS_CONTAINER_ID, ViewContainerLocation.AuxiliaryBar),
 			this.openLayoutPane(CHAT_CONTAINER_ID, ViewContainerLocation.Panel),
 		]);
+		// The seldom-used tabs leave the row on every start until the mark is set, so a tab the
+		// person pinned back by hand stays — and a later change to that set applies once more.
+		this.trimReviewTabs();
 		if (!firstTime) {
 			// Every start opens on Status, not on whichever tab the bar was left on (the workbench
 			// restores that one, usually the file explorer). A wide bar already shows Status as its column.
@@ -441,9 +443,9 @@ class PicodeLayoutContribution extends Disposable implements IWorkbenchContribut
 
 	/**
 	 * The review bar's tabs in a working order: status, files, search, source control, then the
-	 * terminal and what the panel brought (problems, output, debug console), then debugging and
-	 * extensions. Any other tab keeps its place after those. The bar keeps its order in the same
-	 * record the user's own drags write to (and listens to it), so this rewrites that record.
+	 * terminal and what the panel brought, then debugging. Any other tab keeps its place after
+	 * those. The bar keeps its order in the same record the user's own drags write to (and listens
+	 * to it), so this rewrites that record.
 	 */
 	private orderReviewTabs(): void {
 		let items: { id: string; pinned?: boolean }[];
@@ -459,17 +461,35 @@ class PicodeLayoutContribution extends Disposable implements IWorkbenchContribut
 			const index = REVIEW_TAB_ORDER.indexOf(id);
 			return index === -1 ? REVIEW_TAB_ORDER.length : index;
 		};
-		let ordered = items.map((item, index) => ({ item, index })).sort((a, b) => rank(a.item.id) - rank(b.item.id) || a.index - b.index).map(({ item }) => item);
-		// Once: the tabs seldom used here leave the row (their shortcuts, and a right click on the
-		// row, still bring them). Done only the first time, so a tab put back by hand stays.
-		const trimmed = this.storageService.getBoolean(TABS_TRIMMED_KEY, StorageScope.PROFILE, false);
-		if (!trimmed) {
-			ordered = ordered.map(item => SELDOM_USED_TABS.includes(item.id) ? { ...item, pinned: false } : item);
-			this.storageService.store(TABS_TRIMMED_KEY, true, StorageScope.PROFILE, StorageTarget.USER);
-		}
-		if (!trimmed || ordered.some((item, index) => item !== items[index])) {
+		const ordered = items.map((item, index) => ({ item, index })).sort((a, b) => rank(a.item.id) - rank(b.item.id) || a.index - b.index).map(({ item }) => item);
+		if (ordered.some((item, index) => item !== items[index])) {
 			this.storageService.store(PINNED_TABS_KEY, JSON.stringify(ordered), StorageScope.PROFILE, StorageTarget.USER);
 		}
+	}
+
+	/**
+	 * The tabs the Agent layout keeps off the review bar's row (the panel's own and the classic
+	 * Extensions view) leave it once, on any start until the mark is set — so a tab the person
+	 * pinned back by hand stays.
+	 */
+	private trimReviewTabs(): void {
+		if (this.storageService.getBoolean(TABS_TRIMMED_KEY, StorageScope.PROFILE, false)) {
+			return;
+		}
+		let items: { id: string; pinned?: boolean }[];
+		try {
+			items = JSON.parse(this.storageService.get(PINNED_TABS_KEY, StorageScope.PROFILE, '[]'));
+		} catch {
+			return;
+		}
+		if (!Array.isArray(items) || items.length === 0) {
+			return;
+		}
+		const updated = items.map(item => SELDOM_USED_TABS.includes(item.id) ? { ...item, pinned: false } : item);
+		if (updated.some((item, index) => item !== items[index])) {
+			this.storageService.store(PINNED_TABS_KEY, JSON.stringify(updated), StorageScope.PROFILE, StorageTarget.USER);
+		}
+		this.storageService.store(TABS_TRIMMED_KEY, true, StorageScope.PROFILE, StorageTarget.USER);
 	}
 
 	/**
