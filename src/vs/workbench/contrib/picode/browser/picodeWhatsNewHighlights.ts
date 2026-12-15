@@ -37,6 +37,21 @@ export interface IWhatsNewHighlight {
 export function whatsNewHighlights(): readonly IWhatsNewHighlight[] {
 	return [
 		{
+			id: 'memory',
+			since: '4.0.10',
+			plan: 'free',
+			icon: Codicon.database,
+			title: localize('picodeWhatsNew.memory.title', "Your memory, all in one place"),
+			summary: localize('picodeWhatsNew.memory.summary', "What PiCode remembers about your projects now has its own page, where you can read it, search it and check it's healthy — like Artifacts, beside the chat."),
+			points: [
+				localize('picodeWhatsNew.memory.point1', "Search the memories of your project and narrow them down by type, scope and date."),
+				localize('picodeWhatsNew.memory.point2', "The Status tab checks that the memory is working and tells you straight away if it isn't answering."),
+				localize('picodeWhatsNew.memory.point3', "You'll find *Memory* in the sessions column in Agent, just under *Extensions*, and with its own icon in Editor."),
+			],
+			preview: 'artifacts',
+			action: 'showStatus',
+		},
+		{
 			id: 'timeMachine',
 			since: '4.0.0',
 			plan: 'free',

@@ -24,6 +24,30 @@ export interface IWhatsNewFix {
 export function whatsNewFixes(): readonly IWhatsNewFix[] {
 	return [
 		{
+			since: '4.0.10',
+			text: localize('picodeWhatsNew.fix.clickablePaths', "**Paths in answers are links now.** When PiCode writes the path of a folder or a file, like `D:\\projects\\notes`, you can click it: a folder opens in File Explorer and a file opens with the program that handles it."),
+		},
+		{
+			since: '4.0.10',
+			text: localize('picodeWhatsNew.fix.contextPerSession', "**Each conversation shows its own context.** Opening another chat no longer shows the context and the cost of the one you had before: Status follows the chat you have in front of you."),
+		},
+		{
+			since: '4.0.10',
+			text: localize('picodeWhatsNew.fix.planPerSession', "**A plan stays with its conversation.** A plan made in Plan mode no longer follows you into other chats: each plan shows up only in the session it was made in."),
+		},
+		{
+			since: '4.0.10',
+			text: localize('picodeWhatsNew.fix.draftAndThinking', "**What you typed and what the agent thought are still there.** Close PiCode or move to another chat and come back: the message you hadn't sent yet and the reasoning of the answer are back where you left them."),
+		},
+		{
+			since: '4.0.10',
+			text: localize('picodeWhatsNew.fix.switchKeepsWorking', "**Changing conversations doesn't stop the work.** If you move to another chat while the agent is busy, it keeps going in the background and the answer is waiting for you when you come back."),
+		},
+		{
+			since: '4.0.10',
+			text: localize('picodeWhatsNew.fix.extensionsShortcut', "**Extensions, one shortcut away.** Ctrl+Shift+X opens the Extensions page. In the Agent layout its icon is no longer in the right-hand bar, since the page is already under *Customization*."),
+		},
+		{
 			since: '4.0.9',
 			text: localize('picodeWhatsNew.fix.refreshProviders', "**Refresh your providers' models.** *Settings › Providers and models* has a *Refresh* button that asks each connected service for its current list and adds what is new, without touching the models you already had. That is how NaN now shows Claude Opus 5.5, Sonnet 5.5 and Haiku 5.5, GPT 6 Astra, GPT 6.1 Sol and Terra, and GLM 5.4; and when a service has no key or refuses it, Refresh tells you which."),
 		},
