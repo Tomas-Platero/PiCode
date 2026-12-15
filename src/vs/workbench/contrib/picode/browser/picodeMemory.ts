@@ -387,7 +387,6 @@ class PicodeMemoryEditor extends EditorPane {
 				this.itemStore.add(addDisposableListener(clear, EventType.CLICK, e => { e.stopPropagation(); void this.run(MEMORY_CLEAR_FILTER_COMMAND); }));
 			}
 		}
-		action(Codicon.pulse, localize('picode.overview.memoryCheckRow', "Check memory"), () => void this.run(MEMORY_CHECK_COMMAND));
 	}
 
 	private drawStatusTab(): void {
