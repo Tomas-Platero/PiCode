@@ -27,6 +27,9 @@ const closeIcon = registerIcon('panel-close', Codicon.close, localize('closeIcon
 const panelIcon = registerIcon('panel-layout-icon', Codicon.layoutPanel, localize('togglePanelOffIcon', 'Icon to toggle the panel off when it is on.'));
 const panelOffIcon = registerIcon('panel-layout-icon-off', Codicon.layoutPanelOff, localize('togglePanelOnIcon', 'Icon to toggle the panel on when it is off.'));
 
+/** PiCode's Agent layout keeps the chat in the panel, so the panel's own hide and maximize stay out. */
+const PICODE_NOT_AGENT_LAYOUT = ContextKeyExpr.notEquals('config.picode.appearance.layout', 'agent');
+
 export class TogglePanelAction extends Action2 {
 
 	static readonly ID = 'workbench.action.togglePanel';
@@ -44,6 +47,8 @@ export class TogglePanelAction extends Action2 {
 			},
 			icon: closeIcon,
 			f1: true,
+			// Neither the button nor Ctrl+J may take the chat away.
+			precondition: PICODE_NOT_AGENT_LAYOUT,
 			category: Categories.View,
 			metadata: {
 				description: localize('openAndClosePanel', 'Open/Show and Close/Hide Panel'),
@@ -71,9 +76,6 @@ export class TogglePanelAction extends Action2 {
 
 registerAction2(TogglePanelAction);
 
-/** PiCode's Agent layout keeps the chat in the panel, so the panel's own hide and maximize stay out. */
-const PICODE_NOT_AGENT_LAYOUT = ContextKeyExpr.notEquals('config.picode.appearance.layout', 'agent');
-
 MenuRegistry.appendMenuItem(MenuId.PanelTitle, {
 	command: {
 		id: TogglePanelAction.ID,
@@ -91,7 +93,7 @@ registerAction2(class extends Action2 {
 			id: 'workbench.action.closePanel',
 			title: localize2('closePanel', 'Hide Panel'),
 			category: Categories.View,
-			precondition: PanelVisibleContext,
+			precondition: ContextKeyExpr.and(PanelVisibleContext, PICODE_NOT_AGENT_LAYOUT),
 			f1: true,
 		});
 	}
@@ -335,6 +337,7 @@ MenuRegistry.appendMenuItems([
 			when:
 				ContextKeyExpr.and(
 					IsAuxiliaryWindowContext.negate(),
+					PICODE_NOT_AGENT_LAYOUT,
 					ContextKeyExpr.or(
 						ContextKeyExpr.equals('config.workbench.layoutControl.type', 'toggles'),
 						ContextKeyExpr.equals('config.workbench.layoutControl.type', 'both')

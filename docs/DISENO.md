@@ -314,3 +314,17 @@ lateral a la izquierda), pase lo que pase con lo que el diseño Agent recordaba.
 - **Lo que pi hace solo, como una línea, no como un mensaje tuyo.** Un turno que pi lanza al terminar un trabajo en segundo plano ya no sale como burbuja a la derecha: es una línea fina centrada (*Continued on its own after "Build" finished*). Debajo, el trabajo que lo provocó en una línea (*Done*, *Failed*… con *Show output*), sus pasos plegados en *Finished in N steps* y dicho en palabras (*Ran npm test*, *Read job-5.log*), y lo que escribió.
 - **La lista de sesiones dice qué conversación está ocupada.** Con agentes o un turno propio en marcha, la fila lleva el indicador de carga y *2 agents working* o *Working on its own*.
 - **Lo que no se inventa:** gentle-pi no publica el resultado de cada agente, así que la fila terminada dice cuántos pasos dio, no un resumen. No hay barra de progreso porque los agentes no publican su avance. Los títulos del plegable de razonamiento («Waiting for child») los escribe el modelo, no PiCode.
+
+## El buscador (2026-12-17)
+
+> *"Quiero un buscador para todo, no solo sesiones"*
+
+- Una sola ventana centrada (`picodeAgentSearch.ts`) para *Agent* y *Editor*; es también el
+  *Historial* del chat de *Editor*.
+- Tres columnas: las categorías a la izquierda, los resultados en el centro y a la derecha la
+  vista previa del elegido. Con la ventana estrecha se va la vista previa.
+- Categorías: *Todo*, *Te esperan*, *Sesiones*, *Archivos*, *En los archivos*, *Comandos*,
+  *Ajustes* y *Memoria* (Tab cambia de categoría). *En los archivos* y *Memoria* buscan desde
+  dos letras. De dónde sale cada una: `picodeSearchSources.ts`.
+- El robot con la lupa vive al pie de las categorías y va más rápido mientras busca. Quieto con
+  *Reduce motion* o sin *Animaciones divertidas*.

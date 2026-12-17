@@ -13,7 +13,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { AgentTaskRow } from '../src/gentle-agents-store.ts';
 import type { BackgroundJobStatus } from '../src/status-contract.ts';
-import { FINISHED_AGENTS_SHOWN, elapsedLabel, rowIcon, taskBoard, taskDetail, taskFacts, taskState, taskSummary, taskTitle } from '../src/tasks-rows.ts';
+import { FINISHED_AGENTS_SHOWN, elapsedLabel, rowIcon, taskBoard, taskLine, taskDetail, taskFacts, taskState, taskSummary, taskTitle } from '../src/tasks-rows.ts';
 
 const job = (jobNumber: string, label?: string): BackgroundJobStatus =>
 	({ jobNumber, ...(label === undefined ? {} : { label }), startedAt: 1_000 });
@@ -140,4 +140,24 @@ test('chats answering show only when several answer at once, first, by name, bra
 	assert.equal(rowIcon(first), 'comment-discussion');
 	assert.deepEqual(taskFacts(first, 61_000).map(fact => fact.detail), ['1m', 'read a.ts', 'picode/fix-login']);
 	assert.equal(taskSummary(two), '3 running');
+});
+
+const agentRow = (status: AgentTaskRow['status'], extra: Partial<AgentTaskRow> = {}): AgentTaskRow =>
+	({ id: 'a1', agent: 'gentle-ai-worker', label: 'Write the tests', status, startedAt: 1_000, turns: 1, toolCalls: 2, lastStep: '', ...extra }) as AgentTaskRow;
+
+test('a running agent says what it is doing in words, not the tool name', () => {
+	assert.deepEqual(taskLine({ kind: 'agent', agent: agentRow('running', { activeTool: 'grep' }) }, 61_000),
+		{ kind: 'agent', state: 'running', activity: 'Searching the code', time: '1m', startedAt: 1_000 });
+});
+
+test('a failed agent says why, in the provider\'s words when there are some', () => {
+	const failed = agentRow('failed', { error: 'No API key', endedAt: 31_000 });
+	assert.deepEqual(taskLine({ kind: 'agent', agent: failed }, 90_000),
+		{ kind: 'agent', state: 'failed', activity: 'No API key', time: '30s', startedAt: 1_000, endedAt: 31_000 });
+});
+
+test('a job with a name shows its command under it; a nameless one does not repeat it', () => {
+	const named = { jobNumber: '1', label: 'Build', command: 'npm run build', startedAt: 1_000 };
+	assert.equal(taskLine({ kind: 'job', job: named }, 61_000).activity, 'npm run build');
+	assert.equal(taskLine({ kind: 'job', job: { jobNumber: '2', command: 'npm test', startedAt: 1_000 } }, 61_000).activity, '');
 });

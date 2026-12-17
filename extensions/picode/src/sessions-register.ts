@@ -151,6 +151,9 @@ export function registerPiSessionsProvider(options: PiSessionsOptions): { fireCh
 				const git = record === undefined ? undefined : rowGitFor(record, defaultBranchNow(record.cwd, () => changed.fire()));
 				// A session in its own copy shows what it changed there, like the other agents' rows.
 				const changes = record?.worktree && fs.existsSync(record.cwd) ? rowChangesOf(record.cwd, copyChangesNow(record.cwd, () => changed.fire())) : undefined;
+				// The folder this conversation belongs to, so the panel can tell projects apart: the
+				// transcript's own header names it, and the session store is the fallback.
+				const workingDirectoryPath = file.cwd ?? (record === undefined || record.cwd.length === 0 ? undefined : record.cwd);
 				return {
 					resource: vscode.Uri.from({ scheme: PI_SESSION_SCHEME, path: `/${file.id}` }),
 					// The name the owner gave it, else its first prompt.
@@ -164,7 +167,10 @@ export function registerPiSessionsProvider(options: PiSessionsOptions): { fireCh
 					...(changes === undefined ? {} : { changes }),
 					// A conversation whose agents are still working says so, with the list's own spinner.
 					...(busy.has(file.id) ? { status: vscode.ChatSessionStatus.InProgress, description: busy.get(file.id) } : {}),
-					...(git === undefined ? {} : { badge: git.badge, metadata: { picodeGit: { branches: git.branches, repo: githubRepoNow(record!.cwd, () => changed.fire()), ...(record!.worktree ? { worktree: true } : {}) } } }),
+					...((git === undefined && workingDirectoryPath === undefined) ? {} : { ...(git === undefined ? {} : { badge: git.badge }), metadata: {
+						...(workingDirectoryPath === undefined ? {} : { workingDirectoryPath }),
+						...(git === undefined ? {} : { picodeGit: { branches: git.branches, repo: githubRepoNow(record!.cwd, () => changed.fire()), ...(record!.worktree ? { worktree: true } : {}) } }),
+					} }),
 				};
 			});
 			// Rows nobody touched come back as the objects the panel already has, so the list does

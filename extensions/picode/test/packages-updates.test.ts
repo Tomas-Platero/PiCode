@@ -202,7 +202,7 @@ test('a product package offers the tested version instead of npm latest', async 
 
 test('a product package with nothing newer tested is up to date, and only an unread list is unknown', async () => {
 	const { cache, flights } = privateCache();
-	const row = [{ path: 'C:\\p\\npm\\node_modules\\gentle-pi', name: 'gentle-pi', version: '5.3.0', source: 'npm:gentle-pi@5.3.0' }];
+	const row = [{ path: 'C:\\p\\npm\\node_modules\\gentle-pi', name: 'gentle-pi', version: '5.3.0', source: 'npm:gentle-pi@5.4.0' }];
 	const state = async (testedVersions: unknown) => (await checkPackageUpdates(row, { cache, flights, installedVersions: {}, testedVersions }))[0].state;
 	assert.equal(await state([]), 'current');
 	assert.equal(await state(undefined), 'unknown');

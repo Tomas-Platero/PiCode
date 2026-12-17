@@ -1973,12 +1973,14 @@ have to be updated for changes to the rules above, or to support more deeply nes
 			position: relative;
 
 			.chat-input-picker-label {
+				min-width: 0;
 				overflow: hidden;
+				white-space: nowrap;
 				text-overflow: ellipsis;
 			}
 
 			.codicon + .chat-input-picker-label {
-				margin-left: 6px;
+				margin-left: 0;
 			}
 
 			.codicon {
@@ -1999,6 +2001,8 @@ have to be updated for changes to the rules above, or to support more deeply nes
 	border-radius: var(--vscode-cornerRadius-small);
 	display: flex;
 	align-items: center;
+	gap: 6px;
+	min-width: 0;
 	color: var(--vscode-icon-foreground);
 }
 
@@ -2065,7 +2069,9 @@ have to be updated for changes to the rules above, or to support more deeply nes
 			position: relative;
 
 			.chat-input-picker-label {
+				min-width: 0;
 				overflow: hidden;
+				white-space: nowrap;
 				text-overflow: ellipsis;
 			}
 
@@ -2086,7 +2092,7 @@ have to be updated for changes to the rules above, or to support more deeply nes
 			}
 
 			.codicon + .chat-input-picker-label {
-				margin-left: 2px;
+				margin-left: 0;
 			}
 
 			.codicon {
@@ -2113,6 +2119,8 @@ have to be updated for changes to the rules above, or to support more deeply nes
 	padding: 0 var(--vscode-spacing-size60);
 	display: flex;
 	align-items: center;
+	gap: 6px;
+	min-width: 0;
 	color: var(--vscode-icon-foreground);
 }
 
@@ -2123,6 +2131,8 @@ have to be updated for changes to the rules above, or to support more deeply nes
 	border-radius: var(--vscode-cornerRadius-small);
 	display: flex;
 	align-items: center;
+	gap: 6px;
+	min-width: 0;
 	color: var(--vscode-icon-foreground);
 }
 
@@ -2175,7 +2185,7 @@ have to be updated for changes to the rules above, or to support more deeply nes
 .interactive-session .chat-input-toolbars .monaco-action-bar .actions-container,
 .interactive-session .chat-secondary-toolbar .monaco-action-bar .actions-container {
 	display: flex;
-	gap: 2px;
+	gap: 6px;
 }
 
 .interactive-session .chat-input-toolbars .chat-sessionPicker-container,

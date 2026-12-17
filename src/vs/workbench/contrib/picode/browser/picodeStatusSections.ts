@@ -20,7 +20,7 @@ import { IStorageService, StorageScope, StorageTarget } from '../../../../platfo
  * tab (they are one component) and kept with the profile. Hidden sections come back from the
  * right-click menu of any section title, the Status tab's menu or the Command Palette.
  */
-export type PicodeStatusSectionId = 'environment' | 'context' | 'connectors' | 'changes' | 'tasks' | 'github' | 'jira' | 'memory';
+export type PicodeStatusSectionId = 'environment' | 'context' | 'connectors' | 'changes' | 'github' | 'jira' | 'memory';
 
 const SECTIONS_KEY = 'picode.status.sections';
 
@@ -36,7 +36,6 @@ function sectionLabels(): readonly (readonly [PicodeStatusSectionId, string])[] 
 		['context', localize('picode.overview.context', "Context")],
 		['connectors', localize('picode.overview.connectors', "MCP servers")],
 		['changes', localize('picode.overview.changes', "Changes")],
-		['tasks', localize('picode.overview.tasks', "Tasks")],
 		['github', localize('picodeIssuesGithubTitle', "GitHub issues")],
 		['jira', localize('picodeIssuesJiraTitle', "Jira issues")],
 		['memory', localize('picode.overview.memory', "Memory")],

@@ -23,7 +23,7 @@ import * as vscode from 'vscode';
 import { todoDetail, todoIcon, todoProgress, type TodoBoard, type TodoRow } from './agent-todo';
 import type { AgentTaskRow } from './gentle-agents-store';
 import type { BackgroundJobStatus } from './status-contract';
-import { rowIcon, taskBoard, taskDetail, taskFacts, taskSummary, taskTitle, type ChatTurnRow, type TaskBoard, type TaskFact, type TaskRow } from './tasks-rows';
+import { rowIcon, taskBoard, taskDetail, taskFacts, taskLine, taskSummary, taskTitle, type ChatTurnRow, type TaskBoard, type TaskFact, type TaskLine, type TaskRow } from './tasks-rows';
 
 /** The view id, which the manifest also declares: the two must not drift. */
 export const TASKS_VIEW_ID = 'picode.status.tasks';
@@ -35,7 +35,7 @@ export const TASKS_TRANSCRIPT_COMMAND = 'picode.tasks.openTranscript';
 export const TASKS_DATA_COMMAND = 'picode.tasks.data';
 
 /** One row of the board as the editor draws it. */
-export interface TaskDataRow {
+export interface TaskDataRow extends TaskLine {
 	readonly title: string;
 	readonly detail: string;
 	/** A codicon name. */
@@ -58,15 +58,16 @@ export interface TaskDataTodos {
 }
 
 /** The board as plain data; the rows read the same as the tree's. */
-export function taskBoardData(deps: TasksViewDeps): { readonly summary: string; readonly running: readonly TaskDataRow[]; readonly finished: readonly TaskDataRow[]; readonly todos?: TaskDataTodos } {
-	const board = taskBoard(deps.runningJobs(), deps.agents?.() ?? [], deps.finishedJobs?.() ?? [], deps.chats?.() ?? []);
+export function taskBoardData(deps: TasksViewDeps, chat?: string): { readonly summary: string; readonly running: readonly TaskDataRow[]; readonly finished: readonly TaskDataRow[]; readonly todos?: TaskDataTodos } {
+	// Asked for one chat (the tray over its input), the board holds that chat's work only.
+	const board = taskBoard(deps.runningJobs(chat), deps.agents?.(chat) ?? [], deps.finishedJobs?.(chat) ?? [], chat === undefined ? deps.chats?.() ?? [] : []);
 	const now = deps.now?.() ?? Date.now();
 	const toData = (row: TaskRow): TaskDataRow => row.kind === 'chat'
-		? { title: taskTitle(row), detail: taskDetail(row, now), icon: rowIcon(row), facts: taskFacts(row, now) }
+		? { ...taskLine(row, now, deps.explainFailure), title: taskTitle(row), detail: taskDetail(row, now), icon: rowIcon(row), facts: taskFacts(row, now) }
 		: row.kind === 'job'
-		? { title: taskTitle(row), detail: taskDetail(row, now), icon: rowIcon(row), outputFile: row.job.outputPath, tooltip: row.job.command, facts: taskFacts(row, now, deps.explainFailure) }
-		: { title: taskTitle(row), detail: taskDetail(row, now), icon: rowIcon(row), agentId: row.agent.id, tooltip: row.agent.error ?? (row.agent.lastStep.length > 0 ? row.agent.lastStep : undefined), facts: taskFacts(row, now, deps.explainFailure) };
-	const todos = deps.todos?.();
+		? { ...taskLine(row, now, deps.explainFailure), title: taskTitle(row), detail: taskDetail(row, now), icon: rowIcon(row), outputFile: row.job.outputPath, tooltip: row.job.command, facts: taskFacts(row, now, deps.explainFailure) }
+		: { ...taskLine(row, now, deps.explainFailure), title: taskTitle(row), detail: taskDetail(row, now), icon: rowIcon(row), agentId: row.agent.id, tooltip: row.agent.error ?? (row.agent.lastStep.length > 0 ? row.agent.lastStep : undefined), facts: taskFacts(row, now, deps.explainFailure) };
+	const todos = deps.todos?.(chat);
 	return {
 		summary: taskSummary(board),
 		running: board.running.map(toData),
@@ -92,15 +93,15 @@ type TasksNode =
 
 /** Where the block reads from. The jobs are the chat's own tracker, not a copy of it. */
 export interface TasksViewDeps {
-	readonly runningJobs: () => readonly BackgroundJobStatus[];
+	readonly runningJobs: (chat?: string) => readonly BackgroundJobStatus[];
 	/** The jobs that ended most recently, newest first. */
-	readonly finishedJobs?: () => ReadonlyArray<BackgroundJobStatus & { readonly endedAt: number }>;
+	readonly finishedJobs?: (chat?: string) => ReadonlyArray<BackgroundJobStatus & { readonly endedAt: number }>;
 	/** The subagents gentle-pi last published. */
-	readonly agents?: () => readonly AgentTaskRow[];
+	readonly agents?: (chat?: string) => readonly AgentTaskRow[];
 	/** The chats answering right now. */
 	readonly chats?: () => readonly ChatTurnRow[];
 	/** The task list the agent keeps while it works, when it has one. */
-	readonly todos?: () => TodoBoard | undefined;
+	readonly todos?: (chat?: string) => TodoBoard | undefined;
 	/** Calls the listener when what the agent is doing changes; returns how to stop. */
 	readonly onWorkChange?: (listener: () => void) => () => void;
 	/** Calls the listener when the agents change; returns how to stop. */
@@ -300,7 +301,7 @@ export function registerTasksView(deps: TasksViewDeps): vscode.Disposable {
 		provider,
 		view,
 		vscode.commands.registerCommand(TASKS_REFRESH_COMMAND, () => provider.refresh()),
-		vscode.commands.registerCommand(TASKS_DATA_COMMAND, () => taskBoardData(deps)),
+		vscode.commands.registerCommand(TASKS_DATA_COMMAND, (chat?: unknown) => taskBoardData(deps, typeof chat === 'string' ? chat : undefined)),
 		vscode.commands.registerCommand(TASKS_TRANSCRIPT_COMMAND, (node?: TasksNode | string) => {
 			// The status column passes the task id itself.
 			if (typeof node === 'string') {

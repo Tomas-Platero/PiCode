@@ -26,6 +26,9 @@ test('the progress line names the work, and the bare tool when there is nothing 
 	assert.strictEqual(toolProgress('bash', { command: 'npm test' }), 'bash npm test');
 	assert.strictEqual(toolProgress('mystery', { anything: 1 }), 'mystery');
 	assert.strictEqual(toolProgress('read', undefined), 'read');
+	// gentle-pi's job tools read as the command they run, not as their own names.
+	assert.strictEqual(toolProgress('bash_background', { command: 'npm test' }), 'bash npm test');
+	assert.strictEqual(toolProgress('monitor', { command: 'npm run watch' }), 'bash npm run watch');
 });
 
 test('image tools show a generating status instead of the tool identifier', () => {

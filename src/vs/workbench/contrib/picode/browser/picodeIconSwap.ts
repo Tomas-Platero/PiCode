@@ -17,7 +17,7 @@ import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase 
 import { PICODE_DRAWN_CODICONS, renderPicodeIcon } from './picodeIcons.js';
 
 /** The parts of the window whose icons are drawn, plus every chat and PiCode's own pages (Memory, Artifacts, Extensions). The rest of the editor area and the panels' contents are left alone. */
-const PARTS = '.part.titlebar, .part.activitybar, .part.auxiliarybar, .part.sidebar, .part.panel > .composite.title, .interactive-session, .picode-memory, .picode-artifacts, .picode-extensions';
+const PARTS = '.part.statusbar, .part.titlebar, .part.activitybar, .part.auxiliarybar, .part.sidebar, .part.panel > .composite.title, .interactive-session, .picode-memory, .picode-artifacts, .picode-extensions';
 
 const DRAWN_CLASS = 'picode-drawn';
 const CODICON_PREFIX = 'codicon-';

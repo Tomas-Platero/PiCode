@@ -28,6 +28,7 @@ import {
 	buildGithubUpdate, buildJiraUpdate, GITHUB_STATUSES, IPicodeBoardIssue, IPicodeBoardStatus, IPicodeGithubPatch, IPicodeJiraPatch, IPicodeNamed, IPicodeProjectView, isJiraProjectKey, mapGithubBoardIssues, mapJiraBoardIssues, mapJiraProject,
 	mapEditMetaPriorities, mapEditMetaTypes, mapGithubAssignees, mapGithubLabelNames, mapGithubPulls, type IPicodePull, jiraKeyFromBranch, mapJiraBoardColumns, mapJiraProjectList, mapJiraUsers, mapJiraStatuses, mapNamedList, mapProjectIssueTypes, nextJiraPageToken, parseGithubRepoRef, pickJiraBoardId, pickTransition,
 } from './picodeIssueBoard.js';
+import { checksSummary, IPicodeCheck, IPicodePullComment, IPicodePullSummary, mapAnnotations, mapChecks, mapPull, mapPullComments, mapPulls } from './picodePulls.js';
 import { IPicodeIssue, IPicodeRepo, mapGithubIssues, mapGithubRepos, mapJiraIssues, originFromGitConfig, parseGithubRemote, PicodeIssueSource } from './picodeIssueSources.js';
 
 /**
@@ -36,6 +37,17 @@ import { IPicodeIssue, IPicodeRepo, mapGithubIssues, mapGithubRepos, mapJiraIssu
  * `notVisible`: the app is installed, but not on the repository that was asked for.
  */
 export type PicodeIssuesState = 'ok' | 'notConnected' | 'reconnect' | 'offline' | 'rateLimited' | 'notPro' | 'notInstalled' | 'notVisible';
+
+/** Why pull requests could not be read; `noPermission` means the GitHub app may not read them yet. */
+export type PicodePullsState = PicodeIssuesState | 'noPermission';
+
+export type PicodePullList =
+	| { readonly state: 'ok'; readonly pulls: readonly (IPicodePullSummary & { readonly checks: ReturnType<typeof checksSummary> })[] }
+	| { readonly state: Exclude<PicodePullsState, 'ok'> };
+
+export type PicodePullDetail =
+	| { readonly state: 'ok'; readonly pull: IPicodePullSummary; readonly checks: readonly IPicodeCheck[]; readonly comments: readonly IPicodePullComment[] }
+	| { readonly state: Exclude<PicodePullsState, 'ok'> };
 
 /** What a list is narrowed to: one GitHub repository (`owner/repo`, lower case) or one Jira space (its key). Nothing means everything. */
 export interface IPicodeIssuesScope {
@@ -138,6 +150,13 @@ export interface IPicodeConnectorService {
 	readonly knownWorkspaceRepoKey: string | undefined;
 	/** The pull requests of `branch` in `owner/repo`; undefined when GitHub is not connected, the plan is not Pro or the call failed. */
 	pullsForBranch(repo: string, branch: string): Promise<readonly IPicodePull[] | undefined>;
+	/** `owner/repo` of a folder whose `origin` is on GitHub. */
+	githubRepoOf(folder: URI): Promise<string | undefined>;
+	/** The open pull requests of `owner/repo`, each with the sum of its checks. */
+	listPulls(repo: string): Promise<PicodePullList>;
+	pullDetail(repo: string, number: number): Promise<PicodePullDetail>;
+	/** What a failed check says about each line; empty when it says nothing. */
+	checkNotes(repo: string, checkId: number): Promise<readonly string[]>;
 	/** Asks the cloud service which plan the account is on, and remembers the answer. */
 	refreshPlan(): Promise<void>;
 }
@@ -170,6 +189,13 @@ interface IHttpResult {
 
 /** The cloud service said this account is not Pro. */
 class PicodeNotProError extends Error { }
+
+/** A read of pull requests that ended in something the page can put into words. */
+class PicodePullsError extends Error {
+	constructor(readonly state: 'reconnect' | 'rateLimited' | 'noPermission' | 'notVisible') {
+		super(state);
+	}
+}
 
 function issuesCacheKey(source: PicodeIssueSource, scope: IPicodeIssuesScope): string {
 	return `${source}|${scope.repo ?? ''}|${scope.project ?? ''}`;
@@ -1009,11 +1035,111 @@ class PicodeConnectorServiceImpl extends Disposable implements IPicodeConnectorS
 
 	private async workspaceRepo(): Promise<IPicodeRepo | undefined> {
 		const folder = this.workspaceContextService.getWorkspace().folders[0];
-		if (!folder) {
-			return undefined;
+		return folder ? this.repoAt(folder.uri) : undefined;
+	}
+
+	async githubRepoOf(folder: URI): Promise<string | undefined> {
+		const repo = await this.repoAt(folder);
+		return repo ? `${repo.owner}/${repo.repo}` : undefined;
+	}
+
+	// -- Pull requests ----------------------------------------------------------------------------
+
+	async listPulls(repoRef: string): Promise<PicodePullList> {
+		return this.readPulls(repoRef, async base => {
+			const pulls = mapPulls(await this.pullJson(`${base}/pulls?state=open&per_page=20`));
+			return { state: 'ok', pulls: await Promise.all(pulls.map(async pull => ({ ...pull, checks: checksSummary(await this.pullChecks(base, pull.sha)) }))) };
+		});
+	}
+
+	async pullDetail(repoRef: string, number: number): Promise<PicodePullDetail> {
+		return this.readPulls(repoRef, async base => {
+			const [found, review, conversation] = await Promise.all([
+				this.pullJson(`${base}/pulls/${number}`),
+				this.pullJson(`${base}/pulls/${number}/comments?per_page=50`),
+				this.pullJson(`${base}/issues/${number}/comments?per_page=50`),
+			]);
+			const pull = mapPull(found);
+			if (!pull) {
+				throw new Error('GitHub did not give the pull request.');
+			}
+			return { state: 'ok', pull, checks: await this.pullChecks(base, pull.sha), comments: mapPullComments(review, conversation) };
+		});
+	}
+
+	async checkNotes(repoRef: string, checkId: number): Promise<readonly string[]> {
+		const repo = parseGithubRepoRef(repoRef);
+		try {
+			return repo ? mapAnnotations(await this.pullJson(`${GITHUB_API}/repos/${repo.owner}/${repo.repo}/check-runs/${checkId}/annotations?per_page=20`)) : [];
+		} catch {
+			return [];
+		}
+	}
+
+	/** A missing permission for checks or statuses leaves the pull request readable, without them. */
+	private async pullChecks(base: string, sha: string): Promise<IPicodeCheck[]> {
+		if (!sha) {
+			return [];
+		}
+		const optional = (url: string) => this.pullJson(url).catch(error => {
+			if (error instanceof PicodePullsError && error.state === 'noPermission') {
+				return undefined;
+			}
+			throw error;
+		});
+		const [runs, statuses] = await Promise.all([optional(`${base}/commits/${sha}/check-runs?per_page=50`), optional(`${base}/commits/${sha}/status`)]);
+		return mapChecks(runs, statuses);
+	}
+
+	private async pullJson(url: string): Promise<unknown> {
+		const known = this.etags.get(url);
+		const answer = await this.remote('GET', url, known ? { ifNoneMatch: known.etag } : {});
+		if (answer.status === 304 && known) {
+			return known.json;
+		}
+		if (answer.status === 401) {
+			throw new PicodePullsError('reconnect');
+		}
+		if (answer.rateLimited) {
+			throw new PicodePullsError('rateLimited');
+		}
+		if (answer.status === 403) {
+			throw new PicodePullsError('noPermission');
+		}
+		if (answer.status === 404) {
+			throw new PicodePullsError('notVisible');
+		}
+		if (answer.status < 200 || answer.status >= 300) {
+			throw new Error(`The service answered ${answer.status}.`);
+		}
+		if (answer.etag) {
+			this.etags.set(url, { etag: answer.etag, json: answer.json });
+		}
+		return answer.json;
+	}
+
+	private async readPulls<T>(repoRef: string, read: (base: string) => Promise<T>): Promise<T | { readonly state: Exclude<PicodePullsState, 'ok'> }> {
+		const repo = parseGithubRepoRef(repoRef);
+		if (!repo || !this.isConnected('github')) {
+			return { state: 'notConnected' };
 		}
 		try {
-			const config = await this.fileService.readFile(URI.joinPath(folder.uri, '.git', 'config'));
+			return await read(`${GITHUB_API}/repos/${repo.owner}/${repo.repo}`);
+		} catch (error) {
+			if (error instanceof PicodeNotProError) {
+				return { state: 'notPro' };
+			}
+			if (error instanceof PicodePullsError) {
+				return { state: error.state };
+			}
+			this.logService.warn('[picode.connectors] pull requests could not be read', error);
+			return { state: 'offline' };
+		}
+	}
+
+	private async repoAt(folder: URI): Promise<IPicodeRepo | undefined> {
+		try {
+			const config = await this.fileService.readFile(URI.joinPath(folder, '.git', 'config'));
 			const origin = originFromGitConfig(config.value.toString());
 			return origin ? parseGithubRemote(origin) : undefined;
 		} catch {

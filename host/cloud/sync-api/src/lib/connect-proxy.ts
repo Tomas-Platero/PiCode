@@ -40,8 +40,14 @@ const ALLOWED: Record<ConnectService, ReadonlyArray<{ readonly method: ProxyMeth
     { method: "GET", path: new RegExp(`^${REPO}/issues$`) },
     { method: "GET", path: new RegExp(`^${REPO}/labels$`) },
     { method: "GET", path: new RegExp(`^${REPO}/assignees$`) },
-    // The pull requests of a branch, for the session rows of the Agent layout (read only).
+    // Pull requests, with their checks and comments (Changes page and session rows; read only).
     { method: "GET", path: new RegExp(`^${REPO}/pulls$`) },
+    { method: "GET", path: new RegExp(`^${REPO}/pulls/\\d{1,12}$`) },
+    { method: "GET", path: new RegExp(`^${REPO}/pulls/\\d{1,12}/comments$`) },
+    { method: "GET", path: new RegExp(`^${REPO}/issues/\\d{1,12}/comments$`) },
+    { method: "GET", path: new RegExp(`^${REPO}/commits/[0-9a-f]{40}/check-runs$`) },
+    { method: "GET", path: new RegExp(`^${REPO}/commits/[0-9a-f]{40}/status$`) },
+    { method: "GET", path: new RegExp(`^${REPO}/check-runs/\\d{1,20}/annotations$`) },
     { method: "PATCH", path: new RegExp(`^${REPO}/issues/\\d{1,12}$`) },
   ],
   atlassian: [

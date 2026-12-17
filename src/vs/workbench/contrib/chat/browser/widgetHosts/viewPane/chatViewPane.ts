@@ -50,7 +50,7 @@ import { ILifecycleService, StartupKind } from '../../../../../services/lifecycl
 import { IChatViewTitleActionContext } from '../../../common/actions/chatActions.js';
 import { IChatAgentService } from '../../../common/participants/chatAgents.js';
 import { ChatContextKeys } from '../../../common/actions/chatContextKeys.js';
-import { IChatModel, IChatModelInputState } from '../../../common/model/chatModel.js';
+import { IChatModel, IChatModelInputState, ISerializableChatData } from '../../../common/model/chatModel.js';
 import { CHAT_PROVIDER_ID } from '../../../common/participants/chatParticipantContribTypes.js';
 import { IChatModelReference, IChatService } from '../../../common/chatService/chatService.js';
 import { IChatSessionsService, localChatSessionType } from '../../../common/chatSessionsService.js';
@@ -65,7 +65,9 @@ import { MOUSE_BACK_FORWARD_NAVIGATION_SETTING } from '../../../../../services/h
 import { IWorkbenchLayoutService, LayoutSettings, Position } from '../../../../../services/layout/browser/layoutService.js';
 import { AgentSessionsViewerOrientation, AgentSessionsViewerPosition } from '../../agentSessions/agentSessions.js';
 import { IProgressService } from '../../../../../../platform/progress/common/progress.js';
-import { CHAT_WIDGET_VIEW_STATE_CACHE_LIMIT, ChatViewId, IChatWidgetService, IChatWidgetViewState, setModelPreservingInputTypedWhileLoading } from '../../chat.js';
+import { CHAT_WIDGET_VIEW_STATE_CACHE_LIMIT, ChatViewId, ChatViewPaneTarget, IChatWidget, IChatWidgetService, IChatWidgetViewState, setModelPreservingInputTypedWhileLoading } from '../../chat.js';
+import { PicodeChatSessionTabs } from '../../../../picode/browser/picodeChatSessionTabs.js';
+import { PicodeChatDrafts } from '../../../../picode/browser/picodeChatDrafts.js';
 import { IActivityService, ProgressBadge } from '../../../../../services/activity/common/activity.js';
 import { disposableTimeout } from '../../../../../../base/common/async.js';
 import { AgentSessionsFilter, AgentSessionsGrouping } from '../../agentSessions/agentSessionsFilter.js';
@@ -104,6 +106,22 @@ type ChatViewPaneOpenedClassification = {
 	comment: 'Event fired when the chat view pane is opened';
 };
 
+/**
+ * PiCode: the stored shape of a blank local conversation, enough for a draft tab restored with its
+ * remembered words to get its own model back under the same identity.
+ */
+function draftChatData(sessionId: string): ISerializableChatData {
+	return {
+		version: 3,
+		sessionId,
+		creationDate: Date.now(),
+		initialLocation: ChatAgentLocation.Chat,
+		requests: [],
+		responderUsername: '',
+		customTitle: undefined,
+	};
+}
+
 export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 
 	/** PiCode: the fresh-start clear of the persisted session runs once per window. */
@@ -119,6 +137,14 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 	private readonly lastDimensionsPerOrientation: Map<AgentSessionsViewerOrientation, { height: number; width: number }> = new Map();
 
 	private welcomeController: ChatViewWelcomeController | undefined;
+	/** PiCode: the Editor layout's conversation tabs, under the pane header. */
+	private chatSessionTabs: PicodeChatSessionTabs | undefined;
+	/** PiCode: the unsent words of each draft tab, remembered per draft resource. */
+	private readonly drafts: PicodeChatDrafts;
+	/** PiCode: drafts held open as tabs, each with the model that waits for it. */
+	private readonly draftEntries = new Map<string, { readonly held: IChatModelReference; readonly change: IDisposable }>();
+	/** PiCode: remembers a draft's words a moment after typing stops, so a switch is never raced. */
+	private readonly draftInputSave = this._register(new MutableDisposable<IDisposable>());
 
 	private restoringSession: Promise<void> | undefined;
 	private readonly loadSessionCts = this._register(new MutableDisposable<CancellationTokenSource>());
@@ -160,7 +186,7 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 		@ILifecycleService lifecycleService: ILifecycleService,
 		@IProgressService private readonly progressService: IProgressService,
 		@IAgentSessionsService private readonly agentSessionsService: IAgentSessionsService,
-		@IChatEntitlementService private readonly chatEntitlementService: IChatEntitlementService,
+		@IChatEntitlementService _chatEntitlementService: IChatEntitlementService,
 		@ICommandService private readonly commandService: ICommandService,
 		@IActivityService private readonly activityService: IActivityService,
 		@IHostService private readonly hostService: IHostService,
@@ -183,6 +209,15 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 		// but some other strictly per-model state will require a separate memento.
 		this.memento = new Memento(`interactive-session-view-${CHAT_PROVIDER_ID}`, this.storageService);
 		this.viewState = this.memento.getMemento(StorageScope.WORKSPACE, StorageTarget.MACHINE);
+		// PiCode: the Editor layout's draft tabs remember their words under the draft's own resource.
+		this.drafts = new PicodeChatDrafts(this.storageService);
+		this._register(toDisposable(() => {
+			for (const entry of this.draftEntries.values()) {
+				entry.change.dispose();
+				entry.held.dispose();
+			}
+			this.draftEntries.clear();
+		}));
 		// PiCode: clear the persisted session once per window, not once per pane instance.
 		// Moving the chat container (Agent / Editor layout switch, or a drag) builds a new
 		// pane, and clearing again there dropped the conversation that was open.
@@ -283,6 +318,8 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 		this.viewPaneContainer?.classList.toggle('chat-view-position-left', position === Position.LEFT);
 		this.viewPaneContainer?.classList.toggle('chat-view-position-right', position === Position.RIGHT);
 
+		this.updateChatSessionTabsVisibility();
+
 		if (fromEvent) {
 			this.relayout();
 		}
@@ -302,6 +339,10 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 			if (!isEqual(e.original, this.modelRef.value.object.sessionResource)) {
 				return;
 			}
+
+			// PiCode: the conversation's tab follows it to the identity it was given, and the draft is done.
+			this.closeDraft(e.original);
+			this.chatSessionTabs?.swapSession(e.original, e.committed);
 
 			const modelRef = await this.chatService.acquireOrLoadSession(e.committed, ChatAgentLocation.Chat, CancellationToken.None, 'ChatViewPane#onDidCommitSession');
 			await this.showModel(CancellationToken.None, modelRef);
@@ -374,6 +415,9 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 		this.viewPaneContainer.classList.add('chat-viewpane');
 		this.updateViewPaneClasses(false);
 
+		// PiCode: the Editor layout's conversation tabs, right under the pane header.
+		this.createChatSessionTabs(parent);
+
 		// Controls wrapper — sessions + chat live inside here
 		const controlsWrapper = append(parent, $('.voice-agent-controls-wrapper'));
 		this.createControls(controlsWrapper);
@@ -401,6 +445,191 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 		this.setupContextMenu(parent);
 
 		this.applyModel();
+	}
+
+	/**
+	 * PiCode: the chat's own conversation tabs, under the pane header. The Agent layout gives
+	 * sessions a column of their own, so the bar is only on screen in the Editor layout.
+	 */
+	private createChatSessionTabs(parent: HTMLElement): void {
+		this.chatSessionTabs = this._register(this.instantiationService.createInstance(
+			PicodeChatSessionTabs,
+			parent,
+			{
+				newDraft: () => this.newDraft(),
+				openSession: resource => this.openSessionResource(resource),
+				closeSession: resource => this.closeDraft(resource),
+			},
+			this.drafts,
+		));
+		this.updateChatSessionTabsVisibility();
+	}
+
+	private updateChatSessionTabsVisibility(): void {
+		if (!this.chatSessionTabs) {
+			return;
+		}
+		this.chatSessionTabs.setVisible(this.configurationService.getValue<string>('picode.appearance.layout') !== 'agent');
+	}
+
+	/** Opens a conversation from its tab: the pane loads it, or just focuses it when it is already in front. */
+	private openSessionResource(resource: URI): Promise<IChatWidget | undefined> | undefined {
+		if (this._widget?.viewModel && isEqual(this._widget.viewModel.sessionResource, resource)) {
+			this.focusInput();
+			return undefined;
+		}
+		this.saveDraftInput();
+		if (this.isDraftResource(resource)) {
+			return this.openDraft(resource);
+		}
+		return this.chatWidgetService.openSession(resource, ChatViewPaneTarget);
+	}
+
+	/** Starts a brand new draft tab: its own identity, empty, in front. */
+	private async newDraft(): Promise<URI | undefined> {
+		this.loadSessionCts.value?.cancel();
+		const model = await this.startNewLocalSession();
+		if (!model) {
+			return undefined;
+		}
+		this.focusInput();
+		return model.sessionResource;
+	}
+
+	/** Opens a draft tab by its identity, giving it back the words it held. */
+	private async openDraft(resource: URI): Promise<IChatWidget | undefined> {
+		this.loadSessionCts.value?.cancel();
+		const model = await this.showDraftModel(resource, CancellationToken.None);
+		if (!model) {
+			return undefined;
+		}
+		this.focusInput();
+		return this._widget;
+	}
+
+	/** Lets go of a closed draft tab: its words are already forgotten and its model can rest. */
+	private closeDraft(resource: URI): void {
+		this.releaseDraft(resource);
+		this.drafts.delete(resource);
+	}
+
+	private isDraftResource(resource: URI): boolean {
+		const key = resource.toString();
+		return this.draftEntries.has(key) || this.drafts.has(resource);
+	}
+
+	/** Keeps what was typed in the draft in front with its identity, before switching away. */
+	private saveDraftInput(): void {
+		this.draftInputSave.clear();
+		const resource = this._widget?.viewModel?.sessionResource;
+		if (!resource || !this.isDraftResource(resource)) {
+			return;
+		}
+		if (this.drafts.set(resource, this._widget.getInput())) {
+			this.chatSessionTabs?.draftsChanged();
+		}
+	}
+
+	/** Remembers what was typed in the draft in front a moment after typing stops. */
+	private rememberDraftInputSoon(): void {
+		const resource = this._widget?.viewModel?.sessionResource;
+		if (!resource || !this.isDraftResource(resource)) {
+			return;
+		}
+		this.draftInputSave.clear();
+		this.draftInputSave.value = disposableTimeout(() => this.saveDraftInput(), 300);
+	}
+
+	/**
+	 * A fresh, unnamed local conversation is a draft tab: its own model is held open while the tab
+	 * lives, so its words and its state wait for it when the tab comes back to the front.
+	 */
+	private adoptDraft(model: IChatModel): void {
+		// The Agent layout has its own sessions column, so it keeps no draft tabs.
+		if (!this.chatSessionTabs?.isVisible()) {
+			return;
+		}
+		const resource = model.sessionResource;
+		if (!LocalChatSessionUri.isLocalSession(resource) || model.hasRequests || model.hasCustomTitle) {
+			return;
+		}
+		const key = resource.toString();
+		if (this.draftEntries.has(key)) {
+			return;
+		}
+		const held = this.chatService.acquireExistingSession(resource, 'ChatViewPane#adoptDraft');
+		if (!held) {
+			return;
+		}
+		const input = model.inputModel.state.get()?.inputText;
+		if (input && !this.drafts.has(resource)) {
+			this.drafts.set(resource, input);
+		}
+		this.trackDraft(resource, held);
+	}
+
+	private trackDraft(resource: URI, held: IChatModelReference): void {
+		const key = resource.toString();
+		if (this.draftEntries.has(key)) {
+			held.dispose();
+			return;
+		}
+		const change = held.object.onDidChange(e => {
+			if (e.kind === 'addRequest' || e.kind === 'setCustomTitle') {
+				this.commitDraft(resource);
+			}
+		});
+		this.draftEntries.set(key, { held, change });
+		this.chatSessionTabs?.markDraft(resource);
+	}
+
+	/** The draft got its first message (or a name): it is a conversation now, not a draft. */
+	private commitDraft(resource: URI): void {
+		this.releaseDraft(resource);
+		if (this.drafts.has(resource)) {
+			this.drafts.delete(resource);
+		}
+		this.chatSessionTabs?.commitDraft(resource);
+	}
+
+	private releaseDraft(resource: URI): void {
+		const key = resource.toString();
+		const entry = this.draftEntries.get(key);
+		if (!entry) {
+			return;
+		}
+		this.draftEntries.delete(key);
+		entry.change.dispose();
+		entry.held.dispose();
+	}
+
+	/** Shows a draft's model by its identity, creating it again when PiCode kept only its words. */
+	private async showDraftModel(resource: URI, token: CancellationToken): Promise<IChatModel | undefined> {
+		if (!this.draftEntries.has(resource.toString())) {
+			const sessionId = LocalChatSessionUri.parseLocalSessionId(resource);
+			if (!sessionId) {
+				return undefined;
+			}
+			const existing = this.chatService.acquireExistingSession(resource, 'ChatViewPane#showDraftModel');
+			const held = existing ?? this.chatService.loadSessionFromData(draftChatData(sessionId), 'ChatViewPane#showDraftModel');
+			this.trackDraft(resource, held);
+		}
+		if (token.isCancellationRequested) {
+			return undefined;
+		}
+		const ref = this.chatService.acquireExistingSession(resource, 'ChatViewPane#showDraftModel');
+		if (!ref) {
+			return undefined;
+		}
+		const model = await this.showModel(token, ref);
+		if (!model) {
+			return undefined;
+		}
+		const text = this.drafts.get(resource) ?? '';
+		if (this._widget.getInput() !== text) {
+			this._widget.setInput(text);
+		}
+		return model;
 	}
 
 	private async handleMouseBackNavigation(event: MouseEvent): Promise<void> {
@@ -1012,29 +1241,11 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 			return { changed: false, visible: false };
 		}
 
-		let newSessionsContainerVisible: boolean;
-		if (!this.configurationService.getValue<boolean>(ChatConfiguration.ChatViewSessionsEnabled)) {
-			newSessionsContainerVisible = false; // disabled in settings
-		} else if (this.configurationService.getValue<string>('picode.appearance.layout') === 'agent') {
-			newSessionsContainerVisible = false; // PiCode's Agent layout gives the sessions a column of their own
-		} else {
-
-			// Sessions control: stacked
-			if (this.sessionsViewerOrientation === AgentSessionsViewerOrientation.Stacked) {
-				newSessionsContainerVisible =
-					(!!this.chatEntitlementService.sentiment.completed || this.chatEntitlementService.hasByokModels) &&					// chat is setup (otherwise make room for terms and welcome)
-					(!this._widget || (this._widget.isEmpty() && !!this._widget.viewModel && !this._widget.viewModel.model.title)) &&	// chat widget empty (but not when model is loading or has a title)
-					this._sessionsListSuppressionCount === 0 &&																			// not mid-transition (a slow session transiently shows an empty widget)
-					!this.welcomeController?.isShowingWelcome.get();																	// welcome not showing
-			}
-
-			// Sessions control: sidebar
-			else {
-				newSessionsContainerVisible =
-					!this.welcomeController?.isShowingWelcome.get() &&													// welcome not showing
-					!!this.lastDimensions && this.lastDimensions.width >= ChatViewPane.SESSIONS_SIDEBAR_VIEW_MIN_WIDTH;	// has sessions or is showing all sessions
-			}
-		}
+		// PiCode shows the conversations somewhere else in both layouts: the Agent layout gives
+		// them a column of their own and the Editor layout shows them as tabs above the chat
+		// (`picodeChatSessionTabs.ts`). The in-chat list stays built but hidden, so the chat
+		// keeps its full width.
+		const newSessionsContainerVisible = false;
 
 		this.viewPaneContainer.classList.toggle('has-sessions-control', newSessionsContainerVisible);
 
@@ -1183,6 +1394,7 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 			const model = chatWidget.viewModel?.model;
 			this.titleControl?.update(model);
 			this._currentSessionResource.set(chatWidget.viewModel?.sessionResource, undefined);
+			this.chatSessionTabs?.setActiveSession(chatWidget.viewModel?.sessionResource);
 
 			if (this.sessionsViewerOrientation === AgentSessionsViewerOrientation.Stacked) {
 				return; // only reveal in side-by-side mode
@@ -1198,6 +1410,11 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 				}
 			}
 		}));
+
+		// PiCode: keep the words of the draft in front with its tab a moment after typing stops.
+		this._register(chatWidget.inputEditor.onDidChangeModelContent(() => this.rememberDraftInputSoon()));
+		// PiCode: flush the draft's words before the widget and the pane let go of it.
+		this._register(toDisposable(() => this.saveDraftInput()));
 
 		// When sessions change (e.g., after first message in a new session)
 		// reveal it unless the user is interacting with the list already
@@ -1296,6 +1513,14 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 	}
 
 	private async _applyModel(token: CancellationToken): Promise<void> {
+		// PiCode: a remembered draft still holding words comes back as itself, with its words.
+		const persisted = this.getTransferredOrPersistedSessionInfo();
+		if (persisted && this.chatSessionTabs?.isVisible() && !this.chatService.transferredSessionResource && this.drafts.has(persisted) && !this.chatService.getSession(persisted)) {
+			const draft = await this.showDraftModel(persisted, token);
+			if (draft) {
+				return;
+			}
+		}
 		const modelRef = await this.acquireTransferredOrPersistedSession(token, 'ChatViewPane#applyModel');
 		await this.showModel(token, modelRef, true, !modelRef);
 	}
@@ -1312,8 +1537,15 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 		// agent host activation; canceling it lets this explicit local request
 		// win immediately.
 		this._applyModelCts.value?.cancel();
+		// PiCode: keep the words of the draft being left with its own tab.
+		this.saveDraftInput();
 		const ref = this.chatService.startNewLocalSession(ChatAgentLocation.Chat, { debugOwner: 'ChatViewPane#startNewLocalSession' });
-		return this.showModel(CancellationToken.None, ref);
+		const model = await this.showModel(CancellationToken.None, ref);
+		if (model) {
+			// PiCode: a new draft tab starts empty; the shared new-chat text belongs to the draft just left.
+			this._widget.setInput('');
+		}
+		return model;
 	}
 
 	/**
@@ -1371,6 +1603,8 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 	}
 
 	private async showModel(token: CancellationToken, modelRef?: IChatModelReference | undefined, startNewSession = true, ignoreTransferredSession = false, inputBeforeLoad?: string): Promise<IChatModel | undefined> {
+		// PiCode: keep the words of the draft in front with its identity before the widget moves on.
+		this.saveDraftInput();
 		const oldModelResource = this._widget.viewModel?.sessionResource;
 		if (oldModelResource) {
 			this.widgetViewStates.set(getComparisonKey(oldModelResource), this._widget.getViewState());
@@ -1417,6 +1651,8 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 		}
 
 		if (model) {
+			// PiCode: a fresh local conversation is a draft tab, tracked before the widget tells the tabs.
+			this.adoptDraft(model);
 			setModelPreservingInputTypedWhileLoading(this._widget, baselineInput, () => this._widget.setModel(model));
 			const widgetViewState = this.widgetViewStates.get(getComparisonKey(model.sessionResource));
 			if (widgetViewState) {
@@ -1491,6 +1727,8 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 	async loadSession(sessionResource: URI): Promise<IChatModel | undefined> {
 		const t0 = Date.now();
 		this.logService.trace(`[ChatViewPane] loadSession start uri=${sessionResource.toString()}`);
+		// PiCode: keep the words of the draft being left with its own tab.
+		this.saveDraftInput();
 
 		// Capture the input draft up front: the load window (clear + acquire below)
 		// opens before `showModel` binds, so text typed during loading must be
@@ -1637,6 +1875,9 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 		// Title Control
 		const titleHeight = this.titleControl?.getHeight() ?? 0;
 		remainingHeight -= titleHeight;
+
+		// PiCode: the conversation tabs above the chat (Editor layout; zero height while hidden)
+		remainingHeight -= this.chatSessionTabs?.getHeight() ?? 0;
 
 		// Sessions Control
 		const { heightReduction, widthReduction } = this.layoutSessionsControl(remainingHeight, remainingWidth);
@@ -1834,6 +2075,8 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 		// the state has not yet been restored - in that case the default
 		// state would overwrite the real state
 		if (this._widget?.viewModel) {
+			// PiCode: flush the draft's words right away so a quick close never loses what was typed.
+			this.saveDraftInput();
 			this._widget.saveState();
 
 			this.updateViewState();

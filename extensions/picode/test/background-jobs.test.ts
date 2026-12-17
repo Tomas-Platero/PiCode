@@ -137,3 +137,17 @@ test('the notice of an ended job closes it; a monitor reporting lines does not',
 	assert.strictEqual(gentleJobEndedBy(notice('running', 'events')), undefined);
 	assert.strictEqual(gentleJobEndedBy({ customType: 'another', details: details('exited') }), undefined);
 });
+
+test('two chats with a job of the same number keep their own', () => {
+	const tracker = new BackgroundJobTracker();
+	tracker.start({ jobNumber: 'job-1', label: 'first' }, T0, 'chat-a');
+	tracker.start({ jobNumber: 'job-1', label: 'second' }, T0 + 1, 'chat-b');
+
+	assert.deepStrictEqual(tracker.list('chat-a').map(job => job.label), ['first']);
+	assert.deepStrictEqual(tracker.list().map(job => job.label), ['first', 'second']);
+
+	tracker.complete({ id: 'job-1' }, T0 + 2, 'chat-b');
+	assert.deepStrictEqual(tracker.list().map(job => job.label), ['first']);
+	assert.deepStrictEqual(tracker.finished('chat-a'), []);
+	assert.deepStrictEqual(tracker.finished('chat-b').map(job => job.label), ['second']);
+});

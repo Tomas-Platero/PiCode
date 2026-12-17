@@ -50,6 +50,21 @@ El comando `picode.perf.report` (no sale en la paleta; se lanza desde las herram
 - **La versión del motor de memoria** se preguntaba con una llamada síncrona de hasta 10 s en cada búsqueda de actualizaciones; ahora es asíncrona y se recuerda mientras el binario no cambie (`probeEngineVersionAsync`).
 - Sin medir en la app todavía: se publicó directamente (2.4.5-experimental).
 
+## ✅ Hecho (2026-12-17)
+
+**El agente se prepara antes del primer mensaje** (`agent-warmup.ts`). Antes, con la lista de modelos ya guardada, pi no se cargaba hasta que se escribía. Ahora, 2 s después de abrir la ventana, carga pi y las extensiones del perfil, sin crear sesión: no arranca nada, no conecta nada y no escribe conversaciones. Un mensaje que llega mientras tanto espera a esa carga; uno que llega antes la sustituye.
+
+Medido fuera del editor (PiCode.exe como Node, copia del perfil sin credenciales, MCP ni modelos), hasta antes de llamar al modelo:
+
+| Primer mensaje | Sin preparar | Preparado |
+| --- | --- | --- |
+| En caliente | ~5,6 s | ~1,8 s |
+
+- **La sesión del chat nuevo se prepara al abrirlo** (`prepareSession`): con sus extensiones ya arrancadas, el primer mensaje no espera los ~1,4 s de `session_start` (medidos: engram ~0,7 s, gentle-ai ~0,5 s, el resto ~0,25 s). Solo un chat nuevo sin usar a la vez; no se preparan las conversaciones guardadas, las tareas de otras apps, los chats con worktree pendiente ni los que piden nombre.
+- Coste: un chat abierto y no usado sale en pi-intercom y engram lo registra como sesión.
+- El coste: cargar pi ocupa el único hilo del conector, así que la ventana puede dar un tirón al abrir (unos 3,5 s en caliente; en frío se vio hasta ~47 s).
+- **Medido en la build local (2026-12-17)**, desde que se pulsa Intro hasta que el mensaje queda escrito hacia el modelo: 0,5–0,7 s con la sesión ya preparada; ~1,2 s en el primer chat de la ventana; ~3,1 s enviando nada más abrir el chat. Preparar pi al abrir la ventana tardó 9,6 s (build recién compilada) y cada sesión 1,2–2,2 s.
+
 ## 🔜 Pendiente
 
 | Qué | Por qué | Esfuerzo |

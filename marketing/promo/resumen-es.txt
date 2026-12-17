@@ -1,5 +1,0 @@
-Una línea:
-🤖 PiCode, un editor de código gratis con IA para Windows.
-
-Un párrafo:
-🤖 PiCode es un editor de código gratis y abierto para Windows, construido sobre VSCodium, Pi, Gentle AI y Engram. Describes un cambio en el chat, la IA lo hace y cada archivo queda marcado hasta que lo revisas. Puedes deshacer cualquier encargo y usar tu plan de ChatGPT, Claude o Copilot, o una clave de API. https://www.getpicode.app

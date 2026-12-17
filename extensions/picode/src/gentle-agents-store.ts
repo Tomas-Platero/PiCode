@@ -162,20 +162,25 @@ type AgentProgress = { model?: string; activeTool?: string; usedTokens?: number 
 
 /** The holder of the last answer, with listeners; one per window. */
 export class GentleAgentsStore {
-	private rows: readonly AgentTaskRow[] = [];
-	private owner: string | undefined;
+	/** What each chat last published: one chat's push never replaces another's. */
+	private readonly published = new Map<string | undefined, { rows: readonly AgentTaskRow[]; records: Map<string, unknown> }>();
 	private readonly progress = new Map<string | undefined, { source?: object; agents: Map<string, AgentProgress> }>();
-	private records = new Map<string, unknown>();
 	private readonly listeners = new Set<Listener>();
 
 	/** What one task has said and done so far, as last published, or `undefined` when it is not in the last push. */
 	record(id: string): unknown {
-		return this.records.get(id);
+		for (const entry of this.published.values()) {
+			if (entry.records.has(id)) { return entry.records.get(id); }
+		}
+		return undefined;
 	}
 
-	/** The tasks as last published. */
-	current(): readonly AgentTaskRow[] {
-		return this.rows;
+	/** The tasks as last published: one chat's when it is named, else every chat's. */
+	current(owner?: string): readonly AgentTaskRow[] {
+		if (owner !== undefined) {
+			return this.published.get(owner)?.rows ?? [];
+		}
+		return [...this.published.values()].flatMap(entry => entry.rows);
 	}
 
 	/** Takes one `setWidget` push; anything that is not gentle-pi's activity line is ignored. */
@@ -184,7 +189,7 @@ export class GentleAgentsStore {
 			return;
 		}
 		if (content === undefined) {
-			if (this.owner === owner) { this.clear(); }
+			if (this.published.delete(owner)) { this.fire(); }
 			return;
 		}
 		if (!Array.isArray(content) || !content.every(entry => typeof entry === 'string')) {
@@ -194,13 +199,14 @@ export class GentleAgentsStore {
 		if (rows === undefined) {
 			return;
 		}
-		this.owner = owner;
 		const progress = this.progress.get(owner)?.agents;
-		this.rows = rows.map(row => {
-			const next = progress?.get(row.id);
-			return next === undefined ? row : { ...row, ...next };
+		this.published.set(owner, {
+			rows: rows.map(row => {
+				const next = progress?.get(row.id);
+				return next === undefined ? row : { ...row, ...next };
+			}),
+			records: parseAgentRecords(content as string[]) ?? new Map(),
 		});
-		this.records = parseAgentRecords(content as string[]) ?? new Map();
 		this.fire();
 	}
 
@@ -218,9 +224,10 @@ export class GentleAgentsStore {
 	}
 
 	private clearVisibleProgress(owner: string): void {
-		if (owner !== this.owner) { return; }
+		const entry = this.published.get(owner);
+		if (entry === undefined) { return; }
 		let changed = false;
-		this.rows = this.rows.map(row => {
+		entry.rows = entry.rows.map(row => {
 			if (row.model === undefined && row.activeTool === undefined && row.usedTokens === undefined) { return row; }
 			changed = true;
 			return { ...row, model: undefined, activeTool: undefined, usedTokens: undefined };
@@ -245,9 +252,10 @@ export class GentleAgentsStore {
 			progress.set(value.id, { model, activeTool, usedTokens });
 		}
 		this.progress.set(owner, { source, agents: progress });
-		if (owner !== this.owner) { return; }
+		const entry = this.published.get(owner);
+		if (entry === undefined) { return; }
 		let changed = false;
-		this.rows = this.rows.map(row => {
+		entry.rows = entry.rows.map(row => {
 			const next = progress.get(row.id);
 			if (next === undefined) {
 				if (row.model === undefined && row.activeTool === undefined && row.usedTokens === undefined) { return row; }
@@ -261,20 +269,13 @@ export class GentleAgentsStore {
 		if (changed) { this.fire(); }
 	}
 
-	/** Forgets everything: the session that published it is gone. */
+	/** Forgets everything: the sessions that published it are gone. */
 	clear(): void {
-		this.owner = undefined;
-		if (this.rows.length === 0) {
-			return;
+		const had = this.current().length > 0;
+		this.published.clear();
+		if (had) {
+			this.fire();
 		}
-		this.rows = [];
-		this.records = new Map();
-		this.fire();
-	}
-
-	/** The chat whose agents `current()` holds: the chat's agents card only shows its own. */
-	get currentOwner(): string | undefined {
-		return this.owner;
 	}
 
 	/** Calls `listener` whenever the tasks change; returns how to stop. */

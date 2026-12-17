@@ -14,6 +14,7 @@ import * as path from 'node:path';
 import { agentRoots, coalesce, discoverAgents, discoverSkills, nodeFs, skillRoots, type ResourceRoot } from './customizations';
 import { declarationsFromSetting, fillKeylessProviders, isRecord, projectDeclaration } from './declarations';
 import { memoryBinary, memoryEnabled, restartMemory, startMemory, stopStartedMemory } from './engram-activation';
+import { STARTUP_STATUS_COMMAND, startupStatus } from './startup-status';
 import { fetchModelIds } from './endpoint';
 import { refreshNanProviderModels, type ProviderRefreshRow } from './provider-models';
 import { NAN_PROVIDER_ID } from './usage-data';
@@ -61,6 +62,7 @@ import { registerPiSessionsProvider } from './sessions-register';
 import { setSessionGitProfile } from './session-git';
 import { registerSessionBranchCommands } from './session-branch-commands';
 import { registerSessionActions } from './session-actions';
+import { registerReviewCommands } from './review-commands';
 import { registerPlanMode } from './plan-mode-ui';
 import { applyProductEnv, pointChildPiAtThisPi, subagentInjectionEnv } from './product-env';
 import { explainTaskFailure } from './subagent-failure';
@@ -3094,7 +3096,7 @@ export function activate(context: vscode.ExtensionContext): void {
 	// writes under the profile's `sessions/` folder are listed here, opened as history, and
 	// continued in place; the import fires it when a tree of transcripts lands.
 	setSessionGitProfile(profileInForce);
-	context.subscriptions.push(registerSessionBranchCommands(), registerSessionActions(), registerPlanMode(context, distributionRoot(context.extensionUri)));
+	context.subscriptions.push(registerSessionBranchCommands(), registerSessionActions(), registerReviewCommands(), registerPlanMode(context, distributionRoot(context.extensionUri)));
 	const piSessions = registerPiSessionsProvider({
 		participant: piParticipant,
 		deps: { distributionRoot: distributionRoot(context.extensionUri), log: (line: string) => { console.error(`[pi] ${line}`); picodeLog.info(line); } },
@@ -3196,6 +3198,8 @@ const setupDeps = {
 	}));
 	// Memory reads what the engine already answered, so it is a view of its own in the same
 	// container: the panel lists what this machine remembers without a second surface to learn.
+	// What the startup card reads: where memory, pi and gentle-pi stand. Never rejects.
+	context.subscriptions.push(vscode.commands.registerCommand(STARTUP_STATUS_COMMAND, () => startupStatus()));
 	context.subscriptions.push(registerMemoryView(async () => readRuntimeMode() === 'external' ? undefined : ({
 		profileDir: profileInForce(),
 		testedVersions: await fetchTestedVersions(),
@@ -3207,7 +3211,7 @@ const setupDeps = {
 	context.subscriptions.push(registerTasksView({
 		runningJobs: runningBackgroundJobs,
 		finishedJobs: finishedBackgroundJobs,
-		agents: () => gentleAgents.current(),
+		agents: chat => gentleAgents.current(chat),
 		chats: answeringChatRows,
 		todos: currentTodos,
 		onWorkChange: listener => {

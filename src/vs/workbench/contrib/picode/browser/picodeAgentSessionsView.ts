@@ -8,10 +8,14 @@ import { skeletonLine, skeletonRows } from './picodeSkeleton.js';
 import { IAgentSessionsService } from '../../chat/browser/agentSessions/agentSessionsService.js';
 import { Codicon } from '../../../../base/common/codicons.js';
 import { ThemeIcon } from '../../../../base/common/themables.js';
+import { extUriIgnorePathCase } from '../../../../base/common/resources.js';
+import { URI } from '../../../../base/common/uri.js';
 import { localize, localize2 } from '../../../../nls.js';
 import { MenuWorkbenchToolBar } from '../../../../platform/actions/browser/toolbar.js';
 import { MenuId } from '../../../../platform/actions/common/actions.js';
 import { CommandsRegistry, ICommandService } from '../../../../platform/commands/common/commands.js';
+import { DisposableStore } from '../../../../base/common/lifecycle.js';
+import { Emitter, Event } from '../../../../base/common/event.js';
 import { IChatWidgetService } from '../../chat/browser/chat.js';
 import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
 import { ContextKeyExpr, IContextKeyService } from '../../../../platform/contextkey/common/contextkey.js';
@@ -30,13 +34,16 @@ import { Extensions as ViewExtensions, IViewContainersRegistry, IViewDescriptorS
 import { ACTION_ID_NEW_CHAT } from '../../chat/browser/actions/chatActions.js';
 import { AgentSessionsControl } from '../../chat/browser/agentSessions/agentSessionsControl.js';
 import { AgentSessionsFilter, AgentSessionsGrouping } from '../../chat/browser/agentSessions/agentSessionsFilter.js';
+import { IAgentSession } from '../../chat/browser/agentSessions/agentSessionsModel.js';
+import { IAgentSessionsFilter } from '../../chat/browser/agentSessions/agentSessionsViewer.js';
 import { PICODE_LAYOUT_SETTING } from './picodeLayoutStyle.js';
-import { PICODE_AGENT_SEARCH_COMMAND_ID, PICODE_AGENT_SEARCH_ICON, PICODE_CUSTOMIZATION_COMMAND_ID, PICODE_CUSTOMIZATION_ICON } from './picodeAgentSearch.js';
+import { isListedSession, PICODE_AGENT_SEARCH_COMMAND_ID, PICODE_AGENT_SEARCH_ICON, PICODE_CUSTOMIZATION_COMMAND_ID, PICODE_CUSTOMIZATION_ICON } from './picodeAgentSearch.js';
 import { PICODE_SHOW_ARTIFACTS_COMMAND_ID } from './picodeArtifacts.js';
+import { PICODE_SHOW_REVIEW_COMMAND_ID } from './picodeReview.js';
 import { PICODE_SHOW_EXTENSIONS_COMMAND_ID } from './picodeExtensions.js';
 import { PICODE_SHOW_MEMORY_COMMAND_ID } from './picodeMemory.js';
 import { PicodeAgentInbox } from './picodeAgentInbox.js';
-import { PicodeAgentProjects } from './picodeAgentProjects.js';
+import { IPicodeProjectRef, PicodeAgentProjects } from './picodeAgentProjects.js';
 import { setupSessionBranchHover } from './picodeSessionBranchHover.js';
 import { IPicodeConnectorService } from './account/issues/picodeConnectorService.js';
 import { IAuthenticationService } from '../../../services/authentication/common/authentication.js';
@@ -45,6 +52,34 @@ import { GlobalCompositeBar } from '../../../browser/parts/globalCompositeBar.js
 import { IColorTheme } from '../../../../platform/theme/common/themeService.js';
 import { badgeBackground, badgeForeground, foreground } from '../../../../platform/theme/common/colorRegistry.js';
 import { IStorageService, StorageScope } from '../../../../platform/storage/common/storage.js';
+import { IWorkspaceContextService, IWorkspaceFolder } from '../../../../platform/workspace/common/workspace.js';
+
+/**
+ * Which project a conversation belongs to, when its provider says so: the folder the row reports
+ * working in, snapped to the workspace folder that holds it.
+ *
+ * pi's own transcripts (`pi:/…`) publish no folder of their own, so they answer `undefined` here and
+ * stay in the list whatever project is picked — a conversation is never hidden by a guess.
+ */
+function projectOfSession(session: IAgentSession, folders: readonly IWorkspaceFolder[]): string | undefined {
+	const metadata = session.metadata;
+	const raw = typeof metadata?.workingDirectoryPath === 'string' ? metadata.workingDirectoryPath
+		: typeof metadata?.repositoryPath === 'string' ? metadata.repositoryPath
+			: typeof metadata?.worktreePath === 'string' ? metadata.worktreePath
+				: undefined;
+	if (!raw) {
+		return undefined;
+	}
+	const candidate = URI.file(raw);
+	let best: { uri: string; length: number } | undefined;
+	// Paths are compared the way the disk writes them: `C:\Proj` and `c:\proj` are the same folder.
+	for (const folder of folders) {
+		if (extUriIgnorePathCase.isEqualOrParent(candidate, folder.uri) && (best === undefined || folder.uri.path.length > best.length)) {
+			best = { uri: folder.uri.toString(), length: folder.uri.path.length };
+		}
+	}
+	return best?.uri;
+}
 
 /**
  * The Agent layout's left column: new session, search, the workspace's projects, and every
@@ -52,7 +87,8 @@ import { IStorageService, StorageScope } from '../../../../platform/storage/comm
  *
  * The same list the chat shows beside itself in the Editor layout (`AgentSessionsControl`), given a
  * column of its own so the chat can take the centre. It only exists in the Agent layout; in the
- * Editor layout the chat keeps its own list and this view stays hidden.
+ * Editor layout the chat keeps its own list and this view stays hidden. Conversations keep the
+ * column's room: the drafts and the projects under them fold away to a line.
  */
 export const PICODE_SESSIONS_CONTAINER_ID = 'workbench.view.picodeSessions';
 export const PICODE_SESSIONS_VIEW_ID = 'workbench.view.picodeSessions.list';
@@ -75,6 +111,7 @@ class PicodeAgentSessionsView extends ViewPane {
 		@ICommandService private readonly commandService: ICommandService,
 		@IAuthenticationService private readonly authenticationService: IAuthenticationService,
 		@IStorageService private readonly storageService: IStorageService,
+		@IWorkspaceContextService private readonly workspaceService: IWorkspaceContextService,
 		@IPicodeConnectorService private readonly connectorService: IPicodeConnectorService,
 		@IAgentSessionsService private readonly agentSessionsService: IAgentSessionsService,
 	) {
@@ -98,18 +135,25 @@ class PicodeAgentSessionsView extends ViewPane {
 		// Whether a new session works in a worktree is chosen under the chat, with its "Worktree" box.
 		row(Codicon.add, localize('picode.sessions.new', "New session"), createNewChat);
 		row(PICODE_AGENT_SEARCH_ICON, localize('picode.sessions.search', "Search"), () => this.commandService.executeCommand(PICODE_AGENT_SEARCH_COMMAND_ID));
+		// What the person works with, then what sets PiCode up.
+		append(actions, $('.picode-sessions-separator', { role: 'separator' }));
+		row(Codicon.gitCompare, localize('picode.review.title', "Changes"), () => this.commandService.executeCommand(PICODE_SHOW_REVIEW_COMMAND_ID));
 		row(Codicon.library, localize('picode.sessions.artifacts', "Artifacts"), () => this.commandService.executeCommand(PICODE_SHOW_ARTIFACTS_COMMAND_ID));
-		row(PICODE_CUSTOMIZATION_ICON, localize('picode.sessions.customization', "Customization"), () => this.commandService.executeCommand(PICODE_CUSTOMIZATION_COMMAND_ID, 'personalInstructions'));
-		row(Codicon.extensions, localize('picode.sessions.extensions', "Extensions"), () => this.commandService.executeCommand(PICODE_SHOW_EXTENSIONS_COMMAND_ID));
 		row(Codicon.database, localize('picode.sessions.memory', "Memory"), () => this.commandService.executeCommand(PICODE_SHOW_MEMORY_COMMAND_ID));
+		append(actions, $('.picode-sessions-separator', { role: 'separator' }));
+		row(Codicon.extensions, localize('picode.sessions.extensions', "Extensions"), () => this.commandService.executeCommand(PICODE_SHOW_EXTENSIONS_COMMAND_ID));
+		row(PICODE_CUSTOMIZATION_ICON, localize('picode.sessions.customization', "Customization"), () => this.commandService.executeCommand(PICODE_CUSTOMIZATION_COMMAND_ID, 'personalInstructions'));
 
-		// What waits on you and what you left unsent, then the workspace's projects, then the conversations.
-		const inbox = this._register(this.instantiationService.createInstance(PicodeAgentInbox, actions));
-		this._register(inbox.onDidChangeHeight(() => this.relayout()));
-		const projects = this._register(this.instantiationService.createInstance(PicodeAgentProjects, actions));
-		this._register(projects.onDidChangeHeight(() => this.relayout()));
+		// Drafts and the workspace's projects sit right under the top actions, compact and folded to a
+		// line when they have nothing to show: the conversations below keep the room that is left.
+		const inboxHost = append(root, $('.picode-sessions-inbox'));
+		const inbox = this._register(this.instantiationService.createInstance(PicodeAgentInbox, inboxHost));
+		const projectsHost = append(root, $('.picode-sessions-projects'));
+		const projects = this._register(this.instantiationService.createInstance(PicodeAgentProjects, projectsHost));
 
-		const toolbarRow = append(actions, $('.picode-sessions-toolbar-row'));
+		// Then the conversations: their heading with its tools, the project the list is narrowed to,
+		// and the list itself, which takes whatever the column has left and scrolls on its own.
+		const toolbarRow = append(root, $('.picode-sessions-toolbar-row'));
 		append(toolbarRow, $('span.picode-sessions-heading')).textContent = localize('picode.sessions.conversations', "Conversations");
 		const toolbarContainer = append(toolbarRow, $('.picode-sessions-toolbar'));
 		const toolbar = this._register(this.instantiationService.createInstance(MenuWorkbenchToolBar, toolbarContainer, MenuId.AgentSessionsToolbar, {
@@ -118,11 +162,98 @@ class PicodeAgentSessionsView extends ViewPane {
 
 		// No filter menu of its own: the chat view already owns the one menu id those actions use,
 		// and two owners would register the same commands twice.
-		const filter = this._register(this.instantiationService.createInstance(AgentSessionsFilter, {
+		let selectedProject: IPicodeProjectRef | undefined;
+		const projectFilterChanged = this._register(new Emitter<void>());
+		const baseFilter = this._register(this.instantiationService.createInstance(AgentSessionsFilter, {
 			groupResults: () => AgentSessionsGrouping.Date,
 		}));
+		// The chat's own filter, plus the one project picked in Projects. Only a conversation the
+		// provider places in another folder is left out: one with no folder of its own (pi's own
+		// transcripts) stays, so the filter never hides what it cannot place.
+		const filter: IAgentSessionsFilter = {
+			onDidChange: Event.any(baseFilter.onDidChange, projectFilterChanged.event),
+			exclude: session => {
+				if (baseFilter.exclude(session)) {
+					return true;
+				}
+				if (selectedProject === undefined || !isListedSession(session)) {
+					return false;
+				}
+				const folder = projectOfSession(session, this.workspaceService.getWorkspace().folders);
+				return folder !== undefined && folder !== selectedProject.uri;
+			},
+			getExcludes: () => baseFilter.getExcludes(),
+			isDefault: () => baseFilter.isDefault() && selectedProject === undefined,
+			// The list's own "Reset Filter" puts every conversation back, the project one included.
+			reset: () => {
+				baseFilter.reset();
+				projects.select(undefined);
+			},
+			limitResults: () => baseFilter.limitResults?.(),
+			groupResults: () => baseFilter.groupResults?.(),
+			sortResults: () => baseFilter.sortResults?.(),
+			notifyResults: count => baseFilter.notifyResults?.(count),
+		};
+
+		const filterRow = append(root, $('.picode-sessions-filter'));
+		filterRow.style.display = 'none';
 
 		const listContainer = append(root, $('.picode-sessions-list'));
+
+		/** The chip of the project the list is narrowed to, with the click that shows them all again. */
+		const filterRowDisposables = this._register(new DisposableStore());
+		let paintedFilter: string | undefined;
+		const paintFilter = () => {
+			if (selectedProject === undefined) {
+				if (paintedFilter !== undefined) {
+					paintedFilter = undefined;
+					filterRowDisposables.clear();
+					clearNode(filterRow);
+					filterRow.style.display = 'none';
+				}
+				return;
+			}
+			const project = selectedProject;
+			const sessions = this.agentSessionsService.model.sessions.filter(isListedSession);
+			// Whether every conversation is placed in a project: pi's own transcripts are not, and they stay
+			// listed, so a picked project never hides a conversation the list cannot place.
+			const allPlaced = sessions.length > 0 && sessions.every(session => projectOfSession(session, this.workspaceService.getWorkspace().folders) !== undefined);
+			const key = JSON.stringify([project.uri, project.label, project.color, project.icon.id, allPlaced]);
+			if (key === paintedFilter) {
+				return;
+			}
+			paintedFilter = key;
+			filterRowDisposables.clear();
+			clearNode(filterRow);
+			const chip = append(filterRow, $('button.picode-sessions-filter-chip', { type: 'button' }));
+			chip.classList.toggle('partial', !allPlaced);
+			chip.title = allPlaced
+				? localize('picode.sessions.projectFilter', "Conversations in {0}. Click to show all projects.", project.label)
+				: localize('picode.sessions.projectFilterUnavailable', "Conversations that aren't linked to a project stay listed. Click to show all projects.");
+			chip.setAttribute('aria-label', chip.title);
+			const icon = append(chip, $(`span.picode-sessions-filter-icon${ThemeIcon.asCSSSelector(project.icon)}`));
+			if (project.color) {
+				icon.style.color = project.color;
+			}
+			append(chip, $('span.picode-sessions-filter-name')).textContent = project.label;
+			// The way out says what it does, not just an icon: showing every project again is a click away.
+			const clear = append(chip, $('span.picode-sessions-filter-clear'));
+			append(clear, $(`span${ThemeIcon.asCSSSelector(Codicon.close)}`));
+			append(clear, $('span.picode-sessions-filter-clear-label')).textContent = localize('picode.sessions.filterShowAll', "Show all");
+			filterRowDisposables.add(addDisposableListener(chip, EventType.CLICK, () => projects.select(undefined)));
+			filterRow.style.display = '';
+		};
+		this._register(projects.onDidSelectProject(project => {
+			selectedProject = project;
+			paintFilter();
+			projectFilterChanged.fire();
+			this.relayout();
+		}));
+		this._register(this.workspaceService.onDidChangeWorkspaceFolders(() => paintFilter()));
+		this._register(this.agentSessionsService.model.onDidChangeSessions(() => paintFilter()));
+		selectedProject = projects.selectedProject;
+		paintFilter();
+
 		const control = this.control = this._register(this.instantiationService.createInstance(AgentSessionsControl, listContainer, {
 			source: 'picodeAgentSessions',
 			filter,
@@ -135,6 +266,15 @@ class PicodeAgentSessionsView extends ViewPane {
 		}));
 		toolbar.context = control;
 		this._register(this.onDidChangeBodyVisibility(visible => control.setVisible(visible)));
+		this._register(inbox.onDidChangeHeight(() => this.relayout()));
+		this._register(projects.onDidChangeHeight(() => this.relayout()));
+		// Any block above the list changing height (a project folder unfolding, a filter chip showing up,
+		// a draft landing) re-lays the list out, so its room never comes from a stale reading.
+		const aboveList = new ResizeObserver(() => this.relayout());
+		for (const host of [inboxHost, projectsHost, toolbarRow, filterRow]) {
+			aboveList.observe(host);
+		}
+		this._register({ dispose: () => aboveList.disconnect() });
 
 		// Until the first listing arrives the list would be a blank column: hold the rows' places.
 		// A listing that never comes stops being waited for, so an empty profile shows its empty list.
@@ -250,9 +390,25 @@ class PicodeAgentSessionsView extends ViewPane {
 	protected override layoutBody(height: number, width: number): void {
 		super.layoutBody(height, width);
 		this.lastSize = { height, width };
-		const actionsHeight = this.element.querySelector('.picode-sessions-actions')?.getBoundingClientRect().height ?? 0;
-		const footerHeight = this.element.querySelector('.picode-sessions-footer')?.getBoundingClientRect().height ?? 0;
-		this.control?.layout(Math.max(0, height - actionsHeight - footerHeight), width);
+		const root = this.element.querySelector('.picode-sessions');
+		const list = root?.querySelector<HTMLElement>('.picode-sessions-list');
+		if (!root || !list) {
+			return;
+		}
+		// The column's flex layout already gave the list whatever the blocks above it leave, so its own
+		// box is the room to fill: nothing gets counted twice and the order of those blocks is free.
+		let room = list.getBoundingClientRect().height;
+		if (room === 0) {
+			// Not laid out yet: fall back to the column's height minus everything else in it.
+			let reserved = 0;
+			for (const child of Array.from(root.children)) {
+				if (child !== list) {
+					reserved += (child as HTMLElement).getBoundingClientRect().height;
+				}
+			}
+			room = Math.max(0, height - reserved);
+		}
+		this.control?.layout(Math.max(0, room), width);
 	}
 
 	override focus(): void {

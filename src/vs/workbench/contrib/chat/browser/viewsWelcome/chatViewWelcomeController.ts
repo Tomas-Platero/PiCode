@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import { buildPicodeProductLogo } from '../../../picode/browser/picodeProductLogo.js';
+import { PicodeRecentSessions } from '../../../picode/browser/picodeRecentSessions.js';
 import { asCSSUrl } from '../../../../../base/browser/cssValue.js';
 import * as dom from '../../../../../base/browser/dom.js';
 import { createCSSRule } from '../../../../../base/browser/domStylesheets.js';
@@ -167,6 +168,7 @@ export class ChatViewWelcomePart extends Disposable {
 		@IOpenerService private openerService: IOpenerService,
 		@ILogService private logService: ILogService,
 		@IMarkdownRendererService private readonly markdownRendererService: IMarkdownRendererService,
+		@IInstantiationService private readonly instantiationService: IInstantiationService,
 	) {
 		super();
 
@@ -257,6 +259,11 @@ export class ChatViewWelcomePart extends Disposable {
 					hint.dismiss();
 				}));
 				hint.visible.then(visible => { box.hidden = !visible; }, () => { /* stays hidden */ });
+			}
+
+			// PiCode: this window's recent conversations under the greeting (Editor layout only).
+			if (content.picodeMark) {
+				this._register(this.instantiationService.createInstance(PicodeRecentSessions, this.element));
 			}
 		} catch (err) {
 			this.logService.error('Failed to render chat view welcome content', err);

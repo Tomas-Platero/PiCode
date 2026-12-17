@@ -836,5 +836,22 @@
 	"🧠 Thinking set to **{0}**.": "🧠 思考レベルを**{0}**に設定しました。",
 	"🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.": "🧠 思考: **{0}**。`/thinking <level>`で選べます: {1}。",
 	"PiCode could not tell which provider to remove.": "PiCode は、削除するプロバイダーを特定できませんでした。",
-	"There was nothing left to remove.": "削除するものはもう残っていませんでした。"
+	"There was nothing left to remove.": "削除するものはもう残っていませんでした。",
+	"The AI service refused the key or sign-in. Check it in Settings, under Providers and models.": "AI サービスがキーまたはサインインを拒否しました。設定の「プロバイダーとモデル」で確認してください。",
+	"Around this memory": "この記憶の前後",
+	"Before": "前",
+	"After": "後",
+	"Save copy": "コピーを保存",
+	"A copy of your memory was saved.": "メモリのコピーを保存しました。",
+	"The copy could not be saved: {0}": "コピーを保存できませんでした: {0}",
+	"Add the memories from this copy? Nothing you have now is deleted.": "このコピーの記憶を追加しますか? 今あるものは削除されません。",
+	"Your memories were restored.": "記憶を復元しました。",
+	"The copy could not be restored: {0}": "コピーを復元できませんでした: {0}",
+	"No project is saved under two names.": "2 つの名前で保存されたプロジェクトはありません。",
+	"Merge the projects saved under two names?": "2 つの名前で保存されたプロジェクトを統合しますか?",
+	"The projects were merged.": "プロジェクトを統合しました。",
+	"The projects could not be merged: {0}": "プロジェクトを統合できませんでした: {0}",
+	"The memory engine did not answer. Nothing was changed.": "メモリが応答しませんでした。何も変更していません。",
+	"The memory engine was started by another program, so PiCode does not stop it.": "メモリエンジンは別のプログラムが起動したため、PiCode は停止しません。",
+	"PiCode could not write the message: {0}": "PiCode はメッセージを書けませんでした: {0}"
 }

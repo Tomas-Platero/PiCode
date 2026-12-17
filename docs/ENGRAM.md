@@ -307,3 +307,13 @@ migrar memorias entre almacenes · el TUI y su tema · sus teclas.
 - **2026-10-25** · Durable sale del producto (ADR-030): el fichero `memory-protocol.md` que se escribía para él deja de escribirse; el chat sigue recibiendo el mismo protocolo en su prompt. La entrada de gentle-engram queda para el paso siguiente.
 - **2026-10-25** · gentle-engram 0.4.2 entra como paquete fijado (ADR-031): la declaración MCP de `engram` que escribía el producto se retira, el prompt `<memory>` propio también, y `ENGRAM_BIN` apunta al motor que viaja con la instalación antes de que pi cargue. Mismo almacén `~/.engram`, mismo panel Memory.
 - **2026-12-05** · Las interacciones con engram aparecen en el chat, como en el terminal: cada llamada a la memoria (buscar, leer, abrir, guardar, resumir) deja su fila con el 🧠 delante y una frase en palabras, con cuántos resultados dio una búsqueda. 4 pruebas nuevas sobre la parte pura.
+
+## Herramientas de la página de Memoria (2026-12-17)
+
+- Pestaña **Herramientas**: qué se guarda, cómo pedir que recuerde y qué hacer si falla.
+- **Copia de seguridad:** `engram export <archivo> --all` y `engram import <archivo>`. Importar añade o
+  actualiza, nunca borra; repetirlo no duplica (probado en un almacén temporal).
+- **Contexto de un recuerdo:** `GET /timeline?observation_id=&project=`, al final de su documento.
+- **Mismo proyecto con dos nombres:** los que solo difieren en mayúsculas o separadores; se unen con
+  `engram projects merge --apply` después de enseñarlos.
+- Pendiente de decidir: servidor de engram (compartido para un equipo, o ver y reiniciar el local).

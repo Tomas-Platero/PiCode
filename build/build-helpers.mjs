@@ -768,9 +768,12 @@ export function resolvePack(repoRoot) {
 	if (isWindows) {
 		let running = false;
 		try {
-			const out = execFileSync('tasklist', ['/FI', 'IMAGENAME eq PiCode*', '/NH'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
-			// Count PiCode processes that are NOT the builder itself.
-			running = out.split(/\r?\n/).some(line => /PiCode/i.test(line) && !/Builder/i.test(line));
+			// Only a PiCode run from a pack folder of this repository locks what the build replaces; an
+			// installed one has the same name and does not matter.
+			const out = execFileSync('powershell.exe', ['-NoProfile', '-Command',
+				'@(Get-Process -Name "PiCode*" -ErrorAction SilentlyContinue | Where-Object { $_.Name -notlike "*Builder*" -and $_.Path -and $_.Path.StartsWith($env:PICODE_PACK_ROOT, [StringComparison]::OrdinalIgnoreCase) }).Count'
+			], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], env: { ...process.env, PICODE_PACK_ROOT: path.join(path.resolve(import.meta.dirname, '..'), 'PiCode-Win32-') } });
+			running = Number(out.trim()) > 0;
 		} catch {
 			running = false;
 		}

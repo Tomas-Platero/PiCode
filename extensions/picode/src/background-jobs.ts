@@ -77,24 +77,28 @@ const ENDED_JOBS_KEPT = 5;
  * work is done" when it never said so.
  */
 export class BackgroundJobTracker {
+	/** Keyed by chat and number: every chat's session counts its jobs from 1. */
 	private readonly jobs = new Map<string, BackgroundJob>();
 	private readonly ended: Array<BackgroundJob & { readonly endedAt: number }> = [];
+	private readonly owners = new WeakMap<BackgroundJob, string>();
 
 	/**
 	 * Records a job's start. A start without a number cannot be closed by a completion
 	 * (nothing ties the ends together), so it is not a trackable job and is dropped.
 	 */
-	start(start: BackgroundJobStart, startedAt: number): void {
+	start(start: BackgroundJobStart, startedAt: number, owner = ''): void {
 		if (start.jobNumber.length === 0) {
 			return;
 		}
-		this.jobs.set(start.jobNumber, {
+		const job: BackgroundJob = {
 			jobNumber: start.jobNumber,
 			...(start.label === undefined ? {} : { label: start.label }),
 			...(start.command === undefined ? {} : { command: start.command }),
 			...(start.outputPath === undefined ? {} : { outputPath: start.outputPath }),
 			startedAt,
-		});
+		};
+		this.owners.set(job, owner);
+		this.jobs.set(`${owner}\n${start.jobNumber}`, job);
 	}
 
 	/**
@@ -104,39 +108,43 @@ export class BackgroundJobTracker {
 	 * no such job, the completion's label and command are matched against the open jobs'
 	 * — the two facts a completion repeats from its start. The first matching job closes.
 	 */
-	complete(completion: BackgroundJobCompletion, endedAt: number = Date.now()): void {
-		if (completion.id !== undefined && this.jobs.has(completion.id)) {
-			this.close(completion.id, endedAt);
+	complete(completion: BackgroundJobCompletion, endedAt: number = Date.now(), owner?: string): void {
+		const open = [...this.jobs].filter(([, job]) => owner === undefined || this.owners.get(job) === owner);
+		const byId = open.find(([, job]) => job.jobNumber === completion.id);
+		if (byId !== undefined) {
+			this.close(byId[0], endedAt);
 			return;
 		}
-		for (const [jobNumber, job] of this.jobs) {
+		for (const [key, job] of open) {
 			const labelMatches = completion.label !== undefined && completion.label === job.label;
 			const commandMatches = completion.command !== undefined && completion.command === job.command;
 			if (labelMatches || commandMatches) {
-				this.close(jobNumber, endedAt);
+				this.close(key, endedAt);
 				return;
 			}
 		}
 	}
 
 	/** Takes a job out of the running ones and keeps it among the last that ended. */
-	private close(jobNumber: string, endedAt: number): void {
-		const job = this.jobs.get(jobNumber);
-		this.jobs.delete(jobNumber);
+	private close(key: string, endedAt: number): void {
+		const job = this.jobs.get(key);
+		this.jobs.delete(key);
 		if (job !== undefined) {
-			this.ended.unshift({ ...job, endedAt });
+			const ended = { ...job, endedAt };
+			this.owners.set(ended, this.owners.get(job) ?? '');
+			this.ended.unshift(ended);
 			this.ended.length = Math.min(this.ended.length, ENDED_JOBS_KEPT);
 		}
 	}
 
 	/** The jobs that ended most recently, newest first — what the Tasks block lists as done. */
-	finished(): ReadonlyArray<BackgroundJob & { readonly endedAt: number }> {
-		return [...this.ended];
+	finished(owner?: string): ReadonlyArray<BackgroundJob & { readonly endedAt: number }> {
+		return this.ended.filter(job => owner === undefined || this.owners.get(job) === owner);
 	}
 
 	/** The jobs still running, oldest first — the order the pill shows. */
-	list(): readonly BackgroundJob[] {
-		return [...this.jobs.values()].toSorted((a, b) => a.startedAt - b.startedAt);
+	list(owner?: string): readonly BackgroundJob[] {
+		return [...this.jobs.values()].filter(job => owner === undefined || this.owners.get(job) === owner).toSorted((a, b) => a.startedAt - b.startedAt);
 	}
 
 	/** Whether nothing is running — the pill's reason to hide. */

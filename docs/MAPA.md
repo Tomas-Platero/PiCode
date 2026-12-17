@@ -6,7 +6,7 @@
 
 ## 📊 Status
 
-- **29** folders documented · **22** without a README.
+- **23** folders documented · **22** without a README.
 - Root files described: 13.
 
 ## 🌳 Tree
@@ -125,6 +125,7 @@
 │   │   │   ├── hygiene.test.ts
 │   │   │   ├── i18n.test.ts
 │   │   │   ├── layersChecker.test.ts
+│   │   │   ├── npmInstallCommand.test.ts
 │   │   │   ├── numberPolicy.test.ts
 │   │   │   ├── objectPolicy.test.ts
 │   │   │   ├── osProxyResolver.test.ts
@@ -250,6 +251,7 @@
 │   │   ├── check-allow-scripts.ts
 │   │   ├── dirs.ts
 │   │   ├── fast-install.ts
+│   │   ├── installCommand.ts
 │   │   ├── installStateHash.ts
 │   │   ├── mixin-telemetry-docs.ts
 │   │   ├── postinstall.ts
@@ -360,9 +362,10 @@
 │   ├── test-deps.mjs
 │   ├── tested-pins.mjs
 │   ├── tested-pins.test.mjs
+│   ├── ts-resolve-loader.mjs
 │   ├── tsconfig.json
 │   └── verify-gentle-runtime.mjs
-│   └── … 59 files in total
+│   └── … 60 files in total
 ├── cli/ — Carpeta upstream: aquí no se documenta fichero a fichero. Es el código fuente del comando code (VS Code CLI) tal como desciende de… · ⬆️ upstream, no breakdown
 ├── docs/ — Los papeles que deciden cómo se junta todo. Las palabras del dueño viven en AGENTS.md; la cara pública (README, wiki) se escribe desde aquí, no al…
 │   ├── examples/ — Ejemplos que se pueden ejecutar tal cual para probar funciones de PiCode desde fuera del editor.
@@ -383,6 +386,7 @@
 │   ├── ENHANCE.md
 │   ├── ENTRADA-LOCAL.md
 │   ├── ESCRIBIR.md
+│   ├── EXTENSIONES.md
 │   ├── gentle-pi-nan-issue-draft.md
 │   ├── GITHUB.md
 │   ├── HARNESS.md
@@ -408,7 +412,7 @@
 │   ├── VISION.md
 │   ├── VOZ.md
 │   └── VSCODE-1148.md
-│   └── … 40 files in total
+│   └── … 41 files in total
 ├── extensions/ — Casi todo lo que hay aquí es upstream: las extensiones que VS Code trae de serie (git, json, markdown, typescript-language-features…), tal como…
 │   ├── picode/ — La pieza que hace que el chat exista. Es el puente entre el editor y pi: registra al agente en el chat, descubre proveedores y modelos, entrega MCP,…
 │   │   ├── askpass/ — El ayudante al que git, ssh y sudo -A piden la contraseña cuando un comando de pi la necesita: se la pregunta a la ventana de PiCode, que la pide en…
@@ -464,6 +468,7 @@
 │   │   │   ├── agent-todo.ts
 │   │   │   ├── agent-transcript-panel.ts
 │   │   │   ├── agent-transcript.ts
+│   │   │   ├── agent-warmup.ts
 │   │   │   ├── agent.ts
 │   │   │   ├── agents.ts
 │   │   │   ├── answer-text.ts
@@ -480,6 +485,7 @@
 │   │   │   ├── child-trace.ts
 │   │   │   ├── cloud-bundle.ts
 │   │   │   ├── cloud-copies.ts
+│   │   │   ├── command-output.ts
 │   │   │   ├── command-registry.ts
 │   │   │   ├── commands.ts
 │   │   │   ├── compare-models.ts
@@ -568,6 +574,7 @@
 │   │   │   ├── project-trust.ts
 │   │   │   ├── prompt-enhance.ts
 │   │   │   ├── provider-auth.ts
+│   │   │   ├── provider-models.ts
 │   │   │   ├── provider-stream.ts
 │   │   │   ├── providerIds.ts
 │   │   │   ├── providers-list.ts
@@ -595,6 +602,7 @@
 │   │   │   ├── sessions-resume.ts
 │   │   │   ├── share-comments-live.ts
 │   │   │   ├── share-comments.ts
+│   │   │   ├── startup-status.ts
 │   │   │   ├── status-contract.ts
 │   │   │   ├── status-data.ts
 │   │   │   ├── subagent-failure.ts
@@ -625,16 +633,18 @@
 │   │   │   ├── wellbeing-report.ts
 │   │   │   ├── wizard-models.ts
 │   │   │   └── workspace-area.ts
-│   │   │   └── … 170 files in total
+│   │   │   └── … 174 files in total
 │   │   ├── test/
 │   │   │   ├── account-access.test.ts
 │   │   │   ├── agent-bridge-task.test.ts
 │   │   │   ├── agent-cards.test.ts
+│   │   │   ├── agent-prepare.test.ts
 │   │   │   ├── agent-profiles-live.test.ts
 │   │   │   ├── agent-profiles.test.ts
 │   │   │   ├── agent-progress-live.test.ts
 │   │   │   ├── agent-todo.test.ts
 │   │   │   ├── agent-transcript.test.ts
+│   │   │   ├── agent-warmup.test.ts
 │   │   │   ├── agents.test.ts
 │   │   │   ├── answer-text.test.ts
 │   │   │   ├── artifacts.test.ts
@@ -649,6 +659,7 @@
 │   │   │   ├── chat-style.test.ts
 │   │   │   ├── child-trace.test.ts
 │   │   │   ├── cloud-bundle.test.ts
+│   │   │   ├── command-output.test.ts
 │   │   │   ├── command-registry.test.ts
 │   │   │   ├── compare-models.test.ts
 │   │   │   ├── context-breakdown.test.ts
@@ -729,6 +740,7 @@
 │   │   │   ├── prompt-enhance.test.ts
 │   │   │   ├── provider-auth-status.test.ts
 │   │   │   ├── provider-gallery.test.ts
+│   │   │   ├── provider-models.test.ts
 │   │   │   ├── provider-stream.test.ts
 │   │   │   ├── providers-list.test.ts
 │   │   │   ├── pulse.test.ts
@@ -750,6 +762,7 @@
 │   │   │   ├── sessions-provider.test.ts
 │   │   │   ├── setup-host-no-editor.test.ts
 │   │   │   ├── share-comments.test.ts
+│   │   │   ├── startup-status.test.ts
 │   │   │   ├── status-layout.test.ts
 │   │   │   ├── subagent-failure.test.ts
 │   │   │   ├── subscription-usage.test.ts
@@ -771,7 +784,7 @@
 │   │   │   ├── voice-session.test.ts
 │   │   │   ├── wellbeing-report.test.ts
 │   │   │   └── workspace-area.test.ts
-│   │   │   └── … 144 files in total
+│   │   │   └── … 149 files in total
 │   │   ├── package.json
 │   │   ├── package.nls.cs.json
 │   │   ├── package.nls.de.json
@@ -863,43 +876,6 @@
 │   ├── upstream/ — Un único fichero que dice de dónde viene el árbol: la versión y el commit exacto de VS Code del que desciende el árbol.
 │   │   ├── README.md
 │   │   └── stable.json
-│   └── README.md
-├── marketing/ — Materiales para presentar PiCode en distintos canales.
-│   ├── linkedin/ — Publicaciones e imágenes de PiCode para LinkedIn; src/ contiene los diseños originales.
-│   │   ├── src/ — Archivos HTML y estilos usados para generar las imágenes de la publicación.
-│   │   │   ├── 01-hero-es.html
-│   │   │   ├── 01-hero.html
-│   │   │   ├── 02-benefits-es.html
-│   │   │   ├── 02-benefits.html
-│   │   │   ├── 03-status-es.html
-│   │   │   ├── 03-status.html
-│   │   │   ├── README.md
-│   │   │   └── style.css
-│   │   ├── 01-hero-es.png
-│   │   ├── 01-hero.png
-│   │   ├── 02-benefits-es.png
-│   │   ├── 02-benefits.png
-│   │   ├── 03-status-es.png
-│   │   ├── 03-status.png
-│   │   ├── mensajes.md
-│   │   ├── post.md
-│   │   └── README.md
-│   ├── promo/ — Presentación de PiCode lista para pegar: en Markdown, en BBCode y un resumen corto. La comparación entre Agent y Editor va como animación para los…
-│   │   ├── agent-editor.gif
-│   │   ├── comparar-para-pegar.html
-│   │   ├── README.md
-│   │   ├── resumen-es.txt
-│   │   ├── texto-es-bbcode.txt
-│   │   └── texto-es.md
-│   └── README.md
-├── odd/ — Seguimiento de los cambios de PiCode que requieren varias fases.
-│   ├── tasks/ — Cada documento recoge las peticiones, los cambios y las comprobaciones de una mejora.
-│   │   ├── cloud-sync-improvements.md
-│   │   ├── cloud-sync-performance.md
-│   │   ├── fix-update-recovery.md
-│   │   ├── gentle-5-integration.md
-│   │   ├── README.md
-│   │   └── setup-cloud-import.md
 │   └── README.md
 ├── remote/ · ⬆️ upstream, no breakdown
 ├── resources/

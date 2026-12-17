@@ -53,7 +53,7 @@ import { openSessionByResource } from '../../chat/browser/agentSessions/agentSes
 import { IPicodeProEntitlement } from './account/picodeProEntitlement.js';
 import { PICODE_AUTH_PROVIDER_ID } from './picodeAccountProvider.js';
 import {
-	artifactsOf, IPicodeArtifact, IPicodeShare, kindEmoji, PICODE_MAX_SHARE_BYTES, PicodeArtifactKind, PicodeArtifactsTab,
+	artifactsOf, IPicodeArtifact, IPicodeShare, PICODE_MAX_SHARE_BYTES, PicodeArtifactKind, PicodeArtifactsTab,
 	shareOfArtifact, sharesOf, shareUrl, sizeLabel, visibleArtifacts,
 } from './picodeArtifactsData.js';
 import { picodeActivityPages } from '../../../common/picodeActivityPages.js';
@@ -65,6 +65,7 @@ import { IHoverService } from '../../../../platform/hover/browser/hover.js';
 import { IKeybindingService } from '../../../../platform/keybinding/common/keybinding.js';
 import { IViewDescriptorService } from '../../../common/views.js';
 import { Extensions as ViewExtensions, IViewContainersRegistry, IViewsRegistry, ViewContainerLocation } from '../../../common/views.js';
+import { buildPicodeMascot } from './picodeMascot.js';
 import { openPicodePage } from './picodePageBesideChat.js';
 import { PICODE_ARTIFACTS_EDITOR_ID, PICODE_ARTIFACTS_INPUT_ID, PicodeArtifactsInput } from './picodeArtifactsInput.js';
 import { PICODE_OPEN_IMAGE_COMMAND_ID } from './picodeImageViewer.js';
@@ -89,6 +90,18 @@ const KIND_FILTERS: ReadonlyArray<{ readonly kind: PicodeArtifactKind; readonly 
 	{ kind: 'video', label: () => localize('picode.artifacts.kind.videos', "Videos") },
 	{ kind: 'audio', label: () => localize('picode.artifacts.kind.audio', "Audio") },
 ];
+
+/** The icon each kind wears, on its chip and its card. */
+const KIND_ICONS: Readonly<Record<PicodeArtifactKind, ThemeIcon>> = {
+	document: Codicon.note,
+	page: Codicon.globe,
+	image: Codicon.fileMedia,
+	pdf: Codicon.filePdf,
+	sheet: Codicon.table,
+	slides: Codicon.preview,
+	video: Codicon.deviceCameraVideo,
+	audio: Codicon.unmute,
+};
 
 // -- The cloud's shared links --------------------------------------------------------------------
 
@@ -136,6 +149,7 @@ class PicodeArtifactsEditor extends EditorPane {
 	private loaded = false;
 	private lastDrawn = '';
 	private readonly cardStore = this._register(new DisposableStore());
+	private readonly filterStore = this._register(new DisposableStore());
 	private readonly visibleStore = this._register(new DisposableStore());
 	private readonly thumbnails = new Map<string, { readonly key: string; readonly url: string }>();
 	/** Cards whose link is being created right now: they show it, and can't be shared twice. */
@@ -168,8 +182,10 @@ class PicodeArtifactsEditor extends EditorPane {
 		this.root = append(parent, $('.picode-artifacts', { tabindex: '-1' }));
 		const page = append(this.root, $('.picode-artifacts-page'));
 		const header = append(page, $('.picode-artifacts-header'));
-		append(header, $('h1.picode-artifacts-title')).textContent = localize('picode.artifacts.title', "Artifacts");
-		append(header, $('p.picode-artifacts-subtitle')).textContent = localize('picode.artifacts.subtitle', "Everything PiCode made for you: documents, pages and pictures, ready to open or share.");
+		header.appendChild(buildPicodeMascot('library'));
+		const titles = append(header, $('div'));
+		append(titles, $('h1.picode-artifacts-title')).textContent = localize('picode.artifacts.title', "Artifacts");
+		append(titles, $('p.picode-artifacts-subtitle')).textContent = localize('picode.artifacts.subtitle', "Everything PiCode made for you: documents, pages and pictures, ready to open or share.");
 
 		const bar = append(page, $('.picode-artifacts-bar'));
 		this.tabsHost = append(bar, $('.picode-artifacts-tabs', { role: 'tablist' }));
@@ -190,7 +206,7 @@ class PicodeArtifactsEditor extends EditorPane {
 		}));
 		this._register(this.entitlement.onDidChange(() => { this.lastDrawn = ''; void this.refresh(true); }));
 		this.drawTabs();
-		this.drawFilters();
+		this.drawFilters(new Map());
 	}
 
 	override async setInput(input: EditorInput, options: IEditorOptions | undefined, context: IEditorOpenContext, token: CancellationToken): Promise<void> {
@@ -268,22 +284,27 @@ class PicodeArtifactsEditor extends EditorPane {
 		}
 	}
 
-	private drawFilters(): void {
+	/** One chip per kind there is something of, each saying how many; the picked one always stays. */
+	private drawFilters(counts: ReadonlyMap<PicodeArtifactKind, number>): void {
+		this.filterStore.clear();
 		clearNode(this.filtersHost);
-		const chip = (label: string, kind: PicodeArtifactKind | undefined, emoji: string) => {
+		const chip = (label: string, kind: PicodeArtifactKind | undefined, icon: ThemeIcon) => {
 			const button = append(this.filtersHost, $('button.picode-artifacts-chip', { type: 'button', 'aria-pressed': String(this.kind === kind) }));
 			button.classList.toggle('selected', this.kind === kind);
-			append(button, $('span.emoji', { 'aria-hidden': 'true' })).textContent = emoji;
+			button.classList.add(`kind-${kind ?? 'all'}`);
+			append(button, $(`span${ThemeIcon.asCSSSelector(icon)}`));
 			append(button, $('span')).textContent = label;
-			this._register(addDisposableListener(button, EventType.CLICK, () => {
+			this.filterStore.add(addDisposableListener(button, EventType.CLICK, () => {
 				this.kind = kind;
-				this.drawFilters();
 				this.draw();
 			}));
 		};
-		chip(localize('picode.artifacts.kind.all', "Everything"), undefined, '✨');
+		chip(localize('picode.artifacts.kind.all', "Everything"), undefined, Codicon.sparkle);
 		for (const filter of KIND_FILTERS) {
-			chip(filter.label(), filter.kind, kindEmoji(filter.kind));
+			const count = counts.get(filter.kind) ?? 0;
+			if (count > 0 || this.kind === filter.kind) {
+				chip(`${filter.label()} · ${count}`, filter.kind, KIND_ICONS[filter.kind]);
+			}
 		}
 	}
 
@@ -295,12 +316,17 @@ class PicodeArtifactsEditor extends EditorPane {
 		const visible = visibleArtifacts(this.artifacts, this.shares, { tab: this.tab, sessionId, query: this.search.value, kind: this.kind });
 		// The page looks again every few seconds: nothing is redrawn when nothing changed, so a menu
 		// or a hover is never pulled out from under the pointer.
-		const fingerprint = JSON.stringify([this.loaded, visible.map(a => [a.id, a.size, a.createdAt, shareOfArtifact(a, this.shares)?.id]), this.entitlement.isPro, [...this.sharing]]);
+		const counts = new Map<PicodeArtifactKind, number>();
+		for (const artifact of visibleArtifacts(this.artifacts, this.shares, { tab: this.tab, sessionId, query: this.search.value })) {
+			counts.set(artifact.kind, (counts.get(artifact.kind) ?? 0) + 1);
+		}
+		const fingerprint = JSON.stringify([this.loaded, this.tab, this.kind, this.search.value.trim().length > 0, [...counts], visible.map(a => [a.id, a.size, a.createdAt, shareOfArtifact(a, this.shares)?.id]), this.entitlement.isPro, [...this.sharing]]);
 		if (fingerprint === this.lastDrawn) {
 			return;
 		}
 		this.lastDrawn = fingerprint;
 		this.cardStore.clear();
+		this.drawFilters(counts);
 		clearNode(this.grid);
 		if (!this.loaded) {
 			// The first list is on its way: cards' places, so the page does not open blank.
@@ -322,7 +348,8 @@ class PicodeArtifactsEditor extends EditorPane {
 
 	private drawEmpty(): void {
 		const empty = append(this.grid, $('.picode-artifacts-empty'));
-		append(empty, $('.emoji', { 'aria-hidden': 'true' })).textContent = this.tab === 'shared' ? '🔗' : '🪄';
+		const orb = append(empty, $('.picode-artifacts-orb', { 'aria-hidden': 'true' }));
+		append(orb, $(`span${ThemeIcon.asCSSSelector(this.tab === 'shared' ? Codicon.link : Codicon.sparkle)}`));
 		const filtered = this.search.value.trim().length > 0 || this.kind !== undefined;
 		append(empty, $('h2')).textContent = filtered
 			? localize('picode.artifacts.empty.filtered', "Nothing matches that")
@@ -344,10 +371,10 @@ class PicodeArtifactsEditor extends EditorPane {
 	private drawCard(artifact: IPicodeArtifact, index: number): void {
 		const share = shareOfArtifact(artifact, this.shares);
 		const card = append(this.grid, $(`.picode-artifacts-card.kind-${artifact.kind}`, { role: 'listitem', tabindex: '0', title: artifact.path }));
-		card.style.setProperty('--picode-artifacts-delay', `${Math.min(index, 12) * 30}ms`);
+		card.style.setProperty('--picode-artifacts-delay', `${Math.min(index, 12) * 40}ms`);
 		const preview = append(card, $('.picode-artifacts-preview'));
 		const sheet = append(preview, $('.picode-artifacts-sheet'));
-		append(sheet, $('span.picode-artifacts-emoji', { 'aria-hidden': 'true' })).textContent = kindEmoji(artifact.kind);
+		append(sheet, $(`span.picode-artifacts-glyph${ThemeIcon.asCSSSelector(KIND_ICONS[artifact.kind])}`, { 'aria-hidden': 'true' }));
 		void this.fillPreview(artifact, sheet);
 		const busy = this.sharing.has(artifact.id);
 		if (busy) {
@@ -372,8 +399,11 @@ class PicodeArtifactsEditor extends EditorPane {
 		append(more, $(`span${ThemeIcon.asCSSSelector(Codicon.ellipsis)}`));
 
 		const meta = append(card, $('.picode-artifacts-meta'));
-		append(meta, $('.picode-artifacts-name')).textContent = artifact.name;
-		const detail = append(meta, $('.picode-artifacts-detail'));
+		const tile = append(meta, $('.picode-artifacts-icon', { 'aria-hidden': 'true' }));
+		append(tile, $(`span${ThemeIcon.asCSSSelector(KIND_ICONS[artifact.kind])}`));
+		const names = append(meta, $('.picode-artifacts-names'));
+		append(names, $('.picode-artifacts-name')).textContent = artifact.name;
+		const detail = append(names, $('.picode-artifacts-detail'));
 		detail.textContent = `${artifact.sessionLabel || localize('picode.artifacts.untitled', "Untitled session")} · ${fromNow(artifact.createdAt, true)} · ${sizeLabel(artifact.size)}`;
 
 		const open = () => void this.open(artifact);

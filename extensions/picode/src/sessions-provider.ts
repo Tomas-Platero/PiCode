@@ -66,6 +66,8 @@ export interface PiSessionFile {
 	 * guessed from a clock.
 	 */
 	readonly lastRole?: 'user' | 'assistant' | 'toolResult';
+	/** The folder the transcript's own header names as its working directory, when it has one. */
+	readonly cwd?: string;
 }
 
 /**
@@ -453,12 +455,12 @@ const nodeFs: SessionsFs = {
  * serve a stale label; acceptable for a transcript listing, where pi appends and the mtime
  * moves with every write.
  */
-const listingCache = new Map<string, { mtime: number; label: string; id: string; parent?: string; lastRole?: PiSessionFile['lastRole'] }>();
+const listingCache = new Map<string, { mtime: number; label: string; id: string; parent?: string; lastRole?: PiSessionFile['lastRole']; cwd?: string }>();
 
 /** Whether `listingCache` holds something the saved copy does not. */
 let listingCacheChanged = false;
 
-const LISTING_CACHE_VERSION = 1;
+const LISTING_CACHE_VERSION = 2;
 
 /** The cache as text, for the next window to start from. */
 export function serializeListingCache(): string {
@@ -480,11 +482,12 @@ export function restoreListingCache(text: string): void {
 		if (!Array.isArray(entry) || typeof entry[0] !== 'string' || !isRecord(entry[1])) {
 			continue;
 		}
-		const { mtime, label, id, parent, lastRole } = entry[1];
+		const { mtime, label, id, parent, lastRole, cwd } = entry[1];
 		if (typeof mtime === 'number' && typeof label === 'string' && typeof id === 'string'
 			&& (parent === undefined || typeof parent === 'string')
-			&& (lastRole === undefined || lastRole === 'user' || lastRole === 'assistant' || lastRole === 'toolResult')) {
-			listingCache.set(entry[0], { mtime, label, id, parent, lastRole });
+			&& (lastRole === undefined || lastRole === 'user' || lastRole === 'assistant' || lastRole === 'toolResult')
+			&& (cwd === undefined || typeof cwd === 'string')) {
+			listingCache.set(entry[0], { mtime, label, id, parent, lastRole, cwd });
 		}
 	}
 }
@@ -963,7 +966,7 @@ function describeTranscript(entry: string, fs: SessionsFs): PiSessionFile {
 	// — under the panel's per-group cap — drop it out of the listing until the next refresh.
 	const mtime = stat === 0 && cached !== undefined ? cached.mtime : stat;
 	if (cached !== undefined && cached.mtime === mtime) {
-		return { id: cached.id, file: entry, label: cached.label, mtime, parent: cached.parent, lastRole: cached.lastRole };
+		return { id: cached.id, file: entry, label: cached.label, mtime, parent: cached.parent, lastRole: cached.lastRole, cwd: cached.cwd };
 	}
 	// New or modified file: read it once and remember what it says until it moves again. The
 	// three questions — which conversation this is, who launched it, and what its last turn is
@@ -979,9 +982,10 @@ function describeTranscript(entry: string, fs: SessionsFs): PiSessionFile {
 	const label = firstPrompt.length > 80 ? `${firstPrompt.slice(0, 80)}…` : firstPrompt;
 	const id = idMatch?.[1] ?? path.basename(entry, '.jsonl');
 	const parent = typeof header?.parentSession === 'string' ? header.parentSession : undefined;
-	listingCache.set(entry, { mtime, label, id, parent, lastRole });
+	const cwd = typeof header?.['cwd'] === 'string' && header['cwd'].length > 0 ? header['cwd'] : undefined;
+	listingCache.set(entry, { mtime, label, id, parent, lastRole, cwd });
 	listingCacheChanged = true;
-	return { id, file: entry, label, mtime, parent, lastRole };
+	return { id, file: entry, label, mtime, parent, lastRole, cwd };
 }
 
 /**

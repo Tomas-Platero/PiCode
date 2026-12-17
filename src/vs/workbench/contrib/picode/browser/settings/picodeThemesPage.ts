@@ -6,15 +6,19 @@
 import * as DOM from '../../../../../base/browser/dom.js';
 import { renderIcon } from '../../../../../base/browser/ui/iconLabel/iconLabels.js';
 import { Color } from '../../../../../base/common/color.js';
+import { Emitter } from '../../../../../base/common/event.js';
 import { Codicon } from '../../../../../base/common/codicons.js';
 import { Disposable, DisposableStore } from '../../../../../base/common/lifecycle.js';
 import { localize } from '../../../../../nls.js';
-import { ICommandService } from '../../../../../platform/commands/common/commands.js';
+import { CommandsRegistry, ICommandService } from '../../../../../platform/commands/common/commands.js';
+import { IFileService } from '../../../../../platform/files/common/files.js';
 import { IExtensionResourceLoaderService } from '../../../../../platform/extensionResourceLoader/common/extensionResourceLoader.js';
 import { aiCustomizationManagementSectionRegistry } from '../../../chat/browser/aiCustomization/aiCustomizationManagementSectionRegistry.js';
 import { AICustomizationManagementSection } from '../../../chat/common/aiCustomizationWorkspaceService.js';
 import { ColorThemeData } from '../../../../services/themes/common/colorThemeData.js';
-import { IWorkbenchColorTheme, IWorkbenchThemeService } from '../../../../services/themes/common/workbenchThemeService.js';
+import { FileIconThemeData } from '../../../../services/themes/browser/fileIconThemeData.js';
+import { IWorkbenchColorTheme, IWorkbenchFileIconTheme, IWorkbenchThemeService } from '../../../../services/themes/common/workbenchThemeService.js';
+import { paintIconPreview } from './picodeFileIconPreview.js';
 import { galleryThemeLabel, offerGalleryTheme, themeKind, ThemeKind, themeMatches } from './picodeSettingsData.js';
 import '../../../chat/browser/aiCustomization/media/picodeSettings.css';
 import '../../../chat/browser/aiCustomization/media/picodeThemes.css';
@@ -47,6 +51,20 @@ interface GalleryItem {
 }
 
 type Source = 'installed' | 'gallery';
+type Section = 'colors' | 'icons';
+
+/** The tab to open on, and the way to move a page that is already open there. */
+let wantedSection: Section = 'colors';
+const onDidWantSection = new Emitter<Section>();
+
+/**
+ * The themes that ship with PiCode carry the editor's original name, also in the language packs, so
+ * it is changed where the name is painted. A theme someone else published keeps its own.
+ */
+function themeName(theme: { readonly label: string; readonly extensionData?: { readonly extensionPublisher: string } }): string {
+	const publisher = theme.extensionData?.extensionPublisher;
+	return publisher === undefined || publisher === 'vscode' ? theme.label.replace(/\b(Visual\s+Studio\s+Code|VS\s*Code)\b/g, 'PiCode') : theme.label;
+}
 
 function compactCount(value: number): string {
 	if (value >= 1_000_000) {
@@ -73,6 +91,7 @@ class PicodeThemesPage extends Disposable {
 	private readonly toolbar: HTMLElement;
 	private readonly gridStore = this._register(new DisposableStore());
 
+	private section: Section = wantedSection;
 	private source: Source = 'installed';
 	private filter: ThemeKind | 'all' = 'all';
 	private query = '';
@@ -85,6 +104,9 @@ class PicodeThemesPage extends Disposable {
 	private installing: string | undefined;
 	/** The theme really in use; while a card is hovered the editor reports the previewed one instead. */
 	private appliedId: string;
+	private appliedIconId = '';
+	private iconThemes: readonly IWorkbenchFileIconTheme[] = [];
+	private readonly sectionRow: HTMLElement;
 	private previewing = false;
 
 	constructor(
@@ -92,6 +114,7 @@ class PicodeThemesPage extends Disposable {
 		@IWorkbenchThemeService private readonly themeService: IWorkbenchThemeService,
 		@ICommandService private readonly commandService: ICommandService,
 		@IExtensionResourceLoaderService private readonly resourceLoader: IExtensionResourceLoaderService,
+		@IFileService private readonly fileService: IFileService,
 	) {
 		super();
 		this.appliedId = this.themeService.getColorTheme().settingsId;
@@ -99,6 +122,7 @@ class PicodeThemesPage extends Disposable {
 		const inner = DOM.append(this.root, $('.picode-set-page-inner.wide'));
 		DOM.append(inner, $('h2.picode-set-title')).textContent = localize('picodeThemesTitle', "Themes");
 		DOM.append(inner, $('p.picode-set-lead')).textContent = localize('picodeThemesLead', "Hover to preview, click to apply.");
+		this.sectionRow = DOM.append(inner, $('.picode-themes-sections'));
 		this.toolbar = DOM.append(inner, $('.picode-themes-toolbar'));
 		this.note = DOM.append(inner, $('.picode-themes-note'));
 		this.note.setAttribute('role', 'status');
@@ -107,14 +131,91 @@ class PicodeThemesPage extends Disposable {
 		this._register({ dispose: () => { this.root.remove(); if (this.searchTimer) { clearTimeout(this.searchTimer); } } });
 		this._register(this.themeService.onDidColorThemeChange(theme => {
 			// A change made elsewhere (the General page, the command palette) is the new theme in use.
-			if (!this.previewing) {
+			if (!this.previewing && this.section === 'colors') {
 				this.appliedId = theme.settingsId;
 				this.markCurrent();
 			}
 		}));
+		this._register(this.themeService.onDidFileIconThemeChange(theme => {
+			if (!this.previewing && this.section === 'icons') {
+				this.appliedIconId = theme.id;
+				this.markCurrent();
+			}
+		}));
+		this._register(onDidWantSection.event(section => this.show(section)));
+		wantedSection = 'colors';
 
-		this.renderToolbar();
-		void this.loadInstalled();
+		this.renderSections();
+		this.show(this.section);
+	}
+
+	/** Colours or file icons. */
+	private renderSections(): void {
+		for (const section of [
+			{ id: 'colors' as const, label: localize('picodeThemesColors', "Colors"), icon: Codicon.symbolColor },
+			{ id: 'icons' as const, label: localize('picodeThemesFileIcons', "File icons"), icon: Codicon.files },
+		]) {
+			const button = DOM.append(this.sectionRow, $('button.picode-themes-section')) as HTMLButtonElement;
+			button.type = 'button';
+			button.dataset.section = section.id;
+			button.appendChild(renderIcon(section.icon));
+			DOM.append(button, $('span')).textContent = section.label;
+			this._register(DOM.addDisposableListener(button, DOM.EventType.CLICK, () => this.show(section.id)));
+		}
+	}
+
+	private show(section: Section): void {
+		this.section = section;
+		this.shown = PAGE_SIZE;
+		this.note.textContent = '';
+		this.sectionRow.querySelectorAll<HTMLElement>('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.section === section)));
+		if (section === 'icons') {
+			DOM.clearNode(this.toolbar);
+			const more = DOM.append(this.toolbar, $('button.picode-set-button')) as HTMLButtonElement;
+			more.type = 'button';
+			more.textContent = localize('picodeThemesMoreIcons', "Find more icon themes");
+			more.onclick = () => void this.commandService.executeCommand('workbench.extensions.search', 'tag:icon-theme');
+			void this.loadIcons();
+		} else {
+			this.renderToolbar();
+			void this.loadInstalled();
+		}
+	}
+
+	private async loadIcons(): Promise<void> {
+		this.iconThemes = await this.themeService.getFileIconThemes();
+		this.appliedIconId = this.themeService.getFileIconTheme().id;
+		if (this.section === 'icons') {
+			this.paint();
+		}
+	}
+
+	private paintIcons(): void {
+		// "None" first: the explorer without file icons.
+		const none = FileIconThemeData.noIconTheme;
+		for (const theme of [none, ...this.iconThemes]) {
+			const publisher = theme.extensionData?.extensionPublisher;
+			const card = this.card(theme === none ? localize('picodeThemesNoIcons', "None") : themeName(theme),
+				publisher === undefined || publisher === 'vscode' ? localize('picodeThemesBuiltIn', "Built-in") : publisher, theme.id);
+			card.classList.add('icons');
+			void paintIconPreview(card.querySelector<HTMLElement>('.picode-theme-preview')!, theme, this.fileService);
+			this.gridStore.add(DOM.addDisposableListener(card, DOM.EventType.MOUSE_ENTER, () => {
+				this.previewing = true;
+				void this.themeService.setFileIconTheme(theme, 'preview');
+			}));
+			this.gridStore.add(DOM.addDisposableListener(card, DOM.EventType.MOUSE_LEAVE, async () => {
+				const current = this.iconThemes.find(i => i.id === this.appliedIconId) ?? none;
+				await this.themeService.setFileIconTheme(current, 'preview');
+				this.previewing = false;
+			}));
+			this.gridStore.add(DOM.addDisposableListener(card, DOM.EventType.CLICK, async () => {
+				this.appliedIconId = theme.id;
+				this.previewing = false;
+				await this.themeService.setFileIconTheme(theme, 'auto');
+				this.markCurrent();
+			}));
+		}
+		this.markCurrent();
 	}
 
 	private renderToolbar(): void {
@@ -196,7 +297,9 @@ class PicodeThemesPage extends Disposable {
 
 	private async loadInstalled(): Promise<void> {
 		this.themes = await this.themeService.getColorThemes();
-		this.paint();
+		if (this.section === 'colors') {
+			this.paint();
+		}
 	}
 
 	private async loadGallery(): Promise<void> {
@@ -212,14 +315,18 @@ class PicodeThemesPage extends Disposable {
 			this.galleryError = localize('picodeThemesGalleryUnavailable', "The gallery can't be reached right now. Check your connection and try again.");
 		}
 		this.galleryLoading = false;
-		this.paint();
+		if (this.section === 'colors') {
+			this.paint();
+		}
 	}
 
 	private paint(): void {
 		this.gridStore.clear();
 		DOM.clearNode(this.grid);
 		DOM.clearNode(this.more);
-		if (this.source === 'installed') {
+		if (this.section === 'icons') {
+			this.paintIcons();
+		} else if (this.source === 'installed') {
 			this.paintInstalled();
 		} else if (this.galleryItems === undefined && !this.galleryLoading) {
 			void this.loadGallery();
@@ -229,7 +336,7 @@ class PicodeThemesPage extends Disposable {
 	}
 
 	private paintInstalled(): void {
-		const visible = this.themes.filter(theme => themeMatches(this.query, this.filter, theme.label, themeKind(theme.type)));
+		const visible = this.themes.filter(theme => themeMatches(this.query, this.filter, themeName(theme), themeKind(theme.type)));
 		if (visible.length === 0) {
 			this.empty(localize('picodeThemesNoneInstalled', "No installed theme matches. Try the gallery."));
 			return;
@@ -237,7 +344,7 @@ class PicodeThemesPage extends Disposable {
 		for (const theme of visible.slice(0, this.shown)) {
 			// Themes that come with PiCode are published as "vscode": that is where they come from, not who to thank.
 			const publisher = theme.extensionData?.extensionPublisher;
-			const card = this.card(theme.label, publisher === undefined || publisher === 'vscode' ? localize('picodeThemesBuiltIn', "Built-in") : publisher, theme.settingsId);
+			const card = this.card(themeName(theme), publisher === undefined || publisher === 'vscode' ? localize('picodeThemesBuiltIn', "Built-in") : publisher, theme.settingsId);
 			const preview = card.querySelector<HTMLElement>('.picode-theme-preview')!;
 			void this.paintInstalledPreview(preview, theme);
 			const restore = async () => {
@@ -343,7 +450,7 @@ class PicodeThemesPage extends Disposable {
 
 	/** Lights the card of the theme in use. */
 	private markCurrent(): void {
-		const current = this.appliedId;
+		const current = this.section === 'icons' ? this.appliedIconId : this.appliedId;
 		this.grid.querySelectorAll<HTMLElement>('.picode-theme-card[data-theme-id]').forEach(card => {
 			const on = card.dataset.themeId === current;
 			card.classList.toggle('current', on);
@@ -494,7 +601,15 @@ aiCustomizationManagementSectionRegistry.register({
 	label: localize('picodeThemesTitle', "Themes"),
 	icon: Codicon.symbolColor,
 	description: localize('picodeThemesDescription', "Pick a color theme, or find one on Open VSX."),
-	keywords: ['theme', 'color', 'dark', 'light', 'gallery', 'open vsx'],
+	keywords: ['theme', 'color', 'dark', 'light', 'gallery', 'open vsx', 'icon', 'file icons'],
 	supportsHarness: () => true,
 	create: (instantiationService, container) => instantiationService.createInstance(PicodeThemesPage, container),
+});
+
+// The gear's Themes > File Icon Theme lands on the icons of this page.
+CommandsRegistry.registerCommand('picode.themes.showFileIcons', async accessor => {
+	const commandService = accessor.get(ICommandService);
+	wantedSection = 'icons';
+	onDidWantSection.fire('icons');
+	await commandService.executeCommand('aiCustomization.openManagementEditor', 'themes');
 });

@@ -25,7 +25,10 @@
 
 import * as vscode from 'vscode';
 import { execFile } from 'node:child_process';
+import * as fs from 'fs';
 import * as os from 'os';
+import * as path from 'path';
+import { aroundMarkdown, duplicateProjects, runEngram } from './memory-tools';
 import { engramServerUrl } from './engram';
 import { parseEngramHealth, parseEngramProjects } from './engram';
 import { restartMemory } from './engram-activation';
@@ -141,7 +144,12 @@ function memoryTypeIcon(type: string): string {
 		case 'decision':
 			return 'lightbulb';
 		case 'session-summary':
+		case 'session_summary':
 			return 'history';
+		case 'architecture':
+			return 'symbol-structure';
+		case 'config':
+			return 'settings-gear';
 		case 'bugfix':
 			return 'bug';
 		case 'pattern':
@@ -182,6 +190,12 @@ function filterChoices(): { readonly group: 'type' | 'scope' | 'days'; readonly 
 	];
 }
 
+/** The engine PiCode runs, or nothing when this window has none. */
+function engineBinary(): string | undefined {
+	const binary = process.env['ENGRAM_BIN'];
+	return binary !== undefined && fs.existsSync(binary) ? binary : undefined;
+}
+
 /** The URL of a folder's `origin`, if it has one. */
 function originOf(folder: string): Promise<string | undefined> {
 	return new Promise(resolve => {
@@ -195,7 +209,7 @@ function originOf(folder: string): Promise<string | undefined> {
 
 /** One row as the status column draws it. */
 function columnRow(row: MemoryRow) {
-	return { id: row.id, title: row.title, project: row.project, when: memoryWhen(row.updatedAt) || memoryWhen(row.createdAt), icon: memoryTypeIcon(row.type) };
+	return { id: row.id, title: row.title, project: row.project, when: memoryWhen(row.updatedAt) || memoryWhen(row.createdAt), icon: memoryTypeIcon(row.type), preview: row.preview };
 }
 
 class MemoryProvider implements vscode.TreeDataProvider<MemoryNode> {
@@ -367,6 +381,11 @@ class MemoryProvider implements vscode.TreeDataProvider<MemoryNode> {
 			}
 		}
 		return { rows, capped };
+	}
+
+	/** The memories matching a word, for PiCode's search window: the same search the page makes. */
+	async find(query: string): Promise<MemoryRow[]> {
+		return [...(await this.searchOpenProjects(query))?.rows ?? []];
 	}
 
 	dispose(): void {
@@ -809,8 +828,85 @@ class MemoryProvider implements vscode.TreeDataProvider<MemoryNode> {
 			return;
 		}
 		this.titles.set(detail.id, detail.title);
-		const document = await vscode.workspace.openTextDocument({ language: 'markdown', content: memoryDetailMarkdown(detail) });
+		const around = aroundMarkdown(await this.getJson(`/timeline?observation_id=${detail.id}&project=${encodeURIComponent(detail.project)}`));
+		const document = await vscode.workspace.openTextDocument({ language: 'markdown', content: memoryDetailMarkdown(detail) + around });
 		await vscode.window.showTextDocument(document, { preview: true });
+	}
+
+	/** Every project's memories into one file of the person's choosing. */
+	async exportMemory(): Promise<void> {
+		const binary = engineBinary();
+		if (binary === undefined) {
+			return;
+		}
+		const target = await vscode.window.showSaveDialog({
+			defaultUri: vscode.Uri.file(path.join(os.homedir(), `picode-memory-${new Date().toISOString().slice(0, 10)}.json`)),
+			filters: { JSON: ['json'] },
+			saveLabel: vscode.l10n.t('Save copy'),
+		});
+		if (target === undefined) {
+			return;
+		}
+		try {
+			await runEngram(binary, ['export', target.fsPath, '--all']);
+			void vscode.window.showInformationMessage(vscode.l10n.t('A copy of your memory was saved.'));
+		} catch (error) {
+			void vscode.window.showErrorMessage(vscode.l10n.t('The copy could not be saved: {0}', error instanceof Error ? error.message : String(error)));
+		}
+	}
+
+	/** Brings a saved copy back. It adds and updates; it never deletes. */
+	async importMemory(): Promise<void> {
+		const binary = engineBinary();
+		if (binary === undefined) {
+			return;
+		}
+		const [source] = await vscode.window.showOpenDialog({ canSelectMany: false, filters: { JSON: ['json'] }, openLabel: vscode.l10n.t('Restore') }) ?? [];
+		if (source === undefined) {
+			return;
+		}
+		const restore = vscode.l10n.t('Restore');
+		if (await vscode.window.showInformationMessage(vscode.l10n.t('Add the memories from this copy? Nothing you have now is deleted.'), { modal: true }, restore) !== restore) {
+			return;
+		}
+		try {
+			await runEngram(binary, ['import', source.fsPath]);
+			void vscode.window.showInformationMessage(vscode.l10n.t('Your memories were restored.'));
+			this.refresh();
+		} catch (error) {
+			void vscode.window.showErrorMessage(vscode.l10n.t('The copy could not be restored: {0}', error instanceof Error ? error.message : String(error)));
+		}
+	}
+
+	/** Joins projects written two ways, after showing which. */
+	async tidyProjects(): Promise<void> {
+		const binary = engineBinary();
+		const listed = parseEngramProjects(await this.getJson('/projects'));
+		if (binary === undefined || listed === undefined) {
+			void vscode.window.showWarningMessage(vscode.l10n.t('The memory engine did not answer. Nothing was changed.'));
+			return;
+		}
+		const groups = duplicateProjects(listed.projects.map(project => ({ name: project.name, count: project.memories })));
+		if (groups.length === 0) {
+			void vscode.window.showInformationMessage(vscode.l10n.t('No project is saved under two names.'));
+			return;
+		}
+		const merge = vscode.l10n.t('Merge');
+		const detail = groups.map(group => `${group.from.join(', ')} → ${group.to}`).join('\n');
+		if (await vscode.window.showInformationMessage(vscode.l10n.t('Merge the projects saved under two names?'), { modal: true, detail }, merge) !== merge) {
+			return;
+		}
+		try {
+			for (const group of groups) {
+				for (const from of group.from) {
+					await runEngram(binary, ['projects', 'merge', '--from', from, '--to', group.to, '--apply']);
+				}
+			}
+			void vscode.window.showInformationMessage(vscode.l10n.t('The projects were merged.'));
+		} catch (error) {
+			void vscode.window.showErrorMessage(vscode.l10n.t('The projects could not be merged: {0}', error instanceof Error ? error.message : String(error)));
+		}
+		this.refresh();
 	}
 
 	/** The engine's own check, summed up for the Settings page (`undefined` when the engine does not answer). */
@@ -870,13 +966,15 @@ class MemoryProvider implements vscode.TreeDataProvider<MemoryNode> {
 	}
 
 	/** Starts the engine again so the downloaded version is the one that runs; one somebody else started is left alone. */
-	private async restartEngine(): Promise<void> {
+	async restartEngine(forUpdate = true): Promise<void> {
 		const compatibility = await this.getCompatibility();
 		const outcome = await restartMemory(line => console.log(`[memory] ${line}`), compatibility?.profileDir);
 		if (outcome === 'restarted') {
 			void vscode.window.showInformationMessage(vscode.l10n.t('The memory engine was restarted.'));
 		} else if (outcome === 'not-ours') {
-			void vscode.window.showWarningMessage(vscode.l10n.t('The memory engine was started by another program, so PiCode does not stop it. Close all PiCode windows to use the new version.'));
+			void vscode.window.showWarningMessage(forUpdate
+				? vscode.l10n.t('The memory engine was started by another program, so PiCode does not stop it. Close all PiCode windows to use the new version.')
+				: vscode.l10n.t('The memory engine was started by another program, so PiCode does not stop it.'));
 		} else {
 			void vscode.window.showWarningMessage(vscode.l10n.t('The memory engine did not start again.'));
 		}
@@ -976,6 +1074,11 @@ export function registerMemoryView(getCompatibility: () => Promise<{ profileDir:
 		// The same check, as data: Settings shows it in place instead of opening a document.
 		vscode.commands.registerCommand('picode.memory.checkSummary', () => provider.doctorSummary()),
 		vscode.commands.registerCommand(MEMORY_UPDATE_COMMAND, () => provider.updateEngine()),
+		vscode.commands.registerCommand('picode.memory.export', () => provider.exportMemory()),
+		vscode.commands.registerCommand('picode.memory.import', () => provider.importMemory()),
+		vscode.commands.registerCommand('picode.memory.tidyProjects', () => provider.tidyProjects()),
+		vscode.commands.registerCommand('picode.memory.find', (query: string) => provider.find(query)),
+		vscode.commands.registerCommand('picode.memory.restart', () => provider.restartEngine(false)),
 		vscode.commands.registerCommand(MEMORY_COPY_COMMAND, (row: MemoryRow | undefined) => {
 			if (row !== undefined && typeof row.id === 'number') {
 				return provider.copy(row);

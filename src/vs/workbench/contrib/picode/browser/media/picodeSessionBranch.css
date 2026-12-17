@@ -96,39 +96,75 @@
 	color: var(--vscode-descriptionForeground);
 }
 
-/* The "Worktree" box under a new chat. */
+/* "Separate branch" on a new chat: a toggle that reads like its neighbours in the input's row. Off is
+   plain text with the branch icon; on it takes the accent colour and a tick. */
 .picode-worktree-box {
 	display: inline-flex;
 	align-items: center;
-	gap: 4px;
-	padding: 0 4px;
+	gap: 5px;
+	height: 22px;
+	padding: 0 8px;
+	border: 1px solid transparent;
+	border-radius: 999px;
 	font-size: 12px;
 	color: var(--vscode-descriptionForeground);
 	cursor: pointer;
+	outline: none;
 }
 
-.picode-worktree-box.on {
+.picode-worktree-box .codicon[class*='codicon-'] {
+	font-size: 13px;
+}
+
+.picode-worktree-box:hover {
+	background: var(--vscode-toolbar-hoverBackground);
 	color: var(--vscode-foreground);
 }
 
-.picode-worktree-check {
-	width: 12px;
-	height: 12px;
-	border: 1px solid var(--vscode-checkbox-border, var(--vscode-descriptionForeground));
-	border-radius: 3px;
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
+/* Not offered here (no git repository): still there, dimmed, with the reason on its hover. */
+.picode-worktree-box.unavailable,
+.picode-worktree-box.unavailable:hover {
+	background: transparent;
+	color: var(--vscode-disabledForeground);
+	cursor: default;
 }
 
-.picode-worktree-box.on .picode-worktree-check {
-	background: var(--vscode-button-background);
-	border-color: var(--vscode-button-background);
-	color: var(--vscode-button-foreground);
+.picode-worktree-box:focus-visible {
+	outline: 1px solid var(--vscode-focusBorder);
+	outline-offset: 1px;
 }
 
-.picode-worktree-check .codicon {
-	font-size: 11px;
+.picode-worktree-box.on,
+.picode-worktree-box.on:hover {
+	border-color: color-mix(in srgb, var(--vscode-focusBorder) 60%, transparent);
+	background: color-mix(in srgb, var(--vscode-focusBorder) 18%, transparent);
+	color: var(--vscode-foreground);
+}
+
+/* Quiet when the person asked for less motion; otherwise the state change eases in. */
+@media (prefers-reduced-motion: no-preference) {
+	.monaco-workbench:not(.monaco-reduce-motion) .picode-worktree-box {
+		transition: background-color 120ms ease-out, border-color 120ms ease-out, color 120ms ease-out;
+	}
+}
+
+/* The toolbar wraps this box in its own action item, which draws a frame of its own and a 28px
+   minimum height. Keep that frame off, so the pill is the only outline the person sees. */
+.monaco-workbench .interactive-session .chat-input-toolbars .action-item:has(> .picode-worktree-box),
+.monaco-workbench .interactive-session .chat-input-toolbars .action-item:has(> .picode-worktree-box):hover,
+.monaco-workbench .interactive-session .chat-input-toolbars .action-item:has(> .picode-worktree-box):focus-within {
+	border: none;
+	outline: none;
+	background: none;
+	box-shadow: none;
+	min-height: 0;
+	padding: 0;
+}
+
+.monaco-workbench .interactive-session .interactive-input-part:not(.compact) .chat-input-toolbars .action-item > .action-label.picode-worktree-box {
+	box-sizing: border-box;
+	min-height: 22px !important;
+	height: 22px;
 }
 
 /* The branch of the chat in front, in the chat input. */
@@ -136,11 +172,22 @@
 	display: inline-flex;
 	align-items: center;
 	gap: 4px;
-	max-width: 220px;
+	max-width: 260px;
 	padding: 0 4px;
 	font-size: 12px;
 	color: var(--vscode-descriptionForeground);
 	cursor: pointer;
+}
+
+/* The word that tells the session is not in the project folder but in its own copy. */
+.picode-branch-chip-kind {
+	flex: none;
+	padding: 0 5px;
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--vscode-button-background) 22%, transparent);
+	color: var(--vscode-foreground);
+	font-size: 10px;
+	line-height: 15px;
 }
 
 .picode-branch-chip-name {

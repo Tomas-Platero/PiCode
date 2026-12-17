@@ -10,6 +10,8 @@
  * (`extensions/picode/src/prompt-enhance.ts`), on the chat's model and with the chat's context.
  */
 
+import './media/picodeChatEnhance.css';
+import { $, append, getWindow } from '../../../../base/browser/dom.js';
 import { Codicon } from '../../../../base/common/codicons.js';
 import { KeyCode, KeyMod } from '../../../../base/common/keyCodes.js';
 import { URI } from '../../../../base/common/uri.js';
@@ -17,6 +19,7 @@ import { localize, localize2 } from '../../../../nls.js';
 import { Action2, MenuId, registerAction2 } from '../../../../platform/actions/common/actions.js';
 import { ICommandService } from '../../../../platform/commands/common/commands.js';
 import { ContextKeyExpr, IContextKeyService, RawContextKey } from '../../../../platform/contextkey/common/contextkey.js';
+import { ThemeIcon } from '../../../../base/common/themables.js';
 import { ServicesAccessor } from '../../../../platform/instantiation/common/instantiation.js';
 import { KeybindingWeight } from '../../../../platform/keybinding/common/keybindingsRegistry.js';
 import { INotificationService } from '../../../../platform/notification/common/notification.js';
@@ -46,6 +49,44 @@ const ENHANCE_WORKING_ICON = registerIcon('picode-enhance-working', Codicon.spar
 
 /** The chat whose draft is being improved, so Stop reaches the right one. */
 let running: string | undefined;
+/** The person pressed Stop: nothing came back on purpose, so there is nothing to tell them. */
+let stopped = false;
+
+/** How long the box says the message was improved. */
+const DONE_MS = 4_000;
+
+/**
+ * The chat's own input box says what is happening: a light runs round it and over the words while
+ * the message is being improved, and for a moment it says it is done and how to take it back.
+ */
+function showProgress(widget: IChatWidget): { done(): void; clear(): void } {
+	const box = widget.inputEditor.getDomNode()?.closest<HTMLElement>('.chat-input-container');
+	if (!box) {
+		return { done: () => { }, clear: () => { } };
+	}
+	box.querySelector(':scope > .picode-enhance-note')?.remove();
+	box.classList.remove('picode-enhanced');
+	box.classList.add('picode-enhancing');
+	const note = append(box, $('.picode-enhance-note', { role: 'status' }));
+	append(note, $(`span${ThemeIcon.asCSSSelector(Codicon.sparkleFilled)}`));
+	const text = append(note, $('span'));
+	text.textContent = localize('picodeEnhanceWorkingNote', "Improving your message…");
+	const hint = append(note, $('span.hint'));
+	hint.textContent = localize('picodeEnhanceStopHint', "Esc to stop");
+	const clear = () => {
+		box.classList.remove('picode-enhancing', 'picode-enhanced');
+		note.remove();
+	};
+	return {
+		clear,
+		done: () => {
+			box.classList.replace('picode-enhancing', 'picode-enhanced');
+			text.textContent = localize('picodeEnhanceDone', "Message improved");
+			hint.textContent = localize('picodeEnhanceUndoHint', "Ctrl+Z to undo");
+			getWindow(box).setTimeout(() => { if (note.isConnected) { clear(); } }, DONE_MS);
+		},
+	};
+}
 
 function chatKeyOf(widget: IChatWidget): string | undefined {
 	return widget.viewModel?.model.sessionResource.toString();
@@ -65,15 +106,23 @@ async function enhance(accessor: ServicesAccessor): Promise<void> {
 	const files = widget.parsedInput.parts.flatMap(part => part instanceof ChatRequestDynamicVariablePart && part.isFile && URI.isUri(part.data) ? [part.data.fsPath] : []);
 	const metadata = widget.input.selectedLanguageModel.get()?.metadata;
 	running = chatKey;
+	stopped = false;
 	enhancing.set(true);
+	const progress = showProgress(widget);
 	let improved: string | undefined;
 	try {
 		improved = await commandService.executeCommand<string | undefined>(CONNECTOR_ENHANCE, chatKey, draft, metadata === undefined ? undefined : { vendor: metadata.vendor, id: metadata.id }, files);
 	} finally {
 		running = undefined;
 		enhancing.set(false);
+		progress.clear();
 	}
-	if (typeof improved !== 'string' || improved.trim().length === 0) {
+	if (typeof improved !== 'string' || stopped) {
+		return;
+	}
+	if (improved.trim().length === 0) {
+		// The connector answers with nothing when the rewrite would change nothing.
+		notificationService.info(localize('picodeEnhanceSame', "Your message was already clear, so it stays as you wrote it."));
 		return;
 	}
 	if (widget.getInput() !== draft) {
@@ -93,6 +142,7 @@ async function enhance(accessor: ServicesAccessor): Promise<void> {
 		editor.setPosition(model.getFullModelRange().getEndPosition());
 	}
 	widget.focusInput();
+	showProgress(widget).done();
 }
 
 registerAction2(class PicodeEnhanceDraftAction extends Action2 {
@@ -152,6 +202,7 @@ registerAction2(class PicodeEnhanceDraftStopAction extends Action2 {
 	}
 
 	run(accessor: ServicesAccessor): Promise<unknown> | undefined {
+		stopped = true;
 		return running === undefined ? undefined : accessor.get(ICommandService).executeCommand(CONNECTOR_CANCEL, running);
 	}
 });

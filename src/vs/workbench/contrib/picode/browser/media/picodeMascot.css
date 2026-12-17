@@ -1,0 +1,205 @@
+/*---------------------------------------------------------------------------------------------
+ *  Copyright (c) PiCode. All rights reserved.
+ *  Licensed under the MIT License. See License.txt in the project root for license information.
+ *--------------------------------------------------------------------------------------------*/
+
+.picode-mascot {
+	flex: none;
+	width: 104px;
+	height: 96px;
+	margin-top: -6px;
+	color: var(--vscode-foreground);
+}
+
+.picode-mascot svg {
+	width: 100%;
+	height: 100%;
+	overflow: visible;
+}
+
+.picode-mascot .mascot-body {
+	animation: picode-mascot-breathe 3.6s ease-in-out infinite;
+}
+
+.picode-mascot .mascot-antenna {
+	animation: picode-mascot-glow 2.4s ease-in-out infinite;
+}
+
+/* Thinking: the eyes wander up, the hand taps the chin and the thought builds step by step. */
+.picode-mascot.thinking .mascot-eyes {
+	animation: picode-mascot-ponder 5s ease-in-out infinite;
+}
+
+.picode-mascot.thinking .mascot-arm {
+	animation: picode-mascot-scratch 2.4s ease-in-out infinite;
+}
+
+.picode-mascot .mascot-thought {
+	animation: picode-mascot-thought 4s ease-in-out infinite;
+}
+
+.picode-mascot .mascot-thought.second {
+	animation-delay: 0.3s;
+}
+
+.picode-mascot .mascot-thought.cloud {
+	animation-delay: 0.6s;
+}
+
+.picode-mascot .mascot-idea {
+	animation: picode-mascot-idea 1.2s ease-in-out infinite;
+}
+
+.picode-mascot .mascot-idea.idea-1 {
+	animation-delay: 0.2s;
+}
+
+.picode-mascot .mascot-idea.idea-2 {
+	animation-delay: 0.4s;
+}
+
+/* Browsing: the eyes run along both shelves, the arm points and one book slides out. */
+.picode-mascot.library .mascot-eyes {
+	animation: picode-mascot-browse 6s ease-in-out infinite;
+}
+
+.picode-mascot.library .mascot-arm {
+	animation: picode-mascot-point 6s ease-in-out infinite;
+}
+
+.picode-mascot .mascot-book {
+	animation: picode-mascot-pull 6s ease-in-out infinite;
+}
+
+@keyframes picode-mascot-breathe {
+	0%, 100% { transform: translateY(0); }
+	50% { transform: translateY(-14px); }
+}
+
+@keyframes picode-mascot-glow {
+	0%, 100% { opacity: 1; }
+	50% { opacity: 0.4; }
+}
+
+@keyframes picode-mascot-ponder {
+	0%, 15%, 100% { transform: translate(0, 0); }
+	30%, 55% { transform: translate(30px, -26px); }
+	70%, 85% { transform: translate(-24px, -22px); }
+}
+
+@keyframes picode-mascot-scratch {
+	10%, 30%, 50% { transform: translate(-24px, 6px); }
+	20%, 40% { transform: translate(8px, -6px); }
+	0%, 60%, 100% { transform: translate(0, 0); }
+}
+
+@keyframes picode-mascot-thought {
+	0% { opacity: 0; transform: translateY(40px); }
+	20%, 85% { opacity: 1; transform: translateY(0); }
+	100% { opacity: 0; transform: translateY(-20px); }
+}
+
+@keyframes picode-mascot-idea {
+	0%, 100% { opacity: 0.35; transform: translateY(0); }
+	50% { opacity: 1; transform: translateY(-18px); }
+}
+
+@keyframes picode-mascot-browse {
+	0%, 100% { transform: translate(20px, -18px); }
+	25% { transform: translate(44px, -18px); }
+	50% { transform: translate(20px, 26px); }
+	75% { transform: translate(44px, 26px); }
+}
+
+@keyframes picode-mascot-point {
+	0%, 35%, 100% { transform: translate(0, 0); }
+	50%, 75% { transform: translate(14px, -26px); }
+}
+
+@keyframes picode-mascot-pull {
+	0%, 40%, 100% { transform: translate(0, 0); }
+	52%, 75% { transform: translate(-6px, -90px); }
+}
+
+/* Searching: the glass moves from eye to eye, faster while files are still coming in. */
+.picode-mascot.searching .mascot-glass {
+	transform-box: fill-box;
+	transform-origin: 19% 81%;
+	animation: picode-mascot-peer 3.2s ease-in-out infinite;
+}
+
+.picode-mascot.searching.busy .mascot-glass {
+	animation-duration: 1.1s;
+}
+
+.picode-mascot .mascot-glint {
+	animation: picode-mascot-glow 2.4s ease-in-out infinite;
+}
+
+/* Looking around: the glass sweeps along the arm, tipping one way and the other. It turns about the
+   point where it crosses the arm, so it never comes off it. */
+@keyframes picode-mascot-peer {
+	0%, 100% { transform: translate(0, 0) rotate(0deg); }
+	20% { transform: translate(-40px, 0) rotate(12deg); }
+	50% { transform: translate(-120px, 0) rotate(-16deg); }
+	75% { transform: translate(-60px, 0) rotate(6deg); }
+}
+
+@keyframes picode-mascot-blink {
+	0%, 18%, 24%, 100% { transform: scaleY(1); }
+	21% { transform: scaleY(0.12); }
+}
+
+.picode-still .picode-mascot.searching * {
+	animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.picode-mascot.searching * {
+		animation: none;
+	}
+}
+
+.monaco-reduce-motion .picode-mascot.searching * {
+	animation: none;
+}
+
+/* The repository pose: the arm takes a folder down into the open drawer, then brings the next one. */
+.picode-mascot.repo .mascot-filing {
+	transform-box: fill-box;
+	transform-origin: 0% 100%;
+	animation: picode-mascot-file-arm 3.2s ease-in-out infinite;
+}
+
+.picode-mascot.repo .mascot-folder {
+	animation: picode-mascot-file-folder 3.2s ease-in-out infinite;
+}
+
+.picode-review.busy .picode-mascot.repo .mascot-filing,
+.picode-review.busy .picode-mascot.repo .mascot-folder {
+	animation-duration: 0.9s;
+}
+
+@keyframes picode-mascot-file-arm {
+	0%, 25% { transform: rotate(0deg); }
+	55%, 70% { transform: rotate(20deg); }
+	95%, 100% { transform: rotate(0deg); }
+}
+
+@keyframes picode-mascot-file-folder {
+	0%, 25% { transform: translate(0, 0); opacity: 1; }
+	55%, 70% { transform: translate(50px, 130px); opacity: 1; }
+	71%, 80% { transform: translate(0, 0); opacity: 0; }
+	95%, 100% { transform: translate(0, 0); opacity: 1; }
+}
+
+.picode-still .picode-mascot.repo *,
+.monaco-reduce-motion .picode-mascot.repo * {
+	animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.picode-mascot.repo * {
+		animation: none;
+	}
+}

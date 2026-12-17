@@ -157,6 +157,13 @@ export function escapeHtml(value: string): string {
 /** Turns markdown into HTML (the editor's own renderer); the page escapes the text itself when it is none. */
 export type RenderMarkdown = (markdown: string) => Promise<string>;
 
+/** A refused key or sign-in arrives as the provider's raw answer: say what it means instead. */
+function plainError(error: string): string {
+	return /\(auth\)|auth_error|invalid api key|\b401\b/i.test(error)
+		? l10n.t('The AI service refused the key or sign-in. Check it in Settings, under Providers and models.')
+		: error;
+}
+
 /**
  * The body of the page: header, task, steps as a timeline, answer, problem. Texts that are
  * markdown go through `render`; everything else is escaped here.
@@ -217,7 +224,7 @@ export async function transcriptHtml(transcript: Transcript, render: RenderMarkd
 		parts.push(`<section class="answer"><h2>${escapeHtml(l10n.t('Answer'))}</h2><div class="body">${await markdown(transcript.result)}</div></section>`);
 	}
 	if (transcript.error.length > 0) {
-		parts.push(`<section class="problem"><h2>${escapeHtml(l10n.t('Problem'))}</h2><p>${escapeHtml(transcript.error)}</p></section>`);
+		parts.push(`<section class="problem"><h2>${escapeHtml(l10n.t('Problem'))}</h2><p>${escapeHtml(plainError(transcript.error))}</p></section>`);
 	}
 	if (steps.length === 0 && transcript.result.length === 0 && transcript.error.length === 0 && !running) {
 		parts.push(`<p class="muted">${escapeHtml(l10n.t('Nothing was recorded for this agent.'))}</p>`);

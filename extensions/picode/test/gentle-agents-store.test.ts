@@ -113,18 +113,18 @@ test('progress arriving before its widget is retained per session and removed at
 	store.beginProgress('first', first);
 	store.publishProgress([{ id: '1', model: 'first/model', usage: { total: 32 } }], 'first', first);
 	store.publish(GENTLE_AGENTS_WIDGET_KEY, [line([task('1', 'running')])], 'second');
-	assert.equal(store.current()[0]?.model, undefined);
+	assert.equal(store.current('second')[0]?.model, undefined);
 	store.publish(GENTLE_AGENTS_WIDGET_KEY, [line([task('1', 'running')])], 'first');
-	assert.equal(store.current()[0]?.model, 'first/model');
+	assert.equal(store.current('first')[0]?.model, 'first/model');
 	store.beginProgress('first', replacement);
 	store.publishProgress([{ id: '1', model: 'new/model' }], 'first', replacement);
 	store.endProgress('first', first);
 	store.publishProgress([{ id: '1', model: 'stale/model' }], 'first', first);
 	store.publish(GENTLE_AGENTS_WIDGET_KEY, [line([task('1', 'running')])], 'first');
-	assert.equal(store.current()[0]?.model, 'new/model');
+	assert.equal(store.current('first')[0]?.model, 'new/model');
 	store.endProgress('first', replacement);
 	store.publish(GENTLE_AGENTS_WIDGET_KEY, [line([task('1', 'running')])], 'first');
-	assert.equal(store.current()[0]?.model, undefined);
+	assert.equal(store.current('first')[0]?.model, undefined);
 });
 
 test('other widgets, other shapes and broken pushes leave what was known untouched', () => {
@@ -165,4 +165,18 @@ test('what a task has said so far is kept by its id, and forgotten with the sess
 	assert.equal(store.record('nope'), undefined);
 	store.clear();
 	assert.equal(store.record('t1'), undefined);
+});
+
+test('a chat that publishes does not take another chat\'s agents away', () => {
+	const store = new GentleAgentsStore();
+	store.publish(GENTLE_AGENTS_WIDGET_KEY, [line([task('1', 'running')])], 'first');
+	store.publish(GENTLE_AGENTS_WIDGET_KEY, [line([task('2', 'running')])], 'second');
+
+	assert.deepEqual(store.current('first').map(row => row.id), ['1']);
+	assert.deepEqual(store.current('second').map(row => row.id), ['2']);
+	assert.deepEqual(store.current().map(row => row.id), ['1', '2']);
+	assert.ok(store.record('1'));
+
+	store.publish(GENTLE_AGENTS_WIDGET_KEY, undefined, 'second');
+	assert.deepEqual(store.current().map(row => row.id), ['1']);
 });

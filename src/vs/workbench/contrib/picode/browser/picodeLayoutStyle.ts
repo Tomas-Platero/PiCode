@@ -3,6 +3,7 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
+import { getActiveElement, isHTMLElement } from '../../../../base/browser/dom.js';
 import './media/picodeAgentLayout.css';
 import './media/picodeChatParts.css';
 import { localize, localize2 } from '../../../../nls.js';
@@ -69,6 +70,15 @@ const AGENT_SETTINGS: ReadonlyArray<readonly [string, unknown]> = [
 	[LayoutSettings.ACTIVITY_BAR_LOCATION, 'top'],
 	['workbench.statusBar.visible', false],
 ];
+
+/**
+ * The value an Agent setting takes back when the window returns to the Editor layout. The status bar
+ * is always shown in the Editor layout, so it returns as on rather than to the person's own value.
+ * A setting not listed here returns to the person's own value (`undefined` clears this window's value).
+ */
+const EDITOR_SETTINGS: Readonly<Record<string, unknown>> = {
+	'workbench.statusBar.visible': true,
+};
 
 /** Where the values those settings had before the Agent layout are kept (per machine). */
 const SAVED_SETTINGS_KEY = 'picode.layout.editorSettings';
@@ -166,7 +176,7 @@ async function applyAgentSettings(configurationService: IConfigurationService, o
 	// middle of a switch, which wrote again, and so on until the stack overflowed).
 	ownSettingWrites++;
 	try {
-		await Promise.all(AGENT_SETTINGS.map(([key, value]) => configurationService.updateValue(key, on ? value : undefined, ConfigurationTarget.MEMORY)));
+		await Promise.all(AGENT_SETTINGS.map(([key, value]) => configurationService.updateValue(key, on ? value : EDITOR_SETTINGS[key], ConfigurationTarget.MEMORY)));
 	} finally {
 		ownSettingWrites--;
 	}
@@ -512,6 +522,13 @@ class PicodeLayoutContribution extends Disposable implements IWorkbenchContribut
 	}
 
 	private async leaveAgent(): Promise<void> {
+		// Let go of the keyboard first: every part that changes place gives the focus back to where it
+		// was, and a terminal used in Agent that gets it opens the panel in the Editor layout.
+		const chatBefore = this.viewDescriptorService.getViewContainerById(CHAT_CONTAINER_ID);
+		const focused = getActiveElement();
+		if (chatBefore !== null && this.viewDescriptorService.getViewContainerLocation(chatBefore) === ViewContainerLocation.Panel && isHTMLElement(focused)) {
+			focused.blur();
+		}
 		await applyAgentSettings(this.configurationService, false);
 
 		// The columns: when this window moved them, or the chat still lives in the bottom panel (the
@@ -528,6 +545,17 @@ class PicodeLayoutContribution extends Disposable implements IWorkbenchContribut
 		this.storageService.remove(SAVED_PANEL_VISIBLE_KEY, StorageScope.WORKSPACE);
 		this.storageService.remove(SAVED_PANEL_POSITION_KEY, StorageScope.WORKSPACE);
 		this.storageService.remove(AGENT_ARRANGED_KEY, StorageScope.WORKSPACE);
+		// A view that is on screen when it moves is opened where it lands: put the explorer in front
+		// first, or a terminal used in Agent would bring the panel up in the Editor layout.
+		await this.openLayoutPane(EXPLORER_CONTAINER_ID, ViewContainerLocation.Sidebar);
+		// The editor first: while it is hidden the chat's panel counts as maximized, and hiding or
+		// moving it then would have the terminal come up over the whole window the next time.
+		this.layoutService.setPartHidden(false, Parts.EDITOR_PART);
+		// Moving the panel shows it, so it moves first. A closed panel then closes before the views
+		// move: a terminal that shows there for a moment asks to be revealed, and that request lands
+		// later and opens the panel again.
+		this.layoutService.setPanelPosition(positionFromString(panelPosition ?? 'bottom'));
+		this.layoutService.setPartHidden(!panelWasOpen, Parts.PANEL_PART);
 		for (const id of [CHAT_CONTAINER_ID, SESSIONS_CONTAINER_ID, ...REVIEW_TABS_FROM_PANEL]) {
 			this.placeForWindow(id, undefined);
 		}
@@ -536,9 +564,6 @@ class PicodeLayoutContribution extends Disposable implements IWorkbenchContribut
 		for (const id of REVIEW_TABS_FROM_PANEL) {
 			this.moveContainer(id, ViewContainerLocation.Panel);
 		}
-		this.layoutService.setPanelPosition(positionFromString(panelPosition ?? 'bottom'));
-		this.layoutService.setPartHidden(!panelWasOpen, Parts.PANEL_PART);
-		this.layoutService.setPartHidden(false, Parts.EDITOR_PART);
 		this.layoutService.setPartHidden(false, Parts.AUXILIARYBAR_PART);
 		await this.openLayoutPane(CHAT_CONTAINER_ID, ViewContainerLocation.AuxiliaryBar);
 	}

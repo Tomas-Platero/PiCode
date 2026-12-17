@@ -4,7 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { piNotice } from '../src/pi-notices.ts';
+import { firstCacheMiss, piNotice } from '../src/pi-notices.ts';
 
 test('reports cache warming and compaction costs only when enabled', () => {
 	const event = { type: 'entry_appended', entry: { type: 'usage', kind: 'cache_warm', usage: { cost: { total: 0.03 } } } };
@@ -41,4 +41,10 @@ test('does not report the small uncached tail a provider leaves on each request'
 	const earlier = { type: 'message', message: { role: 'assistant', usage: usage(2897, 90624) } };
 	const next = { type: 'message_end', message: { role: 'assistant', usage: usage(3000, 92446) } };
 	assert.equal(piNotice(next, { cacheMisses: true }, [earlier]), undefined);
+});
+
+test('the cache notice is said once per conversation', () => {
+	assert.equal(firstCacheMiss('one'), true);
+	assert.equal(firstCacheMiss('one'), false);
+	assert.equal(firstCacheMiss('two'), true);
 });

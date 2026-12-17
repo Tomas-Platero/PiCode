@@ -203,6 +203,7 @@ export function referencedPaths(draft: string, picked: readonly unknown[] = [], 
 export const ENHANCE_SYSTEM_PROMPT = [
 	'Rewrite the draft below into a clear, complete message that the user will send to their coding agent.',
 	'- Keep the user\'s intent and voice. Do not add requirements, features or decisions the user did not ask for.',
+	'- Ask only for what the draft asks. Never add steps such as committing, bumping a version, writing a changelog, pushing, testing or deploying, even when the project instructions, memories or earlier conversation say those are usual.',
 	'- Ground it in the context: name the files, errors, commands and earlier decisions it is about, when the context shows them.',
 	'- Say what done looks like when the draft implies it. Keep it as short as it can be while still clear.',
 	'- Write in the same language as the draft.',
