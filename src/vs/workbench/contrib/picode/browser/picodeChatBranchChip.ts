@@ -150,13 +150,15 @@ class BranchChipActionViewItem extends BaseActionViewItem {
 		}
 		append(chip, $(`span${ThemeIcon.asCSSSelector(Codicon.gitBranch)}`));
 		append(chip, $('span.picode-branch-chip-name')).textContent = copy.branch;
+		// The session works in a worktree, not in the project folder: the chip says so in a word.
+		append(chip, $('span.picode-branch-chip-kind')).textContent = localize('picode.worktreeBox.label', "Separate branch");
 		if (copy.added > 0 || copy.removed > 0) {
 			append(chip, $('span.picode-branch-chip-added')).textContent = `+${copy.added}`;
 			append(chip, $('span.picode-branch-chip-removed')).textContent = `−${copy.removed}`;
 		}
 		chip.title = copy.files === 0
-			? localize('picode.branchChip.cleanWorktree', "This session works on {0}, in its own worktree. Nothing changed yet.", copy.branch)
-			: localize('picode.branchChip.changedWorktree', "This session works on {0}, in its own worktree. Click to review its changes.", copy.branch);
+			? localize('picode.branchChip.cleanWorktree', "This session works on its own branch, {0}. Nothing has changed yet.", copy.branch)
+			: localize('picode.branchChip.changedWorktree', "This session works on its own branch, {0}. Click to review the changes.", copy.branch);
 	}
 }
 
@@ -201,17 +203,25 @@ class WorktreeBoxActionViewItem extends BaseActionViewItem {
 		if (!box || !this.host) {
 			return;
 		}
-		this.host.style.display = option?.available ? '' : 'none';
-		const on = option?.on === true;
-		box.classList.toggle('on', on);
-		box.setAttribute('aria-checked', String(on));
-		box.replaceChildren();
-		const check = append(box, $('span.picode-worktree-check'));
-		if (on) {
-			append(check, $(`span${ThemeIcon.asCSSSelector(Codicon.check)}`));
+		// Only a chat that has not started and does not already work in a copy has the box; when the
+		// folder is not a git repository it stays, dimmed and saying why, instead of vanishing.
+		this.host.style.display = option === undefined ? 'none' : '';
+		if (option === undefined) {
+			return;
 		}
-		append(box, $('span')).textContent = localize('picode.worktreeBox.label', "Worktree");
-		box.title = localize('picode.worktreeBox.hint', "Work in a worktree: a copy of the project on its own branch, so this session's changes do not mix with yours or with other sessions'.");
+		const available = option.available;
+		const on = available && option.on === true;
+		box.classList.toggle('on', on);
+		box.classList.toggle('unavailable', !available);
+		box.setAttribute('aria-checked', String(on));
+		box.setAttribute('aria-disabled', String(!available));
+		box.tabIndex = available ? 0 : -1;
+		box.replaceChildren();
+		append(box, $(`span${ThemeIcon.asCSSSelector(on ? Codicon.check : Codicon.gitBranch)}`));
+		append(box, $('span')).textContent = localize('picode.worktreeBox.label', "Separate branch");
+		box.title = available
+			? localize('picode.worktreeBox.hint', "PiCode works on its own copy of your project, on a new branch. Your files stay as they are until you merge it.")
+			: localize('picode.worktreeBox.unavailable', "This folder has no Git repository yet, so there are no branches to work on.");
 	}
 }
 
@@ -219,7 +229,7 @@ registerAction2(class WorktreeBoxAction extends Action2 {
 	constructor() {
 		super({
 			id: WORKTREE_BOX_COMMAND,
-			title: localize2('picode.worktreeBox.title', "Work in a Worktree"),
+			title: localize2('picode.worktreeBox.title', "Work on a Separate Branch"),
 			icon: Codicon.gitBranch,
 			f1: false,
 			menu: {

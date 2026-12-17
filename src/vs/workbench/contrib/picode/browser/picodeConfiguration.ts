@@ -44,6 +44,7 @@ import './picodeUsageAlerts.js';
 import './picodeUsageSharingNotice.js';
 import './picodeAgentStatusPill.js';
 import './picodeUsageStatus.js';
+import './picodeStartupCard.js';
 import './picodeSetupCommands.js';
 import './picodeWhatsNew.js';
 import './picodeSpeech.js';

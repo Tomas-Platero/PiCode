@@ -70,6 +70,15 @@ const AGENT_SETTINGS: ReadonlyArray<readonly [string, unknown]> = [
 	['workbench.statusBar.visible', false],
 ];
 
+/**
+ * The value an Agent setting takes back when the window returns to the Editor layout. The status bar
+ * is always shown in the Editor layout, so it returns as on rather than to the person's own value.
+ * A setting not listed here returns to the person's own value (`undefined` clears this window's value).
+ */
+const EDITOR_SETTINGS: Readonly<Record<string, unknown>> = {
+	'workbench.statusBar.visible': true,
+};
+
 /** Where the values those settings had before the Agent layout are kept (per machine). */
 const SAVED_SETTINGS_KEY = 'picode.layout.editorSettings';
 
@@ -166,7 +175,7 @@ async function applyAgentSettings(configurationService: IConfigurationService, o
 	// middle of a switch, which wrote again, and so on until the stack overflowed).
 	ownSettingWrites++;
 	try {
-		await Promise.all(AGENT_SETTINGS.map(([key, value]) => configurationService.updateValue(key, on ? value : undefined, ConfigurationTarget.MEMORY)));
+		await Promise.all(AGENT_SETTINGS.map(([key, value]) => configurationService.updateValue(key, on ? value : EDITOR_SETTINGS[key], ConfigurationTarget.MEMORY)));
 	} finally {
 		ownSettingWrites--;
 	}
@@ -536,9 +545,11 @@ class PicodeLayoutContribution extends Disposable implements IWorkbenchContribut
 		for (const id of REVIEW_TABS_FROM_PANEL) {
 			this.moveContainer(id, ViewContainerLocation.Panel);
 		}
+		// The editor first: while it is hidden the chat's panel counts as maximized, and hiding or
+		// moving it then would have the terminal come up over the whole window the next time.
+		this.layoutService.setPartHidden(false, Parts.EDITOR_PART);
 		this.layoutService.setPanelPosition(positionFromString(panelPosition ?? 'bottom'));
 		this.layoutService.setPartHidden(!panelWasOpen, Parts.PANEL_PART);
-		this.layoutService.setPartHidden(false, Parts.EDITOR_PART);
 		this.layoutService.setPartHidden(false, Parts.AUXILIARYBAR_PART);
 		await this.openLayoutPane(CHAT_CONTAINER_ID, ViewContainerLocation.AuxiliaryBar);
 	}

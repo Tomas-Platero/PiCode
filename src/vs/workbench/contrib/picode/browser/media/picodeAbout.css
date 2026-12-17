@@ -469,3 +469,95 @@
 		transition: none;
 	}
 }
+
+/* -- "You are up to date": the same window, smaller, with two buttons --------------------------- */
+
+.picode-about.compact {
+	width: min(360px, calc(100% - 32px));
+}
+
+.picode-about.compact .picode-about-hero {
+	min-height: 0;
+}
+
+.picode-about.compact .picode-about-mascot {
+	width: 72px;
+	height: 72px;
+	cursor: default;
+}
+
+.picode-about.compact .picode-about-name {
+	font-size: 18px;
+}
+
+.picode-about-actions {
+	display: flex;
+	justify-content: center;
+	gap: 8px;
+	padding: 4px 24px 20px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.picode-about.compact,
+	.picode-about.compact * {
+		animation: none;
+	}
+}
+
+.picode-about-points {
+	margin: 0;
+	padding: 6px 28px 14px 44px;
+	color: var(--vscode-foreground);
+	font-size: 12.5px;
+	line-height: 1.7;
+}
+
+.picode-about-points li::marker {
+	color: var(--picode-about-brand, var(--vscode-focusBorder));
+}
+
+/* -- The full legal text, inside the same window ------------------------------------------------ */
+
+.picode-about.compact.reading {
+	width: min(640px, calc(100% - 32px));
+	overflow: hidden;
+}
+
+.picode-about.compact.reading .picode-about-hero {
+	flex: none;
+	padding-top: 20px;
+	padding-bottom: 12px;
+}
+
+.picode-about.compact.reading .picode-about-mascot,
+.picode-about.compact.reading .picode-about-tagline {
+	display: none;
+}
+
+.picode-about-full {
+	flex: 1 1 auto;
+	min-height: 0;
+	height: 52vh;
+	overflow-y: auto;
+	margin: 0 16px 14px;
+	padding: 4px 16px;
+	border: 1px solid color-mix(in srgb, var(--vscode-foreground) 12%, transparent);
+	border-radius: 10px;
+	font-size: 12.5px;
+	line-height: 1.65;
+	user-select: text;
+	-webkit-user-select: text;
+}
+
+.picode-about-full h3 {
+	margin: 18px 0 6px;
+	font-size: 13.5px;
+}
+
+.picode-about-full ul {
+	padding-left: 20px;
+}
+
+.picode-about.compact.reading .picode-about-actions {
+	flex: none;
+}

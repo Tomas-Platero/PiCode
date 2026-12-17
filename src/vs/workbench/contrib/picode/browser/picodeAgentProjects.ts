@@ -26,6 +26,16 @@ import { IWorkspaceEditingService } from '../../../services/workspaces/common/wo
 
 const COLLAPSED_STORAGE_KEY = 'picode.sessions.projectsCollapsed';
 const LOOKS_STORAGE_KEY = 'picode.sessions.projectLooks';
+/** The one project the conversations are narrowed to, per window: it is a view choice, not a folder change. */
+const SELECTED_STORAGE_KEY = 'picode.sessions.selectedProject';
+
+/** How the column names a project: the words and the look it shows. */
+export interface IPicodeProjectRef {
+	readonly uri: string;
+	readonly label: string;
+	readonly color?: string;
+	readonly icon: ThemeIcon;
+}
 
 /** How a project is shown in the column; nothing here changes the folder or the workspace file. */
 interface IProjectLook {
@@ -59,10 +69,17 @@ export class PicodeAgentProjects extends Disposable {
 	readonly onDidChangeHeight = this._onDidChangeHeight.event;
 
 	private readonly rowDisposables = this._register(new DisposableStore());
+	private readonly _onDidSelectProject = this._register(new Emitter<IPicodeProjectRef | undefined>());
+	/** A project was picked to narrow the conversations to, or `undefined` to show them all again. */
+	readonly onDidSelectProject = this._onDidSelectProject.event;
 	private readonly element: HTMLElement;
 	private readonly list: HTMLElement;
 	private readonly count: HTMLElement;
 	private collapsed: boolean;
+	/** The folder the conversations are narrowed to; `undefined` while they are all shown. */
+	private selected: string | undefined;
+	/** The row that shows every project again, there whenever one is picked. */
+	private allRow: HTMLElement | undefined;
 
 	constructor(
 		container: HTMLElement,
@@ -77,7 +94,10 @@ export class PicodeAgentProjects extends Disposable {
 		@IContextViewService private readonly contextViewService: IContextViewService,
 	) {
 		super();
-		this.collapsed = this.storageService.getBoolean(COLLAPSED_STORAGE_KEY, StorageScope.PROFILE, false);
+		// Per window: the fold is how this column is set up now, and the profile value is only its first start.
+		this.collapsed = this.storageService.getBoolean(COLLAPSED_STORAGE_KEY, StorageScope.WORKSPACE,
+			this.storageService.getBoolean(COLLAPSED_STORAGE_KEY, StorageScope.PROFILE, false));
+		this.selected = this.storageService.get(SELECTED_STORAGE_KEY, StorageScope.WORKSPACE) || undefined;
 
 		this.element = append(container, $('.picode-projects'));
 		const header = append(this.element, $('.picode-projects-header'));
@@ -98,7 +118,7 @@ export class PicodeAgentProjects extends Disposable {
 		paintCollapsed();
 		this._register(addDisposableListener(toggle, EventType.CLICK, () => {
 			this.collapsed = !this.collapsed;
-			this.storageService.store(COLLAPSED_STORAGE_KEY, this.collapsed, StorageScope.PROFILE, StorageTarget.USER);
+			this.storageService.store(COLLAPSED_STORAGE_KEY, this.collapsed, StorageScope.WORKSPACE, StorageTarget.MACHINE);
 			paintCollapsed();
 			this._onDidChangeHeight.fire();
 		}));
@@ -124,6 +144,65 @@ export class PicodeAgentProjects extends Disposable {
 		return this.looks()[uri.toString()] ?? {};
 	}
 
+	/** How this project reads in the column: the name and look it was given, or its folder's own. */
+	private refOf(folder: IWorkspaceFolder): IPicodeProjectRef {
+		const look = this.lookOf(folder.uri);
+		return {
+			uri: folder.uri.toString(),
+			label: look.name || folder.name,
+			color: look.color,
+			icon: PROJECT_ICONS.find(candidate => candidate.id === look.icon) ?? Codicon.folder,
+		};
+	}
+
+	/** The project the conversations are narrowed to, if it is still one of the workspace's folders. */
+	get selectedProject(): IPicodeProjectRef | undefined {
+		if (this.selected === undefined) {
+			return undefined;
+		}
+		const folder = this.workspaceService.getWorkspace().folders.find(candidate => candidate.uri.toString() === this.selected);
+		return folder === undefined ? undefined : this.refOf(folder);
+	}
+
+	/**
+	 * Narrows the conversations to one project, or shows them all again with `undefined`. The same
+	 * project picked twice clears the filter, so a click is never a one-way trip.
+	 */
+	select(uri: string | undefined): void {
+		const next = uri !== undefined && uri === this.selected ? undefined : uri;
+		if (next === this.selected) {
+			return;
+		}
+		this.selected = next;
+		if (next === undefined) {
+			this.storageService.remove(SELECTED_STORAGE_KEY, StorageScope.WORKSPACE);
+		} else {
+			this.storageService.store(SELECTED_STORAGE_KEY, next, StorageScope.WORKSPACE, StorageTarget.MACHINE);
+		}
+		// Only the marks move: the rows are not rebuilt, so a row that opened its window stays where it is.
+		this.paintSelected();
+		this._onDidChangeHeight.fire();
+		const folder = this.workspaceService.getWorkspace().folders.find(candidate => candidate.uri.toString() === next);
+		this._onDidSelectProject.fire(folder === undefined ? undefined : this.refOf(folder));
+	}
+
+	/** The picked project wears the accent, and the way back sits on top of the list it narrows. */
+	private paintSelected(): void {
+		if (this.allRow) {
+			this.allRow.hidden = this.selected === undefined;
+		}
+		for (const child of Array.from(this.list.children)) {
+			const row = child as HTMLElement;
+			const uri = row.dataset.uri;
+			if (uri === undefined) {
+				continue;
+			}
+			const chosen = uri === this.selected;
+			row.classList.toggle('selected', chosen);
+			row.setAttribute('aria-pressed', String(chosen));
+		}
+	}
+
 	private setLook(uri: URI, change: IProjectLook): void {
 		const all = this.looks();
 		const next: Record<string, string | undefined> = { ...all[uri.toString()], ...change };
@@ -145,6 +224,14 @@ export class PicodeAgentProjects extends Disposable {
 		clearNode(this.list);
 		const folders = this.workspaceService.getWorkspace().folders;
 		this.count.textContent = folders.length > 0 ? String(folders.length) : '';
+		this.allRow = undefined;
+
+		// A folder that left the workspace takes its filter with it, so the list is never narrowed to nothing.
+		if (this.selected !== undefined && !folders.some(folder => folder.uri.toString() === this.selected)) {
+			this.selected = undefined;
+			this.storageService.remove(SELECTED_STORAGE_KEY, StorageScope.WORKSPACE);
+			this._onDidSelectProject.fire(undefined);
+		}
 
 		if (folders.length === 0) {
 			const empty = append(this.list, $('button.picode-projects-row.empty', { type: 'button' }));
@@ -158,14 +245,25 @@ export class PicodeAgentProjects extends Disposable {
 		for (const folder of folders) {
 			names.set(folder.name, (names.get(folder.name) ?? 0) + 1);
 		}
+		// The way back, at the top of the list the picked project narrows: shown only while one is picked.
+		if (folders.length > 0) {
+			const all = append(this.list, $('button.picode-projects-row.all-projects', { type: 'button' }));
+			append(all, $(`span.picode-projects-icon${ThemeIcon.asCSSSelector(Codicon.listFlat)}`));
+			append(all, $('span.picode-projects-name')).textContent = localize('picode.sessions.allProjects', "All projects");
+			this.rowDisposables.add(addDisposableListener(all, EventType.CLICK, () => this.select(undefined)));
+			this.allRow = all;
+		}
 		folders.forEach((folder, index) => this.renderRow(folder, index, folders.length, (names.get(folder.name) ?? 0) > 1));
+		this.paintSelected();
 		this._onDidChangeHeight.fire();
 	}
 
 	private renderRow(folder: IWorkspaceFolder, index: number, count: number, showParent: boolean): void {
 		const look = this.lookOf(folder.uri);
 		const label = look.name || folder.name;
+		const uri = folder.uri.toString();
 		const row = append(this.list, $('.picode-projects-row', { role: 'button', tabIndex: 0 }));
+		row.dataset.uri = uri;
 		row.setAttribute('aria-label', label);
 		if (look.color) {
 			row.style.setProperty('--picode-project-color', look.color);
@@ -191,10 +289,17 @@ export class PicodeAgentProjects extends Disposable {
 				void run();
 			}));
 		};
+		rowAction(Codicon.folderOpened, localize('picode.sessions.projectReveal', "Show in Explorer"), () => this.reveal(folder.uri));
 		rowAction(Codicon.terminal, localize('picode.sessions.projectTerminal', "Open in Terminal"), () => this.openTerminal(folder.uri));
 		rowAction(Codicon.close, localize('picode.sessions.projectRemove', "Remove from Workspace"), () => this.remove(folder.uri));
 
-		this.rowDisposables.add(addDisposableListener(row, EventType.CLICK, () => void this.reveal(folder.uri)));
+		// A click picks the project the conversations are narrowed to; picking it again shows them all.
+		this.rowDisposables.add(addDisposableListener(row, EventType.CLICK, (e: MouseEvent) => {
+			// The second click of a double click belongs to the window that opens, not to the filter.
+			if (e.detail <= 1) {
+				this.select(uri);
+			}
+		}));
 		this.rowDisposables.add(addDisposableListener(row, EventType.DBLCLICK, e => {
 			e.preventDefault();
 			this.customize(folder, row);
@@ -202,7 +307,7 @@ export class PicodeAgentProjects extends Disposable {
 		this.rowDisposables.add(addDisposableListener(row, EventType.KEY_DOWN, (e: KeyboardEvent) => {
 			if (e.key === 'Enter' || e.key === ' ') {
 				e.preventDefault();
-				void this.reveal(folder.uri);
+				this.select(uri);
 			} else if (e.key === 'F2') {
 				e.preventDefault();
 				this.customize(folder, row);

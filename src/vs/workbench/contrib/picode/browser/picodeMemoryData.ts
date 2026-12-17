@@ -15,6 +15,7 @@ export interface IMemoryRow {
 	readonly title: string;
 	readonly when: string;
 	readonly icon: string;
+	readonly preview?: string;
 }
 
 /** One search hit, which also says which project it belongs to. */
@@ -66,6 +67,21 @@ export interface IMemoryCheckSummary {
 	readonly issues: readonly { readonly severity: string; readonly title: string; readonly detail: string }[];
 }
 
+/** The kind of a memory, read from its icon: the card's badge and the kind filter both use it. */
+export function memoryKindOf(icon: string): string {
+	switch (icon) {
+		case 'lightbulb': return 'decision';
+		case 'history': return 'session';
+		case 'bug': return 'bugfix';
+		case 'note': return 'pattern';
+		case 'settings-gear': return 'preference';
+		case 'book': return 'learning';
+		case 'search': return 'discovery';
+		case 'symbol-structure': return 'architecture';
+		default: return 'other';
+	}
+}
+
 /** A hue per kind of memory, so each card's icon reads before its title. */
 export function memoryIconHue(icon: string): number {
 	switch (icon) {
@@ -76,11 +92,12 @@ export function memoryIconHue(icon: string): number {
 		case 'settings-gear': return 190;
 		case 'book': return 142;
 		case 'search': return 270;
+		case 'symbol-structure': return 172;
 		default: return 225;
 	}
 }
 
-const rowsKey = (rows: readonly IMemoryRow[] | undefined): unknown => (rows ?? []).map(row => [row.id, row.title, row.when, row.icon]);
+const rowsKey = (rows: readonly IMemoryRow[] | undefined): unknown => (rows ?? []).map(row => [row.id, row.title, row.when, row.icon, row.preview ?? '']);
 
 /**
  * A stable string for the summary: equal summaries give equal fingerprints, any visible change
@@ -104,7 +121,7 @@ export function memoryFingerprint(summary: IMemorySummary | undefined): string {
 				summary.search.capped ?? false,
 				summary.search.emptyLabel ?? '',
 				summary.search.moreLabel ?? '',
-				summary.search.rows.map(hit => [hit.id, hit.title, hit.project, hit.when, hit.icon]),
+				summary.search.rows.map(hit => [hit.id, hit.title, hit.project, hit.when, hit.icon, hit.preview ?? '']),
 			]
 			: null,
 		(summary.projects ?? []).map(project => [

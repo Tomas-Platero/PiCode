@@ -1,6 +1,6 @@
 import * as assert from 'assert';
 import { test } from 'node:test';
-import { conversationFiles, firstUserPrompt, listProjectConversations, listProjectSessionFiles, listingForPanel, ownerPrompt, reuseRows, sessionTurns, replayWithNotice, listSessionFiles, piProjectSlug, type SessionsFs } from '../src/sessions-provider.ts';
+import { conversationFiles, firstUserPrompt, listProjectConversations, listProjectSessionFiles, listingForPanel, ownerPrompt, reuseRows, sessionTurns, replayWithNotice, listSessionFiles, piProjectSlug, restoreListingCache, serializeListingCache, type SessionsFs } from '../src/sessions-provider.ts';
 
 test('firstUserPrompt answers the first user text', () => {
 	const jsonl = [
@@ -52,6 +52,27 @@ test('listSessionFiles walks project folders and labels from the first prompt', 
 	assert.strictEqual(found.length, 2);
 	assert.strictEqual(found[0].label, 'hola pi');
 	assert.ok(found[1].label.length > 0);
+});
+
+test('a restored listing cache keeps the transcript working directory', () => {
+	const file = '/sessions/--C--demo--/cache-cwd.jsonl';
+	const fs = memoryFs({ [file]: `${sessionHeaderLine('cache-cwd', 'C:\\demo')}\n{"type":"message","message":{"role":"user","content":[{"type":"text","text":"hola"}]}}` });
+
+	const initial = listSessionFiles('/sessions', fs);
+	assert.strictEqual(initial.find(session => session.id === 'cache-cwd')?.cwd, 'C:\\demo');
+	restoreListingCache(serializeListingCache());
+
+	assert.strictEqual(listSessionFiles('/sessions', fs).find(session => session.id === 'cache-cwd')?.cwd, 'C:\\demo');
+});
+
+test('a legacy listing cache without a working directory is reread from the transcript', () => {
+	const file = '/sessions/--C--demo--/legacy-cache.jsonl';
+	const fs = memoryFs({ [file]: `${sessionHeaderLine('legacy-cache', 'C:\\demo')}\n{"type":"message","message":{"role":"user","content":[{"type":"text","text":"hola"}]}}` });
+	restoreListingCache(JSON.stringify({ version: 1, entries: [[file, { mtime: 1000, label: 'stale', id: 'legacy-cache' }]] }));
+
+	const session = listSessionFiles('/sessions', fs).find(candidate => candidate.id === 'legacy-cache');
+	assert.strictEqual(session?.label, 'hola');
+	assert.strictEqual(session?.cwd, 'C:\\demo');
 });
 
 /** A listing file system over a flat record of file → content, listing ancestor directories too. */

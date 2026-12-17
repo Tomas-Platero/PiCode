@@ -47,23 +47,25 @@ import { IViewDescriptorService } from '../../../common/views.js';
 import { Extensions as ViewExtensions, IViewContainersRegistry, IViewsRegistry, ViewContainerLocation } from '../../../common/views.js';
 import { IEditorGroup } from '../../../services/editor/common/editorGroupsService.js';
 import {
-	IMemoryCheckSummary, IMemoryProject, IMemoryRow, IMemorySummary, memoryFingerprint, memoryIconHue,
+	IMemoryCheckSummary, IMemoryProject, IMemoryRow, IMemorySummary, memoryFingerprint, memoryIconHue, memoryKindOf,
 } from './picodeMemoryData.js';
 import { PICODE_MEMORY_EDITOR_ID, PICODE_MEMORY_INPUT_ID, PicodeMemoryInput } from './picodeMemoryInput.js';
 import { currentPicodeLayout, PICODE_LAYOUT_SETTING, picodeLayoutOf } from './picodeLayoutStyle.js';
+import { buildPicodeMascot } from './picodeMascot.js';
 import { openPicodePage } from './picodePageBesideChat.js';
 import { skeletonBlock } from './picodeSkeleton.js';
 
 export const PICODE_SHOW_MEMORY_COMMAND_ID = 'picode.memory.show';
 
 const MEMORY_SUMMARY_COMMAND = 'picode.memory.summary';
-const MEMORY_SEARCH_COMMAND = 'picode.memory.search';
 const MEMORY_CLEAR_SEARCH_COMMAND = 'picode.memory.clearSearch';
 const MEMORY_OPEN_COMMAND = 'picode.memory.open';
 const MEMORY_TOGGLE_PROJECT_COMMAND = 'picode.memory.toggleProject';
 const MEMORY_SHOW_MORE_COMMAND = 'picode.memory.showMore';
 const MEMORY_FILTER_COMMAND = 'picode.memory.filter';
 const MEMORY_CLEAR_FILTER_COMMAND = 'picode.memory.clearFilter';
+const MEMORY_COPY_COMMAND = 'picode.memory.copy';
+const MEMORY_DELETE_COMMAND = 'picode.memory.delete';
 const MEMORY_CHECK_COMMAND = 'picode.memory.check';
 const MEMORY_CHECK_SUMMARY_COMMAND = 'picode.memory.checkSummary';
 const MEMORY_UPDATE_COMMAND = 'picode.memory.updateEngine';
@@ -72,6 +74,26 @@ type MemoryTab = 'memories' | 'status';
 
 /** While the page is on screen, it reads the summary again this often. */
 const REFRESH_MS = 5000;
+
+/** The name a kind of memory goes by on its badge and its chip. */
+function memoryKindLabel(kind: string): string {
+	switch (kind) {
+		case 'decision': return localize('picode.memory.type.decision', "Decision");
+		case 'session': return localize('picode.memory.type.session', "Session summary");
+		case 'bugfix': return localize('picode.memory.type.bugfix', "Bug fix");
+		case 'pattern': return localize('picode.memory.type.pattern', "Pattern");
+		case 'preference': return localize('picode.memory.type.preference', "Preference");
+		case 'learning': return localize('picode.memory.type.learning', "Learning");
+		case 'discovery': return localize('picode.memory.type.discovery', "Discovery");
+		case 'architecture': return localize('picode.memory.type.architecture', "Architecture");
+		default: return localize('picode.memory.kind.other', "Other");
+	}
+}
+
+/** The icon a row is drawn with: the connector's, except the dot it gives a kind it has no icon for. */
+function memoryIcon(icon: string): ThemeIcon {
+	return icon === 'circle-small-filled' ? Codicon.bookmark : ThemeIcon.fromId(icon);
+}
 
 // -- The page ------------------------------------------------------------------------------------
 
@@ -82,7 +104,11 @@ class PicodeMemoryEditor extends EditorPane {
 	private statusHost!: HTMLElement;
 	private tabsHost!: HTMLElement;
 	private search!: HTMLInputElement;
+	private chipsHost!: HTMLElement;
 	private content!: HTMLElement;
+	/** The project and kind the chips narrow the list to; empty means all of them. */
+	private projectFilter = '';
+	private kindFilter = '';
 	private summary: IMemorySummary | undefined;
 	private tab: MemoryTab = 'memories';
 	private loaded = false;
@@ -107,13 +133,15 @@ class PicodeMemoryEditor extends EditorPane {
 		this.root = append(parent, $('.picode-memory', { tabindex: '-1' }));
 		const page = append(this.root, $('.picode-memory-page'));
 		const header = append(page, $('.picode-memory-header'));
-		const titles = append(header, $('div'));
+		header.appendChild(buildPicodeMascot('thinking'));
+		const titles = append(header, $('.picode-memory-titles'));
 		append(titles, $('h1.picode-memory-title')).textContent = localize('picode.overview.memory', "Memory");
 		append(titles, $('p.picode-memory-subtitle')).textContent = localize('picode.memory.subtitle', "What PiCode remembers about your projects, kept here for you to search.");
 		this.statusHost = append(titles, $('.picode-memory-status'));
 
 		const bar = append(page, $('.picode-memory-bar'));
 		this.tabsHost = append(bar, $('.picode-memory-tabs', { role: 'tablist' }));
+		this.chipsHost = append(page, $('.picode-memory-chips', { role: 'toolbar' }));
 		const tools = append(bar, $('.picode-memory-tools'));
 		const searchBox = append(tools, $('.picode-memory-search'));
 		append(searchBox, $(`span${ThemeIcon.asCSSSelector(Codicon.search)}`));
@@ -184,6 +212,9 @@ class PicodeMemoryEditor extends EditorPane {
 			this.itemStore.add(addDisposableListener(button, EventType.CLICK, () => {
 				this.tab = tab.id;
 				this.draw();
+				if (tab.id === 'status' && !this.checked) {
+					void this.runCheck();
+				}
 			}));
 		}
 	}
@@ -193,13 +224,14 @@ class PicodeMemoryEditor extends EditorPane {
 			return;
 		}
 		const query = this.search.value.trim();
-		const fingerprint = `${memoryFingerprint(this.summary)}|${this.loaded}|${this.tab}|${query}|${this.checking}|${this.checked}|${JSON.stringify(this.checkResult ?? null)}`;
+		const fingerprint = `${memoryFingerprint(this.summary)}|${this.loaded}|${this.tab}|${query}|${this.checking}|${this.checked}|${JSON.stringify(this.checkResult ?? null)}|${this.projectFilter}|${this.kindFilter}`;
 		if (fingerprint === this.lastDrawn) {
 			return;
 		}
 		this.lastDrawn = fingerprint;
 		this.itemStore.clear();
 		this.drawTabs();
+		this.drawChips();
 		clearNode(this.content);
 		this.drawStatus();
 		if (this.tab === 'status') {
@@ -207,6 +239,55 @@ class PicodeMemoryEditor extends EditorPane {
 		} else {
 			this.drawMemoriesTab(query);
 		}
+	}
+
+	/**
+	 * One row of chips under the bar: every project with its count, then every kind of memory the
+	 * open projects hold. Shown while the page browses; a search has its own results and no chips.
+	 */
+	private drawChips(): void {
+		clearNode(this.chipsHost);
+		const summary = this.summary;
+		const projects = summary?.projects ?? [];
+		const browsing = this.tab === 'memories' && !!summary && summary.state === 'ready' && !summary.search && projects.length > 0;
+		this.chipsHost.hidden = !browsing;
+		if (!browsing) {
+			return;
+		}
+		const chip = (label: string, selected: boolean, pick: () => void, icon?: string) => {
+			const button = append(this.chipsHost, $('button.picode-memory-chip', { type: 'button', 'aria-pressed': String(selected) }));
+			button.classList.toggle('selected', selected);
+			if (icon) {
+				button.style.setProperty('--picode-memory-hue', String(memoryIconHue(icon)));
+				button.dataset.kind = memoryKindOf(icon);
+				append(button, $(`span${ThemeIcon.asCSSSelector(memoryIcon(icon))}`));
+			}
+			append(button, $('span')).textContent = label;
+			this.itemStore.add(addDisposableListener(button, EventType.CLICK, () => {
+				pick();
+				this.draw();
+			}));
+		};
+		chip(localize('picode.memory.chip.allProjects', "All projects"), this.projectFilter === '', () => this.projectFilter = '');
+		for (const project of projects) {
+			chip(`${project.name} · ${project.memories}`, this.projectFilter === project.name, () => this.projectFilter = this.projectFilter === project.name ? '' : project.name);
+		}
+		const kinds = new Map<string, { icon: string; count: number }>();
+		for (const project of projects) {
+			for (const row of project.rows ?? []) {
+				const kind = memoryKindOf(row.icon);
+				const entry = kinds.get(kind) ?? { icon: row.icon, count: 0 };
+				entry.count++;
+				kinds.set(kind, entry);
+			}
+		}
+		for (const [kind, { icon, count }] of kinds) {
+			chip(`${memoryKindLabel(kind)} · ${count}`, this.kindFilter === kind, () => this.kindFilter = this.kindFilter === kind ? '' : kind, icon);
+		}
+	}
+
+	private kindMatches(hit: IMemoryRow): boolean {
+		return !this.kindFilter || memoryKindOf(hit.icon) === this.kindFilter;
 	}
 
 	private drawStatus(): void {
@@ -238,12 +319,12 @@ class PicodeMemoryEditor extends EditorPane {
 		}
 	}
 
-	private matches(hit: { readonly title: string; readonly when: string }, project: string, query: string): boolean {
+	private matches(hit: IMemoryRow, project: string, query: string): boolean {
 		if (!query) {
 			return true;
 		}
 		const needle = query.toLowerCase();
-		return `${hit.title} ${hit.when} ${project}`.toLowerCase().includes(needle);
+		return `${hit.title} ${hit.preview ?? ''} ${hit.when} ${project}`.toLowerCase().includes(needle);
 	}
 
 	private drawMemoriesTab(query: string): void {
@@ -288,7 +369,7 @@ class PicodeMemoryEditor extends EditorPane {
 			this.itemStore.add(addDisposableListener(clear, EventType.CLICK, () => void this.run(MEMORY_CLEAR_SEARCH_COMMAND)));
 			if (rows.length > 0) {
 				const grid = append(shelf, $('.picode-memory-grid', { role: 'list' }));
-				rows.forEach((hit, index) => this.drawCard(grid, hit, hit.project, index));
+				rows.forEach((hit, index) => this.drawCard(grid, hit, hit.project, index, true));
 			} else if (summary.search.emptyLabel || query) {
 				this.drawMessage(Codicon.circleSlash, summary.search.emptyLabel ?? localize('picode.memory.empty', "No memories here yet."), shelf);
 			}
@@ -297,18 +378,39 @@ class PicodeMemoryEditor extends EditorPane {
 			}
 		} else {
 			for (const project of summary.projects ?? []) {
-				const rows = (project.open ? project.rows ?? [] : []).filter(hit => this.matches(hit, project.name, query));
+				if (this.projectFilter && project.name !== this.projectFilter) {
+					continue;
+				}
+				const openRows = (project.open ? project.rows ?? [] : []).filter(hit => this.kindMatches(hit));
+				const rows = openRows.filter(hit => this.matches(hit, project.name, query));
 				const projectMatches = !query || project.name.toLowerCase().includes(query.toLowerCase());
 				if (query && !projectMatches && rows.length === 0) {
 					continue;
 				}
-				shown += Math.max(rows.length, query && projectMatches ? 1 : 0);
+				shown += query ? Math.max(rows.length, projectMatches ? 1 : 0) : openRows.length;
 				this.drawProject(project, rows, projectMatches ? query : '');
 			}
 		}
 		this.drawMemoriesActions(summary);
 		if (shown === 0 && query && !summary.search) {
-			this.drawMessage(Codicon.circleSlash, localize('picode.memory.empty', "No memories here yet."));
+			// A search with no hits says so, and clears the box in one click.
+			const row = this.drawMessage(Codicon.circleSlash, localize('picode.memory.emptySearch', "No memories match “{0}”.", query));
+			const clear = append(row, $('button.picode-memory-link', { type: 'button' }));
+			clear.textContent = localize('picode.memory.clearSearch', "Clear search");
+			this.itemStore.add(addDisposableListener(clear, EventType.CLICK, () => {
+				this.search.value = '';
+				this.draw();
+			}));
+		} else if (shown === 0 && !query && !summary.search && (this.projectFilter || this.kindFilter)) {
+			// A filter that hides everything says so, and offers the way back out.
+			const row = this.drawMessage(Codicon.circleSlash, localize('picode.memory.emptyFiltered', "No memories match these filters."));
+			const showAll = append(row, $('button.picode-memory-link', { type: 'button' }));
+			showAll.textContent = localize('picode.memory.showAll', "Show all");
+			this.itemStore.add(addDisposableListener(showAll, EventType.CLICK, () => {
+				this.projectFilter = '';
+				this.kindFilter = '';
+				this.draw();
+			}));
 		}
 	}
 
@@ -319,15 +421,16 @@ class PicodeMemoryEditor extends EditorPane {
 		append(toggle, $(`span${ThemeIcon.asCSSSelector(project.open ? Codicon.folderOpened : Codicon.folder)}`));
 		append(toggle, $('h2')).textContent = project.name;
 		append(toggle, $('span.picode-memory-count')).textContent = String(project.memories);
+		append(toggle, $(`span.picode-memory-chevron${ThemeIcon.asCSSSelector(Codicon.chevronRight)}`));
 		this.itemStore.add(addDisposableListener(toggle, EventType.CLICK, () => void this.run(MEMORY_TOGGLE_PROJECT_COMMAND, project.name)));
 		if (!project.open) {
 			return;
 		}
-		const visible = query ? rows : (project.rows ?? []);
+		const visible = query ? rows : (project.rows ?? []).filter(hit => this.kindMatches(hit));
 		if (visible.length > 0) {
 			const grid = append(shelf, $('.picode-memory-grid', { role: 'list' }));
-			visible.forEach((hit, index) => this.drawCard(grid, hit, project.name, index));
-		} else if (project.emptyLabel) {
+			visible.forEach((hit, index) => this.drawCard(grid, hit, project.name, index, false));
+		} else if (project.emptyLabel && !this.kindFilter) {
 			this.drawMessage(Codicon.circleSlash, project.emptyLabel, shelf);
 		}
 		if (project.moreLabel) {
@@ -335,18 +438,33 @@ class PicodeMemoryEditor extends EditorPane {
 		}
 	}
 
-	private drawCard(grid: HTMLElement, hit: IMemoryRow, project: string | undefined, index: number): void {
+	/** A card: what kind it is, its title, the start of what it says, and when. */
+	private drawCard(grid: HTMLElement, hit: IMemoryRow, project: string | undefined, index: number, showProject: boolean): void {
 		const card = append(grid, $('.picode-memory-card', { role: 'listitem', tabindex: '0', title: hit.title }));
-		card.style.setProperty('--picode-memory-delay', `${Math.min(index, 12) * 30}ms`);
+		card.style.setProperty('--picode-memory-delay', `${Math.min(index, 12) * 40}ms`);
+		card.style.setProperty('--picode-memory-hue', String(memoryIconHue(hit.icon)));
+		card.dataset.kind = memoryKindOf(hit.icon);
 		const head = append(card, $('.picode-memory-card-head'));
 		const icon = append(head, $('.picode-memory-icon'));
-		icon.style.setProperty('--picode-memory-hue', String(memoryIconHue(hit.icon)));
-		append(icon, $(`span${ThemeIcon.asCSSSelector(ThemeIcon.fromId(hit.icon))}`));
+		append(icon, $(`span${ThemeIcon.asCSSSelector(memoryIcon(hit.icon))}`));
 		const names = append(head, $('.picode-memory-names'));
+		append(names, $('.picode-memory-kind')).textContent = memoryKindLabel(memoryKindOf(hit.icon));
 		append(names, $('.picode-memory-name')).textContent = hit.title;
-		const meta = [project, hit.when].filter(part => !!part).join(' · ');
-		if (meta) {
-			append(names, $('.picode-memory-meta')).textContent = meta;
+		if (hit.preview) {
+			append(card, $('p.picode-memory-preview')).textContent = hit.preview;
+		}
+		const foot = append(card, $('.picode-memory-card-foot'));
+		const meta = [showProject ? project : undefined, hit.when].filter(part => !!part).join(' · ');
+		append(foot, $('span.picode-memory-meta')).textContent = meta;
+		// Copy and delete run the connector's own commands; they need the project the memory belongs to.
+		if (project !== undefined) {
+			const actions = append(foot, $('.picode-memory-card-actions'));
+			const row = { id: hit.id, project, title: hit.title };
+			this.cardAction(actions, Codicon.copy, localize('picode.memory.action.copy', "Copy memory"), () => void this.run(MEMORY_COPY_COMMAND, row));
+			this.cardAction(actions, Codicon.trash, localize('picode.memory.action.delete', "Delete memory"), () => void this.run(MEMORY_DELETE_COMMAND, row), 'danger');
+			// A button inside the card must not also open the memory the card opens.
+			this.itemStore.add(addDisposableListener(actions, EventType.CLICK, e => e.stopPropagation()));
+			this.itemStore.add(addDisposableListener(actions, EventType.KEY_DOWN, e => e.stopPropagation()));
 		}
 		const open = () => void this.commandService.executeCommand(MEMORY_OPEN_COMMAND, { id: hit.id });
 		this.itemStore.add(addDisposableListener(card, EventType.CLICK, open));
@@ -357,6 +475,15 @@ class PicodeMemoryEditor extends EditorPane {
 				open();
 			}
 		}));
+	}
+
+	private cardAction(parent: HTMLElement, icon: ThemeIcon, label: string, run: () => void, tone?: 'danger'): void {
+		const button = append(parent, $('button.picode-memory-card-action', { type: 'button', 'aria-label': label, title: label }));
+		if (tone) {
+			button.classList.add(tone);
+		}
+		append(button, $(`span${ThemeIcon.asCSSSelector(icon)}`));
+		this.itemStore.add(addDisposableListener(button, EventType.CLICK, run));
 	}
 
 	private drawMore(parent: HTMLElement, label: string, project?: string): void {
@@ -378,7 +505,7 @@ class PicodeMemoryEditor extends EditorPane {
 			this.itemStore.add(addDisposableListener(button, EventType.CLICK, run));
 			return button;
 		};
-		action(Codicon.search, localize('picode.overview.memorySearch', "Search memories…"), () => void this.run(MEMORY_SEARCH_COMMAND));
+		// The search box above is the one search: no second button here.
 		if (summary.filter) {
 			const filter = action(Codicon.filter, summary.filter.label, () => void this.run(MEMORY_FILTER_COMMAND), summary.filter.detail);
 			if (summary.filter.clearLabel) {
@@ -394,7 +521,7 @@ class PicodeMemoryEditor extends EditorPane {
 		const head = append(card, $('.picode-memory-check-head'));
 		const title = append(head, $('h2'));
 		append(title, $(`span${ThemeIcon.asCSSSelector(Codicon.pulse)}`));
-		append(title, $('span')).textContent = localize('picode.overview.memoryCheckRow', "Check memory");
+		append(title, $('span')).textContent = localize('picode.memory.health', "Memory health");
 		const button = append(head, $('button.picode-memory-button.primary', { type: 'button' }));
 		button.textContent = localize('picodePrefMemoryCheck', "Check memory");
 		button.toggleAttribute('disabled', this.checking);
@@ -403,8 +530,9 @@ class PicodeMemoryEditor extends EditorPane {
 		const result = append(card, $('.picode-memory-check-result'));
 		if (this.checking) {
 			result.classList.add('checking');
-			const row = append(result, $('.picode-memory-check-head'));
-			append(row, $(`span${ThemeIcon.asCSSSelector(ThemeIcon.modify(Codicon.loading, 'spin'))}`));
+			const row = append(result, $('.picode-memory-scan'));
+			const orb = append(row, $('.picode-memory-orb.busy'));
+			append(orb, $(`span${ThemeIcon.asCSSSelector(Codicon.database)}`));
 			append(row, $('span')).textContent = localize('picodeSetMemoryChecking', "Taking a look at your memories…");
 			return;
 		}
@@ -420,8 +548,9 @@ class PicodeMemoryEditor extends EditorPane {
 		}
 		const summary = this.checkResult;
 		result.classList.add(summary.healthy ? 'ok' : 'warn');
-		const heading = append(result, $('.picode-memory-check-head'));
-		append(heading, $(`span${ThemeIcon.asCSSSelector(summary.healthy ? Codicon.passFilled : Codicon.warning)}`));
+		const heading = append(result, $('.picode-memory-scan'));
+		const orb = append(heading, $('.picode-memory-orb'));
+		append(orb, $(`span${ThemeIcon.asCSSSelector(summary.healthy ? Codicon.check : Codicon.warning)}`));
 		const text = append(heading, $('.picode-memory-check-text'));
 		append(text, $('strong')).textContent = summary.headline;
 		append(text, $('span')).textContent = summary.passed === 1

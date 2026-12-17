@@ -167,7 +167,7 @@ import { IChatPetService } from '../../chatPetService.js';
 import { DelegationSessionPickerActionItem } from './delegationSessionPickerActionItem.js';
 import { ModelPickerActionItem, IModelPickerDelegate, IModelPickerPresentationOptions } from './modelPicker/modelPickerActionItem.js';
 import { OpenThinkingPickerAction, ThinkingPickerActionItem } from './thinkingPickerActionItem.js';
-import { IModePickerDelegate, isModeConsideredBuiltIn } from './modePickerActionItem.js';
+import { IModePickerDelegate, isModeConsideredBuiltIn, ModePickerActionItem } from './modePickerActionItem.js';
 import { IPermissionPickerDelegate, PermissionPickerActionItem } from './permissionPickerActionItem.js';
 import { SessionTypePickerActionItem } from './sessionTargetPickerActionItem.js';
 import { WorkspacePickerActionItem } from './workspacePickerActionItem.js';
@@ -184,6 +184,13 @@ const INPUT_EDITOR_LINE_HEIGHT = 20;
 const INPUT_EDITOR_PADDING = { compact: { top: 2, bottom: 2 }, default: { top: 12, bottom: 12 } };
 const CachedLanguageModelsKey = 'chat.cachedLanguageModels.v2';
 const CHAT_INPUT_PICKER_COLLAPSE_WIDTH = 280;
+/**
+ * Room the thinking chip needs to show its icon and its word ("Default" or a level's name) without
+ * being squeezed to an ellipsis. Below the collapse width the chip is icon-only, so it goes back to
+ * the compact glyph width.
+ */
+const THINKING_PICKER_MIN_WIDTH = 132;
+const MODE_PICKER_MIN_WIDTH = 96;
 const PERMISSION_LEVEL_OPTION_ID = 'permissionLevel';
 
 export interface IChatInputStyles {
@@ -3387,6 +3394,7 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
 		this._register(dom.addStandardDisposableListener(toolbarsContainer, dom.EventType.CLICK, e => this.inputEditor.focus()));
 		this._register(dom.addStandardDisposableListener(this.attachmentsContainer, dom.EventType.CLICK, e => this.inputEditor.focus()));
 		const shorterChatInputActionIds = new Set<string>([
+			OpenModePickerAction.ID,
 			OpenThinkingPickerAction.ID,
 			ConfigureToolsAction.ID,
 		]);
@@ -3400,7 +3408,17 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
 				kind: 'last',
 				minItems: 1,
 				actionMinWidth: 48,
-				getActionMinWidth: action => shorterChatInputActionIds.has(action.id) ? 22 : undefined,
+				getActionMinWidth: action => {
+					if (action.id === OpenModePickerAction.ID && !pickerOptions.compact.get()) {
+						return MODE_PICKER_MIN_WIDTH;
+					}
+					if (action.id === OpenThinkingPickerAction.ID && !pickerOptions.compact.get()) {
+						// With its label on screen the chip keeps room for the word; the responsive bar
+						// moves it to the overflow menu instead of squashing it to an ellipsis.
+						return THINKING_PICKER_MIN_WIDTH;
+					}
+					return shorterChatInputActionIds.has(action.id) ? 22 : undefined;
+				},
 			},
 			actionViewItemProvider: (action, options) => {
 				// Phone-layout branch: when an agents-window phone presenter
@@ -3433,11 +3451,8 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
 					const itemDelegate: IModelPickerDelegate = this._createModelPickerDelegate();
 					return this.modelWidget = this.instantiationService.createInstance(ModelPickerActionItem, action, itemDelegate, pickerOptions);
 				} else if (action.id === OpenModePickerAction.ID && action instanceof MenuItemAction) {
-					// PiCode: the mode chip is never rendered in the chat input; the
-					// command stays registered for other callers (for example the
-					// `/agents` slash command), but its menu contribution was removed
-					// and this branch only guards against other contributors.
-					return new HiddenActionViewItem(action);
+					const delegate = this._createModePickerDelegate();
+					return this.instantiationService.createInstance(ModePickerActionItem, action, delegate, pickerOptions);
 				} else if (action.id === OpenThinkingPickerAction.ID && action instanceof MenuItemAction) {
 					return this.instantiationService.createInstance(ThinkingPickerActionItem, action, pickerOptions);
 				} else if ((action.id === OpenSessionTargetPickerAction.ID || action.id === OpenDelegationPickerAction.ID) && action instanceof MenuItemAction) {
@@ -4921,7 +4936,8 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
 		const inputSideToolbarWidth = this.inputSideToolbarContainer ? dom.getTotalWidth(this.inputSideToolbarContainer) : 0;
 
 		const getToolbarsWidthCompact = () => {
-			const toolbarItemGap = 4;
+			// Matches the `.actions-container` gap in `chat.css`.
+			const toolbarItemGap = 6;
 			const executeToolbarWidth = this.cachedExecuteToolbarWidth = this.executeToolbar.getItemsWidth();
 			const inputToolbarWidth = this.cachedInputToolbarWidth = this.inputActionsToolbar.getItemsWidth();
 			const executeToolbarPadding = (this.executeToolbar.getItemsLength() - 1) * toolbarItemGap;

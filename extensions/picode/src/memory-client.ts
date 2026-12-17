@@ -29,6 +29,8 @@ export interface MemoryRow {
 	readonly revisions: number;
 	readonly duplicates: number;
 	readonly sessionId?: string;
+	/** The start of the body as plain words, when the list brings it. */
+	readonly preview?: string;
 }
 
 /** One memory with its body: what the detail tab prints. */
@@ -110,7 +112,18 @@ function memoryRow(value: unknown): MemoryRow | undefined {
 		revisions: count(row['revision_count']),
 		duplicates: count(row['duplicate_count']),
 		sessionId: text(row['session_id']),
+		...previewOf(text(row['content'])),
 	};
+}
+
+/** A couple of lines of a memory's body, without its Markdown marks. */
+function previewOf(content: string | undefined): { preview?: string } {
+	const plain = (content ?? '')
+		.replace(/^\s{0,3}(#{1,6}|[-*+>]|\d+\.)\s+/gm, '')
+		.replace(/\*\*|__|`/g, '')
+		.replace(/\s+/g, ' ')
+		.trim();
+	return plain ? { preview: plain.length > 220 ? `${plain.slice(0, 220).trimEnd()}…` : plain } : {};
 }
 
 /**

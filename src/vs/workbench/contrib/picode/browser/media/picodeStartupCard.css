@@ -1,0 +1,157 @@
+/*---------------------------------------------------------------------------------------------
+ *  Copyright (c) PiCode. All rights reserved.
+ *  Licensed under the MIT License. See License.txt in the project root for license information.
+ *--------------------------------------------------------------------------------------------*/
+
+/* The startup card: bottom-right of the window in Editor, top-right under its button in Agent. */
+
+.picode-startup-card {
+	position: fixed;
+	right: 16px;
+	bottom: 16px;
+	z-index: 1000;
+	width: 264px;
+	box-sizing: border-box;
+	padding: 12px 14px;
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	border: 1px solid var(--vscode-widget-border, transparent);
+	border-radius: 8px;
+	background: var(--vscode-editorWidget-background);
+	color: var(--vscode-foreground);
+	box-shadow: 0 4px 16px var(--vscode-widget-shadow);
+	font-family: var(--vscode-font-family);
+	font-size: var(--vscode-font-size);
+}
+
+.picode-startup-card.is-top {
+	top: 42px;
+	bottom: auto;
+}
+
+.picode-startup-card[hidden] {
+	display: none;
+}
+
+.picode-startup-card-head {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+
+.picode-startup-card-mascot {
+	display: inline-flex;
+	flex: none;
+	width: 32px;
+	height: 32px;
+	color: var(--vscode-foreground);
+}
+
+.picode-startup-card-mascot svg {
+	width: 32px;
+	height: 32px;
+}
+
+.picode-startup-card-title {
+	flex: 1;
+	min-width: 0;
+	font-weight: 600;
+}
+
+.picode-startup-card-close {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 22px;
+	height: 22px;
+	padding: 0;
+	border: 0;
+	border-radius: 4px;
+	background: transparent;
+	color: var(--vscode-descriptionForeground);
+	cursor: pointer;
+}
+
+.picode-startup-card-close:hover {
+	background: color-mix(in srgb, var(--vscode-foreground) 10%, transparent);
+	color: var(--vscode-foreground);
+}
+
+.picode-startup-card-close:focus-visible {
+	outline: 1px solid var(--vscode-focusBorder);
+	outline-offset: 1px;
+}
+
+.picode-startup-card-rows {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+.picode-startup-card-row {
+	display: grid;
+	grid-template-columns: 16px 1fr auto;
+	align-items: center;
+	gap: 8px;
+	font-size: 12px;
+}
+
+.picode-startup-card-row[hidden] {
+	display: none;
+}
+
+.picode-startup-card-icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	color: var(--vscode-descriptionForeground);
+}
+
+.picode-startup-card-state {
+	color: var(--vscode-descriptionForeground);
+	white-space: nowrap;
+}
+
+.picode-startup-card-row.is-ready .picode-startup-card-icon,
+.picode-startup-card-row.is-ready .picode-startup-card-state {
+	color: var(--vscode-testing-iconPassed);
+}
+
+.picode-startup-card-row.is-failed .picode-startup-card-icon,
+.picode-startup-card-row.is-failed .picode-startup-card-state {
+	color: var(--vscode-errorForeground);
+}
+
+.picode-startup-card-row.is-waiting {
+	opacity: 0.7;
+}
+
+/* Everything is ready: a small wave, once. */
+.picode-startup-card.is-ready .picode-startup-card-mascot {
+	animation: picode-startup-wave 0.9s ease-in-out 2;
+	transform-origin: 50% 90%;
+}
+
+/* A failure: the robot leans, still. */
+.picode-startup-card.is-failed .picode-startup-card-mascot {
+	transform: rotate(-6deg);
+}
+
+@keyframes picode-startup-wave {
+	0%, 100% { transform: rotate(0deg); }
+	25% { transform: rotate(-10deg); }
+	75% { transform: rotate(10deg); }
+}
+
+/* Decorative motion off (Settings › Accessibility) or the system asks for less motion: the card
+   stays, with its icons and text, and nothing moves. */
+.picode-still .picode-startup-card * {
+	animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.picode-startup-card * {
+		animation: none !important;
+	}
+}

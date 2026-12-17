@@ -2233,7 +2233,9 @@ export class SetProductIconThemeAction extends ExtensionAction {
 
 	update(): void {
 		this.workbenchThemeService.getProductIconThemes().then(productIconThemes => {
-			this.enabled = this.computeEnablement(productIconThemes);
+			// PiCode: the product icon theme cannot be changed.
+			this.computeEnablement(productIconThemes);
+			this.enabled = false;
 			this.class = this.enabled ? SetProductIconThemeAction.EnabledClass : SetProductIconThemeAction.DisabledClass;
 		});
 	}

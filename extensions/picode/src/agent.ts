@@ -80,6 +80,9 @@ import {
 	type BackgroundCall,
 } from './background-cards';
 import { builtinsModuleOf, loadPiSdk, piBuiltinExtensions, type OfficialSdk } from './piSdk';
+import { trackStartup } from './startup-status';
+import { canPrepareSession, createWarmup } from './agent-warmup';
+import { recordTiming } from './perf-timings';
 import { settingsForFolder } from './folder-trust';
 import { ensureProfilePackages } from './packages-install';
 import { classifyRecoveryResponse, confirmEngineRecovery, confirmNpmRecovery, confirmRuntimeRecovery, hasUpdatedExtensionError, pendingEngineRecovery, pendingEngineVersion, pendingNpmRecovery, pendingRuntimeRecovery, recoverNpmOnStartup, recoverRuntimeOnStartup, RecoveryBusyError, recoveryReadyForHost, restoreNpmRecovery, restoreRuntimeRecovery } from './update-recovery';
@@ -1244,6 +1247,8 @@ export function isLearnedTerminalOnly(command: PiCommand): boolean {
 /** Where a pi session finds the request in flight: each chat has its own, so two chats' turns never answer into each other. */
 export interface TurnHolder {
 	current?: TurnContext;
+	/** Notices of a session prepared before any message, kept for its first answer. */
+	early?: { readonly message: string; readonly type?: 'info' | 'warning' | 'error' }[];
 	/** The chat this holder belongs to: its agents card names it. */
 	chatKey?: string;
 	/** What this chat's turn is doing this instant, as its tool's progress line says it. */
@@ -1626,6 +1631,7 @@ function extensionUiContext(log: (line: string) => void, turn: TurnHolder, chatK
 			}
 			const stream = turn.current?.stream;
 			if (stream === undefined) {
+				turn.early?.push({ message, type });
 				return;
 			}
 			turn.current?.command?.notices.push(message);
@@ -1744,6 +1750,34 @@ export function pinAgentDir(agentDir: string | undefined): void {
  */
 function needsProvider(errorMessage: string): boolean {
 	return /no api key|invalid api key|missing api key|api key not found/i.test(errorMessage);
+}
+
+/** How long after the window opens the agent is prepared in advance. */
+const WARMUP_DELAY_MS = 2_000;
+/** A chat has to stay open this long before its session is prepared. */
+const PREPARE_DELAY_MS = 300;
+
+/** What the profile needs before pi loads it, and whether Gentle's own extension may load. */
+function prepareProfileForPi(runtimeRoot: string, agentDir: string | undefined, log: (line: string) => void): { readonly reviewPrepared: boolean; readonly omitUnmanaged: boolean } {
+	if (agentDir === undefined) {
+		return { reviewPrepared: false, omitUnmanaged: false };
+	}
+	try {
+		keepBackgroundChoice(agentDir);
+	} catch (error) {
+		log(`The background work choice could not be kept: ${String(error)}`);
+	}
+	try {
+		const prepared = prepareGentleReview(runtimeRoot, agentDir);
+		return { reviewPrepared: prepared, omitUnmanaged: !prepared && hasUnmanagedGentleRuntime(agentDir) };
+	} catch (error) {
+		log(`Gentle AI review runtime could not be prepared: ${String(error)}`);
+		return { reviewPrepared: false, omitUnmanaged: true };
+	}
+}
+
+function withoutGentleAi<T extends { readonly extensions: readonly { readonly path: string }[] }>(base: T): T {
+	return { ...base, extensions: base.extensions.filter(extension => !/[\\/]gentle-pi[\\/]extensions[\\/]gentle-ai\.ts$/i.test(extension.path)) };
 }
 
 /**
@@ -2407,6 +2441,14 @@ interface ChatPi {
 	worktree?: string;
 	/** The chat already said which branch it works on. */
 	worktreeAnnounced?: boolean;
+	/** A message has arrived: preparation leaves this chat alone. */
+	claimed?: boolean;
+	/** A message has reached the session, so it is the conversation and not a spare. */
+	answered?: boolean;
+	/** The session being built before any message (`prepareSession`). */
+	preparing?: Promise<void>;
+	/** What pi found wrong while building the session, said with the next answer. */
+	problems?: readonly SessionProblem[];
 }
 
 /** Set by the participant: binds a chat to a worktree, and reads a chat's worktree. */
@@ -2514,12 +2556,16 @@ export function registerPiAgent(context: vscode.ExtensionContext, deps: AgentDep
 	registerAgentCards(context);
 	// The setup bridge needs to drop the live session when the profile's packages change:
 	// what they load (agents, skills, commands) registers when pi's session is created.
+	/** How many times the profile changed under us: what was built before the last one is out of date. */
+	let resets = 0;
 	sessionResetter = () => {
+		resets++;
 		for (const chat of chats.values()) {
 			chat.session?.dispose();
 			chat.session = undefined;
 			chat.services = undefined;
 		}
+		warmServices = undefined;
 		gentleAgents.clear(); backgroundJobs.clear(); notifyAgentStatus(); sessionChangedEmitter.fire();
 	};
 	sessionUsageProvider = () => {
@@ -2543,8 +2589,7 @@ export function registerPiAgent(context: vscode.ExtensionContext, deps: AgentDep
 	// `chatTitleActions.ts`). Set once for the window — the panel's chat is pi's.
 	void vscode.commands.executeCommand('setContext', CHAT_ACTIVE_CONTEXT, true);
 	chatServicesProvider = (cwd, agentDir) => {
-		for (const chat of chats.values()) {
-			const services = chat.services;
+		for (const services of [...[...chats.values()].map(chat => chat.services), warmServices]) {
 			if (services !== undefined && path.resolve(services.cwd) === path.resolve(cwd) && (agentDir === undefined || path.resolve(services.agentDir) === path.resolve(agentDir))) {
 				return services;
 			}
@@ -2704,10 +2749,7 @@ export function registerPiAgent(context: vscode.ExtensionContext, deps: AgentDep
 		of: key => chats.get(key)?.worktree ?? context.workspaceState.get<Record<string, string>>(WORKTREES_KEY)?.[key],
 	};
 	/** The chat a request belongs to, made on its first message. */
-	const chatFor = (request: vscode.ChatRequest): ChatPi => {
-		// SAFETY: `sessionResource` is the proposed chatParticipantPrivate field this manifest enables;
-		// an editor without it gives one key for every chat, which is the old one-per-window behaviour.
-		const key = (request as { sessionResource?: vscode.Uri }).sessionResource?.toString() ?? 'window';
+	const chatOfKey = (key: string): ChatPi => {
 		let chat = chats.get(key);
 		if (chat === undefined) {
 			chat = { key, mcpSignature: '', disabledToolsKey: '', lastUsed: 0, turn: { chatKey: key }, toolToken: {}, turnChain: Promise.resolve(), turnsWaiting: 0 };
@@ -2718,6 +2760,13 @@ export function registerPiAgent(context: vscode.ExtensionContext, deps: AgentDep
 			}
 			chats.set(key, chat);
 		}
+		return chat;
+	};
+	const chatFor = (request: vscode.ChatRequest): ChatPi => {
+		// SAFETY: `sessionResource` is the proposed chatParticipantPrivate field this manifest enables;
+		// an editor without it gives one key for every chat, which is the old one-per-window behaviour.
+		const key = (request as { sessionResource?: vscode.Uri }).sessionResource?.toString() ?? 'window';
+		const chat = chatOfKey(key);
 		chat.lastUsed = Date.now();
 		active = chat;
 		return chat;
@@ -2785,6 +2834,316 @@ export function registerPiAgent(context: vscode.ExtensionContext, deps: AgentDep
 		return 'done';
 	};
 	/** Drops the live sessions of the chats unused longest, keeping their transcripts for later. */
+	/**
+	 * What the first message would otherwise load while the owner waits: pi itself and every
+	 * extension of the profile. No session is made, so nothing starts, connects or is written.
+	 */
+	let warmServices: PiServices | undefined;
+	const warmup = createWarmup(async () => {
+		const profile = internalProfileDir(deps.distributionRoot);
+		// An update that has to be rolled back is settled by the first message, before pi loads.
+		if (readRuntimeMode() === 'internal' && ['update-recovery', 'runtime-recovery'].some(name => fs.existsSync(path.join(profile, name)))) {
+			return;
+		}
+		const started = performance.now();
+		const loaded = await loadSdk(deps.distributionRoot, deps.log);
+		if (!loaded) {
+			return;
+		}
+		const cwd = resolveSessionCwd(resolveProjectScope().folders, os.homedir()).cwd;
+		const agentDir = chatAgentDir(deps.distributionRoot);
+		const runtimeRoot = piRuntimeRoot(deps.distributionRoot);
+		await ensureProfilePackages({ profileDir: profile, runtimeRoot, npmCli: locateNpmCli(), log: deps.log });
+		const gentle = prepareProfileForPi(runtimeRoot, agentDir, deps.log);
+		pinAgentDir(agentDir);
+		const generation = resets;
+		const built = await trackStartup(['pi', 'gentle'], () => loaded.sdk.createAgentSessionServices({
+			cwd,
+			...(agentDir === undefined ? {} : { agentDir }),
+			...settingsForFolder(loaded.sdk, cwd, agentDir),
+			resourceLoaderOptions: {
+				...(gentle.omitUnmanaged ? { extensionsOverride: withoutGentleAi } : {}),
+				extensionFactories: [...loaded.builtins],
+				packageCommandOutput: 'capture',
+			},
+		}));
+		warmServices = generation === resets ? built : undefined;
+		recordTiming('agent: prepared in advance', performance.now() - started);
+		sessionChangedEmitter.fire();
+	}, deps.log);
+	context.subscriptions.push(warmup);
+	// After the window has painted: loading pi holds this process's only thread.
+	warmup.schedule(WARMUP_DELAY_MS);
+
+	/** What the chat's session has to be built from right now, and whether the one it has is stale. */
+	const sessionPlan = (chat: ChatPi, scope: ReturnType<typeof resolveProjectScope>, picked: ReturnType<typeof resolveSessionCwd>, cwd: string, settings: ReturnType<typeof readPiChatSettings>) => {
+		const signature = currentEditorToolsSignature();
+		// The profile is resolved PER REQUEST, not once at activation: the runtime can be
+		// switched while the window is open, and a session built against the previous
+		// profile would answer from credentials it does not have ("No API key found").
+		const agentDir = chatAgentDir(deps.distributionRoot);
+		// Rebuilt when the project scope changes — the working directory, the project
+		// mode, or the area identity the session files under — when the editor's MCP
+		// servers do, and when the chosen pi's profile changes, which is the same
+		// conversation pointed at a different pi.
+		const scopeKey = `${scope.mode}\u0000${cwd}\u0000${scope.folders.join('\u0000')}\u0000${scope.area?.slug ?? ''}`;
+		const scopeChanged = chat.sessionScopeKey !== scopeKey;
+		const profileChanged = chat.sessionAgentDir !== agentDir;
+		const reviewEnabled = agentDir !== undefined && vscode.workspace.getConfiguration().get<boolean>(GENTLE_REVIEW_SETTING) === true;
+		// The disabled tools reshape the session like the MCP tools do: changing them rebuilds.
+		const stale = chat.session === undefined || scopeChanged || profileChanged || signature !== chat.mcpSignature
+			|| chat.disabledToolsKey !== settings.disabledTools.join('\u0000') || chat.gentleReviewEnabled !== reviewEnabled;
+		return { scope, picked, cwd, settings, signature, agentDir, scopeKey, scopeChanged, profileChanged, reviewEnabled, stale };
+	};
+
+	/** Builds the chat's session and starts its extensions. `false`: the agent was rolled back instead. */
+	const buildSession = async (chat: ChatPi, loaded: PiSdkWithBuiltins, plan: ReturnType<typeof sessionPlan>, selected: ReturnType<typeof modelRefOf>): Promise<boolean> => {
+		const { scope, picked, cwd, settings, signature, agentDir, scopeKey, scopeChanged, profileChanged, reviewEnabled } = plan;
+		chat.disabledToolsKey = settings.disabledTools.join('\u0000');
+		chat.session?.dispose();
+		// The profile is pinned in the environment *before* anything pi loads can resolve it. pi's built-in
+		// extensions load beside the permission gate, exactly as pi's own CLI builds a session
+		// (`dist/main.js:451`: built-ins first, the caller's after): pi takes its built-in map **from
+		// the factories the caller passes** (`resource-loader.js:246`), so the earlier list of only the
+		// permission gate left the session with no `builtin:mcp`, no `/mcp` command, and no connector for
+		// the profile's MCP servers — the "MCP connector: MISSING" warning came from exactly that. What
+		// is enabled stays pi's own default — every built-in unless the profile's `extensions` setting
+		// excludes it (`package-manager.js:738`) — so the owner's `pi config` choices, including
+		// `-builtin:mcp`, keep deciding, and this editor takes no position that would go stale. This
+		// reverses one half of the 0.9.9.2 measurement: pi's MCP extension is wanted again,
+		// because the profile's servers (the nan provider's) must connect. The editor's own MCP servers
+		// keep flowing as `customTools` below, so the chat's tools are untouched; a server declared both
+		// in the profile and bridged from the editor would run twice — the pre-0992 overlap — and is
+		// the owner's to reconcile in the profile, not something this editor decides.
+		// Before pi loads anything: the profile's declared-but-missing packages are installed here
+		// (hidden, one run for the whole list) so pi's loader finds every declaration on disk and
+		// never installs one itself — its per-package installs each flashed a console window.
+		const runtimeRoot = piRuntimeRoot(deps.distributionRoot);
+		await ensureProfilePackages({ profileDir: internalProfileDir(deps.distributionRoot), runtimeRoot, npmCli: locateNpmCli(), log: deps.log });
+		const gentle = prepareProfileForPi(runtimeRoot, agentDir, deps.log);
+		chat.gentleReviewAvailable = reviewEnabled && gentle.reviewPrepared;
+		const omitUnmanagedGentle = gentle.omitUnmanaged;
+		pinAgentDir(agentDir);
+		chat.services = await trackStartup(['pi', 'gentle'], () => loaded.sdk.createAgentSessionServices({
+			cwd,
+			...(agentDir === undefined ? {} : { agentDir }),
+			...settingsForFolder(loaded.sdk, cwd, agentDir),
+			resourceLoaderOptions: {
+				// The owner's instructions and the project's, both and in that order: pi on its own
+				// reads one file and the project's would shadow the owner's (docs/INSTRUCCIONES.md).
+				// The agent installed on the computer keeps pi's own choice.
+				...(agentDir === undefined ? {} : { appendSystemPrompt: appendSystemSources(agentDir, cwd) }),
+				...(omitUnmanagedGentle ? {
+					extensionsOverride: withoutGentleAi,
+				} : {}),
+				extensionFactories: [...loaded.builtins, permissionExtension(deps.log, chat.turn), usageHeadersExtension(), chatModelExtension(), agentProfilesExtension(chat.key, agentDir) as unknown as PiInlineExtension, planModeExtension(chat.key, { plansDir: plansDirOf(agentDir, plansFallbackRoot), open: file => showChatPlan(chat.key, file), labels: planLabels() }) as unknown as PiInlineExtension, newSessionOfferExtension({ enabled: newSessionOffersEnabled, start: (_title, brief) => startSessionWithBrief(brief), labels: newSessionLabels() }) as unknown as PiInlineExtension, chatStyleExtension() as unknown as PiInlineExtension, askPermissionExtension({ ask: async (title, message, options) => selectAnswerText(await askExtensionInChat(chat.turn, 'select', title, message, options, deps.log)), labels: permissionLabels() }) as unknown as PiInlineExtension, instructionProposalExtension({ enabled: instructionProposalsEnabled, profileDir: () => agentDir, ask: async (title, options) => selectAnswerText(await askExtensionInChat(chat.turn, 'select', title, undefined, options, deps.log)), labels: instructionLabels() }) as unknown as PiInlineExtension, reportChecksExtension({ enabled: () => vscode.workspace.getConfiguration().get<boolean>(REPORT_CHECKS_SETTING, true) }) as unknown as PiInlineExtension, imageGenerationExtension({ imagesDir: path.join(agentDir ?? plansFallbackRoot, 'images') }) as unknown as PiInlineExtension, agentProgressExtension((agents, source) => gentleAgents.publishProgress(agents, chat.key, source), source => gentleAgents.beginProgress(chat.key, source), source => gentleAgents.endProgress(chat.key, source)) as unknown as PiInlineExtension],
+				// PiCode's own skills (`skills/`), next to the profile's; `out/` is one level down.
+				additionalSkillPaths: bundledSkillPaths(path.join(__dirname, '..')),
+				// The editor has no terminal for git or npm to write to or ask a password in: their
+				// output is kept (a failure still carries its end) and they never wait on a prompt.
+				packageCommandOutput: 'capture',
+				onPackageProgress: event => {
+					if (event.type === 'start' || event.type === 'error') {
+						deps.log(`pi packages: ${event.action} ${event.source}${event.message ? ` (${event.message})` : ''}`);
+					}
+				},
+			},
+		}));
+		if (scopeChanged || chat.sessionManager === undefined || profileChanged) {
+			// pi's own session home: the per-project folder under the profile's `sessions/`,
+			// the same shape `getDefaultSessionDirPath` builds (replicated by `piProjectSlug`,
+			// which the Sessions listing matches against). In workspace mode the session is a
+			// session of the **area**, so it files under the area's own slug instead of the
+			// first folder's: filed under folder A's slug, every area conversation would read
+			// — in the Sessions panel and on disk — as a session of folder A. The area slug
+			// (see `workspace-area.ts`) is an identity no single path encodes, so the listing
+			// can group it on its own. The override used to be the bare `sessions/` folder,
+			// and pi files a custom session directory **directly in it** — no project folder —
+			// so every conversation the chat saved landed where the listing never walks: the
+			// owner's recent sessions were invisible in Sessions, and clicking a saved one
+			// could only ever replay the CLI's older transcripts. Filing under the project
+			// slug puts the chat's sessions where pi's own live, and the listing — and the
+			// click that replays one — sees them.
+			const sessionDir = agentDir === undefined ? undefined : path.join(agentDir, 'sessions', scope.area?.slug ?? piProjectSlug(picked.cwd));
+			// A chat the editor restored after a reload goes on in its own transcript, when it is
+			// still where this scope files them; anything else starts a new one.
+			const known = chat.sessionManager === undefined ? transcriptOf(chat.key) : undefined;
+			// A saved conversation opened from Sessions (`pi:/<id>`) goes on in the transcript the
+			// list resolved for it, wherever the list found it (another folder of the area, a
+			// drive letter spelt otherwise): starting a new one there split the conversation in two.
+			// `pi` is the sessions list's scheme (`PI_SESSION_SCHEME`, which imports this file).
+			const savedConversation = chat.key.startsWith('pi:');
+			const reopen = known !== undefined && sessionDir !== undefined && (savedConversation || path.dirname(known) === sessionDir) && fs.existsSync(known);
+			chat.sessionManager = reopen
+				? loaded.sdk.SessionManager.open(known, savedConversation ? path.dirname(known) : sessionDir, cwd)
+				: loaded.sdk.SessionManager.create(cwd, sessionDir);
+			// A chat another app started (the local agent bridge) carries its task mark in
+			// the session itself, before the assignment: pi writes the file only with the
+			// first user message, so on disk the mark and the assignment arrive together.
+			const task = reopen ? undefined : taskBindings.get(chat.key);
+			if (task !== undefined) {
+				taskBindings.delete(chat.key);
+				chat.sessionManager.appendCustomEntry(TASK_ENTRY_TYPE, { taskId: task.taskId, promptHash: task.promptHash });
+				const taskSessionId = chat.sessionManager.getSessionId();
+				await updateSessionGitStore(store => withTitle(store, taskSessionId, task.title));
+				// Test-only stop between the mark and the assignment, so the end-to-end test can
+				// close PiCode exactly there (docs/ENTRADA-LOCAL.md). Never set outside that test.
+				if (process.env['PICODE_AGENT_BRIDGE_TEST_HALT_TASK'] === task.taskId) {
+					fs.writeFileSync(path.join(os.tmpdir(), `picode-bridge-halted-${task.taskId}`), taskSessionId);
+					await new Promise<never>(() => { /* held until PiCode is closed */ });
+				}
+			} else if (!reopen && !vscode.workspace.getConfiguration('picode.sessions').get<boolean>('autoName', true)) {
+				const name = await vscode.window.showInputBox({ title: vscode.l10n.t('Name this session'), prompt: vscode.l10n.t('Leave it empty to name it after its first message again.') });
+				if (name?.trim()) {
+					await updateSessionGitStore(store => withTitle(store, chat.sessionManager!.getSessionId(), name));
+				}
+			}
+		}
+		const model = selected === undefined ? undefined : chat.services.modelRuntime.getModel(selected.providerId, selected.modelId);
+		// The tools the owner turned off, read at session build: a change rebuilds the session
+		// with everything else that reshapes it. What pi keeps is a **denial, not a wall** —
+		// its commands still ask before they run.
+		const disabledTools = settings.disabledTools;
+		const created = await loaded.sdk.createAgentSessionFromServices({
+			services: chat.services,
+			sessionManager: chat.sessionManager,
+			// pi's own default when the chat is on a model that is not ours: better pi's choice
+			// than a guess at one of ours.
+			...(model === undefined ? {} : { model }),
+			...(settings.thinkingLevel === undefined ? {} : { thinkingLevel: settings.thinkingLevel }),
+			// The editor's MCP servers, as tools pi can call (see `mcp.ts`). Read every time,
+			// because a server added a minute ago has to be there on the next message.
+			// The owner's earlier conversations ride along, read only (see `past-conversations.ts`).
+			customTools: [
+				...piToolsFromEditor(chat.toolToken, { mcp: mcpEnabled() }),
+				...asPiCustomTools(windowPastConversationTools(agentDir, () => chat.sessionManager?.getSessionFile())),
+				// Messages for later and automations: the editor keeps and sends them (`picodeScheduler.ts`).
+				...asPiCustomTools([scheduleMessageTool(request => Promise.resolve(vscode.commands.executeCommand<string>('picode.schedule.add', request, chat.key)))]),
+			],
+			...(disabledTools.length === 0 ? {} : { excludeTools: [...disabledTools] }),
+		});
+		chat.session = created.session;
+		chatSessionIds.set(chat.key, created.session.sessionId);
+		// What pi found wrong while building it, said once per window as the chat's own alert
+		// card (pi 1.6 hands these to the host instead of printing them).
+		chat.problems = sessionProblems({
+			diagnostics: chat.services.diagnostics,
+			extensionErrors: chat.services.resourceLoader.getExtensions().errors,
+			modelFallbackMessage: created.modelFallbackMessage,
+		});
+		// A package update whose extensions failed to load is rolled back to the previous
+		// version before the first turn can run against the broken one.
+		if (agentDir !== undefined) {
+			if (await settlePendingUpdateRecovery(agentDir, chat.services.resourceLoader.getExtensions().errors, deps.log)) { return false; }
+		}
+		// The session exists and its extensions are loaded; this is what starts them. Called
+		// before the first turn, because `session_start` is where they do their startup work.
+		watchLateTurns(chat.session, chat.key, deps.log);
+		// Cache maintenance can occur between chat turns, so this listener lives with the session.
+		const noticeSession = chat.session;
+		noticeSession.subscribe(event => {
+			const keys: readonly (keyof PiNotices)[] = event.type === 'entry_appended' ? ['cacheWarming']
+				: event.type === 'compaction_end' ? ['compactionCosts']
+					: event.type === 'message_end' && event.message?.role === 'assistant' ? ['cacheMisses', 'reasoningDrops'] : [];
+			if (keys.length === 0) {
+				return;
+			}
+			const config = vscode.workspace.getConfiguration('picode');
+			const manager = noticeSession.sessionManager;
+			for (const key of keys) {
+				if (config.get<boolean>(`pi.notices.${key}`, false)) {
+					const entries = key === 'reasoningDrops' ? manager?.getBranch?.() ?? manager?.getEntries()
+						: key === 'cacheMisses' ? manager?.getEntries() : undefined;
+					const notice = piNotice(event, { [key]: true }, entries ?? []);
+					if (notice) {
+						const title = noticeSession.sessionName?.trim();
+						const message = title && title.length <= 80 && !/[\\/:]/.test(title)
+							? vscode.l10n.t('{0}: {1}', title, notice) : notice;
+						void vscode.window.showInformationMessage(message);
+					}
+				}
+			}
+		});
+		await bindSessionExtensions(chat.session, deps.log, chat.turn, chat.key);
+		chat.sessionFolder = cwd;
+		chat.sessionScopeKey = scopeKey;
+		chat.sessionAgentDir = agentDir;
+		chat.gentleReviewEnabled = reviewEnabled;
+		chat.mcpSignature = signature;
+		sessionChangedEmitter.fire();
+		return true;
+	};
+
+	/** The one chat whose session was built before any message; only ever one, so none piles up. */
+	let prepared: ChatPi | undefined;
+	const prepareSession = async (): Promise<void> => {
+		const key = vscode.window.activeChatPanelSessionResource?.toString();
+		if (key === undefined) {
+			return;
+		}
+		const profile = internalProfileDir(deps.distributionRoot);
+		const facts = () => ({
+			key,
+			hasSession: chats.get(key)?.session !== undefined,
+			hasTranscript: transcriptOf(key) !== undefined,
+			hasTask: taskBindings.has(key),
+			wantsWorktree: chatsWantingWorktree.has(key),
+			asksName: !vscode.workspace.getConfiguration('picode.sessions').get<boolean>('autoName', true),
+			recoveryPending: readRuntimeMode() === 'internal' && ['update-recovery', 'runtime-recovery'].some(name => fs.existsSync(path.join(profile, name))),
+		});
+		if (!canPrepareSession(facts())) {
+			return;
+		}
+		await warmup.finished();
+		const loaded = await loadSdk(deps.distributionRoot, deps.log);
+		const chat = chatOfKey(key);
+		// Asked again: a message may have arrived while pi loaded.
+		if (loaded === undefined || chat.claimed || !canPrepareSession(facts())) {
+			return;
+		}
+		if (prepared !== undefined && prepared !== chat && !prepared.claimed) {
+			prepared.session?.dispose();
+			prepared.session = undefined;
+			prepared.sessionManager = undefined;
+			prepared.services = undefined;
+		}
+		prepared = chat;
+		const scope = resolveProjectScope();
+		const picked = resolveSessionCwd(scope.folders, os.homedir());
+		const config = vscode.workspace.getConfiguration('picode');
+		const cwd = chat.worktree !== undefined && fs.existsSync(chat.worktree) ? chat.worktree : picked.cwd;
+		const plan = sessionPlan(chat, scope, picked, cwd, readPiChatSettings(name => config.get(name)));
+		// What the extensions say while starting waits for the first answer.
+		chat.turn.early = [];
+		const started = performance.now();
+		const generation = resets;
+		chat.preparing = buildSession(chat, loaded, plan, undefined).then(
+			() => {
+				recordTiming('agent: session prepared', performance.now() - started);
+				if (generation !== resets) {
+					chat.session?.dispose();
+					chat.session = undefined;
+					chat.services = undefined;
+				}
+			},
+			(error: unknown) => {
+				deps.log(`the session could not be prepared in advance: ${error instanceof Error ? error.message : String(error)}`);
+				chat.session?.dispose();
+				chat.session = undefined;
+			},
+		).finally(() => { chat.preparing = undefined; });
+		await chat.preparing;
+	};
+	let prepareTimer: ReturnType<typeof setTimeout> | undefined;
+	// One at a time: the chat prepared before is only dropped once it is fully built.
+	let preparations = Promise.resolve();
+	const schedulePrepare = () => {
+		clearTimeout(prepareTimer);
+		prepareTimer = setTimeout(() => preparations = preparations.then(prepareSession).catch((error: unknown) => deps.log(`the session could not be prepared in advance: ${String(error)}`)), PREPARE_DELAY_MS);
+	};
+	context.subscriptions.push(vscode.window.onDidChangeActiveChatPanelSessionResource(schedulePrepare), { dispose: () => clearTimeout(prepareTimer) });
+	schedulePrepare();
+
 	const trimLiveChats = (keep: ChatPi): void => {
 		const live = [...chats.values()].filter(chat => chat.session !== undefined && chat !== keep).toSorted((a, b) => b.lastUsed - a.lastUsed);
 		for (const chat of live.slice(MAX_LIVE_CHATS - 1)) {
@@ -2813,6 +3172,8 @@ export function registerPiAgent(context: vscode.ExtensionContext, deps: AgentDep
 
 const handler: vscode.ChatRequestHandler = async (request, _context, stream, token) => {
 		const chat = chatFor(request);
+		// Claimed before the first wait: from here on only this message builds the chat's session.
+		chat.claimed = true;
 		// The four level names the host has shipped; see `permissions.ts`. The setting covers a
 		// request that arrives without a level.
 		const thisTurn: TurnContext = {
@@ -2890,6 +3251,19 @@ const handler: vscode.ChatRequestHandler = async (request, _context, stream, tok
 				return {};
 			}
 		}
+		// This chat's session may be half built: the message goes on with it, not beside it.
+		await chat.preparing;
+		if (prepared === chat) {
+			prepared = undefined;
+		}
+		// A task another app sent, or a transcript bound meanwhile, means this first message builds anew.
+		if (chat.sessionManager !== undefined && !chat.answered && (taskBindings.has(chat.key) || transcriptOf(chat.key) !== undefined)) {
+			chat.session?.dispose();
+			chat.session = undefined;
+			chat.sessionManager = undefined;
+		}
+		// The window may be preparing the agent right now: loading it twice would only be slower.
+		await warmup.settled();
 		const loaded = await loadSdk(deps.distributionRoot, deps.log);
 		if (loaded === undefined) {
 			if (readRuntimeMode() === 'internal') {
@@ -2937,218 +3311,16 @@ const handler: vscode.ChatRequestHandler = async (request, _context, stream, tok
 
 		try {
 			const selected = modelRefOf(request.model, VENDOR);
-			const signature = currentEditorToolsSignature();
-			// The profile is resolved PER REQUEST, not once at activation: the runtime can be
-			// switched while the window is open, and a session built against the previous
-			// profile would answer from credentials it does not have ("No API key found").
-			const agentDir = chatAgentDir(deps.distributionRoot);
-			// Rebuilt when the project scope changes — the working directory, the project
-			// mode, or the area identity the session files under — when the editor's MCP
-			// servers do, and when the chosen pi's profile changes, which is the same
-			// conversation pointed at a different pi.
-			const scopeKey = `${scope.mode}\u0000${cwd}\u0000${scope.folders.join('\u0000')}\u0000${scope.area?.slug ?? ''}`;
-			const scopeChanged = chat.sessionScopeKey !== scopeKey;
-			const toolsChanged = signature !== chat.mcpSignature;
-			const profileChanged = chat.sessionAgentDir !== agentDir;
-			const reviewEnabled = agentDir !== undefined && vscode.workspace.getConfiguration().get<boolean>(GENTLE_REVIEW_SETTING) === true;
-			const reviewChanged = chat.gentleReviewEnabled !== reviewEnabled;
-			// The disabled tools reshape the session like the MCP tools do: changing them rebuilds.
-			const disabledChanged = chat.disabledToolsKey !== settings.disabledTools.join('\u0000');
-			chat.disabledToolsKey = settings.disabledTools.join('\u0000');
-			if (chat.session === undefined || scopeChanged || toolsChanged || profileChanged || disabledChanged || reviewChanged) {
-				chat.session?.dispose();
-				// The agents the old session published are gone with it.
-				gentleAgents.clear();
-				// The profile is pinned in the environment *before* anything pi loads can resolve it. pi's built-in
-				// extensions load beside the permission gate, exactly as pi's own CLI builds a session
-				// (`dist/main.js:451`: built-ins first, the caller's after): pi takes its built-in map **from
-				// the factories the caller passes** (`resource-loader.js:246`), so the earlier list of only the
-				// permission gate left the session with no `builtin:mcp`, no `/mcp` command, and no connector for
-				// the profile's MCP servers — the "MCP connector: MISSING" warning came from exactly that. What
-				// is enabled stays pi's own default — every built-in unless the profile's `extensions` setting
-				// excludes it (`package-manager.js:738`) — so the owner's `pi config` choices, including
-				// `-builtin:mcp`, keep deciding, and this editor takes no position that would go stale. This
-				// reverses one half of the 0.9.9.2 measurement: pi's MCP extension is wanted again,
-				// because the profile's servers (the nan provider's) must connect. The editor's own MCP servers
-				// keep flowing as `customTools` below, so the chat's tools are untouched; a server declared both
-				// in the profile and bridged from the editor would run twice — the pre-0992 overlap — and is
-				// the owner's to reconcile in the profile, not something this editor decides.
-				// Before pi loads anything: the profile's declared-but-missing packages are installed here
-				// (hidden, one run for the whole list) so pi's loader finds every declaration on disk and
-				// never installs one itself — its per-package installs each flashed a console window.
-				const runtimeRoot = piRuntimeRoot(deps.distributionRoot);
-				await ensureProfilePackages({ profileDir: internalProfileDir(deps.distributionRoot), runtimeRoot, npmCli: locateNpmCli(), log: deps.log });
-				chat.gentleReviewAvailable = false;
-				let omitUnmanagedGentle = false;
-				if (agentDir !== undefined) {
-					try {
-						keepBackgroundChoice(agentDir);
-					} catch (error) {
-						deps.log(`The background work choice could not be kept: ${String(error)}`);
-					}
-					try {
-						const prepared = prepareGentleReview(runtimeRoot, agentDir);
-						chat.gentleReviewAvailable = reviewEnabled && prepared;
-						omitUnmanagedGentle = !prepared && hasUnmanagedGentleRuntime(agentDir);
-					} catch (error) {
-						omitUnmanagedGentle = true;
-						deps.log(`Gentle AI review runtime could not be prepared: ${String(error)}`);
-					}
+			const plan = sessionPlan(chat, scope, picked, cwd, settings);
+			if (plan.stale) {
+				if (chat.session !== undefined) {
+					// The agents the old session published are gone with it.
+					gentleAgents.clear();
 				}
-				pinAgentDir(agentDir);
-				chat.services = await loaded.sdk.createAgentSessionServices({
-					cwd,
-					...(agentDir === undefined ? {} : { agentDir }),
-					...settingsForFolder(loaded.sdk, cwd, agentDir),
-					resourceLoaderOptions: {
-						// The owner's instructions and the project's, both and in that order: pi on its own
-						// reads one file and the project's would shadow the owner's (docs/INSTRUCCIONES.md).
-						// The agent installed on the computer keeps pi's own choice.
-						...(agentDir === undefined ? {} : { appendSystemPrompt: appendSystemSources(agentDir, cwd) }),
-						...(omitUnmanagedGentle ? {
-							extensionsOverride: base => ({
-								...base,
-								extensions: base.extensions.filter(extension => !/[\\/]gentle-pi[\\/]extensions[\\/]gentle-ai\.ts$/i.test(extension.path)),
-							}),
-						} : {}),
-						extensionFactories: [...loaded.builtins, permissionExtension(deps.log, chat.turn), usageHeadersExtension(), chatModelExtension(), agentProfilesExtension(chat.key, agentDir) as unknown as PiInlineExtension, planModeExtension(chat.key, { plansDir: plansDirOf(agentDir, plansFallbackRoot), open: file => showChatPlan(chat.key, file), labels: planLabels() }) as unknown as PiInlineExtension, newSessionOfferExtension({ enabled: newSessionOffersEnabled, start: (_title, brief) => startSessionWithBrief(brief), labels: newSessionLabels() }) as unknown as PiInlineExtension, chatStyleExtension() as unknown as PiInlineExtension, askPermissionExtension({ ask: async (title, message, options) => selectAnswerText(await askExtensionInChat(chat.turn, 'select', title, message, options, deps.log)), labels: permissionLabels() }) as unknown as PiInlineExtension, instructionProposalExtension({ enabled: instructionProposalsEnabled, profileDir: () => agentDir, ask: async (title, options) => selectAnswerText(await askExtensionInChat(chat.turn, 'select', title, undefined, options, deps.log)), labels: instructionLabels() }) as unknown as PiInlineExtension, reportChecksExtension({ enabled: () => vscode.workspace.getConfiguration().get<boolean>(REPORT_CHECKS_SETTING, true) }) as unknown as PiInlineExtension, imageGenerationExtension({ imagesDir: path.join(agentDir ?? plansFallbackRoot, 'images') }) as unknown as PiInlineExtension, agentProgressExtension((agents, source) => gentleAgents.publishProgress(agents, chat.key, source), source => gentleAgents.beginProgress(chat.key, source), source => gentleAgents.endProgress(chat.key, source)) as unknown as PiInlineExtension],
-						// PiCode's own skills (`skills/`), next to the profile's; `out/` is one level down.
-						additionalSkillPaths: bundledSkillPaths(path.join(__dirname, '..')),
-						// The editor has no terminal for git or npm to write to or ask a password in: their
-						// output is kept (a failure still carries its end) and they never wait on a prompt.
-						packageCommandOutput: 'capture',
-						onPackageProgress: event => {
-							if (event.type === 'start' || event.type === 'error') {
-								deps.log(`pi packages: ${event.action} ${event.source}${event.message ? ` (${event.message})` : ''}`);
-							}
-						},
-					},
-				});
-				if (scopeChanged || chat.sessionManager === undefined || profileChanged) {
-					// pi's own session home: the per-project folder under the profile's `sessions/`,
-					// the same shape `getDefaultSessionDirPath` builds (replicated by `piProjectSlug`,
-					// which the Sessions listing matches against). In workspace mode the session is a
-					// session of the **area**, so it files under the area's own slug instead of the
-					// first folder's: filed under folder A's slug, every area conversation would read
-					// — in the Sessions panel and on disk — as a session of folder A. The area slug
-					// (see `workspace-area.ts`) is an identity no single path encodes, so the listing
-					// can group it on its own. The override used to be the bare `sessions/` folder,
-					// and pi files a custom session directory **directly in it** — no project folder —
-					// so every conversation the chat saved landed where the listing never walks: the
-					// owner's recent sessions were invisible in Sessions, and clicking a saved one
-					// could only ever replay the CLI's older transcripts. Filing under the project
-					// slug puts the chat's sessions where pi's own live, and the listing — and the
-					// click that replays one — sees them.
-					const sessionDir = agentDir === undefined ? undefined : path.join(agentDir, 'sessions', scope.area?.slug ?? piProjectSlug(picked.cwd));
-					// A chat the editor restored after a reload goes on in its own transcript, when it is
-					// still where this scope files them; anything else starts a new one.
-					const known = chat.sessionManager === undefined ? transcriptOf(chat.key) : undefined;
-					// A saved conversation opened from Sessions (`pi:/<id>`) goes on in the transcript the
-					// list resolved for it, wherever the list found it (another folder of the area, a
-					// drive letter spelt otherwise): starting a new one there split the conversation in two.
-					// `pi` is the sessions list's scheme (`PI_SESSION_SCHEME`, which imports this file).
-					const savedConversation = chat.key.startsWith('pi:');
-					const reopen = known !== undefined && sessionDir !== undefined && (savedConversation || path.dirname(known) === sessionDir) && fs.existsSync(known);
-					chat.sessionManager = reopen
-						? loaded.sdk.SessionManager.open(known, savedConversation ? path.dirname(known) : sessionDir, cwd)
-						: loaded.sdk.SessionManager.create(cwd, sessionDir);
-					// A chat another app started (the local agent bridge) carries its task mark in
-					// the session itself, before the assignment: pi writes the file only with the
-					// first user message, so on disk the mark and the assignment arrive together.
-					const task = reopen ? undefined : taskBindings.get(chat.key);
-					if (task !== undefined) {
-						taskBindings.delete(chat.key);
-						chat.sessionManager.appendCustomEntry(TASK_ENTRY_TYPE, { taskId: task.taskId, promptHash: task.promptHash });
-						const taskSessionId = chat.sessionManager.getSessionId();
-						await updateSessionGitStore(store => withTitle(store, taskSessionId, task.title));
-						// Test-only stop between the mark and the assignment, so the end-to-end test can
-						// close PiCode exactly there (docs/ENTRADA-LOCAL.md). Never set outside that test.
-						if (process.env['PICODE_AGENT_BRIDGE_TEST_HALT_TASK'] === task.taskId) {
-							fs.writeFileSync(path.join(os.tmpdir(), `picode-bridge-halted-${task.taskId}`), taskSessionId);
-							await new Promise<never>(() => { /* held until PiCode is closed */ });
-						}
-					} else if (!reopen && !vscode.workspace.getConfiguration('picode.sessions').get<boolean>('autoName', true)) {
-						const name = await vscode.window.showInputBox({ title: vscode.l10n.t('Name this session'), prompt: vscode.l10n.t('Leave it empty to name it after its first message again.') });
-						if (name?.trim()) {
-							await updateSessionGitStore(store => withTitle(store, chat.sessionManager!.getSessionId(), name));
-						}
-					}
+				if (!await buildSession(chat, loaded, plan, selected)) {
+					return {};
 				}
-				const model = selected === undefined ? undefined : chat.services.modelRuntime.getModel(selected.providerId, selected.modelId);
-				// The tools the owner turned off, read at session build: a change rebuilds the session
-				// with everything else that reshapes it. What pi keeps is a **denial, not a wall** —
-				// its commands still ask before they run.
-				const disabledTools = settings.disabledTools;
-				const created = await loaded.sdk.createAgentSessionFromServices({
-					services: chat.services,
-					sessionManager: chat.sessionManager,
-					// pi's own default when the chat is on a model that is not ours: better pi's choice
-					// than a guess at one of ours.
-					...(model === undefined ? {} : { model }),
-					...(settings.thinkingLevel === undefined ? {} : { thinkingLevel: settings.thinkingLevel }),
-					// The editor's MCP servers, as tools pi can call (see `mcp.ts`). Read every time,
-					// because a server added a minute ago has to be there on the next message.
-					// The owner's earlier conversations ride along, read only (see `past-conversations.ts`).
-					customTools: [
-						...piToolsFromEditor(chat.toolToken, { mcp: mcpEnabled() }),
-						...asPiCustomTools(windowPastConversationTools(agentDir, () => chat.sessionManager?.getSessionFile())),
-						// Messages for later and automations: the editor keeps and sends them (`picodeScheduler.ts`).
-						...asPiCustomTools([scheduleMessageTool(request => Promise.resolve(vscode.commands.executeCommand<string>('picode.schedule.add', request, chat.key)))]),
-					],
-					...(disabledTools.length === 0 ? {} : { excludeTools: [...disabledTools] }),
-				});
-				chat.session = created.session;
-				chatSessionIds.set(chat.key, created.session.sessionId);
-				// What pi found wrong while building it, said once per window as the chat's own alert
-				// card (pi 1.6 hands these to the host instead of printing them).
-				showSessionProblems(chat.turn, sessionProblems({
-					diagnostics: chat.services.diagnostics,
-					extensionErrors: chat.services.resourceLoader.getExtensions().errors,
-					modelFallbackMessage: created.modelFallbackMessage,
-				}), deps.log);
-				// A package update whose extensions failed to load is rolled back to the previous
-				// version before the first turn can run against the broken one.
-				if (agentDir !== undefined) {
-					if (await settlePendingUpdateRecovery(agentDir, chat.services.resourceLoader.getExtensions().errors, deps.log)) { return {}; }
-				}
-				// The session exists and its extensions are loaded; this is what starts them. Called
-				// before the first turn, because `session_start` is where they do their startup work.
-				watchLateTurns(chat.session, chat.key, deps.log);
-				// Cache maintenance can occur between chat turns, so this listener lives with the session.
-				const noticeSession = chat.session;
-				noticeSession.subscribe(event => {
-					const keys: readonly (keyof PiNotices)[] = event.type === 'entry_appended' ? ['cacheWarming']
-						: event.type === 'compaction_end' ? ['compactionCosts']
-							: event.type === 'message_end' && event.message?.role === 'assistant' ? ['cacheMisses', 'reasoningDrops'] : [];
-					if (keys.length === 0) {
-						return;
-					}
-					const config = vscode.workspace.getConfiguration('picode');
-					const manager = noticeSession.sessionManager;
-					for (const key of keys) {
-						if (config.get<boolean>(`pi.notices.${key}`, false)) {
-							const entries = key === 'reasoningDrops' ? manager?.getBranch?.() ?? manager?.getEntries()
-								: key === 'cacheMisses' ? manager?.getEntries() : undefined;
-							const notice = piNotice(event, { [key]: true }, entries ?? []);
-							if (notice) {
-								const title = noticeSession.sessionName?.trim();
-								const message = title && title.length <= 80 && !/[\\/:]/.test(title)
-									? vscode.l10n.t('{0}: {1}', title, notice) : notice;
-								void vscode.window.showInformationMessage(message);
-							}
-						}
-					}
-				});
-				await bindSessionExtensions(chat.session, deps.log, chat.turn, chat.key);
-				chat.sessionFolder = cwd;
-				chat.sessionScopeKey = scopeKey;
-				chat.sessionAgentDir = agentDir;
-				chat.gentleReviewEnabled = reviewEnabled;
-				chat.mcpSignature = signature;
-				rememberTranscript(chat.key, chat.sessionManager.getSessionFile());
-				trimLiveChats(chat);
-				sessionChangedEmitter.fire();
-			} else {
+			} else if (chat.session !== undefined) {
 				// The model picked in the chat between two turns is followed here: a session that
 				// answered with the previous model while the picker said otherwise is the defect this
 				// closes.
@@ -3167,6 +3339,27 @@ const handler: vscode.ChatRequestHandler = async (request, _context, stream, tok
 					chat.session.setThinkingLevel(settings.thinkingLevel);
 				}
 			}
+
+			// The profile changed while the session was being built: build it again.
+			if (chat.session === undefined && !await buildSession(chat, loaded, sessionPlan(chat, scope, picked, cwd, settings), selected)) {
+				return {};
+			}
+			if (chat.session === undefined) {
+				return {};
+			}
+			chat.answered = true;
+			rememberTranscript(chat.key, chat.sessionManager?.getSessionFile());
+			trimLiveChats(chat);
+			const early = chat.turn.early;
+			chat.turn.early = undefined;
+			if (early !== undefined && early.length > 0) {
+				const ui = extensionUiContext(deps.log, chat.turn, chat.key);
+				for (const notice of early) {
+					ui.notify(notice.message, notice.type);
+				}
+			}
+			showSessionProblems(chat.turn, chat.problems ?? [], deps.log);
+			chat.problems = undefined;
 
 			// A slash command pi's session would not understand is answered here, or rewritten into the
 			// form pi does understand (a skill as `/skill:name`); see `chat-commands.ts`.
@@ -3274,7 +3467,7 @@ const handler: vscode.ChatRequestHandler = async (request, _context, stream, tok
 				const answeringBranch = chat.worktree === cwd ? await currentBranch(cwd) : undefined;
 				answeringChats.set(chat.turn, { name: chat.sessionManager?.getSessionName() ?? request.prompt.slice(0, 60), startedAt: Date.now(), ...(answeringBranch === undefined ? {} : { branch: answeringBranch }) });
 				await runTurn(chat.session, framed, stream, token, settings.showReasoning, deps.log, cwd, attached.images, chat.turn,
-					agentDir === undefined ? undefined : (message, cancelled) => settleFirstRecoveryResponse(agentDir, piRuntimeRoot(deps.distributionRoot), message, cancelled, deps.log), request.prompt, chat.key);
+					plan.agentDir === undefined ? undefined : (message, cancelled) => settleFirstRecoveryResponse(plan.agentDir!, piRuntimeRoot(deps.distributionRoot), message, cancelled, deps.log), request.prompt, chat.key);
 				if (watched !== undefined && slash !== undefined && !token.isCancellationRequested
 					&& await judgeCommandRun(chat.session, slash.name, slash.args, watched, stream)) {
 					sessionChangedEmitter.fire();
@@ -3394,6 +3587,8 @@ const handler: vscode.ChatRequestHandler = async (request, _context, stream, tok
 	// The rewrite runs in a throwaway session with no tools, on the model the chat has picked; it never
 	// enters the conversation, only its cost does.
 	const enhancing = new Map<string, AbortController>();
+	// What a rewrite built to reach the models, kept: loading the agent again on every tap is slow.
+	const enhanceServices = new Map<string, PiServices>();
 	context.subscriptions.push(vscode.commands.registerCommand(ENHANCE_CANCEL_COMMAND, (chatKey: unknown) => {
 		if (typeof chatKey === 'string') {
 			enhancing.get(chatKey)?.abort();
@@ -3415,10 +3610,13 @@ const handler: vscode.ChatRequestHandler = async (request, _context, stream, tok
 			const folders = resolveProjectScope().folders;
 			const cwd = chat?.worktree ?? chat?.sessionFolder ?? resolveSessionCwd(folders, os.homedir()).cwd;
 			const agentDir = chatAgentDir(deps.distributionRoot);
-			let services = chat?.services;
+			// A new chat has none of its own yet: another chat's on this folder and profile reach the same models.
+			const servicesKey = `${cwd}\u0000${agentDir ?? ''}`;
+			let services = chat?.services ?? liveChatServices(cwd, agentDir) ?? enhanceServices.get(servicesKey);
 			if (services === undefined) {
 				pinAgentDir(agentDir);
 				services = await loaded.sdk.createAgentSessionServices({ cwd, ...(agentDir === undefined ? {} : { agentDir }), ...settingsForFolder(loaded.sdk, cwd, agentDir) });
+				enhanceServices.set(servicesKey, services);
 			}
 			const ref = modelRefOf(typeof picked === 'object' && picked !== null ? picked as { vendor?: string; id: string } : undefined, VENDOR);
 			const model = (ref === undefined ? undefined : services.modelRuntime.getModel(ref.providerId, ref.modelId)) ?? chat?.session?.model;
@@ -3468,7 +3666,11 @@ const handler: vscode.ChatRequestHandler = async (request, _context, stream, tok
 				deps.log(`enhance: could not record usage: ${error instanceof Error ? error.message : String(error)}`);
 			}
 			const text = answer.content.map(block => block.type === 'text' ? block.text : '').join('');
-			return cleanEnhanced(text, draft);
+			if (text.trim().length === 0) {
+				throw new Error(vscode.l10n.t('It did not answer.'));
+			}
+			// Empty says "nothing to change"; `undefined` is for a stop or a failure already told.
+			return cleanEnhanced(text, draft) ?? '';
 		} catch (error) {
 			if (controller.signal.aborted) {
 				return undefined;

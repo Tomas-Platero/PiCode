@@ -31,9 +31,14 @@
 	display: flex;
 	flex-direction: column;
 	align-items: center;
-	justify-content: center;
-	overflow: hidden;
+	/* The inner block centers itself with `margin: auto`, so an overflowing greeting keeps its
+	   top edge reachable while a short one still sits in the middle. */
+	justify-content: flex-start;
+	overflow-x: hidden;
+	overflow-y: auto;
 	flex: 1;
+	min-width: 0;
+	min-height: 0;
 	position: relative; /* Allow absolute positioning of prompts */
 }
 
@@ -43,6 +48,8 @@
 	justify-content: center;
 	overflow: hidden;
 	height: 100%;
+	min-width: 0;
+	min-height: 0;
 	display: none;
 }
 
@@ -51,6 +58,16 @@ div.chat-welcome-view {
 	flex-direction: column;
 	align-items: center;
 	padding: 12px;
+	/* PiCode: the greeting scrolls inside a short pane instead of being clipped, and stays
+	   centered when there is room: `margin: auto` centers a flex child until it overflows,
+	   where its top edge stays reachable. */
+	min-height: 0;
+	max-width: 100%;
+	max-height: 100%;
+	overflow-x: hidden;
+	overflow-y: auto;
+	margin: auto;
+	box-sizing: border-box;
 
 	& > .chat-welcome-view-icon {
 		min-height: 40px;
@@ -474,4 +491,15 @@ div.chat-welcome-view {
 	.chat-welcome-view-icon.picode-mark * {
 		animation: none !important;
 	}
+}
+
+/*
+ * PiCode: the greeting also carries this window's recent conversations (Editor layout). It grows
+ * as wide as the list asks instead of hugging the text, so a narrow pane never clips the titles,
+ * and the general scrolling above keeps the whole block reachable when the pane is short.
+ */
+.chat-welcome-view:has(.picode-recent-sessions:not([hidden])) {
+	width: 100%;
+	max-width: 460px;
+	box-sizing: border-box;
 }

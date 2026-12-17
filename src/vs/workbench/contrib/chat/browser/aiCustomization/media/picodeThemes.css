@@ -286,3 +286,76 @@
 .picode-themes-more:empty {
 	display: none;
 }
+
+/* -- Colors or file icons ----------------------------------------------------------------------- */
+
+.picode-themes-sections {
+	display: flex;
+	gap: 6px;
+	margin-bottom: 14px;
+	border-bottom: 1px solid color-mix(in srgb, var(--vscode-foreground) 12%, transparent);
+}
+
+.picode-themes-section {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	padding: 8px 12px;
+	border: none;
+	border-bottom: 2px solid transparent;
+	background: transparent;
+	color: var(--vscode-descriptionForeground);
+	cursor: pointer;
+}
+
+.picode-themes-section:hover,
+.picode-themes-section[aria-pressed='true'] {
+	color: var(--vscode-foreground);
+}
+
+.picode-themes-section[aria-pressed='true'] {
+	border-bottom-color: var(--vscode-focusBorder);
+}
+
+.picode-theme-card.icons .picode-theme-preview {
+	background: var(--vscode-sideBar-background);
+	color: var(--vscode-foreground);
+}
+
+.picode-icon-sample {
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	height: 100%;
+	padding: 0 14px;
+	font-size: 12px;
+	line-height: 19px;
+	text-align: left;
+}
+
+.picode-icon-row {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.picode-icon-glyph {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 16px;
+	height: 16px;
+	font-size: 20px;
+}
+
+.picode-icon-glyph img {
+	width: 16px;
+	height: 16px;
+}
+
+.picode-icon-glyph.masked {
+	background-color: currentColor;
+	mask-repeat: no-repeat;
+	mask-position: center;
+	mask-size: 16px 16px;
+}

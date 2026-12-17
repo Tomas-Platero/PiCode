@@ -1440,6 +1440,13 @@ export class ChatListItemRenderer extends Disposable implements ITreeRenderer<Ch
 
 		const isSystemInitiatedRequest = isRequestVM(element) && !!element.isSystemInitiated;
 
+		// PiCode: what the person wrote says so above its bubble (`picodeChatParts.css`).
+		if (isRequestVM(element) && !isSystemInitiatedRequest) {
+			templateData.value.dataset.picodeYou = localize('picodeChatYou', "You");
+		} else {
+			delete templateData.value.dataset.picodeYou;
+		}
+
 		templateData.username.textContent = element.username;
 		const hideChatUserIdentity = shouldHideChatUserIdentity(element.username, element.sessionResource, isResponseVM(element), this.environmentService.isSessionsWindow, isSystemInitiatedRequest);
 		templateData.username.classList.toggle('hidden', hideChatUserIdentity);

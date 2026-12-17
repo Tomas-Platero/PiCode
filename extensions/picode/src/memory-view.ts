@@ -141,7 +141,12 @@ function memoryTypeIcon(type: string): string {
 		case 'decision':
 			return 'lightbulb';
 		case 'session-summary':
+		case 'session_summary':
 			return 'history';
+		case 'architecture':
+			return 'symbol-structure';
+		case 'config':
+			return 'settings-gear';
 		case 'bugfix':
 			return 'bug';
 		case 'pattern':
@@ -195,7 +200,7 @@ function originOf(folder: string): Promise<string | undefined> {
 
 /** One row as the status column draws it. */
 function columnRow(row: MemoryRow) {
-	return { id: row.id, title: row.title, project: row.project, when: memoryWhen(row.updatedAt) || memoryWhen(row.createdAt), icon: memoryTypeIcon(row.type) };
+	return { id: row.id, title: row.title, project: row.project, when: memoryWhen(row.updatedAt) || memoryWhen(row.createdAt), icon: memoryTypeIcon(row.type), preview: row.preview };
 }
 
 class MemoryProvider implements vscode.TreeDataProvider<MemoryNode> {

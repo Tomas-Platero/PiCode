@@ -386,3 +386,162 @@
 	width: 100%;
 	margin-top: 8px;
 }
+
+/* -- Same family as the Memory page: a living header, a colour per kind, icons that move -------- */
+
+.picode-artifacts-header {
+	display: flex;
+	align-items: flex-start;
+	gap: 20px;
+}
+
+.picode-artifacts-card,
+.picode-artifacts-chip { --picode-artifacts-hue: #5b5bd6; }
+.picode-artifacts-chip.kind-image { --picode-artifacts-hue: #0e9ab8; }
+.picode-artifacts-chip.kind-page { --picode-artifacts-hue: #8b5cf6; }
+.picode-artifacts-chip.kind-document { --picode-artifacts-hue: #3b82f6; }
+.picode-artifacts-chip.kind-pdf { --picode-artifacts-hue: #dc4c4c; }
+.picode-artifacts-chip.kind-sheet { --picode-artifacts-hue: #22a355; }
+.picode-artifacts-chip.kind-slides { --picode-artifacts-hue: #e0662a; }
+.picode-artifacts-chip.kind-video,
+.picode-artifacts-card.kind-video { --picode-artifacts-hue: #c02667; }
+.picode-artifacts-chip.kind-audio,
+.picode-artifacts-card.kind-audio { --picode-artifacts-hue: #a16207; }
+
+.picode-artifacts-chip .codicon[class*='codicon-'] {
+	color: color-mix(in srgb, var(--picode-artifacts-hue) 75%, var(--vscode-foreground));
+	font-size: 13px;
+	transition: transform 180ms ease;
+}
+
+.picode-artifacts-chip:hover .codicon[class*='codicon-'] {
+	transform: scale(1.2) rotate(-8deg);
+}
+
+.picode-artifacts-card:hover,
+.picode-artifacts-card:focus-visible {
+	border-color: color-mix(in srgb, var(--picode-artifacts-hue) 70%, transparent);
+}
+
+.picode-artifacts-glyph.codicon[class*='codicon-'] {
+	font-size: 44px;
+	color: var(--picode-artifacts-hue);
+}
+
+.picode-artifacts-sheet {
+	transition: transform 180ms ease;
+}
+
+.picode-artifacts-card:hover .picode-artifacts-sheet {
+	transform: translateY(-5px);
+}
+
+.picode-artifacts-meta {
+	display: flex;
+	align-items: flex-start;
+	gap: 12px;
+}
+
+.picode-artifacts-icon {
+	flex: none;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 36px;
+	height: 36px;
+	border-radius: 11px;
+	background: color-mix(in srgb, var(--picode-artifacts-hue) 20%, transparent);
+	color: color-mix(in srgb, var(--picode-artifacts-hue) 60%, var(--vscode-foreground));
+}
+
+.picode-artifacts-names {
+	flex: 1;
+	min-width: 0;
+}
+
+.picode-artifacts-name {
+	display: -webkit-box;
+	-webkit-line-clamp: 2;
+	-webkit-box-orient: vertical;
+	white-space: normal;
+	overflow-wrap: anywhere;
+	line-height: 1.4;
+}
+
+.picode-artifacts-card:hover .picode-artifacts-icon > span {
+	display: inline-block;
+	animation: picode-artifacts-pop 500ms ease;
+}
+
+.picode-artifacts-card.kind-page:hover .picode-artifacts-icon > span {
+	animation: picode-artifacts-turn 2.4s linear infinite;
+}
+
+.picode-artifacts-card.kind-video:hover .picode-artifacts-icon > span,
+.picode-artifacts-card.kind-audio:hover .picode-artifacts-icon > span {
+	animation: picode-artifacts-beat 700ms ease-in-out infinite;
+}
+
+.picode-artifacts-card.kind-image:hover .picode-artifacts-icon > span {
+	animation: picode-artifacts-swing 1.2s ease-in-out infinite;
+}
+
+.picode-artifacts-orb {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 72px;
+	height: 72px;
+	border-radius: 50%;
+	background: color-mix(in srgb, var(--vscode-focusBorder) 16%, transparent);
+	color: var(--vscode-textLink-foreground);
+	animation: picode-artifacts-float 3s ease-in-out infinite;
+}
+
+.picode-artifacts-orb .codicon[class*='codicon-'] {
+	font-size: 32px;
+}
+
+@keyframes picode-artifacts-pop {
+	0% { transform: scale(0.8); }
+	60% { transform: scale(1.2); }
+	100% { transform: scale(1); }
+}
+
+@keyframes picode-artifacts-turn {
+	to { transform: rotateY(360deg); }
+}
+
+@keyframes picode-artifacts-beat {
+	0%, 100% { transform: scale(1); }
+	50% { transform: scale(1.22); }
+}
+
+@keyframes picode-artifacts-swing {
+	0%, 100% { transform: rotate(-10deg); }
+	50% { transform: rotate(10deg); }
+}
+
+@keyframes picode-artifacts-float {
+	0%, 100% { transform: translateY(0); }
+	50% { transform: translateY(-6px); }
+}
+
+/* Reduce motion, and Playful animations turned off, leave everything still. */
+.monaco-reduce-motion .picode-artifacts *,
+.monaco-reduce-motion .picode-artifacts *::before,
+.monaco-reduce-motion .picode-artifacts *::after,
+.picode-still .picode-artifacts *,
+.picode-still .picode-artifacts *::after {
+	animation: none !important;
+	transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.picode-artifacts *,
+	.picode-artifacts *::before,
+	.picode-artifacts *::after {
+		animation: none !important;
+		transition: none !important;
+	}
+}

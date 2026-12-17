@@ -36,6 +36,7 @@ import {
 	SHIPPED_ENGRAM_FOLDER,
 	type EngramProbeIo
 } from './engram';
+import { setStartupState } from './startup-status';
 import { forgetStartedEngine, leaveEngine, markEngineStarted, moveLeases, processIsAlive, startedEngine, takeLease, undoEngineStart } from './engram-leases';
 import { mcpServersTextWithRemoved, serverEntry } from './mcp-add';
 import { userEngineBinary } from './memory-update';
@@ -298,6 +299,7 @@ let memoryStartPromise: Promise<void> = Promise.resolve();
 export function awaitMemoryReady(): Promise<void> { return memoryStartPromise; }
 
 export function startMemory(profileDir: string, log: (line: string) => void): void {
+	setStartupState('memory', 'starting');
 	memoryStartPromise = startMemoryAttempt(profileDir, log, 0);
 }
 
@@ -316,6 +318,7 @@ async function startMemoryAttempt(profileDir: string, log: (line: string) => voi
 
 async function startMemoryReady(profileDir: string, log: (line: string) => void): Promise<void> {
 	if (!memoryEnabled()) {
+		setStartupState('memory', 'off');
 		forgetMemory(profileDir, log);
 		hideFromTerminalPath(log);
 		// With no engine named, gentle-engram finds none of ours and has nothing to open.
@@ -346,10 +349,12 @@ async function startMemoryReady(profileDir: string, log: (line: string) => void)
 	await (async () => {
 		const settled = await ensureEngramServer(io, { spawn: spawnDetached });
 		log(`memory: ${engramStateLine(settled.state)}`);
+		setStartupState('memory', settled.server !== undefined ? 'ready' : 'failed');
 		if (settled.server === undefined && settled.state.kind !== 'foreign' && (io.env['ENGRAM_URL'] ?? '').trim() === '' && await pendingEngineRecovery(profileDir)) {
 			setTimeout(() => { void restoreMemoryEngine(profileDir, log).catch(error => log(`memory: could not restore the previous engine (${String(error)})`)); }, 0);
 		}
 	})().catch(error => {
+		setStartupState('memory', 'failed');
 		log(`memory: ${error instanceof Error ? error.message : String(error)}`);
 	});
 }

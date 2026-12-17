@@ -64,7 +64,7 @@ picode_data_locked_files() {
 
 # picode_editor_running
 #
-# Whether a PiCode is running right now.
+# Whether a PiCode **built here** is running right now.
 #
 # This is asked twice, because the answer can change while a build runs. The pack deletes the
 # platform directory before writing it, and Windows refuses to delete the files of a program that
@@ -73,13 +73,20 @@ picode_data_locked_files() {
 # happened on 2026-10-06, at 00:19, and it cost the build and the run. One question, one answer,
 # asked where the answer still helps: at the start (nothing to lose) and again at the pack
 # (nothing lost yet).
+#
+# Only the folder matters, never the name: an installed PiCode has the same name and locks nothing
+# here, and counting it stopped builds three times in a row on 2026-12-17.
 picode_editor_running() {
-  local count
-  # The channel exes are named after their channel ("PiCode Experimental.exe"), so the filter is a
-  # PREFIX match: any PiCode* process is an editor, whatever channel built it. The builder itself
-  # (PiCode.Builder.exe) must NOT count, or a build can never be started from the builder window.
-  count=$( tasklist //FI "IMAGENAME eq PiCode*" 2>/dev/null | grep -i "PiCode" | grep -iv "Builder" | wc -l )
-  [[ "${count}" -gt 0 ]]
+  command -v powershell.exe > /dev/null 2>&1 || return 1
+  local repo count
+  repo="$( cd "$( dirname "${BASH_SOURCE[0]}" )/.." && pwd )"
+  # Every channel's exe starts with PiCode. The builder itself (PiCode.Builder.exe) must NOT count,
+  # or a build can never be started from the builder window.
+  count=$( PICODE_PACK_ROOT="$( cygpath -w "${repo}" )\\PiCode-Win32-" powershell.exe -NoProfile -Command '
+    @(Get-Process -Name "PiCode*" -ErrorAction SilentlyContinue | Where-Object {
+      $_.Name -notlike "*Builder*" -and $_.Path -and $_.Path.StartsWith($env:PICODE_PACK_ROOT, [StringComparison]::OrdinalIgnoreCase)
+    }).Count' 2>/dev/null | tr -d '\r\n' )
+  [[ "${count:-0}" -gt 0 ]]
 }
 
 # The profile inside a pack directory.

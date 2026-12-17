@@ -214,7 +214,7 @@
 
 .picode-memory-grid {
 	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+	grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
 	gap: 14px;
 }
 
@@ -284,6 +284,107 @@
 	white-space: nowrap;
 	overflow: hidden;
 	text-overflow: ellipsis;
+}
+
+/* Wide windows fit three columns of cards; narrower ones keep the auto-fill above. */
+@media (min-width: 1000px) {
+	.picode-memory-grid {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+}
+
+.picode-memory-kind {
+	flex: none;
+	align-self: flex-start;
+	padding: 1px 8px;
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--vscode-foreground) 10%, transparent);
+	color: var(--vscode-descriptionForeground);
+	font-size: 11px;
+	line-height: 17px;
+	white-space: nowrap;
+}
+
+/* The card's own actions sit under its text and show on hover or keyboard focus, so they stay quiet. */
+.picode-memory-card-actions {
+	display: flex;
+	justify-content: flex-end;
+	gap: 2px;
+	margin-top: 8px;
+	opacity: 0;
+}
+
+.picode-memory-card:hover .picode-memory-card-actions,
+.picode-memory-card:focus-within .picode-memory-card-actions {
+	opacity: 1;
+}
+
+.picode-memory-card-action {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 24px;
+	height: 24px;
+	padding: 0;
+	border: 0;
+	border-radius: 6px;
+	background: transparent;
+	color: var(--vscode-descriptionForeground);
+	cursor: pointer;
+}
+
+.picode-memory-card-action:hover {
+	background: color-mix(in srgb, var(--vscode-foreground) 10%, transparent);
+	color: var(--vscode-foreground);
+}
+
+.picode-memory-card-action.danger:hover {
+	color: var(--vscode-errorForeground);
+}
+
+.picode-memory-card-action:focus-visible {
+	outline: 1px solid var(--vscode-focusBorder);
+	outline-offset: 1px;
+}
+
+.picode-memory-chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin-top: 16px;
+}
+
+.picode-memory-chips[hidden] {
+	display: none;
+}
+
+.picode-memory-chip {
+	display: inline-flex;
+	align-items: center;
+	padding: 3px 10px;
+	border: 1px solid color-mix(in srgb, var(--vscode-foreground) 14%, transparent);
+	border-radius: 999px;
+	background: transparent;
+	color: var(--vscode-descriptionForeground);
+	font: inherit;
+	font-size: 12px;
+	cursor: pointer;
+}
+
+.picode-memory-chip:hover {
+	color: var(--vscode-foreground);
+	border-color: color-mix(in srgb, var(--vscode-foreground) 30%, transparent);
+}
+
+.picode-memory-chip.selected {
+	border-color: var(--vscode-focusBorder);
+	background: color-mix(in srgb, var(--vscode-focusBorder) 18%, transparent);
+	color: var(--vscode-foreground);
+}
+
+.picode-memory-chip:focus-visible {
+	outline: 1px solid var(--vscode-focusBorder);
+	outline-offset: 1px;
 }
 
 .picode-memory-more {
@@ -476,4 +577,258 @@
 .picode-memory-launcher button {
 	width: 100%;
 	margin-top: 8px;
+}
+
+/* -- Second round: a living header, cards that say something, a face for the health check ------- */
+
+.picode-memory-header {
+	justify-content: flex-start;
+	gap: 20px;
+}
+
+.picode-memory-chip {
+	gap: 6px;
+}
+
+.picode-memory-chip[data-kind] .codicon {
+	color: hsl(var(--picode-memory-hue), 70%, 65%);
+	font-size: 13px;
+}
+
+.picode-memory-chip .picode-icon,
+.picode-memory-chip[data-kind] .codicon {
+	transition: transform 180ms ease;
+}
+
+.picode-memory-chip:hover .codicon {
+	transform: scale(1.2) rotate(-8deg);
+}
+
+.picode-memory-chevron.codicon[class*='codicon-'] {
+	color: var(--vscode-descriptionForeground);
+	transition: transform 180ms ease;
+}
+
+.picode-memory-shelf-toggle[aria-expanded='true'] .picode-memory-chevron {
+	transform: rotate(90deg);
+}
+
+.picode-memory-grid {
+	grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+}
+
+.picode-memory-card {
+	position: relative;
+	overflow: hidden;
+}
+
+/* A light of the kind's colour comes up from the corner under the pointer. */
+.picode-memory-card::before {
+	content: '';
+	position: absolute;
+	inset: 0;
+	background: radial-gradient(220px circle at 0 0, hsla(var(--picode-memory-hue, 225), 75%, 55%, 0.18), transparent 70%);
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 200ms ease;
+}
+
+.picode-memory-card:hover::before,
+.picode-memory-card:focus-visible::before {
+	opacity: 1;
+}
+
+.picode-memory-card:hover,
+.picode-memory-card:focus-visible {
+	border-color: hsla(var(--picode-memory-hue, 225), 70%, 60%, 0.55);
+}
+
+.picode-memory-card-head {
+	align-items: flex-start;
+}
+
+.picode-memory-icon {
+	width: 40px;
+	height: 40px;
+	border-radius: 12px;
+	background: hsla(var(--picode-memory-hue, 225), 70%, 55%, 0.18);
+	color: hsl(var(--picode-memory-hue, 225), 80%, 68%);
+}
+
+.vs .picode-memory-icon {
+	color: hsl(var(--picode-memory-hue, 225), 65%, 38%);
+}
+
+.picode-memory-kind {
+	padding: 0;
+	background: transparent;
+	color: hsl(var(--picode-memory-hue, 225), 70%, 66%);
+	font-weight: 600;
+}
+
+.vs .picode-memory-kind {
+	color: hsl(var(--picode-memory-hue, 225), 60%, 38%);
+}
+
+.picode-memory-name {
+	display: -webkit-box;
+	-webkit-line-clamp: 2;
+	-webkit-box-orient: vertical;
+	white-space: normal;
+	line-height: 1.4;
+}
+
+.picode-memory-preview {
+	display: -webkit-box;
+	-webkit-line-clamp: 3;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+	margin: 0;
+	color: var(--vscode-descriptionForeground);
+	font-size: 12px;
+	line-height: 1.55;
+	overflow-wrap: anywhere;
+}
+
+.picode-memory-card-foot {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	min-height: 24px;
+	margin-top: auto;
+}
+
+.picode-memory-card-foot .picode-memory-meta {
+	margin: 0;
+	font-size: 11px;
+}
+
+.picode-memory-card-actions {
+	margin: 0;
+}
+
+/* Each kind's icon moves in its own way while its card is under the pointer. */
+.picode-memory-card:hover .picode-memory-icon > span {
+	display: inline-block;
+	animation: picode-memory-pop 500ms ease;
+}
+
+.picode-memory-card[data-kind='bugfix']:hover .picode-memory-icon > span {
+	animation: picode-memory-wiggle 700ms ease-in-out infinite;
+}
+
+.picode-memory-card[data-kind='session']:hover .picode-memory-icon > span {
+	animation: picode-memory-rewind 1.2s ease-in-out infinite;
+}
+
+.picode-memory-card[data-kind='decision']:hover .picode-memory-icon > span {
+	animation: picode-memory-shine 1.1s ease-in-out infinite;
+}
+
+.picode-memory-card[data-kind='discovery']:hover .picode-memory-icon > span {
+	animation: picode-memory-look 1.4s ease-in-out infinite;
+}
+
+.picode-memory-card[data-kind='preference']:hover .picode-memory-icon > span {
+	animation: picode-memory-turn 1.8s linear infinite;
+}
+
+/* The health check: an orb that scans while it looks and settles on its answer. */
+.picode-memory-scan {
+	display: flex;
+	align-items: center;
+	gap: 18px;
+	padding: 6px 0;
+}
+
+.picode-memory-orb {
+	position: relative;
+	flex: none;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 56px;
+	height: 56px;
+	border-radius: 50%;
+	background: color-mix(in srgb, var(--vscode-charts-green) 18%, transparent);
+	color: var(--vscode-charts-green);
+	animation: picode-memory-pop 500ms ease;
+}
+
+.picode-memory-orb .codicon[class*='codicon-'] {
+	font-size: 26px;
+}
+
+.picode-memory-check-result.warn .picode-memory-orb {
+	background: color-mix(in srgb, var(--vscode-editorWarning-foreground) 18%, transparent);
+	color: var(--vscode-editorWarning-foreground);
+}
+
+.picode-memory-orb.busy {
+	background: color-mix(in srgb, var(--vscode-focusBorder) 16%, transparent);
+	color: var(--vscode-textLink-foreground);
+	animation: none;
+}
+
+.picode-memory-orb.busy::after {
+	content: '';
+	position: absolute;
+	inset: -5px;
+	border: 2px solid transparent;
+	border-top-color: var(--vscode-focusBorder);
+	border-radius: 50%;
+	animation: picode-memory-turn 1s linear infinite;
+}
+
+@keyframes picode-memory-pop {
+	0% { transform: scale(0.8); }
+	60% { transform: scale(1.18); }
+	100% { transform: scale(1); }
+}
+
+@keyframes picode-memory-wiggle {
+	0%, 100% { transform: rotate(0); }
+	25% { transform: rotate(-14deg) translateX(-1px); }
+	75% { transform: rotate(14deg) translateX(1px); }
+}
+
+@keyframes picode-memory-rewind {
+	0% { transform: rotate(0); }
+	60%, 100% { transform: rotate(-360deg); }
+}
+
+@keyframes picode-memory-shine {
+	0%, 100% { filter: none; transform: scale(1); }
+	50% { filter: drop-shadow(0 0 6px currentColor); transform: scale(1.15); }
+}
+
+@keyframes picode-memory-look {
+	0%, 100% { transform: translate(0, 0); }
+	25% { transform: translate(3px, -2px); }
+	50% { transform: translate(0, 2px); }
+	75% { transform: translate(-3px, -2px); }
+}
+
+@keyframes picode-memory-turn {
+	to { transform: rotate(360deg); }
+}
+
+/* Reduce motion, and Playful animations turned off, leave everything still. */
+.monaco-reduce-motion .picode-memory *,
+.monaco-reduce-motion .picode-memory *::before,
+.monaco-reduce-motion .picode-memory *::after,
+.picode-still .picode-memory *,
+.picode-still .picode-memory *::after {
+	animation: none !important;
+	transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.picode-memory *,
+	.picode-memory *::before,
+	.picode-memory *::after {
+		animation: none !important;
+		transition: none !important;
+	}
 }

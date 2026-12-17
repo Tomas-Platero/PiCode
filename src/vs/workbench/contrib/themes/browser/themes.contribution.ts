@@ -9,7 +9,7 @@ import { MenuRegistry, MenuId, Action2, registerAction2, ISubmenuItem } from '..
 import { equalsIgnoreCase } from '../../../../base/common/strings.js';
 import { Registry } from '../../../../platform/registry/common/platform.js';
 import { Categories } from '../../../../platform/action/common/actionCommonCategories.js';
-import { IWorkbenchThemeService, IWorkbenchTheme, ThemeSettingTarget, IWorkbenchColorTheme, IWorkbenchFileIconTheme, IWorkbenchProductIconTheme, ThemeSettings, ThemeSettingDefaults } from '../../../services/themes/common/workbenchThemeService.js';
+import { IWorkbenchThemeService, IWorkbenchTheme, ThemeSettingTarget, IWorkbenchColorTheme, IWorkbenchFileIconTheme, ThemeSettings, ThemeSettingDefaults } from '../../../services/themes/common/workbenchThemeService.js';
 import { IExtensionsWorkbenchService } from '../../extensions/common/extensions.js';
 import { IExtensionGalleryService, IExtensionManagementService, IGalleryExtension } from '../../../../platform/extensionManagement/common/extensionManagement.js';
 import { IColorRegistry, Extensions as ColorRegistryExtensions } from '../../../../platform/theme/common/colorRegistry.js';
@@ -19,7 +19,6 @@ import { ColorScheme, isHighContrast } from '../../../../platform/theme/common/t
 import { colorThemeSchemaId } from '../../../services/themes/common/colorThemeSchema.js';
 import { isCancellationError, onUnexpectedError } from '../../../../base/common/errors.js';
 import { IQuickInputButton, IQuickInputService, IQuickPick, IQuickPickItem, QuickInputButtonLocation, QuickPickInput } from '../../../../platform/quickinput/common/quickInput.js';
-import { DEFAULT_PRODUCT_ICON_THEME_ID, ProductIconThemeData } from '../../../services/themes/browser/productIconThemeData.js';
 import { ThrottledDelayer } from '../../../../base/common/async.js';
 import { CancellationToken, CancellationTokenSource } from '../../../../base/common/cancellation.js';
 import { ILogService } from '../../../../platform/log/common/log.js';
@@ -509,6 +508,12 @@ registerAction2(class extends Action2 {
 	}
 
 	override async run(accessor: ServicesAccessor) {
+		// PiCode: File Icon Theme opens the icons of the theme gallery in the Settings window.
+		await accessor.get(ICommandService).executeCommand('picode.themes.showFileIcons');
+	}
+
+	/** The original quick pick, kept for reference by the upstream merges; PiCode does not call it. */
+	async runQuickPick(accessor: ServicesAccessor) {
 		const themeService = accessor.get(IWorkbenchThemeService);
 
 		const options = {
@@ -532,43 +537,7 @@ registerAction2(class extends Action2 {
 	}
 });
 
-const SelectProductIconThemeCommandId = 'workbench.action.selectProductIconTheme';
-
-registerAction2(class extends Action2 {
-
-	constructor() {
-		super({
-			id: SelectProductIconThemeCommandId,
-			title: localize2('selectProductIconTheme.label', 'Product Icon Theme'),
-			category: Categories.Preferences,
-			f1: true
-		});
-	}
-
-	override async run(accessor: ServicesAccessor) {
-		const themeService = accessor.get(IWorkbenchThemeService);
-
-		const options = {
-			installMessage: localize('installProductIconThemes', "Install Additional Product Icon Themes..."),
-			browseMessage: '$(plus) ' + localize('browseProductIconThemes', "Browse Additional Product Icon Themes..."),
-			placeholderMessage: localize('themes.selectProductIconTheme', "Select Product Icon Theme (Up/Down Keys to Preview)"),
-			marketplaceTag: 'tag:product-icon-theme'
-		};
-		const setTheme = (theme: IWorkbenchTheme | undefined, settingsTarget: ThemeSettingTarget) => themeService.setProductIconTheme(theme as IWorkbenchProductIconTheme, settingsTarget);
-		const getMarketplaceColorThemes = (publisher: string, name: string, version: string) => themeService.getMarketplaceProductIconThemes(publisher, name, version);
-
-		const instantiationService = accessor.get(IInstantiationService);
-		const picker = instantiationService.createInstance(InstalledThemesPicker, options, setTheme, getMarketplaceColorThemes);
-
-		const picks: QuickPickInput<ThemeItem>[] = [
-			{ type: 'separator', label: localize('productIconThemeCategory', 'product icon themes') },
-			{ id: DEFAULT_PRODUCT_ICON_THEME_ID, theme: ProductIconThemeData.defaultTheme, label: localize('defaultProductIconThemeLabel', 'Default') },
-			...toEntries(await themeService.getProductIconThemes()),
-		];
-
-		await picker.openQuickPick(picks, themeService.getProductIconTheme());
-	}
-});
+// PiCode: the product icon theme is not something to choose, so there is no command or menu for it.
 
 registerAction2(class extends Action2 {
 	constructor() {
@@ -935,12 +904,4 @@ MenuRegistry.appendMenuItem(ThemesSubMenu, {
 		title: localize('themes.selectIconTheme.label', "File Icon Theme")
 	},
 	order: 2
-});
-
-MenuRegistry.appendMenuItem(ThemesSubMenu, {
-	command: {
-		id: SelectProductIconThemeCommandId,
-		title: localize('themes.selectProductIconTheme.label', "Product Icon Theme")
-	},
-	order: 3
 });

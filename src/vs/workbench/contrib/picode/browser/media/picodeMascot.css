@@ -1,0 +1,122 @@
+/*---------------------------------------------------------------------------------------------
+ *  Copyright (c) PiCode. All rights reserved.
+ *  Licensed under the MIT License. See License.txt in the project root for license information.
+ *--------------------------------------------------------------------------------------------*/
+
+.picode-mascot {
+	flex: none;
+	width: 104px;
+	height: 96px;
+	margin-top: -6px;
+	color: var(--vscode-foreground);
+}
+
+.picode-mascot svg {
+	width: 100%;
+	height: 100%;
+	overflow: visible;
+}
+
+.picode-mascot .mascot-body {
+	animation: picode-mascot-breathe 3.6s ease-in-out infinite;
+}
+
+.picode-mascot .mascot-antenna {
+	animation: picode-mascot-glow 2.4s ease-in-out infinite;
+}
+
+/* Thinking: the eyes wander up, the hand taps the chin and the thought builds step by step. */
+.picode-mascot.thinking .mascot-eyes {
+	animation: picode-mascot-ponder 5s ease-in-out infinite;
+}
+
+.picode-mascot.thinking .mascot-arm {
+	animation: picode-mascot-scratch 2.4s ease-in-out infinite;
+}
+
+.picode-mascot .mascot-thought {
+	animation: picode-mascot-thought 4s ease-in-out infinite;
+}
+
+.picode-mascot .mascot-thought.second {
+	animation-delay: 0.3s;
+}
+
+.picode-mascot .mascot-thought.cloud {
+	animation-delay: 0.6s;
+}
+
+.picode-mascot .mascot-idea {
+	animation: picode-mascot-idea 1.2s ease-in-out infinite;
+}
+
+.picode-mascot .mascot-idea.idea-1 {
+	animation-delay: 0.2s;
+}
+
+.picode-mascot .mascot-idea.idea-2 {
+	animation-delay: 0.4s;
+}
+
+/* Browsing: the eyes run along both shelves, the arm points and one book slides out. */
+.picode-mascot.library .mascot-eyes {
+	animation: picode-mascot-browse 6s ease-in-out infinite;
+}
+
+.picode-mascot.library .mascot-arm {
+	animation: picode-mascot-point 6s ease-in-out infinite;
+}
+
+.picode-mascot .mascot-book {
+	animation: picode-mascot-pull 6s ease-in-out infinite;
+}
+
+@keyframes picode-mascot-breathe {
+	0%, 100% { transform: translateY(0); }
+	50% { transform: translateY(-14px); }
+}
+
+@keyframes picode-mascot-glow {
+	0%, 100% { opacity: 1; }
+	50% { opacity: 0.4; }
+}
+
+@keyframes picode-mascot-ponder {
+	0%, 15%, 100% { transform: translate(0, 0); }
+	30%, 55% { transform: translate(30px, -26px); }
+	70%, 85% { transform: translate(-24px, -22px); }
+}
+
+@keyframes picode-mascot-scratch {
+	10%, 30%, 50% { transform: translate(-24px, 6px); }
+	20%, 40% { transform: translate(8px, -6px); }
+	0%, 60%, 100% { transform: translate(0, 0); }
+}
+
+@keyframes picode-mascot-thought {
+	0% { opacity: 0; transform: translateY(40px); }
+	20%, 85% { opacity: 1; transform: translateY(0); }
+	100% { opacity: 0; transform: translateY(-20px); }
+}
+
+@keyframes picode-mascot-idea {
+	0%, 100% { opacity: 0.35; transform: translateY(0); }
+	50% { opacity: 1; transform: translateY(-18px); }
+}
+
+@keyframes picode-mascot-browse {
+	0%, 100% { transform: translate(20px, -18px); }
+	25% { transform: translate(44px, -18px); }
+	50% { transform: translate(20px, 26px); }
+	75% { transform: translate(44px, 26px); }
+}
+
+@keyframes picode-mascot-point {
+	0%, 35%, 100% { transform: translate(0, 0); }
+	50%, 75% { transform: translate(14px, -26px); }
+}
+
+@keyframes picode-mascot-pull {
+	0%, 40%, 100% { transform: translate(0, 0); }
+	52%, 75% { transform: translate(-6px, -90px); }
+}

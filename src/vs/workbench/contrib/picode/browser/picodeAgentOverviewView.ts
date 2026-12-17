@@ -26,6 +26,7 @@ import { IFileService } from '../../../../platform/files/common/files.js';
 import { IHostService } from '../../../services/host/browser/host.js';
 import { IWorkbenchEnvironmentService } from '../../../services/environment/common/environmentService.js';
 import { IChatWidgetService } from '../../chat/browser/chat.js';
+import { AICustomizationManagementSection } from '../../chat/common/aiCustomizationWorkspaceService.js';
 import { ILanguageModelsService } from '../../chat/common/languageModels.js';
 import { ISCMService } from '../../scm/common/scm.js';
 import { onDidChangePicodeAgentStatus } from './picodeAgentStatusPill.js';
@@ -138,7 +139,6 @@ const MEMORY_CLEAR_SEARCH_COMMAND = 'picode.memory.clearSearch';
 const MEMORY_OPEN_COMMAND = 'picode.memory.open';
 const MEMORY_TOGGLE_PROJECT_COMMAND = 'picode.memory.toggleProject';
 const MEMORY_SHOW_MORE_COMMAND = 'picode.memory.showMoreInColumn';
-const MEMORY_FILTER_COMMAND = 'picode.memory.filter';
 const MEMORY_CLEAR_FILTER_COMMAND = 'picode.memory.clearFilter';
 const MEMORY_CHECK_COMMAND = 'picode.memory.check';
 const MEMORY_UPDATE_COMMAND = 'picode.memory.updateEngine';
@@ -215,6 +215,8 @@ export class PicodeAgentOverview extends Disposable {
 	/** Whether the finished tasks are unfolded. */
 	private showRunning = true;
 	private showFinished = false;
+	/** Whether the changed files under Changes are listed. */
+	private showChangedFiles = false;
 	/** The task rows opened to their facts: they stay open while the board repaints. */
 	private readonly openTasks = new Set<string>();
 	private timer: ReturnType<typeof setInterval> | undefined;
@@ -509,10 +511,22 @@ export class PicodeAgentOverview extends Disposable {
 		return row;
 	}
 
-	private action(row: HTMLElement, label: string, run: () => void): void {
-		const button = append(row, $('button.picode-overview-action', { type: 'button' }));
+	private action(row: HTMLElement, label: string, run: () => void, compact = false): void {
+		const button = append(row, $(`button.picode-overview-action${compact ? '.compact' : ''}`, { type: 'button' }));
 		button.textContent = label;
 		this.renderDisposables.add(addDisposableListener(button, EventType.CLICK, run));
+	}
+
+	/** A sober empty block: a muted mark and a line saying what there is (or is not), like a row. */
+	private empty(parent: HTMLElement, icon: ThemeIcon, label: string, detail?: string): HTMLElement {
+		const block = append(parent, $('.picode-overview-empty'));
+		append(block, $(`span.picode-overview-empty-icon${ThemeIcon.asCSSSelector(icon)}`));
+		const text = append(block, $('span.picode-overview-empty-text'));
+		text.textContent = label;
+		if (detail) {
+			append(block, $('span.picode-overview-empty-detail')).textContent = detail;
+		}
+		return block;
 	}
 
 	private renderEnvironment(parent: HTMLElement): void {
@@ -709,49 +723,75 @@ export class PicodeAgentOverview extends Disposable {
 			}
 			return;
 		}
-		// Folded by default: only the ones that need the user (sign in, off) stay visible.
-		append(heading, $('span.picode-overview-value')).textContent = String(connectors.length);
-		for (const connector of connectors) {
-			const needsYou = connector.signIn === 'needed' || connector.on === false;
-			if (!open && !needsYou) {
-				continue;
+		// The title says how the list stands without unfolding it: 9 of 11 connected.
+		const connected = connectors.filter(connector => connector.on !== false && connector.signIn !== 'needed').length;
+		append(heading, $('span.picode-overview-value')).textContent = localize('picode.overview.connectorsConnected', "{0} of {1} connected", connected, connectors.length);
+		// The ones that ask for something (sign in, off) keep their row and their button; folded, they are
+		// all that shows, so nothing that needs the person is ever behind the fold.
+		const needsYou = connectors.filter(connector => connector.signIn === 'needed' || connector.on === false);
+		if (needsYou.length > 0) {
+			// One compact block with an even rhythm: the same row height and the same mark size as the
+			// chips below it, so the two read as one list.
+			const rows = append(section, $('.picode-overview-connector-rows'));
+			for (const connector of needsYou) {
+				// The same mark the chat settings' MCP list shows: the service's own logo, or its initials.
+				const row = append(rows, $('.picode-overview-row'));
+				append(row, $('span.picode-overview-logo')).appendChild(createServiceLogo(connector.name));
+				append(row, $('span.picode-overview-label')).textContent = displayNameOf(connector.name);
+				if (connector.signIn === 'needed') {
+					row.classList.add('attention');
+					this.action(row, localize('picode.overview.signIn', "Sign in"), () => void this.commandService.executeCommand('picode.mcp.signInServer', connector.name), true);
+				} else {
+					append(row, $('span.picode-overview-value')).textContent = localize('picode.overview.off', "Off");
+				}
 			}
-			// The same mark the chat settings' MCP list shows: the service's own logo, or its initials.
-			const row = append(section, $('.picode-overview-row'));
-			append(row, $('span.picode-overview-logo')).appendChild(createServiceLogo(connector.name));
-			append(row, $('span.picode-overview-label')).textContent = displayNameOf(connector.name);
-			if (connector.signIn === 'needed') {
-				row.classList.add('attention');
-				this.action(row, localize('picode.overview.signIn', "Sign in"), () => void this.commandService.executeCommand('picode.mcp.signInServer', connector.name));
-			} else if (connector.on === false) {
-				append(row, $('span.picode-overview-value')).textContent = localize('picode.overview.off', "Off");
-			}
+		}
+		if (!open) {
+			return;
+		}
+		const resting = connectors.filter(connector => connector.signIn !== 'needed' && connector.on !== false);
+		if (resting.length === 0) {
+			return;
+		}
+		// Unfolded, the rest is a compact grid of chips: eleven servers take three lines, not eleven.
+		const chips = append(section, $('.picode-overview-chips'));
+		const openServers = () => void this.commandService.executeCommand('aiCustomization.openManagementEditor', AICustomizationManagementSection.McpServers);
+		for (const connector of resting) {
+			const chip = append(chips, $('button.picode-overview-chip', { type: 'button' }));
+			chip.title = localize('picode.overview.connectorsOpen', "Open the MCP servers page");
+			chip.setAttribute('aria-label', `${displayNameOf(connector.name)} — ${chip.title}`);
+			append(chip, $('span.picode-overview-logo')).appendChild(createServiceLogo(connector.name));
+			append(chip, $('span.picode-overview-chip-name')).textContent = displayNameOf(connector.name);
+			this.renderDisposables.add(addDisposableListener(chip, EventType.CLICK, openServers));
 		}
 	}
 
 	private renderChanges(parent: HTMLElement): void {
 		const files = this.changedFiles();
-		if (isStatusSectionHidden(this.storageService, 'changes')) {
+		// Its title is always there, with nothing changed too: the section keeps its place in the column.
+		const titled = this.titledSection(parent, 'changes', localize('picode.overview.changes', "Changes"));
+		if (!titled) {
 			return;
-		}
-		// Nothing changed is one quiet line: a title over it would only repeat the word.
-		let section: HTMLElement;
-		if (files === 0) {
-			section = this.section(parent, undefined);
-		} else {
-			const titled = this.titledSection(parent, 'changes', localize('picode.overview.changes', "Changes"))!;
-			if (!titled.open) {
-				return;
-			}
-			section = titled.section;
 		}
 		const filesLabel = files === 0
 			? localize('picode.overview.noChanges', "Nothing changed")
 			: files === 1 ? localize('picode.overview.oneChange', "1 file changed") : localize('picode.overview.manyChanges', "{0} files changed", files);
+		if (!titled.open) {
+			// Folded, the title still says how many files changed.
+			if (files > 0) {
+				append(titled.heading, $('span.picode-overview-value')).textContent = String(files);
+			}
+			return;
+		}
+		const section = titled.section;
+		if (files === 0) {
+			this.empty(section, Codicon.diff, filesLabel);
+			return;
+		}
 		let row: HTMLElement;
 		if (knownWorktree !== undefined) {
 			// A session on its own branch: its copy's lines, without Review (the editor's Source Control shows the window's folder).
-			row = this.row(section, Codicon.diff, files === 0 ? filesLabel : `+${knownWorktree.added.toLocaleString()} −${knownWorktree.removed.toLocaleString()}`);
+			row = this.row(section, Codicon.diff, `+${knownWorktree.added.toLocaleString()} −${knownWorktree.removed.toLocaleString()}`);
 			row.title = filesLabel;
 			return;
 		}
@@ -782,6 +822,58 @@ export class PicodeAgentOverview extends Disposable {
 		}
 		if (files > 0) {
 			this.action(row, localize('picode.overview.review', "Review"), () => void this.commandService.executeCommand(OPEN_CHANGES_COMMAND));
+			// The list of files folds out of the same row, so the count and Review stay where they are.
+			const listLabel = this.showChangedFiles
+				? localize('picode.overview.changedFilesHide', "Hide the changed files")
+				: localize('picode.overview.changedFilesShow', "Show the changed files");
+			const toggle = append(row, $(`button.picode-overview-icon-action${ThemeIcon.asCSSSelector(this.showChangedFiles ? Codicon.chevronDown : Codicon.chevronRight)}`, { type: 'button' }));
+			toggle.title = listLabel;
+			toggle.setAttribute('aria-label', listLabel);
+			toggle.setAttribute('aria-expanded', String(this.showChangedFiles));
+			this.renderDisposables.add(addDisposableListener(toggle, EventType.CLICK, () => {
+				this.showChangedFiles = !this.showChangedFiles;
+				this.paint();
+			}));
+			if (this.showChangedFiles) {
+				this.renderChangedFiles(section);
+			}
+		}
+	}
+
+	/** Every uncommitted file, once each, as the review shows them: the same file staged and changed again is one row. */
+	private changedFileUris(): readonly URI[] {
+		const seen = new Set<string>();
+		const files: URI[] = [];
+		for (const repository of this.scmService.repositories) {
+			for (const group of repository.provider.groups) {
+				for (const resource of group.resources) {
+					const uri = resource.sourceUri;
+					if (!seen.has(uri.toString())) {
+						seen.add(uri.toString());
+						files.push(uri);
+					}
+				}
+			}
+		}
+		return files;
+	}
+
+	/** The changed files, one compact line each: its name and the folder it sits in, and a click opens it. */
+	private renderChangedFiles(section: HTMLElement): void {
+		const list = append(section, $('.picode-overview-files'));
+		for (const uri of this.changedFileUris()) {
+			const row = append(list, $('.picode-overview-file', { role: 'button', tabIndex: 0 }));
+			append(row, $(`span.picode-overview-file-icon${ThemeIcon.asCSSSelector(Codicon.file)}`));
+			append(row, $('span.picode-overview-file-name')).textContent = basename(uri);
+			append(row, $('span.picode-overview-file-dir')).textContent = basename(dirname(uri));
+			const open = () => void this.commandService.executeCommand('vscode.open', uri);
+			this.renderDisposables.add(addDisposableListener(row, EventType.CLICK, open));
+			this.renderDisposables.add(addDisposableListener(row, EventType.KEY_DOWN, event => {
+				if (event.key === 'Enter' || event.key === ' ') {
+					event.preventDefault();
+					open();
+				}
+			}));
 		}
 	}
 
@@ -807,20 +899,32 @@ export class PicodeAgentOverview extends Disposable {
 			this.skeleton(section, 1);
 			return;
 		}
-		this.row(section, Codicon.dashboard, knownTasks?.summary ?? localize('picode.overview.idle', "Nothing running"));
+		if (running.length === 0 && finished.length === 0 && todos === undefined) {
+			// Nothing running, nothing finished and no plan: a quiet empty block, not a dark row.
+			this.empty(section, Codicon.dashboard, knownTasks?.summary ?? localize('picode.overview.idle', "Nothing running"));
+			return;
+		}
+		if (running.length > 0) {
+			this.row(section, Codicon.dashboard, knownTasks?.summary ?? localize('picode.overview.running', "Running"));
+		}
 		if (todos) {
 			const plan = this.row(section, Codicon.checklist, localize('picode.overview.plan', "Plan"));
-			append(plan, $('span.picode-overview-value')).textContent = todos.progress;
-			// The rows are cut to the column's width: the whole plan opens as a document.
+			append(plan, $('span.picode-overview-value')).textContent = localize('picode.overview.planSteps', "{0} steps", todos.progress);
+			// The plan opens as a document, and the step in hand says what is happening right now: the
+			// whole list of steps would be the column's tallest block on every turn.
 			const openPlan = () => void this.commandService.executeCommand(OPEN_PLAN_STEPS_COMMAND);
 			plan.title = localize('picode.overview.planOpen', "Read the whole plan");
 			this.clickable(plan, openPlan);
-			for (const step of todos.rows) {
-				const row = this.row(section, ThemeIcon.fromId(step.icon), step.title, step.detail);
-				row.classList.add('nested', `todo-${step.status}`);
-				row.title = step.detail ? `${step.title}\n${step.detail}` : step.title;
+			const current = todos.rows.find(step => step.working)
+				?? todos.rows.find(step => step.status === 'in_progress')
+				?? todos.rows.find(step => step.status === 'blocked')
+				?? todos.rows.find(step => step.status !== 'done' && step.status !== 'dropped');
+			if (current) {
+				const row = this.row(section, ThemeIcon.fromId(current.icon), current.title, current.detail);
+				row.classList.add('nested', `todo-${current.status}`);
+				row.title = current.detail ? `${current.title}\n${current.detail}` : current.title;
 				this.clickable(row, openPlan);
-				if (step.working) {
+				if (current.working) {
 					row.classList.add('running');
 				}
 			}
@@ -918,11 +1022,23 @@ export class PicodeAgentOverview extends Disposable {
 			this.action(row, localize('picode.overview.memoryCheck', "Check"), () => void this.runMemoryCommand(MEMORY_CHECK_COMMAND));
 			return;
 		}
-		const heading = this.row(section, Codicon.database, memory.heading ?? '', memory.detail);
-		if (memory.newerEngine) {
-			this.action(heading, localize('picode.overview.memoryUpdate', "Update"), () => void this.runMemoryCommand(MEMORY_UPDATE_COMMAND));
+		// No memories saved yet: a plain line says so, instead of a database mark with no words next
+		// to it. The heading the connector sends is that same sentence, when it sends one.
+		const projects = memory.projects ?? [];
+		const total = projects.reduce((sum, project) => sum + project.memories, 0);
+		const saved = memory.search !== undefined || total > 0 || projects.some(project => (project.rows?.length ?? 0) > 0);
+		if (!saved) {
+			const block = this.empty(section, Codicon.database, memory.heading || localize('picode.memory.empty', "No memories here yet."), memory.detail);
+			if (memory.newerEngine) {
+				this.action(block, localize('picode.overview.memoryUpdate', "Update"), () => void this.runMemoryCommand(MEMORY_UPDATE_COMMAND), true);
+			}
+		} else {
+			const heading = this.row(section, Codicon.database, memory.heading ?? '', memory.detail);
+			if (memory.newerEngine) {
+				this.action(heading, localize('picode.overview.memoryUpdate', "Update"), () => void this.runMemoryCommand(MEMORY_UPDATE_COMMAND));
+			}
 		}
-		if (memory.search) {
+		if (memory.search && saved) {
 			const results = this.row(section, Codicon.search, localize('picode.overview.memoryResults', "“{0}”", memory.search.query));
 			append(results, $('span.picode-overview-value')).textContent = `${memory.search.total}${memory.search.capped ? '+' : ''}`;
 			this.action(results, localize('picode.overview.memoryClear', "Clear"), () => void this.runMemoryCommand(MEMORY_CLEAR_SEARCH_COMMAND));
@@ -937,11 +1053,11 @@ export class PicodeAgentOverview extends Disposable {
 			if (memory.search.moreLabel) {
 				this.moreRow(section, memory.search.moreLabel);
 			}
-		} else {
-			for (const project of memory.projects ?? []) {
+		} else if (saved) {
+			for (const project of projects) {
 				const row = this.row(section, project.open ? Codicon.folderOpened : Codicon.folder, project.name);
 				// With one project the heading already says how many memories there are.
-				if ((memory.projects?.length ?? 0) > 1) {
+				if (projects.length > 1) {
 					append(row, $('span.picode-overview-value')).textContent = String(project.memories);
 				}
 				this.clickable(row, () => void this.runMemoryCommand(MEMORY_TOGGLE_PROJECT_COMMAND, project.name));
@@ -958,15 +1074,14 @@ export class PicodeAgentOverview extends Disposable {
 				}
 			}
 		}
+		// One shortcut to search, one chip when a filter is on: two rows that opened the same kind of
+		// question read as two different things. A filter is set from the Memory page itself.
+		if (memory.filter?.clearLabel) {
+			const filter = this.row(section, Codicon.filter, memory.filter.detail ?? memory.filter.label);
+			this.action(filter, memory.filter.clearLabel, () => void this.runMemoryCommand(MEMORY_CLEAR_FILTER_COMMAND));
+		}
 		const search = this.row(section, Codicon.search, localize('picode.overview.memorySearch', "Search memories…"));
 		this.clickable(search, () => void this.runMemoryCommand(MEMORY_SEARCH_COMMAND));
-		if (memory.filter) {
-			const filter = this.row(section, Codicon.filter, memory.filter.label, memory.filter.detail);
-			this.clickable(filter, () => void this.runMemoryCommand(MEMORY_FILTER_COMMAND));
-			if (memory.filter.clearLabel) {
-				this.action(filter, memory.filter.clearLabel, () => void this.runMemoryCommand(MEMORY_CLEAR_FILTER_COMMAND));
-			}
-		}
 		const check = this.row(section, Codicon.pulse, localize('picode.overview.memoryCheckRow', "Check memory"));
 		this.clickable(check, () => void this.commandService.executeCommand(MEMORY_CHECK_COMMAND));
 	}

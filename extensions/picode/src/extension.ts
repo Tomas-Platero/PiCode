@@ -14,6 +14,7 @@ import * as path from 'node:path';
 import { agentRoots, coalesce, discoverAgents, discoverSkills, nodeFs, skillRoots, type ResourceRoot } from './customizations';
 import { declarationsFromSetting, fillKeylessProviders, isRecord, projectDeclaration } from './declarations';
 import { memoryBinary, memoryEnabled, restartMemory, startMemory, stopStartedMemory } from './engram-activation';
+import { STARTUP_STATUS_COMMAND, startupStatus } from './startup-status';
 import { fetchModelIds } from './endpoint';
 import { refreshNanProviderModels, type ProviderRefreshRow } from './provider-models';
 import { NAN_PROVIDER_ID } from './usage-data';
@@ -3196,6 +3197,8 @@ const setupDeps = {
 	}));
 	// Memory reads what the engine already answered, so it is a view of its own in the same
 	// container: the panel lists what this machine remembers without a second surface to learn.
+	// What the startup card reads: where memory, pi and gentle-pi stand. Never rejects.
+	context.subscriptions.push(vscode.commands.registerCommand(STARTUP_STATUS_COMMAND, () => startupStatus()));
 	context.subscriptions.push(registerMemoryView(async () => readRuntimeMode() === 'external' ? undefined : ({
 		profileDir: profileInForce(),
 		testedVersions: await fetchTestedVersions(),

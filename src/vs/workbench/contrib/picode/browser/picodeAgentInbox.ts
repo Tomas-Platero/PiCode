@@ -26,15 +26,19 @@ import { addDraft, inboxSessions, type IDraft, readDrafts, readSeen } from './pi
 
 const SEEN_KEY = 'picode.sessions.seen';
 const DRAFTS_KEY = 'picode.sessions.drafts';
+/** Which of the two sections are folded in this window: a fold is how the column is set up now. */
+const FOLDED_KEY = 'picode.sessions.inboxFolded';
 const INBOX_LIMIT = 6;
+
+type InboxSectionId = 'attention' | 'drafts';
 
 function lastActivity(session: IAgentSession): number {
 	return session.timing.lastRequestEnded ?? session.timing.lastRequestStarted ?? session.timing.created;
 }
 
 /**
- * Two sections at the top of the Agent layout's sessions column, from VS Code 1.147's Inbox and
- * Drafts:
+ * Two sections under the conversations of the Agent layout's sessions column, from VS Code 1.147's
+ * Inbox and Drafts:
  *
  * - **Needs attention**: the sessions waiting on you (a question, still working, or an answer not
  *   read yet), newest first. The eye marks one seen; it comes back when something new happens.
@@ -42,7 +46,8 @@ function lastActivity(session: IAgentSession): number {
  *   were already in. The text is kept while you type and saved when you leave the chat or close the
  *   window; opening a draft brings that chat back with the text ready to send.
  *
- * Each section hides itself when it has nothing to show.
+ * Each section hides itself when it has nothing to show, and folds away to its title and its count:
+ * the conversations above it keep the column's room.
  */
 export class PicodeAgentInbox extends Disposable {
 
@@ -55,6 +60,8 @@ export class PicodeAgentInbox extends Disposable {
 	private readonly drafts: HTMLElement;
 	private readonly draftsList: HTMLElement;
 	private readonly draftsCount: HTMLElement;
+	private readonly folded: Record<InboxSectionId, boolean>;
+	private readonly chevrons: Partial<Record<InboxSectionId, HTMLElement>> = {};
 	private readonly rows = this._register(new DisposableStore());
 	/** What each chat holds right now, by chat: saved as a draft when you leave it or close the window. */
 	private readonly typing = new Map<string, string>();
@@ -73,18 +80,23 @@ export class PicodeAgentInbox extends Disposable {
 		@IInstantiationService private readonly instantiationService: IInstantiationService,
 	) {
 		super();
-		const section = (title: string, icon: ThemeIcon): { element: HTMLElement; list: HTMLElement; count: HTMLElement } => {
+		this.folded = this.readFolded();
+		const section = (id: InboxSectionId, title: string, icon: ThemeIcon): { element: HTMLElement; list: HTMLElement; count: HTMLElement } => {
 			const element = append(container, $('.picode-projects.picode-inbox'));
 			const header = append(element, $('.picode-projects-header'));
-			const label = append(header, $('.picode-projects-toggle.static'));
-			append(label, $(`span.picode-inbox-heading-icon${ThemeIcon.asCSSSelector(icon)}`));
-			append(label, $('span.picode-projects-title')).textContent = title;
-			const count = append(label, $('span.picode-projects-count'));
+			const toggle = append(header, $('button.picode-projects-toggle', { type: 'button' }));
+			const chevron = append(toggle, $('span.picode-projects-chevron'));
+			append(toggle, $(`span.picode-inbox-heading-icon${ThemeIcon.asCSSSelector(icon)}`));
+			append(toggle, $('span.picode-projects-title')).textContent = title;
+			const count = append(toggle, $('span.picode-projects-count'));
 			const list = append(element, $('.picode-inbox-list'));
+			this.chevrons[id] = chevron;
+			this._register(addDisposableListener(toggle, EventType.CLICK, () => this.toggleFolded(id)));
 			return { element, list, count };
 		};
-		({ element: this.inbox, list: this.inboxList, count: this.inboxCount } = section(localize('picodeInboxTitle', "Needs attention"), Codicon.bell));
-		({ element: this.drafts, list: this.draftsList, count: this.draftsCount } = section(localize('picodeDraftsTitle', "Drafts"), Codicon.edit));
+		({ element: this.inbox, list: this.inboxList, count: this.inboxCount } = section('attention', localize('picodeInboxTitle', "Needs attention"), Codicon.bell));
+		({ element: this.drafts, list: this.draftsList, count: this.draftsCount } = section('drafts', localize('picodeDraftsTitle', "Drafts"), Codicon.edit));
+		this.paintFolded();
 
 		this._register(this.agentSessionsService.model.onDidChangeSessions(() => this.render()));
 		this._register(this.storageService.onDidChangeValue(StorageScope.PROFILE, DRAFTS_KEY, this._store)(() => this.render()));
@@ -190,6 +202,35 @@ export class PicodeAgentInbox extends Disposable {
 		}
 	}
 
+	private readFolded(): Record<InboxSectionId, boolean> {
+		try {
+			const stored = JSON.parse(this.storageService.get(FOLDED_KEY, StorageScope.WORKSPACE) ?? '{}');
+			return { attention: stored?.attention === true, drafts: stored?.drafts === true };
+		} catch {
+			return { attention: false, drafts: false };
+		}
+	}
+
+	/** A section folds away to its title and its count (which never hides), like the Status sections do. */
+	private toggleFolded(id: InboxSectionId): void {
+		this.folded[id] = !this.folded[id];
+		this.storageService.store(FOLDED_KEY, JSON.stringify(this.folded), StorageScope.WORKSPACE, StorageTarget.MACHINE);
+		this.paintFolded();
+		this._onDidChangeHeight.fire();
+	}
+
+	private paintFolded(): void {
+		for (const [id, element] of [['attention', this.inbox], ['drafts', this.drafts]] as const) {
+			const folded = this.folded[id];
+			element.classList.toggle('folded', folded);
+			const chevron = this.chevrons[id];
+			if (chevron) {
+				chevron.className = `picode-projects-chevron ${ThemeIcon.asClassName(folded ? Codicon.chevronRight : Codicon.chevronDown)}`;
+			}
+			element.querySelector('.picode-projects-toggle')?.setAttribute('aria-expanded', String(!folded));
+		}
+	}
+
 	private readDrafts(): IDraft[] {
 		return readDrafts(this.storageService.get(DRAFTS_KEY, StorageScope.PROFILE));
 	}
@@ -231,9 +272,42 @@ export class PicodeAgentInbox extends Disposable {
 		this.draftsCount.textContent = String(drafts.length);
 		for (const draft of drafts) {
 			const row = this.row(this.draftsList, Codicon.note, draft.text.replace(/\s+/g, ' '), fromNow(draft.savedAt, true), () => void this.openDraft(draft));
-			this.rowAction(row, Codicon.trash, localize('picodeDraftDelete', "Delete draft"), () => this.saveDrafts(this.readDrafts().filter(existing => existing.id !== draft.id)));
+			this.deleteAction(row, draft);
 		}
 		this._onDidChangeHeight.fire();
+	}
+
+	/**
+	 * The bin of a draft, which never deletes on the first click: the first one arms it (the bin says
+	 * so, in its colour and its title) and the second one removes the draft. Arming stops by itself,
+	 * because a stray click that stops being confirmed is not a deletion.
+	 */
+	private deleteAction(row: HTMLElement, draft: IDraft): void {
+		const label = localize('picodeDraftDelete', "Delete draft");
+		const confirm = localize('picodeDraftDeleteConfirm', "Click again to delete this draft");
+		const button = append(row, $(`button.picode-inbox-row-action${ThemeIcon.asCSSSelector(Codicon.trash)}`, { type: 'button', title: label, 'aria-label': label }));
+		let armed = false;
+		let disarm: ReturnType<typeof setTimeout> | undefined;
+		const paint = (on: boolean) => {
+			armed = on;
+			button.classList.toggle('confirm', on);
+			button.title = on ? confirm : label;
+			button.setAttribute('aria-label', on ? confirm : label);
+		};
+		this.rows.add(addDisposableListener(button, EventType.CLICK, e => {
+			e.stopPropagation();
+			if (!armed) {
+				paint(true);
+				disarm = setTimeout(() => paint(false), 4_000);
+				return;
+			}
+			if (disarm !== undefined) {
+				clearTimeout(disarm);
+			}
+			this.saveDrafts(this.readDrafts().filter(existing => existing.id !== draft.id));
+		}));
+		this.rows.add(addDisposableListener(button, EventType.BLUR, () => paint(false)));
+		this.rows.add({ dispose: () => { if (disarm !== undefined) { clearTimeout(disarm); } } });
 	}
 
 	private row(list: HTMLElement, icon: ThemeIcon, label: string, detail: string, open: () => void): HTMLElement {

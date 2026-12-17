@@ -348,6 +348,8 @@ const ICONS: Readonly<Record<string, readonly Node[]>> = {
 
 /** Which drawing replaces which codicon, outside the Settings window. */
 export const PICODE_DRAWN_CODICONS: Readonly<Record<string, string>> = {
+	// The status bar's PiCode icon: the robot, drawn wherever the status bar shows this name.
+	'picode-startup': 'chatAgent',
 	'picode-layout-agent': 'layoutAgent',
 	'picode-layout-editor': 'layoutEditor',
 	'panel-left': 'paneLeft',
