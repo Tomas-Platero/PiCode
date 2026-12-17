@@ -198,3 +198,8 @@ scratchpad/
 
 # Half-done translations (`node build/l10n.mjs split` puts them next to the language files)
 .work/
+
+# Local only: launch drafts, screenshots and retired task notes
+/marketing/
+/.picode-shots/
+/odd/
