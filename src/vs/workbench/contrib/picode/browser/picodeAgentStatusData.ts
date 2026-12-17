@@ -131,3 +131,54 @@ export function pillTooltipLine(row: PillJobRow, now: number): string {
 	const suffix = command !== undefined && command !== name ? ` — ${command}` : '';
 	return `${name}${suffix} · ${elapsedLabel(row.startedAt, now)}`;
 }
+
+/** One row of the connector's task board (`picode.tasks.data`), as much of it as the tray draws. */
+export interface TrayRow {
+	readonly kind: 'chat' | 'job' | 'agent';
+	readonly state: 'queued' | 'running' | 'waiting' | 'done' | 'failed' | 'stopped';
+	readonly title: string;
+	readonly activity: string;
+	readonly time: string;
+	readonly startedAt?: number;
+	readonly endedAt?: number;
+	readonly tooltip?: string;
+	readonly agentId?: string;
+	readonly outputFile?: string;
+}
+
+export interface TrayBoard {
+	readonly running: readonly TrayRow[];
+	readonly finished: readonly TrayRow[];
+	readonly todos?: { readonly progress: string; readonly rows: readonly { readonly title: string; readonly status: string; readonly working?: boolean }[] };
+}
+
+export interface Tray {
+	readonly plan?: { readonly done: number; readonly total: number; readonly step: string };
+	readonly chats: number;
+	readonly agents: number;
+	readonly jobs: number;
+	/** What is running, then the agents that failed since the oldest of it started. */
+	readonly rows: readonly TrayRow[];
+}
+
+/** What the tray above the input shows, or nothing when there is no work to speak of. */
+export function trayOf(board: TrayBoard | undefined, turnRunning: boolean): Tray | undefined {
+	if (board === undefined) {
+		return undefined;
+	}
+	const running = board.running;
+	const since = Math.min(...running.map(row => row.startedAt ?? Infinity));
+	const failed = board.finished.filter(row => row.kind === 'agent' && row.state === 'failed' && (row.endedAt ?? 0) >= since);
+	const steps = board.todos?.rows ?? [];
+	const current = steps.find(step => step.working) ?? steps.find(step => step.status === 'in_progress')
+		?? steps.find(step => step.status !== 'done' && step.status !== 'dropped');
+	const plan = current !== undefined && (turnRunning || running.length > 0)
+		? { done: steps.filter(step => step.status === 'done').length, total: steps.filter(step => step.status !== 'dropped').length, step: current.title }
+		: undefined;
+	if (plan === undefined && running.length === 0) {
+		return undefined;
+	}
+	const count = (kind: TrayRow['kind']) => running.filter(row => row.kind === kind).length;
+	return { ...(plan === undefined ? {} : { plan }), chats: count('chat'), agents: count('agent'), jobs: count('job'), rows: [...running, ...failed] };
+}
+

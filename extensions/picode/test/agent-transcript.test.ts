@@ -99,3 +99,10 @@ test('a failed agent shows its problem, and a renderer that breaks leaves the te
 	assert.match(html, /class="problem"[\s\S]*it broke/);
 	assert.match(html, /<pre>do &lt;it&gt;<\/pre>/);
 });
+
+test('a refused key reads as words, not as the provider\'s raw answer', async () => {
+	const failed = { ...transcriptOf(record)!, error: 'assistant reported an error (auth): 401: {"message":"Invalid API key.","type":"auth_error"}' };
+	const html = await transcriptHtml(failed, plain, 0);
+	assert.match(html, /refused the key or sign-in/);
+	assert.doesNotMatch(html, /auth_error/);
+});

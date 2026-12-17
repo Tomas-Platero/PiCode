@@ -18,7 +18,7 @@ import { IInstantiationService } from '../../../../platform/instantiation/common
 import { IStorageService, StorageScope, StorageTarget } from '../../../../platform/storage/common/storage.js';
 import { IAgentSessionsService } from '../../chat/browser/agentSessions/agentSessionsService.js';
 import { IChatService } from '../../chat/common/chatService/chatService.js';
-import { registerPicodeChatOpenTabs, showPicodeChatHistoryPopover } from './picodeChatHistoryPopover.js';
+import { registerPicodeChatOpenTabs, showPicodeSearch } from './picodeAgentSearch.js';
 import { PicodeChatDrafts } from './picodeChatDrafts.js';
 
 /** The most tabs the working set keeps; the oldest is dropped past it. */
@@ -90,7 +90,7 @@ export class PicodeChatSessionTabs extends Disposable {
 		historyButton.appendChild($(`span${ThemeIcon.asCSSSelector(Codicon.history)}`));
 		append(historyButton, $('span')).textContent = history;
 		this._register(addDisposableListener(historyButton, EventType.CLICK, () => {
-			showPicodeChatHistoryPopover(this.instantiationService, historyButton, 'below');
+			this.instantiationService.invokeFunction(showPicodeSearch, 'sessions');
 		}));
 
 		// A wheel over the tabs scrolls them sideways, as tab strips do elsewhere.

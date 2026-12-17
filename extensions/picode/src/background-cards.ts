@@ -84,7 +84,7 @@ function cardText(value: string, max: number): string {
 
 /** Whether a tool call is the agent leaving something running in the background. */
 export function isBackgroundTool(toolName: unknown): boolean {
-	return toolName === BACKGROUND_TOOL;
+	return toolName === BACKGROUND_TOOL || toolName === 'bash_background' || toolName === 'monitor';
 }
 
 /** What a `background` call carries: the command it starts and the label the agent gave it. */
@@ -124,6 +124,17 @@ export function backgroundStartOf(resultText: unknown): { jobNumber?: string; la
 		jobNumber: match[1],
 		...(label === undefined ? {} : { label }),
 	};
+}
+
+/** Which job a start became: read from its words, or from gentle-pi's `details.gentleJobs`. */
+export function backgroundStartFrom(result: unknown): { jobNumber?: string; label?: string } {
+	const job = recordOf(recordOf(objectOf(result)?.['details'])?.['gentleJobs']);
+	const jobNumber = textOf(job?.['jobId']);
+	if (jobNumber === undefined) {
+		return backgroundStartOf(backgroundResultOf(result));
+	}
+	const label = textOf(job?.['label']);
+	return { jobNumber, ...(label === undefined ? {} : { label }) };
 }
 
 /** The job number a start's result names, when it names one. */

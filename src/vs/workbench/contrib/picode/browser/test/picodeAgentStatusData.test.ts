@@ -13,7 +13,7 @@
 
 import assert from 'assert';
 import { test } from 'node:test';
-import { agentStatusOf, elapsedLabel, pillFace, pillRowsOf, pillTooltipLine } from '../picodeAgentStatusData.js';
+import { agentStatusOf, elapsedLabel, trayOf, pillFace, pillRowsOf, pillTooltipLine, type TrayRow } from '../picodeAgentStatusData.js';
 
 const T0 = 1_000_000_000;
 
@@ -102,4 +102,31 @@ test('the old background-only shape still carries its jobs', () => {
 	assert.strictEqual(status.jobs.length, 1);
 	assert.ok(!status.running);
 	assert.strictEqual(status.queued, 0);
+});
+
+const line = (kind: TrayRow['kind'], state: TrayRow['state'], extra: Partial<TrayRow> = {}): TrayRow => ({ kind, state, title: kind, activity: '', time: '', ...extra });
+
+test('the tray counts what is running and keeps the failures of this round in sight', () => {
+	const tray = trayOf({
+		running: [line('agent', 'running', { startedAt: T0 }), line('job', 'running', { startedAt: T0 + 5 })],
+		finished: [line('agent', 'failed', { endedAt: T0 + 10 }), line('agent', 'failed', { endedAt: T0 - 10 }), line('agent', 'done', { endedAt: T0 + 10 })],
+	}, false);
+
+	assert.strictEqual(tray?.agents, 1);
+	assert.strictEqual(tray?.jobs, 1);
+	assert.strictEqual(tray?.rows.length, 3);
+	assert.strictEqual(tray?.plan, undefined);
+});
+
+test('an unfinished plan shows while a turn works on it, with the step in hand', () => {
+	const todos = { progress: '1/3', rows: [{ title: 'a', status: 'done' }, { title: 'b', status: 'in_progress' }, { title: 'c', status: 'pending' }] };
+
+	assert.deepStrictEqual(trayOf({ running: [], finished: [], todos }, true)?.plan, { done: 1, total: 3, step: 'b' });
+});
+
+test('nothing running and no turn: no tray', () => {
+	const todos = { progress: '1/2', rows: [{ title: 'a', status: 'done' }, { title: 'b', status: 'pending' }] };
+
+	assert.strictEqual(trayOf({ running: [], finished: [], todos }, false), undefined);
+	assert.strictEqual(trayOf(undefined, true), undefined);
 });

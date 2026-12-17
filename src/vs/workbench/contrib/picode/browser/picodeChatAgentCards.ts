@@ -14,6 +14,7 @@ import { localize } from '../../../../nls.js';
 import { CommandsRegistry, ICommandService } from '../../../../platform/commands/common/commands.js';
 import { IOpenerService } from '../../../../platform/opener/common/opener.js';
 import { registerWorkbenchContribution2, WorkbenchPhase } from '../../../common/contributions.js';
+import { EXPAND_TRAY_COMMAND } from './picodeAgentStatusPill.js';
 import { registerNativeCodeBlockRenderer } from '../../chat/browser/widget/chatContentParts/chatNativeCodeBlocks.js';
 
 /**
@@ -33,8 +34,8 @@ const STEPS_LANGUAGE = 'picode-steps';
 
 /** The connector's command that answers a card's rows. */
 const CARD_ROWS_COMMAND = 'picode.agents.cardRows';
-/** Opens Status, where every agent has its full detail. */
-const SHOW_STATUS_COMMAND = 'picode.status.show';
+/** Opens one agent's own transcript. */
+const TASKS_TRANSCRIPT_COMMAND = 'picode.tasks.openTranscript';
 
 /** How long a card with no agents yet says they are starting, before it gives up and hides. */
 const STARTING_GRACE_MS = 60_000;
@@ -151,7 +152,7 @@ function renderAgentsCard(text: string, complete: boolean, commandService: IComm
 	let disposed = false;
 	const header = append(element, $('.picode-agents-card-header'));
 	const list = append(element, $('.picode-agents-card-list', { role: 'list' }));
-	const openTasks = () => { void commandService.executeCommand(SHOW_STATUS_COMMAND, 'tasks'); };
+	const openTray = () => { void commandService.executeCommand(EXPAND_TRAY_COMMAND); };
 
 	// What one drawing listens to, dropped by the next one.
 	const drawn = store.add(new DisposableStore());
@@ -171,10 +172,12 @@ function renderAgentsCard(text: string, complete: boolean, commandService: IComm
 		if (!starting) {
 			append(titles, $('.picode-agents-card-subtitle')).textContent = cardSubtitle(rows, now);
 		}
-		const link = append(header, $('a.picode-agents-card-open', { role: 'button', tabIndex: 0 }));
-		append(link, $('span')).textContent = localize('picodeAgentCardOpenTasks', "Open in Tasks");
-		append(link, $(`span${ThemeIcon.asCSSSelector(Codicon.arrowRight)}`));
-		drawn.add(addDisposableListener(link, EventType.CLICK, openTasks));
+		if (starting || rows.some(isActive)) {
+			const link = append(header, $('a.picode-agents-card-open', { role: 'button', tabIndex: 0 }));
+			append(link, $('span')).textContent = localize('picodeAgentCardShowBelow', "Follow below");
+			append(link, $(`span${ThemeIcon.asCSSSelector(Codicon.arrowDown)}`));
+			drawn.add(addDisposableListener(link, EventType.CLICK, openTray));
+		}
 
 		for (const row of rows) {
 			const item = append(list, $('.picode-agents-card-row', { role: 'listitem', tabIndex: 0 }));
@@ -195,7 +198,7 @@ function renderAgentsCard(text: string, complete: boolean, commandService: IComm
 			if (row.startedAt !== undefined) {
 				time.textContent = duration((row.endedAt ?? now) - row.startedAt);
 			}
-			drawn.add(addDisposableListener(item, EventType.CLICK, openTasks));
+			drawn.add(addDisposableListener(item, EventType.CLICK, () => void commandService.executeCommand(TASKS_TRANSCRIPT_COMMAND, row.id)));
 		}
 	};
 

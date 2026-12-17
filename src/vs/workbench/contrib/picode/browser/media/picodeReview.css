@@ -1,0 +1,856 @@
+/*---------------------------------------------------------------------------------------------
+ *  Copyright (c) PiCode. All rights reserved.
+ *  Licensed under the MIT License. See License.txt in the project root for license information.
+ *--------------------------------------------------------------------------------------------*/
+
+/* The repository page (picodeReview.ts): actions on top, the side list, then changes or commits. */
+
+.picode-review {
+	--picode-review-codeline: color-mix(in srgb, var(--vscode-foreground) 12%, transparent);
+	display: flex;
+	flex-direction: column;
+	height: 100%;
+	min-height: 0;
+	font-size: 13px;
+	outline: none;
+	container-type: inline-size;
+}
+
+.picode-review.busy {
+	cursor: progress;
+}
+
+.picode-review button {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	font: inherit;
+	color: inherit;
+	background: transparent;
+	border: none;
+	border-radius: 6px;
+	cursor: pointer;
+}
+
+.picode-review button:focus-visible,
+.picode-review textarea:focus-visible,
+.picode-review select:focus-visible,
+.picode-review input:focus-visible {
+	outline: 1px solid var(--vscode-focusBorder);
+	outline-offset: -1px;
+}
+
+.picode-review button:disabled {
+	opacity: 0.4;
+	cursor: default;
+}
+
+.picode-review .picode-review-primary {
+	justify-content: center;
+	padding: 6px 18px;
+	font-weight: 600;
+	color: var(--vscode-button-foreground);
+	background: var(--vscode-button-background);
+}
+
+.picode-review .picode-review-secondary {
+	flex: none;
+	padding: 2px 10px;
+	border: 1px solid var(--picode-review-codeline);
+}
+
+.picode-review button:not(:disabled):not(.picode-review-primary):hover {
+	background: var(--vscode-toolbar-hoverBackground);
+}
+
+.picode-review-count {
+	padding: 0 6px;
+	border-radius: 999px;
+	font-size: 11px;
+	background: color-mix(in srgb, var(--vscode-foreground) 14%, transparent);
+}
+
+/* -- Toolbar ------------------------------------------------------------------------------------ */
+
+.picode-review-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 2px;
+	padding: 6px 8px;
+	border-bottom: 1px solid var(--picode-review-codeline);
+}
+
+.picode-review .picode-review-tool {
+	flex-direction: column;
+	gap: 2px;
+	min-width: 56px;
+	padding: 4px 8px;
+	font-size: 11px;
+}
+
+.picode-review-tool .codicon {
+	font-size: 17px;
+}
+
+.picode-review-tool .picode-review-count {
+	position: absolute;
+	transform: translate(14px, -3px);
+}
+
+.picode-review-where {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	margin: 0 auto;
+	min-width: 200px;
+	padding: 3px 16px;
+	border-radius: 8px;
+	background: color-mix(in srgb, var(--vscode-foreground) 6%, transparent);
+}
+
+.picode-review-where select {
+	color: inherit;
+	background: var(--vscode-dropdown-background);
+	border: none;
+	font: inherit;
+	font-weight: 600;
+}
+
+.picode-review-where > span {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	font-size: 11px;
+	color: var(--vscode-descriptionForeground);
+}
+
+.picode-review-where > span .codicon {
+	font-size: 12px;
+}
+
+/* -- Side list ---------------------------------------------------------------------------------- */
+
+.picode-review-columns {
+	display: grid;
+	grid-template-columns: 210px minmax(0, 1fr);
+	flex: 1;
+	min-height: 0;
+}
+
+.picode-review-nav {
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+	border-right: 1px solid var(--picode-review-codeline);
+}
+
+.picode-review-navlist {
+	flex: 1;
+	min-height: 0;
+	overflow: auto;
+	padding: 8px 6px;
+}
+
+.picode-review-navlist button {
+	display: flex;
+	width: 100%;
+	text-align: left;
+	white-space: nowrap;
+}
+
+.picode-review .picode-review-item {
+	padding: 4px 8px;
+}
+
+.picode-review-item > span:nth-child(2) {
+	flex: 1;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.picode-review-item.selected {
+	background: var(--vscode-list-inactiveSelectionBackground);
+}
+
+.picode-review-item.current {
+	font-weight: 700;
+}
+
+.picode-review .picode-review-section {
+	margin-top: 10px;
+	padding: 2px 4px;
+	font-weight: 700;
+}
+
+.picode-review-group {
+	padding-left: 12px;
+}
+
+.picode-review-remote {
+	padding: 2px 8px;
+	color: var(--vscode-descriptionForeground);
+}
+
+.picode-review-drift {
+	font-size: 11px;
+	color: var(--vscode-descriptionForeground);
+}
+
+.picode-review-mascot {
+	display: flex;
+	justify-content: center;
+	padding: 6px;
+}
+
+.picode-review-mascot .picode-mascot {
+	width: 100px;
+	height: 84px;
+}
+
+/* -- Changes ------------------------------------------------------------------------------------ */
+
+.picode-review-content {
+	min-width: 0;
+	min-height: 0;
+}
+
+.picode-review-content.changes {
+	display: grid;
+	grid-template-columns: minmax(220px, 340px) minmax(0, 1fr);
+}
+
+.picode-review-lists {
+	display: grid;
+	grid-template-rows: minmax(0, 3fr) minmax(0, 2fr);
+	min-height: 0;
+	border-right: 1px solid var(--picode-review-codeline);
+}
+
+.picode-review-list {
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+}
+
+.picode-review-list + .picode-review-list {
+	border-top: 1px solid var(--picode-review-codeline);
+}
+
+.picode-review-listhead {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	padding: 6px 8px;
+	border-bottom: 1px solid var(--picode-review-codeline);
+}
+
+.picode-review-listhead strong {
+	flex: 1;
+}
+
+.picode-review-tree {
+	flex: 1;
+	min-height: 0;
+	overflow: auto;
+	padding: 4px;
+}
+
+.picode-review-tree button {
+	display: flex;
+	width: 100%;
+	padding-block: 3px;
+	text-align: left;
+	white-space: nowrap;
+}
+
+.picode-review .picode-review-file.selected {
+	background: var(--vscode-list-activeSelectionBackground);
+	color: var(--vscode-list-activeSelectionForeground);
+}
+
+.picode-review-folder .codicon-chevron-down,
+.picode-review-folder .codicon-chevron-right {
+	font-size: 12px;
+}
+
+.picode-review-letter {
+	flex: none;
+	width: 14px;
+	height: 14px;
+	line-height: 14px;
+	text-align: center;
+	font-size: 11px;
+	font-weight: 700;
+	border-radius: 3px;
+	color: #1b1b1b;
+	background: #e2c044;
+}
+
+.picode-review-letter.added {
+	background: #4cc267;
+}
+
+.picode-review-letter.deleted,
+.picode-review-letter.conflict {
+	background: #e5534b;
+}
+
+.picode-review-base {
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.picode-review-right {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	min-height: 0;
+}
+
+.picode-review-diff {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-height: 0;
+}
+
+.picode-review-diffbar {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 6px 10px;
+	border-bottom: 1px solid var(--picode-review-codeline);
+}
+
+.picode-review-path {
+	flex: 1;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	text-align: center;
+}
+
+.picode-review-code {
+	flex: 1;
+	min-height: 0;
+	overflow: auto;
+	padding-bottom: 8px;
+	font-family: var(--monaco-monospace-font);
+	font-size: 12px;
+	line-height: 1.6;
+	user-select: text;
+}
+
+.picode-review-codeline {
+	display: flex;
+	width: max-content;
+	min-width: 100%;
+	white-space: pre;
+}
+
+.picode-review-number {
+	flex: none;
+	width: 38px;
+	padding-right: 6px;
+	text-align: right;
+	user-select: none;
+	color: var(--vscode-editorLineNumber-foreground);
+	border-right: 1px solid var(--picode-review-codeline);
+}
+
+.picode-review-sign {
+	flex: none;
+	width: 22px;
+	text-align: center;
+	user-select: none;
+	color: var(--vscode-descriptionForeground);
+}
+
+.picode-review-codeline.kind-add {
+	background: color-mix(in srgb, #4cc267 22%, transparent);
+}
+
+.picode-review-codeline.kind-del {
+	background: color-mix(in srgb, #e5534b 22%, transparent);
+}
+
+.picode-review-codeline.kind-hunk {
+	padding: 0 12px;
+	color: var(--vscode-descriptionForeground);
+	background: color-mix(in srgb, var(--vscode-foreground) 6%, transparent);
+}
+
+.picode-review-commitbox {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	padding: 10px;
+	border-top: 1px solid var(--picode-review-codeline);
+}
+
+.picode-review-commitbox input[type="text"],
+.picode-review-commitbox textarea {
+	box-sizing: border-box;
+	width: 100%;
+	padding: 6px 8px;
+	font: inherit;
+	color: var(--vscode-input-foreground);
+	background: var(--vscode-input-background);
+	border: 1px solid var(--vscode-input-border, var(--picode-review-codeline));
+	border-radius: 6px;
+}
+
+.picode-review-commitbox textarea {
+	resize: vertical;
+}
+
+.picode-review-commitfoot {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 12px;
+}
+
+.picode-review-commitfoot label {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+}
+
+.picode-review .picode-review-write {
+	padding: 2px 6px;
+	color: var(--vscode-textLink-foreground);
+}
+
+.picode-review-commitfoot .picode-review-primary {
+	margin-left: auto;
+}
+
+.picode-review-write.working .codicon {
+	animation: picode-review-pulse 1s ease-in-out infinite;
+}
+
+@keyframes picode-review-pulse {
+	50% { opacity: 0.25; transform: scale(0.8); }
+}
+
+.monaco-reduce-motion .picode-review-write.working .codicon,
+.picode-still .picode-review-write.working .codicon {
+	animation: none;
+}
+
+/* -- All commits -------------------------------------------------------------------------------- */
+
+.picode-review-content.commits {
+	display: grid;
+	grid-template-rows: minmax(0, 3fr) minmax(0, 2fr);
+}
+
+.picode-review-graph {
+	overflow: auto;
+	min-height: 0;
+}
+
+.picode-review .picode-review-row {
+	display: flex;
+	gap: 10px;
+	width: 100%;
+	height: 24px;
+	padding: 0 10px;
+	text-align: left;
+	white-space: nowrap;
+	border-radius: 0;
+}
+
+.picode-review .picode-review-row.selected {
+	background: var(--vscode-list-inactiveSelectionBackground);
+}
+
+.picode-review-lanes {
+	display: inline-flex;
+	flex: none;
+}
+
+.picode-review-lanes path {
+	fill: none;
+	stroke: var(--picode-lane);
+	stroke-width: 2;
+}
+
+.picode-review-lanes circle {
+	fill: var(--picode-lane);
+	stroke: var(--vscode-editor-background);
+	stroke-width: 1.5;
+}
+
+.picode-graph-0 { --picode-lane: #f0932b; }
+.picode-graph-1 { --picode-lane: #e8c547; }
+.picode-graph-2 { --picode-lane: #3d9bff; }
+.picode-graph-3 { --picode-lane: #4cc267; }
+.picode-graph-4 { --picode-lane: #c678dd; }
+.picode-graph-5 { --picode-lane: #e5534b; }
+.picode-graph-6 { --picode-lane: #2bc4c4; }
+.picode-graph-7 { --picode-lane: #e879a6; }
+
+.picode-review-title {
+	display: inline-flex;
+	flex: 1;
+	align-items: center;
+	gap: 6px;
+	min-width: 0;
+	overflow: hidden;
+}
+
+.picode-review-title > span:last-child {
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.picode-review-ref {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 3px;
+	padding: 0 6px;
+	font-size: 11px;
+	line-height: 17px;
+	border-radius: 4px;
+	border: 1px solid #f0932b;
+	background: color-mix(in srgb, #f0932b 18%, transparent);
+}
+
+.picode-review-ref .codicon {
+	font-size: 11px;
+}
+
+.picode-review-ref.head {
+	font-weight: 700;
+}
+
+.picode-review-ref.tag {
+	border-color: #8b82d6;
+	background: color-mix(in srgb, #8b82d6 20%, transparent);
+}
+
+.picode-review-ref.remote {
+	border-color: var(--picode-review-codeline);
+	background: color-mix(in srgb, var(--vscode-foreground) 8%, transparent);
+}
+
+.picode-review-author {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	width: 150px;
+	overflow: hidden;
+}
+
+.picode-review-avatar {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	width: 16px;
+	height: 16px;
+	font-size: 8px;
+	font-weight: 700;
+	border-radius: 3px;
+	color: #14161a;
+	background: var(--picode-lane, #4cc267);
+}
+
+.picode-review-avatar.big {
+	width: 38px;
+	height: 38px;
+	font-size: 15px;
+	border-radius: 6px;
+}
+
+.picode-review-hash {
+	width: 58px;
+	font-family: var(--monaco-monospace-font);
+	font-size: 11px;
+}
+
+.picode-review-date {
+	width: 92px;
+	font-size: 11px;
+	color: var(--vscode-descriptionForeground);
+}
+
+.picode-review-detail {
+	overflow: auto;
+	min-height: 0;
+	padding: 10px 16px;
+	border-top: 1px solid var(--picode-review-codeline);
+}
+
+.picode-review-detail h3 {
+	margin: 12px 0 6px;
+	font-size: 14px;
+	user-select: text;
+}
+
+.picode-review-detail pre {
+	margin: 0 0 10px;
+	white-space: pre-wrap;
+	user-select: text;
+}
+
+.picode-review-detailhead {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 12px 24px;
+}
+
+.picode-review-who {
+	display: flex;
+	flex-direction: column;
+	font-size: 12px;
+	user-select: text;
+}
+
+.picode-review-detailfile > button {
+	display: flex;
+	width: 100%;
+	padding: 3px 4px;
+	text-align: left;
+}
+
+.picode-review-detailfile > button[aria-expanded="true"] > .codicon {
+	transform: rotate(90deg);
+}
+
+.picode-review-detailfile .picode-review-code {
+	max-height: 320px;
+	margin-bottom: 8px;
+	border: 1px solid var(--picode-review-codeline);
+	border-radius: 6px;
+}
+
+/* -- Notes and empty pages ---------------------------------------------------------------------- */
+
+.picode-review-note {
+	padding: 8px 12px;
+	font-family: var(--vscode-font-family, inherit);
+	white-space: normal;
+	color: var(--vscode-descriptionForeground);
+}
+
+.picode-review-note.warning {
+	padding: 0;
+	color: var(--vscode-editorWarning-foreground);
+}
+
+.picode-review-empty {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 8px;
+	margin: auto;
+	padding: 24px;
+	text-align: center;
+	color: var(--vscode-descriptionForeground);
+}
+
+.picode-review-empty .picode-mascot {
+	width: 160px;
+	height: 135px;
+}
+
+/* A narrow page or a small floating window: less side list, then everything stacked. */
+@container (max-width: 900px) {
+	.picode-review-columns {
+		grid-template-columns: 170px minmax(0, 1fr);
+	}
+
+	.picode-review-content.changes {
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-rows: minmax(0, 2fr) minmax(0, 3fr);
+	}
+
+	.picode-review-lists {
+		border-right: none;
+		border-bottom: 1px solid var(--picode-review-codeline);
+	}
+
+	.picode-review-author,
+	.picode-review-hash {
+		display: none;
+	}
+}
+
+@container (max-width: 560px) {
+	.picode-review-columns {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.picode-review-nav {
+		display: none;
+	}
+}
+
+/* Thin scrollbars in the theme's ink, instead of the system's light ones. */
+.picode-review ::-webkit-scrollbar {
+	width: 10px;
+	height: 10px;
+}
+
+.picode-review ::-webkit-scrollbar-thumb {
+	background: var(--vscode-scrollbarSlider-background);
+	border: 2px solid transparent;
+	background-clip: padding-box;
+	border-radius: 999px;
+}
+
+.picode-review ::-webkit-scrollbar-thumb:hover {
+	background-color: var(--vscode-scrollbarSlider-hoverBackground);
+}
+
+.picode-review ::-webkit-scrollbar-corner,
+.picode-review ::-webkit-scrollbar-track {
+	background: transparent;
+}
+
+/* -- Pull requests (picodeReviewPulls.ts) ------------------------------------------------------- */
+
+.picode-review-content.pulls {
+	display: grid;
+	grid-template-columns: minmax(220px, 340px) minmax(0, 1fr);
+}
+
+.picode-review-content.pulls > .picode-review-empty {
+	grid-column: 1 / -1;
+}
+
+.picode-pulls-list {
+	overflow: auto;
+	min-height: 0;
+	padding: 6px;
+	border-right: 1px solid var(--picode-review-line);
+}
+
+.picode-review .picode-pulls-row {
+	display: flex;
+	justify-content: space-between;
+	width: 100%;
+	padding: 8px;
+	text-align: left;
+}
+
+.picode-review .picode-pulls-row.selected {
+	background: var(--vscode-list-inactiveSelectionBackground);
+}
+
+.picode-pulls-who {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	gap: 2px;
+}
+
+.picode-pulls-who strong,
+.picode-pulls-who small {
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+.picode-pulls-detail small,
+.picode-pulls-who small,
+.picode-pulls-empty {
+	color: var(--vscode-descriptionForeground);
+}
+
+.picode-pulls-status {
+	flex: none;
+	font-size: 11px;
+}
+
+.picode-pulls-status.passed,
+.picode-pulls-check.passed > .codicon {
+	color: #4cc267;
+}
+
+.picode-pulls-status.failed,
+.picode-pulls-check.failed > .codicon {
+	color: #e5534b;
+}
+
+.picode-pulls-status.running,
+.picode-pulls-check.running > .codicon {
+	color: #e2c044;
+}
+
+.picode-pulls-detail {
+	overflow: auto;
+	min-height: 0;
+	padding: 14px 18px;
+}
+
+.picode-pulls-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+}
+
+.picode-pulls-head h2 {
+	margin: 0;
+	font-size: 17px;
+	user-select: text;
+}
+
+.picode-pulls-card {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	margin-top: 12px;
+	padding: 10px 14px;
+	border: 1px solid var(--picode-review-line);
+	border-radius: 10px;
+}
+
+.picode-pulls-check {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.picode-pulls-check > span:nth-child(2) {
+	flex: 1;
+}
+
+.picode-review .picode-pulls-fix {
+	flex: none;
+	padding: 3px 10px;
+}
+
+.picode-pulls-detail pre {
+	margin: 0;
+	white-space: pre-wrap;
+	font-family: inherit;
+	user-select: text;
+}
+
+.picode-pulls-detail .picode-pulls-body {
+	margin-top: 10px;
+}
+
+.picode-pulls-empty {
+	margin-top: 8px;
+}
+
+@container (max-width: 900px) {
+	.picode-review-content.pulls {
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-rows: minmax(0, 2fr) minmax(0, 3fr);
+	}
+
+	.picode-pulls-list {
+		border-right: none;
+		border-bottom: 1px solid var(--picode-review-line);
+	}
+}

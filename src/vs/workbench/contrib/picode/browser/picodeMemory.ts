@@ -70,7 +70,7 @@ const MEMORY_CHECK_COMMAND = 'picode.memory.check';
 const MEMORY_CHECK_SUMMARY_COMMAND = 'picode.memory.checkSummary';
 const MEMORY_UPDATE_COMMAND = 'picode.memory.updateEngine';
 
-type MemoryTab = 'memories' | 'status';
+type MemoryTab = 'memories' | 'status' | 'tools';
 
 /** While the page is on screen, it reads the summary again this often. */
 const REFRESH_MS = 5000;
@@ -204,6 +204,7 @@ class PicodeMemoryEditor extends EditorPane {
 		const tabs: ReadonlyArray<{ id: MemoryTab; label: string }> = [
 			{ id: 'memories', label: localize('picode.memory.tab.memories', "Memories") },
 			{ id: 'status', label: localize('picode.memory.tab.status', "Status") },
+			{ id: 'tools', label: localize('picode.memory.tab.tools', "Tools") },
 		];
 		for (const tab of tabs) {
 			const button = append(this.tabsHost, $('button.picode-memory-tab', { type: 'button', role: 'tab', 'aria-selected': String(tab.id === this.tab) }));
@@ -232,9 +233,13 @@ class PicodeMemoryEditor extends EditorPane {
 		this.itemStore.clear();
 		this.drawTabs();
 		this.drawChips();
+		// Nothing to search among the tool cards.
+		this.search.parentElement!.hidden = this.tab === 'tools';
 		clearNode(this.content);
 		this.drawStatus();
-		if (this.tab === 'status') {
+		if (this.tab === 'tools') {
+			this.drawToolsTab();
+		} else if (this.tab === 'status') {
 			this.drawStatusTab();
 		} else {
 			this.drawMemoriesTab(query);
@@ -514,6 +519,41 @@ class PicodeMemoryEditor extends EditorPane {
 				this.itemStore.add(addDisposableListener(clear, EventType.CLICK, e => { e.stopPropagation(); void this.run(MEMORY_CLEAR_FILTER_COMMAND); }));
 			}
 		}
+	}
+
+	/** What memory is, how to use it, and the two chores the engine can do for the person. */
+	private drawToolsTab(): void {
+		const section = (icon: ThemeIcon, title: string, text: string, ...actions: { label: string; command: string }[]) => {
+			const card = append(this.content, $('.picode-memory-check'));
+			const heading = append(append(card, $('.picode-memory-check-head')), $('h2'));
+			append(heading, $(`span${ThemeIcon.asCSSSelector(icon)}`));
+			append(heading, $('span')).textContent = title;
+			append(card, $('p.picode-memory-help-text')).textContent = text;
+			if (actions.length === 0) {
+				return;
+			}
+			const row = append(card, $('.picode-memory-help-actions'));
+			for (const action of actions) {
+				const button = append(row, $('button.picode-memory-button', { type: 'button' }));
+				button.textContent = action.label;
+				this.itemStore.add(addDisposableListener(button, EventType.CLICK, () => void this.run(action.command)));
+			}
+		};
+		section(Codicon.database, localize('picode.memory.help.what', "What PiCode remembers"),
+			localize('picode.memory.help.whatText', "Decisions, fixes and preferences from your chats, grouped by project. It stays on this computer, and other agents you use here can read it too."));
+		section(Codicon.commentDiscussion, localize('picode.memory.help.ask', "Asking it to remember"),
+			localize('picode.memory.help.askText', "Say it in the chat: “remember that we release on Fridays”. To get it back, ask “what did we decide about releases?”."));
+		section(Codicon.save, localize('picode.memory.help.copy', "Backup copy"),
+			localize('picode.memory.help.copyText', "Save every memory to a file, or bring a copy back. Restoring never deletes what you have."),
+			{ label: localize('picode.memory.help.export', "Save a copy…"), command: 'picode.memory.export' },
+			{ label: localize('picode.memory.help.import', "Restore a copy…"), command: 'picode.memory.import' });
+		section(Codicon.combine, localize('picode.memory.help.tidy', "The same project twice"),
+			localize('picode.memory.help.tidyText', "If a project shows up under two names, you can merge them. You see the names before anything changes."),
+			{ label: localize('picode.memory.help.tidyAction', "Look for duplicates"), command: 'picode.memory.tidyProjects' });
+		section(Codicon.pulse, localize('picode.memory.help.fail', "If something fails"),
+			localize('picode.memory.help.failText', "The check looks at your memory and tells you what it finds, without changing anything."),
+			{ label: localize('picodePrefMemoryCheck', "Check memory"), command: MEMORY_CHECK_COMMAND },
+			{ label: localize('picode.memory.help.restart', "Restart memory"), command: 'picode.memory.restart' });
 	}
 
 	private drawStatusTab(): void {

@@ -24,7 +24,7 @@ import { IAgentSessionsService } from '../../chat/browser/agentSessions/agentSes
 import { sessionDateFromNow } from '../../chat/browser/agentSessions/agentSessionsViewer.js';
 import { ChatSessionStatus } from '../../chat/common/chatSessionsService.js';
 import { lastActivity, listOpenSessions } from './picodeAgentSearch.js';
-import { showPicodeChatHistoryPopover } from './picodeChatHistoryPopover.js';
+import { showPicodeSearch } from './picodeAgentSearch.js';
 import { sessionBelongsToWorkspace } from './picodeSessionProject.js';
 import { skeletonRows } from './picodeSkeleton.js';
 
@@ -84,7 +84,7 @@ export class PicodeRecentSessions extends Disposable {
 
 		this._register(addDisposableListener(this.viewAll, EventType.CLICK, () => {
 			this.closeMenu();
-			showPicodeChatHistoryPopover(this.instantiationService, this.viewAll, 'chatTopRight');
+			this.instantiationService.invokeFunction(showPicodeSearch, 'sessions');
 		}));
 
 		this._register(this.agentSessionsService.model.onDidChangeSessions(() => this.update()));

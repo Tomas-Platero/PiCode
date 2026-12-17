@@ -12,18 +12,11 @@
  */
 
 .picode-agent-status-pill {
-	display: none; /* The slot machinery reveals it with its docked/standalone classes. */
 	font-size: 12px;
 	color: var(--vscode-descriptionForeground);
 }
 
-.picode-agent-status-pill.chat-input-stack-docked,
-.picode-agent-status-pill.chat-input-stack-standalone {
-	display: block;
-}
-
-.picode-agent-status-turn,
-.picode-agent-status-jobs {
+.picode-agent-status-turn {
 	display: flex;
 	align-items: center;
 	gap: 5px;
@@ -45,13 +38,11 @@
 	to { transform: rotate(360deg); }
 }
 
-.picode-agent-status-activity,
-.picode-agent-status-count {
+.picode-agent-status-activity {
 	color: var(--vscode-foreground);
 	font-weight: 500;
 }
 
-.picode-agent-status-detail,
 .picode-agent-status-queued {
 	overflow: hidden;
 	text-overflow: ellipsis;
@@ -65,4 +56,77 @@
 
 .picode-agent-status-action:hover {
 	text-decoration: underline;
+}
+
+/* The tray: one card above the input, a line folded and a row per piece of work open. */
+.picode-tray {
+	container-type: inline-size;
+	margin: 4px 0;
+	padding: 2px 4px;
+	border: 1px solid color-mix(in srgb, var(--vscode-foreground) 12%, transparent);
+	border-radius: 10px;
+	background: color-mix(in srgb, var(--vscode-foreground) 4%, transparent);
+	max-height: 40vh;
+	overflow-y: auto;
+}
+
+.picode-tray-row {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-height: 24px;
+	padding: 0 8px;
+	border-radius: 6px;
+}
+
+.picode-tray-header:not([aria-expanded="false"]) {
+	border-bottom: 1px solid color-mix(in srgb, var(--vscode-foreground) 10%, transparent);
+	border-radius: 0;
+}
+
+.picode-tray-row.clickable {
+	cursor: pointer;
+}
+
+.picode-tray-row.clickable:hover {
+	background: color-mix(in srgb, var(--vscode-foreground) 8%, transparent);
+}
+
+.picode-tray-icon {
+	flex: none;
+	color: var(--vscode-textLink-foreground);
+}
+
+.picode-tray-title {
+	flex: 1 1 auto;
+	/* In a narrow chat (the Editor layout's side bar) the name keeps its room; the detail is what cuts. */
+	min-width: 45%;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	color: var(--vscode-foreground);
+}
+
+.picode-tray-detail {
+	flex: 0 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+.picode-tray-row.state-failed .picode-tray-icon,
+.picode-tray-row.state-failed .picode-tray-detail {
+	color: var(--vscode-errorForeground);
+}
+
+.monaco-reduce-motion .picode-agent-status-spin {
+	animation: none;
+}
+
+/* The Editor layout's narrow chat: the name is what matters, its detail is in the transcript. */
+@container (max-width: 260px) {
+	.picode-tray-detail {
+		display: none;
+	}
 }

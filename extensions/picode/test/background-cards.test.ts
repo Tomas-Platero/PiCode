@@ -18,6 +18,7 @@ import {
 	backgroundCompletionOf,
 	backgroundJobNumberOf,
 	backgroundResultOf,
+	backgroundStartFrom,
 	backgroundStartOf,
 	completionFailed,
 	finishedResultLine,
@@ -28,6 +29,8 @@ import {
 test('only the background tool becomes a card', () => {
 	assert.strictEqual(isBackgroundTool('background'), true);
 	assert.strictEqual(isBackgroundTool('bash'), false);
+	assert.strictEqual(isBackgroundTool('bash_background'), true);
+	assert.strictEqual(isBackgroundTool('monitor'), true);
 	assert.strictEqual(isBackgroundTool(undefined), false);
 });
 
@@ -172,3 +175,9 @@ test("gentle-pi's job notice becomes a finished card, with the output's colour c
 test("a monitor's batch of lines is not a job ending", () => {
 	assert.equal(backgroundCompletionOf({ ...gentleNotice, details: { gentleJobs: { ...gentleNotice.details.gentleJobs, kind: 'monitor', status: 'running', event: 'events' } } }), undefined);
 });
+
+test('a gentle-pi job is named by the details of its start', () => {
+	const result = { content: [{ type: 'text', text: 'Running.' }], details: { gentleJobs: { jobId: 'job-1', label: 'ping', status: 'running' } } };
+	assert.deepStrictEqual(backgroundStartFrom(result), { jobNumber: 'job-1', label: 'ping' });
+});
+

@@ -23,6 +23,7 @@
 
 import type { AgentTaskRow } from './gentle-agents-store';
 import type { BackgroundJobStatus } from './status-contract';
+import { agentActivity } from './agent-cards.ts';
 import { l10n } from './l10n.ts';
 import { GENERIC_PROVIDER_ERROR } from './subagent-failure.ts';
 
@@ -159,6 +160,36 @@ export function elapsedLabel(startedAt: number, now: number): string {
 /** The line that sums the board up: what is out right now. */
 export function taskSummary(board: TaskBoard): string {
 	return board.running.length === 0 ? l10n.t('Nothing running') : l10n.t('{0} running', board.running.length);
+}
+
+/** A row as the tray above the chat input draws it: its state, what it is doing, how long. */
+export interface TaskLine {
+	readonly kind: TaskRow['kind'];
+	readonly state: 'queued' | 'running' | 'waiting' | 'done' | 'failed' | 'stopped';
+	/** The words next to its name; empty when the name already says it all. */
+	readonly activity: string;
+	readonly time: string;
+	readonly startedAt?: number;
+	readonly endedAt?: number;
+}
+
+export function taskLine(row: TaskRow, now: number, explainFailure?: (id: string) => string | undefined): TaskLine {
+	const at = (startedAt: number | undefined, endedAt: number | undefined) => ({
+		time: startedAt === undefined ? '' : elapsedLabel(startedAt, endedAt ?? now),
+		...(startedAt === undefined ? {} : { startedAt }),
+		...(endedAt === undefined ? {} : { endedAt }),
+	});
+	if (row.kind === 'chat') {
+		return { kind: 'chat', state: 'running', activity: row.chat.activity ?? taskState(row), ...at(row.chat.startedAt, undefined) };
+	}
+	if (row.kind === 'job') {
+		const activity = row.job.label === undefined ? '' : row.job.command ?? '';
+		return { kind: 'job', state: row.job.endedAt === undefined ? 'running' : 'done', activity, ...at(row.job.startedAt, row.job.endedAt) };
+	}
+	const { agent } = row;
+	const state = agent.status === 'completed' ? 'done' : agent.status === 'cancelled' ? 'stopped' : agent.status === 'timed_out' ? 'failed' : agent.status;
+	const problem = agent.error === GENERIC_PROVIDER_ERROR ? explainFailure?.(agent.id) : undefined;
+	return { kind: 'agent', state, activity: problem ?? agentActivity(agent), ...at(agent.startedAt, agent.endedAt) };
 }
 
 /** One icon per kind of row: a row's icon is read before its label is. */

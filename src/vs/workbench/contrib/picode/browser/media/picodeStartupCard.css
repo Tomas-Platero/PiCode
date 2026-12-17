@@ -16,11 +16,12 @@
 	display: flex;
 	flex-direction: column;
 	gap: 10px;
-	border: 1px solid var(--vscode-widget-border, transparent);
-	border-radius: 8px;
-	background: var(--vscode-editorWidget-background);
+	/* It floats over panels painted in the same colour, so it is lifted: a lighter surface, a visible edge and a deeper shadow. */
+	border: 1px solid color-mix(in srgb, var(--vscode-foreground) 20%, transparent);
+	border-radius: 12px;
+	background: color-mix(in srgb, var(--vscode-foreground) 7%, var(--vscode-editorWidget-background));
 	color: var(--vscode-foreground);
-	box-shadow: 0 4px 16px var(--vscode-widget-shadow);
+	box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), 0 2px 8px rgba(0, 0, 0, 0.3);
 	font-family: var(--vscode-font-family);
 	font-size: var(--vscode-font-size);
 }

@@ -58,13 +58,14 @@ export function toolProgress(toolName: string, args: unknown): string {
 	if (isImageCreationTool(toolName)) {
 		return l10n.t('Generating image…');
 	}
-	const keys = IDENTIFYING_ARGUMENT[toolName];
+	const name = toolName === 'bash_background' || toolName === 'monitor' ? 'bash' : toolName;
+	const keys = IDENTIFYING_ARGUMENT[name];
 	const argument = keys === undefined ? undefined : firstString(args, keys);
 	if (argument === undefined) {
-		return toolName;
+		return name;
 	}
 	const shown = argument.length > MAX_ARGUMENT_CHARS ? `${argument.slice(0, MAX_ARGUMENT_CHARS - 1)}…` : argument;
-	return `${toolName} ${shown}`;
+	return `${name} ${shown}`;
 }
 
 /**

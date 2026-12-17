@@ -39,6 +39,7 @@ import { IAgentSessionsFilter } from '../../chat/browser/agentSessions/agentSess
 import { PICODE_LAYOUT_SETTING } from './picodeLayoutStyle.js';
 import { isListedSession, PICODE_AGENT_SEARCH_COMMAND_ID, PICODE_AGENT_SEARCH_ICON, PICODE_CUSTOMIZATION_COMMAND_ID, PICODE_CUSTOMIZATION_ICON } from './picodeAgentSearch.js';
 import { PICODE_SHOW_ARTIFACTS_COMMAND_ID } from './picodeArtifacts.js';
+import { PICODE_SHOW_REVIEW_COMMAND_ID } from './picodeReview.js';
 import { PICODE_SHOW_EXTENSIONS_COMMAND_ID } from './picodeExtensions.js';
 import { PICODE_SHOW_MEMORY_COMMAND_ID } from './picodeMemory.js';
 import { PicodeAgentInbox } from './picodeAgentInbox.js';
@@ -134,10 +135,14 @@ class PicodeAgentSessionsView extends ViewPane {
 		// Whether a new session works in a worktree is chosen under the chat, with its "Worktree" box.
 		row(Codicon.add, localize('picode.sessions.new', "New session"), createNewChat);
 		row(PICODE_AGENT_SEARCH_ICON, localize('picode.sessions.search', "Search"), () => this.commandService.executeCommand(PICODE_AGENT_SEARCH_COMMAND_ID));
+		// What the person works with, then what sets PiCode up.
+		append(actions, $('.picode-sessions-separator', { role: 'separator' }));
+		row(Codicon.gitCompare, localize('picode.review.title', "Changes"), () => this.commandService.executeCommand(PICODE_SHOW_REVIEW_COMMAND_ID));
 		row(Codicon.library, localize('picode.sessions.artifacts', "Artifacts"), () => this.commandService.executeCommand(PICODE_SHOW_ARTIFACTS_COMMAND_ID));
-		row(PICODE_CUSTOMIZATION_ICON, localize('picode.sessions.customization', "Customization"), () => this.commandService.executeCommand(PICODE_CUSTOMIZATION_COMMAND_ID, 'personalInstructions'));
-		row(Codicon.extensions, localize('picode.sessions.extensions', "Extensions"), () => this.commandService.executeCommand(PICODE_SHOW_EXTENSIONS_COMMAND_ID));
 		row(Codicon.database, localize('picode.sessions.memory', "Memory"), () => this.commandService.executeCommand(PICODE_SHOW_MEMORY_COMMAND_ID));
+		append(actions, $('.picode-sessions-separator', { role: 'separator' }));
+		row(Codicon.extensions, localize('picode.sessions.extensions', "Extensions"), () => this.commandService.executeCommand(PICODE_SHOW_EXTENSIONS_COMMAND_ID));
+		row(PICODE_CUSTOMIZATION_ICON, localize('picode.sessions.customization', "Customization"), () => this.commandService.executeCommand(PICODE_CUSTOMIZATION_COMMAND_ID, 'personalInstructions'));
 
 		// Drafts and the workspace's projects sit right under the top actions, compact and folded to a
 		// line when they have nothing to show: the conversations below keep the room that is left.

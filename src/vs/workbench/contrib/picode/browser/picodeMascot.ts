@@ -4,15 +4,15 @@
  *--------------------------------------------------------------------------------------------*/
 
 /**
- * PiCode's robot in a pose, for the header of a page: thinking (Memory) or looking through a
- * bookshelf (Artifacts). The same strokes as `picodeProductLogo.ts`, inlined so the body takes
+ * PiCode's robot in a pose, for the header of a page: thinking (Memory), looking through a
+ * bookshelf (Artifacts) or searching with a magnifying glass (Search). The same strokes as `picodeProductLogo.ts`, inlined so the body takes
  * the theme's colour and the parts can move (`media/picodeMascot.css`).
  */
 
 import './media/picodeMascot.css';
 import { $ } from '../../../../base/browser/dom.js';
 
-export type PicodeMascotPose = 'thinking' | 'library';
+export type PicodeMascotPose = 'thinking' | 'library' | 'searching' | 'repo';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const ACCENT = '#3B9BFF';
@@ -34,7 +34,7 @@ const stroke = (parent: SVGElement, d: string, width = 84, color = 'currentColor
 const dot = (parent: SVGElement, cx: number, cy: number, r: number, color = ACCENT, className?: string) =>
 	svgElement(parent, 'circle', { cx, cy, r, fill: color }, className);
 
-/** Head, legs and antenna: what both poses share. The arms are each pose's own. */
+/** Head, legs and antenna: what the poses share. The arms are each pose's own. */
 function robot(parent: SVGElement): { body: SVGElement; eyes: SVGElement } {
 	const body = svgElement(parent, 'g', {}, 'mascot-body');
 	stroke(body, 'M512 200 V152', 60);
@@ -89,15 +89,55 @@ function library(scene: SVGElement): void {
 	stroke(arm, 'M664 432 L820 350', 76);
 }
 
+/** A magnifying glass held up to one eye, then the other; the eye behind it looks twice as big. */
+function searching(scene: SVGElement): void {
+	const { body } = robot(scene);
+	// The arm is the mark's own bar, a little longer; the glass lies across its end.
+	stroke(body, 'M268 432 H868');
+	const glass = svgElement(body, 'g', {}, 'mascot-glass');
+	stroke(glass, 'M968 282 L800 488', 54, ACCENT);
+	svgElement(glass, 'circle', { cx: 1032, cy: 202, r: 104, fill: ACCENT, 'fill-opacity': 0.16, stroke: ACCENT, 'stroke-width': 44 });
+	stroke(glass, 'M984 170 Q1000 142 1032 140', 20, '#fff', 'mascot-glint');
+}
+
+/** A repository is the project's filing cabinet: the robot files a folder into it, faster while git is working. */
+function repo(scene: SVGElement): void {
+	const { body } = robot(scene);
+	stroke(body, 'M268 432 H664');
+	const rect = (parent: SVGElement, x: number, y: number, width: number, height: number, radius: number, fill: string, edge: number) =>
+		svgElement(parent, 'rect', { x, y, width, height, rx: radius, fill, stroke: ACCENT, 'stroke-width': edge });
+	const drawer = (x: number, y: number, width: number, height: number) => {
+		rect(body, x, y, width, height, 24, '#16345F', 30);
+		stroke(body, `M${x + width / 2 - 48} ${y + height / 2} H${x + width / 2 + 48}`, 30, '#E8EAF0');
+	};
+	const folder = (parent: SVGElement, x: number, y: number, color: string) =>
+		svgElement(parent, 'path', { d: `M${x} ${y + 150} V${y + 20} q0-20 20-20 h64 l30 34 h106 q20 0 20 20 v96 z`, fill: color, stroke: color, 'stroke-width': 20, 'stroke-linejoin': 'round' });
+	rect(body, 780, 330, 360, 460, 36, 'none', 34);
+	drawer(810, 520, 300, 110);
+	drawer(810, 650, 300, 110);
+	// Drawn behind the open drawer's front, so the folder goes into it.
+	folder(body, 890, 280, '#4CC267');
+	const filed = svgElement(body, 'g', {}, 'mascot-folder');
+	folder(svgElement(filed, 'g', { transform: 'rotate(-8 930 240)' }), 850, 190, '#F0932B');
+	drawer(742, 370, 350, 120);
+	const arm = svgElement(body, 'g', {}, 'mascot-filing');
+	stroke(arm, 'M664 432 Q720 432 756 340 L810 270');
+	dot(arm, 820, 258, 54, 'currentColor');
+}
+
 export function buildPicodeMascot(pose: PicodeMascotPose): HTMLElement {
 	const container = $(`div.picode-mascot.${pose}`, { 'aria-hidden': 'true' });
 	const svg = container.ownerDocument.createElementNS(SVG_NS, 'svg') as SVGSVGElement;
-	svg.setAttribute('viewBox', pose === 'thinking' ? '220 -90 1000 930' : '220 0 1060 880');
+	svg.setAttribute('viewBox', pose === 'thinking' ? '220 -90 1000 930' : pose === 'library' ? '220 0 1060 880' : pose === 'repo' ? '230 40 940 870' : '220 60 950 800');
 	const scene = svgElement(svg, 'g', { transform: 'translate(0,70)' });
 	if (pose === 'thinking') {
 		thinking(scene);
-	} else {
+	} else if (pose === 'library') {
 		library(scene);
+	} else if (pose === 'repo') {
+		repo(scene);
+	} else {
+		searching(scene);
 	}
 	container.appendChild(svg);
 	return container;

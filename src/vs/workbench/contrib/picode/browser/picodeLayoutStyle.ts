@@ -3,6 +3,7 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
+import { getActiveElement, isHTMLElement } from '../../../../base/browser/dom.js';
 import './media/picodeAgentLayout.css';
 import './media/picodeChatParts.css';
 import { localize, localize2 } from '../../../../nls.js';
@@ -521,6 +522,13 @@ class PicodeLayoutContribution extends Disposable implements IWorkbenchContribut
 	}
 
 	private async leaveAgent(): Promise<void> {
+		// Let go of the keyboard first: every part that changes place gives the focus back to where it
+		// was, and a terminal used in Agent that gets it opens the panel in the Editor layout.
+		const chatBefore = this.viewDescriptorService.getViewContainerById(CHAT_CONTAINER_ID);
+		const focused = getActiveElement();
+		if (chatBefore !== null && this.viewDescriptorService.getViewContainerLocation(chatBefore) === ViewContainerLocation.Panel && isHTMLElement(focused)) {
+			focused.blur();
+		}
 		await applyAgentSettings(this.configurationService, false);
 
 		// The columns: when this window moved them, or the chat still lives in the bottom panel (the
@@ -537,6 +545,17 @@ class PicodeLayoutContribution extends Disposable implements IWorkbenchContribut
 		this.storageService.remove(SAVED_PANEL_VISIBLE_KEY, StorageScope.WORKSPACE);
 		this.storageService.remove(SAVED_PANEL_POSITION_KEY, StorageScope.WORKSPACE);
 		this.storageService.remove(AGENT_ARRANGED_KEY, StorageScope.WORKSPACE);
+		// A view that is on screen when it moves is opened where it lands: put the explorer in front
+		// first, or a terminal used in Agent would bring the panel up in the Editor layout.
+		await this.openLayoutPane(EXPLORER_CONTAINER_ID, ViewContainerLocation.Sidebar);
+		// The editor first: while it is hidden the chat's panel counts as maximized, and hiding or
+		// moving it then would have the terminal come up over the whole window the next time.
+		this.layoutService.setPartHidden(false, Parts.EDITOR_PART);
+		// Moving the panel shows it, so it moves first. A closed panel then closes before the views
+		// move: a terminal that shows there for a moment asks to be revealed, and that request lands
+		// later and opens the panel again.
+		this.layoutService.setPanelPosition(positionFromString(panelPosition ?? 'bottom'));
+		this.layoutService.setPartHidden(!panelWasOpen, Parts.PANEL_PART);
 		for (const id of [CHAT_CONTAINER_ID, SESSIONS_CONTAINER_ID, ...REVIEW_TABS_FROM_PANEL]) {
 			this.placeForWindow(id, undefined);
 		}
@@ -545,11 +564,6 @@ class PicodeLayoutContribution extends Disposable implements IWorkbenchContribut
 		for (const id of REVIEW_TABS_FROM_PANEL) {
 			this.moveContainer(id, ViewContainerLocation.Panel);
 		}
-		// The editor first: while it is hidden the chat's panel counts as maximized, and hiding or
-		// moving it then would have the terminal come up over the whole window the next time.
-		this.layoutService.setPartHidden(false, Parts.EDITOR_PART);
-		this.layoutService.setPanelPosition(positionFromString(panelPosition ?? 'bottom'));
-		this.layoutService.setPartHidden(!panelWasOpen, Parts.PANEL_PART);
 		this.layoutService.setPartHidden(false, Parts.AUXILIARYBAR_PART);
 		await this.openLayoutPane(CHAT_CONTAINER_ID, ViewContainerLocation.AuxiliaryBar);
 	}

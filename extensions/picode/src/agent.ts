@@ -43,7 +43,7 @@ import {
 import { editorTools, toolSetSignature, type EditorToolInfo } from './mcpTools';
 import { toolInputText, toolOutputText, toolProgress } from './progress';
 import { appendDelta, commandEnded, commandStarted, extractCommandText, extractStreamText, forgetCommand, isStreamedCommand } from './command-output';
-import { piNotice, type PiNotices } from './pi-notices';
+import { firstCacheMiss, piNotice, type PiNotices } from './pi-notices';
 import { isMemoryTool, isMemoryWriteCall, memoryCard, memoryCardData, memoryToolCard, type MemoryCard, type MemoryCardState } from './memory-cards';
 import { LateTurnCollector, type LateTurnEvent } from './late-turn';
 import { AgentCardBook, agentsBlock, isSubagentTool, toolActivity, type AgentCardRow } from './agent-cards';
@@ -72,7 +72,7 @@ import {
 	backgroundCallOf,
 	backgroundCompletionOf,
 	backgroundResultOf,
-	backgroundStartOf,
+	backgroundStartFrom,
 	completionFailed,
 	finishedResultLine,
 	isBackgroundTool,
@@ -114,6 +114,7 @@ import { PROPOSE_INSTRUCTION_TOOL, instructionProposalExtension, type Instructio
 import { instructionLabels, instructionProposalsEnabled } from './instructions-ui';
 import { imageGenerationExtension } from './image-generation';
 import { summariseSessionUsage, type SessionUsage } from './session-usage';
+import { commitMessageRequest, COMMIT_MESSAGE_PROMPT, messageSources } from './review-repo';
 import { cleanEnhanced, ENHANCE_CANCEL_COMMAND, ENHANCE_COMMAND, ENHANCE_SYSTEM_PROMPT, enhanceRequest, matchingMemories, projectInstructions, referencedPaths, type EnhanceFile } from './prompt-enhance';
 export type { SessionUsage };
 
@@ -428,13 +429,13 @@ function pushMemoryCard(
  * is pushed when the call starts and updated when its result arrives, which is what "running in the
  * background" should look like while it is true.
  */
-function pushBackgroundCard(stream: vscode.ChatResponseStream, toolCallId: string, call: BackgroundCall, jobNumber: string | undefined, log: (line: string) => void): void {
+function pushBackgroundCard(stream: vscode.ChatResponseStream, toolCallId: string, call: BackgroundCall, jobNumber: string | undefined, log: (line: string) => void, failed = false): void {
 	try {
 		const subagent = new vscode.ChatSubagentToolInvocationData(
 			jobNumber === undefined ? vscode.l10n.t('Starting in the background') : vscode.l10n.t('Running in the background'),
 			call.label ?? vscode.l10n.t('background job'),
 			call.command ?? '',
-			runningResultLine(jobNumber),
+			failed ? vscode.l10n.t('failed') : runningResultLine(jobNumber),
 		);
 		const part = new vscode.ChatToolInvocationPart(BACKGROUND_TOOL, toolCallId);
 		part.toolSpecificData = subagent;
@@ -1052,14 +1053,16 @@ export async function runTurn(session: PiSession, prompt: string, stream: vscode
 					// The result is what the card can always count on: it names the job, and it repeats the
 					// label the call carried — which is what keeps the card honest when the call's own
 					// arguments are not readable from here (they do arrive serialised often enough).
-					const start = backgroundStartOf(backgroundResultOf(event.result));
+					const start = backgroundStartFrom(event.result);
 					const call = backgroundCallOf(endArgs);
 					pushBackgroundCard(stream, event.toolCallId, {
 						...call,
 						...(call.label === undefined && start.label !== undefined ? { label: start.label } : {}),
-					}, start.jobNumber, log);
+					}, start.jobNumber, log, event.isError === true);
 					// The same fact feeds the pill above the chat input: the job is **running now**.
-					const tracked = backgroundJobStartOf(backgroundResultOf(event.result));
+					// gentle-pi's jobs are tracked by `watchAgentWork`, under their own id: registering
+					// them here too would list each command twice.
+					const tracked = event.toolName === 'background' ? backgroundJobStartOf(backgroundResultOf(event.result)) : undefined;
 					if (tracked !== undefined) {
 						const label = call.label ?? tracked.label;
 						backgroundJobs.start({
@@ -1803,7 +1806,7 @@ const EXTENSION_START_TIMEOUT_MS = 15_000;
  * still runs.
  */
 export async function bindSessionExtensions(session: PiSession, log: (line: string) => void, turn: TurnHolder = turnContext, chatKey?: string): Promise<void> {
-	watchAgentWork(session);
+	watchAgentWork(session, chatKey);
 	if (typeof session.bindExtensions !== 'function') {
 		return;
 	}
@@ -2118,6 +2121,8 @@ const DEFAULT_COMPACTION_RESERVE = 16_384;
 
 /** The background jobs this window's agent left running, as the pill above the chat input reads them. */
 const backgroundJobs = new BackgroundJobTracker();
+/** The chat whose plan `agentTodos` holds. */
+let todosChat: string | undefined;
 
 /** The task list the agent keeps while it works: the Tasks block and the status column draw it. */
 const agentTodos = new TodoTracker();
@@ -2157,10 +2162,9 @@ export const onDidChangeBusySessions = busySessionsChanged.event;
  */
 export function busySessions(): ReadonlyMap<string, string> {
 	const busy = new Map<string, string>();
-	const owner = gentleAgents.currentOwner;
-	const activeAgents = gentleAgents.current().filter(row => isActiveStatus(row.status)).length;
 	for (const [chatKey, sessionId] of chatSessionIds) {
-		if (owner === chatKey && activeAgents > 0) {
+		const activeAgents = gentleAgents.current(chatKey).filter(row => isActiveStatus(row.status)).length;
+		if (activeAgents > 0) {
 			busy.set(sessionId, activeAgents === 1 ? vscode.l10n.t('1 agent working') : vscode.l10n.t('{0} agents working', activeAgents));
 		} else if (lateTurnChats.has(chatKey)) {
 			busy.set(sessionId, vscode.l10n.t('Working on its own'));
@@ -2176,7 +2180,7 @@ function registerAgentCards(context: vscode.ExtensionContext): void {
 		set: value => { void context.globalState.update(AGENT_CARDS_KEY, value); },
 	});
 	context.subscriptions.push(vscode.commands.registerCommand(AGENT_CARD_ROWS_COMMAND, (chat: unknown, since: unknown) =>
-		typeof chat === 'string' && typeof since === 'number' ? agentCards.rows(chat, since, gentleAgents.current(), gentleAgents.currentOwner) : []));
+		typeof chat === 'string' && typeof since === 'number' ? agentCards.rows(chat, since, gentleAgents.current(chat), chat) : []));
 	let lastBusy = '';
 	const stop = gentleAgents.onDidChange(() => {
 		void vscode.commands.executeCommand(AGENT_CARDS_CHANGED_COMMAND).then(undefined, () => undefined);
@@ -2191,8 +2195,8 @@ function registerAgentCards(context: vscode.ExtensionContext): void {
 }
 
 /** The list to show now, or `undefined` when there is none (or it ended long ago). */
-export function currentTodos(): TodoBoard | undefined {
-	const board = agentTodos.current(Date.now());
+export function currentTodos(chat?: string): TodoBoard | undefined {
+	const board = chat === undefined || chat === todosChat ? agentTodos.current(Date.now()) : undefined;
 	const activity = agentActivity ?? lateTurnActivity;
 	return board === undefined ? undefined : { ...board, working: runningTurns > 0 || lateTurnsRunning > 0, ...(activity === undefined ? {} : { activity }) };
 }
@@ -2267,7 +2271,7 @@ function watchLateTurns(session: PiSession, chatKey: string, log: (line: string)
  * enough: a job usually ends after its turn did, and pi's notice about it (and the turn it starts)
  * would reach nobody.
  */
-function watchAgentWork(session: PiSession): void {
+function watchAgentWork(session: PiSession, chatKey = ''): void {
 	const commands = new Map<string, unknown>();
 	session.subscribe(event => {
 		if (event.type === 'tool_execution_start' && typeof event.toolCallId === 'string') {
@@ -2277,7 +2281,7 @@ function watchAgentWork(session: PiSession): void {
 		if (event.type === 'message_end') {
 			const ended = gentleJobEndedBy(event.message);
 			if (ended !== undefined) {
-				backgroundJobs.complete({ id: ended.key });
+				backgroundJobs.complete({ id: ended.key }, Date.now(), chatKey);
 				notifyAgentStatus();
 			}
 			return;
@@ -2295,6 +2299,7 @@ function watchAgentWork(session: PiSession): void {
 			const list = todoFromResult(event.result);
 			if (list !== undefined) {
 				agentTodos.set(list, Date.now());
+				todosChat = chatKey;
 				recordPlanSteps(session.sessionId, list);
 				notifyAgentStatus();
 			}
@@ -2312,9 +2317,9 @@ function watchAgentWork(session: PiSession): void {
 				...(job.label === undefined ? {} : { label: job.label }),
 				...(command === undefined ? {} : { command }),
 				...(job.outputPath === undefined ? {} : { outputPath: job.outputPath }),
-			}, Date.now());
+			}, Date.now(), chatKey);
 		} else {
-			backgroundJobs.complete({ id: job.key });
+			backgroundJobs.complete({ id: job.key }, Date.now(), chatKey);
 		}
 		notifyAgentStatus();
 	});
@@ -2389,13 +2394,13 @@ export function cancelQueuedTurns(): number {
  * `picode.backgroundJobs` command gives the pill. An empty list is an honest "nothing
  * running", and is what a window with no live session answers too.
  */
-export function runningBackgroundJobs(): ReturnType<typeof backgroundJobRows> {
-	return backgroundJobRows(backgroundJobs.list(), Date.now());
+export function runningBackgroundJobs(chat?: string): ReturnType<typeof backgroundJobRows> {
+	return backgroundJobRows(backgroundJobs.list(chat), Date.now());
 }
 
 /** The background jobs that ended most recently, newest first: the Tasks block lists them as done. */
-export function finishedBackgroundJobs(): ReturnType<typeof finishedJobRows> {
-	return finishedJobRows(backgroundJobs.finished());
+export function finishedBackgroundJobs(chat?: string): ReturnType<typeof finishedJobRows> {
+	return finishedJobRows(backgroundJobs.finished(chat));
 }
 
 /**
@@ -3055,7 +3060,7 @@ export function registerPiAgent(context: vscode.ExtensionContext, deps: AgentDep
 					const entries = key === 'reasoningDrops' ? manager?.getBranch?.() ?? manager?.getEntries()
 						: key === 'cacheMisses' ? manager?.getEntries() : undefined;
 					const notice = piNotice(event, { [key]: true }, entries ?? []);
-					if (notice) {
+					if (notice && (key !== 'cacheMisses' || firstCacheMiss(noticeSession.sessionId))) {
 						const title = noticeSession.sessionName?.trim();
 						const message = title && title.length <= 80 && !/[\\/:]/.test(title)
 							? vscode.l10n.t('{0}: {1}', title, notice) : notice;
@@ -3589,6 +3594,45 @@ const handler: vscode.ChatRequestHandler = async (request, _context, stream, tok
 	const enhancing = new Map<string, AbortController>();
 	// What a rewrite built to reach the models, kept: loading the agent again on every tap is slow.
 	const enhanceServices = new Map<string, PiServices>();
+	// The Review page's "Write it for me": one plain request about the staged changes.
+	context.subscriptions.push(vscode.commands.registerCommand('picode.review.message', async (root: unknown): Promise<string | undefined> => {
+		if (typeof root !== 'string') {
+			return undefined;
+		}
+		try {
+			const loaded = await loadSdk(deps.distributionRoot, deps.log);
+			if (loaded === undefined) {
+				throw new Error(vscode.l10n.t('PiCode is not set up yet.'));
+			}
+			const agentDir = chatAgentDir(deps.distributionRoot);
+			let services = liveChatServices(root, agentDir);
+			if (services === undefined) {
+				pinAgentDir(agentDir);
+				services = await loaded.sdk.createAgentSessionServices({ cwd: root, ...(agentDir === undefined ? {} : { agentDir }), ...settingsForFolder(loaded.sdk, root, agentDir) });
+			}
+			const provider = services.settingsManager.getDefaultProvider();
+			const id = services.settingsManager.getDefaultModel();
+			const model = [...chats.values()].map(chat => chat.session?.model).find(open => open !== undefined)
+				?? (provider === undefined || id === undefined ? undefined : services.modelRuntime.getModel(provider, id) ?? services.modelRuntime.getModel(provider, id.slice(provider.length + 1)));
+			if (model === undefined) {
+				throw new Error(vscode.l10n.t('Pick a model for this chat first.'));
+			}
+			const { patch, previous } = await messageSources(root);
+			const answer = await services.modelRuntime.completeSimple(model, {
+				systemPrompt: COMMIT_MESSAGE_PROMPT,
+				messages: [{ role: 'user', content: commitMessageRequest(patch, previous), timestamp: Date.now() }],
+			});
+			if (answer.stopReason === 'error' || answer.stopReason === 'aborted') {
+				throw new Error(answer.errorMessage ?? vscode.l10n.t('It did not answer.'));
+			}
+			return cleanEnhanced(answer.content.map(block => block.type === 'text' ? block.text : '').join(''), '') ?? '';
+		} catch (error) {
+			const message = error instanceof Error ? error.message : String(error);
+			deps.log(`commit message failed: ${message}`);
+			void vscode.window.showWarningMessage(vscode.l10n.t('PiCode could not write the message: {0}', message));
+			return undefined;
+		}
+	}));
 	context.subscriptions.push(vscode.commands.registerCommand(ENHANCE_CANCEL_COMMAND, (chatKey: unknown) => {
 		if (typeof chatKey === 'string') {
 			enhancing.get(chatKey)?.abort();

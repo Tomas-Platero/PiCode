@@ -40,6 +40,15 @@ function modelOf(message: Record<string, unknown>): string | undefined {
 	return typeof provider === 'string' && typeof model === 'string' ? `${provider}/${model}` : undefined;
 }
 
+const toldCacheMiss = new Set<string>();
+
+/** The cache notice is said once per conversation: after that there is nothing new to act on. */
+export function firstCacheMiss(conversation: string): boolean {
+	if (toldCacheMiss.has(conversation)) { return false; }
+	toldCacheMiss.add(conversation);
+	return true;
+}
+
 /** Convert live pi events to optional, user-facing notices. */
 export function piNotice(event: unknown, enabled: PiNotices, entries: readonly unknown[]): string | undefined {
 	const item = record(event);

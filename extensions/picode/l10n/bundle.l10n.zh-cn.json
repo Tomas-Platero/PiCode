@@ -836,5 +836,22 @@
 	"🧠 Thinking set to **{0}**.": "🧠 思考强度已设为 **{0}**。",
 	"🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.": "🧠 思考强度: **{0}**。可使用 `/thinking <level>` 选择: {1}。",
 	"PiCode could not tell which provider to remove.": "PiCode 无法确定要移除哪个提供方。",
-	"There was nothing left to remove.": "已经没有任何可移除的内容了。"
+	"There was nothing left to remove.": "已经没有任何可移除的内容了。",
+	"The AI service refused the key or sign-in. Check it in Settings, under Providers and models.": "AI 服务拒绝了密钥或登录。请在设置的“提供商和模型”中检查。",
+	"Around this memory": "这条记忆的前后",
+	"Before": "之前",
+	"After": "之后",
+	"Save copy": "保存副本",
+	"A copy of your memory was saved.": "已保存你的记忆副本。",
+	"The copy could not be saved: {0}": "无法保存副本：{0}",
+	"Add the memories from this copy? Nothing you have now is deleted.": "要添加此副本中的记忆吗？现有内容不会删除。",
+	"Your memories were restored.": "你的记忆已恢复。",
+	"The copy could not be restored: {0}": "无法恢复副本：{0}",
+	"No project is saved under two names.": "没有以两个名称保存的项目。",
+	"Merge the projects saved under two names?": "要合并以两个名称保存的项目吗？",
+	"The projects were merged.": "项目已合并。",
+	"The projects could not be merged: {0}": "无法合并项目：{0}",
+	"The memory engine did not answer. Nothing was changed.": "记忆没有响应。未做任何更改。",
+	"The memory engine was started by another program, so PiCode does not stop it.": "记忆引擎由其他程序启动，因此 PiCode 不会停止它。",
+	"PiCode could not write the message: {0}": "PiCode 无法编写消息：{0}"
 }

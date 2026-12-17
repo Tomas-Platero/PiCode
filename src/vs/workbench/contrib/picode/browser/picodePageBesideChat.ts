@@ -14,6 +14,7 @@ import { URI } from '../../../../base/common/uri.js';
 import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
 import { ServicesAccessor } from '../../../../platform/instantiation/common/instantiation.js';
 import { EditorInput } from '../../../common/editor/editorInput.js';
+import { IEditorGroupsService } from '../../../services/editor/common/editorGroupsService.js';
 import { IEditorService } from '../../../services/editor/common/editorService.js';
 import { IWorkbenchLayoutService, Parts } from '../../../services/layout/browser/layoutService.js';
 import { picodeLayoutOf } from './picodeLayoutStyle.js';
@@ -30,8 +31,17 @@ export async function openPicodePage<T extends PicodePage>(accessor: ServicesAcc
 	const editorService = accessor.get(IEditorService);
 	const layoutService = accessor.get(IWorkbenchLayoutService);
 	const configurationService = accessor.get(IConfigurationService);
+	const groupsService = accessor.get(IEditorGroupsService);
 	pageClasses.add(page);
 	const input = editorService.editors.find(editor => editor instanceof page) ?? create();
+	// A page moved to its own window is shown there; only one in this window takes the chat's place.
+	const inMainWindow = () => groupsService.mainPart.groups.some(group => group.editors.some(isPage));
+	const detached = groupsService.groups.find(group => group.contains(input) && !groupsService.mainPart.groups.includes(group));
+	if (detached) {
+		await detached.openEditor(input, { pinned: true });
+		detached.focus();
+		return;
+	}
 	await editorService.openEditor(input, { pinned: true });
 	if (picodeLayoutOf(configurationService) !== 'agent' || chatSteppedAside || !layoutService.isVisible(Parts.PANEL_PART)) {
 		return;
@@ -42,7 +52,7 @@ export async function openPicodePage<T extends PicodePage>(accessor: ServicesAcc
 	layoutService.setPartHidden(true, Parts.PANEL_PART);
 	let closing = false;
 	store.add(editorService.onDidCloseEditor(event => {
-		if (isPage(event.editor) && !editorService.editors.some(isPage) && !closing) {
+		if (isPage(event.editor) && !inMainWindow() && !closing) {
 			closing = true;
 			layoutService.setPartHidden(false, Parts.PANEL_PART);
 			store.dispose();

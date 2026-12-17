@@ -138,6 +138,9 @@ export class AuxiliaryBarPart extends AbstractPaneCompositePart {
 		this.configuration = this.resolveConfiguration();
 
 		this._register(configurationService.onDidChangeConfiguration(e => {
+			if (e.affectsConfiguration('picode.appearance.layout')) {
+				this.applyAgentTitle();
+			}
 			if (e.affectsConfiguration(LayoutSettings.ACTIVITY_BAR_LOCATION)) {
 				this.configuration = this.resolveConfiguration();
 				this.onDidChangeActivityBarLocation();
@@ -184,6 +187,19 @@ export class AuxiliaryBarPart extends AbstractPaneCompositePart {
 		if (id) {
 			this.onTitleAreaUpdate(id);
 		}
+	}
+
+	override create(parent: HTMLElement): void {
+		super.create(parent);
+		this.applyAgentTitle();
+	}
+
+	/**
+	 * In the Agent layout this bar holds only the sessions column, which says what it is by what it
+	 * lists: a "Sessions" title above "New session" only repeats it, so the row is left out.
+	 */
+	private applyAgentTitle(): void {
+		this.setTitleHidden(this.configurationService.getValue<string>('picode.appearance.layout') === 'agent');
 	}
 
 	override updateStyles(): void {

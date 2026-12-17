@@ -836,5 +836,22 @@
 	"🧠 Thinking set to **{0}**.": "🧠 Raciocínio definido como **{0}**.",
 	"🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.": "🧠 Raciocínio: **{0}**. Escolha um com `/thinking <nível>`: {1}.",
 	"PiCode could not tell which provider to remove.": "O PiCode não conseguiu identificar qual provedor remover.",
-	"There was nothing left to remove.": "Não sobrou nada para remover."
+	"There was nothing left to remove.": "Não sobrou nada para remover.",
+	"The AI service refused the key or sign-in. Check it in Settings, under Providers and models.": "O serviço de IA recusou a chave ou o login. Verifique em Configurações, em Provedores e modelos.",
+	"Around this memory": "Em torno desta lembrança",
+	"Before": "Antes",
+	"After": "Depois",
+	"Save copy": "Salvar cópia",
+	"A copy of your memory was saved.": "Uma cópia da sua memória foi salva.",
+	"The copy could not be saved: {0}": "Não foi possível salvar a cópia: {0}",
+	"Add the memories from this copy? Nothing you have now is deleted.": "Adicionar as lembranças desta cópia? Nada do que você tem é apagado.",
+	"Your memories were restored.": "Suas lembranças foram restauradas.",
+	"The copy could not be restored: {0}": "Não foi possível restaurar a cópia: {0}",
+	"No project is saved under two names.": "Nenhum projeto está salvo com dois nomes.",
+	"Merge the projects saved under two names?": "Unir os projetos salvos com dois nomes?",
+	"The projects were merged.": "Os projetos foram unidos.",
+	"The projects could not be merged: {0}": "Não foi possível unir os projetos: {0}",
+	"The memory engine did not answer. Nothing was changed.": "A memória não respondeu. Nada foi alterado.",
+	"The memory engine was started by another program, so PiCode does not stop it.": "Outro programa iniciou o mecanismo de memória, então o PiCode não o encerra.",
+	"PiCode could not write the message: {0}": "O PiCode não conseguiu escrever a mensagem: {0}"
 }

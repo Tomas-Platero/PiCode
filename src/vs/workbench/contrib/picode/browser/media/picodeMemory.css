@@ -832,3 +832,24 @@
 		transition: none !important;
 	}
 }
+
+.picode-memory-help-text {
+	margin: 8px 0 0;
+	line-height: 1.5;
+	color: var(--vscode-descriptionForeground);
+}
+
+.picode-memory-help-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-top: 12px;
+}
+
+.picode-memory-search[hidden] {
+	display: none;
+}
+
+.picode-memory-check + .picode-memory-check {
+	margin-top: 12px;
+}
