@@ -281,7 +281,7 @@
 	"picode.imageViewer.width": "너비",
 	"picode.imageViewer.zoomIn": "확대",
 	"picode.imageViewer.zoomOut": "축소",
-	"picode.import.title": "Pi 또는 {0}에서 가져오기",
+	"picode.import.title": "PiCode 또는 {0}에서 가져오기",
 	"picode.import.unavailable": "이 빌드에서는 가져오기 창을 사용할 수 없습니다.",
 	"picode.layoutAgentIcon": "레이아웃 스위치의 Agent 레이아웃 아이콘.",
 	"picode.layoutEditorIcon": "레이아웃 스위치의 Editor 레이아웃 아이콘.",
