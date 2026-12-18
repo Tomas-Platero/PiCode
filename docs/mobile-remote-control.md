@@ -163,7 +163,7 @@ End-to-end gate after slice 5 and again after 7: local portable build + Android 
 4. ~~Live mirroring~~ **Decided (owner, 2026-12-18): included in v1** (section 3.8, slice 6b).
 5. ~~Platforms first~~ **Decided (owner, 2026-12-18): Windows only for v1.** The bridge code stays portable (no Windows-only APIs), but macOS/Linux are neither built nor tested nor offered in the UI until a later decision.
 6. **Release line:** deferred by the owner (2026-12-18). No version is assumed; the switch stays off by default whichever line ships it.
-7. **Docs language:** the brief asks for English docs; `AGENTS.md` says `docs/` is Spanish. This file is English per the brief; confirm for the user-facing `docs/MOBILE.md`.
+7. ~~Docs language~~ **Decided (owner, 2026-12-18): English** for this plan and for `docs/MOBILE.md`, an exception to the Spanish rule for `docs/` in `AGENTS.md`.
 
 ## 9. Verification of this plan's own claims
 
