@@ -18,7 +18,7 @@ Hard constraints (from the brief and `PiCode-mobile/CLAUDE.md`): always WSS + au
 | There is already a main-process service pattern for a machine-scoped, **off-by-default** local entry point: setting `picode.agentBridge.enabled` (`ConfigurationScope.MACHINE`), `src/vs/code/electron-main/picodeAgentBridge.ts`, window side in `contrib/picode/electron-browser/picodeAgentBridge.ts`, Settings row in `picodePreferencesPages.ts`. Its design doc even reserves `session.subscribe/send/interrupt`. | `docs/ENTRADA-LOCAL.md` | Reuse the pattern for lifecycle, setting, and window IPC. Do **not** reuse that pipe: it is Windows-only and local-only; the phone needs WSS. |
 | The `picode://` URL scheme already belongs to the editor (auth callback: `picodeAuthCallback.ts`). The phone's pairing link is `picode://pair?...`. | `picodeAuthCallback.ts`, `PiCode-mobile/bridge/src/pairing-uri.ts` | If the user clicks the copied link on the PC, the editor's URL handler receives it. It must ignore/refuse host `pair` (slice 7, with a test). |
 | `extensions/picode` has no runtime dependencies and compiles with plain `gulp compile-extension:picode`. The repo root already depends on `ws` ^8.23; `qrcode` and `selfsigned` (bridge deps) are not in the tree. | `extensions/picode/package.json`, root `package.json` | Bridge cannot live in the extension without adding a bundling step. `ws` is free; `selfsigned` is one new, pinned, audited dependency; QR drawing is done in the UI with a small vendored encoder (no `qrcode` package). |
-| Pi's slash commands travel inside `prompt` text. The bridge's command allowlist cannot see them. | `bridge/src/protocol.ts` (`ALLOWED_PI_COMMANDS`) | A phone could type `/gentle:yolo` (**verify** the exact command) and flip the profile to a no-ask mode. Needs a prompt-level guard (slice 7). Today the editor chat itself runs without confirmations by the owner's choice (`AGENTS.md`, 2026-11-08); phone sessions get a stricter default. |
+| Pi's slash commands travel inside `prompt` text. The bridge's command allowlist cannot see them. | `bridge/src/protocol.ts` (`ALLOWED_PI_COMMANDS`) | A phone could type `/gentle:yolo` (**verify** the exact command) and flip the profile to a no-ask mode. Needs a prompt-level guard (slice 7). Today the editor chat itself runs without confirmations by the owner's choice (`AGENTS.md`, 2026-11-08); phone sessions behave like the editor chat (owner decision 2026-12-18), but the phone can never change the permission mode. |
 | Bridge `DeviceStore` deliberately stores no `lastSeen` (it would race a revoke from the CLI). | `bridge/src/auth.ts` | "Last seen" needs a separate store the editor reads (see 3.4). |
 
 ## 3. Architecture
@@ -55,7 +55,7 @@ Phone (Android app) <== WSS, pinned cert fingerprint, device token ==> Bridge
 3. **Commands from the controller:** `issue_pairing_code`, `list_devices`, `revoke_device`, `set_roots`, `stop`.
 4. **Last seen:** an in-memory map updated on auth, flushed to a separate `lastseen.json` (never the device store) so a revoke is never clobbered.
 5. **Session index** (slice 6): `list_stored_sessions` and `open_session {file}`; the pure transcript parsing is extracted from `sessions-provider.ts` into a vscode-free module used by both the extension and the bridge.
-6. **Prompt guard** (slice 7): refuse prompts whose first token is a known permission-mode command; force the phone's session permission mode to "ask" (**verify** how gentle-pi sets mode and whether it can be pinned at launch).
+6. **Prompt guard** (slice 7): refuse prompts whose first token is a known permission-mode command, so the phone can never raise the profile's mode (e.g. to a no-ask mode). Phone sessions use the profile's current mode, like the editor chat (**verify** how gentle-pi sets mode).
 
 ### 3.4 State and secrets
 
@@ -114,7 +114,7 @@ Naming: user-facing section "**Phone**", app "PiCode Mobile" (open question 3). 
 | 4 | **Pairing dialog, QR, devices** | Dialog, vendored QR encoder, countdown/expiry, fingerprint, devices list with last seen and revoke (`lastseen.json`), mascot `phone` pose | Unit tests (expiry, regenerate, revoke closes socket); CDP-driven screenshot of the dialog on the local portable build; log-redaction test |
 | 5 | **Settings page, status bar, commands, first-use explainer** | Phone category, status bar item, 4 commands, explainer, l10n in 13 languages, `ESCRIBIR.md` pass | `node build/l10n.mjs check`; UI check via CDP in both Agent and Editor layouts; feature-off check shows no status item and no open port |
 | 6 | **Sessions** | Shared profile dir, vscode-free session index, `list_stored_sessions` / `open_session`, phone badge via `picode.mobile` entry, Sessions list refresh, Status/Tasks rows, single-writer guard | Fixture transcripts; two-writer test; real pi child writes a transcript the editor lists (spike script promoted to an integration test) |
-| 7 | **Hardening** | Prompt guard for permission-mode slash commands; phone sessions forced to ask; `picode://pair` ignored by the editor's URL handler; cloud-sync exclusion test; Windows Firewall note; revocation immediate | Negative tests per constraint (see 6); threat-model section appended |
+| 7 | **Hardening** | Prompt guard for permission-mode slash commands; phone cannot change the permission mode; `picode://pair` ignored by the editor's URL handler; cloud-sync exclusion test; Windows Firewall note; revocation immediate | Negative tests per constraint (see 6); threat-model section appended |
 | 8 | **Release plumbing** | ADR-058 in `docs/DECISIONS.md`, `docs/MOBILE.md` user doc, README/wiki, What's New page, hotfix classification, `AGENTS.md` entry only if the owner dictates it | `node build/docs.mjs check`; local portable build (`npm run build`, no installer) end to end |
 
 End-to-end gate after slice 5 and again after 7: local portable build + Android emulator through `adb reverse` (loopback) and, for the real path, the phone over Tailscale: pair by QR, stream a prompt, revoke from the editor and watch the phone drop, stop the bridge and watch the phone show "PC bridge stopped".
@@ -125,7 +125,7 @@ End-to-end gate after slice 5 and again after 7: local portable build + Android 
 |---|---|---|
 | Always WSS + authenticated | Bridge has no HTTP/WS mode and no unauthenticated message path (existing `PRE_AUTH_MESSAGE_TYPES`) | Ported server tests + a test that a plain `ws://` and an unauthenticated `list_sessions` fail |
 | Never `0.0.0.0` by default | UI never offers it; controller and child both reject it; default is feature off | Slice 3 tests |
-| No bypass mode for the phone | `ALLOWED_PI_COMMANDS` (no `bash`), prompt guard, forced ask mode | Slice 7 negative tests |
+| No bypass mode for the phone | `ALLOWED_PI_COMMANDS` (no `bash`), prompt guard (mode is the profile's, never changeable from the phone) | Slice 7 negative tests |
 | Secrets not logged or stored in clear | Hash-only tokens, memory-only codes, `safeStorage` key, redaction test | Slice 4/7 tests |
 | Off by default | Setting default `false`, machine scope, not synced; no status item, no port | Slice 2/5 tests |
 | No paywall | No entitlement checks anywhere in the new code | Review grep in slice 8 |
@@ -144,7 +144,7 @@ End-to-end gate after slice 5 and again after 7: local portable build + Android 
 ## 8. Open questions for the owner
 
 1. ~~Source of truth for the bridge~~ **Decided (owner, 2026-12-18): move it into this repo.** `PiCode-mobile` keeps the Android app and the protocol spec; slice 1 imports the bridge and this repo owns it from then on.
-2. **Phone approvals policy:** phone sessions always ask before running commands, even though the editor chat does not. Agreed (recommended)?
+2. ~~Phone approvals policy~~ **Decided (owner, 2026-12-18): phone sessions behave like the editor chat** (no forced ask). The phone still cannot change the mode; approvals that gentle-pi raises are answered on the phone.
 3. **Name on screen:** "Phone" for the section and "PiCode Mobile" for the app, or "Remote"?
 4. **Live mirroring of an open editor chat:** not in v1 (resume through transcripts, fork if open). Acceptable?
 5. **Platforms first:** Windows only, or also macOS/Linux builds from the start?
