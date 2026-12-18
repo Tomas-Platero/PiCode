@@ -1,0 +1,285 @@
+/*---------------------------------------------------------------------------------------------
+ *  Copyright (c) PiCode. All rights reserved.
+ *  Licensed under the MIT License. See License.txt in the project root for license information.
+ *--------------------------------------------------------------------------------------------*/
+
+import { createServer as createHttpServer, type Server as HttpServer } from 'node:http';
+import { createServer as createHttpsServer } from 'node:https';
+import type { AddressInfo } from 'node:net';
+import { WebSocketServer, type WebSocket } from 'ws';
+import type { AuthService } from './auth.js';
+import {
+	ALLOWED_PI_COMMANDS,
+	PRE_AUTH_MESSAGE_TYPES,
+	PROTOCOL_VERSION,
+	parseClientMessage,
+	type ClientMessage,
+	type ServerMessage,
+} from './protocol.js';
+import type { SessionManager } from './sessionManager.js';
+import type { Session } from './session.js';
+
+export interface BridgeServerOptions {
+	host: string;
+	port: number;
+	manager: SessionManager;
+	/** Required: there is no unauthenticated mode. */
+	auth: AuthService;
+	/** When set the server speaks WSS; the app pins this certificate's fingerprint. */
+	tls?: { key: string; cert: string };
+	/** A connection that has not paired/authenticated within this time is closed. */
+	authDeadlineMs?: number;
+	/** How often live connections are re-checked against the device store (revocation). */
+	revalidateMs?: number;
+	/** Ping interval; a device that misses a whole round without answering is dropped. */
+	heartbeatMs?: number;
+}
+
+export interface BridgeServer {
+	port: number;
+	close(): Promise<void>;
+}
+
+const MAX_PAYLOAD_BYTES = 8 * 1024 * 1024;
+
+// WebSocket close codes in the application range.
+const CLOSE_UNAUTHENTICATED = 4401;
+const CLOSE_REVOKED = 4403;
+const CLOSE_GOING_AWAY = 1001;
+
+export function startBridgeServer(options: BridgeServerOptions): Promise<BridgeServer> {
+	const { manager, auth } = options;
+
+	const onHttpRequest: Parameters<typeof createHttpServer>[1] = (_req, res) => {
+		res.writeHead(426, { 'content-type': 'text/plain' }).end("WebSocket upgrade required\n");
+	};
+	const httpServer: HttpServer = options.tls
+		? createHttpsServer({ key: options.tls.key, cert: options.tls.cert }, onHttpRequest)
+		: createHttpServer(onHttpRequest);
+	const wss = new WebSocketServer({ server: httpServer, maxPayload: MAX_PAYLOAD_BYTES });
+
+	// Authenticated device per live socket, for revocation sweeps.
+	const authenticated = new Map<WebSocket, string>();
+
+	const broadcast = (message: ServerMessage) => {
+		const frame = JSON.stringify(message);
+		for (const ws of authenticated.keys()) if (ws.readyState === ws.OPEN) ws.send(frame);
+	};
+	// Every authenticated device hears about sessions changing, attached or not.
+	const stopWatching = manager.watch((update) => {
+		if (update.type === 'updated') broadcast({ type: 'session_updated', session: update.session });
+		else broadcast({ type: 'session_closed', sessionId: update.sessionId });
+	});
+
+	// Heartbeat: a phone that vanished (app killed, wifi lost) would otherwise stay 'connected' for minutes.
+	const alive = new WeakSet<WebSocket>();
+	wss.on('connection', (ws) => {
+		alive.add(ws);
+		ws.on('pong', () => alive.add(ws));
+	});
+	const heartbeat = setInterval(() => {
+		for (const ws of wss.clients) {
+			if (!alive.has(ws)) {
+				ws.terminate();
+				continue;
+			}
+			alive.delete(ws);
+			ws.ping();
+		}
+	}, options.heartbeatMs ?? 20_000);
+	heartbeat.unref();
+
+	wss.on('connection', (ws, request) => {
+		const ip = request.socket.remoteAddress ?? 'unknown';
+		const unsubscribers = new Map<string, () => void>();
+		const send = (message: ServerMessage) => {
+			if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(message));
+		};
+
+		const deadline = setTimeout(() => {
+			if (!authenticated.has(ws)) ws.close(CLOSE_UNAUTHENTICATED, 'authentication timeout');
+		}, options.authDeadlineMs ?? 10_000);
+
+		const attach = (session: Session, since: number) => {
+			unsubscribers.get(session.id)?.();
+			const subscription = session.subscribe(
+				(entry) => send({ type: 'event', sessionId: session.id, seq: entry.seq, event: entry.event }),
+				since,
+			);
+			unsubscribers.set(session.id, subscription.unsubscribe);
+			send({
+				type: 'attached',
+				sessionId: session.id,
+				lastSeq: subscription.lastSeq,
+				oldestSeq: subscription.oldestSeq,
+				gap: subscription.gap,
+			});
+			for (const entry of subscription.replay) {
+				send({ type: 'event', sessionId: session.id, seq: entry.seq, event: entry.event });
+			}
+		};
+
+		const requireSession = (sessionId: string): Session => {
+			const session = manager.get(sessionId);
+			if (!session) throw new Error('unknown session');
+			return session;
+		};
+
+		const rejectAuth = (reason: 'throttled' | 'invalid') => {
+			send({
+				type: 'error',
+				message: reason === 'throttled' ? 'too many failed attempts; try again later' : 'invalid credentials',
+			});
+			ws.close(CLOSE_UNAUTHENTICATED, reason);
+		};
+
+		const handle = async (message: ClientMessage) => {
+			switch (message.type) {
+				case 'pair':
+				case 'auth':
+					send({ type: 'error', message: 'already authenticated' });
+					break;
+				case 'list_sessions':
+					send({ type: 'sessions', sessions: manager.list() });
+					break;
+				case 'list_folders':
+					send({ type: 'folders', ...manager.browse(message.path) });
+					break;
+				case 'list_history':
+					send({ type: 'history', items: manager.history() });
+					break;
+				case 'create_session': {
+					const session = await manager.create({ cwd: message.cwd, name: message.name, resumeId: message.resumeId });
+					send({ type: 'session_created', session: session.info() });
+					attach(session, 0);
+					break;
+				}
+				case 'attach':
+					attach(requireSession(message.sessionId), message.since ?? 0);
+					break;
+				case 'detach':
+					unsubscribers.get(message.sessionId)?.();
+					unsubscribers.delete(message.sessionId);
+					break;
+				case 'command': {
+					const session = requireSession(message.sessionId);
+					const type = String(message.command.type);
+					if (!ALLOWED_PI_COMMANDS.has(type)) throw new Error(`command not allowed: ${type}`);
+					const response = await session.proc.request(message.command);
+					send({ type: 'response', sessionId: session.id, id: message.id, response });
+					break;
+				}
+				case 'ui_response': {
+					const session = requireSession(message.sessionId);
+					const { id, value, confirmed, cancelled } = message.response;
+					session.proc.write({
+						type: 'extension_ui_response',
+						id,
+						...(value !== undefined ? { value } : {}),
+						...(confirmed !== undefined ? { confirmed } : {}),
+						...(cancelled !== undefined ? { cancelled } : {}),
+					});
+					session.announceApprovalResolved(id);
+					break;
+				}
+				case 'close_session':
+					requireSession(message.sessionId);
+					manager.close(message.sessionId); // announces session_closed to every device
+					break;
+			}
+		};
+
+		send({ type: 'hello', protocol: PROTOCOL_VERSION });
+
+		ws.on('message', (data, isBinary) => {
+			if (isBinary) return send({ type: 'error', message: 'binary frames are not supported' });
+			let raw: unknown;
+			try {
+				raw = JSON.parse(data.toString());
+			} catch {
+				return send({ type: 'error', message: 'invalid JSON' });
+			}
+			const parsed = parseClientMessage(raw);
+			if (typeof parsed === 'string') {
+				const id = typeof (raw as { id?: unknown })?.id === 'string' ? (raw as { id: string }).id : undefined;
+				return send({ type: 'error', id, message: parsed });
+			}
+
+			if (!authenticated.has(ws)) {
+				if (!PRE_AUTH_MESSAGE_TYPES.has(parsed.type)) {
+					send({ type: 'error', message: 'authentication required' });
+					return void ws.close(CLOSE_UNAUTHENTICATED, 'authentication required');
+				}
+				if (parsed.type === 'pair') {
+					const result = auth.pair(parsed.code, parsed.deviceName, ip);
+					if (!result.ok) return rejectAuth(result.reason);
+					authenticated.set(ws, result.value.deviceId);
+					clearTimeout(deadline);
+					return send({ type: 'paired', deviceId: result.value.deviceId, token: result.value.token });
+				}
+				if (parsed.type === 'auth') {
+					const result = auth.authenticate(parsed.deviceId, parsed.token, ip);
+					if (!result.ok) return rejectAuth(result.reason);
+					authenticated.set(ws, result.value.deviceId);
+					clearTimeout(deadline);
+					return send({ type: 'authed', deviceId: result.value.deviceId });
+				}
+				return;
+			}
+
+			handle(parsed).catch((error: unknown) => {
+				const id = parsed.type === 'command' ? parsed.id : undefined;
+				send({ type: 'error', id, message: error instanceof Error ? error.message : String(error) });
+			});
+		});
+
+		const cleanup = () => {
+			clearTimeout(deadline);
+			authenticated.delete(ws);
+			for (const unsubscribe of unsubscribers.values()) unsubscribe();
+			unsubscribers.clear();
+		};
+		ws.on('close', cleanup);
+		ws.on('error', cleanup);
+	});
+
+	// Revocation: `devices revoke` edits the store; close live sockets of revoked devices.
+	const sweep = setInterval(() => {
+		for (const [ws, deviceId] of authenticated) {
+			if (!auth.isActive(deviceId)) ws.close(CLOSE_REVOKED, 'device revoked');
+		}
+	}, options.revalidateMs ?? 15_000);
+	sweep.unref();
+
+	return new Promise((resolve, reject) => {
+		httpServer.once('error', reject);
+		httpServer.listen(options.port, options.host, () => {
+			resolve({
+				port: (httpServer.address() as AddressInfo).port,
+				close: () =>
+					new Promise<void>((done) => {
+						clearInterval(sweep);
+						clearInterval(heartbeat);
+						stopWatching();
+						// Tell the phones this is deliberate (not a network drop), then close with 1001.
+						const goodbye = JSON.stringify({ type: 'server_closing' } satisfies ServerMessage);
+						for (const client of wss.clients) {
+							if (client.readyState === client.OPEN) {
+								client.send(goodbye);
+								client.close(CLOSE_GOING_AWAY, 'server shutting down');
+							}
+						}
+						const force = setTimeout(() => {
+							for (const client of wss.clients) client.terminate();
+							httpServer.closeAllConnections();
+						}, 500);
+						wss.close(() => {
+							clearTimeout(force);
+							httpServer.close(() => done());
+							httpServer.closeAllConnections();
+						});
+					}),
+			});
+		});
+	});
+}

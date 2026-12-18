@@ -454,6 +454,7 @@ import { pathToFileURL } from 'node:url';
 	run('MCP entries against pi', process.execPath, ['build/checks.mjs', 'check-mcp']);
 	run('connector tests', process.execPath, ['build/checks.mjs', 'test-connector']);
 	run('workbench pure tests', process.execPath, ['build/checks.mjs', 'test-workbench-pure']);
+	run('phone bridge tests', process.execPath, ['build/checks.mjs', 'test-mobile-bridge']);
 
 	process.stdout.write('\n');
 	let failed = false;
@@ -478,6 +479,37 @@ import { pathToFileURL } from 'node:url';
 			process.stdout.write(`\n-- ${file}\n`);
 			try {
 				execFileSync(process.execPath, ['--experimental-strip-types', '--test', full], { stdio: 'inherit' });
+			} catch {
+				failed = true;
+			}
+		}
+		if (failed) {
+			process.exit(1);
+		}
+	}
+
+	// test-mobile-bridge -- runs the phone bridge's own tests (`src/vs/code/node/picodeMobile/test`).
+	/*
+	 * The bridge is plain Node code with no `src/vs/base` imports, so its tests are `node:test` files
+	 * run with type stripping and the `.js` -> `.ts` loader hook.
+	 *
+	 * Usage: node build/checks.mjs test-mobile-bridge
+	 */
+	async function cmdTestMobileBridge(cli) {
+		const { execFileSync } = await import('node:child_process');
+		const fs = await import('node:fs');
+		const path = await import('node:path');
+		const { pathToFileURL } = await import('node:url');
+		const root = path.resolve(import.meta.dirname, '..');
+		const dir = path.join(root, 'src', 'vs', 'code', 'node', 'picodeMobile', 'test');
+		const loader = pathToFileURL(path.join(root, 'build', 'ts-resolve-loader.mjs')).href;
+		const files = fs.readdirSync(dir).filter(name => name.endsWith('.test.ts')).sort();
+		let failed = false;
+		for (const file of files) {
+			const relative = path.relative(root, path.join(dir, file));
+			process.stdout.write(`\n-- ${relative}\n`);
+			try {
+				execFileSync(process.execPath, ['--experimental-strip-types', '--import', loader, '--test', relative], { stdio: 'inherit', cwd: root });
 			} catch {
 				failed = true;
 			}
@@ -540,7 +572,7 @@ import { pathToFileURL } from 'node:url';
 
 
 
-const USAGE = `usage: node build/checks.mjs <check-mcp|patch-languageserver|patch-gulp-electron|prune-binaries|test-connector|test-workbench-pure|verify>\n`;
+const USAGE = `usage: node build/checks.mjs <check-mcp|patch-languageserver|patch-gulp-electron|prune-binaries|test-connector|test-mobile-bridge|test-workbench-pure|verify>\n`;
 const cli = process.argv.slice(2);
 
 async function dispatch() {
@@ -555,6 +587,8 @@ async function dispatch() {
 			return cmdPruneBinaries(cli.slice(1));
 		case 'test-connector':
 			return cmdTestConnector(cli.slice(1));
+		case 'test-mobile-bridge':
+			return cmdTestMobileBridge(cli.slice(1));
 		case 'test-workbench-pure':
 			return cmdTestWorkbenchPure(cli.slice(1));
 		case 'verify':

@@ -1,0 +1,184 @@
+/*---------------------------------------------------------------------------------------------
+ *  Copyright (c) PiCode. All rights reserved.
+ *  Licensed under the MIT License. See License.txt in the project root for license information.
+ *--------------------------------------------------------------------------------------------*/
+
+/**
+* Wire protocol between the Android app and the bridge (protocol v1).
+*
+* The bridge is a thin proxy over pi's RPC protocol: pi records are carried
+* unmodified inside `event` / `response` envelopes, tagged with a session id
+* and a monotonically increasing `seq` so a reconnecting client can resume.
+*/
+export const PROTOCOL_VERSION = 1;
+
+export type JsonObject = Record<string, unknown>;
+
+/**
+* pi RPC commands a phone may send. Anything else is rejected.
+*
+* Deliberately excluded: `bash` (arbitrary shell outside the agent loop),
+* `switch_session` (takes an arbitrary file path), `export_html` (writes a file).
+*/
+export const ALLOWED_PI_COMMANDS: ReadonlySet<string> = new Set([
+	'prompt',
+	'steer',
+	'follow_up',
+	'abort',
+	'clear_queue',
+	'set_steering_mode',
+	'set_follow_up_mode',
+	'get_state',
+	'get_messages',
+	'get_entries',
+	'get_tree',
+	'get_session_stats',
+	'get_last_assistant_text',
+	'get_commands',
+	'set_model',
+	'cycle_model',
+	'get_available_models',
+	'set_thinking_level',
+	'cycle_thinking_level',
+	'get_available_thinking_levels',
+	'set_session_name',
+	'new_session',
+	'fork',
+	'clone',
+	'get_fork_messages',
+	'compact',
+	'set_auto_compaction',
+	'set_auto_retry',
+	'abort_retry',
+]);
+
+export interface SessionInfo {
+	sessionId: string;
+	cwd: string;
+	name: string | null;
+	createdAt: number;
+	lastSeq: number;
+	exited: boolean;
+	/** True between `agent_start` and `agent_settled`. */
+	running: boolean;
+	/** Epoch ms of the last event from pi. */
+	lastActivity: number;
+}
+
+/** Messages accepted before the connection is authenticated. Everything else is refused. */
+export const PRE_AUTH_MESSAGE_TYPES: ReadonlySet<string> = new Set(['pair', 'auth']);
+
+export type ClientMessage =
+	| { type: 'pair'; code: string; deviceName: string }
+	| { type: 'auth'; deviceId: string; token: string }
+	| { type: 'list_sessions' }
+	| { type: 'list_folders'; path?: string }
+	| { type: 'list_history' }
+	| { type: 'create_session'; cwd?: string; name?: string; resumeId?: string }
+	| { type: 'attach'; sessionId: string; since?: number }
+	| { type: 'detach'; sessionId: string }
+	| { type: 'command'; sessionId: string; id?: string; command: JsonObject }
+	| {
+			type: 'ui_response';
+			sessionId: string;
+			response: { id: string; value?: unknown; confirmed?: boolean; cancelled?: boolean };
+		}
+	| { type: 'close_session'; sessionId: string };
+
+export type ServerMessage =
+	| { type: 'hello'; protocol: number }
+	| { type: 'paired'; deviceId: string; token: string }
+	| { type: 'authed'; deviceId: string }
+	| { type: 'sessions'; sessions: SessionInfo[] }
+	| { type: 'session_created'; session: SessionInfo }
+	/** `path` null = the allowed roots; `parent` null = go back to the roots. */
+	| { type: 'folders'; path: string | null; parent: string | null; folders: { path: string; name: string }[] }
+	| { type: 'history'; items: { id: string; cwd: string; title: string; modified: number }[] }
+	| { type: 'attached'; sessionId: string; lastSeq: number; oldestSeq: number; gap: boolean }
+	| { type: 'event'; sessionId: string; seq: number; event: JsonObject }
+	| { type: 'response'; sessionId: string; id?: string; response: JsonObject }
+	| { type: 'session_closed'; sessionId: string }
+	/** Pushed to every authenticated device when a session starts/stops running or exits. */
+	| { type: 'session_updated'; session: SessionInfo }
+	/** The bridge is shutting down on purpose; the socket closes right after with code 1001. */
+	| { type: 'server_closing' }
+	| { type: 'error'; id?: string; message: string };
+
+export function isObject(value: unknown): value is JsonObject {
+	return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** Validate an untrusted parsed JSON value as a ClientMessage. Returns an error string on failure. */
+export function parseClientMessage(value: unknown): ClientMessage | string {
+	if (!isObject(value) || typeof value.type !== "string") return "message must be an object with a string `type`";
+	const str = (key: string): string | undefined => {
+		const v = value[key];
+		return typeof v === 'string' && v.length > 0 && v.length <= 4096 ? v : undefined;
+	};
+	switch (value.type) {
+		case 'pair': {
+			const code = str('code');
+			const deviceName = typeof value.deviceName === 'string' ? value.deviceName.trim() : '';
+			if (!code) return 'code required';
+			if (deviceName.length === 0 || deviceName.length > 100) return 'deviceName must be 1-100 characters';
+			return { type: 'pair', code, deviceName };
+		}
+		case 'auth': {
+			const deviceId = str('deviceId');
+			const token = str('token');
+			return deviceId && token ? { type: 'auth', deviceId, token } : 'deviceId and token required';
+		}
+		case 'list_sessions':
+			return { type: 'list_sessions' };
+		case 'list_folders': {
+			if (value.path !== undefined && str('path') === undefined) return 'path must be a non-empty string';
+			return { type: 'list_folders', path: str('path') };
+		}
+		case 'list_history':
+			return { type: 'list_history' };
+		case 'create_session': {
+			if (value.resumeId !== undefined && str('resumeId') === undefined) return 'resumeId must be a non-empty string';
+			if (value.cwd !== undefined && str('cwd') === undefined) return 'cwd must be a non-empty string';
+			if (value.name !== undefined && (typeof value.name !== 'string' || value.name.length > 200)) {
+				return 'name must be a string of at most 200 characters';
+			}
+			return { type: 'create_session', cwd: str('cwd'), name: value.name as string | undefined, resumeId: str('resumeId') };
+		}
+		case 'attach': {
+			const sessionId = str('sessionId');
+			if (!sessionId) return 'sessionId required';
+			const since = value.since;
+			if (since !== undefined && (typeof since !== 'number' || !Number.isInteger(since) || since < 0)) {
+				return 'since must be a non-negative integer';
+			}
+			return { type: 'attach', sessionId, since: since as number | undefined };
+		}
+		case 'detach':
+		case 'close_session': {
+			const sessionId = str('sessionId');
+			return sessionId ? { type: value.type, sessionId } : 'sessionId required';
+		}
+		case 'command': {
+			const sessionId = str('sessionId');
+			if (!sessionId) return 'sessionId required';
+			if (!isObject(value.command) || typeof value.command.type !== 'string') return 'command.type required';
+			if (value.id !== undefined && typeof value.id !== 'string') return 'id must be a string';
+			return { type: 'command', sessionId, id: value.id as string | undefined, command: value.command };
+		}
+		case 'ui_response': {
+			const sessionId = str('sessionId');
+			if (!sessionId) return 'sessionId required';
+			const r = value.response;
+			if (!isObject(r) || typeof r.id !== 'string' || r.id.length === 0) return 'response.id required';
+			if (r.confirmed !== undefined && typeof r.confirmed !== 'boolean') return 'response.confirmed must be boolean';
+			if (r.cancelled !== undefined && typeof r.cancelled !== 'boolean') return 'response.cancelled must be boolean';
+			return {
+				type: 'ui_response',
+				sessionId,
+				response: { id: r.id, value: r.value, confirmed: r.confirmed, cancelled: r.cancelled },
+			};
+		}
+		default:
+			return `unknown message type: ${value.type}`;
+	}
+}

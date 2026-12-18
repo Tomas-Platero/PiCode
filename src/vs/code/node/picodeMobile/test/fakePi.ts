@@ -1,0 +1,60 @@
+/*---------------------------------------------------------------------------------------------
+ *  Copyright (c) PiCode. All rights reserved.
+ *  Licensed under the MIT License. See License.txt in the project root for license information.
+ *--------------------------------------------------------------------------------------------*/
+
+/**
+* Minimal stand-in for `pi --mode rpc`, used by tests.
+* Mimics: startup UI noise, request/response, an approval dialog during `prompt`,
+* and exit on stdin close. `{type:"crash"}` exits with code 3.
+*/
+import { JsonlSplitter, serializeRecord } from '../jsonl.js';
+
+const out = (record: Record<string, unknown>) => process.stdout.write(serializeRecord(record));
+
+out({ type: 'extension_ui_request', id: 'boot', method: 'setStatus', statusKey: 'x', statusText: 'ready' });
+
+const splitter = new JsonlSplitter();
+process.stdin.setEncoding('utf8');
+process.stdin.on('data', (chunk: string) => splitter.push(chunk).forEach(handle));
+process.stdin.on('end', () => process.exit(0));
+
+function respond(msg: Record<string, any>, data: unknown = {}, success = true, error?: string) {
+	out({ type: 'response', id: msg.id, command: msg.type, success, data, ...(error ? { error } : {}) });
+}
+
+function handle(line: string) {
+	const msg = JSON.parse(line) as Record<string, any>;
+	switch (msg.type) {
+		case 'get_state':
+			respond(msg, { model: { id: 'fake' }, isStreaming: false });
+			break;
+		case 'set_session_name':
+			respond(msg);
+			break;
+		case 'prompt':
+			respond(msg, { disposition: 'started' });
+			out({ type: 'agent_start' });
+			out({
+				type: 'extension_ui_request',
+				id: 'ui1',
+				method: 'confirm',
+				title: 'Allow dangerous command?',
+				message: String(msg.message),
+			});
+			break;
+		case 'extension_ui_response':
+			if (msg.id === 'ui1') {
+				const delta = msg.confirmed ? 'approved' : 'denied';
+				out({ type: 'message_update', assistantMessageEvent: { type: 'text_delta', delta } });
+				out({ type: 'agent_end' });
+				out({ type: 'agent_settled', aborted: false });
+			}
+			break;
+		case 'crash':
+			process.exit(3);
+			break;
+		default:
+			respond(msg, null, false, `unknown command: ${msg.type}`);
+	}
+}

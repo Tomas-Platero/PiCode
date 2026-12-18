@@ -191,3 +191,16 @@ Method: scratch scripts outside the repo, run with the installed `PiCode.exe`; n
 Consequences folded into the plan: slice 1 gains "start the child from inside `resources/app` and load `ws` from the asar"; slice 1 notes the first release is a full release (new dependency); slice 7 lists the three mode commands to block; 3.8 gains a hard reason (no file locking).
 
 Still open after slice 0: live prompt through a bridge-spawned pi with the PiCode profile (transcript write, approvals), `utilityProcess` registration in the build, `picode://pair` routing.
+
+## 11. Slice 1 results (2026-12-18)
+
+The bridge now lives in `src/vs/code/node/picodeMobile/` as plain Node code with no editor imports. It starts nothing by itself; the controller arrives in slice 2.
+
+- **Ported as is:** `protocol`, `auth`, `pairingUri`, `tls`, `server`, `session`, `sessionManager`, `piProcess`, `jsonl`, `history`, and the 51 tests that cover them, plus 3 new tests for `launch.ts`. `node build/checks.mjs test-mobile-bridge` runs all 58 and is part of `verify`.
+- **Changed on purpose:**
+  - `launch.ts` is rewritten. It starts the editor's own executable with `ELECTRON_RUN_AS_NODE=1`, runs the pi CLI that ships in `resources/pi-runtime`, and sets `PI_CODING_AGENT_DIR` to PiCode's profile. The old launcher looked in `~/.pi` and fell back to `pi` on the PATH through a shell; both are gone.
+  - `SessionManager` no longer has a default sessions folder, so nothing can read `~/.pi/agent/sessions` by accident. Three server tests that used the default now pass an empty temporary folder.
+  - `PiLaunchSpec.shell` is replaced by `env`; the child is never started through a shell.
+- **Dependency:** `selfsigned` 5.5.0 is added to the root `package.json` and `package-lock.json` (it brings `@peculiar/*`, `pkijs`, `tsyringe` and a few small helpers; `ws` was already there). This makes the first release that carries it a full release, not a hotfix (`docs/HOTFIX.md`). `npm audit` has not been run on the new tree yet.
+- **Not done in this slice:** no entry registered in the build for the child, no `utilityProcess` test, no controller. The portable pack check of the bundled dependencies waits for slice 2.
+- **Porting note:** the tests assume `src/vs/base` is not imported, same rule as the other pure tests.

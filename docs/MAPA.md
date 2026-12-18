@@ -377,6 +377,7 @@
 │   ├── ARCHITECTURE.md
 │   ├── ARTEFACTOS.md
 │   ├── BIENESTAR.md
+│   ├── CAMBIOS.md
 │   ├── CI.md
 │   ├── CUENTA.md
 │   ├── DECISIONS.md
@@ -396,6 +397,7 @@
 │   ├── INSTRUCCIONES.md
 │   ├── MAPA.md
 │   ├── MAQUINA-DEL-TIEMPO.md
+│   ├── mobile-remote-control.md
 │   ├── NOVEDADES-MOTOR.md
 │   ├── PERMISOS.md
 │   ├── PICODE-4.md
@@ -412,7 +414,7 @@
 │   ├── VISION.md
 │   ├── VOZ.md
 │   └── VSCODE-1148.md
-│   └── … 41 files in total
+│   └── … 43 files in total
 ├── extensions/ — Casi todo lo que hay aquí es upstream: las extensiones que VS Code trae de serie (git, json, markdown, typescript-language-features…), tal como…
 │   ├── picode/ — La pieza que hace que el chat exista. Es el puente entre el editor y pi: registra al agente en el chat, descubre proveedores y modelos, entrega MCP,…
 │   │   ├── askpass/ — El ayudante al que git, ssh y sudo -A piden la contraseña cuando un comando de pi la necesita: se la pregunta a la ventana de PiCode, que la pide en…
@@ -535,6 +537,7 @@
 │   │   │   ├── memory-cards.ts
 │   │   │   ├── memory-client.ts
 │   │   │   ├── memory-paging.ts
+│   │   │   ├── memory-tools.ts
 │   │   │   ├── memory-update.ts
 │   │   │   ├── memory-view.ts
 │   │   │   ├── model-info.ts
@@ -583,7 +586,10 @@
 │   │   │   ├── pulse.ts
 │   │   │   ├── replace-file.ts
 │   │   │   ├── report-checks.ts
+│   │   │   ├── review-commands.ts
+│   │   │   ├── review-git.ts
 │   │   │   ├── review-mode.ts
+│   │   │   ├── review-repo.ts
 │   │   │   ├── runtime.ts
 │   │   │   ├── schedule-tool.ts
 │   │   │   ├── session-actions.ts
@@ -633,7 +639,7 @@
 │   │   │   ├── wellbeing-report.ts
 │   │   │   ├── wizard-models.ts
 │   │   │   └── workspace-area.ts
-│   │   │   └── … 174 files in total
+│   │   │   └── … 178 files in total
 │   │   ├── test/
 │   │   │   ├── account-access.test.ts
 │   │   │   ├── agent-bridge-task.test.ts
@@ -699,6 +705,7 @@
 │   │   │   ├── memory-cards.test.ts
 │   │   │   ├── memory-client.test.ts
 │   │   │   ├── memory-paging.test.ts
+│   │   │   ├── memory-tools.test.ts
 │   │   │   ├── model-info.test.ts
 │   │   │   ├── models-cache.test.ts
 │   │   │   ├── new-session-offer.test.ts
@@ -729,6 +736,7 @@
 │   │   │   ├── picode-issue-board.test.ts
 │   │   │   ├── picode-issue-prompt.test.ts
 │   │   │   ├── picode-issue-sources.test.ts
+│   │   │   ├── picode-pulls.test.ts
 │   │   │   ├── pin-sync.test.ts
 │   │   │   ├── plan-mode.test.ts
 │   │   │   ├── plan-steps.test.ts
@@ -746,7 +754,9 @@
 │   │   │   ├── pulse.test.ts
 │   │   │   ├── replace-file.test.ts
 │   │   │   ├── report-checks.test.ts
+│   │   │   ├── review-git.test.ts
 │   │   │   ├── review-mode.test.ts
+│   │   │   ├── review-repo.test.ts
 │   │   │   ├── schedule-tool.test.ts
 │   │   │   ├── session-cwd.test.ts
 │   │   │   ├── session-folder.test.ts
@@ -784,7 +794,7 @@
 │   │   │   ├── voice-session.test.ts
 │   │   │   ├── wellbeing-report.test.ts
 │   │   │   └── workspace-area.test.ts
-│   │   │   └── … 149 files in total
+│   │   │   └── … 153 files in total
 │   │   ├── package.json
 │   │   ├── package.nls.cs.json
 │   │   ├── package.nls.de.json

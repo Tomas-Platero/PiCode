@@ -1,0 +1,508 @@
+/*---------------------------------------------------------------------------------------------
+ *  Copyright (c) PiCode. All rights reserved.
+ *  Licensed under the MIT License. See License.txt in the project root for license information.
+ *--------------------------------------------------------------------------------------------*/
+
+import { after, before, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import WebSocket from 'ws';
+import { AuthService, DeviceStore, FailureThrottle } from '../auth.js';
+import { startBridgeServer, type BridgeServer } from '../server.js';
+import { SessionManager } from '../sessionManager.js';
+import { loadOrCreateTlsIdentity } from '../tls.js';
+import { fakePiSpec } from './fakePiSpec.js';
+
+
+let base: string;
+let root: string;
+let outside: string;
+let manager: SessionManager;
+let auth: AuthService;
+let server: BridgeServer;
+
+let lastLaunch: { cwd: string; resumeId?: string } | undefined;
+const launch = (context: { cwd: string; resumeId?: string }) => {
+	lastLaunch = context;
+	return fakePiSpec();
+};
+
+before(async () => {
+	base = mkdtempSync(join(tmpdir(), 'bridge-test-'));
+	root = join(base, 'allowed');
+	outside = join(base, 'outside');
+	mkdirSync(join(root, 'proj'), { recursive: true });
+	mkdirSync(outside);
+	const sessionsDir = join(base, 'pi-sessions');
+	mkdirSync(join(sessionsDir, 'x'), { recursive: true });
+	const seed = (file: string, id: string, cwd: string, ask: string) =>
+		writeFileSync(
+			join(sessionsDir, 'x', file),
+			[{ type: 'session', id, timestamp: '2026-01-01T00:00:00Z', cwd }, { type: 'message', message: { role: 'user', content: ask } }].map((r) => JSON.stringify(r)).join("\n") + "\n",
+		);
+	seed('a.jsonl', '11111111-aaaa', join(root, 'proj'), 'old question');
+	seed('b.jsonl', '22222222-bbbb', outside, 'secret question');
+	manager = new SessionManager({ allowedRoots: [root], launch, logLimit: 100, sessionsDir });
+	auth = new AuthService({
+		store: new DeviceStore(join(base, 'devices.json')),
+		// generous: every test client connects from 127.0.0.1
+		throttle: new FailureThrottle(1000),
+	});
+	server = await startBridgeServer({
+		host: '127.0.0.1',
+		port: 0,
+		manager,
+		auth,
+		authDeadlineMs: 400,
+		revalidateMs: 50,
+	});
+});
+
+after(async () => {
+	manager.closeAll();
+	await server.close();
+	// Windows keeps the folder locked until the fake pi children (cwd = root) finish exiting.
+	try {
+		rmSync(base, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
+	} catch {
+		// leftover temp dir is harmless; do not fail the suite on cleanup
+	}
+});
+
+type Msg = Record<string, any>;
+
+interface ClientOptions {
+	port?: number;
+	scheme?: 'ws' | 'wss';
+	wsOptions?: WebSocket.ClientOptions;
+	/** Skip the automatic pairing so a test can exercise authentication itself. */
+	raw?: boolean;
+	authService?: AuthService;
+}
+
+async function connect(options: ClientOptions = {}) {
+	const ws = new WebSocket(`${options.scheme ?? "ws"}://127.0.0.1:${options.port ?? server.port}`, options.wsOptions);
+	const messages: Msg[] = [];
+	const closed = new Promise<{ code: number }>((resolve) => ws.on('close', (code) => resolve({ code })));
+	ws.on('message', (data) => messages.push(JSON.parse(data.toString())));
+	await new Promise<void>((resolve, reject) => {
+		ws.once('open', resolve);
+		ws.once('error', reject);
+	});
+	const send = (message: Msg) => ws.send(JSON.stringify(message));
+	const waitFor = async (predicate: (m: Msg) => boolean, ms = 5000): Promise<Msg> => {
+		const deadline = Date.now() + ms;
+		for (;;) {
+			const found = messages.find(predicate);
+			if (found) return found;
+			if (Date.now() > deadline) throw new Error(`timed out; got ${JSON.stringify(messages.map((m) => m.type))}`);
+			await new Promise((r) => setTimeout(r, 10));
+		}
+	};
+	const client = { ws, messages, send, waitFor, closed, deviceId: '', token: '' };
+	if (!options.raw) {
+		const service = options.authService ?? auth;
+		send({ type: 'pair', code: service.codes.issue().code, deviceName: 'test-phone' });
+		const paired = await waitFor((m) => m.type === 'paired');
+		client.deviceId = paired.deviceId;
+		client.token = paired.token;
+		messages.length = 0;
+	}
+	return client;
+}
+
+const isDelta = (text: string) => (m: Msg) =>
+	m.type === 'event' && m.event.assistantMessageEvent?.delta === text;
+
+test('greets with the protocol version', async () => {
+	const c = await connect({ raw: true });
+	const hello = await c.waitFor((m) => m.type === 'hello');
+	assert.equal(hello.protocol, 1);
+	c.ws.close();
+});
+
+test('create_session auto-attaches and replays startup events from seq 1', async () => {
+	const c = await connect();
+	c.send({ type: 'create_session', cwd: join(root, 'proj'), name: 'demo' });
+	const created = await c.waitFor((m) => m.type === 'session_created');
+	assert.equal(created.session.name, 'demo');
+	const attached = await c.waitFor((m) => m.type === 'attached');
+	assert.equal(attached.gap, false);
+	const first = await c.waitFor((m) => m.type === 'event');
+	assert.equal(first.seq, 1);
+	assert.equal(first.event.method, 'setStatus');
+	c.ws.close();
+});
+
+test('full approval flow: prompt -> ui request -> confirm -> reply -> settled', async () => {
+	const c = await connect();
+	c.send({ type: 'create_session' });
+	const { session } = await c.waitFor((m) => m.type === 'session_created');
+
+	c.send({ type: 'command', sessionId: session.sessionId, id: 'c1', command: { type: 'prompt', message: 'rm -rf x' } });
+	const response = await c.waitFor((m) => m.type === 'response' && m.id === 'c1');
+	assert.equal(response.response.success, true);
+	assert.equal(response.response.data.disposition, 'started');
+
+	const ui = await c.waitFor((m) => m.type === 'event' && m.event.type === 'extension_ui_request' && m.event.method === 'confirm');
+	assert.equal(ui.event.title, 'Allow dangerous command?');
+
+	c.send({ type: 'ui_response', sessionId: session.sessionId, response: { id: ui.event.id, confirmed: true } });
+	await c.waitFor(isDelta('approved'));
+	await c.waitFor((m) => m.type === 'event' && m.event.type === 'agent_settled');
+	c.ws.close();
+});
+
+test('a denied approval reaches pi as confirmed:false', async () => {
+	const c = await connect();
+	c.send({ type: 'create_session' });
+	const { session } = await c.waitFor((m) => m.type === 'session_created');
+	c.send({ type: 'command', sessionId: session.sessionId, command: { type: 'prompt', message: 'x' } });
+	const ui = await c.waitFor((m) => m.type === 'event' && m.event.method === 'confirm');
+	c.send({ type: 'ui_response', sessionId: session.sessionId, response: { id: ui.event.id, confirmed: false } });
+	await c.waitFor(isDelta('denied'));
+	c.ws.close();
+});
+
+test('rejects commands outside the allowlist without forwarding them', async () => {
+	const c = await connect();
+	c.send({ type: 'create_session' });
+	const { session } = await c.waitFor((m) => m.type === 'session_created');
+	c.send({ type: 'command', sessionId: session.sessionId, id: 'b1', command: { type: 'bash', command: 'whoami' } });
+	const error = await c.waitFor((m) => m.type === 'error' && m.id === 'b1');
+	assert.match(error.message, /not allowed/);
+	c.ws.close();
+});
+
+test('rejects a cwd outside the folder allowlist, including path traversal', async () => {
+	const c = await connect();
+	c.send({ type: 'create_session', cwd: outside });
+	assert.match((await c.waitFor((m) => m.type === 'error')).message, /allowlist/);
+	c.messages.length = 0;
+	c.send({ type: 'create_session', cwd: join(root, 'proj', '..', '..', 'outside') });
+	assert.match((await c.waitFor((m) => m.type === 'error')).message, /allowlist/);
+	c.ws.close();
+});
+
+test('rejects malformed messages', async () => {
+	const c = await connect();
+	c.ws.send('not json');
+	assert.match((await c.waitFor((m) => m.type === 'error')).message, /invalid JSON/);
+	c.messages.length = 0;
+	c.send({ type: 'attach' });
+	assert.match((await c.waitFor((m) => m.type === 'error')).message, /sessionId/);
+	c.ws.close();
+});
+
+test("a reconnecting client resumes with `since` and gets only what it missed", async () => {
+	const a = await connect();
+	a.send({ type: 'create_session' });
+	const { session } = await a.waitFor((m) => m.type === 'session_created');
+	a.send({ type: 'command', sessionId: session.sessionId, command: { type: 'prompt', message: 'x' } });
+	const ui = await a.waitFor((m) => m.type === 'event' && m.event.method === 'confirm');
+	const lastSeen = ui.seq;
+	a.ws.close(); // phone drops
+
+	// the same device comes back on a new connection using its stored token
+	const b = await connect({ raw: true });
+	b.send({ type: 'auth', deviceId: a.deviceId, token: a.token });
+	await b.waitFor((m) => m.type === 'authed');
+	b.send({ type: 'attach', sessionId: session.sessionId, since: lastSeen });
+	const attached = await b.waitFor((m) => m.type === 'attached');
+	assert.equal(attached.gap, false);
+	b.send({ type: 'ui_response', sessionId: session.sessionId, response: { id: ui.event.id, confirmed: true } });
+	await b.waitFor(isDelta('approved'));
+	const seqs = b.messages.filter((m) => m.type === 'event').map((m) => m.seq);
+	assert.ok(seqs.every((s) => s > lastSeen), `unexpected replay of seen events: ${seqs}`);
+	assert.deepEqual(seqs, [...seqs].sort((x, y) => x - y));
+	b.ws.close();
+});
+
+test('close_session stops the process and removes the session', async () => {
+	const c = await connect();
+	c.send({ type: 'create_session' });
+	const { session } = await c.waitFor((m) => m.type === 'session_created');
+	c.send({ type: 'close_session', sessionId: session.sessionId });
+	await c.waitFor((m) => m.type === 'session_closed');
+	c.send({ type: 'attach', sessionId: session.sessionId });
+	assert.match((await c.waitFor((m) => m.type === 'error')).message, /unknown session/);
+	c.ws.close();
+});
+
+// ---- authentication ----
+
+test('an unauthenticated client cannot do anything and is disconnected', async () => {
+	const c = await connect({ raw: true });
+	c.send({ type: 'list_sessions' });
+	assert.match((await c.waitFor((m) => m.type === 'error')).message, /authentication required/);
+	assert.equal((await c.closed).code, 4401);
+});
+
+test('a connection that never authenticates is closed after the deadline', async () => {
+	const c = await connect({ raw: true });
+	assert.equal((await c.closed).code, 4401);
+});
+
+test('a wrong pairing code is refused and closes the connection', async () => {
+	const c = await connect({ raw: true });
+	auth.codes.issue();
+	c.send({ type: 'pair', code: 'WRONGCODE1', deviceName: 'x' });
+	assert.match((await c.waitFor((m) => m.type === 'error')).message, /invalid credentials/);
+	assert.equal((await c.closed).code, 4401);
+});
+
+test('a pairing code cannot be used twice', async () => {
+	const { code } = auth.codes.issue();
+	const first = await connect({ raw: true });
+	first.send({ type: 'pair', code, deviceName: 'one' });
+	await first.waitFor((m) => m.type === 'paired');
+
+	const second = await connect({ raw: true });
+	second.send({ type: 'pair', code, deviceName: 'two' });
+	assert.match((await second.waitFor((m) => m.type === 'error')).message, /invalid credentials/);
+	first.ws.close();
+});
+
+test('a bad device token is refused', async () => {
+	const paired = await connect();
+	const c = await connect({ raw: true });
+	c.send({ type: 'auth', deviceId: paired.deviceId, token: 'not-the-token' });
+	assert.match((await c.waitFor((m) => m.type === 'error')).message, /invalid credentials/);
+	assert.equal((await c.closed).code, 4401);
+	paired.ws.close();
+});
+
+test('revoking a device closes its live connection and blocks re-auth', async () => {
+	const c = await connect();
+	assert.equal(auth.store.revoke(c.deviceId), true);
+	assert.equal((await c.closed).code, 4403);
+
+	const again = await connect({ raw: true });
+	again.send({ type: 'auth', deviceId: c.deviceId, token: c.token });
+	assert.match((await again.waitFor((m) => m.type === 'error')).message, /invalid credentials/);
+});
+
+test('repeated failures from one address are throttled', async () => {
+	const strict = new AuthService({
+		store: new DeviceStore(join(base, 'strict-devices.json')),
+		throttle: new FailureThrottle(3),
+	});
+	const strictServer = await startBridgeServer({ host: '127.0.0.1', port: 0, manager, auth: strict });
+	try {
+		for (let i = 0; i < 3; i++) {
+			const c = await connect({ port: strictServer.port, raw: true });
+			c.send({ type: 'pair', code: 'BADCODE', deviceName: 'x' });
+			await c.closed;
+		}
+		const c = await connect({ port: strictServer.port, raw: true });
+		c.send({ type: 'pair', code: strict.codes.issue().code, deviceName: 'x' });
+		assert.match((await c.waitFor((m) => m.type === 'error')).message, /too many failed attempts/);
+	} finally {
+		await strictServer.close();
+	}
+});
+
+// ---- TLS with certificate pinning ----
+
+test('WSS: a client pinning the bridge certificate connects; a different pin is refused', async () => {
+	const identity = await loadOrCreateTlsIdentity(join(base, 'tls'));
+	const tlsAuth = new AuthService({ store: new DeviceStore(join(base, 'tls-devices.json')) });
+	const tlsServer = await startBridgeServer({
+		host: '127.0.0.1',
+		port: 0,
+		manager,
+		auth: tlsAuth,
+		tls: { key: identity.key, cert: identity.cert },
+	});
+	try {
+		assert.match(identity.fingerprint, /^[0-9a-f]{64}$/);
+		// Trust exactly this certificate (the QR delivers its fingerprint); the hostname is irrelevant.
+		const pinned = { ca: identity.cert, checkServerIdentity: (() => undefined) as never };
+		const ok = await connect({ port: tlsServer.port, scheme: 'wss', wsOptions: pinned, authService: tlsAuth });
+		ok.send({ type: 'list_sessions' });
+		await ok.waitFor((m) => m.type === 'sessions');
+		ok.ws.close();
+
+		const other = await loadOrCreateTlsIdentity(join(base, 'tls-other'));
+		assert.notEqual(other.fingerprint, identity.fingerprint);
+		await assert.rejects(
+			connect({
+				port: tlsServer.port,
+				scheme: 'wss',
+				wsOptions: { ca: other.cert, checkServerIdentity: (() => undefined) as never },
+				raw: true,
+			}),
+		);
+	} finally {
+		await tlsServer.close();
+	}
+});
+
+// ---- lifecycle: the phone must always be able to learn what happened to a session ----
+
+test('session info tracks running state and every device hears about changes', async () => {
+	const a = await connect();
+	const b = await connect();
+	a.send({ type: 'create_session' });
+	const { session } = await a.waitFor((m) => m.type === 'session_created');
+	assert.equal(session.running, false);
+	assert.equal(typeof session.lastActivity, 'number');
+
+	a.send({ type: 'command', sessionId: session.sessionId, command: { type: 'prompt', message: 'x' } });
+	// b never attached, yet is told the session started running...
+	await b.waitFor((m) => m.type === 'session_updated' && m.session.sessionId === session.sessionId && m.session.running === true);
+	const ui = await a.waitFor((m) => m.type === 'event' && m.event.method === 'confirm');
+	a.send({ type: 'ui_response', sessionId: session.sessionId, response: { id: ui.event.id, confirmed: true } });
+	// ...and that it settled.
+	await b.waitFor((m) => m.type === 'session_updated' && m.session.sessionId === session.sessionId && m.session.running === false);
+
+	b.send({ type: 'list_sessions' });
+	const list = await b.waitFor((m) => m.type === 'sessions');
+	assert.equal(list.sessions.find((s: Msg) => s.sessionId === session.sessionId).running, false);
+	a.ws.close();
+	b.ws.close();
+});
+
+test('when pi dies, attached and unattached devices both learn the session ended', async () => {
+	const a = await connect();
+	const b = await connect();
+	a.send({ type: 'create_session' });
+	const { session } = await a.waitFor((m) => m.type === 'session_created');
+
+	manager.get(session.sessionId)!.proc.write({ type: 'crash' }); // fake pi exits with code 3
+
+	const exitEvent = await a.waitFor((m) => m.type === 'event' && m.event.type === 'bridge_session_exit');
+	assert.equal(exitEvent.event.code, 3);
+	const update = await b.waitFor((m) => m.type === 'session_updated' && m.session.exited === true);
+	assert.equal(update.session.sessionId, session.sessionId);
+	assert.equal(update.session.running, false);
+	a.ws.close();
+	b.ws.close();
+});
+
+test('closing a session tells every device, not only the one that asked', async () => {
+	const a = await connect();
+	const b = await connect();
+	a.send({ type: 'create_session' });
+	const { session } = await a.waitFor((m) => m.type === 'session_created');
+	a.send({ type: 'close_session', sessionId: session.sessionId });
+	await a.waitFor((m) => m.type === 'session_closed' && m.sessionId === session.sessionId);
+	await b.waitFor((m) => m.type === 'session_closed' && m.sessionId === session.sessionId);
+	a.ws.close();
+	b.ws.close();
+});
+
+test('an answered approval is announced so other phones dismiss their dialog', async () => {
+	const a = await connect();
+	const b = await connect();
+	a.send({ type: 'create_session' });
+	const { session } = await a.waitFor((m) => m.type === 'session_created');
+	b.send({ type: 'attach', sessionId: session.sessionId });
+	await b.waitFor((m) => m.type === 'attached');
+
+	a.send({ type: 'command', sessionId: session.sessionId, command: { type: 'prompt', message: 'x' } });
+	const ui = await b.waitFor((m) => m.type === 'event' && m.event.method === 'confirm');
+	a.send({ type: 'ui_response', sessionId: session.sessionId, response: { id: ui.event.id, confirmed: false } });
+
+	const resolved = await b.waitFor((m) => m.type === 'event' && m.event.type === 'bridge_approval_resolved');
+	assert.equal(resolved.event.id, ui.event.id);
+	a.ws.close();
+	b.ws.close();
+});
+
+test('a graceful shutdown announces itself and closes with 1001', async () => {
+	const local = new SessionManager({ allowedRoots: [root], launch, sessionsDir: join(base, 'no-sessions') });
+	const localAuth = new AuthService({ store: new DeviceStore(join(base, 'closing-devices.json')) });
+	const closing = await startBridgeServer({ host: '127.0.0.1', port: 0, manager: local, auth: localAuth });
+	const c = await connect({ port: closing.port, authService: localAuth });
+	await closing.close();
+	assert.ok(c.messages.some((m) => m.type === 'server_closing'), 'the phone is told before the socket drops');
+	assert.equal((await c.closed).code, 1001);
+	local.closeAll();
+});
+
+test('a device that stops answering pings is dropped by the server', async () => {
+	const local = new SessionManager({ allowedRoots: [root], launch, sessionsDir: join(base, 'no-sessions') });
+	const localAuth = new AuthService({ store: new DeviceStore(join(base, 'heartbeat-devices.json')) });
+	const hb = await startBridgeServer({ host: '127.0.0.1', port: 0, manager: local, auth: localAuth, heartbeatMs: 40 });
+	try {
+		const c = await connect({ port: hb.port, authService: localAuth, wsOptions: { autoPong: false } });
+		const { code } = await Promise.race([
+			c.closed,
+			new Promise<{ code: number }>((_, reject) => setTimeout(() => reject(new Error('never dropped')), 3000)),
+		]);
+		assert.ok(code === 1006 || code === 1005 || code === 1000, `closed with ${code}`);
+	} finally {
+		await hb.close();
+		local.closeAll();
+	}
+});
+
+test('a device that does answer pings stays connected', async () => {
+	const local = new SessionManager({ allowedRoots: [root], launch, sessionsDir: join(base, 'no-sessions') });
+	const localAuth = new AuthService({ store: new DeviceStore(join(base, 'heartbeat2-devices.json')) });
+	const hb = await startBridgeServer({ host: '127.0.0.1', port: 0, manager: local, auth: localAuth, heartbeatMs: 40 });
+	try {
+		const c = await connect({ port: hb.port, authService: localAuth });
+		await new Promise((r) => setTimeout(r, 300)); // several heartbeat rounds
+		assert.equal(c.ws.readyState, WebSocket.OPEN);
+		c.ws.close();
+	} finally {
+		await hb.close();
+		local.closeAll();
+	}
+});
+
+test('list_folders starts at the allowed roots and never leaves them', async () => {
+	const c = await connect();
+	c.send({ type: 'list_folders' });
+	const top = await c.waitFor((m) => m.type === 'folders');
+	assert.equal(top.path, null);
+	assert.equal(top.folders.length, 1);
+	assert.equal(top.folders[0].name, 'allowed');
+
+	c.messages.length = 0;
+	c.send({ type: 'list_folders', path: top.folders[0].path });
+	const inside = await c.waitFor((m) => m.type === 'folders');
+	assert.deepEqual(inside.folders.map((f: Msg) => f.name), ['proj']);
+	assert.equal(inside.parent, null, "the root's parent is the list of roots");
+
+	c.messages.length = 0;
+	c.send({ type: 'list_folders', path: outside });
+	assert.match((await c.waitFor((m) => m.type === 'error')).message, /allowlist/);
+	c.messages.length = 0;
+	c.send({ type: 'list_folders', path: join(root, '..') });
+	assert.match((await c.waitFor((m) => m.type === 'error')).message, /allowlist/);
+	c.ws.close();
+});
+
+test('list_history returns stored sessions of allowed folders only', async () => {
+	const c = await connect();
+	c.send({ type: 'list_history' });
+	const history = await c.waitFor((m) => m.type === 'history');
+	assert.deepEqual(history.items.map((i: Msg) => i.id), ['11111111-aaaa']);
+	assert.equal(history.items[0].title, 'old question');
+	c.ws.close();
+});
+
+test('create_session can resume a stored session, in the folder it belongs to', async () => {
+	const c = await connect();
+	c.send({ type: 'create_session', resumeId: '11111111-aaaa', cwd: root });
+	await c.waitFor((m) => m.type === 'session_created');
+	assert.equal(lastLaunch?.resumeId, '11111111-aaaa');
+	assert.equal(lastLaunch?.cwd, (await import('node:fs')).realpathSync(join(root, 'proj')));
+	c.ws.close();
+});
+
+test('resuming refuses unknown ids, ids of other folders and anything that is not a plain id', async () => {
+	for (const resumeId of ['22222222-bbbb', '99999999-zzzz', '../../etc/passwd', 'a;b']) {
+		const c = await connect();
+		lastLaunch = undefined;
+		c.send({ type: 'create_session', resumeId });
+		await c.waitFor((m) => m.type === 'error');
+		assert.equal(lastLaunch, undefined, `must not launch pi for ${resumeId}`);
+		c.ws.close();
+	}
+});
