@@ -78,7 +78,7 @@ aiCustomizationManagementSectionRegistry.register({
 			description: localize('picode.mobile.page.enableDesc', "Off until you turn it on. Your phone can then start and continue chats in the folders below."),
 			keywords: 'phone mobile on off enable',
 		}, () => configurationService.getValue<boolean>(MOBILE_SETTING_ENABLED) === true, (on, saved) => {
-			setMobileEnabled(accessor, on).then(() => { paintSwitch(); page.markSaved(saved); }, onUnexpectedError);
+			instantiationService.invokeFunction(current => setMobileEnabled(current, on)).then(() => { paintSwitch(); page.markSaved(saved); }, onUnexpectedError);
 		}, [MOBILE_SETTING_ENABLED]);
 		const stateTag = page.infoRow({
 			icon: Codicon.pulse,

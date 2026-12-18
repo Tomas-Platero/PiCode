@@ -66,6 +66,8 @@ function showExplainer(accessor: ServicesAccessor): Promise<boolean> {
 export async function setMobileEnabled(accessor: ServicesAccessor, on: boolean): Promise<boolean> {
 	const configurationService = accessor.get(IConfigurationService);
 	const storageService = accessor.get(IStorageService);
+	// An accessor only works until the first `await`: take every service this function needs now.
+	const workspaceContextService = accessor.get(IWorkspaceContextService);
 	if (!on) {
 		await configurationService.updateValue(MOBILE_SETTING_ENABLED, false, ConfigurationTarget.USER);
 		return false;
@@ -79,7 +81,7 @@ export async function setMobileEnabled(accessor: ServicesAccessor, on: boolean):
 	// A phone with no folder can start nothing: begin with the folders this window has open, which the person can change.
 	const folders = configurationService.getValue<string[]>(MOBILE_SETTING_FOLDERS) ?? [];
 	if (folders.length === 0) {
-		const open = accessor.get(IWorkspaceContextService).getWorkspace().folders.map(folder => folder.uri.fsPath);
+		const open = workspaceContextService.getWorkspace().folders.map(folder => folder.uri.fsPath);
 		if (open.length > 0) {
 			await configurationService.updateValue(MOBILE_SETTING_FOLDERS, open.reduce(withFolder, [] as string[]), ConfigurationTarget.USER);
 		}
