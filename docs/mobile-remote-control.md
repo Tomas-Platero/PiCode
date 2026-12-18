@@ -260,3 +260,48 @@ The feature now has a place in the editor: a Settings page, a status bar item, c
 - **Verified:** whole-project type check, `l10n.mjs check`, 22 workbench tests (4 new for the status look, last-seen wording, folder list editing and the address list), 104 bridge tests.
 - **Not verified:** the page, the first-use window and the status item drawn on a real build, in both layouts (Agent and Editor); the switch end to end (explainer, then the bridge starting from the packaged `bootstrap-fork`). The Windows firewall prompt on a real LAN bind. Same first job for the next local build as in section 14.
 - **Left for later:** the 3-page explainer became one window with three points (shorter, same content); a drawn animated icon for the page; a *What's New* page (slice 8).
+
+## 16. Slice 6 results, part 1: projects, artifacts and a home screen (2026-12-18)
+
+Asked for mid-slice: "more design with a menu, seeing the projects and artifacts and a cover for asking PiCode, not just the sessions". The bridge now serves what that needs; the screens themselves belong to the Android app in `PiCode-mobile`, which this work does not edit. Section 17 is the design to hand over.
+
+### Bridge: four new requests (all need an authenticated device)
+
+| Request | Reply | What it holds |
+|---|---|---|
+| `get_home` | `home` | `projects`, the 5 latest conversations (`recent`), the 6 latest `artifacts`, and `running` (live phone sessions). One scan serves all three. |
+| `list_projects` | `projects` | Every allowed folder: `path`, `name`, `sessions`, `artifacts`, `lastActive`, newest first. Folders with no conversation yet are listed too. |
+| `list_artifacts {project?}` | `artifacts` | `id`, `name`, `kind` (image, page, document, pdf, sheet, slides, video, audio), `size`, `createdAt`, `sessionTitle`, `project`. Newest first; one project when `project` is given. |
+| `get_artifact {id}` | `artifact` | `name`, `mime`, `size`, `data` (base64), at most 4 MB. |
+
+- **How artifacts are found:** the same rule as the editor's Artifacts page (the `write` tool's file, plus files other tools name that changed after the call; PiCode's own working notes in `odd/`, `openspec/` and hidden folders are left out), over the same transcripts as the history list.
+- **What keeps it safe:** a file is listed only if it lies inside an allowed folder; the phone refers to it by a 24-character id, never a path; the id is looked up again on every read, the path is resolved through symlinks and checked against the allowed folders once more, and a file over 4 MB is listed but refused with a clear message. No transcript path ever leaves the bridge (tested). A phone that has not authenticated is disconnected before any of this runs (tested).
+- **Known limit:** images PiCode generates are saved in the PiCode profile, outside the allowed folders, so they do not show up on the phone yet. Offering them needs a decision about exposing that folder (open question below).
+- **Tests:** 8 new in `test/workspace.test.ts` (ownership by folder, notes left out, outside file never listed, relative paths, counts, home view, id lookup with hostile ids and the size cap, symlink escape) and 2 in `test/server.test.ts`. 114 bridge tests in total.
+
+## 17. Design for the phone app (to hand to a `PiCode-mobile` session)
+
+Goal: the app opens on something to *ask PiCode*, and everything PiCode has done is one tap away, not just a list of conversations.
+
+**Structure.** A bottom bar with four places and a menu button for the rest:
+
+| Place | What it is | Data |
+|---|---|---|
+| **Home** (the cover) | Pi the mascot greeting, a large "Ask PiCode…" box with a project chip under it (last used project; tap to change), then three shelves: *Continue* (recent conversations, a running one first with its state), *Projects* (cards, horizontal), *Made for you* (latest artifacts as thumbnails). A small banner when a permission is waiting ("PiCode is asking for permission"). | `get_home` |
+| **Chats** | All stored conversations grouped by project, search box, running ones pinned. | `list_history`, `list_sessions` |
+| **Projects** | One card per allowed folder: name, how many chats and files, last activity. A project page has *Ask in this project*, its chats and its files. | `list_projects`, `list_history`, `list_artifacts {project}` |
+| **Files** (artifacts) | Grid with a type filter (images, documents, pages, sheets…) and a project filter; tap opens the viewer. | `list_artifacts`, `get_artifact` |
+| **Menu** (☰) | This computer (name, address, connected or not), paired phones are managed on the computer, About, Disconnect. | `hello`, the connection state |
+
+**Asking.** The box on Home sends `create_session {cwd: project, name?}` and then the first `prompt`; the chat opens already streaming. With no project chosen yet the chip says "Choose a project" and the box is disabled, because the phone can start nothing outside the allowed folders.
+
+**Viewers (`get_artifact`).** Images in an image viewer with pinch zoom; Markdown and text as formatted text; PDF with the system viewer; CSV as a table; audio and video with the system player. HTML pages and SVGs are shown in a sandboxed web view with scripts and network off; `docx`, `xlsx` and `pptx` offer "Open on the computer" because they cannot be shown faithfully (an `open_on_computer` request is a possible later addition). Anything over 4 MB shows its size and says to open it on the computer.
+
+**States to design.** Empty home (no project: "Add a folder in PiCode on your computer"), bridge stopped ("PC bridge stopped", with a retry), approval waiting, loading skeletons for each shelf, offline cache of the last home screen (read only, labelled "Last seen 5 min ago").
+
+**Look.** PiCode palette and Pi the mascot as in the editor; same words as the editor wherever a thing has a name there (Chats, Projects, Files shown as *Artifacts* on the computer; pick one and use it in both, see open question).
+
+**Open questions for the owner.**
+1. Files or Artifacts as the name on the phone? The editor says Artifacts.
+2. Show PiCode's generated images? It means exposing a PiCode folder to the phone.
+3. Should the phone be able to ask the computer to open a file there?

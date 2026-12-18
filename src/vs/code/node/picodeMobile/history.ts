@@ -15,6 +15,11 @@ export interface HistoryItem {
 	modified: number;
 }
 
+/** A listed conversation with the transcript it lives in. Stays inside the bridge: the phone only ever sees `HistoryItem`. */
+export interface StoredTranscript extends HistoryItem {
+	file: string;
+}
+
 export interface HistoryOptions {
 	sessionsDir: string;
 	/** Only sessions of folders this returns true for are listed. */
@@ -32,6 +37,10 @@ export function isSessionId(value: string): boolean {
 }
 
 export function listHistory(options: HistoryOptions): HistoryItem[] {
+	return listTranscripts(options).map(({ file: _file, ...item }) => item);
+}
+
+export function listTranscripts(options: HistoryOptions): StoredTranscript[] {
 	const limit = options.limit ?? 30;
 	const files: { path: string; modified: number }[] = [];
 	try {
@@ -53,7 +62,7 @@ export function listHistory(options: HistoryOptions): HistoryItem[] {
 	}
 	files.sort((a, b) => b.modified - a.modified);
 
-	const items: HistoryItem[] = [];
+	const items: StoredTranscript[] = [];
 	for (const file of files.slice(0, MAX_FILES_SCANNED)) {
 		const item = summarize(file.path, file.modified, options.isAllowedCwd);
 		if (item) items.push(item);
@@ -62,7 +71,7 @@ export function listHistory(options: HistoryOptions): HistoryItem[] {
 	return items;
 }
 
-function summarize(path: string, modified: number, isAllowedCwd: (cwd: string) => boolean): HistoryItem | undefined {
+function summarize(path: string, modified: number, isAllowedCwd: (cwd: string) => boolean): StoredTranscript | undefined {
 	let text: string;
 	try {
 		text = readHead(path);
@@ -93,7 +102,7 @@ function summarize(path: string, modified: number, isAllowedCwd: (cwd: string) =
 	if (!id || !cwd || !isSessionId(id) || !isAllowedCwd(cwd)) return undefined;
 	const title = shorten(named ?? firstAsk ?? '');
 	if (!title) return undefined;
-	return { id, cwd, title, modified: Math.round(modified) };
+	return { id, cwd, title, modified: Math.round(modified), file: path };
 }
 
 function readHead(path: string): string {

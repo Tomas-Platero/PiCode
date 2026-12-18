@@ -3,6 +3,8 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
+import type { ArtifactItem, ProjectItem } from './workspace.js';
+
 /**
 * Wire protocol between the Android app and the bridge (protocol v1).
 *
@@ -74,6 +76,10 @@ export type ClientMessage =
 	| { type: 'list_sessions' }
 	| { type: 'list_folders'; path?: string }
 	| { type: 'list_history' }
+	| { type: 'get_home' }
+	| { type: 'list_projects' }
+	| { type: 'list_artifacts'; project?: string }
+	| { type: 'get_artifact'; id: string }
 	| { type: 'create_session'; cwd?: string; name?: string; resumeId?: string }
 	| { type: 'attach'; sessionId: string; since?: number }
 	| { type: 'detach'; sessionId: string }
@@ -94,6 +100,10 @@ export type ServerMessage =
 	/** `path` null = the allowed roots; `parent` null = go back to the roots. */
 	| { type: 'folders'; path: string | null; parent: string | null; folders: { path: string; name: string }[] }
 	| { type: 'history'; items: { id: string; cwd: string; title: string; modified: number }[] }
+	| { type: 'home'; projects: ProjectItem[]; recent: { id: string; cwd: string; title: string; modified: number }[]; artifacts: ArtifactItem[]; running: number }
+	| { type: 'projects'; projects: ProjectItem[] }
+	| { type: 'artifacts'; project: string | null; items: ArtifactItem[] }
+	| { type: 'artifact'; id: string; name: string; mime: string; size: number; data: string }
 	| { type: 'attached'; sessionId: string; lastSeq: number; oldestSeq: number; gap: boolean }
 	| { type: 'event'; sessionId: string; seq: number; event: JsonObject }
 	| { type: 'response'; sessionId: string; id?: string; response: JsonObject }
@@ -136,6 +146,18 @@ export function parseClientMessage(value: unknown): ClientMessage | string {
 		}
 		case 'list_history':
 			return { type: 'list_history' };
+		case 'get_home':
+			return { type: 'get_home' };
+		case 'list_projects':
+			return { type: 'list_projects' };
+		case 'list_artifacts': {
+			if (value.project !== undefined && str('project') === undefined) return 'project must be a non-empty string';
+			return { type: 'list_artifacts', project: str('project') };
+		}
+		case 'get_artifact': {
+			const id = str('id');
+			return id ? { type: 'get_artifact', id } : 'id required';
+		}
 		case 'create_session': {
 			if (value.resumeId !== undefined && str('resumeId') === undefined) return 'resumeId must be a non-empty string';
 			if (value.cwd !== undefined && str('cwd') === undefined) return 'cwd must be a non-empty string';

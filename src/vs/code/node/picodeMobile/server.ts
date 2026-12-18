@@ -19,6 +19,7 @@ import {
 import type { SessionManager } from './sessionManager.js';
 import { unref } from './unref.js';
 import type { Session } from './session.js';
+import { homeView, listArtifacts, listProjects, readArtifact } from './workspace.js';
 
 export interface BridgeServerOptions {
 	host: string;
@@ -155,6 +156,20 @@ export function startBridgeServer(options: BridgeServerOptions): Promise<BridgeS
 					break;
 				case 'list_history':
 					send({ type: 'history', items: manager.history() });
+					break;
+				case 'get_home': {
+					const home = homeView(manager.workspace());
+					send({ type: 'home', ...home, running: manager.list().length });
+					break;
+				}
+				case 'list_projects':
+					send({ type: 'projects', projects: listProjects(manager.workspace()) });
+					break;
+				case 'list_artifacts':
+					send({ type: 'artifacts', project: message.project ?? null, items: listArtifacts(manager.workspace(), message.project) });
+					break;
+				case 'get_artifact':
+					send({ type: 'artifact', ...readArtifact(manager.workspace(), message.id) });
 					break;
 				case 'create_session': {
 					const session = await manager.create({ cwd: message.cwd, name: message.name, resumeId: message.resumeId });

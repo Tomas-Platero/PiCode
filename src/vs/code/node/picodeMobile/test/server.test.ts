@@ -506,3 +506,28 @@ test('resuming refuses unknown ids, ids of other folders and anything that is no
 		c.ws.close();
 	}
 });
+
+test('get_home and list_projects answer a paired phone with its folders and nothing else', async () => {
+	const c = await connect();
+	c.send({ type: 'get_home' });
+	const home = await c.waitFor((m) => m.type === 'home');
+	assert.ok(Array.isArray(home.projects) && home.projects.length >= 1);
+	assert.deepEqual(home.recent.map((i: Msg) => i.id), ['11111111-aaaa']);
+	assert.equal(typeof home.running, 'number');
+	assert.ok(!JSON.stringify(home).includes('.jsonl'), 'no transcript path reaches the phone');
+	c.send({ type: 'list_projects' });
+	const projects = await c.waitFor((m) => m.type === 'projects');
+	assert.ok(projects.projects.every((p: Msg) => typeof p.name === 'string' && typeof p.sessions === 'number'));
+	c.send({ type: 'get_artifact', id: '../../secret' });
+	const refused = await c.waitFor((m) => m.type === 'error');
+	assert.match(refused.message, /not available/);
+	c.ws.close();
+});
+
+test('an unauthenticated client gets no home, projects or artifacts', async () => {
+	const c = await connect({ raw: true });
+	c.send({ type: 'get_home' });
+	const closed = await c.closed;
+	assert.ok(closed.code >= 4000 || closed.code === 1008, `closed with ${closed.code}`);
+	assert.ok(!c.messages.some((m) => m.type === 'home'));
+});

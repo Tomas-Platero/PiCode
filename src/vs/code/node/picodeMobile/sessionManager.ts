@@ -10,6 +10,7 @@ import { isSessionId, listHistory, type HistoryItem } from './history.js';
 import type { PiLaunchSpec } from './piProcess.js';
 import type { SessionInfo } from './protocol.js';
 import { Session } from './session.js';
+import type { WorkspaceOptions } from './workspace.js';
 
 export type SessionUpdate = { type: 'updated'; session: SessionInfo } | { type: 'closed'; sessionId: string };
 
@@ -85,6 +86,11 @@ export class SessionManager {
 			isAllowedCwd: (cwd) => this.isAllowedCwd(cwd),
 			limit,
 		});
+	}
+
+	/** What the phone's home screen, project list and artifact list are built from. */
+	workspace(): WorkspaceOptions {
+		return { sessionsDir: this.options.sessionsDir, roots: this.roots, isAllowedCwd: (cwd) => this.isAllowedCwd(cwd) };
 	}
 
 	/** Allowed roots (no path) or the sub-folders of an allowed folder. `parent: null` means "back to the roots". */

@@ -10,6 +10,7 @@ The phone bridge: a WSS server that lets the PiCode Mobile app pair with this co
 - `launch.ts` — how pi is started: the editor's own executable as Node, PiCode's profile, never `~/.pi`.
 - `childMain.ts`, `child.ts`, `childProtocol.ts` — the bridge as its own process: it waits for one start message with everything it needs, refuses wildcard addresses, and shuts down when told to or when the editor goes away.
 - `supervisor.ts` — keeps one such process alive, restarts a crash a few times, reports a configuration problem without retrying.
+- `workspace.ts` — what the phone's home screen, project list and artifact list are made of, and the one place a file is read for the phone, always by id and always inside an allowed folder.
 - `deviceActivity.ts` — when each phone was last connected and whether it is now, kept in its own file so a sign-in can never overwrite a revoke.
 - `network.ts`, `folders.ts` — which addresses of this computer may be offered (this computer, local network, Tailscale; never public ones or wildcards) and which folders may be shared (never a drive, the user folder, system folders or PiCode's own data).
 - `settings.ts` — turns the user's settings into the start message (or says why it cannot start).
