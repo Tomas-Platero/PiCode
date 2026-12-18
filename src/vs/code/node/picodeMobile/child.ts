@@ -5,11 +5,14 @@
 
 import { join } from 'node:path';
 import { AuthService, DeviceStore } from './auth.js';
-import { type BridgeChildConfig, type ChildMessage, type ControllerMessage, parseControllerMessage, startConfigProblem } from './childProtocol.js';
+import { type BridgeChildConfig, type ChildCall, type ChildMessage, type ChildResult, type ControllerMessage, parseControllerMessage, startConfigProblem } from './childProtocol.js';
+import { DeviceActivity } from './deviceActivity.js';
 import { piLaunchSpec, sessionsDirOf } from './launch.js';
+import { buildPairingUri } from './pairingUri.js';
 import { startBridgeServer, type BridgeServer } from './server.js';
 import { SessionManager } from './sessionManager.js';
-import { loadOrCreateTlsIdentity } from './tls.js';
+import { loadOrCreateTlsIdentity, type TlsIdentity } from './tls.js';
+import { unref } from './unref.js';
 
 /** The two ends of the child's IPC channel, so tests do not need a real process. */
 export interface ChildChannel {
@@ -26,6 +29,11 @@ export interface ChildChannel {
 export function runBridgeChild(channel: ChildChannel, exit: () => void): void {
 	let server: BridgeServer | undefined;
 	let manager: SessionManager | undefined;
+	let auth: AuthService | undefined;
+	let activity: DeviceActivity | undefined;
+	let identity: TlsIdentity | undefined;
+	let host = '';
+	let flusher: ReturnType<typeof setInterval> | undefined;
 	let starting = false;
 	let stopping = false;
 
@@ -35,6 +43,10 @@ export function runBridgeChild(channel: ChildChannel, exit: () => void): void {
 		}
 		stopping = true;
 		try {
+			if (flusher !== undefined) {
+				clearInterval(flusher);
+			}
+			activity?.flush();
 			await server?.close(); // tells the phones first
 			manager?.closeAll();
 		} finally {
@@ -50,7 +62,12 @@ export function runBridgeChild(channel: ChildChannel, exit: () => void): void {
 				throw new Error(problem);
 			}
 			const store = new DeviceStore(join(config.stateDir, 'devices.json'));
-			const identity = await loadOrCreateTlsIdentity(config.stateDir);
+			identity = await loadOrCreateTlsIdentity(config.stateDir);
+			host = config.host;
+			activity = new DeviceActivity(join(config.stateDir, 'lastseen.json'));
+			const watched = activity;
+			flusher = setInterval(() => watched.flush(), 30_000);
+			unref(flusher);
 			manager = new SessionManager({
 				allowedRoots: [...config.roots],
 				sessionsDir: sessionsDirOf(config.profileDir),
@@ -60,13 +77,46 @@ export function runBridgeChild(channel: ChildChannel, exit: () => void): void {
 				host: config.host,
 				port: config.port,
 				manager,
-				auth: new AuthService({ store }),
+				auth: (auth = new AuthService({ store })),
 				tls: { key: identity.key, cert: identity.cert },
+				onDeviceEvent: event => {
+					if (event.type === 'connected') {
+						watched.connected(event.deviceId);
+					} else if (event.type === 'disconnected') {
+						watched.disconnected(event.deviceId);
+					}
+					channel.send({ type: 'devices_changed' });
+				},
 			});
 			channel.send({ type: 'listening', port: server.port, fingerprint: identity.fingerprint });
 		} catch (error) {
 			channel.send({ type: 'failed', reason: error instanceof Error ? error.message : String(error) });
 			await shutdown();
+		}
+	};
+
+	const answer = (call: ChildCall): ChildResult => {
+		if (server === undefined || auth === undefined || activity === undefined || identity === undefined) {
+			throw new Error('The bridge is not running.');
+		}
+		switch (call.kind) {
+			case 'pair': {
+				const { code, expiresAt } = auth.codes.issue();
+				const uri = buildPairingUri({ host, port: server.port, code, fingerprint: identity.fingerprint });
+				return { kind: 'pair', uri, code, expiresAt, fingerprint: identity.fingerprint };
+			}
+			case 'devices':
+				return {
+					kind: 'devices',
+					devices: auth.store.list().map(device => ({ id: device.id, name: device.name, createdAt: device.createdAt, ...activity!.view(device.id) })),
+				};
+			case 'revoke': {
+				const revoked = auth.store.revoke(call.deviceId);
+				activity.forget(call.deviceId);
+				server.revalidate(); // phones that are connected right now drop at once, not at the next sweep
+				channel.send({ type: 'devices_changed' });
+				return { kind: 'revoke', revoked };
+			}
 		}
 	};
 
@@ -76,6 +126,12 @@ export function runBridgeChild(channel: ChildChannel, exit: () => void): void {
 			void start(message.config);
 		} else if (message?.type === 'stop') {
 			void shutdown();
+		} else if (message?.type === 'request') {
+			try {
+				channel.send({ type: 'reply', id: message.id, ok: true, result: answer(message.call) });
+			} catch (error) {
+				channel.send({ type: 'reply', id: message.id, ok: false, error: error instanceof Error ? error.message : String(error) });
+			}
 		}
 	});
 	channel.onDisconnect(() => void shutdown());

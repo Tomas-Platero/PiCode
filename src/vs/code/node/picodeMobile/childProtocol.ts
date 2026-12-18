@@ -25,13 +25,38 @@ export interface BridgeChildConfig {
 	readonly profileDir: string;
 }
 
+/** A paired phone, as the windows show it. No token, no hash. */
+export interface DeviceView {
+	readonly id: string;
+	readonly name: string;
+	readonly createdAt: number;
+	readonly lastSeen: number | null;
+	readonly connected: boolean;
+}
+
+export type ChildCall =
+	| { readonly kind: 'pair' }
+	| { readonly kind: 'devices' }
+	| { readonly kind: 'revoke'; readonly deviceId: string };
+
+export type ChildResult =
+	/** The one-time code lives only in this reply and in the child's memory. */
+	| { readonly kind: 'pair'; readonly uri: string; readonly code: string; readonly expiresAt: number; readonly fingerprint: string }
+	| { readonly kind: 'devices'; readonly devices: readonly DeviceView[] }
+	| { readonly kind: 'revoke'; readonly revoked: boolean };
+
 export type ControllerMessage =
 	| { readonly type: 'start'; readonly config: BridgeChildConfig }
-	| { readonly type: 'stop' };
+	| { readonly type: 'stop' }
+	| { readonly type: 'request'; readonly id: string; readonly call: ChildCall };
 
 export type ChildMessage =
 	| { readonly type: 'listening'; readonly port: number; readonly fingerprint: string }
-	| { readonly type: 'failed'; readonly reason: string };
+	| { readonly type: 'failed'; readonly reason: string }
+	/** A phone paired, connected, disconnected or was revoked: windows may refresh their list. */
+	| { readonly type: 'devices_changed' }
+	| { readonly type: 'reply'; readonly id: string; readonly ok: true; readonly result: ChildResult }
+	| { readonly type: 'reply'; readonly id: string; readonly ok: false; readonly error: string };
 
 const WILDCARD_HOSTS = new Set(['0.0.0.0', '::', '[::]', '0:0:0:0:0:0:0:0', '']);
 
@@ -68,6 +93,15 @@ export function parseControllerMessage(value: unknown): ControllerMessage | unde
 	}
 	if (m['type'] === 'start' && startConfigProblem(m['config']) === undefined) {
 		return { type: 'start', config: m['config'] as BridgeChildConfig };
+	}
+	if (m['type'] === 'request' && typeof m['id'] === 'string' && m['id'].length > 0 && m['id'].length <= 64 && typeof m['call'] === 'object' && m['call'] !== null) {
+		const call = m['call'] as Record<string, unknown>;
+		if (call['kind'] === 'pair' || call['kind'] === 'devices') {
+			return { type: 'request', id: m['id'], call: { kind: call['kind'] } };
+		}
+		if (call['kind'] === 'revoke' && typeof call['deviceId'] === 'string' && call['deviceId'].length > 0 && call['deviceId'].length <= 100) {
+			return { type: 'request', id: m['id'], call: { kind: 'revoke', deviceId: call['deviceId'] } };
+		}
 	}
 	return undefined;
 }

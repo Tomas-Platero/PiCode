@@ -4,7 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import { unref } from './unref.js';
-import type { BridgeChildConfig, ChildMessage, ControllerMessage } from './childProtocol.js';
+import type { BridgeChildConfig, ChildCall, ChildMessage, ChildResult, ControllerMessage } from './childProtocol.js';
 
 export type BridgeState =
 	| { readonly kind: 'off' }
@@ -48,6 +48,9 @@ export class BridgeSupervisor {
 	private config: BridgeChildConfig | undefined;
 	private crashes: number[] = [];
 	private readonly listeners = new Set<(state: BridgeState) => void>();
+	private readonly deviceListeners = new Set<() => void>();
+	private readonly pending = new Map<string, { readonly resolve: (result: ChildResult) => void; readonly reject: (error: Error) => void; readonly timer: ReturnType<typeof setTimeout> }>();
+	private nextRequest = 1;
 
 	private readonly spawn: SpawnBridgeChild;
 	private readonly options: SupervisorOptions;
@@ -64,6 +67,38 @@ export class BridgeSupervisor {
 	onDidChange(listener: (state: BridgeState) => void): () => void {
 		this.listeners.add(listener);
 		return () => this.listeners.delete(listener);
+	}
+
+	/** A phone paired, connected, disconnected or was revoked. */
+	onDevicesChanged(listener: () => void): () => void {
+		this.deviceListeners.add(listener);
+		return () => this.deviceListeners.delete(listener);
+	}
+
+	/** Ask the running bridge something. Rejects if it is not running, fails, or does not answer in time. */
+	request(call: ChildCall, timeoutMs = 10_000): Promise<ChildResult> {
+		const running = this.current;
+		if (running === undefined || this._state.kind !== 'running') {
+			return Promise.reject(new Error('The bridge is not running.'));
+		}
+		return new Promise((resolve, reject) => {
+			const id = `r${this.nextRequest++}`;
+			const timer = setTimeout(() => {
+				this.pending.delete(id);
+				reject(new Error('The bridge did not answer in time.'));
+			}, timeoutMs);
+			unref(timer);
+			this.pending.set(id, { resolve, reject, timer });
+			running.handle.send({ type: 'request', id, call });
+		});
+	}
+
+	private settleAll(reason: string): void {
+		for (const [id, entry] of this.pending) {
+			clearTimeout(entry.timer);
+			entry.reject(new Error(reason));
+			this.pending.delete(id);
+		}
 	}
 
 	/** Start with this configuration; a running bridge with another one is restarted, with the same one left alone. */
@@ -106,7 +141,22 @@ export class BridgeSupervisor {
 					if (!mine()) {
 						return;
 					}
-					if (message.type === 'listening') {
+					if (message.type === 'reply') {
+						const entry = this.pending.get(message.id);
+						if (entry !== undefined) {
+							this.pending.delete(message.id);
+							clearTimeout(entry.timer);
+							if (message.ok) {
+								entry.resolve(message.result);
+							} else {
+								entry.reject(new Error(message.error));
+							}
+						}
+					} else if (message.type === 'devices_changed') {
+						for (const listener of this.deviceListeners) {
+							listener();
+						}
+					} else if (message.type === 'listening') {
 						clearTimeout(this.current!.timer);
 						this.set({ kind: 'running', port: message.port, fingerprint: message.fingerprint });
 					} else if (message.type === 'failed') {
@@ -166,6 +216,9 @@ export class BridgeSupervisor {
 
 	private set(state: BridgeState): void {
 		this._state = state;
+		if (state.kind !== 'running') {
+			this.settleAll('The bridge is not running.');
+		}
 		for (const listener of this.listeners) {
 			listener(state);
 		}

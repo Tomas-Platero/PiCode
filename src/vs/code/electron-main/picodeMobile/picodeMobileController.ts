@@ -14,7 +14,7 @@ import { IConfigurationService } from '../../../platform/configuration/common/co
 import { IEnvironmentMainService } from '../../../platform/environment/electron-main/environmentMainService.js';
 import { ILogService } from '../../../platform/log/common/log.js';
 import { IWindowsMainService } from '../../../platform/windows/electron-main/windows.js';
-import type { ChildMessage, ControllerMessage } from '../../node/picodeMobile/childProtocol.js';
+import type { ChildMessage, ChildResult, ControllerMessage } from '../../node/picodeMobile/childProtocol.js';
 import { offeredAddresses } from '../../node/picodeMobile/network.js';
 import { childConfigFor, DEFAULT_MOBILE_HOST, DEFAULT_MOBILE_PORT, MOBILE_SETTING_ENABLED, MOBILE_SETTING_FOLDERS, MOBILE_SETTING_HOST, MOBILE_SETTING_PORT, MobileSettings } from '../../node/picodeMobile/settings.js';
 import { BridgeSupervisor, BridgeState } from '../../node/picodeMobile/supervisor.js';
@@ -34,6 +34,15 @@ const GET_STATE_CHANNEL = 'vscode:picodeMobileGetState';
 const STATE_CHANNEL = 'vscode:picodeMobileState';
 /** The addresses of this computer a phone may be pointed at (see `network.ts`). */
 const GET_ADDRESSES_CHANNEL = 'vscode:picodeMobileGetAddresses';
+/**
+ * A new one-time code and pairing link, answered only to the window that asked (an `invoke` reply
+ * goes to its caller alone). They are never logged and never pushed to the other windows.
+ */
+const PAIR_CHANNEL = 'vscode:picodeMobilePair';
+const GET_DEVICES_CHANNEL = 'vscode:picodeMobileGetDevices';
+const REVOKE_CHANNEL = 'vscode:picodeMobileRevoke';
+/** A phone paired, connected, disconnected or was revoked: windows refresh their list. */
+const DEVICES_CHANGED_CHANNEL = 'vscode:picodeMobileDevicesChanged';
 /** How often a running bridge is checked against the addresses this computer has now. */
 const ADDRESS_WATCH_MS = 30_000;
 
@@ -56,6 +65,11 @@ export class PicodeMobileController extends Disposable {
 		this._register(toDisposable(() => validatedIpcMain.removeHandler(GET_STATE_CHANNEL)));
 		validatedIpcMain.handle(GET_ADDRESSES_CHANNEL, async () => offeredAddresses(networkInterfaces()));
 		this._register(toDisposable(() => validatedIpcMain.removeHandler(GET_ADDRESSES_CHANNEL)));
+		validatedIpcMain.handle(PAIR_CHANNEL, async () => this.ask({ kind: 'pair' }));
+		validatedIpcMain.handle(GET_DEVICES_CHANNEL, async () => this.supervisor.state.kind === 'running' ? this.ask({ kind: 'devices' }) : { kind: 'devices', devices: [] });
+		validatedIpcMain.handle(REVOKE_CHANNEL, async (_event, deviceId: unknown) => typeof deviceId === 'string' && deviceId.length > 0 ? this.ask({ kind: 'revoke', deviceId }) : { kind: 'revoke', revoked: false });
+		this._register(toDisposable(() => { for (const channel of [PAIR_CHANNEL, GET_DEVICES_CHANNEL, REVOKE_CHANNEL]) { validatedIpcMain.removeHandler(channel); } }));
+		this._register(toDisposable(this.supervisor.onDevicesChanged(() => this.windowsMainService.getWindows().forEach(window => window.send(DEVICES_CHANGED_CHANNEL)))));
 		// A VPN going down or a new network can take the chosen address away: stop and say so, never switch to another one.
 		const watcher = setInterval(() => { if (this.supervisor.state.kind === 'running') { this.apply(); } }, ADDRESS_WATCH_MS);
 		this._register(toDisposable(() => clearInterval(watcher)));
@@ -66,6 +80,10 @@ export class PicodeMobileController extends Disposable {
 		}));
 		this._register(toDisposable(() => this.supervisor.stop()));
 		this.apply();
+	}
+
+	private ask(call: Parameters<BridgeSupervisor['request']>[0]): Promise<ChildResult> {
+		return this.supervisor.request(call);
 	}
 
 	currentState(): BridgeState {

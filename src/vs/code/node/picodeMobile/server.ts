@@ -34,10 +34,14 @@ export interface BridgeServerOptions {
 	revalidateMs?: number;
 	/** Ping interval; a device that misses a whole round without answering is dropped. */
 	heartbeatMs?: number;
+	/** A device signed in or its last connection ended, or a new one paired. Carries no secrets. */
+	onDeviceEvent?(event: { type: 'connected' | 'disconnected' | 'paired'; deviceId: string }): void;
 }
 
 export interface BridgeServer {
 	port: number;
+	/** Check live connections against the device store now, closing those of revoked devices. */
+	revalidate(): void;
 	close(): Promise<void>;
 }
 
@@ -219,6 +223,8 @@ export function startBridgeServer(options: BridgeServerOptions): Promise<BridgeS
 					if (!result.ok) return rejectAuth(result.reason);
 					authenticated.set(ws, result.value.deviceId);
 					clearTimeout(deadline);
+					options.onDeviceEvent?.({ type: 'paired', deviceId: result.value.deviceId });
+					options.onDeviceEvent?.({ type: 'connected', deviceId: result.value.deviceId });
 					return send({ type: 'paired', deviceId: result.value.deviceId, token: result.value.token });
 				}
 				if (parsed.type === 'auth') {
@@ -226,6 +232,7 @@ export function startBridgeServer(options: BridgeServerOptions): Promise<BridgeS
 					if (!result.ok) return rejectAuth(result.reason);
 					authenticated.set(ws, result.value.deviceId);
 					clearTimeout(deadline);
+					options.onDeviceEvent?.({ type: 'connected', deviceId: result.value.deviceId });
 					return send({ type: 'authed', deviceId: result.value.deviceId });
 				}
 				return;
@@ -239,7 +246,11 @@ export function startBridgeServer(options: BridgeServerOptions): Promise<BridgeS
 
 		const cleanup = () => {
 			clearTimeout(deadline);
+			const deviceId = authenticated.get(ws);
 			authenticated.delete(ws);
+			if (deviceId !== undefined) {
+				options.onDeviceEvent?.({ type: 'disconnected', deviceId });
+			}
 			for (const unsubscribe of unsubscribers.values()) unsubscribe();
 			unsubscribers.clear();
 		};
@@ -248,11 +259,12 @@ export function startBridgeServer(options: BridgeServerOptions): Promise<BridgeS
 	});
 
 	// Revocation: `devices revoke` edits the store; close live sockets of revoked devices.
-	const sweep = setInterval(() => {
+	const revalidate = () => {
 		for (const [ws, deviceId] of authenticated) {
 			if (!auth.isActive(deviceId)) ws.close(CLOSE_REVOKED, 'device revoked');
 		}
-	}, options.revalidateMs ?? 15_000);
+	};
+	const sweep = setInterval(revalidate, options.revalidateMs ?? 15_000);
 	unref(sweep);
 
 	return new Promise((resolve, reject) => {
@@ -260,6 +272,7 @@ export function startBridgeServer(options: BridgeServerOptions): Promise<BridgeS
 		httpServer.listen(options.port, options.host, () => {
 			resolve({
 				port: (httpServer.address() as AddressInfo).port,
+				revalidate,
 				close: () =>
 					new Promise<void>((done) => {
 						clearInterval(sweep);

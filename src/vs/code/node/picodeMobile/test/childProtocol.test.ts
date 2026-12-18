@@ -33,3 +33,18 @@ test('only well-formed start and stop messages are understood', () => {
 	assert.equal(parseControllerMessage({ type: 'run', config: good }), undefined);
 	assert.equal(parseControllerMessage('start'), undefined);
 });
+
+test('requests need an id and a known call; a revoke needs a device id', () => {
+	assert.deepEqual(parseControllerMessage({ type: 'request', id: 'r1', call: { kind: 'pair' } }), { type: 'request', id: 'r1', call: { kind: 'pair' } });
+	assert.deepEqual(parseControllerMessage({ type: 'request', id: 'r2', call: { kind: 'revoke', deviceId: 'd1', extra: 1 } }), { type: 'request', id: 'r2', call: { kind: 'revoke', deviceId: 'd1' } });
+	for (const bad of [
+		{ type: 'request', call: { kind: 'pair' } },
+		{ type: 'request', id: '', call: { kind: 'pair' } },
+		{ type: 'request', id: 'r', call: { kind: 'revoke' } },
+		{ type: 'request', id: 'r', call: { kind: 'revoke', deviceId: 5 } },
+		{ type: 'request', id: 'r', call: { kind: 'bash' } },
+		{ type: 'request', id: 'r', call: null },
+	]) {
+		assert.equal(parseControllerMessage(bad), undefined, JSON.stringify(bad));
+	}
+});

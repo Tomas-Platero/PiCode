@@ -109,3 +109,41 @@ test('starting with the configuration already running changes nothing', () => {
 	assert.equal(children.length, 1);
 	assert.equal(supervisor.state.kind, 'running');
 });
+
+test('a request is answered by the matching reply, and only while running', async () => {
+	const { supervisor, children } = setup();
+	await assert.rejects(supervisor.request({ kind: 'devices' }), /not running/);
+	supervisor.start(config);
+	say(children[0], { type: 'listening', port: 8787, fingerprint: 'ab' });
+	const answer = supervisor.request({ kind: 'devices' });
+	const sent = children[0].sent.at(-1);
+	assert.equal(sent?.type, 'request');
+	const id = (sent as { id: string }).id;
+	say(children[0], { type: 'reply', id: 'someone-else', ok: true, result: { kind: 'revoke', revoked: false } });
+	say(children[0], { type: 'reply', id, ok: true, result: { kind: 'devices', devices: [] } });
+	assert.deepEqual(await answer, { kind: 'devices', devices: [] });
+});
+
+test('a failed reply rejects with its message; stopping rejects what is waiting; silence times out', async () => {
+	const { supervisor, children } = setup();
+	supervisor.start(config);
+	say(children[0], { type: 'listening', port: 8787, fingerprint: 'ab' });
+	const failing = supervisor.request({ kind: 'pair' });
+	say(children[0], { type: 'reply', id: (children[0].sent.at(-1) as { id: string }).id, ok: false, error: 'nope' });
+	await assert.rejects(failing, /nope/);
+	const waiting = supervisor.request({ kind: 'devices' });
+	supervisor.stop();
+	await assert.rejects(waiting, /not running/);
+	supervisor.start(config);
+	say(children[1], { type: 'listening', port: 8787, fingerprint: 'ab' });
+	await assert.rejects(supervisor.request({ kind: 'devices' }, 20), /in time/);
+});
+
+test('the bridge telling that devices changed reaches the listeners', () => {
+	const { supervisor, children } = setup();
+	let heard = 0;
+	supervisor.onDevicesChanged(() => heard++);
+	supervisor.start(config);
+	say(children[0], { type: 'devices_changed' });
+	assert.equal(heard, 1);
+});
