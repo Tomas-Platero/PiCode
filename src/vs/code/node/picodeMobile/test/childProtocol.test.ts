@@ -1,0 +1,35 @@
+/*---------------------------------------------------------------------------------------------
+ *  Copyright (c) PiCode. All rights reserved.
+ *  Licensed under the MIT License. See License.txt in the project root for license information.
+ *--------------------------------------------------------------------------------------------*/
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { parseControllerMessage, startConfigProblem } from '../childProtocol.js';
+
+const good = { host: '127.0.0.1', port: 8787, roots: ['C:\\work'], stateDir: 'C:\\s', execPath: 'C:\\PiCode.exe', cliPath: 'C:\\cli.js', profileDir: 'C:\\p' };
+
+test('a complete configuration is accepted', () => {
+	assert.equal(startConfigProblem(good), undefined);
+});
+
+test('wildcard addresses are refused, however they are written', () => {
+	for (const host of ['0.0.0.0', '::', '[::]', '0:0:0:0:0:0:0:0', '', ' 0.0.0.0 ']) {
+		assert.notEqual(startConfigProblem({ ...good, host }), undefined, host);
+	}
+});
+
+test('bad ports, no folders and missing paths are refused', () => {
+	for (const bad of [{ port: 0 }, { port: 70000 }, { port: 1.5 }, { port: '80' }, { roots: [] }, { roots: [''] }, { stateDir: '' }, { cliPath: undefined }, { profileDir: 3 }]) {
+		assert.notEqual(startConfigProblem({ ...good, ...bad }), undefined, JSON.stringify(bad));
+	}
+	assert.notEqual(startConfigProblem(null), undefined);
+});
+
+test('only well-formed start and stop messages are understood', () => {
+	assert.deepEqual(parseControllerMessage({ type: 'stop' }), { type: 'stop' });
+	assert.equal(parseControllerMessage({ type: 'start', config: good })?.type, 'start');
+	assert.equal(parseControllerMessage({ type: 'start', config: { ...good, host: '0.0.0.0' } }), undefined);
+	assert.equal(parseControllerMessage({ type: 'run', config: good }), undefined);
+	assert.equal(parseControllerMessage('start'), undefined);
+});

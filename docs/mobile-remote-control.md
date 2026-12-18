@@ -196,7 +196,7 @@ Still open after slice 0: live prompt through a bridge-spawned pi with the PiCod
 
 The bridge now lives in `src/vs/code/node/picodeMobile/` as plain Node code with no editor imports. It starts nothing by itself; the controller arrives in slice 2.
 
-- **Ported as is:** `protocol`, `auth`, `pairingUri`, `tls`, `server`, `session`, `sessionManager`, `piProcess`, `jsonl`, `history`, and the 51 tests that cover them, plus 3 new tests for `launch.ts`. `node build/checks.mjs test-mobile-bridge` runs all 58 and is part of `verify`.
+- **Ported as is:** `protocol`, `auth`, `pairingUri`, `tls`, `server`, `session`, `sessionManager`, `piProcess`, `jsonl`, `history`, and the 51 tests that cover them, plus 3 new tests for `launch.ts`. `node build/checks.mjs test-mobile-bridge` runs all of them (79 after slice 2) and is part of `verify`.
 - **Changed on purpose:**
   - `launch.ts` is rewritten. It starts the editor's own executable with `ELECTRON_RUN_AS_NODE=1`, runs the pi CLI that ships in `resources/pi-runtime`, and sets `PI_CODING_AGENT_DIR` to PiCode's profile. The old launcher looked in `~/.pi` and fell back to `pi` on the PATH through a shell; both are gone.
   - `SessionManager` no longer has a default sessions folder, so nothing can read `~/.pi/agent/sessions` by accident. Three server tests that used the default now pass an empty temporary folder.
@@ -204,3 +204,15 @@ The bridge now lives in `src/vs/code/node/picodeMobile/` as plain Node code with
 - **Dependency:** `selfsigned` 5.5.0 is added to the root `package.json` and `package-lock.json` (it brings `@peculiar/*`, `pkijs`, `tsyringe` and a few small helpers; `ws` was already there). This makes the first release that carries it a full release, not a hotfix (`docs/HOTFIX.md`). `npm audit` has not been run on the new tree yet.
 - **Not done in this slice:** no entry registered in the build for the child, no `utilityProcess` test, no controller. The portable pack check of the bundled dependencies waits for slice 2.
 - **Porting note:** the tests assume `src/vs/base` is not imported, same rule as the other pure tests.
+
+## 12. Slice 2 results (2026-12-18)
+
+The editor can now start and stop the bridge. With the feature off, which is the default, nothing starts and no port opens.
+
+- **Settings** (all machine scope, never synced): `picode.mobile.enabled` (false), `picode.mobile.host` (`127.0.0.1`), `picode.mobile.port` (8787), `picode.mobile.folders` (empty). Turning the feature on with no folders reports a problem and starts nothing. The Settings page, address picker and folder picker are slices 3 to 5.
+- **Process:** `electron-main/picodeMobile/picodeMobileController.ts` forks the editor's standard `bootstrap-fork` with `ELECTRON_RUN_AS_NODE`, so the bundled `ws` and `selfsigned` resolve the way they do for the editor's other helpers. The entry is `vs/code/node/picodeMobile/childMain`, registered in `build/buildfile.ts` and `build/next/index.ts`. A test forks the real `childMain` over IPC. Not yet run from a packaged build.
+- **Supervision** (`supervisor.ts`): off, starting, running, error. A problem the bridge reports (port busy, address gone) is an error and is not retried. A crash restarts up to 3 times a minute, then reports. A process that never says it is listening is killed after 15 s. Stopping asks politely, then kills after 5 s. The bridge also exits by itself if the editor goes away.
+- **Windows:** a window can ask for the state on `vscode:picodeMobileGetState` and receives changes on `vscode:picodeMobileState`. The log gets states and port numbers only.
+- **Defence in depth:** the setting, the controller and the child each refuse `0.0.0.0` and `::`.
+- **Bug found and fixed in the imported server:** `ws` re-emits the HTTP server's errors, so a busy port crashed the process with an unhandled error instead of being reported. The server now swallows that event; the caller still hears about it through the rejected start. A test pins it.
+- **Not done here:** the last-window-close rule from 3.1 is moot on Windows (closing the last window quits the app, which stops the bridge). Translations of the four setting descriptions to the 13 languages wait for slice 5, which rewrites them; until then `node build/l10n.mjs check` reports them as unknown.

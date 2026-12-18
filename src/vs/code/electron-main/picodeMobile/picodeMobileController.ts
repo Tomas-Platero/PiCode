@@ -1,0 +1,132 @@
+/*---------------------------------------------------------------------------------------------
+ *  Copyright (c) PiCode. All rights reserved.
+ *  Licensed under the MIT License. See License.txt in the project root for license information.
+ *--------------------------------------------------------------------------------------------*/
+
+import { fork } from 'child_process';
+import { join } from 'path';
+import { validatedIpcMain } from '../../../base/parts/ipc/electron-main/ipcMain.js';
+import { Disposable, toDisposable } from '../../../base/common/lifecycle.js';
+import { FileAccess } from '../../../base/common/network.js';
+import { IConfigurationService } from '../../../platform/configuration/common/configuration.js';
+import { IEnvironmentMainService } from '../../../platform/environment/electron-main/environmentMainService.js';
+import { ILogService } from '../../../platform/log/common/log.js';
+import { IWindowsMainService } from '../../../platform/windows/electron-main/windows.js';
+import type { ChildMessage, ControllerMessage } from '../../node/picodeMobile/childProtocol.js';
+import { childConfigFor, DEFAULT_MOBILE_HOST, DEFAULT_MOBILE_PORT, MOBILE_SETTING_ENABLED, MOBILE_SETTING_FOLDERS, MOBILE_SETTING_HOST, MOBILE_SETTING_PORT, MobileSettings } from '../../node/picodeMobile/settings.js';
+import { BridgeSupervisor, BridgeState } from '../../node/picodeMobile/supervisor.js';
+import { distributionRootOf } from '../picodeOnboarding.js';
+
+/**
+ * Phone remote control, main-process side. Off by default (`picode.mobile.enabled`, machine scope).
+ * While on, one bridge process serves the phone app; this class only starts, watches and stops it
+ * and tells the windows how it is doing. The bridge itself is in `code/node/picodeMobile/`.
+ *
+ * Nothing secret passes through here: pairing codes and device tokens stay in the bridge process,
+ * and the log gets states and port numbers, never certificates, codes or links.
+ */
+
+/** Windows ask for the state here; a change is also pushed to them on `vscode:picodeMobileState`. */
+const GET_STATE_CHANNEL = 'vscode:picodeMobileGetState';
+const STATE_CHANNEL = 'vscode:picodeMobileState';
+
+export class PicodeMobileController extends Disposable {
+
+	private readonly supervisor: BridgeSupervisor;
+	/** The last problem found before any process was started (nothing to start it with). */
+	private setupProblem: string | undefined;
+
+	constructor(
+		private readonly configurationService: IConfigurationService,
+		private readonly windowsMainService: IWindowsMainService,
+		private readonly environmentMainService: IEnvironmentMainService,
+		private readonly logService: ILogService,
+	) {
+		super();
+		this.supervisor = new BridgeSupervisor(events => this.spawn(events));
+		this.supervisor.onDidChange(state => this.publish(state));
+		validatedIpcMain.handle(GET_STATE_CHANNEL, async () => this.currentState());
+		this._register(toDisposable(() => validatedIpcMain.removeHandler(GET_STATE_CHANNEL)));
+		this._register(configurationService.onDidChangeConfiguration(e => {
+			if ([MOBILE_SETTING_ENABLED, MOBILE_SETTING_HOST, MOBILE_SETTING_PORT, MOBILE_SETTING_FOLDERS].some(key => e.affectsConfiguration(key))) {
+				this.apply();
+			}
+		}));
+		this._register(toDisposable(() => this.supervisor.stop()));
+		this.apply();
+	}
+
+	currentState(): BridgeState {
+		return this.setupProblem !== undefined ? { kind: 'error', reason: this.setupProblem } : this.supervisor.state;
+	}
+
+	private readSettings(): MobileSettings {
+		const get = <T>(key: string, fallback: T): T => this.configurationService.getValue<T>(key) ?? fallback;
+		return {
+			enabled: get<boolean>(MOBILE_SETTING_ENABLED, false) === true,
+			host: get<string>(MOBILE_SETTING_HOST, DEFAULT_MOBILE_HOST),
+			port: get<number>(MOBILE_SETTING_PORT, DEFAULT_MOBILE_PORT),
+			folders: get<string[]>(MOBILE_SETTING_FOLDERS, []),
+		};
+	}
+
+	private apply(): void {
+		const config = childConfigFor(this.readSettings(), {
+			distributionRoot: distributionRootOf(this.environmentMainService),
+			execPath: process.execPath,
+			profileDir: this.profileDir(),
+			userDataPath: this.environmentMainService.userDataPath,
+		});
+		this.setupProblem = undefined;
+		if (config === undefined) {
+			this.supervisor.stop();
+		} else if ('problem' in config) {
+			this.supervisor.stop();
+			this.setupProblem = config.problem;
+			this.publish(this.currentState());
+		} else {
+			this.supervisor.start(config);
+		}
+	}
+
+	/** Same rule as the connector's `internalProfileDir`: a portable pack moves the profile with its data folder. */
+	private profileDir(): string {
+		const portable = process.env['VSCODE_PORTABLE'];
+		return join(portable !== undefined && portable.length > 0 ? portable : join(distributionRootOf(this.environmentMainService), 'data'), 'pi-agent');
+	}
+
+	private spawn(events: { onMessage(message: ChildMessage): void; onExit(code: number | null): void }) {
+		// The editor's own executable, run as plain Node through the standard bootstrap, so the
+		// bundled `ws` and `selfsigned` resolve exactly as they do for the editor's other helpers.
+		const child = fork(FileAccess.asFileUri('bootstrap-fork').fsPath, ['--type=picodeMobile'], {
+			silent: true,
+			env: {
+				...process.env,
+				ELECTRON_RUN_AS_NODE: '1',
+				VSCODE_ESM_ENTRYPOINT: 'vs/code/node/picodeMobile/childMain',
+				VSCODE_PARENT_PID: String(process.pid),
+			},
+		});
+		child.on('message', message => events.onMessage(message as ChildMessage));
+		child.on('exit', code => {
+			this.logService.info(`picode: the phone bridge process ended (${code})`);
+			events.onExit(code);
+		});
+		child.on('error', error => this.logService.error(`picode: the phone bridge process failed: ${error.message}`));
+		// What the child writes is for the log only, and never contains secrets: it prints none.
+		child.stdout?.resume();
+		child.stderr?.on('data', (chunk: Buffer) => this.logService.trace(`picode: phone bridge: ${chunk.toString().trim()}`));
+		return {
+			send: (message: ControllerMessage) => { if (child.connected) { child.send(message); } },
+			kill: () => { child.kill(); },
+		};
+	}
+
+	private publish(state: BridgeState): void {
+		const summary = state.kind === 'running' ? `listening on port ${state.port}` : state.kind === 'error' ? state.reason : state.kind;
+		this.logService.info(`picode: the phone bridge is ${summary}`);
+		for (const window of this.windowsMainService.getWindows()) {
+			window.send(STATE_CHANNEL, state);
+		}
+	}
+}

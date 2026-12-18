@@ -8,4 +8,7 @@ The phone bridge: a WSS server that lets the PiCode Mobile app pair with this co
 - `session.ts`, `sessionManager.ts`, `piProcess.ts`, `jsonl.ts` — one pi child per session with a replayable event log.
 - `history.ts` — stored conversations of allowed folders, read from PiCode's own profile.
 - `launch.ts` — how pi is started: the editor's own executable as Node, PiCode's profile, never `~/.pi`.
+- `childMain.ts`, `child.ts`, `childProtocol.ts` — the bridge as its own process: it waits for one start message with everything it needs, refuses wildcard addresses, and shuts down when told to or when the editor goes away.
+- `supervisor.ts` — keeps one such process alive, restarts a crash a few times, reports a configuration problem without retrying.
+- `settings.ts` — turns the user's settings into the start message (or says why it cannot start).
 - `test/` — `node:test` suites, run with `node build/checks.mjs test-mobile-bridge`.

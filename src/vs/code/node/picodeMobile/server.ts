@@ -17,6 +17,7 @@ import {
 	type ServerMessage,
 } from './protocol.js';
 import type { SessionManager } from './sessionManager.js';
+import { unref } from './unref.js';
 import type { Session } from './session.js';
 
 export interface BridgeServerOptions {
@@ -57,6 +58,9 @@ export function startBridgeServer(options: BridgeServerOptions): Promise<BridgeS
 		? createHttpsServer({ key: options.tls.key, cert: options.tls.cert }, onHttpRequest)
 		: createHttpServer(onHttpRequest);
 	const wss = new WebSocketServer({ server: httpServer, maxPayload: MAX_PAYLOAD_BYTES });
+	// `ws` re-emits the HTTP server's errors (port busy, address gone). The caller hears about those
+	// through the rejected start below; without a listener here they would crash the process.
+	wss.on('error', () => { });
 
 	// Authenticated device per live socket, for revocation sweeps.
 	const authenticated = new Map<WebSocket, string>();
@@ -87,7 +91,7 @@ export function startBridgeServer(options: BridgeServerOptions): Promise<BridgeS
 			ws.ping();
 		}
 	}, options.heartbeatMs ?? 20_000);
-	heartbeat.unref();
+	unref(heartbeat);
 
 	wss.on('connection', (ws, request) => {
 		const ip = request.socket.remoteAddress ?? 'unknown';
@@ -249,7 +253,7 @@ export function startBridgeServer(options: BridgeServerOptions): Promise<BridgeS
 			if (!auth.isActive(deviceId)) ws.close(CLOSE_REVOKED, 'device revoked');
 		}
 	}, options.revalidateMs ?? 15_000);
-	sweep.unref();
+	unref(sweep);
 
 	return new Promise((resolve, reject) => {
 		httpServer.once('error', reject);

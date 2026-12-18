@@ -5,6 +5,7 @@
 
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { JsonlSplitter, serializeRecord } from './jsonl.js';
+import { unref } from './unref.js';
 import { isObject, type JsonObject } from './protocol.js';
 
 export interface PiLaunchSpec {
@@ -25,7 +26,7 @@ export interface PiProcessHandlers {
 interface Pending {
 	resolve(response: JsonObject): void;
 	reject(error: Error): void;
-	timer: NodeJS.Timeout;
+	timer: ReturnType<typeof setTimeout>;
 }
 
 /** One `pi --mode rpc` child process speaking strict JSONL. */
@@ -119,7 +120,7 @@ export class PiProcess {
 		if (!this.child || this.exited) return;
 		this.child.stdin.end();
 		const killer = setTimeout(() => this.child?.kill(), graceMs);
-		killer.unref();
+		unref(killer);
 	}
 
 	private finish(code: number | null): void {

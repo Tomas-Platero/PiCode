@@ -131,6 +131,34 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration).regis
 			scope: ConfigurationScope.MACHINE,
 			description: localize('picode.agentBridge.enabled', "Let apps you run on this computer open a project and start a PiCode chat. Only your Windows account on this computer can connect."),
 		},
+		// Read by the main process (`code/electron-main/picodeMobile/`). Machine scope: each computer decides for itself.
+		'picode.mobile.enabled': {
+			type: 'boolean',
+			default: false,
+			scope: ConfigurationScope.MACHINE,
+			description: localize('picode.mobile.enabled', "Let the PiCode Mobile app on your phone start and continue chats on this computer. It needs a pairing code and only works on the network address you choose."),
+		},
+		'picode.mobile.host': {
+			type: 'string',
+			default: '127.0.0.1',
+			scope: ConfigurationScope.MACHINE,
+			description: localize('picode.mobile.host', "The address of this computer that your phone connects to. It has to be one specific address, not every address at once."),
+		},
+		'picode.mobile.port': {
+			type: 'number',
+			default: 8787,
+			minimum: 1,
+			maximum: 65535,
+			scope: ConfigurationScope.MACHINE,
+			description: localize('picode.mobile.port', "The port your phone connects to."),
+		},
+		'picode.mobile.folders': {
+			type: 'array',
+			items: { type: 'string' },
+			default: [],
+			scope: ConfigurationScope.MACHINE,
+			description: localize('picode.mobile.folders', "Folders your phone may start chats in. Nothing outside them is reachable."),
+		},
 		'picode.sessions.autoName': {
 			type: 'boolean',
 			default: true,

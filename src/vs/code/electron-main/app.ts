@@ -158,6 +158,7 @@ import { AgentNetworkFilterService, IAgentNetworkFilterService } from '../../pla
 import { ITerminalSandboxService, NullTerminalSandboxService } from '../../platform/sandbox/common/terminalSandboxService.js';
 import ErrorTelemetry from '../../platform/telemetry/electron-main/errorTelemetry.js';
 import { PicodeAgentBridge } from './picodeAgentBridge.js';
+import { PicodeMobileController } from './picodeMobile/picodeMobileController.js';
 import { moveToStable, takeChannelMoved, uninstallRetiredChannel } from './picodeChannelMoveMain.js';
 import { stopPicodeEngineOnQuit } from '../../platform/update/electron-main/picodeMemoryEngine.js';
 import { dataFolderOf, stopIntercomBrokers, systemBrokerProcesses } from '../../platform/update/electron-main/picodeIntercomBroker.js';
@@ -946,6 +947,12 @@ export class CodeApplication extends Disposable {
 		// default; it watches its own setting and starts or stops with it.
 		if (isWindows) {
 			appInstantiationService.invokeFunction(accessor => this._register(new PicodeAgentBridge(
+				accessor.get(IConfigurationService), accessor.get(IWindowsMainService), this.environmentMainService, this.logService)));
+		}
+
+		// PiCode: the phone bridge. Off by default; it watches its own setting and starts or stops with it.
+		if (isWindows) {
+			appInstantiationService.invokeFunction(accessor => this._register(new PicodeMobileController(
 				accessor.get(IConfigurationService), accessor.get(IWindowsMainService), this.environmentMainService, this.logService)));
 		}
 

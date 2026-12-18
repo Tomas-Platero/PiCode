@@ -1,0 +1,102 @@
+/*---------------------------------------------------------------------------------------------
+ *  Copyright (c) PiCode. All rights reserved.
+ *  Licensed under the MIT License. See License.txt in the project root for license information.
+ *--------------------------------------------------------------------------------------------*/
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import type { BridgeChildConfig, ChildMessage, ControllerMessage } from '../childProtocol.js';
+import { BridgeSupervisor, type BridgeChildEvents, type BridgeState } from '../supervisor.js';
+
+const config: BridgeChildConfig = { host: '127.0.0.1', port: 8787, roots: ['C:\\work'], stateDir: 's', execPath: 'e', cliPath: 'c', profileDir: 'p' };
+
+interface Fake { events: BridgeChildEvents; sent: ControllerMessage[]; killed: boolean }
+
+function setup(options: ConstructorParameters<typeof BridgeSupervisor>[1] = {}) {
+	const children: Fake[] = [];
+	const supervisor = new BridgeSupervisor(events => {
+		const fake: Fake = { events, sent: [], killed: false };
+		children.push(fake);
+		return { send: m => { fake.sent.push(m); }, kill: () => { fake.killed = true; } };
+	}, { stopGraceMs: 10_000, ...options });
+	const states: BridgeState['kind'][] = [];
+	supervisor.onDidChange(s => states.push(s.kind));
+	return { supervisor, children, states };
+}
+const say = (fake: Fake, message: ChildMessage) => fake.events.onMessage(message);
+
+test('nothing runs until it is started', () => {
+	const { supervisor, children } = setup();
+	assert.equal(supervisor.state.kind, 'off');
+	assert.equal(children.length, 0);
+});
+
+test('start sends the configuration and waits for the child to say it is listening', () => {
+	const { supervisor, children } = setup();
+	supervisor.start(config);
+	assert.equal(supervisor.state.kind, 'starting');
+	assert.deepEqual(children[0].sent, [{ type: 'start', config }]);
+	say(children[0], { type: 'listening', port: 8787, fingerprint: 'ab' });
+	assert.deepEqual(supervisor.state, { kind: 'running', port: 8787, fingerprint: 'ab' });
+});
+
+test('a failure the child reports is an error and is not retried', () => {
+	const { supervisor, children } = setup();
+	supervisor.start(config);
+	say(children[0], { type: 'failed', reason: 'port busy' });
+	assert.deepEqual(supervisor.state, { kind: 'error', reason: 'port busy' });
+	assert.equal(children[0].killed, true);
+	children[0].events.onExit(1);
+	assert.equal(children.length, 1);
+});
+
+test('stop asks the child to stop, goes off, and the exit that follows is not a crash', () => {
+	const { supervisor, children } = setup();
+	supervisor.start(config);
+	say(children[0], { type: 'listening', port: 8787, fingerprint: 'ab' });
+	supervisor.stop();
+	assert.equal(supervisor.state.kind, 'off');
+	assert.deepEqual(children[0].sent.at(-1), { type: 'stop' });
+	children[0].events.onExit(0);
+	assert.equal(children.length, 1);
+	assert.equal(supervisor.state.kind, 'off');
+});
+
+test('a crash restarts it, and repeated crashes end in an error', () => {
+	const { supervisor, children } = setup({ maxRestarts: 2 });
+	supervisor.start(config);
+	say(children[0], { type: 'listening', port: 8787, fingerprint: 'ab' });
+	children[0].events.onExit(1);
+	assert.equal(children.length, 2);
+	assert.equal(supervisor.state.kind, 'starting');
+	children[1].events.onExit(1);
+	assert.equal(children.length, 3);
+	children[2].events.onExit(1);
+	assert.equal(children.length, 3, 'gives up after the limit');
+	assert.equal(supervisor.state.kind, 'error');
+});
+
+test('a child that never answers is reported and killed', async () => {
+	const { supervisor, children } = setup({ startTimeoutMs: 20 });
+	supervisor.start(config);
+	await new Promise(resolve => setTimeout(resolve, 60));
+	assert.equal(supervisor.state.kind, 'error');
+	assert.equal(children[0].killed, true);
+});
+
+test('starting again with another configuration replaces the running one', () => {
+	const { supervisor, children } = setup();
+	supervisor.start(config);
+	supervisor.start({ ...config, port: 9000 });
+	assert.deepEqual(children[0].sent.at(-1), { type: 'stop' });
+	assert.equal(children.length, 2);
+	assert.deepEqual(children[1].sent[0], { type: 'start', config: { ...config, port: 9000 } });
+	say(children[0], { type: 'listening', port: 8787, fingerprint: 'old' });
+	assert.equal(supervisor.state.kind, 'starting', 'a message from the replaced child is ignored');
+});
+
+test('a spawn that throws is an error, not a crash loop', () => {
+	const supervisor = new BridgeSupervisor(() => { throw new Error('no executable'); });
+	supervisor.start(config);
+	assert.deepEqual(supervisor.state, { kind: 'error', reason: 'no executable' });
+});

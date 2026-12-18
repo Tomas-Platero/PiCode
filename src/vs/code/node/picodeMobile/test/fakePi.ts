@@ -53,7 +53,6 @@ function handle(line: string) {
 			break;
 		case 'crash':
 			process.exit(3);
-			break;
 		default:
 			respond(msg, null, false, `unknown command: ${msg.type}`);
 	}

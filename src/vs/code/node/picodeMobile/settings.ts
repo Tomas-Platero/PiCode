@@ -1,0 +1,64 @@
+/*---------------------------------------------------------------------------------------------
+ *  Copyright (c) PiCode. All rights reserved.
+ *  Licensed under the MIT License. See License.txt in the project root for license information.
+ *--------------------------------------------------------------------------------------------*/
+
+import { join } from 'node:path';
+import { type BridgeChildConfig, startConfigProblem } from './childProtocol.js';
+
+/** The user's choices, as the settings hold them. */
+export interface MobileSettings {
+	readonly enabled: boolean;
+	readonly host: string;
+	readonly port: number;
+	readonly folders: readonly string[];
+}
+
+/** Where things are on this computer. */
+export interface MobilePaths {
+	/** The folder holding `resources/` (the install, or the portable pack). */
+	readonly distributionRoot: string;
+	/** The editor's own executable. */
+	readonly execPath: string;
+	/** PiCode's own pi profile. */
+	readonly profileDir: string;
+	/** `<user data>`: this feature keeps its own folder there, outside the synced profile. */
+	readonly userDataPath: string;
+}
+
+export const MOBILE_SETTING_ENABLED = 'picode.mobile.enabled';
+export const MOBILE_SETTING_HOST = 'picode.mobile.host';
+export const MOBILE_SETTING_PORT = 'picode.mobile.port';
+export const MOBILE_SETTING_FOLDERS = 'picode.mobile.folders';
+
+export const DEFAULT_MOBILE_HOST = '127.0.0.1';
+export const DEFAULT_MOBILE_PORT = 8787;
+
+export function mobileStateDir(userDataPath: string): string {
+	return join(userDataPath, 'mobile');
+}
+
+export function piCliPath(distributionRoot: string): string {
+	return join(distributionRoot, 'resources', 'pi-runtime', 'node_modules', '@earendil-works', 'pi-coding-agent', 'dist', 'bundle', 'cli.js');
+}
+
+/** What to start the bridge with, or why it cannot start. Feature off is not an error: it is `undefined`. */
+export function childConfigFor(settings: MobileSettings, paths: MobilePaths): BridgeChildConfig | { readonly problem: string } | undefined {
+	if (!settings.enabled) {
+		return undefined;
+	}
+	if (settings.folders.length === 0) {
+		return { problem: 'Choose at least one folder the phone may work in.' };
+	}
+	const config: BridgeChildConfig = {
+		host: settings.host,
+		port: settings.port,
+		roots: settings.folders,
+		stateDir: mobileStateDir(paths.userDataPath),
+		execPath: paths.execPath,
+		cliPath: piCliPath(paths.distributionRoot),
+		profileDir: paths.profileDir,
+	};
+	const problem = startConfigProblem(config);
+	return problem === undefined ? config : { problem };
+}
