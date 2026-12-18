@@ -147,3 +147,7 @@ Windows, tanto cuando la versión nueva arranca como cuando no.
   la release sale entera: esa versión va estampada en todos los binarios, y con otra longitud se
   mueve el resto del fichero, así que ya no se puede probar que solo cambió el sello. Pasó en 0.5.6;
   las siguientes (`1.142.10` → `1.142.11`…) vuelven a llevar zip pequeño.
+
+## 📱 Remote Mobile
+
+The first release that carries Remote Mobile adds `selfsigned` to the dependencies (`node_modules.asar`), so it must be a **full release**. The bridge and its screens live under `resources/app/out/`, so later changes to them can travel as a hotfix, as long as they add no dependency and migrate no data. Details: ADR-058.

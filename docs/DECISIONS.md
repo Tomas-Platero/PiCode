@@ -2591,3 +2591,29 @@ Detalle: [`PICODE-4.md`](PICODE-4.md), [`MAQUINA-DEL-TIEMPO.md`](MAQUINA-DEL-TIE
 **Reversión.** Quitar las dos entradas de `picodeActivityPages` devuelve los iconos a como estaban.
 
 Detalle: [`EXTENSIONES.md`](EXTENSIONES.md).
+
+## ADR-058 — Remote Mobile: PiCode on your phone, run by the editor
+
+**Fecha:** 2026-12-18 · **Estado:** aceptada (el número de release lo decide el dueño)
+
+**Contexto:** the PiCode Mobile app (Android) already paired, streamed and synced, but the owner had to run its bridge from a terminal. The editor should own all of it: turn it on, pick an address and folders, scan a QR, never open a terminal.
+
+**Qué se decide.**
+- **The bridge is code of the editor, in a process of its own.** `src/vs/code/node/picodeMobile/` (plain Node, no editor imports) runs as one child process per app, started and supervised by `electron-main` (`picodeMobileController.ts`). A crash or a stall never reaches the editor; one bridge serves every window.
+- **Off by default, machine scope.** Nothing listens until the owner turns it on in *Settings › Remote Mobile*. It binds one address chosen from the machine's own interfaces, never `0.0.0.0`, and always speaks WSS with a pinned certificate.
+- **Pairing:** a one-time 10-character code valid 2 minutes, shown as a QR with the certificate fingerprint. Each phone gets its own token (only its hash is stored) and can be revoked at once.
+- **Folders:** the phone only works in folders the owner ticked; each is checked again, after resolving links, on every request.
+- **Same profile as the editor.** Phone chats are pi children on PiCode's own profile, so they appear in the Sessions list (named with a 📱) and editor conversations can be resumed from the phone. One writer per conversation: one open in PiCode, or already running on a phone, is refused.
+- **The phone follows PiCode's mode and cannot change it.** Prompts that start with `/gentle:mode`, `/gentle:yolo`, `/gentle:customize` and the like are refused. Phone chats are **not** forced to ask: the owner decided they behave like the editor chat.
+- **`picode://pair` links are ignored** by the editor and kept out of logs.
+- **Windows only** in this version. No paywall logic.
+
+**Consecuencias.**
+- `ws` is already a dependency; `selfsigned` is new, so the first release that carries it is a **full release**, not a hotfix. After that, changes to the bridge itself (it lives under `out/`) can travel as a hotfix.
+- Two small marked edits outside our folders: `app.ts` (`handleProtocolUrl`) and `electronUrlListener.ts` (log redaction). Review them when moving to a new VS Code.
+- The phone-side design lives in `docs/mobile-remote-control.md` §17 and is built in the `PiCode-mobile` repository.
+- Not yet: live mirroring of a chat that is open in the editor (6b), and the pi-side check that a chat opening a conversation the phone already runs gets a warning.
+
+**Reversión.** Delete the `picodeMobile` folders, the controller registration in `app.ts`, the four `workbench.desktop.main.ts` imports and the `mobile` section id. Nothing else depends on them.
+
+Detalle: [`MOBILE.md`](MOBILE.md) y el plan completo en [`mobile-remote-control.md`](mobile-remote-control.md).
