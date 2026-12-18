@@ -90,15 +90,15 @@ Phone (Android app) <== WSS, pinned cert fingerprint, device token ==> Bridge
 
 ## 4. UI (all texts per `docs/ESCRIBIR.md`; read it before writing any string)
 
-Naming: user-facing section "**Phone**", app "PiCode Mobile" (open question 3). Texts are functional, say "PiCode" never "pi", come with 13-language l10n (`build/l10n.mjs`, new editor strings via the `source.json` merge from the project notes).
+Naming: user-facing section "**Remote Mobile**", app "PiCode Mobile" (decided, question 3). Texts are functional, say "PiCode" never "pi", come with 13-language l10n (`build/l10n.mjs`, new editor strings via the `source.json` merge from the project notes).
 
 | Surface | Contents | Pattern to follow |
 |---|---|---|
-| Settings category **Phone** (Preferences group, `picodePreferencesPages.ts`) | Master switch (off), state line (Off / Starting / Running · N phones · address / Error + one action), address picker + warning, folder checklist, devices list, "Pair a phone", "Reset pairing" | `picode.agentBridge.enabled` row; Settings window categories (`docs/AJUSTES.md`) |
+| Settings category **Remote Mobile** (Preferences group, `picodePreferencesPages.ts`) | Master switch (off), state line (Off / Starting / Running · N phones · address / Error + one action), address picker + warning, folder checklist, devices list, "Pair a phone", "Reset pairing" | `picode.agentBridge.enabled` row; Settings window categories (`docs/AJUSTES.md`) |
 | **Pairing dialog** (centered modal, like Search / What's New) | QR (SVG, vendored encoder), copyable link, one-time code with 2:00 countdown that blanks the QR on expiry + "New code", short certificate fingerprint (full on expand), "Waiting for your phone…" → "Paired: <device>" | `picodeWhatsNewWindow.ts`, `picodeAgentSearch.ts` |
 | **Devices list** | name, paired date, last seen (relative), live "connected" dot, Revoke with confirm; revoke closes the socket within the sweep interval (existing 15 s, tighten to immediate by a controller command) | Settings rows |
-| **Status bar item** | Hidden while the feature is off. Phone icon + count when running; warning colour on error; click opens the Phone page. Priority next to the update item | `picodeUsageStatus.ts` / `registerUpdateChecks` |
-| **Commands** | `PiCode: Phone — Start`, `Stop`, `Pair a Phone…`, `Manage Phones…` | `commands.ts` in the extension, or workbench actions |
+| **Status bar item** | Hidden while the feature is off. Phone icon + count when running; warning colour on error; click opens the Remote Mobile page. Priority next to the update item | `picodeUsageStatus.ts` / `registerUpdateChecks` |
+| **Commands** | `PiCode: Remote Mobile — Start`, `Stop`, `Pair a Phone…`, `Manage Phones…` | `commands.ts` in the extension, or workbench actions |
 | **Pi the mascot** | Add a `phone` pose to `picodeMascot.ts` (head, waving arm, small phone). Moods driven by state: sleeping (stopped), waving (waiting to pair), happy hop (paired), "needs you" (approval pending). Reuse geometry and keyframes from `resources/onboarding/onboarding.js` (`ROBOT_SVG`) and `onboarding.css`; honour *Reduce motion* and *Playful animations* | `picodeMascot.ts`, `picodeMascot.css`, `picodePlayfulMotion.ts` |
 | **First-use explainer** | Shown the first time the switch is flipped: 3 short pages (what it does, what the phone can/cannot do, where it can be reached from). The switch only turns on after "Turn on". Later, a *What's New* page when released | `picodeWhatsNew*.ts` |
 | **Look** | PiCode theme variables only; skeletons while the bridge starts (`picodeSkeleton.ts`) | `docs/DISENO.md` rules |
@@ -112,7 +112,7 @@ Naming: user-facing section "**Phone**", app "PiCode Mobile" (open question 3). 
 | 2 | **Controller (electron-main)** | `picode.mobile.enabled` machine setting default **false**, state machine (off/starting/running/error), start/stop, child supervision with bounded restart, one bridge per app, last window close stops it, window IPC | Controller unit tests with a fake child (crash, restart limit, stop, setting toggled); test that default config starts nothing and opens no port |
 | 3 | **Binding + folders** | Interface enumeration and labelling, validation (reject wildcard/root/profile/non-dir/public), settings for host/port/folders, child-side rejection of `0.0.0.0`/`::` | Pure-function tests including hostile inputs; port-busy and address-gone paths |
 | 4 | **Pairing dialog, QR, devices** | Dialog, vendored QR encoder, countdown/expiry, fingerprint, devices list with last seen and revoke (`lastseen.json`), mascot `phone` pose | Unit tests (expiry, regenerate, revoke closes socket); CDP-driven screenshot of the dialog on the local portable build; log-redaction test |
-| 5 | **Settings page, status bar, commands, first-use explainer** | Phone category, status bar item, 4 commands, explainer, l10n in 13 languages, `ESCRIBIR.md` pass | `node build/l10n.mjs check`; UI check via CDP in both Agent and Editor layouts; feature-off check shows no status item and no open port |
+| 5 | **Settings page, status bar, commands, first-use explainer** | Remote Mobile category, status bar item, 4 commands, explainer, l10n in 13 languages, `ESCRIBIR.md` pass | `node build/l10n.mjs check`; UI check via CDP in both Agent and Editor layouts; feature-off check shows no status item and no open port |
 | 6 | **Sessions** | Shared profile dir, vscode-free session index, `list_stored_sessions` / `open_session`, phone badge via `picode.mobile` entry, Sessions list refresh, Status/Tasks rows, single-writer guard | Fixture transcripts; two-writer test; real pi child writes a transcript the editor lists (spike script promoted to an integration test) |
 | 7 | **Hardening** | Prompt guard for permission-mode slash commands; phone cannot change the permission mode; `picode://pair` ignored by the editor's URL handler; cloud-sync exclusion test; Windows Firewall note; revocation immediate | Negative tests per constraint (see 6); threat-model section appended |
 | 8 | **Release plumbing** | ADR-058 in `docs/DECISIONS.md`, `docs/MOBILE.md` user doc, README/wiki, What's New page, hotfix classification, `AGENTS.md` entry only if the owner dictates it | `node build/docs.mjs check`; local portable build (`npm run build`, no installer) end to end |
@@ -145,7 +145,7 @@ End-to-end gate after slice 5 and again after 7: local portable build + Android 
 
 1. ~~Source of truth for the bridge~~ **Decided (owner, 2026-12-18): move it into this repo.** `PiCode-mobile` keeps the Android app and the protocol spec; slice 1 imports the bridge and this repo owns it from then on.
 2. ~~Phone approvals policy~~ **Decided (owner, 2026-12-18): phone sessions behave like the editor chat** (no forced ask). The phone still cannot change the mode; approvals that gentle-pi raises are answered on the phone.
-3. ~~Name on screen~~ **Decided (owner, 2026-12-18): section "Phone", app "PiCode Mobile".**
+3. ~~Name on screen~~ **Decided (owner, 2026-12-18): section "Remote Mobile", app "PiCode Mobile" (changed from "Phone" on the owner's request).**
 4. **Live mirroring of an open editor chat:** not in v1 (resume through transcripts, fork if open). Acceptable?
 5. **Platforms first:** Windows only, or also macOS/Linux builds from the start?
 6. **Release line:** ship as 4.1 (owner decides minor lines per `AGENTS.md`) behind the off-by-default switch?
