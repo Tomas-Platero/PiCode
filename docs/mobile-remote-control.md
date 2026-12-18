@@ -161,7 +161,7 @@ End-to-end gate after slice 5 and again after 7: local portable build + Android 
 2. ~~Phone approvals policy~~ **Decided (owner, 2026-12-18): phone sessions behave like the editor chat** (no forced ask). The phone still cannot change the mode; approvals that gentle-pi raises are answered on the phone.
 3. ~~Name on screen~~ **Decided (owner, 2026-12-18): section "Remote Mobile", app "PiCode Mobile" (changed from "Phone" on the owner's request).**
 4. ~~Live mirroring~~ **Decided (owner, 2026-12-18): included in v1** (section 3.8, slice 6b).
-5. **Platforms first:** Windows only, or also macOS/Linux builds from the start?
+5. ~~Platforms first~~ **Decided (owner, 2026-12-18): Windows only for v1.** The bridge code stays portable (no Windows-only APIs), but macOS/Linux are neither built nor tested nor offered in the UI until a later decision.
 6. **Release line:** ship as 4.1 (owner decides minor lines per `AGENTS.md`) behind the off-by-default switch?
 7. **Docs language:** the brief asks for English docs; `AGENTS.md` says `docs/` is Spanish. This file is English per the brief; confirm for the user-facing `docs/MOBILE.md`.
 
