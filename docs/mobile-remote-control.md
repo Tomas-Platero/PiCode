@@ -1,0 +1,157 @@
+# Phone remote control inside PiCode (plan)
+
+> Status: plan only, no code yet. Written from a read of `PiCode-mobile` (`PLAN.md`, `docs/PARITY-AND-DESIGN.md`, `CLAUDE.md`, `bridge/src/*`) and of this repo. Items marked **verify** are assumptions to measure in slice 0.
+
+## 1. Context
+
+PiCode Mobile (Android app + Node bridge) already pairs, streams and syncs, but the user must run the bridge from a terminal (`node src/main.ts --host <ip> --root <dir> --pair`, `devices list|revoke`). Goal: the editor owns all of that. The user turns the feature on in PiCode, picks an address and folders, scans a QR, and never opens a terminal.
+
+Hard constraints (from the brief and `PiCode-mobile/CLAUDE.md`): always WSS + authenticated, no plain-WS or unauthenticated mode, never bind `0.0.0.0` by default, no bypass-permissions mode for the phone, secrets (device tokens, pairing codes) never logged or stored in clear, off by default, no paywall logic.
+
+## 2. What the editor really looks like (findings that change the design)
+
+| Finding | Evidence | Consequence |
+|---|---|---|
+| The editor does **not** run `pi --mode rpc`. The chat hosts pi **in-process** through the SDK (`createAgentSessionServices` / `createAgentSessionFromServices`) inside the `picode` extension, binding extensions with `mode: 'rpc'` and the chat's own question UI. | `extensions/picode/src/agent.ts` (~l.1536, ~l.1802, ~l.2865) | The bridge cannot "attach" to editor chats as-is. It keeps spawning its own pi children; sharing happens through the **transcript files**. |
+| Transcripts live in `<profile>/pi-agent/sessions/<project-slug>/*.jsonl`; the profile is PiCode's own (`internalProfileDir`, `data/pi-agent`, portable-aware). The editor's Sessions list reads them from disk. | `extensions/picode/src/runtime.ts` (l.179-213), `sessions-provider.ts`, `sessions-resume.ts` | If bridge-spawned pi children use the same `PI_CODING_AGENT_DIR`, phone sessions land in the editor's list and editor sessions can be resumed from the phone (`pi --session <file>`). |
+| `sessions-provider.ts` uses `readdirSync` with no watcher. | grep | A phone-started session will not show until something refreshes the list: needs a watcher or an explicit refresh message (slice 6). |
+| There is already a main-process service pattern for a machine-scoped, **off-by-default** local entry point: setting `picode.agentBridge.enabled` (`ConfigurationScope.MACHINE`), `src/vs/code/electron-main/picodeAgentBridge.ts`, window side in `contrib/picode/electron-browser/picodeAgentBridge.ts`, Settings row in `picodePreferencesPages.ts`. Its design doc even reserves `session.subscribe/send/interrupt`. | `docs/ENTRADA-LOCAL.md` | Reuse the pattern for lifecycle, setting, and window IPC. Do **not** reuse that pipe: it is Windows-only and local-only; the phone needs WSS. |
+| The `picode://` URL scheme already belongs to the editor (auth callback: `picodeAuthCallback.ts`). The phone's pairing link is `picode://pair?...`. | `picodeAuthCallback.ts`, `PiCode-mobile/bridge/src/pairing-uri.ts` | If the user clicks the copied link on the PC, the editor's URL handler receives it. It must ignore/refuse host `pair` (slice 7, with a test). |
+| `extensions/picode` has no runtime dependencies and compiles with plain `gulp compile-extension:picode`. The repo root already depends on `ws` ^8.23; `qrcode` and `selfsigned` (bridge deps) are not in the tree. | `extensions/picode/package.json`, root `package.json` | Bridge cannot live in the extension without adding a bundling step. `ws` is free; `selfsigned` is one new, pinned, audited dependency; QR drawing is done in the UI with a small vendored encoder (no `qrcode` package). |
+| Pi's slash commands travel inside `prompt` text. The bridge's command allowlist cannot see them. | `bridge/src/protocol.ts` (`ALLOWED_PI_COMMANDS`) | A phone could type `/gentle:yolo` (**verify** the exact command) and flip the profile to a no-ask mode. Needs a prompt-level guard (slice 7). Today the editor chat itself runs without confirmations by the owner's choice (`AGENTS.md`, 2026-11-08); phone sessions get a stricter default. |
+| Bridge `DeviceStore` deliberately stores no `lastSeen` (it would race a revoke from the CLI). | `bridge/src/auth.ts` | "Last seen" needs a separate store the editor reads (see 3.4). |
+
+## 3. Architecture
+
+```
+PiCode window(s)                         electron-main (one per app)                 utility process (one)
+ Settings page / dialog / status bar <-IPC-> MobileController  <-- message port -->   Bridge (WSS server, auth,
+ (contrib/picode)                       |  settings, state machine,                    SessionManager, DeviceStore)
+                                        |  safeStorage for TLS key                          |
+                                        +-- folder/interface validation                     +-> pi children (RPC over stdio),
+                                                                                               PI_CODING_AGENT_DIR = PiCode profile
+Phone (Android app) <== WSS, pinned cert fingerprint, device token ==> Bridge
+```
+
+### 3.1 Where the bridge code lives and how it runs
+
+**Decision: import the bridge source into this repo and run it as a child (utility) process owned by electron-main.**
+
+- **Not a separate dependency/package:** it would drift from the pinned pi version and the user would need Node >= 22.18 installed; the editor already ships its own runtime.
+- **Not in the extension host:** one extension host per window means several windows would fight for the port and closing a window would kill phone sessions.
+- **Not in the main process:** a bridge crash or event-loop stall (many streams, replay buffers) must never take the editor down; pi children and a network server do not belong next to window management.
+- **Child process, one per app:** isolates failures, can be killed on "Stop", needs no Node install (Electron's own runtime, e.g. `utilityProcess` or `ELECTRON_RUN_AS_NODE` on the app binary; **verify** which fits the build and packaging), and ships with the editor, so hotfix packages can update it (**verify** against `docs/HOTFIX.md` rules).
+- Source of truth after import: this repo (see open question 1). Code goes to `src/vs/code/node/picodeMobile/` (bridge, no electron imports) and `src/vs/code/electron-main/picodeMobile/` (controller); each new folder gets a `README.md` (`build/docs.mjs check`), then `node build/docs.mjs map`. Imports change from `.ts` to `.js` suffix (editor convention).
+- The controller talks to the child over a message port with typed messages. **Secrets never travel on argv or env.** Config (host, port, roots, TLS key) is sent in the first message.
+
+### 3.2 Reused from `PiCode-mobile` (unchanged behaviour, tests ported)
+
+`protocol.ts` (allowlist, validation), `auth.ts` (pairing codes 10 chars / 2 min / single use, sha256 tokens, constant-time compare, failure throttle), `server.ts` (WSS, auth deadline, heartbeat, revocation sweep, graceful `server_closing`), `session*.ts`, `pi-process.ts`, `jsonl.ts` (strict LF framing), `tls.ts` (EC P-256 self-signed), `pairing-uri.ts`. The 44 bridge tests move with it (fake pi, recorded streams).
+
+### 3.3 New in the bridge
+
+1. **No CLI.** `main.ts` is replaced by a child entry that takes config over the port; `serve`, `devices` and `--allow-all-interfaces` disappear. `0.0.0.0`, `::` and non-interface addresses are rejected in the child itself (defence in depth: the UI never offers them either).
+2. **Events to the controller:** `state` (starting / listening / error + reason), `pairing_code_issued {uri, expiresAt}` (memory only, delivered to the requesting window only), `device_connected/disconnected`, `sessions` (live phone sessions with running / needs-approval).
+3. **Commands from the controller:** `issue_pairing_code`, `list_devices`, `revoke_device`, `set_roots`, `stop`.
+4. **Last seen:** an in-memory map updated on auth, flushed to a separate `lastseen.json` (never the device store) so a revoke is never clobbered.
+5. **Session index** (slice 6): `list_stored_sessions` and `open_session {file}`; the pure transcript parsing is extracted from `sessions-provider.ts` into a vscode-free module used by both the extension and the bridge.
+6. **Prompt guard** (slice 7): refuse prompts whose first token is a known permission-mode command; force the phone's session permission mode to "ask" (**verify** how gentle-pi sets mode and whether it can be pinned at launch).
+
+### 3.4 State and secrets
+
+- Directory: `<user data>/mobile/` (machine-local). **Not** under `data/pi-agent`, which cloud sync uploads as a unit; add a test that the cloud bundle excludes it (`extensions/picode/src/cloud-bundle.ts`).
+- `devices.json`: token hashes only (as today), mode 0600 / user-only ACL.
+- TLS private key: encrypted with Electron `safeStorage` in the controller and handed to the child at start; fall back to a user-only ACL file only if `safeStorage` is unavailable, with a visible warning. The certificate is regenerated only on explicit "Reset pairing" (revokes every device).
+- Pairing codes: memory only, never logged. The log redaction rule: bridge and controller log device ids and counts, never tokens, codes or URIs; a test greps captured logs after a full pairing for the code, token and URI.
+- Logging goes to the editor's log service (`ILogService`), never `console` with request bodies.
+
+### 3.5 Network binding
+
+- The UI lists addresses from `os.networkInterfaces()`, labelled: **Tailscale** (100.64.0.0/10 or interface name `Tailscale*`), **Local network** (RFC1918), **This computer only** (loopback). Public/global addresses and "all interfaces" are not offered.
+- Default selection when the user first enables the feature: none for non-loopback; the wizard makes them choose. With loopback only, the pairing dialog says the phone cannot reach it and points to Tailscale/LAN.
+- A non-loopback choice shows a persistent warning ("Anyone on this network can reach this port. They still need a one-time code and a paired device, but only use networks you trust."). Tailscale gets a softer note.
+- The bridge binds the exact IP. If that IP disappears (DHCP, VPN down), state becomes "Address changed" with a one-click re-pick; it never falls back to another interface silently.
+- First bind on a LAN address triggers the Windows Firewall prompt: document it in the first-use text.
+- Port: setting with a fixed default (8787). If busy: error with the reason, no random fallback (the QR must stay valid).
+
+### 3.6 Folder allowlist
+
+- Chosen from the folders open in any PiCode window (main knows them through `IWindowsMainService`) plus "Add folder…". Stored as an explicit list in a machine-scope setting; **no wildcards, no globs**.
+- Rejected on save: drive roots, the user profile folder, `C:\Windows`, anything not an existing directory. The bridge still resolves symlinks and checks containment on every `create_session` (existing code).
+- Empty list means the phone can start nothing; the UI says so.
+
+### 3.7 Editor <-> phone sessions
+
+- **Phone-started session in the editor:** the child spawns pi with the PiCode profile dir, so the transcript appears under the right project slug. The bridge writes a `custom` entry (`customType: "picode.mobile"`, device name) so the Sessions list can show a phone badge and the name `Phone · <first line>` (same technique as the `picode.task` marker in `ENTRADA-LOCAL.md`). Live phone sessions also show in Status/Tasks via the `sessions` event (reuse `tasks-rows.ts`).
+- **Editor session resumed from the phone:** the phone lists stored sessions for allowed folders; `open_session` starts pi with `--session <file>`.
+- **Single writer:** two writers on one transcript corrupt it. The extension reports which transcripts an open editor chat holds; the bridge refuses to open those directly and offers `fork` (already allowlisted) instead; a transcript driven by the phone is reported to the editor so the editor chat is read-only / warns. Exact UX to be set in slice 6 after measuring pi's own file locking (**verify**).
+- **Not in v1:** driving the editor's live in-process chat from the phone (true mirroring). It needs an extension-to-bridge channel (`session.subscribe/send/interrupt`, as `ENTRADA-LOCAL.md` anticipates). Left for a later ADR.
+- **Approvals:** the child pi uses `extension_ui_request`; the phone answers. A pending approval with no phone connected waits (no auto-approve); the editor shows a "needs you" row and may answer too (first answer wins; the bridge already broadcasts `approval_resolved`).
+
+## 4. UI (all texts per `docs/ESCRIBIR.md`; read it before writing any string)
+
+Naming: user-facing section "**Phone**", app "PiCode Mobile" (open question 3). Texts are functional, say "PiCode" never "pi", come with 13-language l10n (`build/l10n.mjs`, new editor strings via the `source.json` merge from the project notes).
+
+| Surface | Contents | Pattern to follow |
+|---|---|---|
+| Settings category **Phone** (Preferences group, `picodePreferencesPages.ts`) | Master switch (off), state line (Off / Starting / Running · N phones · address / Error + one action), address picker + warning, folder checklist, devices list, "Pair a phone", "Reset pairing" | `picode.agentBridge.enabled` row; Settings window categories (`docs/AJUSTES.md`) |
+| **Pairing dialog** (centered modal, like Search / What's New) | QR (SVG, vendored encoder), copyable link, one-time code with 2:00 countdown that blanks the QR on expiry + "New code", short certificate fingerprint (full on expand), "Waiting for your phone…" → "Paired: <device>" | `picodeWhatsNewWindow.ts`, `picodeAgentSearch.ts` |
+| **Devices list** | name, paired date, last seen (relative), live "connected" dot, Revoke with confirm; revoke closes the socket within the sweep interval (existing 15 s, tighten to immediate by a controller command) | Settings rows |
+| **Status bar item** | Hidden while the feature is off. Phone icon + count when running; warning colour on error; click opens the Phone page. Priority next to the update item | `picodeUsageStatus.ts` / `registerUpdateChecks` |
+| **Commands** | `PiCode: Phone — Start`, `Stop`, `Pair a Phone…`, `Manage Phones…` | `commands.ts` in the extension, or workbench actions |
+| **Pi the mascot** | Add a `phone` pose to `picodeMascot.ts` (head, waving arm, small phone). Moods driven by state: sleeping (stopped), waving (waiting to pair), happy hop (paired), "needs you" (approval pending). Reuse geometry and keyframes from `resources/onboarding/onboarding.js` (`ROBOT_SVG`) and `onboarding.css`; honour *Reduce motion* and *Playful animations* | `picodeMascot.ts`, `picodeMascot.css`, `picodePlayfulMotion.ts` |
+| **First-use explainer** | Shown the first time the switch is flipped: 3 short pages (what it does, what the phone can/cannot do, where it can be reached from). The switch only turns on after "Turn on". Later, a *What's New* page when released | `picodeWhatsNew*.ts` |
+| **Look** | PiCode theme variables only; skeletons while the bridge starts (`picodeSkeleton.ts`) | `docs/DISENO.md` rules |
+
+## 5. Slices (each: reviewable ~400 lines, tests + docs with the code, Conventional Commit, branch `feat/phone-remote`)
+
+| # | Slice | Delivers | Tests / proof |
+|---|---|---|---|
+| 0 | **Spike, no product code** | Answers every **verify**: child process runs on the app binary (and in the portable pack); `ws` resolves; `selfsigned` bundles; pi CLI/RPC entry inside `resources/pi-runtime`; pi child with the PiCode profile writes transcripts the Sessions list shows; pi file locking; gentle-pi permission-mode command; cloud bundle exclusion; hotfix rules for new node deps. Results appended to this doc and to the notes folder | Scripts + measurements; nothing merged except the doc |
+| 1 | **Import bridge as a vscode-free node module** | `src/vs/code/node/picodeMobile/*`, ESM imports fixed, `ws`/`selfsigned` added and pinned, `README.md` per folder, `docs.mjs map` | Ported 44 tests green under the editor's test runner; `npm audit` clean for the new deps; bridge entry loads as a utility process in a smoke script |
+| 2 | **Controller (electron-main)** | `picode.mobile.enabled` machine setting default **false**, state machine (off/starting/running/error), start/stop, child supervision with bounded restart, one bridge per app, last window close stops it, window IPC | Controller unit tests with a fake child (crash, restart limit, stop, setting toggled); test that default config starts nothing and opens no port |
+| 3 | **Binding + folders** | Interface enumeration and labelling, validation (reject wildcard/root/profile/non-dir/public), settings for host/port/folders, child-side rejection of `0.0.0.0`/`::` | Pure-function tests including hostile inputs; port-busy and address-gone paths |
+| 4 | **Pairing dialog, QR, devices** | Dialog, vendored QR encoder, countdown/expiry, fingerprint, devices list with last seen and revoke (`lastseen.json`), mascot `phone` pose | Unit tests (expiry, regenerate, revoke closes socket); CDP-driven screenshot of the dialog on the local portable build; log-redaction test |
+| 5 | **Settings page, status bar, commands, first-use explainer** | Phone category, status bar item, 4 commands, explainer, l10n in 13 languages, `ESCRIBIR.md` pass | `node build/l10n.mjs check`; UI check via CDP in both Agent and Editor layouts; feature-off check shows no status item and no open port |
+| 6 | **Sessions** | Shared profile dir, vscode-free session index, `list_stored_sessions` / `open_session`, phone badge via `picode.mobile` entry, Sessions list refresh, Status/Tasks rows, single-writer guard | Fixture transcripts; two-writer test; real pi child writes a transcript the editor lists (spike script promoted to an integration test) |
+| 7 | **Hardening** | Prompt guard for permission-mode slash commands; phone sessions forced to ask; `picode://pair` ignored by the editor's URL handler; cloud-sync exclusion test; Windows Firewall note; revocation immediate | Negative tests per constraint (see 6); threat-model section appended |
+| 8 | **Release plumbing** | ADR-058 in `docs/DECISIONS.md`, `docs/MOBILE.md` user doc, README/wiki, What's New page, hotfix classification, `AGENTS.md` entry only if the owner dictates it | `node build/docs.mjs check`; local portable build (`npm run build`, no installer) end to end |
+
+End-to-end gate after slice 5 and again after 7: local portable build + Android emulator through `adb reverse` (loopback) and, for the real path, the phone over Tailscale: pair by QR, stream a prompt, revoke from the editor and watch the phone drop, stop the bridge and watch the phone show "PC bridge stopped".
+
+## 6. Constraint checklist and where each is enforced
+
+| Constraint | Enforced by | Proven by |
+|---|---|---|
+| Always WSS + authenticated | Bridge has no HTTP/WS mode and no unauthenticated message path (existing `PRE_AUTH_MESSAGE_TYPES`) | Ported server tests + a test that a plain `ws://` and an unauthenticated `list_sessions` fail |
+| Never `0.0.0.0` by default | UI never offers it; controller and child both reject it; default is feature off | Slice 3 tests |
+| No bypass mode for the phone | `ALLOWED_PI_COMMANDS` (no `bash`), prompt guard, forced ask mode | Slice 7 negative tests |
+| Secrets not logged or stored in clear | Hash-only tokens, memory-only codes, `safeStorage` key, redaction test | Slice 4/7 tests |
+| Off by default | Setting default `false`, machine scope, not synced; no status item, no port | Slice 2/5 tests |
+| No paywall | No entitlement checks anywhere in the new code | Review grep in slice 8 |
+| Writes only to PiCode's profile, never `~/.pi` | Child launched with the PiCode profile dir | Slice 0/6 test that `~/.pi` is untouched (`AGENTS.md` §4) |
+
+## 7. Risks
+
+- **Utility process vs packaging** (portable pack, hotfix zip, `asar`): slice 0 decides, fallback is spawning the app binary with `ELECTRON_RUN_AS_NODE`.
+- **pi RPC drift** between releases: the daily agent bumps pi; add the bridge's fake-pi tests to the pin smoke so a pi update that breaks RPC framing blocks the pin (`docs/PINS.md`).
+- **Two writers on a transcript**: mitigated by the single-writer rule; if pi has no locking, the editor side must be defensive.
+- **Approvals depend on extensions** that call `ctx.ui.confirm` (`PLAN.md` risk): measure with the PiCode profile in slice 0; ship a gating extension only if none gates tools.
+- **Sleep:** PC asleep drops the phone; integrate with `picodeKeepAwakeData.ts` ("stay awake while a phone is connected"), opt-in.
+- **Windows Firewall prompt** on first LAN bind: documented, cannot be bypassed.
+- **Supply chain:** `selfsigned` (pulls `node-forge`) is the one new runtime dependency; pinned, audited, and the alternative (hand-built X.509 with `node:crypto`) is rejected as riskier.
+
+## 8. Open questions for the owner
+
+1. **Source of truth for the bridge:** move it into this repo and let `PiCode-mobile` keep the Android app plus the protocol spec (recommended), or keep it there and sync a copy here?
+2. **Phone approvals policy:** phone sessions always ask before running commands, even though the editor chat does not. Agreed (recommended)?
+3. **Name on screen:** "Phone" for the section and "PiCode Mobile" for the app, or "Remote"?
+4. **Live mirroring of an open editor chat:** not in v1 (resume through transcripts, fork if open). Acceptable?
+5. **Platforms first:** Windows only, or also macOS/Linux builds from the start?
+6. **Release line:** ship as 4.1 (owner decides minor lines per `AGENTS.md`) behind the off-by-default switch?
+7. **Docs language:** the brief asks for English docs; `AGENTS.md` says `docs/` is Spanish. This file is English per the brief; confirm for the user-facing `docs/MOBILE.md`.
+
+## 9. Verification of this plan's own claims
+
+Done: read the bridge sources and docs listed above; confirmed in-process pi hosting (`agent.ts`), profile and transcript layout (`runtime.ts`, `ENTRADA-LOCAL.md`), the off-by-default setting pattern (`picodeConfiguration.ts`), status bar pattern (`extension.ts` `registerUpdateChecks`), mascot module (`picodeMascot.ts`), onboarding assets (`resources/onboarding/`), `ws` as a root dependency, absence of `qrcode`/`selfsigned`. Not verified (slice 0): everything marked **verify**.
+
