@@ -197,3 +197,42 @@
 		align-self: center;
 	}
 }
+
+/* The first-use window of the phone remote. */
+.picode-mobile-points {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	margin: 14px 0 4px;
+	padding: 0;
+	list-style: none;
+}
+
+.picode-mobile-points li {
+	display: flex;
+	gap: 10px;
+	align-items: flex-start;
+	line-height: 1.5;
+}
+
+.picode-mobile-point-icon {
+	flex: none;
+	margin-top: 3px;
+	color: var(--vscode-textLink-foreground);
+}
+
+.picode-mobile-buttons {
+	display: flex;
+	justify-content: flex-end;
+	gap: 8px;
+	margin-top: 18px;
+}
+
+.picode-mobile-button.secondary {
+	background: var(--vscode-button-secondaryBackground);
+	color: var(--vscode-button-secondaryForeground);
+}
+
+.picode-mobile-button.secondary:hover {
+	background: var(--vscode-button-secondaryHoverBackground);
+}

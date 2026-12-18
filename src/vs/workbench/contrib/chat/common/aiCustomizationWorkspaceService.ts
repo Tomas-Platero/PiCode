@@ -67,6 +67,8 @@ export const AICustomizationManagementSection = {
 	Wellbeing: 'wellbeing',
 	/** PiCode: bring packages, themes, extensions and settings from pi or VS Code, as in the setup. */
 	Import: 'import',
+	/** PiCode: the phone remote (docs/mobile-remote-control.md): on or off, address, folders and paired phones. */
+	Mobile: 'mobile',
 	Account: 'account',
 	CloudSync: 'cloudSync',
 	Connections: 'connections',
@@ -95,6 +97,7 @@ export function picodeSettingsGroupOf(section: AICustomizationManagementSection)
 		case AICustomizationManagementSection.Keyboard:
 		case AICustomizationManagementSection.Wellbeing:
 		case AICustomizationManagementSection.Import:
+		case AICustomizationManagementSection.Mobile:
 			return 'preferences';
 		case AICustomizationManagementSection.Account:
 		case AICustomizationManagementSection.CloudSync:

@@ -66,6 +66,7 @@ class AICustomizationWorkspaceService implements IAICustomizationWorkspaceServic
 		AICustomizationManagementSection.Keyboard,
 		AICustomizationManagementSection.Wellbeing,
 		AICustomizationManagementSection.Import,
+		AICustomizationManagementSection.Mobile,
 		// Account: everything that belongs to the PiCode account, Pro included.
 		AICustomizationManagementSection.Account,
 		AICustomizationManagementSection.CloudSync,

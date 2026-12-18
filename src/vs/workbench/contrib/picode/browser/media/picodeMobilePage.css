@@ -1,0 +1,82 @@
+/*---------------------------------------------------------------------------------------------
+ *  Copyright (c) PiCode. All rights reserved.
+ *  Licensed under the MIT License. See License.txt in the project root for license information.
+ *--------------------------------------------------------------------------------------------*/
+
+/* Settings › Remote Mobile: the folders, the address note and the list of paired phones. */
+.picode-mobile-problem:not(:empty),
+.picode-mobile-note:not(:empty) {
+	padding: 8px 14px;
+}
+
+.picode-mobile-problem p,
+.picode-mobile-note p {
+	margin: 0;
+	line-height: 1.5;
+	color: var(--vscode-descriptionForeground);
+}
+
+.picode-mobile-problem p,
+.picode-mobile-note p.warn {
+	color: var(--vscode-editorWarning-foreground);
+}
+
+.picode-mobile-folders,
+.picode-mobile-devices {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	padding: 10px 14px;
+}
+
+.picode-mobile-folder,
+.picode-mobile-device {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 8px 10px;
+	border-radius: 8px;
+	background: color-mix(in srgb, var(--vscode-foreground) 5%, transparent);
+}
+
+.picode-mobile-folder-path,
+.picode-mobile-device-text {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.picode-mobile-device-text {
+	display: flex;
+	flex-direction: column;
+}
+
+.picode-mobile-device-seen,
+.picode-mobile-empty {
+	color: var(--vscode-descriptionForeground);
+	font-size: 12px;
+}
+
+.picode-mobile-empty {
+	margin: 0;
+}
+
+.picode-mobile-folder-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.picode-mobile-dot {
+	flex: none;
+	width: 9px;
+	height: 9px;
+	border-radius: 50%;
+	background: color-mix(in srgb, var(--vscode-foreground) 30%, transparent);
+}
+
+.picode-mobile-dot.on {
+	background: var(--vscode-testing-iconPassed, #22c55e);
+}

@@ -243,3 +243,20 @@ A phone can be paired, listed and revoked, and the window that shows the QR exis
 - **Verified:** 104 bridge tests (79 before this slice) and 18 workbench tests (9 for the QR encoder, 9 for the window helpers), the whole-project type check, `docs.mjs check`.
 - **Not verified:** the window drawn on a real build (needs `npm run build` and a look through the debug port) and the bridge process started from the packaged `bootstrap-fork`. Both are the first thing to do on the next local build.
 - **Left for slice 5:** the devices list with Revoke (it belongs in the Settings page, next to the folder and address pickers), the 13-language translations of every string above, and moving the `picode.mobile.*` settings into that page.
+
+## 15. Slice 5 results (2026-12-18)
+
+The feature now has a place in the editor: a Settings page, a status bar item, commands and a first-use window. None of it has been looked at on a running build yet.
+
+- **Settings › Preferences › Remote Mobile** (`electron-browser/picodeMobilePage.ts`): the on/off switch, a status line (Off, Starting…, On · port, Needs attention with the reason underneath), the network address picker, the port, the folder list and the paired phones.
+  - The address picker lists only what the bridge offers (this computer only, local network, Tailscale). The address that is set stays in the list when this computer loses it, with "Not available now" and a note, so the page never shows a different address than the one in use. Local-network addresses carry the "anyone on this network can reach it" warning; Tailscale a softer one; loopback says only this computer can connect.
+  - Folders come from the folders open in this window (one click each) or a folder dialog. Nothing is a pattern; the checks that refuse roots, the profile folder, system folders and PiCode's own data stay in the main process, and a refused folder shows up as the page's "Needs attention" line.
+  - The phone list shows name, "Connected now" or when it was last seen, and Revoke with a confirmation. It refreshes on bridge events and every 30 seconds.
+- **Switching on goes through one function** (`setMobileEnabled`), used by the page and the commands: the first time it shows the explainer (what the phone can do, what it cannot reach, where it listens, the Windows firewall prompt) and only turns on after "Turn on". If no folder is chosen yet it starts with the folders this window has open. "Not now" leaves everything off.
+- **Status bar:** hidden while the feature is off; a phone icon with the number of connected phones when running, a spinner while starting, a warning colour with the reason when something needs attention. A click opens the page.
+- **Commands:** `Turn On Remote Mobile`, `Turn Off Remote Mobile`, `Pair a Phone…` (slice 4), `Manage Remote Mobile…`.
+- **Texts:** 87 new strings, written with `docs/ESCRIBIR.md` and translated into the 13 languages. "Remote Mobile" and "PiCode Mobile" stay untranslated as names. `node build/l10n.mjs check` passes again (it had been failing on the four setting descriptions since slice 2).
+- **Honest wording:** the first-use window does not yet promise that the phone can never run commands or change PiCode's settings. That is slice 7's guard; the text will say it once the guard exists.
+- **Verified:** whole-project type check, `l10n.mjs check`, 22 workbench tests (4 new for the status look, last-seen wording, folder list editing and the address list), 104 bridge tests.
+- **Not verified:** the page, the first-use window and the status item drawn on a real build, in both layouts (Agent and Editor); the switch end to end (explainer, then the bridge starting from the packaged `bootstrap-fork`). The Windows firewall prompt on a real LAN bind. Same first job for the next local build as in section 14.
+- **Left for later:** the 3-page explainer became one window with three points (shorter, same content); a drawn animated icon for the page; a *What's New* page (slice 8).
