@@ -300,18 +300,27 @@
 	color: var(--vscode-foreground);
 }
 
-/* A narrow chat: each step's button drops under its words instead of squeezing them. */
+/* A narrow chat (the Editor layout keeps it beside the files): the card is a short strip, not a page.
+   It keeps the title, one line per step with its button, and the link to the full setup. The
+   explanations come back as soon as the chat has room. */
 @container (max-width: 360px) {
-	.picode-setup-nudge-step {
-		flex-wrap: wrap;
+	.picode-setup-nudge-head {
+		gap: 10px;
 	}
 
-	.picode-setup-nudge-words {
-		flex-basis: calc(100% - 40px);
+	.picode-setup-nudge-mark {
+		width: 32px;
+		height: 32px;
+		border-radius: 10px;
 	}
 
-	.picode-setup-nudge-action,
-	.picode-setup-nudge-later {
-		margin-left: 40px;
+	.picode-setup-nudge-text p,
+	.picode-setup-nudge-progress,
+	.picode-setup-nudge-step:not(.done) .picode-setup-nudge-words span {
+		display: none;
+	}
+
+	.picode-setup-nudge-steps {
+		margin-top: 10px;
 	}
 }
