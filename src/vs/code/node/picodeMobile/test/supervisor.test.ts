@@ -147,3 +147,23 @@ test('the bridge telling that devices changed reaches the listeners', () => {
 	say(children[0], { type: 'devices_changed' });
 	assert.equal(heard, 1);
 });
+
+test('the conversations held open in PiCode reach the running bridge, and a bridge started later', () => {
+	const { supervisor, children } = setup();
+	supervisor.start(config);
+	supervisor.setHeld(['a.jsonl']);
+	assert.deepEqual(children[0].sent.at(-1), { type: 'held', files: ['a.jsonl'] });
+	supervisor.stop();
+	supervisor.start({ ...config, port: 9000 });
+	assert.deepEqual(children[1].sent.map(m => m.type), ['start', 'held']);
+	assert.deepEqual(children[1].sent[1], { type: 'held', files: ['a.jsonl'] });
+});
+
+test('a session starting or ending on a phone is announced to the editor', () => {
+	const { supervisor, children } = setup();
+	let heard = 0;
+	supervisor.onSessionsChanged(() => heard++);
+	supervisor.start(config);
+	say(children[0], { type: 'sessions_changed' });
+	assert.equal(heard, 1);
+});

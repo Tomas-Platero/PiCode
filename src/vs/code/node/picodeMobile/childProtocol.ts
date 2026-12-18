@@ -48,13 +48,17 @@ export type ChildResult =
 export type ControllerMessage =
 	| { readonly type: 'start'; readonly config: BridgeChildConfig }
 	| { readonly type: 'stop' }
-	| { readonly type: 'request'; readonly id: string; readonly call: ChildCall };
+	| { readonly type: 'request'; readonly id: string; readonly call: ChildCall }
+	/** Transcript files that a chat open in PiCode holds right now: the phone may not write to them. */
+	| { readonly type: 'held'; readonly files: readonly string[] };
 
 export type ChildMessage =
 	| { readonly type: 'listening'; readonly port: number; readonly fingerprint: string }
 	| { readonly type: 'failed'; readonly reason: string }
 	/** A phone paired, connected, disconnected or was revoked: windows may refresh their list. */
 	| { readonly type: 'devices_changed' }
+	/** A phone session started, changed or ended: the editor's list of conversations may need to look again. */
+	| { readonly type: 'sessions_changed' }
 	| { readonly type: 'reply'; readonly id: string; readonly ok: true; readonly result: ChildResult }
 	| { readonly type: 'reply'; readonly id: string; readonly ok: false; readonly error: string };
 
@@ -93,6 +97,10 @@ export function parseControllerMessage(value: unknown): ControllerMessage | unde
 	}
 	if (m['type'] === 'start' && startConfigProblem(m['config']) === undefined) {
 		return { type: 'start', config: m['config'] as BridgeChildConfig };
+	}
+	if (m['type'] === 'held' && Array.isArray(m['files']) && m['files'].length <= 500
+		&& m['files'].every(file => typeof file === 'string' && file.length > 0 && file.length <= 1000)) {
+		return { type: 'held', files: m['files'] as string[] };
 	}
 	if (m['type'] === 'request' && typeof m['id'] === 'string' && m['id'].length > 0 && m['id'].length <= 64 && typeof m['call'] === 'object' && m['call'] !== null) {
 		const call = m['call'] as Record<string, unknown>;

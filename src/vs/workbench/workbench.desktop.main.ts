@@ -126,6 +126,7 @@ import './contrib/picode/electron-browser/picodeKeepAwake.js';
 import './contrib/picode/electron-browser/picodeMobilePairing.js';
 import './contrib/picode/electron-browser/picodeMobilePage.js';
 import './contrib/picode/electron-browser/picodeMobileStatus.js';
+import './contrib/picode/electron-browser/picodeMobileSync.js';
 import './contrib/picode/electron-browser/picodeAppWindowCapture.js';
 
 // Explorer

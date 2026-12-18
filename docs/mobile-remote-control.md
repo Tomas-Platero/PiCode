@@ -305,3 +305,18 @@ Goal: the app opens on something to *ask PiCode*, and everything PiCode has done
 1. Files or Artifacts as the name on the phone? The editor says Artifacts.
 2. Show PiCode's generated images? It means exposing a PiCode folder to the phone.
 3. Should the phone be able to ask the computer to open a file there?
+
+## 18. Slice 6 results, part 2: one writer per conversation, phone badge, list refresh (2026-12-18)
+
+- **One writer per conversation (phone side).** pi appends to a transcript without locking it, so two writers would tangle the file. The bridge now refuses to resume a conversation that
+  - is open in a chat in PiCode: "That conversation is open in PiCode on your computer. Close it there, or start a new chat."; or
+  - is already running on a phone: "That conversation is already running. Open it from your running chats."
+  Closing the running one makes it resumable again. Held conversations are compared by file, whatever the case or slashes of the path (tested).
+- **How the bridge learns what the editor holds.** The connector answers `picode.agent.heldTranscripts` with the transcript of every chat alive in the window. A workbench piece (`picodeMobileSync.ts`) asks every 5 seconds while the bridge runs and sends the list only when it changed; the main process keeps one list per window (dropped when the window closes), joins them, and passes the result to the bridge process, which also gets it again if it restarts. Input is validated at each hop (at most 500 file names of at most 1000 characters at the child, 200 at the window).
+- **Phone badge.** A chat the phone starts from nothing is named after its first message, with a phone in front ("📱 Write the brief"), before the message goes through; the name is a normal session name, so the Sessions list in the editor shows it with no change on its side. A chat that resumes an older conversation, or that already has a name, keeps its own. If naming fails, the message still goes through.
+- **List refresh.** A phone chat starting, changing or ending sends a notice (grouped to one per second) to the windows, which run `picode.mobile.refreshSessions`, and the Sessions list looks again.
+- **Verified:** 119 bridge tests (5 new: resume refused when held, when running, and again after closing; the phone name; the held-list validation; supervisor re-sends and the sessions notice), 23 workbench tests, whole-project type check and the connector's type check.
+- **Limits, stated plainly:**
+  - A chat opened in PiCode within 5 seconds after a phone resumed the same conversation is not stopped: the editor side does not warn yet. Closing that gap needs a check in the connector when a chat opens a conversation, which belongs with live mirroring (6b).
+  - Only chats the phone starts get the badge; a resumed conversation keeps its name.
+  - "Status/Tasks rows" for live phone sessions are not done; they need a decision on where phone chats appear in *Tasks* and are left for 6b.

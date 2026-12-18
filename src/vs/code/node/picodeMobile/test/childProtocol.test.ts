@@ -48,3 +48,11 @@ test('requests need an id and a known call; a revoke needs a device id', () => {
 		assert.equal(parseControllerMessage(bad), undefined, JSON.stringify(bad));
 	}
 });
+
+test('the list of conversations held open in PiCode is accepted only as a short list of file names', () => {
+	assert.deepEqual(parseControllerMessage({ type: 'held', files: ['C:\\a\\1.jsonl'] }), { type: 'held', files: ['C:\\a\\1.jsonl'] });
+	assert.deepEqual(parseControllerMessage({ type: 'held', files: [] }), { type: 'held', files: [] });
+	for (const files of ['x', [1], [''], ['x'.repeat(1001)], Array.from({ length: 501 }, () => 'a')]) {
+		assert.equal(parseControllerMessage({ type: 'held', files }), undefined);
+	}
+});

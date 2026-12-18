@@ -41,6 +41,11 @@ export function statusLook(enabled: boolean, state: MobileBridgeState): MobileSt
 	}
 }
 
+/** The same files, whatever the order. */
+export function sameFiles(a: readonly string[], b: readonly string[]): boolean {
+	return a.length === b.length && [...a].sort().every((file, index) => file === [...b].sort()[index]);
+}
+
 /** How long ago a phone was last seen, as a number a translated sentence can use. */
 export type LastSeen =
 	| { readonly unit: 'never' }

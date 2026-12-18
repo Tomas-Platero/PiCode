@@ -1,0 +1,76 @@
+/*---------------------------------------------------------------------------------------------
+ *  Copyright (c) PiCode. All rights reserved.
+ *  Licensed under the MIT License. See License.txt in the project root for license information.
+ *--------------------------------------------------------------------------------------------*/
+
+import { onUnexpectedError } from '../../../../base/common/errors.js';
+import { Disposable } from '../../../../base/common/lifecycle.js';
+import { ipcRenderer } from '../../../../base/parts/sandbox/electron-browser/globals.js';
+import { ICommandService } from '../../../../platform/commands/common/commands.js';
+import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase } from '../../../common/contributions.js';
+import { MobileBridgeState, sameFiles } from '../common/picodeMobileState.js';
+import { mobileState, onMobileState } from './picodeMobileIpc.js';
+
+/**
+ * Keeps the phone bridge and the chats of this window from writing to the same conversation.
+ *
+ * While the bridge runs, this window tells it every few seconds which conversations its chats
+ * hold open (only when the list changes), so the phone is refused one that is open here. And when
+ * a chat starts or ends on a phone, the list of conversations in the editor looks again, because
+ * nothing watches that folder.
+ */
+const HELD_COMMAND = 'picode.agent.heldTranscripts';
+const REFRESH_COMMAND = 'picode.mobile.refreshSessions';
+const HELD_EVERY_MS = 5_000;
+
+class PicodeMobileSync extends Disposable implements IWorkbenchContribution {
+	static readonly ID = 'workbench.contrib.picodeMobileSync';
+
+	private state: MobileBridgeState = { kind: 'off' };
+	private sent: readonly string[] | undefined;
+	private timer: ReturnType<typeof setInterval> | undefined;
+
+	constructor(@ICommandService private readonly commandService: ICommandService) {
+		super();
+		this._register(onMobileState(state => this.follow(state)));
+		const changed = () => { this.commandService.executeCommand(REFRESH_COMMAND).then(undefined, () => { /* the connector is not ready yet */ }); };
+		ipcRenderer.on('vscode:picodeMobileSessionsChanged', changed);
+		this._register({ dispose: () => ipcRenderer.removeListener('vscode:picodeMobileSessionsChanged', changed) });
+		this._register({ dispose: () => this.stop() });
+		mobileState().then(state => this.follow(state), onUnexpectedError);
+	}
+
+	private follow(state: MobileBridgeState): void {
+		this.state = state;
+		if (state.kind === 'running') {
+			this.sent = undefined; // a bridge that just started knows nothing yet
+			this.timer ??= setInterval(() => this.report(), HELD_EVERY_MS);
+			this.report();
+		} else {
+			this.stop();
+		}
+	}
+
+	private stop(): void {
+		if (this.timer !== undefined) {
+			clearInterval(this.timer);
+			this.timer = undefined;
+		}
+	}
+
+	private report(): void {
+		if (this.state.kind !== 'running') {
+			return;
+		}
+		this.commandService.executeCommand<string[]>(HELD_COMMAND).then(files => {
+			const held = Array.isArray(files) ? files.filter(file => typeof file === 'string') : [];
+			if (this.sent === undefined || !sameFiles(this.sent, held)) {
+				this.sent = held;
+				return ipcRenderer.invoke('vscode:picodeMobileHeld', held);
+			}
+			return undefined;
+		}).then(undefined, () => { /* the connector is not ready yet: the next round tries again */ });
+	}
+}
+
+registerWorkbenchContribution2(PicodeMobileSync.ID, PicodeMobileSync, WorkbenchPhase.AfterRestored);

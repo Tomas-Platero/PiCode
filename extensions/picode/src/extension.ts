@@ -3106,6 +3106,8 @@ export function activate(context: vscode.ExtensionContext): void {
 		busy: busySessions,
 	});
 	context.subscriptions.push(piSessions, new vscode.Disposable(disposeResumedSessions), onDidChangeBusySessions(() => piSessions.fireChanged()));
+	// A chat started or finished from the phone lands in the same transcripts folder: list again.
+	context.subscriptions.push(vscode.commands.registerCommand('picode.mobile.refreshSessions', () => piSessions.fireChanged()));
 
 const setupDeps = {
 		voice: () => voice.status(),

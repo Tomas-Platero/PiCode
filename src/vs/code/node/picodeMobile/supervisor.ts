@@ -49,6 +49,8 @@ export class BridgeSupervisor {
 	private crashes: number[] = [];
 	private readonly listeners = new Set<(state: BridgeState) => void>();
 	private readonly deviceListeners = new Set<() => void>();
+	private readonly sessionListeners = new Set<() => void>();
+	private held: readonly string[] = [];
 	private readonly pending = new Map<string, { readonly resolve: (result: ChildResult) => void; readonly reject: (error: Error) => void; readonly timer: ReturnType<typeof setTimeout> }>();
 	private nextRequest = 1;
 
@@ -70,6 +72,18 @@ export class BridgeSupervisor {
 	}
 
 	/** A phone paired, connected, disconnected or was revoked. */
+	/** Be told when a phone session starts, changes or ends. */
+	onSessionsChanged(listener: () => void): () => void {
+		this.sessionListeners.add(listener);
+		return () => this.sessionListeners.delete(listener);
+	}
+
+	/** The conversations a chat in PiCode has open. Kept, and sent again to every bridge process that starts. */
+	setHeld(files: readonly string[]): void {
+		this.held = [...files];
+		this.current?.handle.send({ type: 'held', files: this.held });
+	}
+
 	onDevicesChanged(listener: () => void): () => void {
 		this.deviceListeners.add(listener);
 		return () => this.deviceListeners.delete(listener);
@@ -156,6 +170,10 @@ export class BridgeSupervisor {
 						for (const listener of this.deviceListeners) {
 							listener();
 						}
+					} else if (message.type === 'sessions_changed') {
+						for (const listener of this.sessionListeners) {
+							listener();
+						}
 					} else if (message.type === 'listening') {
 						clearTimeout(this.current!.timer);
 						this.set({ kind: 'running', port: message.port, fingerprint: message.fingerprint });
@@ -182,6 +200,9 @@ export class BridgeSupervisor {
 		unref(timer);
 		this.current = { handle: started, timer };
 		started.send({ type: 'start', config });
+		if (this.held.length > 0) {
+			started.send({ type: 'held', files: this.held });
+		}
 	}
 
 	/** Give up on this process: report the reason and make sure it is gone. */

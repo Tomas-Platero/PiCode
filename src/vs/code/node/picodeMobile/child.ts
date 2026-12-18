@@ -34,6 +34,8 @@ export function runBridgeChild(channel: ChildChannel, exit: () => void): void {
 	let identity: TlsIdentity | undefined;
 	let host = '';
 	let flusher: ReturnType<typeof setInterval> | undefined;
+	let heldFiles: readonly string[] = [];
+	let stopWatchingSessions: (() => void) | undefined;
 	let starting = false;
 	let stopping = false;
 
@@ -47,6 +49,7 @@ export function runBridgeChild(channel: ChildChannel, exit: () => void): void {
 				clearInterval(flusher);
 			}
 			activity?.flush();
+			stopWatchingSessions?.();
 			await server?.close(); // tells the phones first
 			manager?.closeAll();
 		} finally {
@@ -72,6 +75,17 @@ export function runBridgeChild(channel: ChildChannel, exit: () => void): void {
 				allowedRoots: [...config.roots],
 				sessionsDir: sessionsDirOf(config.profileDir),
 				launch: context => piLaunchSpec({ execPath: config.execPath, cliPath: config.cliPath, profileDir: config.profileDir }, context),
+			});
+			manager.setHeld(heldFiles);
+			let changeTimer: ReturnType<typeof setTimeout> | undefined;
+			stopWatchingSessions = manager.watch(() => {
+				if (changeTimer === undefined) {
+					changeTimer = setTimeout(() => {
+						changeTimer = undefined;
+						channel.send({ type: 'sessions_changed' });
+					}, 1000);
+					unref(changeTimer);
+				}
 			});
 			server = await startBridgeServer({
 				host: config.host,
@@ -124,6 +138,9 @@ export function runBridgeChild(channel: ChildChannel, exit: () => void): void {
 		const message: ControllerMessage | undefined = parseControllerMessage(raw);
 		if (message?.type === 'start' && !starting) {
 			void start(message.config);
+		} else if (message?.type === 'held') {
+			heldFiles = message.files;
+			manager?.setHeld(heldFiles);
 		} else if (message?.type === 'stop') {
 			void shutdown();
 		} else if (message?.type === 'request') {

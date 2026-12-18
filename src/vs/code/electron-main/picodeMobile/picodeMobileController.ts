@@ -43,6 +43,9 @@ const GET_DEVICES_CHANNEL = 'vscode:picodeMobileGetDevices';
 const REVOKE_CHANNEL = 'vscode:picodeMobileRevoke';
 /** A phone paired, connected, disconnected or was revoked: windows refresh their list. */
 const DEVICES_CHANGED_CHANNEL = 'vscode:picodeMobileDevicesChanged';
+/** Each window says which conversations its chats hold open; a phone session starting or ending is pushed back. */
+const HELD_CHANNEL = 'vscode:picodeMobileHeld';
+const SESSIONS_CHANGED_CHANNEL = 'vscode:picodeMobileSessionsChanged';
 /** How often a running bridge is checked against the addresses this computer has now. */
 const ADDRESS_WATCH_MS = 30_000;
 
@@ -69,6 +72,16 @@ export class PicodeMobileController extends Disposable {
 		validatedIpcMain.handle(GET_DEVICES_CHANNEL, async () => this.supervisor.state.kind === 'running' ? this.ask({ kind: 'devices' }) : { kind: 'devices', devices: [] });
 		validatedIpcMain.handle(REVOKE_CHANNEL, async (_event, deviceId: unknown) => typeof deviceId === 'string' && deviceId.length > 0 ? this.ask({ kind: 'revoke', deviceId }) : { kind: 'revoke', revoked: false });
 		this._register(toDisposable(() => { for (const channel of [PAIR_CHANNEL, GET_DEVICES_CHANNEL, REVOKE_CHANNEL]) { validatedIpcMain.removeHandler(channel); } }));
+		validatedIpcMain.handle(HELD_CHANNEL, async (event, files: unknown) => {
+			const id = event.sender.id;
+			if (!this.heldByWindow.has(id)) {
+				event.sender.once('destroyed', () => { this.heldByWindow.delete(id); this.publishHeld(); });
+			}
+			this.heldByWindow.set(id, Array.isArray(files) ? files.filter((file): file is string => typeof file === 'string' && file.length > 0 && file.length <= 1000).slice(0, 200) : []);
+			this.publishHeld();
+		});
+		this._register(toDisposable(() => validatedIpcMain.removeHandler(HELD_CHANNEL)));
+		this._register(toDisposable(this.supervisor.onSessionsChanged(() => this.windowsMainService.getWindows().forEach(window => window.send(SESSIONS_CHANGED_CHANNEL)))));
 		this._register(toDisposable(this.supervisor.onDevicesChanged(() => this.windowsMainService.getWindows().forEach(window => window.send(DEVICES_CHANGED_CHANNEL)))));
 		// A VPN going down or a new network can take the chosen address away: stop and say so, never switch to another one.
 		const watcher = setInterval(() => { if (this.supervisor.state.kind === 'running') { this.apply(); } }, ADDRESS_WATCH_MS);
@@ -80,6 +93,13 @@ export class PicodeMobileController extends Disposable {
 		}));
 		this._register(toDisposable(() => this.supervisor.stop()));
 		this.apply();
+	}
+
+	private readonly heldByWindow = new Map<number, string[]>();
+
+	/** The conversations any window holds open, as one list for the bridge. */
+	private publishHeld(): void {
+		this.supervisor.setHeld([...new Set([...this.heldByWindow.values()].flat())]);
 	}
 
 	private ask(call: Parameters<BridgeSupervisor['request']>[0]): Promise<ChildResult> {

@@ -19,6 +19,7 @@ import { fakePiSpec } from './fakePiSpec.js';
 let base: string;
 let root: string;
 let outside: string;
+let storedA = '';
 let manager: SessionManager;
 let auth: AuthService;
 let server: BridgeServer;
@@ -43,6 +44,7 @@ before(async () => {
 			[{ type: 'session', id, timestamp: '2026-01-01T00:00:00Z', cwd }, { type: 'message', message: { role: 'user', content: ask } }].map((r) => JSON.stringify(r)).join("\n") + "\n",
 		);
 	seed('a.jsonl', '11111111-aaaa', join(root, 'proj'), 'old question');
+	storedA = join(sessionsDir, 'x', 'a.jsonl');
 	seed('b.jsonl', '22222222-bbbb', outside, 'secret question');
 	manager = new SessionManager({ allowedRoots: [root], launch, logLimit: 100, sessionsDir });
 	auth = new AuthService({
@@ -356,7 +358,9 @@ test('session info tracks running state and every device hears about changes', a
 	const ui = await a.waitFor((m) => m.type === 'event' && m.event.method === 'confirm');
 	a.send({ type: 'ui_response', sessionId: session.sessionId, response: { id: ui.event.id, confirmed: true } });
 	// ...and that it settled.
-	await b.waitFor((m) => m.type === 'session_updated' && m.session.sessionId === session.sessionId && m.session.running === false);
+	// (the chat is also given its phone name before the prompt runs: that update is not the one to wait for)
+	const startedAt = b.messages.findIndex((m) => m.type === 'session_updated' && m.session.sessionId === session.sessionId && m.session.running === true);
+	await b.waitFor((m) => m.type === 'session_updated' && m.session.sessionId === session.sessionId && m.session.running === false && b.messages.indexOf(m) > startedAt);
 
 	b.send({ type: 'list_sessions' });
 	const list = await b.waitFor((m) => m.type === 'sessions');
@@ -530,4 +534,40 @@ test('an unauthenticated client gets no home, projects or artifacts', async () =
 	const closed = await c.closed;
 	assert.ok(closed.code >= 4000 || closed.code === 1008, `closed with ${closed.code}`);
 	assert.ok(!c.messages.some((m) => m.type === 'home'));
+});
+
+test('one writer per conversation: one open in PiCode or already running on a phone cannot be resumed', async () => {
+	manager.closeAll(); // earlier tests leave chats running, and a bridge only runs a few at once
+	const stored = storedA;
+	const resume = async (expected: 'created' | RegExp) => {
+		const c = await connect();
+		c.send({ type: 'create_session', resumeId: '11111111-aaaa', cwd: root });
+		if (expected === 'created') {
+			const { session } = await c.waitFor((m) => m.type === 'session_created');
+			c.ws.close();
+			return session.sessionId as string;
+		}
+		const refused = await c.waitFor((m) => m.type === 'error');
+		assert.match(refused.message, expected);
+		c.ws.close();
+		return undefined;
+	};
+	manager.setHeld([stored.toUpperCase().replace(/\\/g, '/')]); // another spelling of the same file
+	await resume(/open in PiCode on your computer/);
+	manager.setHeld([]);
+	const running = await resume('created');
+	await resume(/already running/);
+	manager.close(running!);
+	assert.ok(await resume('created'), 'once the first one is closed the conversation can be resumed again');
+});
+
+test('a chat the phone starts is named after its first message, with a phone in front', async () => {
+	manager.closeAll();
+	const c = await connect();
+	c.send({ type: 'create_session' });
+	const { session } = await c.waitFor((m) => m.type === 'session_created');
+	c.send({ type: 'command', sessionId: session.sessionId, command: { type: 'prompt', message: '  Write   the\nbrief  ' } });
+	const named = await c.waitFor((m) => m.type === 'session_updated' && m.session.sessionId === session.sessionId && typeof m.session.name === 'string');
+	assert.equal(named.session.name, '\u{1F4F1} Write the brief');
+	c.ws.close();
 });

@@ -5,7 +5,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { addressChoices, foldersToOffer, lastSeenSince, statusLook, withFolder, withoutFolder } from '../../common/picodeMobileState.js';
+import { addressChoices, foldersToOffer, lastSeenSince, sameFiles, statusLook, withFolder, withoutFolder } from '../../common/picodeMobileState.js';
 
 test('the status bar item is hidden while the feature is off and shows how it is doing otherwise', () => {
 	assert.equal(statusLook(false, { kind: 'off' }), 'hidden');
@@ -39,4 +39,11 @@ test('the address that is set stays in the picker even when the computer lost it
 	assert.deepEqual(addressChoices(offered, '192.168.1.20').map(c => c.address), ['192.168.1.20']);
 	const choices = addressChoices(offered, '100.90.0.5');
 	assert.deepEqual(choices.map(c => [c.address, c.kind]), [['100.90.0.5', 'gone'], ['192.168.1.20', 'local-network']]);
+});
+
+test('two lists of held conversations are the same when they hold the same files in any order', () => {
+	assert.ok(sameFiles(['a', 'b'], ['b', 'a']));
+	assert.ok(sameFiles([], []));
+	assert.ok(!sameFiles(['a'], ['a', 'b']));
+	assert.ok(!sameFiles(['a', 'b'], ['a', 'c']));
 });

@@ -2677,6 +2677,11 @@ export function registerPiAgent(context: vscode.ExtensionContext, deps: AgentDep
 	// A new chat and its row in the sessions list have different resources; this is how the list's
 	// side of the window learns they are the same conversation.
 	context.subscriptions.push(vscode.commands.registerCommand('picode.agent.conversationOf', (resource: unknown) => typeof resource === 'string' ? chatSessionIds.get(resource) : undefined));
+	// The transcripts chats of this window hold open right now. The phone bridge never writes to one
+	// of them (pi appends without locking, so two writers would tangle the file).
+	context.subscriptions.push(vscode.commands.registerCommand('picode.agent.heldTranscripts', (): string[] => [...chats.values()]
+		.map(chat => chat.sessionManager?.getSessionFile())
+		.filter((file): file is string => typeof file === 'string' && file.length > 0)));
 	context.subscriptions.push(vscode.commands.registerCommand('picode.agent.findTaskSession', (_folder: unknown, taskId: unknown, promptHash: unknown) => {
 		const agentDir = chatAgentDir(deps.distributionRoot);
 		if (agentDir === undefined || typeof taskId !== 'string' || typeof promptHash !== 'string') {

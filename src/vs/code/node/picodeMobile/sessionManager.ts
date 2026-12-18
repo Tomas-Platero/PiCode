@@ -6,7 +6,7 @@
 import { randomUUID } from 'node:crypto';
 import { readdirSync, realpathSync, statSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
-import { isSessionId, listHistory, type HistoryItem } from './history.js';
+import { isSessionId, listHistory, listTranscripts, type HistoryItem, type StoredTranscript } from './history.js';
 import type { PiLaunchSpec } from './piProcess.js';
 import type { SessionInfo } from './protocol.js';
 import { Session } from './session.js';
@@ -33,11 +33,22 @@ export class SessionManager {
 	private readonly sessions = new Map<string, Session>();
 	private readonly options: SessionManagerOptions;
 	private readonly watchers = new Set<(update: SessionUpdate) => void>();
+	/** The transcript each live session writes to, for sessions that resumed a stored conversation. */
+	private readonly transcripts = new Map<string, string>();
+	/** Transcripts a chat open in PiCode holds, as comparison keys. */
+	private held = new Set<string>();
+	/** Sessions the phone started from nothing that have not been given their phone name yet. */
+	private readonly fresh = new Set<string>();
 
 	constructor(options: SessionManagerOptions) {
 		if (options.allowedRoots.length === 0) throw new Error('at least one allowed root is required');
 		this.options = options;
 		this.roots = options.allowedRoots.map((root) => realpathSync(resolve(root)));
+	}
+
+	/** The transcript files that chats open in PiCode hold. The phone never writes to one of them. */
+	setHeld(files: readonly string[]): void {
+		this.held = new Set(files.map(transcriptKey));
 	}
 
 	/** Be told when any session changes state or is closed. Returns an unsubscribe function. */
@@ -112,11 +123,22 @@ export class SessionManager {
 		if (live >= (this.options.maxSessions ?? 8)) throw new Error('too many active sessions');
 
 		let requestedCwd = request.cwd;
+		let resumedFile: string | undefined;
 		if (request.resumeId !== undefined) {
 			// Only ids the bridge itself lists are accepted, and the session keeps the folder it was recorded in.
-			const stored = isSessionId(request.resumeId) ? this.history(MAX_RESUME_LOOKUP).find((item) => item.id === request.resumeId) : undefined;
+			const stored: StoredTranscript | undefined = isSessionId(request.resumeId)
+				? listTranscripts({ sessionsDir: this.options.sessionsDir, isAllowedCwd: (cwd) => this.isAllowedCwd(cwd), limit: MAX_RESUME_LOOKUP }).find((item) => item.id === request.resumeId)
+				: undefined;
 			if (!stored) throw new Error('that conversation is not available');
+			// One writer per conversation: pi appends to the file without locking it.
+			if (this.held.has(transcriptKey(stored.file))) {
+				throw new Error('That conversation is open in PiCode on your computer. Close it there, or start a new chat.');
+			}
+			if ([...this.transcripts].some(([sessionId, file]) => file === stored.file && this.sessions.get(sessionId)?.exited === false)) {
+				throw new Error('That conversation is already running. Open it from your running chats.');
+			}
 			requestedCwd = stored.cwd;
+			resumedFile = stored.file;
 		}
 		const cwd = this.resolveCwd(requestedCwd);
 		const id = randomUUID();
@@ -132,6 +154,8 @@ export class SessionManager {
 		});
 		session.start();
 		this.sessions.set(id, session);
+		if (resumedFile !== undefined) this.transcripts.set(id, resumedFile);
+		else this.fresh.add(id);
 
 		if (request.name) {
 			// Sent as an RPC command, never as argv: client text must not reach a shell.
@@ -143,6 +167,24 @@ export class SessionManager {
 			}
 		}
 		return session;
+	}
+
+	/**
+	 * A chat the phone starts is named after its first message, with a phone in front, so the list of
+	 * conversations in PiCode shows where it came from. A chat that already has a name, or that
+	 * resumed an older conversation, keeps what it has. Never stops the message from going through.
+	 */
+	async nameFromFirstPrompt(session: Session, text: unknown): Promise<void> {
+		if (!this.fresh.delete(session.id) || session.name || typeof text !== 'string') return;
+		const clean = text.replace(/\s+/g, ' ').trim();
+		if (!clean) return;
+		const name = `\u{1F4F1} ${clean.length <= 60 ? clean : `${clean.slice(0, 59)}\u2026`}`;
+		try {
+			const response = await session.proc.request({ type: 'set_session_name', name }, 10_000);
+			if (response.success === true) session.name = name;
+		} catch {
+			// best-effort: the chat works the same without it
+		}
 	}
 
 	get(id: string): Session | undefined {
@@ -165,4 +207,9 @@ export class SessionManager {
 	closeAll(): void {
 		for (const id of [...this.sessions.keys()]) this.close(id);
 	}
+}
+
+/** Two paths to one transcript compare equal whatever their case or slashes. */
+function transcriptKey(file: string): string {
+	return resolve(file).replace(/\\/g, '/').toLowerCase();
 }
