@@ -4,6 +4,8 @@
  *--------------------------------------------------------------------------------------------*/
 
 import { fork } from 'child_process';
+import { statSync } from 'fs';
+import { homedir, networkInterfaces } from 'os';
 import { join } from 'path';
 import { validatedIpcMain } from '../../../base/parts/ipc/electron-main/ipcMain.js';
 import { Disposable, toDisposable } from '../../../base/common/lifecycle.js';
@@ -13,6 +15,7 @@ import { IEnvironmentMainService } from '../../../platform/environment/electron-
 import { ILogService } from '../../../platform/log/common/log.js';
 import { IWindowsMainService } from '../../../platform/windows/electron-main/windows.js';
 import type { ChildMessage, ControllerMessage } from '../../node/picodeMobile/childProtocol.js';
+import { offeredAddresses } from '../../node/picodeMobile/network.js';
 import { childConfigFor, DEFAULT_MOBILE_HOST, DEFAULT_MOBILE_PORT, MOBILE_SETTING_ENABLED, MOBILE_SETTING_FOLDERS, MOBILE_SETTING_HOST, MOBILE_SETTING_PORT, MobileSettings } from '../../node/picodeMobile/settings.js';
 import { BridgeSupervisor, BridgeState } from '../../node/picodeMobile/supervisor.js';
 import { distributionRootOf } from '../picodeOnboarding.js';
@@ -29,6 +32,10 @@ import { distributionRootOf } from '../picodeOnboarding.js';
 /** Windows ask for the state here; a change is also pushed to them on `vscode:picodeMobileState`. */
 const GET_STATE_CHANNEL = 'vscode:picodeMobileGetState';
 const STATE_CHANNEL = 'vscode:picodeMobileState';
+/** The addresses of this computer a phone may be pointed at (see `network.ts`). */
+const GET_ADDRESSES_CHANNEL = 'vscode:picodeMobileGetAddresses';
+/** How often a running bridge is checked against the addresses this computer has now. */
+const ADDRESS_WATCH_MS = 30_000;
 
 export class PicodeMobileController extends Disposable {
 
@@ -47,6 +54,11 @@ export class PicodeMobileController extends Disposable {
 		this.supervisor.onDidChange(state => this.publish(state));
 		validatedIpcMain.handle(GET_STATE_CHANNEL, async () => this.currentState());
 		this._register(toDisposable(() => validatedIpcMain.removeHandler(GET_STATE_CHANNEL)));
+		validatedIpcMain.handle(GET_ADDRESSES_CHANNEL, async () => offeredAddresses(networkInterfaces()));
+		this._register(toDisposable(() => validatedIpcMain.removeHandler(GET_ADDRESSES_CHANNEL)));
+		// A VPN going down or a new network can take the chosen address away: stop and say so, never switch to another one.
+		const watcher = setInterval(() => { if (this.supervisor.state.kind === 'running') { this.apply(); } }, ADDRESS_WATCH_MS);
+		this._register(toDisposable(() => clearInterval(watcher)));
 		this._register(configurationService.onDidChangeConfiguration(e => {
 			if ([MOBILE_SETTING_ENABLED, MOBILE_SETTING_HOST, MOBILE_SETTING_PORT, MOBILE_SETTING_FOLDERS].some(key => e.affectsConfiguration(key))) {
 				this.apply();
@@ -76,6 +88,9 @@ export class PicodeMobileController extends Disposable {
 			execPath: process.execPath,
 			profileDir: this.profileDir(),
 			userDataPath: this.environmentMainService.userDataPath,
+		}, {
+			addresses: offeredAddresses(networkInterfaces()),
+			folderRules: this.folderRules(),
 		});
 		this.setupProblem = undefined;
 		if (config === undefined) {
@@ -87,6 +102,17 @@ export class PicodeMobileController extends Disposable {
 		} else {
 			this.supervisor.start(config);
 		}
+	}
+
+	private folderRules() {
+		const env = process.env;
+		return {
+			homeDir: homedir(),
+			systemDirs: [env['WINDIR'], env['ProgramFiles'], env['ProgramFiles(x86)'], env['ProgramData']].filter((dir): dir is string => !!dir),
+			// Never the phone's to work in: PiCode's own data, the pi profile, and the pi of the PATH.
+			privateDirs: [this.environmentMainService.userDataPath, this.profileDir(), join(homedir(), '.pi')],
+			isDirectory: (path: string) => { try { return statSync(path).isDirectory(); } catch { return false; } },
+		};
 	}
 
 	/** Same rule as the connector's `internalProfileDir`: a portable pack moves the profile with its data folder. */

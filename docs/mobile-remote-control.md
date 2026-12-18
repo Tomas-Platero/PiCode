@@ -216,3 +216,16 @@ The editor can now start and stop the bridge. With the feature off, which is the
 - **Defence in depth:** the setting, the controller and the child each refuse `0.0.0.0` and `::`.
 - **Bug found and fixed in the imported server:** `ws` re-emits the HTTP server's errors, so a busy port crashed the process with an unhandled error instead of being reported. The server now swallows that event; the caller still hears about it through the rejected start. A test pins it.
 - **Not done here:** the last-window-close rule from 3.1 is moot on Windows (closing the last window quits the app, which stops the bridge). Translations of the four setting descriptions to the 13 languages wait for slice 5, which rewrites them; until then `node build/l10n.mjs check` reports them as unknown.
+
+## 13. Slice 3 results (2026-12-18)
+
+The bridge only listens where the person chose, and only shares folders that are safe to share. Both checks run in the controller before a process is started; the host check also stays in the child.
+
+- **Addresses** (`network.ts`): offered are this computer (`127.0.0.1`), Tailscale (`100.64.0.0/10`, or an interface named Tailscale) and the local network (`10/8`, `172.16/12`, `192.168/16`). Never offered: public addresses, link-local, wildcards, hostnames and IPv6 (the pairing link and the phone app handle IPv4 hosts only; IPv6 is a later decision). The list comes back safest first and flags which choices expose the port to a network (`exposed`), so the picker can show the warning from 3.5.
+- **No silent switch:** if the chosen address is no longer on this computer, the start stops with "not available any more" and asks for another one. A running bridge is re-checked every 30 s; if its address is gone it is stopped and the problem shown.
+- **Folders** (`folders.ts`): a list, never a pattern. Refused: wildcards, relative paths, network shares, a whole drive, the user's profile folder or any folder above it, system folders (`WINDIR`, Program Files, ProgramData) and anything inside or above them, PiCode's user data and pi profile and `~/.pi` (and any folder that holds them), and anything that is not an existing folder. Duplicates drop; trailing slashes and case are tidied.
+- **One bad folder stops the start** and names the folder, instead of being dropped quietly. The result type keeps accepted and rejected apart so the folder picker in slice 5 can show each reason.
+- **Controller:** `vscode:picodeMobileGetAddresses` returns the offered addresses for the window.
+- **Supervisor:** starting again with the identical configuration changes nothing (the periodic check relies on it).
+- **Tests:** 93 in total, 14 new for addresses, folders and the settings gate. The editor's whole-project type check is clean.
+- **Not done here:** the picker UI and warning texts (slice 5); the folder list from open windows (needs the window side). Folder checks resolve the path as typed: symlinks and junctions are resolved by the bridge when a session starts (`resolveCwd`), not here.

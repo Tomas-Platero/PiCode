@@ -5,6 +5,8 @@
 
 import { join } from 'node:path';
 import { type BridgeChildConfig, startConfigProblem } from './childProtocol.js';
+import { checkFolders, type FolderRules } from './folders.js';
+import { addressProblem, type OfferedAddress } from './network.js';
 
 /** The user's choices, as the settings hold them. */
 export interface MobileSettings {
@@ -42,18 +44,33 @@ export function piCliPath(distributionRoot: string): string {
 	return join(distributionRoot, 'resources', 'pi-runtime', 'node_modules', '@earendil-works', 'pi-coding-agent', 'dist', 'bundle', 'cli.js');
 }
 
+/** What this computer offers right now: the addresses the phone may use and the rules for folders. */
+export interface MobileEnvironment {
+	readonly addresses: readonly OfferedAddress[];
+	readonly folderRules: FolderRules;
+}
+
 /** What to start the bridge with, or why it cannot start. Feature off is not an error: it is `undefined`. */
-export function childConfigFor(settings: MobileSettings, paths: MobilePaths): BridgeChildConfig | { readonly problem: string } | undefined {
+export function childConfigFor(settings: MobileSettings, paths: MobilePaths, environment: MobileEnvironment): BridgeChildConfig | { readonly problem: string } | undefined {
 	if (!settings.enabled) {
 		return undefined;
+	}
+	const addressIssue = addressProblem(settings.host, environment.addresses);
+	if (addressIssue !== undefined) {
+		return { problem: addressIssue };
 	}
 	if (settings.folders.length === 0) {
 		return { problem: 'Choose at least one folder the phone may work in.' };
 	}
+	// One unusable folder stops the start: silently dropping it would hide a choice the person made.
+	const folders = checkFolders(settings.folders, environment.folderRules);
+	if (folders.rejected.length > 0) {
+		return { problem: `${folders.rejected[0].path}: ${folders.rejected[0].reason}` };
+	}
 	const config: BridgeChildConfig = {
 		host: settings.host,
 		port: settings.port,
-		roots: settings.folders,
+		roots: folders.accepted,
 		stateDir: mobileStateDir(paths.userDataPath),
 		execPath: paths.execPath,
 		cliPath: piCliPath(paths.distributionRoot),

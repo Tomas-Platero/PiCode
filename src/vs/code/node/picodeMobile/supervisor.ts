@@ -66,8 +66,11 @@ export class BridgeSupervisor {
 		return () => this.listeners.delete(listener);
 	}
 
-	/** Start with this configuration; a running bridge with another one is restarted. */
+	/** Start with this configuration; a running bridge with another one is restarted, with the same one left alone. */
 	start(config: BridgeChildConfig): void {
+		if (this.current !== undefined && this.config !== undefined && JSON.stringify(this.config) === JSON.stringify(config)) {
+			return;
+		}
 		if (this.current !== undefined) {
 			this.stop();
 		}

@@ -100,3 +100,12 @@ test('a spawn that throws is an error, not a crash loop', () => {
 	supervisor.start(config);
 	assert.deepEqual(supervisor.state, { kind: 'error', reason: 'no executable' });
 });
+
+test('starting with the configuration already running changes nothing', () => {
+	const { supervisor, children } = setup();
+	supervisor.start(config);
+	say(children[0], { type: 'listening', port: 8787, fingerprint: 'ab' });
+	supervisor.start({ ...config });
+	assert.equal(children.length, 1);
+	assert.equal(supervisor.state.kind, 'running');
+});
