@@ -124,7 +124,7 @@ export const PRODUCT_PACKAGES: readonly ProductPackage[] = [
 	{ name: 'pi-intercom', version: '0.19.0' },
 	// Gentle AI installs it next to gentle-pi: gentle-pi's explorer asks for its web tools
 	// (`web_search`, `fetch_content`...) and silently goes without them when it is missing.
-	{ name: 'pi-web-access', version: '0.48.0' },
+	{ name: 'pi-web-access', version: '0.49.0' },
 ];
 
 /** The `packages` entry for one pinned package: a plain spec, or the filtered object form. */
