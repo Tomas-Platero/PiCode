@@ -84,9 +84,21 @@ Phone (Android app) <== WSS, pinned cert fingerprint, device token ==> Bridge
 
 - **Phone-started session in the editor:** the child spawns pi with the PiCode profile dir, so the transcript appears under the right project slug. The bridge writes a `custom` entry (`customType: "picode.mobile"`, device name) so the Sessions list can show a phone badge and the name `Phone · <first line>` (same technique as the `picode.task` marker in `ENTRADA-LOCAL.md`). Live phone sessions also show in Status/Tasks via the `sessions` event (reuse `tasks-rows.ts`).
 - **Editor session resumed from the phone:** the phone lists stored sessions for allowed folders; `open_session` starts pi with `--session <file>`.
-- **Single writer:** two writers on one transcript corrupt it. The extension reports which transcripts an open editor chat holds; the bridge refuses to open those directly and offers `fork` (already allowlisted) instead; a transcript driven by the phone is reported to the editor so the editor chat is read-only / warns. Exact UX to be set in slice 6 after measuring pi's own file locking (**verify**).
-- **Not in v1:** driving the editor's live in-process chat from the phone (true mirroring). It needs an extension-to-bridge channel (`session.subscribe/send/interrupt`, as `ENTRADA-LOCAL.md` anticipates). Left for a later ADR.
+- **Single writer:** two writers on one transcript corrupt it. The extension reports which transcripts an open editor chat holds; the bridge refuses to open those directly and offers `fork` (already allowlisted) instead; a transcript driven by the phone is reported to the editor so the editor chat is read-only / warns. With live mirroring (3.8) an open editor chat is driven through its own in-process session, so the phone never opens a second writer on it. Transcript resume applies only to chats that are not open.
+- **Live mirroring of an open editor chat is in v1** (owner decision, 2026-12-18): see 3.8. Transcript resume (above) stays as the path for chats that are not open.
 - **Approvals:** the child pi uses `extension_ui_request`; the phone answers. A pending approval with no phone connected waits (no auto-approve); the editor shows a "needs you" row and may answer too (first answer wins; the bridge already broadcasts `approval_resolved`).
+
+### 3.8 Live mirroring of an open editor chat (in v1)
+
+The phone can attach to a chat that is open in a PiCode window, watch it stream and send prompts, steer, abort and answer approvals **in that same in-process session**. No second pi process, no second writer.
+
+- **Channel:** the phone talks to the bridge; the bridge talks to the window that owns the chat. Route (**verify** in slice 0, default): bridge child <-> controller (electron-main) <-> window (`ipcRenderer`, same pattern as `vscode:picodeAgentStart`) <-> `picode` extension (command). Each extension host registers its open chats (key, cwd, name, transcript path, running, pending approval). Alternative if the hop is too slow: each extension host connects directly to the bridge over a loopback-only authenticated socket.
+- **Surface:** a thin adapter in the extension around the live `PiSession` exposing `subscribe(events since seq)`, `prompt`, `steer`, `abort`, `respondUi` (the verbs `ENTRADA-LOCAL.md` reserves as `session.subscribe/send/interrupt`). Events are the SDK's own session events, mapped to the bridge's existing envelope (`seq`, replay buffer) so the Android app needs no new message kinds beyond `list_live_chats` and `attach_chat`.
+- **Approvals:** the chat's question carousel is the source. A question raised in the editor is shown on the phone and in the editor; the first answer wins and the other side dismisses it (the bridge's `approval_resolved` behaviour).
+- **Same security rules:** same allowlist of commands, same prompt guard (slice 7), same folder allowlist (only chats whose folder is allowed are listed), still no way to change the permission mode from the phone.
+- **Concurrency:** the editor user and the phone both type into one chat. Prompts are queued by pi's own `steer` / `follow_up` semantics; the editor shows "Sent from your phone" on those messages.
+- **Window lifecycle:** closing the window drops its chats from the phone list (`session_closed`); the phone can still resume the transcript from the stored list.
+- **Not covered:** chats of a window on another computer, and driving a chat from two phones at once beyond what the bridge already does for attached devices.
 
 ## 4. UI (all texts per `docs/ESCRIBIR.md`; read it before writing any string)
 
@@ -114,6 +126,7 @@ Naming: user-facing section "**Remote Mobile**", app "PiCode Mobile" (decided, q
 | 4 | **Pairing dialog, QR, devices** | Dialog, vendored QR encoder, countdown/expiry, fingerprint, devices list with last seen and revoke (`lastseen.json`), mascot `phone` pose | Unit tests (expiry, regenerate, revoke closes socket); CDP-driven screenshot of the dialog on the local portable build; log-redaction test |
 | 5 | **Settings page, status bar, commands, first-use explainer** | Remote Mobile category, status bar item, 4 commands, explainer, l10n in 13 languages, `ESCRIBIR.md` pass | `node build/l10n.mjs check`; UI check via CDP in both Agent and Editor layouts; feature-off check shows no status item and no open port |
 | 6 | **Sessions** | Shared profile dir, vscode-free session index, `list_stored_sessions` / `open_session`, phone badge via `picode.mobile` entry, Sessions list refresh, Status/Tasks rows, single-writer guard | Fixture transcripts; two-writer test; real pi child writes a transcript the editor lists (spike script promoted to an integration test) |
+| 6b | **Live mirroring** | Extension adapter over the live `PiSession`, route window<->main<->bridge, `list_live_chats` / `attach_chat`, approval first-answer-wins, "Sent from your phone" mark, closing a window drops its chats | Adapter tests with a fake `PiSession`; end-to-end with a real chat open in the local portable build: phone sees the stream, sends a prompt, aborts, answers an approval raised in the editor; no second transcript writer appears |
 | 7 | **Hardening** | Prompt guard for permission-mode slash commands; phone cannot change the permission mode; `picode://pair` ignored by the editor's URL handler; cloud-sync exclusion test; Windows Firewall note; revocation immediate | Negative tests per constraint (see 6); threat-model section appended |
 | 8 | **Release plumbing** | ADR-058 in `docs/DECISIONS.md`, `docs/MOBILE.md` user doc, README/wiki, What's New page, hotfix classification, `AGENTS.md` entry only if the owner dictates it | `node build/docs.mjs check`; local portable build (`npm run build`, no installer) end to end |
 
@@ -135,7 +148,8 @@ End-to-end gate after slice 5 and again after 7: local portable build + Android 
 
 - **Utility process vs packaging** (portable pack, hotfix zip, `asar`): slice 0 decides, fallback is spawning the app binary with `ELECTRON_RUN_AS_NODE`.
 - **pi RPC drift** between releases: the daily agent bumps pi; add the bridge's fake-pi tests to the pin smoke so a pi update that breaks RPC framing blocks the pin (`docs/PINS.md`).
-- **Two writers on a transcript**: mitigated by the single-writer rule; if pi has no locking, the editor side must be defensive.
+- **Two writers on a transcript**: mitigated by the single-writer rule and by mirroring open chats through their own session; if pi has no locking, the editor side must be defensive.
+- **Live mirroring touches the chat core** (`agent.ts`, per-window extension host): keep the adapter read/write-narrow, behind the same off-by-default switch, and cover it with the chat's existing tests before and after.
 - **Approvals depend on extensions** that call `ctx.ui.confirm` (`PLAN.md` risk): measure with the PiCode profile in slice 0; ship a gating extension only if none gates tools.
 - **Sleep:** PC asleep drops the phone; integrate with `picodeKeepAwakeData.ts` ("stay awake while a phone is connected"), opt-in.
 - **Windows Firewall prompt** on first LAN bind: documented, cannot be bypassed.
@@ -146,7 +160,7 @@ End-to-end gate after slice 5 and again after 7: local portable build + Android 
 1. ~~Source of truth for the bridge~~ **Decided (owner, 2026-12-18): move it into this repo.** `PiCode-mobile` keeps the Android app and the protocol spec; slice 1 imports the bridge and this repo owns it from then on.
 2. ~~Phone approvals policy~~ **Decided (owner, 2026-12-18): phone sessions behave like the editor chat** (no forced ask). The phone still cannot change the mode; approvals that gentle-pi raises are answered on the phone.
 3. ~~Name on screen~~ **Decided (owner, 2026-12-18): section "Remote Mobile", app "PiCode Mobile" (changed from "Phone" on the owner's request).**
-4. **Live mirroring of an open editor chat:** not in v1 (resume through transcripts, fork if open). Acceptable?
+4. ~~Live mirroring~~ **Decided (owner, 2026-12-18): included in v1** (section 3.8, slice 6b).
 5. **Platforms first:** Windows only, or also macOS/Linux builds from the start?
 6. **Release line:** ship as 4.1 (owner decides minor lines per `AGENTS.md`) behind the off-by-default switch?
 7. **Docs language:** the brief asks for English docs; `AGENTS.md` says `docs/` is Spanish. This file is English per the brief; confirm for the user-facing `docs/MOBILE.md`.
