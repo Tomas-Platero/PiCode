@@ -143,7 +143,7 @@ End-to-end gate after slice 5 and again after 7: local portable build + Android 
 
 ## 8. Open questions for the owner
 
-1. **Source of truth for the bridge:** move it into this repo and let `PiCode-mobile` keep the Android app plus the protocol spec (recommended), or keep it there and sync a copy here?
+1. ~~Source of truth for the bridge~~ **Decided (owner, 2026-12-18): move it into this repo.** `PiCode-mobile` keeps the Android app and the protocol spec; slice 1 imports the bridge and this repo owns it from then on.
 2. **Phone approvals policy:** phone sessions always ask before running commands, even though the editor chat does not. Agreed (recommended)?
 3. **Name on screen:** "Phone" for the section and "PiCode Mobile" for the app, or "Remote"?
 4. **Live mirroring of an open editor chat:** not in v1 (resume through transcripts, fork if open). Acceptable?
