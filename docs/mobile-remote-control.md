@@ -145,7 +145,7 @@ End-to-end gate after slice 5 and again after 7: local portable build + Android 
 
 1. ~~Source of truth for the bridge~~ **Decided (owner, 2026-12-18): move it into this repo.** `PiCode-mobile` keeps the Android app and the protocol spec; slice 1 imports the bridge and this repo owns it from then on.
 2. ~~Phone approvals policy~~ **Decided (owner, 2026-12-18): phone sessions behave like the editor chat** (no forced ask). The phone still cannot change the mode; approvals that gentle-pi raises are answered on the phone.
-3. **Name on screen:** "Phone" for the section and "PiCode Mobile" for the app, or "Remote"?
+3. ~~Name on screen~~ **Decided (owner, 2026-12-18): section "Phone", app "PiCode Mobile".**
 4. **Live mirroring of an open editor chat:** not in v1 (resume through transcripts, fork if open). Acceptable?
 5. **Platforms first:** Windows only, or also macOS/Linux builds from the start?
 6. **Release line:** ship as 4.1 (owner decides minor lines per `AGENTS.md`) behind the off-by-default switch?
