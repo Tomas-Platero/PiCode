@@ -571,3 +571,16 @@ test('a chat the phone starts is named after its first message, with a phone in 
 	assert.equal(named.session.name, '\u{1F4F1} Write the brief');
 	c.ws.close();
 });
+
+test('a prompt that tries to change the permission mode is refused and never reaches pi', async () => {
+	manager.closeAll();
+	const c = await connect();
+	c.send({ type: 'create_session' });
+	const { session } = await c.waitFor((m) => m.type === 'session_created');
+	c.send({ type: 'command', sessionId: session.sessionId, id: 'g1', command: { type: 'prompt', message: '/gentle:yolo on' } });
+	const refused = await c.waitFor((m) => m.type === 'error');
+	assert.match(refused.message, /cannot change how much PiCode asks/);
+	// pi never started a turn: the next ordinary prompt is the first one it sees.
+	assert.ok(!c.messages.some((m) => m.type === 'session_updated' && m.session.running === true));
+	c.ws.close();
+});

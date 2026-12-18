@@ -13,6 +13,7 @@ import {
 	PRE_AUTH_MESSAGE_TYPES,
 	PROTOCOL_VERSION,
 	parseClientMessage,
+	promptGuardProblem,
 	type ClientMessage,
 	type ServerMessage,
 } from './protocol.js';
@@ -188,6 +189,8 @@ export function startBridgeServer(options: BridgeServerOptions): Promise<BridgeS
 					const session = requireSession(message.sessionId);
 					const type = String(message.command.type);
 					if (!ALLOWED_PI_COMMANDS.has(type)) throw new Error(`command not allowed: ${type}`);
+					const guard = promptGuardProblem(message.command);
+					if (guard !== undefined) throw new Error(guard);
 					if (type === 'prompt') await manager.nameFromFirstPrompt(session, message.command.message);
 					const response = await session.proc.request(message.command);
 					send({ type: 'response', sessionId: session.id, id: message.id, response });

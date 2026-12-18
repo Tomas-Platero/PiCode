@@ -204,3 +204,29 @@ export function parseClientMessage(value: unknown): ClientMessage | string {
 			return `unknown message type: ${value.type}`;
 	}
 }
+
+/**
+ * Commands that change how much the agent asks before acting. Pi reads slash commands out of the
+ * text of a prompt, so the command allowlist cannot see them: this guard reads the text instead.
+ * The phone follows the mode PiCode is in and can never change it (`/gentle:mode`, `/gentle:yolo`,
+ * the customize screen). Both the `:` and the space spelling are refused, because the editor's own
+ * menu writes the second one.
+ */
+const MODE_COMMAND = /^\/gentle[:\s]+(mode|yolo|super-yolo|customi[sz]e|permissions?)(?![\w-])/;
+
+/** Characters that render as nothing and could hide a command from a plain comparison. */
+const INVISIBLE = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180b-\u180f\u200b-\u200f\u202a-\u202e\u2060-\u206f\u3164\ufe00-\ufe0f\ufeff\uffa0]/g;
+
+/** Why this command may not go to pi, or `undefined` when it may. Only prompts carry text pi can read as a command. */
+export function promptGuardProblem(command: Record<string, unknown>): string | undefined {
+	const type = command['type'];
+	if (type !== 'prompt' && type !== 'steer' && type !== 'follow_up') {
+		return undefined;
+	}
+	const message = command['message'];
+	if (typeof message !== 'string') {
+		return undefined;
+	}
+	const text = message.normalize('NFKC').replace(INVISIBLE, '').trimStart().toLowerCase();
+	return MODE_COMMAND.test(text) ? 'The phone cannot change how much PiCode asks before acting. Change it on the computer.' : undefined;
+}

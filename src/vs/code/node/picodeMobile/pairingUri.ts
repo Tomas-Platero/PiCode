@@ -32,6 +32,15 @@ export function buildPairingUri(payload: PairingPayload): string {
 	return `picode://pair?${params.toString()}`;
 }
 
+/**
+ * Whether a URL the operating system handed to the editor is a phone pairing link. It carries a
+ * one-time code and belongs to the phone, never to the editor: the editor ignores it, and must not
+ * write it to a log. Any case of the host counts.
+ */
+export function isPairingLink(uri: { readonly scheme: string; readonly authority: string }, editorScheme: string): boolean {
+	return uri.scheme.toLowerCase() === editorScheme.toLowerCase() && uri.authority.toLowerCase() === 'pair';
+}
+
 export function parsePairingUri(uri: string): PairingPayload | null {
 	let url: URL;
 	try {

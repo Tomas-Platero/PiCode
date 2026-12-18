@@ -159,6 +159,7 @@ import { ITerminalSandboxService, NullTerminalSandboxService } from '../../platf
 import ErrorTelemetry from '../../platform/telemetry/electron-main/errorTelemetry.js';
 import { PicodeAgentBridge } from './picodeAgentBridge.js';
 import { PicodeMobileController } from './picodeMobile/picodeMobileController.js';
+import { isPairingLink } from '../node/picodeMobile/pairingUri.js';
 import { moveToStable, takeChannelMoved, uninstallRetiredChannel } from './picodeChannelMoveMain.js';
 import { stopPicodeEngineOnQuit } from '../../platform/update/electron-main/picodeMemoryEngine.js';
 import { dataFolderOf, stopIntercomBrokers, systemBrokerProcesses } from '../../platform/update/electron-main/picodeIntercomBroker.js';
@@ -1271,6 +1272,13 @@ export class CodeApplication extends Disposable {
 	}
 
 	private async handleProtocolUrl(windowsMainService: IWindowsMainService, dialogMainService: IDialogMainService, urlService: IURLService, uri: URI, options?: IOpenURLOptions): Promise<boolean> {
+		// A phone pairing link carries a one-time code for the phone app, not for the editor: swallow it
+		// before anything is logged or forwarded, so the code goes nowhere.
+		if (isPairingLink(uri, this.productService.urlProtocol)) {
+			this.logService.info('app#handleProtocolUrl(): ignored a phone pairing link');
+			return true;
+		}
+
 		this.logService.trace('app#handleProtocolUrl():', uri.toString(true), options);
 
 		// Support 'workspace' URLs (https://github.com/microsoft/vscode/issues/124263)

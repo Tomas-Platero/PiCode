@@ -320,3 +320,39 @@ Goal: the app opens on something to *ask PiCode*, and everything PiCode has done
   - A chat opened in PiCode within 5 seconds after a phone resumed the same conversation is not stopped: the editor side does not warn yet. Closing that gap needs a check in the connector when a chat opens a conversation, which belongs with live mirroring (6b).
   - Only chats the phone starts get the badge; a resumed conversation keeps its name.
   - "Status/Tasks rows" for live phone sessions are not done; they need a decision on where phone chats appear in *Tasks* and are left for 6b.
+
+## 19. Slice 7 results: hardening and threat model (2026-12-18)
+
+### What changed
+
+| Constraint | Now enforced by | Proof |
+|---|---|---|
+| The phone cannot change how much PiCode asks | `promptGuardProblem` (`protocol.ts`) reads the text of `prompt`, `steer` and `follow_up` before the bridge forwards it. It refuses `/gentle:mode`, `/gentle:yolo`, `/gentle:super-yolo`, `/gentle:customize` and `/gentle:permissions`, in the `:` spelling and the space spelling the editor's menu writes. The text is first normalised (NFKC, so a full-width slash counts) and stripped of invisible characters, then compared in lower case. | 15 hostile spellings × 3 command types refused; ordinary text (including *talking about* a command, or `/gentle:modes`) passes; over the wire the error comes back and pi starts no turn. |
+| `picode://pair` never reaches the editor | `handleProtocolUrl` (`app.ts`) swallows a pairing link before logging or forwarding it. `electronUrlListener.ts` also writes pairing links to its trace log without their query. | `isPairingLink` tests (case, other hosts, other schemes). **Not seen on a real build**: clicking such a link on the computer. |
+| Nothing of the phone is synced to the cloud | The phone's state lives in `<user data>/mobile/`, outside the pi profile; the sync is an allowlist and has no entry for it. | Test of the path, and of the allowlist source. |
+| No secret in a log | The bridge has no logging at all; its only output is the controller's state messages (ids and counts). | Test that no bridge source uses `console`. |
+| Revocation is immediate | Already in slice 4: `revalidate()` drops a revoked phone at once. | Slice 4 tests. |
+| Windows Firewall note | Already in the first-use text: "Windows may ask you to allow it the first time." | n/a |
+
+Bridge tests: 125 pass.
+
+### Decisions kept
+
+- **Phone sessions are not forced to ask.** The owner decided (2026-12-18) that phone chats behave like the editor chat. So this slice does not add a forced-ask mode; it only stops the phone from *changing* the mode.
+- The first-use text still says only what is enforced. It does not promise more than the list above.
+
+### Threat model (short)
+
+| Who | Can | Cannot (and why) |
+|---|---|---|
+| Someone on the same network, not paired | See that the port is open; try the 10-character code | Use it more than once or after 2 minutes; guess it (failure throttle); talk to the bridge without the pinned certificate's key and a device token (auth deadline closes the socket); read anything before authenticating |
+| A web page the owner visits | Open `picode://pair?…` | Make the editor do anything with it: it is ignored and not logged |
+| A paired phone | Start and continue chats in allowed folders, answer approvals, read artifacts inside allowed folders (≤ 4 MB, by id) | Open a folder that is not on the list (re-checked after resolving links); read a path (only ids); run commands outside pi's allowlist; change the permission mode through a prompt; resume a conversation open in PiCode |
+| A stolen phone | Everything a paired phone can, until revoked | Survive a revoke: the connection drops at once and the token hash is gone |
+| Anyone with the phone's prompt text | Ask the agent to do things in the allowed folders | Be stopped by the editor's own settings: the agent still follows PiCode's mode, so with a no-ask mode the phone's chats also run without asking. This is the owner's accepted trade-off. |
+
+### Known gaps
+
+- A model asked in plain words to edit the mode file (`permission-mode.json`) could do it with its own file tools; the guard reads slash commands, not intent. Closing that needs pi or gentle-pi to protect its own file, which is outside this feature.
+- The guard list is a fixed set of names. A future Gentle command that changes the mode under another name would pass until it is added.
+- Not run on a real build: pairing by clicking a `picode://pair` link, the bridge from the packaged `bootstrap-fork`, the Windows firewall prompt, `npm audit` for `selfsigned`.

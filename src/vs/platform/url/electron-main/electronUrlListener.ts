@@ -28,6 +28,11 @@ import { IWindowsMainService } from '../../windows/electron-main/windows.js';
  *            that calls VSCode with the `open-url` command line argument
  *            (https://github.com/microsoft/vscode/pull/56727)
  */
+/** A phone pairing link carries a one-time code: it is logged without its query. */
+function loggable(url: string): string {
+	return /^[a-z][a-z0-9+.-]*:\/\/pair(?=[/?#]|$)/i.test(url) ? url.replace(/[?#].*$/, '?…') : url;
+}
+
 export class ElectronURLListener extends Disposable {
 
 	private uris: IProtocolUrl[] = [];
@@ -44,7 +49,7 @@ export class ElectronURLListener extends Disposable {
 		super();
 
 		if (initialProtocolUrls) {
-			logService.trace('ElectronURLListener initialUrisToHandle:', initialProtocolUrls.map(url => url.originalUrl));
+			logService.trace('ElectronURLListener initialUrisToHandle:', initialProtocolUrls.map(url => loggable(url.originalUrl)));
 
 			// the initial set of URIs we need to handle once the window is ready
 			this.uris = initialProtocolUrls;
@@ -163,9 +168,9 @@ export class ElectronURLListener extends Disposable {
 		for (const obj of this.uris) {
 			const handled = await this.urlService.open(obj.uri, { originalUrl: obj.originalUrl });
 			if (handled) {
-				this.logService.trace('ElectronURLListener#flush(): URL was handled', obj.originalUrl);
+				this.logService.trace('ElectronURLListener#flush(): URL was handled', loggable(obj.originalUrl));
 			} else {
-				this.logService.trace('ElectronURLListener#flush(): URL was not yet handled', obj.originalUrl);
+				this.logService.trace('ElectronURLListener#flush(): URL was not yet handled', loggable(obj.originalUrl));
 
 				uris.push(obj);
 			}
