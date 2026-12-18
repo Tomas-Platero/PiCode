@@ -12,7 +12,7 @@
 import './media/picodeMascot.css';
 import { $ } from '../../../../base/browser/dom.js';
 
-export type PicodeMascotPose = 'thinking' | 'library' | 'searching' | 'repo';
+export type PicodeMascotPose = 'thinking' | 'library' | 'searching' | 'repo' | 'phone';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const ACCENT = '#3B9BFF';
@@ -125,10 +125,24 @@ function repo(scene: SVGElement): void {
 	dot(arm, 820, 258, 54, 'currentColor');
 }
 
+/**
+ * Holding up a phone and waving it while it waits to be paired (`.waiting`); a small hop when the
+ * phone has paired (`.paired`). Both are classes the window sets, so the pose itself stays still.
+ */
+function phone(scene: SVGElement): void {
+	const { body } = robot(scene);
+	stroke(body, 'M268 432 H664');
+	const arm = svgElement(body, 'g', {}, 'mascot-wave');
+	stroke(arm, 'M664 432 L790 380 L790 250', 72);
+	svgElement(arm, 'rect', { x: 700, y: 20, width: 190, height: 300, rx: 38, fill: '#16345F', stroke: ACCENT, 'stroke-width': 30 });
+	svgElement(arm, 'rect', { x: 736, y: 70, width: 118, height: 190, rx: 14, fill: ACCENT, 'fill-opacity': 0.35 }, 'mascot-screen');
+	dot(arm, 795, 288, 12, '#E8EAF0');
+}
+
 export function buildPicodeMascot(pose: PicodeMascotPose): HTMLElement {
 	const container = $(`div.picode-mascot.${pose}`, { 'aria-hidden': 'true' });
 	const svg = container.ownerDocument.createElementNS(SVG_NS, 'svg') as SVGSVGElement;
-	svg.setAttribute('viewBox', pose === 'thinking' ? '220 -90 1000 930' : pose === 'library' ? '220 0 1060 880' : pose === 'repo' ? '230 40 940 870' : '220 60 950 800');
+	svg.setAttribute('viewBox', pose === 'thinking' ? '220 -90 1000 930' : pose === 'library' ? '220 0 1060 880' : pose === 'repo' ? '230 40 940 870' : pose === 'phone' ? '220 0 760 880' : '220 60 950 800');
 	const scene = svgElement(svg, 'g', { transform: 'translate(0,70)' });
 	if (pose === 'thinking') {
 		thinking(scene);
@@ -136,6 +150,8 @@ export function buildPicodeMascot(pose: PicodeMascotPose): HTMLElement {
 		library(scene);
 	} else if (pose === 'repo') {
 		repo(scene);
+	} else if (pose === 'phone') {
+		phone(scene);
 	} else {
 		searching(scene);
 	}

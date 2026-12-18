@@ -353,3 +353,19 @@ export function encodeQr(text: string, forceMask?: number): QrCode {
 	}
 	return { size, version, mask: best, modules: bestModules };
 }
+
+/**
+ * The code as one SVG path (a square per dark module, `fill-rule` non-zero) inside a square of
+ * `size` units that includes the quiet zone, so it can be drawn at any size without a canvas.
+ */
+export function qrToSvg(qr: QrCode, quietZone = 4): { readonly path: string; readonly size: number } {
+	let path = '';
+	for (let r = 0; r < qr.size; r++) {
+		for (let c = 0; c < qr.size; c++) {
+			if (qr.modules[r][c]) {
+				path += `M${c + quietZone} ${r + quietZone}h1v1h-1z`;
+			}
+		}
+	}
+	return { path, size: qr.size + 2 * quietZone };
+}

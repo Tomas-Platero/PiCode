@@ -203,3 +203,40 @@
 		animation: none;
 	}
 }
+
+/* The phone pose: it waves the phone while it waits for the pairing, and hops once the phone has paired. */
+.picode-mascot.phone.waiting .mascot-wave {
+	transform-box: fill-box;
+	transform-origin: 0% 100%;
+	animation: picode-mascot-wave 1.6s ease-in-out infinite;
+}
+
+.picode-mascot.phone.paired .mascot-body {
+	animation: picode-mascot-hop 0.7s ease-out 2;
+}
+
+.picode-mascot.phone.paired .mascot-screen {
+	fill: #22c55e;
+	fill-opacity: 0.6;
+}
+
+@keyframes picode-mascot-wave {
+	0%, 100% { transform: rotate(-6deg); }
+	50% { transform: rotate(10deg); }
+}
+
+@keyframes picode-mascot-hop {
+	0%, 100% { transform: translateY(0); }
+	40% { transform: translateY(-40px); }
+}
+
+.picode-still .picode-mascot.phone *,
+.monaco-reduce-motion .picode-mascot.phone * {
+	animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.picode-mascot.phone * {
+		animation: none;
+	}
+}

@@ -1,0 +1,199 @@
+/*---------------------------------------------------------------------------------------------
+ *  Copyright (c) PiCode. All rights reserved.
+ *  Licensed under the MIT License. See License.txt in the project root for license information.
+ *--------------------------------------------------------------------------------------------*/
+
+/* The window for pairing a phone: centred over a dimmed workbench, like the search window. */
+.picode-mobile-backdrop {
+	position: absolute;
+	inset: 0;
+	z-index: 2550;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: rgba(0, 0, 0, 0.45);
+}
+
+.picode-mobile-pair {
+	display: flex;
+	flex-direction: column;
+	width: min(620px, calc(100% - 48px));
+	max-height: calc(100% - 96px);
+	border: 1px solid color-mix(in srgb, var(--vscode-foreground) 14%, transparent);
+	border-radius: 14px;
+	background: var(--vscode-quickInput-background, var(--vscode-editorWidget-background));
+	color: var(--vscode-foreground);
+	box-shadow: 0 16px 48px rgba(0, 0, 0, 0.45);
+	overflow: auto;
+}
+
+.picode-mobile-header {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding: 12px 16px;
+	border-bottom: 1px solid color-mix(in srgb, var(--vscode-foreground) 10%, transparent);
+}
+
+.picode-mobile-header .picode-mascot {
+	width: 56px;
+	height: 52px;
+	margin-top: 0;
+}
+
+.picode-mobile-title {
+	flex: 1;
+	margin: 0;
+	font-size: 16px;
+	font-weight: 600;
+}
+
+.picode-mobile-close {
+	border: none;
+	background: transparent;
+	color: var(--vscode-descriptionForeground);
+	cursor: pointer;
+	border-radius: 6px;
+	padding: 4px;
+}
+
+.picode-mobile-close:hover {
+	background: var(--vscode-toolbar-hoverBackground);
+}
+
+.picode-mobile-content {
+	padding: 20px;
+}
+
+.picode-mobile-layout {
+	display: flex;
+	gap: 24px;
+	align-items: flex-start;
+}
+
+.picode-mobile-qr {
+	flex: none;
+	width: 220px;
+	height: 220px;
+	padding: 6px;
+	border-radius: 12px;
+	/* A QR code needs dark on light whatever the theme is. */
+	background: #fff;
+	color: #000;
+}
+
+.picode-mobile-qr svg {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+
+.picode-mobile-qr path {
+	fill: #000;
+}
+
+.picode-mobile-side {
+	display: flex;
+	flex: 1;
+	min-width: 0;
+	flex-direction: column;
+	gap: 12px;
+}
+
+.picode-mobile-lead,
+.picode-mobile-note {
+	margin: 0;
+	line-height: 1.5;
+}
+
+.picode-mobile-note.success {
+	color: var(--vscode-testing-iconPassed, #22c55e);
+}
+
+.picode-mobile-link {
+	display: flex;
+	gap: 8px;
+}
+
+.picode-mobile-link-input {
+	flex: 1;
+	min-width: 0;
+	padding: 5px 8px;
+	border: 1px solid var(--vscode-input-border, transparent);
+	border-radius: 6px;
+	background: var(--vscode-input-background);
+	color: var(--vscode-input-foreground);
+	font-family: var(--monaco-monospace-font);
+	font-size: 11px;
+}
+
+.picode-mobile-button {
+	flex: none;
+	padding: 5px 12px;
+	border: none;
+	border-radius: 6px;
+	background: var(--vscode-button-background);
+	color: var(--vscode-button-foreground);
+	cursor: pointer;
+}
+
+.picode-mobile-button:hover {
+	background: var(--vscode-button-hoverBackground);
+}
+
+.picode-mobile-content > .picode-mobile-button {
+	margin-top: 12px;
+}
+
+.picode-mobile-code {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+
+.picode-mobile-code-label,
+.picode-mobile-expires,
+.picode-mobile-fingerprint {
+	color: var(--vscode-descriptionForeground);
+	font-size: 12px;
+}
+
+.picode-mobile-code-value {
+	font-family: var(--monaco-monospace-font);
+	font-size: 20px;
+	letter-spacing: 0.12em;
+	user-select: all;
+}
+
+.picode-mobile-status {
+	font-weight: 500;
+}
+
+.picode-mobile-warning {
+	margin: 0;
+	padding: 8px 10px;
+	border-radius: 8px;
+	background: color-mix(in srgb, var(--vscode-editorWarning-foreground) 14%, transparent);
+	line-height: 1.4;
+}
+
+.picode-mobile-fingerprint summary {
+	cursor: pointer;
+}
+
+.picode-mobile-fingerprint p {
+	margin: 6px 0 0;
+	font-family: var(--monaco-monospace-font);
+	word-break: break-all;
+}
+
+@media (max-width: 560px) {
+	.picode-mobile-layout {
+		flex-direction: column;
+		align-items: stretch;
+	}
+
+	.picode-mobile-qr {
+		align-self: center;
+	}
+}

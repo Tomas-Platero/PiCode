@@ -123,6 +123,7 @@ import './contrib/picode/electron-browser/picodeChannelMove.js';
 import './contrib/picode/electron-browser/picodeAbout.js';
 import './contrib/picode/electron-browser/picodeAgentBridge.js';
 import './contrib/picode/electron-browser/picodeKeepAwake.js';
+import './contrib/picode/electron-browser/picodeMobilePairing.js';
 import './contrib/picode/electron-browser/picodeAppWindowCapture.js';
 
 // Explorer
