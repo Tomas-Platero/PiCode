@@ -26,6 +26,13 @@ test('bad ports, no folders and missing paths are refused', () => {
 	assert.notEqual(startConfigProblem(null), undefined);
 });
 
+test('the away-from-home tunnel flag is optional and must be a boolean when present', () => {
+	assert.equal(startConfigProblem({ ...good, tunnel: true }), undefined);
+	assert.equal(startConfigProblem({ ...good, tunnel: false }), undefined);
+	assert.notEqual(startConfigProblem({ ...good, tunnel: 'yes' }), undefined);
+	assert.notEqual(startConfigProblem({ ...good, tunnel: 1 }), undefined);
+});
+
 test('only well-formed start and stop messages are understood', () => {
 	assert.deepEqual(parseControllerMessage({ type: 'stop' }), { type: 'stop' });
 	assert.equal(parseControllerMessage({ type: 'start', config: good })?.type, 'start');

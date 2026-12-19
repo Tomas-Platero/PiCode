@@ -14,7 +14,7 @@ Use PiCode from your phone: start a chat, continue one from the computer, answer
 ## What the phone can do
 
 - See the home screen: your projects, recent chats and what PiCode made lately.
-- Start a chat in an allowed folder, or continue a conversation from the computer's Sessions list.
+- Start a chat in an allowed folder, or continue a conversation from the computer's Sessions list. A conversation open in a chat on the computer shows up read-only and follows along as that chat grows.
 - Follow the answer live, send follow-ups, stop it, and answer approvals.
 - Open files PiCode created (up to 4 MB) from the allowed folders.
 - Check how the computer is doing: processor load, memory, how much of it PiCode uses and how long it has been on. The phone asks with `get_performance` and gets `performance` (plain numbers, no process names or paths); a few seconds between asks is plenty, and phones asking together share one reading.
@@ -27,7 +27,7 @@ A chat started on the phone appears in the Sessions list with a 📱 in front, n
 
 - Work outside the ticked folders, or ask for a file by path.
 - Change how much PiCode asks before acting (`/gentle:mode`, `/gentle:yolo`, `/gentle:customize` are refused). It follows the mode PiCode is in.
-- Write to a conversation that is open in a chat on the computer, or that another phone is running. Close it there, or start a new chat.
+- Write to a conversation that is open in a chat on the computer (you can only follow it read-only there), or that another phone is running. Close it there, or start a new chat.
 - Connect without a one-time code, or after being revoked.
 
 ## Safety, in short
@@ -57,8 +57,8 @@ node build/checks.mjs test-workbench-pure
 
 ## Not done yet
 
-- **Off the home network (outbound relay).** The PC side is built (see [`MOBILE-RELE.md`](MOBILE-RELE.md)): turn it on in *Settings › Remote Mobile › Away from home* once a relay is deployed. Still missing: the relay client in the Android app, deploying a relay (the owner's Cloudflare account), and seeing the page in a build.
-- Live mirroring of a chat that is open in the editor, and a warning in the editor when a conversation the phone already runs is opened there.
+- **Off the home network (OpenTunnel).** Turn it on in *Settings › Remote Mobile › Away from home* (see [`MOBILE-RELE.md`](MOBILE-RELE.md)): the computer opens a private tunnel with `@opentunnel/client`, gets a random public address and the pairing QR carries it; the phone reaches it over normal TLS. Nothing to deploy and no Cloudflare account. Still missing: the Android app taking the tunnel pairing link, and seeing the page in a build.
+- Writing from the phone to a conversation open in PiCode, and a warning or mirror in the editor when a conversation the phone already runs is opened there. The read-only mirror is done; steps 2–5 are in [`MOBILE-SYNC.md`](MOBILE-SYNC.md).
 - Rows for phone chats in *Status* and *Tasks*.
 - A *What's New* page for Remote Mobile.
 - macOS and Linux.

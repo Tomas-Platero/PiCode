@@ -160,23 +160,11 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration).regis
 			scope: ConfigurationScope.MACHINE,
 			description: localize('picode.mobile.folders', "Folders your phone may start chats in. Nothing outside them is reachable."),
 		},
-		'picode.mobile.relayEnabled': {
+		'picode.mobile.tunnelEnabled': {
 			type: 'boolean',
 			default: false,
 			scope: ConfigurationScope.MACHINE,
-			description: localize('picode.mobile.relayEnabled', "Reach this computer from your phone when you are away from home, through a relay you set up. Your chats are encrypted on your phone and on this computer, so the relay cannot read them."),
-		},
-		'picode.mobile.relayRequireFreshKey': {
-			type: 'boolean',
-			default: false,
-			scope: ConfigurationScope.MACHINE,
-			description: localize('picode.mobile.relayRequireFreshKey', "Only accept phones that use a new key on every connection. Turn it on once all your paired phones are updated."),
-		},
-		'picode.mobile.relayHost': {
-			type: 'string',
-			default: '',
-			scope: ConfigurationScope.MACHINE,
-			description: localize('picode.mobile.relayHost', "The address of your relay, for example picode-relay.example.workers.dev."),
+			description: localize('picode.mobile.tunnelEnabled', "Reach this computer from your phone when you are away from home, through an encrypted tunnel started from this computer. Only phones you paired can get in."),
 		},
 		'picode.sessions.autoName': {
 			type: 'boolean',

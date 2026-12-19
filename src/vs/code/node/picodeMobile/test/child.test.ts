@@ -11,8 +11,10 @@ import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { type ChildChannel, runBridgeChild } from '../child.js';
+import WebSocket from 'ws';
+import { type BridgeChildDeps, type ChildChannel, runBridgeChild } from '../child.js';
 import type { ChildMessage } from '../childProtocol.js';
+import type { AwayTunnelOptions } from '../tunnel.js';
 
 async function freePort(): Promise<number> {
 	return new Promise(resolve => {
@@ -23,7 +25,7 @@ async function freePort(): Promise<number> {
 	});
 }
 
-function harness() {
+function harness(deps?: BridgeChildDeps) {
 	const sent: ChildMessage[] = [];
 	let deliver: (message: unknown) => void = () => { };
 	let disconnect: () => void = () => { };
@@ -34,7 +36,7 @@ function harness() {
 		onMessage: l => { deliver = l; },
 		onDisconnect: l => { disconnect = l; },
 	};
-	runBridgeChild(channel, () => exited());
+	runBridgeChild(channel, () => exited(), deps);
 	const next = async (): Promise<ChildMessage> => {
 		for (let i = 0; i < 200 && sent.length === 0; i++) {
 			await new Promise(resolve => setTimeout(resolve, 25));
@@ -103,6 +105,88 @@ test('when the controller disappears the child shuts down by itself', async () =
 		h.deliver({ type: 'start', config: await config(dir) });
 		assert.equal((await h.next()).type, 'listening');
 		h.disconnect();
+		await h.done;
+	} finally {
+		rmSync(dir, { recursive: true, force: true });
+	}
+});
+
+test('with the away-from-home tunnel, pairing uses its hostname and the loopback listener answers', async () => {
+	const dir = mkdtempSync(join(tmpdir(), 'picode-child-'));
+	try {
+		let tunnelOptions: AwayTunnelOptions | undefined;
+		const h = harness({
+			startTunnel: options => {
+				tunnelOptions = options;
+				options.onStatus({ state: 'starting' });
+				options.onStatus({ state: 'ready', host: 'abc.opentunnel.xyz' });
+				return { host: 'abc.opentunnel.xyz', close: async () => undefined };
+			},
+		});
+		h.deliver({ type: 'start', config: await config(dir, { tunnel: true }) });
+		const seen: ChildMessage[] = [];
+		for (let i = 0; i < 3; i++) {
+			seen.push(await h.next());
+		}
+		assert.ok(seen.some(m => m.type === 'tunnel_state' && m.status.state === 'ready'));
+		assert.ok(seen.some(m => m.type === 'listening'));
+		assert.ok(tunnelOptions, 'the tunnel was started');
+
+		h.deliver({ type: 'request', id: 'r1', call: { kind: 'pair' } });
+		let reply: Extract<ChildMessage, { type: 'reply' }> | undefined;
+		for (let i = 0; i < 100 && reply === undefined; i++) {
+			const next = await h.next();
+			if (next.type === 'reply') reply = next;
+		}
+		if (reply?.type !== 'reply' || !reply.ok) {
+			throw new Error('expected a successful pairing reply');
+		}
+		const result = reply.result;
+		assert.ok('uri' in result, 'a pairing link was issued');
+		assert.match(result.uri, /^picode:\/\/pair\?tunnel=abc\.opentunnel\.xyz&code=/);
+		assert.equal(result.viaTunnel, true);
+		assert.equal(result.fingerprint, '');
+
+		// The plain loopback listener behind the tunnel speaks the same protocol.
+		const socket = new WebSocket(`ws://127.0.0.1:${tunnelOptions!.port}`);
+		const frames: Record<string, unknown>[] = [];
+		socket.on('message', data => frames.push(JSON.parse(String(data))));
+		await new Promise<void>((resolve, reject) => { socket.once('open', () => resolve()); socket.once('error', reject); });
+		socket.send(JSON.stringify({ type: 'pair', code: result.code, deviceName: 'Tunnel phone' }));
+		for (let i = 0; i < 200 && !frames.some(f => f['type'] === 'paired'); i++) {
+			await new Promise(resolve => setTimeout(resolve, 25));
+		}
+		assert.ok(frames.some(f => f['type'] === 'paired'), 'the phone paired through the tunnel listener');
+		socket.close();
+		h.deliver({ type: 'stop' });
+		await h.done;
+	} finally {
+		rmSync(dir, { recursive: true, force: true });
+	}
+});
+
+test('with the away-from-home tunnel, a pairing link is refused while the address is getting ready', async () => {
+	const dir = mkdtempSync(join(tmpdir(), 'picode-child-'));
+	try {
+		const h = harness({
+			startTunnel: options => {
+				options.onStatus({ state: 'starting' });
+				return { host: undefined, close: async () => undefined };
+			},
+		});
+		h.deliver({ type: 'start', config: await config(dir, { tunnel: true }) });
+		for (let i = 0; i < 2; i++) {
+			await h.next(); // tunnel_state starting and listening
+		}
+		h.deliver({ type: 'request', id: 'r1', call: { kind: 'pair' } });
+		const reply = await h.next();
+		if (reply.type !== 'reply' || !reply.ok) {
+			throw new Error('expected a successful reply');
+		}
+		const result = reply.result;
+		assert.ok('problem' in result);
+		assert.match(result.problem, /getting ready/);
+		h.deliver({ type: 'stop' });
 		await h.done;
 	} finally {
 		rmSync(dir, { recursive: true, force: true });

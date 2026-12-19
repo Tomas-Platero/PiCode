@@ -9,10 +9,17 @@
  * are written by the callers, so they can be translated.
  */
 
+/** How the away-from-home tunnel stands, as the windows show it. */
+export type MobileTunnelStatus =
+	| { readonly state: 'starting' }
+	| { readonly state: 'ready'; readonly host: string }
+	| { readonly state: 'offline'; readonly reason?: string }
+	| { readonly state: 'failed'; readonly reason: string };
+
 export type MobileBridgeState =
 	| { readonly kind: 'off' }
 	| { readonly kind: 'starting' }
-	| { readonly kind: 'running'; readonly port: number; readonly fingerprint: string; readonly relay?: 'connecting' | 'connected' | 'offline' | 'taken' }
+	| { readonly kind: 'running'; readonly port: number; readonly fingerprint: string; readonly tunnel?: MobileTunnelStatus }
 	| { readonly kind: 'error'; readonly reason: string };
 
 export interface MobileAddress {
@@ -25,9 +32,7 @@ export const MOBILE_SETTING_ENABLED = 'picode.mobile.enabled';
 export const MOBILE_SETTING_HOST = 'picode.mobile.host';
 export const MOBILE_SETTING_PORT = 'picode.mobile.port';
 export const MOBILE_SETTING_FOLDERS = 'picode.mobile.folders';
-export const MOBILE_SETTING_RELAY_ENABLED = 'picode.mobile.relayEnabled';
-export const MOBILE_SETTING_RELAY_HOST = 'picode.mobile.relayHost';
-export const MOBILE_SETTING_RELAY_REQUIRE_FRESH = 'picode.mobile.relayRequireFreshKey';
+export const MOBILE_SETTING_TUNNEL_ENABLED = 'picode.mobile.tunnelEnabled';
 export const MOBILE_SEEN_EXPLAINER_KEY = 'picode.mobile.seenExplainer';
 
 /** What the status bar shows: nothing while the feature is off, otherwise one of three looks. */

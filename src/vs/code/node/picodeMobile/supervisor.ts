@@ -5,11 +5,12 @@
 
 import { unref } from './unref.js';
 import type { BridgeChildConfig, ChildCall, ChildMessage, ChildResult, ControllerMessage } from './childProtocol.js';
+import type { TunnelStatus } from './tunnel.js';
 
 export type BridgeState =
 	| { readonly kind: 'off' }
 	| { readonly kind: 'starting' }
-	| { readonly kind: 'running'; readonly port: number; readonly fingerprint: string; readonly relay?: 'connecting' | 'connected' | 'offline' | 'taken' }
+	| { readonly kind: 'running'; readonly port: number; readonly fingerprint: string; readonly tunnel?: TunnelStatus }
 	| { readonly kind: 'error'; readonly reason: string };
 
 /** One running bridge process, as far as the supervisor is concerned. */
@@ -44,8 +45,8 @@ export interface SupervisorOptions {
 export class BridgeSupervisor {
 
 	private _state: BridgeState = { kind: 'off' };
-	/** The last thing the child said about the relay; forgotten when the process changes. */
-	private relayLink: 'connecting' | 'connected' | 'offline' | 'taken' | undefined;
+	/** The last thing the child said about the away-from-home tunnel; forgotten when the process changes. */
+	private tunnelStatus: TunnelStatus | undefined;
 	private current: { readonly handle: BridgeChildHandle; readonly timer: ReturnType<typeof setTimeout> } | undefined;
 	private config: BridgeChildConfig | undefined;
 	private crashes: number[] = [];
@@ -138,6 +139,7 @@ export class BridgeSupervisor {
 
 	stop(): void {
 		this.config = undefined;
+		this.tunnelStatus = undefined;
 		const running = this.current;
 		this.current = undefined;
 		if (running !== undefined) {
@@ -193,11 +195,11 @@ export class BridgeSupervisor {
 						}
 					} else if (message.type === 'listening') {
 						clearTimeout(this.current!.timer);
-						this.set({ kind: 'running', port: message.port, fingerprint: message.fingerprint, ...(this.relayLink !== undefined ? { relay: this.relayLink } : {}) });
-					} else if (message.type === 'relay_state') {
-						this.relayLink = message.state;
+						this.set({ kind: 'running', port: message.port, fingerprint: message.fingerprint, ...(this.tunnelStatus !== undefined ? { tunnel: this.tunnelStatus } : {}) });
+					} else if (message.type === 'tunnel_state') {
+						this.tunnelStatus = message.status;
 						if (this._state.kind === 'running') {
-							this.set({ ...this._state, relay: message.state });
+							this.set({ ...this._state, tunnel: message.status });
 						}
 					} else if (message.type === 'failed') {
 						this.fail(message.reason);
@@ -220,7 +222,7 @@ export class BridgeSupervisor {
 			}
 		}, this.options.startTimeoutMs ?? 15_000);
 		unref(timer);
-		this.relayLink = undefined;
+		this.tunnelStatus = undefined;
 		this.current = { handle: started, timer };
 		started.send({ type: 'start', config });
 		if (this.held.length > 0) {

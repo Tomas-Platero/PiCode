@@ -45,7 +45,7 @@ export function whatsNewHighlights(): readonly IWhatsNewHighlight[] {
 			summary: localize('picodeWhatsNew.mobile.summary', "Start a chat from your phone and pick it up again on your computer. The PiCode Mobile app for Android talks to PiCode on your Windows computer, only in the folders you choose."),
 			points: [
 				localize('picodeWhatsNew.mobile.point1', "Turn it on in *Settings › Remote Mobile*. It stays off until you do, and each phone pairs with a QR and a code that works once."),
-				localize('picodeWhatsNew.mobile.point2', "Away from home, a relay that you set up carries the chat. It is encrypted on your phone and on your computer, so the relay never reads it."),
+				localize('picodeWhatsNew.mobile.point2', "Away from home, PiCode opens a private tunnel from your computer, so your phone works on mobile data too. The tunnel ends on your computer, and only phones you paired can get in."),
 				localize('picodeWhatsNew.mobile.point3', "Chats from your phone show up in *Sessions* with a phone icon, so you can continue them on the computer."),
 			],
 			preview: 'mobile',

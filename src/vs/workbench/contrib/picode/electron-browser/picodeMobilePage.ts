@@ -19,7 +19,7 @@ import { aiCustomizationManagementSectionRegistry } from '../../chat/browser/aiC
 import { AICustomizationManagementSection } from '../../chat/common/aiCustomizationWorkspaceService.js';
 import { PicodeSettingsPage } from '../browser/settings/picodeSettingsRows.js';
 import {
-	addressChoices, foldersToOffer, lastSeenSince, MOBILE_SETTING_ENABLED, MOBILE_SETTING_FOLDERS, MOBILE_SETTING_HOST, MOBILE_SETTING_PORT, MOBILE_SETTING_RELAY_ENABLED, MOBILE_SETTING_RELAY_HOST, MOBILE_SETTING_RELAY_REQUIRE_FRESH,
+	addressChoices, foldersToOffer, lastSeenSince, MOBILE_SETTING_ENABLED, MOBILE_SETTING_FOLDERS, MOBILE_SETTING_HOST, MOBILE_SETTING_PORT, MOBILE_SETTING_TUNNEL_ENABLED,
 	MobileAddress, MobileBridgeState, withFolder, withoutFolder,
 } from '../common/picodeMobileState.js';
 import { setMobileEnabled } from './picodeMobileExplainer.js';
@@ -116,31 +116,16 @@ aiCustomizationManagementSectionRegistry.register({
 		// ---- Away from home ----
 		page.group(localize('picode.mobile.page.away', "Away from home"));
 		page.switchRow({
-			key: MOBILE_SETTING_RELAY_ENABLED,
+			key: MOBILE_SETTING_TUNNEL_ENABLED,
 			icon: Codicon.cloud,
-			name: localize('picode.mobile.page.relay', "Reach my phone away from home"),
-			description: localize('picode.mobile.page.relayDesc', "Your phone connects through a relay you set up, so it works on mobile data too. Everything is encrypted on your phone and on this computer: the relay can see when you connect, but never what you say."),
-			keywords: 'relay away remote internet cloudflare mobile data outside',
+			name: localize('picode.mobile.page.tunnel', "Reach my phone away from home"),
+			description: localize('picode.mobile.page.tunnelDesc', "PiCode opens a private tunnel from this computer, so your phone works on mobile data too. The tunnel ends on this computer, and only phones you paired can get in."),
+			keywords: 'tunnel away remote internet mobile data outside',
 		});
-		page.textRow({
-			key: MOBILE_SETTING_RELAY_HOST,
-			icon: Codicon.globe,
-			name: localize('picode.mobile.page.relayHost', "Relay address"),
-			description: localize('picode.mobile.page.relayHostDesc', "Only the name, like picode-relay.example.workers.dev. Turning this off and on again gives your phones a new key, so they need to be paired again."),
-			keywords: 'relay address host cloudflare workers',
-			placeholder: 'picode-relay.example.workers.dev',
-		});
-		page.switchRow({
-			key: MOBILE_SETTING_RELAY_REQUIRE_FRESH,
-			icon: Codicon.shield,
-			name: localize('picode.mobile.page.relayFresh', "Only phones with a new key each time"),
-			description: localize('picode.mobile.page.relayFreshDesc', "A stolen key then cannot open chats from the past. Turn it on once all your paired phones are updated; older ones will stop connecting through the relay."),
-			keywords: 'relay forward secrecy fresh key security',
-		});
-		const relayTag = page.infoRow({
+		const tunnelTag = page.infoRow({
 			icon: Codicon.pulse,
-			name: localize('picode.mobile.page.relayState', "Relay"),
-			keywords: 'relay status connected',
+			name: localize('picode.mobile.page.tunnelState', "Tunnel"),
+			keywords: 'tunnel status connected',
 		}, '');
 
 		// ---- Phones ----
@@ -158,28 +143,30 @@ aiCustomizationManagementSectionRegistry.register({
 		const currentHost = () => configurationService.getValue<string>(MOBILE_SETTING_HOST) ?? '127.0.0.1';
 		let offered: MobileAddress[] = [];
 
-		const paintRelay = () => {
-			const relayOn = configurationService.getValue<boolean>(MOBILE_SETTING_RELAY_ENABLED) === true;
-			relayTag.classList.remove('ok', 'warn');
-			const link = state.kind === 'running' ? state.relay : undefined;
-			if (!relayOn) {
-				relayTag.textContent = localize('picode.mobile.page.relayOff', "Off");
-			} else if (link === 'connected') {
-				relayTag.textContent = localize('picode.mobile.page.relayConnected', "Connected");
-				relayTag.classList.add('ok');
-			} else if (link === 'taken') {
-				relayTag.textContent = localize('picode.mobile.page.relayTaken', "This address belongs to another computer");
-				relayTag.classList.add('warn');
-			} else if (link === 'offline') {
-				relayTag.textContent = localize('picode.mobile.page.relayOffline', "Can't reach the relay. Trying again…");
-				relayTag.classList.add('warn');
+		const paintTunnel = () => {
+			const tunnelOn = configurationService.getValue<boolean>(MOBILE_SETTING_TUNNEL_ENABLED) === true;
+			tunnelTag.classList.remove('ok', 'warn');
+			tunnelTag.removeAttribute('title');
+			const status = state.kind === 'running' ? state.tunnel : undefined;
+			if (!tunnelOn) {
+				tunnelTag.textContent = localize('picode.mobile.page.tunnelOff', "Off");
+			} else if (status?.state === 'ready') {
+				tunnelTag.textContent = localize('picode.mobile.page.tunnelReady', "Ready · {0}", status.host);
+				tunnelTag.classList.add('ok');
+			} else if (status?.state === 'failed') {
+				tunnelTag.textContent = localize('picode.mobile.page.tunnelFailed', "Couldn't prepare the away-from-home address.");
+				tunnelTag.classList.add('warn');
+				tunnelTag.title = status.reason;
+			} else if (status?.state === 'offline') {
+				tunnelTag.textContent = localize('picode.mobile.page.tunnelOffline', "Can't reach the tunnel service. Trying again…");
+				tunnelTag.classList.add('warn');
 			} else {
-				relayTag.textContent = localize('picode.mobile.page.relayConnecting', "Connecting…");
+				tunnelTag.textContent = localize('picode.mobile.page.tunnelStarting', "Preparing your address…");
 			}
 		};
 
 		const paintState = () => {
-			paintRelay();
+			paintTunnel();
 			const enabled = configurationService.getValue<boolean>(MOBILE_SETTING_ENABLED) === true;
 			stateTag.classList.remove('ok', 'warn');
 			problem.replaceChildren();
@@ -300,7 +287,7 @@ aiCustomizationManagementSectionRegistry.register({
 		page.onSettingChange(MOBILE_SETTING_HOST, paintAddress);
 		page.onSettingChange(MOBILE_SETTING_FOLDERS, paintFolders);
 		page.onSettingChange(MOBILE_SETTING_ENABLED, paintState);
-		page.onSettingChange(MOBILE_SETTING_RELAY_ENABLED, paintRelay);
+		page.onSettingChange(MOBILE_SETTING_TUNNEL_ENABLED, paintTunnel);
 		page.register(onMobileState(next => { state = next; paintState(); refreshDevices().catch(onUnexpectedError); }));
 		page.register(onMobileDevicesChanged(() => { refreshDevices().catch(onUnexpectedError); }));
 		// "Seen 5 min ago" and the addresses of this computer drift on their own, so look again now and then.

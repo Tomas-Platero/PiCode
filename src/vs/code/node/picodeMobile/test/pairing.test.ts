@@ -64,6 +64,7 @@ test('pair, show as connected, revoke and drop at once, and never print a secret
 
 		const pair = await call('pair');
 		assert.equal(pair.kind, 'pair');
+		assert.ok('uri' in pair, 'a pairing link was issued');
 		const link = parsePairingUri(pair.uri);
 		assert.ok(link, 'the pairing link parses');
 		assert.equal(link.code, pair.code);

@@ -2645,9 +2645,9 @@ Detalle: [`EXTENSIONES.md`](EXTENSIONES.md).
 
 Detalle: [`MOBILE.md`](MOBILE.md) y el plan completo en [`mobile-remote-control.md`](mobile-remote-control.md).
 
-## ADR-059 — Remote Mobile away from home: a blind relay with end-to-end encryption
+## ADR-059 - Remote Mobile away from home: a blind relay with end-to-end encryption
 
-**Fecha:** 2026-12-19 · **Estado:** aceptada; lado del PC construido, falta la app Android y desplegar el relé
+**Fecha:** 2026-12-19 · **Estado:** sustituida por ADR-061 (túnel de OpenTunnel); el relé de Cloudflare se retiró antes de publicarse
 
 **Contexto:** Remote Mobile (ADR-058) only reached the computer through its own address, the local network or Tailscale. `PiCode-mobile/relay` is a Cloudflare relay that forwards frames it cannot read.
 
@@ -2660,3 +2660,35 @@ Detalle: [`MOBILE.md`](MOBILE.md) y el plan completo en [`mobile-remote-control.
 **Consecuencias.** No new dependency on the PC (`node:crypto`, `ws`). Android needs X25519 for v2 (Tink or BouncyCastle). A release carrying it is a full release.
 
 Detalle: [`MOBILE-RELE.md`](MOBILE-RELE.md).
+
+## ADR-060 — Remote Mobile: full chat sync with one writer per conversation
+
+**Fecha:** 2026-12-19 · **Estado:** aceptada; paso 1 construido (espejo de solo lectura), pasos 2 a 5 pendientes
+
+**Contexto:** Remote Mobile could start chats and resume stored conversations, but a conversation open in a PiCode chat could only be refused ("open in PiCode on your computer"). The owner chose **full chat sync** between the phone and the editor.
+
+**Qué se decide.**
+- **One writer per conversation.** The process that writes the transcript (`.jsonl`) is the single owner: the editor's chat when the conversation is open there, or the bridge's pi child when the phone owns it. The other side only mirrors (reads) or asks the owner to write; it never opens a second pi writer on the same file.
+- **Five steps:** (1) read-only mirror of a held transcript in the bridge, no pi process; (2) phone input delivered to the editor chat through a main → workbench → extension channel (`picode.agent.sendToChat`), and the reverse for editor input into a phone-owned session; (3) the editor mirrors or warns when opening a conversation the phone already runs; (4) tests with two clients writing in turn, ownership hand-off, no double writers; (5) Android app protocol/UI changes (`owner` field, read-only notice).
+- **Step 1:** `SessionManager.create({ resumeId })` returns a mirror session instead of throwing when the transcript is held. It answers `get_messages` from the transcript's `message` records, tails the file every ~700 ms (ignoring a half-written last line) and emits `message_start`/`message_end` events like pi, updates the name from `session_info`, rejects prompts and other writing commands with a failed response plus a chat notice, and keeps tailing after the editor releases the file; a later normal resume closes the old mirror. It needs no app change.
+- **Pending (steps 2–5):** routing prompts/aborts to the editor chat, editor mirror for phone-owned sessions, hand-off tests and the app-side protocol.
+
+**Consecuencias.** No new dependency; the bridge only reads transcripts. `docs/MOBILE.md` stops saying the phone can never look at a conversation open in PiCode; saying prompts still have to be typed in the editor until step 2.
+
+Detalle: [`MOBILE-SYNC.md`](MOBILE-SYNC.md).
+
+## ADR-061 - Remote Mobile away from home: an OpenTunnel tunnel instead of a Cloudflare relay
+
+**Fecha:** 2026-12-19 · **Estado:** aceptada; lado del PC construido y probado en real, app Android en curso
+
+**Contexto:** ADR-059 eligió un relé propio (Cloudflare Worker + Durable Objects) con cifrado de extremo a extremo. El dueño prefiere algo gratis y funcional sin usar Workers de Cloudflare ni desplegar nada («quiero algo gratis y funcional no tener que usar works de claude si es posible»; «pues usemos opentunel no? me parece la mejor opcioón y ya la concoes funciona bien no?»). OpenCode usa OpenTunnel (`opentunnel.xyz`): un túnel TLS ciego que se abre desde el equipo y termina TLS en él.
+
+**Qué se decide.**
+- **Fuera el relé de Cloudflare.** Se retira el Worker y su cliente (PC y Android) antes de publicarse; queda en el historial.
+- **Túnel con el SDK `@opentunnel/client` (MIT)** dentro del proceso hijo del puente. Abre una ruta `@` hacia una escucha **sin TLS en 127.0.0.1** (puerto efímero) que comparte `AuthService` y sesiones con el servidor normal. El cliente del túnel termina TLS en el PC con un certificado público (ZeroSSL) y el servicio solo enruta.
+- **Emparejado:** QR `picode://pair?tunnel=<hostname>&code=<código>`; la app conecta a `wss://<hostname>/` (443) con TLS del sistema, sin huella fijada ni cifrado propio. El emparejado directo (huella fijada) no cambia.
+- **Ajuste:** `picode.mobile.tunnelEnabled` (máquina, apagado de serie); el estado del túnel (`starting/ready/offline/failed`) viaja en `BridgeState` y se ve en la página. La identidad del túnel se guarda en `<datos de usuario>/mobile/opentunnel/`, fuera del perfil sincronizado.
+- **Dependencias nuevas:** `@opentunnel/client` y `effect` (peer), como `selfsigned`: la primera release que las lleve será completa.
+- **Límites aceptados:** el servicio público no tiene SLA (se puede autoalojar con `OPENTUNNEL_API`); al llegar todo por 127.0.0.1 el límite de intentos de emparejado es uno para todo el túnel (pendiente separar con `PROXY protocol`); el nombre aleatorio no es autenticación (siguen código y token).
+
+**Consecuencias.** Se borran `relayClient.ts`, `relayCrypto.ts`, `relayIdentity.ts` y sus pruebas en PiCode, y el Worker y el cliente de relé en `PiCode-mobile`. Con el túnel encendido el QR es el del túnel; si aún se prepara, el diálogo lo dice. Detalle: [`MOBILE-RELE.md`](MOBILE-RELE.md).

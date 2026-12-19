@@ -8,12 +8,11 @@ import { AuthService, DeviceStore } from './auth.js';
 import { type BridgeChildConfig, type ChildCall, type ChildMessage, type ChildResult, type ControllerMessage, parseControllerMessage, startConfigProblem } from './childProtocol.js';
 import { DeviceActivity } from './deviceActivity.js';
 import { piLaunchSpec, sessionsDirOf } from './launch.js';
-import { buildPairingUri, buildRelayPairingUri } from './pairingUri.js';
-import { startRelayClient, type RelayClient } from './relayClient.js';
-import { decodeRelayKey } from './relayCrypto.js';
+import { buildPairingUri, buildTunnelPairingUri } from './pairingUri.js';
 import { startBridgeServer, type BridgeServer } from './server.js';
 import { SessionManager } from './sessionManager.js';
 import { loadOrCreateTlsIdentity, type TlsIdentity } from './tls.js';
+import { startAwayTunnel, type AwayTunnel } from './tunnel.js';
 import { unref } from './unref.js';
 
 /** The two ends of the child's IPC channel, so tests do not need a real process. */
@@ -24,14 +23,21 @@ export interface ChildChannel {
 	onDisconnect(listener: () => void): void;
 }
 
+/** What the child can have replaced in tests (the away-from-home tunnel would reach the internet). */
+export interface BridgeChildDeps {
+	readonly startTunnel?: typeof startAwayTunnel;
+}
+
 /**
  * The bridge as a child process: wait for one `start`, serve until `stop` or until the controller
  * disappears, then close the phones politely and let pi finish, then calls `exit`.
  */
-export function runBridgeChild(channel: ChildChannel, exit: () => void): void {
+export function runBridgeChild(channel: ChildChannel, exit: () => void, deps: BridgeChildDeps = {}): void {
 	let server: BridgeServer | undefined;
-	let relay: RelayClient | undefined;
-	let relayConfig: BridgeChildConfig['relay'];
+	let plainServer: BridgeServer | undefined;
+	let tunnel: AwayTunnel | undefined;
+	let tunnelOn = false;
+	let tunnelHost: string | undefined;
 	let manager: SessionManager | undefined;
 	let auth: AuthService | undefined;
 	let activity: DeviceActivity | undefined;
@@ -56,7 +62,10 @@ export function runBridgeChild(channel: ChildChannel, exit: () => void): void {
 			}
 			activity?.flush();
 			stopWatchingSessions?.();
-			relay?.close();
+			await tunnel?.close().catch(() => undefined);
+			tunnel = undefined;
+			await plainServer?.close().catch(() => undefined);
+			plainServer = undefined;
 			await server?.close(); // tells the phones first
 			manager?.closeAll();
 		} finally {
@@ -94,42 +103,54 @@ export function runBridgeChild(channel: ChildChannel, exit: () => void): void {
 					unref(changeTimer);
 				}
 			});
+			auth = new AuthService({ store });
+			const runningManager = manager;
+			const runningAuth = auth;
+			const onHostAction = (action: 'open_providers'): Promise<boolean> => new Promise<boolean>(resolve => {
+				const id = `h${nextHostAction++}`;
+				const timer = setTimeout(() => { hostActions.delete(id); resolve(false); }, 8_000);
+				unref(timer);
+				hostActions.set(id, handled => { clearTimeout(timer); resolve(handled); });
+				channel.send({ type: 'host_action', id, action });
+			});
+			const onDeviceEvent = (event: { type: 'connected' | 'disconnected' | 'paired'; deviceId: string }): void => {
+				if (event.type === 'connected') {
+					watched.connected(event.deviceId);
+				} else if (event.type === 'disconnected') {
+					watched.disconnected(event.deviceId);
+				}
+				channel.send({ type: 'devices_changed' });
+			};
 			server = await startBridgeServer({
 				host: config.host,
 				port: config.port,
-				manager,
-				auth: (auth = new AuthService({ store })),
+				manager: runningManager,
+				auth: runningAuth,
 				tls: { key: identity.key, cert: identity.cert },
-				onHostAction: action => new Promise<boolean>(resolve => {
-					const id = `h${nextHostAction++}`;
-					const timer = setTimeout(() => { hostActions.delete(id); resolve(false); }, 8_000);
-					unref(timer);
-					hostActions.set(id, handled => { clearTimeout(timer); resolve(handled); });
-					channel.send({ type: 'host_action', id, action });
-				}),
-				onDeviceEvent: event => {
-					if (event.type === 'connected') {
-						watched.connected(event.deviceId);
-					} else if (event.type === 'disconnected') {
-						watched.disconnected(event.deviceId);
-					}
-					channel.send({ type: 'devices_changed' });
-				},
+				onHostAction,
+				onDeviceEvent,
 			});
-			relayConfig = config.relay;
-			if (relayConfig !== undefined) {
-				const key = decodeRelayKey(relayConfig.key);
-				if (key === null) {
-					throw new Error('The relay key is not valid.');
-				}
-				relay = startRelayClient({
-					host: relayConfig.host,
-					room: relayConfig.room,
-					hostSecret: relayConfig.hostSecret,
-					key,
-					allowV1: relayConfig.requireFreshKey !== true,
-					accept: server.accept,
-					onState: state => channel.send({ type: 'relay_state', state }),
+			tunnelOn = config.tunnel === true;
+			if (tunnelOn) {
+				// The tunnel ends TLS itself and forwards plain WebSocket bytes to this loopback listener.
+				plainServer = await startBridgeServer({
+					host: '127.0.0.1',
+					port: 0,
+					manager: runningManager,
+					auth: runningAuth,
+					onHostAction,
+					onDeviceEvent,
+				});
+				const tunnelPort = plainServer.port;
+				tunnel = (deps.startTunnel ?? startAwayTunnel)({
+					stateDir: config.stateDir,
+					port: tunnelPort,
+					onStatus: status => {
+						if (status.state === 'ready') {
+							tunnelHost = status.host;
+						}
+						channel.send({ type: 'tunnel_state', status });
+					},
 				});
 			}
 			channel.send({ type: 'listening', port: server.port, fingerprint: identity.fingerprint });
@@ -145,13 +166,17 @@ export function runBridgeChild(channel: ChildChannel, exit: () => void): void {
 		}
 		switch (call.kind) {
 			case 'pair': {
-				const { code, expiresAt } = auth.codes.issue();
-				if (relayConfig !== undefined) {
-					const uri = buildRelayPairingUri({ relay: relayConfig.host, room: relayConfig.room, key: relayConfig.key, code });
-					return { kind: 'pair', uri, code, expiresAt, fingerprint: '', viaRelay: true };
+				if (tunnelOn) {
+					if (tunnelHost === undefined) {
+						return { kind: 'pair', problem: 'The away-from-home address is still getting ready. Wait a moment and try again.' };
+					}
+					const { code, expiresAt } = auth.codes.issue();
+					const uri = buildTunnelPairingUri({ host: tunnelHost, code });
+					return { kind: 'pair', uri, code, expiresAt, fingerprint: '', viaTunnel: true };
 				}
+				const { code, expiresAt } = auth.codes.issue();
 				const uri = buildPairingUri({ host, port: server.port, code, fingerprint: identity.fingerprint });
-				return { kind: 'pair', uri, code, expiresAt, fingerprint: identity.fingerprint, viaRelay: false };
+				return { kind: 'pair', uri, code, expiresAt, fingerprint: identity.fingerprint, viaTunnel: false };
 			}
 			case 'devices':
 				return {

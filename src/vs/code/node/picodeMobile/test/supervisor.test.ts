@@ -40,6 +40,18 @@ test('start sends the configuration and waits for the child to say it is listeni
 	assert.deepEqual(supervisor.state, { kind: 'running', port: 8787, fingerprint: 'ab' });
 });
 
+test('the tunnel state is kept with the running bridge and shown as it changes', () => {
+	const { supervisor, children } = setup();
+	supervisor.start(config);
+	say(children[0], { type: 'tunnel_state', status: { state: 'starting' } });
+	say(children[0], { type: 'listening', port: 8787, fingerprint: 'ab' });
+	assert.deepEqual(supervisor.state, { kind: 'running', port: 8787, fingerprint: 'ab', tunnel: { state: 'starting' } });
+	say(children[0], { type: 'tunnel_state', status: { state: 'ready', host: 'abc.opentunnel.xyz' } });
+	assert.deepEqual(supervisor.state, { kind: 'running', port: 8787, fingerprint: 'ab', tunnel: { state: 'ready', host: 'abc.opentunnel.xyz' } });
+	supervisor.stop();
+	assert.deepEqual(supervisor.state, { kind: 'off' });
+});
+
 test('a failure the child reports is an error and is not retried', () => {
 	const { supervisor, children } = setup();
 	supervisor.start(config);

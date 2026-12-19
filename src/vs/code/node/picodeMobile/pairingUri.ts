@@ -19,12 +19,13 @@ export interface PairingPayload {
 }
 
 /**
- * The QR payload for a phone that reaches this computer through the relay (see `relayClient.ts`):
- *   picode://pair?relay=<host>&room=<room>&key=<43 chars>&code=<one-time code>
- * There is no certificate to pin: the key `key` is what proves who is on the other end.
+ * The QR payload for a phone that reaches this computer away from home through OpenTunnel:
+ *   picode://pair?tunnel=<hostname>&code=<one-time code>
+ * The tunnel ends TLS on this computer with a public certificate, so the phone connects to
+ * `wss://<hostname>/` with the system's certificate store and nothing to pin.
  */
-export function buildRelayPairingUri(payload: { relay: string; room: string; key: string; code: string }): string {
-	const params = new URLSearchParams({ relay: payload.relay, room: payload.room, key: payload.key, code: payload.code });
+export function buildTunnelPairingUri(payload: { host: string; code: string }): string {
+	const params = new URLSearchParams({ tunnel: payload.host, code: payload.code });
 	return `picode://pair?${params.toString()}`;
 }
 

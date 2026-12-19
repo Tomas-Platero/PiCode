@@ -1,57 +1,69 @@
-# 🌐 Remote Mobile fuera de casa: relé con cifrado de extremo a extremo
+# 🌐 Remote Mobile fuera de casa: túnel con OpenTunnel
 
-> **Estado (2026-12-19):** el lado del PC está construido y probado contra un relé local; falta la
-> app Android, desplegar el relé (cuenta de Cloudflare del dueño) y ver la pantalla. Decisión: ADR-059.
-> El formato lo fija `PiCode-mobile/docs/RELAY-E2E.md`; este fichero cuenta lo que hace el PC y lo que
-> PiCode añade por seguridad.
+> **Estado (2026-12-19):** el PC abre el túnel, empareja y sirve el WebSocket local a través de él (probado
+> en este PC: SDK → WSS con TLS público → WebSocket local). La app Android está aceptando el enlace
+> `picode://pair?tunnel=…` en la sesión de `PiCode-mobile`. Decisión: ADR-061 (sustituye a ADR-059).
 
 ## 🎯 Qué hace
 
-El móvil habla con PiCode desde cualquier red, sin abrir puertos ni Tailscale. **Es otro camino hasta el
-mismo servidor**: los mensajes (`protocol.ts`), el emparejado, las carpetas permitidas y «revocar» no
-cambian. Apagado de serie, con su propio interruptor en *Settings › Remote Mobile › Away from home*.
+El móvil habla con PiCode desde cualquier red, sin abrir puertos, sin Tailscale y sin desplegar ningún
+servidor propio. **Es otro camino hasta el mismo servidor**: los mensajes (`protocol.ts`), el emparejado,
+las carpetas permitidas y «revocar» no cambian. Apagado de serie, con su interruptor en
+*Settings › Remote Mobile › Away from home*.
 
 ```
- móvil ──wss──▶ relé (Cloudflare) ◀──wss── PiCode (proceso picodeMobile, sale él)
-           └──────── cifrado de extremo a extremo ────────┘
+móvil ──wss (TLS normal)──▶ OpenTunnel (solo enruta) ──▶ cliente del túnel en PiCode ──ws──▶ escucha local (127.0.0.1)
+                                                        (termina TLS en este PC)
 ```
 
-## 🔐 Cifrado
+- El SDK `@opentunnel/client` (MIT, Node ≥ 22; corre dentro del proceso hijo del puente, `child.ts`)
+  reserva un nombre aleatorio `<id>.opentunnel.xyz` y abre una salida hasta OpenTunnel. El cliente del
+  túnel termina TLS **en este PC** con un certificado público (ZeroSSL); el servicio solo ve tráfico
+  cifrado y lo enruta. No hace falta cuenta ni desplegar nada.
+- El puente levanta además una escucha **sin TLS en 127.0.0.1** (puerto efímero) a la que el túnel
+  reenvía; comparte `AuthService`, sesiones y todo lo demás con el servidor normal.
+- **Emparejado:** con el túnel listo, el QR es `picode://pair?tunnel=<hostname>&code=<código>`. La app
+  conecta a `wss://<hostname>/` (puerto 443) con el almacén de certificados del sistema, sin huella
+  fijada y sin cifrado propio. El emparejado directo sigue con `picode://pair?host&port&code&fp` y su
+  certificado autofirmado fijado por huella.
+- La identidad del túnel (dirección, token y clave privada) la guarda el SDK bajo
+  `<datos de usuario>/mobile/opentunnel/default/`, fuera del perfil de pi que viaja en la nube. Se
+  conserva al apagar y encender el interruptor (misma dirección); no hay que emparejar de nuevo.
 
-- **Clave `K`** (32 bytes) en el QR; AES‑256‑GCM, una clave por sentido, contador como nonce, la sala como dato autenticado. El relé no ve nada de lo de dentro: ni el código de emparejado ni el token.
-- **v1 (la del formato compartido):** `H1.<nonce>` / `H2.<nonce>`; las claves salen de `K` y los dos nonces.
-- **v2 (mejora de PiCode, opcional):** `H1.<nonce>.<clave efímera>` / `H2.<nonce>.<clave efímera>`; a `K` se suma un secreto X25519 nuevo en cada conexión (`info = picode-relay-v2`). Con v1, robar `K` abre lo pasado y lo futuro; con v2 **no abre lo pasado**. El PC acepta las dos mientras la app Android no tenga v2; con *Only phones with a new key each time* (`picode.mobile.relayRequireFreshKey`, apagado de serie) rechaza las que no traen clave nueva. Vectores: [`relay-test-vectors-v2.json`](relay-test-vectors-v2.json), hechos con un script aparte de `node:crypto`.
-- **Mensajes grandes (mejora de PiCode):** el tope de 512 KiB por trama no deja abrir archivos de hasta 4 MB, así que un mensaje de más de 256 KiB viaja en trozos `~id.i.n.datos` (cortes de 192 000 bytes para que cada trozo quepa en 256 KiB; máx. 40; 4 abiertos a la vez; 10 MiB juntos; **en orden estricto**) que se juntan al otro lado. Cualquier fallo cierra la conexión.
-
-## 🛡️ Seguridad añadida por PiCode
+## 🛡️ Seguridad y límites
 
 | Qué | Cómo |
 | --- | --- |
-| Intentos de emparejado | El límite va **por sala**, no por teléfono: por el relé todos tienen la misma dirección y un atacante abriría conexiones nuevas |
-| Saludo | 10 s para completarlo; una segunda `H1`, una trama sin cifrar o un trozo mal formado cierran la conexión |
-| Tramas | Orden estricto (repetida o saltada = cierra), tamaño máximo, texto base64url comprobado antes de descifrar |
-| Claves en el PC | Sala, secreto del host y `K` se guardan **cifrados con el almacén seguro del sistema**; si no está disponible, el relé no arranca (nunca en claro) |
-| Rotar | Apagar el interruptor olvida las tres cosas: al encender hay sala, secreto y clave nuevos y los móviles se emparejan otra vez |
-| Registros | Nada de claves, secretos, códigos, tokens ni tramas |
-| Reintentos | Espera creciente de 1 s a 60 s; si el relé dice que la sala es de otro secreto, no reintenta |
-| Dirección del relé | Solo un nombre de host; sin `https://`, sin ruta; el puerto solo para un relé local de pruebas |
+| Acceso | Mismo código de un solo uso y token por dispositivo; «Revocar» corta al momento. El túnel solo cambia el camino, no la autenticación |
+| TLS | Termina en el PC con un certificado público; la clave privada no sale de este equipo. La app confía en la CA del sistema para ese nombre aleatorio |
+| Nombre | El subdominio es aleatorio y no aparece en registros públicos, pero **no es autenticación**: cualquiera con el nombre llega al puente y necesita código y token |
+| Intentos fallidos | Al llegar todo desde 127.0.0.1, el límite de intentos de emparejado es **uno para todo el túnel** (5 fallos en un minuto bloquean ese minuto). Pendiente: separar con `PROXY protocol` |
+| Cifrado de la app | En este modo no hay cifrado extra de la app (a diferencia del relé anterior): va sobre TLS público. El emparejado directo mantiene su huella fijada |
+| Estado | El túnel se cierra y se vuelve a abrir al cambiar el interruptor; un fallo deja el puente directo funcionando y se ve en la página (*Preparing your address…*, *Ready · host*, *Can't reach the tunnel service. Trying again…*, *Couldn't prepare the away-from-home address.*) |
+| Servicio | `opentunnel.xyz` es un servicio público de terceros (el que usa OpenCode); no hay SLA. El SDK admite un servidor propio con `OPENTUNNEL_API` |
 
 ## 🖥️ Lo que ve la persona
 
-*Settings › Remote Mobile › Away from home*: interruptor, dirección del relé (vacía hasta que se despliegue uno) y el estado (*Connected*, *Connecting…*, *Can't reach the relay*, *This address belongs to another computer*). *Pair a phone* enseña solo QR y código; con el relé encendido el QR lleva el relé, la sala y la clave, y no el certificado.
+*Settings › Remote Mobile › Away from home*: interruptor *Reach my phone away from home* y la fila
+*Tunnel* con el estado; cuando está listo enseña la dirección pública. *Pair a phone* muestra el QR con
+el enlace del túnel (sin huella de certificado) y, si el túnel aún se está preparando, dice que espere un
+momento.
 
 ## 🗂️ Dónde está
 
 | Pieza | Fichero |
 | --- | --- |
-| Cifrado, saludo y trozos | `src/vs/code/node/picodeMobile/relayCrypto.ts` |
-| Cliente del relé y conexión virtual | `relayClient.ts` (el servidor lo recibe por `server.accept`) |
-| Sala, secreto y clave | `relayIdentity.ts` + `electron-main/picodeMobile/picodeMobileController.ts` (almacén seguro) |
-| Pruebas | `test/relayCrypto.test.ts` (vectores compartidos), `relayClient.test.ts`, `relayLive.test.ts` (contra el relé real con `PICODE_RELAY_LIVE_HOST=127.0.0.1:<puerto>`) |
+| SDK, estados y apertura del túnel | `src/vs/code/node/picodeMobile/tunnel.ts` |
+| Configuración, emparejado y vigilancia | `settings.ts`, `child.ts`, `childProtocol.ts`, `pairingUri.ts`, `supervisor.ts` |
+| Ajustes e interfaz | `electron-main/picodeMobile/picodeMobileController.ts`, `workbench/contrib/picode/...` |
+| Pruebas | `test/tunnel.test.ts` (estados y ciclo), `test/child.test.ts` (emparejado por el escucha local), `test/supervisor.test.ts`; prueba real manual: SDK → WSS → WebSocket local |
 
 ## ❓ Pendiente
 
-1. **Quién pone el relé.** Cuesta dinero. Recomendado: cada quien despliega el suyo gratis y PiCode ofrece uno alojado en Pro, tras medir el coste real. Es decisión del dueño.
-2. **Android:** el cliente y, si se quiere, v2 y trozos (necesita X25519: Tink o BouncyCastle).
-3. **Relé:** límite de tramas por segundo y tiempo máximo para la primera trama (propuesto a la otra sesión).
-4. Ver la pantalla en una build y una página en *What's New* cuando haya app.
+1. App Android: aceptar `picode://pair?tunnel=…`, conectar con TLS del sistema y quitar el relé antiguo
+   (en la sesión de `PiCode-mobile`).
+2. `PROXY protocol` para separar direcciones reales en el límite de intentos y en la actividad por
+   teléfono.
+3. Ver la pantalla en una build; la página de *What's New* ya describe el túnel.
+4. Decidir si el modo lejano convive con el emparejado directo (hoy, con el túnel encendido, el QR es
+   siempre el del túnel).

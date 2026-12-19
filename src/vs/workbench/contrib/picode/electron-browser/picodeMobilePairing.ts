@@ -32,7 +32,7 @@ import { encodeQr, qrToSvg } from '../common/picodeQr.js';
 export const PICODE_MOBILE_PAIR_COMMAND_ID = 'picode.mobile.pair';
 
 interface BridgeState { readonly kind: 'off' | 'starting' | 'running' | 'error'; readonly reason?: string }
-interface PairResult { readonly kind: 'pair'; readonly uri: string; readonly code: string; readonly expiresAt: number; readonly fingerprint: string; readonly viaRelay?: boolean }
+interface PairResult { readonly kind: 'pair'; readonly problem?: string; readonly uri: string; readonly code: string; readonly expiresAt: number; readonly fingerprint: string; readonly viaTunnel?: boolean }
 interface Device { readonly id: string; readonly name: string }
 interface DevicesResult { readonly devices: readonly Device[] }
 
@@ -95,6 +95,10 @@ function showPairing(accessor: ServicesAccessor): void {
 		if (disposables.isDisposed) {
 			return;
 		}
+		if (typeof pair.problem === 'string' && pair.problem.length > 0) {
+			message(pair.problem, false);
+			return;
+		}
 
 		const layout = append(content, $('.picode-mobile-layout'));
 		const qrBox = append(layout, $('.picode-mobile-qr', { role: 'img', 'aria-label': localize('picode.mobile.pair.qr', "QR code to scan with your phone") }));
@@ -114,10 +118,10 @@ function showPairing(accessor: ServicesAccessor): void {
 		const expires = append(side, $('.picode-mobile-expires'));
 		const status = append(side, $('.picode-mobile-status'));
 		status.textContent = localize('picode.mobile.pair.waiting', "Waiting for your phone…");
-		if (pair.viaRelay !== true && isLoopbackHost(hostOfPairingLink(pair.uri))) {
+		if (pair.viaTunnel !== true && isLoopbackHost(hostOfPairingLink(pair.uri))) {
 			append(side, $('p.picode-mobile-warning')).textContent = localize('picode.mobile.pair.loopback', "This address only works on this computer. Choose your local network or Tailscale address in Settings so your phone can reach it.");
 		}
-		if (pair.viaRelay !== true) {
+		if (pair.viaTunnel !== true) {
 			const details = append(side, $('details.picode-mobile-fingerprint'));
 			append(details, $('summary')).textContent = localize('picode.mobile.pair.fingerprint', "Certificate fingerprint {0}…", shortFingerprint(pair.fingerprint));
 			append(details, $('p')).textContent = groupedFingerprint(pair.fingerprint);
