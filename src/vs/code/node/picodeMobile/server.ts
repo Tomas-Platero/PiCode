@@ -22,6 +22,7 @@ import {
 import type { SessionManager } from './sessionManager.js';
 import { unref } from './unref.js';
 import type { Session } from './session.js';
+import { httpGetJson, listMemories, memoryOverview, readMemory, type GetJson } from './memory.js';
 import { PerformanceMonitor } from './performance.js';
 import { homeView, listArtifacts, listProjects, readArtifact } from './workspace.js';
 
@@ -41,6 +42,8 @@ export interface BridgeServerOptions {
 	manager: SessionManager;
 	/** Where processor and memory readings come from; tests pass a fake one. */
 	performance?: PerformanceMonitor;
+	/** Where the memory engine answers from; tests pass a fake one. */
+	memory?: GetJson;
 	/** Required: there is no unauthenticated mode. */
 	auth: AuthService;
 	/** When set the server speaks WSS; the app pins this certificate's fingerprint. */
@@ -76,6 +79,7 @@ const CLOSE_GOING_AWAY = 1001;
 export function startBridgeServer(options: BridgeServerOptions): Promise<BridgeServer> {
 	const { manager, auth } = options;
 	const performance = options.performance ?? new PerformanceMonitor();
+	const memory = options.memory ?? httpGetJson();
 
 	const onHttpRequest: Parameters<typeof createHttpServer>[1] = (_req, res) => {
 		res.writeHead(426, { 'content-type': 'text/plain' }).end("WebSocket upgrade required\n");
@@ -191,6 +195,20 @@ export function startBridgeServer(options: BridgeServerOptions): Promise<BridgeS
 				case 'get_performance':
 					send({ type: 'performance', ...(await performance.sample()) });
 					break;
+				case 'get_memory':
+					send({ type: 'memory', ...(await memoryOverview(memory)) });
+					break;
+				case 'list_memories': {
+					const items = await listMemories(memory, { project: message.project, query: message.query });
+					send({ type: 'memories', project: message.project ?? null, query: message.query?.trim() || null, available: items !== undefined, items: items ?? [] });
+					break;
+				}
+				case 'get_memory_item': {
+					const detail = await readMemory(memory, message.id);
+					if (detail === undefined) throw new Error('that memory is not available');
+					send({ type: 'memory_item', ...detail });
+					break;
+				}
 				case 'get_artifact':
 					send({ type: 'artifact', ...readArtifact(manager.workspace(), message.id) });
 					break;

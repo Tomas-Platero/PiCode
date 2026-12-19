@@ -18,6 +18,7 @@ Use PiCode from your phone: start a chat, continue one from the computer, answer
 - Follow the answer live, send follow-ups, stop it, and answer approvals.
 - Open files PiCode created (up to 4 MB) from the allowed folders.
 - Check how the computer is doing: processor load, memory, how much of it PiCode uses and how long it has been on. The phone asks with `get_performance` and gets `performance` (plain numbers, no process names or paths); a few seconds between asks is plenty, and phones asking together share one reading.
+- Read what PiCode remembers from your conversations: how many memories and in which projects, a project's latest ones, a search, and each memory's text. Read only: the phone cannot change or delete anything. It asks with `get_memory`, `list_memories` (`project`, `query`) and `get_memory_item` (`id`); the answers are `memory`, `memories` and `memory_item`. If the memory engine is off, `memory` says `stopped` and `memories` says `available: false`, so the phone can tell "off" from "empty". Questions go only to the engine on this computer.
 
 A chat started on the phone appears in the Sessions list with a 📱 in front, named after its first message.
 

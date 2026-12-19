@@ -3,6 +3,7 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
+import type { MemoryDetail, MemoryItem, MemoryOverview } from './memory.js';
 import type { PerformanceSnapshot } from './performance.js';
 import type { ArtifactItem, ProjectItem } from './workspace.js';
 
@@ -93,6 +94,9 @@ export type ClientMessage =
 	| { type: 'list_artifacts'; project?: string }
 	| { type: 'get_artifact'; id: string }
 	| { type: 'get_performance' }
+	| { type: 'get_memory' }
+	| { type: 'list_memories'; project?: string; query?: string }
+	| { type: 'get_memory_item'; id: number }
 	| { type: 'host_action'; action: HostAction }
 	| { type: 'create_session'; cwd?: string; name?: string; resumeId?: string }
 	| { type: 'attach'; sessionId: string; since?: number }
@@ -119,6 +123,9 @@ export type ServerMessage =
 	| { type: 'artifacts'; project: string | null; items: ArtifactItem[] }
 	| { type: 'artifact'; id: string; name: string; mime: string; size: number; data: string }
 	| ({ type: 'performance' } & PerformanceSnapshot)
+	| ({ type: 'memory' } & MemoryOverview)
+	| { type: 'memories'; project: string | null; query: string | null; available: boolean; items: MemoryItem[] }
+	| ({ type: 'memory_item' } & MemoryDetail)
 	| { type: 'attached'; sessionId: string; lastSeq: number; oldestSeq: number; gap: boolean }
 	| { type: 'event'; sessionId: string; seq: number; event: JsonObject }
 	| { type: 'response'; sessionId: string; id?: string; response: JsonObject }
@@ -177,6 +184,15 @@ export function parseClientMessage(value: unknown): ClientMessage | string {
 		}
 		case 'get_performance':
 			return { type: 'get_performance' };
+		case 'get_memory':
+			return { type: 'get_memory' };
+		case 'list_memories': {
+			if (value.project !== undefined && str('project') === undefined) return 'project must be a non-empty string';
+			if (value.query !== undefined && typeof value.query !== 'string') return 'query must be text';
+			return { type: 'list_memories', project: str('project'), query: value.query as string | undefined };
+		}
+		case 'get_memory_item':
+			return Number.isSafeInteger(value.id) && (value.id as number) >= 0 ? { type: 'get_memory_item', id: value.id as number } : 'id must be a whole number';
 		case 'get_artifact': {
 			const id = str('id');
 			return id ? { type: 'get_artifact', id } : 'id required';
