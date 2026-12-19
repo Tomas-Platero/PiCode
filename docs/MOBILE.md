@@ -6,9 +6,9 @@ Use PiCode from your phone: start a chat, continue one from the computer, answer
 
 - **Where:** *Settings › Preferences › Remote Mobile*. It is off until you turn it on. The first time, a short window explains what it does.
 - **Turn on:** the switch, or the commands *Turn On Remote Mobile* and *Turn Off Remote Mobile*. A phone icon in the status bar shows how many phones are connected, and turns to a warning when something needs attention. Click it to open the page.
-- **Address:** pick where the phone can reach this computer: *This computer only*, your *Local network* or *Tailscale*. Public addresses and "every network" are never offered. On a local network a note reminds you that anyone there can reach the address (they still need a pairing code). The first time on a local network, Windows may ask to allow PiCode.
+- **Address and away from home:** you do not choose. PiCode picks one network address by itself (a real local network address first, then Tailscale, then this computer alone) and opens the away-from-home tunnel on by default, so the phone also works on mobile data or another Wi-Fi. Public addresses and "every network" are never used. The first time on a local network, Windows may ask to allow PiCode.
 - **Folders:** tick the folders the phone may work in, from the ones open in PiCode, or add one. Drive roots, your user folder, Windows folders and PiCode's own data are refused. With none ticked, the phone can start nothing.
-- **Pair a phone:** *Pair a Phone…* opens a window with a QR and a code to type, which works once for 2 minutes (the certificate fingerprint is under *Certificate fingerprint*). Scan it in the app; there is no link to copy. The window says when the phone is in.
+- **Pair a phone:** *Pair a Phone…* opens a window with a QR and a code to type, which works once for 2 minutes. When the away-from-home tunnel is ready the QR carries that public address and the app connects with normal TLS; while it is still getting ready, the QR falls back to the local address and shows the certificate fingerprint. Scan it in the app; there is no link to copy. The window says when the phone is in.
 - **Phones:** the list shows each phone, when it was last seen and whether it is connected now. *Revoke* disconnects it at once.
 
 ## What the phone can do
@@ -33,7 +33,7 @@ A chat started on the phone appears in the Sessions list with a 📱 in front, n
 ## Safety, in short
 
 - Off by default; it never listens on every network at once.
-- Always WSS with a certificate the app checks against the fingerprint in the QR.
+- Always WSS: a direct connection checks the certificate fingerprint from the QR; an away-from-home connection uses the tunnel's public certificate (TLS ends on this computer). Every phone still needs the one-time code and its own token.
 - Pairing codes live in memory and work once; tokens are stored only as hashes; nothing secret is written to a log or sent to the cloud.
 - `picode://pair` links opened on the computer are ignored.
 
@@ -57,8 +57,7 @@ node build/checks.mjs test-workbench-pure
 
 ## Not done yet
 
-- **Off the home network (OpenTunnel).** Turn it on in *Settings › Remote Mobile › Away from home* (see [`MOBILE-RELE.md`](MOBILE-RELE.md)): the computer opens a private tunnel with `@opentunnel/client`, gets a random public address and the pairing QR carries it; the phone reaches it over normal TLS. Nothing to deploy and no Cloudflare account. Still missing: the Android app taking the tunnel pairing link, and seeing the page in a build.
-- Writing from the phone to a conversation open in PiCode, and a warning or mirror in the editor when a conversation the phone already runs is opened there. The read-only mirror is done; steps 2–5 are in [`MOBILE-SYNC.md`](MOBILE-SYNC.md).
+- **Full chat sync (steps 2–4):** writing from the phone into a conversation open in PiCode, a mirror or warning in the editor for a conversation the phone already runs, and hand-off tests. Step 1 (read-only mirror) is done and the app side of the owner field arrived too; steps are in [`MOBILE-SYNC.md`](MOBILE-SYNC.md).
 - Rows for phone chats in *Status* and *Tasks*.
 - A *What's New* page for Remote Mobile.
 - macOS and Linux.

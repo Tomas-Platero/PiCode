@@ -166,15 +166,12 @@ export function runBridgeChild(channel: ChildChannel, exit: () => void, deps: Br
 		}
 		switch (call.kind) {
 			case 'pair': {
-				if (tunnelOn) {
-					if (tunnelHost === undefined) {
-						return { kind: 'pair', problem: 'The away-from-home address is still getting ready. Wait a moment and try again.' };
-					}
-					const { code, expiresAt } = auth.codes.issue();
+				const { code, expiresAt } = auth.codes.issue();
+				if (tunnelOn && tunnelHost !== undefined) {
 					const uri = buildTunnelPairingUri({ host: tunnelHost, code });
 					return { kind: 'pair', uri, code, expiresAt, fingerprint: '', viaTunnel: true };
 				}
-				const { code, expiresAt } = auth.codes.issue();
+				// While the tunnel is still getting ready (or without it), the local address works straight away.
 				const uri = buildPairingUri({ host, port: server.port, code, fingerprint: identity.fingerprint });
 				return { kind: 'pair', uri, code, expiresAt, fingerprint: identity.fingerprint, viaTunnel: false };
 			}

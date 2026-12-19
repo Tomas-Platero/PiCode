@@ -90,3 +90,29 @@ export function addressProblem(host: string, offered: readonly OfferedAddress[])
 	}
 	return undefined;
 }
+
+/** Virtual adapters (WSL, Hyper-V, Docker, VM bridges) often carry a private address the phone cannot reach. */
+const VIRTUAL_INTERFACE = /^(vethernet|wsl|docker|br-|veth|vmware|virtualbox|hyper-v|hamachi|zerotier|loopback)/i;
+
+function autoRank(entry: OfferedAddress): number {
+	const [first, second] = entry.address.split('.').map(Number);
+	const virtual = VIRTUAL_INTERFACE.test(entry.interfaceName) ? 10 : 0;
+	if (entry.kind === 'local-network') {
+		return (first === 192 && second === 168 ? 0 : first === 10 ? 1 : 2) + virtual;
+	}
+	return (entry.kind === 'tailscale' ? 3 : 4) + virtual;
+}
+
+/**
+ * The address the phone should use when nobody picks one: a real local network address first
+ * (192.168.x.x, then 10.x.x.x, then the rest, virtual adapters last), then Tailscale, then this
+ * computer alone. An explicitly chosen address is kept while it exists; when it disappears
+ * (another network, a VPN that is off) the best one available now is used instead.
+ */
+export function chooseAddress(configured: string, offered: readonly OfferedAddress[]): string | undefined {
+	const wanted = configured.trim();
+	if (wanted.length > 0 && offered.some(entry => entry.address === wanted)) {
+		return wanted;
+	}
+	return [...offered].sort((left, right) => autoRank(left) - autoRank(right) || left.address.localeCompare(right.address))[0]?.address;
+}

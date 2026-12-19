@@ -6,7 +6,7 @@
 import { join } from 'node:path';
 import { type BridgeChildConfig, startConfigProblem } from './childProtocol.js';
 import { checkFolders, type FolderRules } from './folders.js';
-import { addressProblem, type OfferedAddress } from './network.js';
+import { addressProblem, chooseAddress, classifyAddress, type OfferedAddress } from './network.js';
 
 /** The user's choices, as the settings hold them. */
 export interface MobileSettings {
@@ -36,7 +36,8 @@ export const MOBILE_SETTING_PORT = 'picode.mobile.port';
 export const MOBILE_SETTING_FOLDERS = 'picode.mobile.folders';
 export const MOBILE_SETTING_TUNNEL_ENABLED = 'picode.mobile.tunnelEnabled';
 
-export const DEFAULT_MOBILE_HOST = '127.0.0.1';
+/** Empty means "choose the best address available now" (see `chooseAddress`). */
+export const DEFAULT_MOBILE_HOST = '';
 export const DEFAULT_MOBILE_PORT = 8787;
 
 export function mobileStateDir(userDataPath: string): string {
@@ -58,9 +59,15 @@ export function childConfigFor(settings: MobileSettings, paths: MobilePaths, env
 	if (!settings.enabled) {
 		return undefined;
 	}
-	const addressIssue = addressProblem(settings.host, environment.addresses);
-	if (addressIssue !== undefined) {
-		return { problem: addressIssue };
+	// An address that could never be offered (wildcard, public, garbage) is still refused; a good
+	// address that went away with a network is replaced by the best one this computer has now.
+	const configuredHost = settings.host.trim();
+	if (configuredHost.length > 0 && classifyAddress(configuredHost) === undefined) {
+		return { problem: addressProblem(configuredHost, environment.addresses) ?? 'Choose one address of this computer: this computer only, your local network or Tailscale.' };
+	}
+	const host = chooseAddress(configuredHost, environment.addresses);
+	if (host === undefined) {
+		return { problem: 'This computer has no usable network address.' };
 	}
 	if (settings.folders.length === 0) {
 		return { problem: 'Choose at least one folder the phone may work in.' };
@@ -71,7 +78,7 @@ export function childConfigFor(settings: MobileSettings, paths: MobilePaths, env
 		return { problem: `${folders.rejected[0].path}: ${folders.rejected[0].reason}` };
 	}
 	const config: BridgeChildConfig = {
-		host: settings.host,
+		host,
 		port: settings.port,
 		roots: folders.accepted,
 		stateDir: mobileStateDir(paths.userDataPath),

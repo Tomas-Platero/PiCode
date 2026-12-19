@@ -10,10 +10,14 @@ import { childConfigFor, mobileStateDir, piCliPath } from '../settings.js';
 import { startConfigProblem } from '../childProtocol.js';
 
 const paths = { distributionRoot: 'C:\\PiCode', execPath: 'C:\\PiCode\\PiCode.exe', profileDir: 'C:\\PiCode\\data\\pi-agent', userDataPath: 'C:\\Users\\a\\AppData\\Roaming\\PiCode' };
-const on = { enabled: true, host: '127.0.0.1', port: 8787, folders: ['C:\\work'], tunnelEnabled: false };
+const on = { enabled: true, host: '', port: 8787, folders: ['C:\\work'], tunnelEnabled: false };
 const environment = {
 	addresses: [{ address: '127.0.0.1', kind: 'this-computer' as const, label: 'This computer only', exposed: false, interfaceName: 'lo' }],
 	folderRules: { homeDir: 'C:\\Users\\a', systemDirs: ['C:\\Windows'], privateDirs: ['C:\\Users\\a\\AppData'], isDirectory: () => true },
+};
+const withLocal = {
+	...environment,
+	addresses: [...environment.addresses, { address: '192.168.1.134', kind: 'local-network' as const, label: 'Local network', exposed: true, interfaceName: 'Ethernet' }],
 };
 
 test('with the feature off nothing is configured, so nothing starts', () => {
@@ -35,6 +39,7 @@ test('a wildcard address in the settings never reaches the child', () => {
 test('the child gets PiCode\'s own pi and a state folder outside the pi profile', () => {
 	const result = childConfigFor(on, paths, environment);
 	assert.ok(result && !('problem' in result));
+	assert.equal(result.host, '127.0.0.1', 'with no address chosen, the only one available is used');
 	assert.equal(result.cliPath, piCliPath(paths.distributionRoot));
 	assert.equal(result.profileDir, paths.profileDir);
 	assert.equal(result.stateDir, join(paths.userDataPath, 'mobile'));
@@ -42,9 +47,17 @@ test('the child gets PiCode\'s own pi and a state folder outside the pi profile'
 	assert.equal(mobileStateDir(paths.userDataPath), result.stateDir);
 });
 
-test('an address this computer no longer has stops the start, with a reason', () => {
-	const result = childConfigFor({ ...on, host: '192.168.1.99' }, paths, environment);
-	assert.ok(result && 'problem' in result);
+test('with no address chosen the local network address is used by itself', () => {
+	const result = childConfigFor(on, paths, withLocal);
+	assert.ok(result && !('problem' in result));
+	assert.equal(result.host, '192.168.1.134');
+});
+
+test('a chosen address is kept, and one that went away is replaced by the best one available now', () => {
+	const kept = childConfigFor({ ...on, host: '192.168.1.134' }, paths, withLocal);
+	assert.ok(kept && !('problem' in kept) && kept.host === '192.168.1.134');
+	const gone = childConfigFor({ ...on, host: '192.168.1.99' }, paths, withLocal);
+	assert.ok(gone && !('problem' in gone) && gone.host === '192.168.1.134');
 });
 
 test('one folder that may not be shared stops the start and is named', () => {

@@ -19,11 +19,11 @@ import { aiCustomizationManagementSectionRegistry } from '../../chat/browser/aiC
 import { AICustomizationManagementSection } from '../../chat/common/aiCustomizationWorkspaceService.js';
 import { PicodeSettingsPage } from '../browser/settings/picodeSettingsRows.js';
 import {
-	addressChoices, foldersToOffer, lastSeenSince, MOBILE_SETTING_ENABLED, MOBILE_SETTING_FOLDERS, MOBILE_SETTING_HOST, MOBILE_SETTING_PORT, MOBILE_SETTING_TUNNEL_ENABLED,
-	MobileAddress, MobileBridgeState, withFolder, withoutFolder,
+	foldersToOffer, lastSeenSince, MOBILE_SETTING_ENABLED, MOBILE_SETTING_FOLDERS, MOBILE_SETTING_PORT, MOBILE_SETTING_TUNNEL_ENABLED,
+	MobileBridgeState, withFolder, withoutFolder,
 } from '../common/picodeMobileState.js';
 import { setMobileEnabled } from './picodeMobileExplainer.js';
-import { MobileDevice, mobileAddresses, mobileDevices, mobileState, onMobileDevicesChanged, onMobileState, revokeMobileDevice } from './picodeMobileIpc.js';
+import { MobileDevice, mobileDevices, mobileState, onMobileDevicesChanged, onMobileState, revokeMobileDevice } from './picodeMobileIpc.js';
 import { PICODE_MOBILE_PAIR_COMMAND_ID } from './picodeMobilePairing.js';
 
 const $ = DOM.$;
@@ -42,21 +42,12 @@ function lastSeenText(device: MobileDevice): string {
 	}
 }
 
-function addressKindLabel(kind: MobileAddress['kind'] | 'gone'): string {
-	switch (kind) {
-		case 'this-computer': return localize('picode.mobile.page.thisComputer', "This computer only");
-		case 'local-network': return localize('picode.mobile.page.localNetwork', "Local network");
-		case 'tailscale': return localize('picode.mobile.page.tailscale', "Tailscale");
-		default: return localize('picode.mobile.page.gone', "Not available now");
-	}
-}
-
 aiCustomizationManagementSectionRegistry.register({
 	id: AICustomizationManagementSection.Mobile,
 	label: localize('picode.mobile.page.label', "Remote Mobile"),
 	icon: Codicon.deviceMobile,
-	description: localize('picode.mobile.page.desc', "Use PiCode from your phone: choose where it can connect from, which folders it can use and which phones are paired."),
-	keywords: ['phone', 'mobile', 'android', 'remote', 'pair', 'qr', 'tailscale', 'network'],
+	description: localize('picode.mobile.page.desc', "Use PiCode from your phone: connect on your network or away from home, choose which folders it can use and see which phones are paired."),
+	keywords: ['phone', 'mobile', 'android', 'remote', 'pair', 'qr', 'tailscale', 'tunnel', 'network'],
 	supportsHarness: () => true,
 	create: (instantiationService, container) => instantiationService.invokeFunction(accessor => {
 		const configurationService = accessor.get(IConfigurationService);
@@ -66,7 +57,7 @@ aiCustomizationManagementSectionRegistry.register({
 		const workspaceService = accessor.get(IWorkspaceContextService);
 		const page = instantiationService.createInstance(PicodeSettingsPage, container,
 			localize('picode.mobile.page.label', "Remote Mobile"),
-			localize('picode.mobile.page.lead', "Start chats from your phone and pick them up again later. PiCode only listens on the address you choose, and each phone needs a code that works once."));
+			localize('picode.mobile.page.lead', "Start chats from your phone and pick them up again later. PiCode picks a network address by itself and opens a private tunnel for when you are away from home, and each phone needs a code that works once."));
 		const save = (key: string, value: unknown) => configurationService.updateValue(key, value, ConfigurationTarget.USER).catch(onUnexpectedError);
 		let state: MobileBridgeState = { kind: 'off' };
 
@@ -86,19 +77,6 @@ aiCustomizationManagementSectionRegistry.register({
 			keywords: 'status running error',
 		}, '');
 		const problem = page.block('picode-mobile-problem');
-
-		// ---- Where it can be reached from ----
-		page.group(localize('picode.mobile.page.where', "Where it can be reached from"));
-		const addressControl = page.row({
-			icon: Codicon.broadcast,
-			name: localize('picode.mobile.page.address', "Network address"),
-			description: localize('picode.mobile.page.addressDesc', "The one address your phone connects to. PiCode never listens on all of them at once."),
-			keywords: 'address network ip tailscale lan wifi',
-		});
-		const addressWrap = DOM.append(addressControl, $('.picode-set-select-wrap'));
-		const addressSelect = DOM.append(addressWrap, $('select.picode-set-select')) as HTMLSelectElement;
-		addressWrap.appendChild(renderIcon(Codicon.chevronDown));
-		const addressNote = page.block('picode-mobile-note');
 		page.numberRow({
 			key: MOBILE_SETTING_PORT,
 			icon: Codicon.symbolNumeric,
@@ -115,17 +93,10 @@ aiCustomizationManagementSectionRegistry.register({
 
 		// ---- Away from home ----
 		page.group(localize('picode.mobile.page.away', "Away from home"));
-		page.switchRow({
-			key: MOBILE_SETTING_TUNNEL_ENABLED,
-			icon: Codicon.cloud,
-			name: localize('picode.mobile.page.tunnel', "Reach my phone away from home"),
-			description: localize('picode.mobile.page.tunnelDesc', "PiCode opens a private tunnel from this computer, so your phone works on mobile data too. The tunnel ends on this computer, and only phones you paired can get in."),
-			keywords: 'tunnel away remote internet mobile data outside',
-		});
 		const tunnelTag = page.infoRow({
 			icon: Codicon.pulse,
 			name: localize('picode.mobile.page.tunnelState', "Tunnel"),
-			keywords: 'tunnel status connected',
+			keywords: 'tunnel away remote internet mobile data outside status connected',
 		}, '');
 
 		// ---- Phones ----
@@ -140,8 +111,6 @@ aiCustomizationManagementSectionRegistry.register({
 
 		// ---- Painting ----
 		const currentFolders = () => (configurationService.getValue<string[]>(MOBILE_SETTING_FOLDERS) ?? []).filter(folder => typeof folder === 'string');
-		const currentHost = () => configurationService.getValue<string>(MOBILE_SETTING_HOST) ?? '127.0.0.1';
-		let offered: MobileAddress[] = [];
 
 		const paintTunnel = () => {
 			const tunnelOn = configurationService.getValue<boolean>(MOBILE_SETTING_TUNNEL_ENABLED) === true;
@@ -185,29 +154,6 @@ aiCustomizationManagementSectionRegistry.register({
 					break;
 				default:
 					stateTag.textContent = enabled ? localize('picode.mobile.page.starting', "Starting…") : localize('picode.mobile.page.off', "Off");
-			}
-		};
-
-		const paintAddress = () => {
-			const host = currentHost();
-			const choices = addressChoices(offered, host);
-			addressSelect.replaceChildren();
-			for (const choice of choices) {
-				const option = DOM.append(addressSelect, $('option')) as HTMLOptionElement;
-				option.value = choice.address;
-				option.textContent = `${addressKindLabel(choice.kind)} · ${choice.address}`;
-			}
-			addressSelect.value = host;
-			const chosen = choices.find(choice => choice.address === host);
-			addressNote.replaceChildren();
-			if (chosen?.kind === 'gone') {
-				DOM.append(addressNote, $('p.warn')).textContent = localize('picode.mobile.page.addressGone', "This computer no longer has that address. Choose another one to connect again.");
-			} else if (chosen?.kind === 'this-computer') {
-				DOM.append(addressNote, $('p')).textContent = localize('picode.mobile.page.loopback', "Only this computer can connect. To use your phone, choose your local network or Tailscale address.");
-			} else if (chosen?.exposed) {
-				DOM.append(addressNote, $('p.warn')).textContent = chosen.kind === 'tailscale'
-					? localize('picode.mobile.page.tailscaleNote', "Only devices on your Tailscale network can reach this address, and each one still needs a pairing code.")
-					: localize('picode.mobile.page.exposedNote', "Anyone on this network can reach this address. They still need a pairing code, so only use networks you trust.");
 			}
 		};
 
@@ -278,28 +224,20 @@ aiCustomizationManagementSectionRegistry.register({
 			devices = state.kind === 'running' ? await mobileDevices().catch(() => []) : [];
 			paintDevices();
 		};
-		const refreshAddresses = async () => {
-			offered = await mobileAddresses().catch(() => []);
-			paintAddress();
-		};
 
-		page.register(DOM.addDisposableListener(addressSelect, DOM.EventType.CHANGE, () => { save(MOBILE_SETTING_HOST, addressSelect.value); }));
-		page.onSettingChange(MOBILE_SETTING_HOST, paintAddress);
 		page.onSettingChange(MOBILE_SETTING_FOLDERS, paintFolders);
 		page.onSettingChange(MOBILE_SETTING_ENABLED, paintState);
 		page.onSettingChange(MOBILE_SETTING_TUNNEL_ENABLED, paintTunnel);
 		page.register(onMobileState(next => { state = next; paintState(); refreshDevices().catch(onUnexpectedError); }));
 		page.register(onMobileDevicesChanged(() => { refreshDevices().catch(onUnexpectedError); }));
-		// "Seen 5 min ago" and the addresses of this computer drift on their own, so look again now and then.
-		const timer = setInterval(() => { refreshDevices().catch(onUnexpectedError); refreshAddresses().catch(onUnexpectedError); }, 30_000);
+		// "Seen 5 min ago" drifts on its own, so look again now and then.
+		const timer = setInterval(() => { refreshDevices().catch(onUnexpectedError); }, 30_000);
 		page.register(toDisposable(() => clearInterval(timer)));
 
 		paintState();
-		paintAddress();
 		paintFolders();
 		paintDevices();
 		mobileState().then(next => { state = next; paintState(); return refreshDevices(); }).catch(onUnexpectedError);
-		refreshAddresses().catch(onUnexpectedError);
 		return page;
 	}),
 });

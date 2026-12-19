@@ -6,7 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { NetworkInterfaceInfo } from 'node:os';
-import { addressProblem, classifyAddress, offeredAddresses } from '../network.js';
+import { addressProblem, chooseAddress, classifyAddress, offeredAddresses } from '../network.js';
 
 const v4 = (address: string, internal = false): NetworkInterfaceInfo => ({ address, family: 'IPv4', internal, netmask: '255.255.255.0', mac: '00:00:00:00:00:00', cidr: `${address}/24` });
 
@@ -46,4 +46,21 @@ test('an address that is gone is a problem, and is never replaced by another one
 	for (const host of ['0.0.0.0', '::', '8.8.8.8', 'my-pc.local']) {
 		assert.notEqual(addressProblem(host, offered), undefined, host);
 	}
+});
+
+test('the best address is picked automatically, and a chosen one is kept while it exists', () => {
+	const offered = offeredAddresses({
+		Tailscale: [v4('100.90.1.2')],
+		WSL: [v4('172.20.0.1')],
+		Wifi: [v4('192.168.1.20')],
+		Loopback: [v4('127.0.0.1', true)],
+	});
+	assert.equal(chooseAddress('', offered), '192.168.1.20');
+	assert.equal(chooseAddress('100.90.1.2', offered), '100.90.1.2');
+	assert.equal(chooseAddress('192.168.1.99', offered), '192.168.1.20', 'a gone choice falls back to the best one available now');
+	const noWifi = offeredAddresses({ Tailscale: [v4('100.90.1.2')], Loopback: [v4('127.0.0.1', true)] });
+	assert.equal(chooseAddress('', noWifi), '100.90.1.2');
+	const onlyLoopback = offeredAddresses({ Loopback: [v4('127.0.0.1', true)] });
+	assert.equal(chooseAddress('', onlyLoopback), '127.0.0.1');
+	assert.equal(chooseAddress('', []), undefined);
 });

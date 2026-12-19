@@ -45,7 +45,6 @@ export type ChildCall =
 
 export type ChildResult =
 	/** The one-time code lives only in this reply and in the child's memory. */
-	| { readonly kind: 'pair'; readonly problem: string }
 	| { readonly kind: 'pair'; readonly uri: string; readonly code: string; readonly expiresAt: number; readonly fingerprint: string; readonly viaTunnel: boolean }
 	| { readonly kind: 'devices'; readonly devices: readonly DeviceView[] }
 	| { readonly kind: 'revoke'; readonly revoked: boolean };

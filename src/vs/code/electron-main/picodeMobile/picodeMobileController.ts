@@ -121,7 +121,7 @@ export class PicodeMobileController extends Disposable {
 			host: get<string>(MOBILE_SETTING_HOST, DEFAULT_MOBILE_HOST),
 			port: get<number>(MOBILE_SETTING_PORT, DEFAULT_MOBILE_PORT),
 			folders: get<string[]>(MOBILE_SETTING_FOLDERS, []),
-			tunnelEnabled: get<boolean>(MOBILE_SETTING_TUNNEL_ENABLED, false) === true,
+			tunnelEnabled: get<boolean>(MOBILE_SETTING_TUNNEL_ENABLED, true) !== false,
 		};
 	}
 

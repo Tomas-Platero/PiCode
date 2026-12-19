@@ -32,7 +32,7 @@ import { encodeQr, qrToSvg } from '../common/picodeQr.js';
 export const PICODE_MOBILE_PAIR_COMMAND_ID = 'picode.mobile.pair';
 
 interface BridgeState { readonly kind: 'off' | 'starting' | 'running' | 'error'; readonly reason?: string }
-interface PairResult { readonly kind: 'pair'; readonly problem?: string; readonly uri: string; readonly code: string; readonly expiresAt: number; readonly fingerprint: string; readonly viaTunnel?: boolean }
+interface PairResult { readonly kind: 'pair'; readonly uri: string; readonly code: string; readonly expiresAt: number; readonly fingerprint: string; readonly viaTunnel?: boolean }
 interface Device { readonly id: string; readonly name: string }
 interface DevicesResult { readonly devices: readonly Device[] }
 
@@ -93,10 +93,6 @@ function showPairing(accessor: ServicesAccessor): void {
 		const known = new Set(((await ipcRenderer.invoke('vscode:picodeMobileGetDevices')) as DevicesResult).devices.map(d => d.id));
 		const pair = (await ipcRenderer.invoke('vscode:picodeMobilePair')) as PairResult;
 		if (disposables.isDisposed) {
-			return;
-		}
-		if (typeof pair.problem === 'string' && pair.problem.length > 0) {
-			message(pair.problem, false);
 			return;
 		}
 

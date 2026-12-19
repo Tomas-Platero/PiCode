@@ -137,13 +137,13 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration).regis
 			type: 'boolean',
 			default: false,
 			scope: ConfigurationScope.MACHINE,
-			description: localize('picode.mobile.enabled', "Let the PiCode Mobile app on your phone start and continue chats on this computer. It needs a pairing code and only works on the network address you choose."),
+			description: localize('picode.mobile.enabled', "Let the PiCode Mobile app on your phone start and continue chats on this computer. It needs a pairing code and works on your network or through a private tunnel away from home."),
 		},
 		'picode.mobile.host': {
 			type: 'string',
-			default: '127.0.0.1',
+			default: '',
 			scope: ConfigurationScope.MACHINE,
-			description: localize('picode.mobile.host', "The address of this computer that your phone connects to. It has to be one specific address, not every address at once."),
+			description: localize('picode.mobile.host', "Leave it empty and PiCode chooses a network address by itself."),
 		},
 		'picode.mobile.port': {
 			type: 'number',
@@ -162,7 +162,7 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration).regis
 		},
 		'picode.mobile.tunnelEnabled': {
 			type: 'boolean',
-			default: false,
+			default: true,
 			scope: ConfigurationScope.MACHINE,
 			description: localize('picode.mobile.tunnelEnabled', "Reach this computer from your phone when you are away from home, through an encrypted tunnel started from this computer. Only phones you paired can get in."),
 		},

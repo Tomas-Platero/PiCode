@@ -165,7 +165,7 @@ test('with the away-from-home tunnel, pairing uses its hostname and the loopback
 	}
 });
 
-test('with the away-from-home tunnel, a pairing link is refused while the address is getting ready', async () => {
+test('while the away-from-home tunnel is getting ready, pairing falls back to the local address', async () => {
 	const dir = mkdtempSync(join(tmpdir(), 'picode-child-'));
 	try {
 		const h = harness({
@@ -184,8 +184,12 @@ test('with the away-from-home tunnel, a pairing link is refused while the addres
 			throw new Error('expected a successful reply');
 		}
 		const result = reply.result;
-		assert.ok('problem' in result);
-		assert.match(result.problem, /getting ready/);
+		if (!('uri' in result)) {
+			throw new Error('expected a pairing link');
+		}
+		assert.match(result.uri, /^picode:\/\/pair\?host=127\.0\.0\.1&port=\d+&code=/);
+		assert.equal(result.viaTunnel, false);
+		assert.match(result.fingerprint, /^[0-9a-f]{64}$/);
 		h.deliver({ type: 'stop' });
 		await h.done;
 	} finally {
