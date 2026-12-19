@@ -21,7 +21,7 @@ import { KeyCode } from '../../../../base/common/keyCodes.js';
 import { DisposableStore, toDisposable } from '../../../../base/common/lifecycle.js';
 import { ThemeIcon } from '../../../../base/common/themables.js';
 import { localize, localize2 } from '../../../../nls.js';
-import { Action2, registerAction2 } from '../../../../platform/actions/common/actions.js';
+import { Action2, registerAction2, MenuId, MenuRegistry } from '../../../../platform/actions/common/actions.js';
 import { ICommandService } from '../../../../platform/commands/common/commands.js';
 import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
 import { ContextKeyExpr, IContextKeyService } from '../../../../platform/contextkey/common/contextkey.js';
@@ -721,4 +721,11 @@ Registry.as<IViewsRegistry>(ViewExtensions.ViewsRegistry).registerViews([{
 picodeActivityPages.set(MEMORY_CONTAINER_ID, {
 	commandId: PICODE_SHOW_MEMORY_COMMAND_ID,
 	applies: configurationService => picodeLayoutOf(configurationService) === 'editor',
+	shows: editor => editor instanceof PicodeMemoryInput,
+});
+
+MenuRegistry.appendMenuItem(MenuId.MenubarViewMenu, {
+	group: '3_views',
+	command: { id: PICODE_SHOW_MEMORY_COMMAND_ID, title: localize({ key: 'picodeMiMemory', comment: ['&& denotes a mnemonic'] }, "&&Memory") },
+	order: 7,
 });

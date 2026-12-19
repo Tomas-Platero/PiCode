@@ -41,6 +41,7 @@ import { isListedSession, PICODE_AGENT_SEARCH_COMMAND_ID, PICODE_AGENT_SEARCH_IC
 import { PICODE_SHOW_ARTIFACTS_COMMAND_ID } from './picodeArtifacts.js';
 import { PICODE_SHOW_REVIEW_COMMAND_ID } from './picodeReview.js';
 import { PICODE_SHOW_EXTENSIONS_COMMAND_ID } from './picodeExtensions.js';
+import { PICODE_SHOW_CONTROL_PANEL_COMMAND_ID } from './picodeControlPanel.js';
 import { PICODE_SHOW_MEMORY_COMMAND_ID } from './picodeMemory.js';
 import { PicodeAgentInbox } from './picodeAgentInbox.js';
 import { IPicodeProjectRef, PicodeAgentProjects } from './picodeAgentProjects.js';
@@ -140,6 +141,7 @@ class PicodeAgentSessionsView extends ViewPane {
 		row(Codicon.gitCompare, localize('picode.review.title', "Changes"), () => this.commandService.executeCommand(PICODE_SHOW_REVIEW_COMMAND_ID));
 		row(Codicon.library, localize('picode.sessions.artifacts', "Artifacts"), () => this.commandService.executeCommand(PICODE_SHOW_ARTIFACTS_COMMAND_ID));
 		row(Codicon.database, localize('picode.sessions.memory', "Memory"), () => this.commandService.executeCommand(PICODE_SHOW_MEMORY_COMMAND_ID));
+		row(Codicon.dashboard, localize('picode.sessions.controlPanel', "Control panel"), () => this.commandService.executeCommand(PICODE_SHOW_CONTROL_PANEL_COMMAND_ID));
 		append(actions, $('.picode-sessions-separator', { role: 'separator' }));
 		row(Codicon.extensions, localize('picode.sessions.extensions', "Extensions"), () => this.commandService.executeCommand(PICODE_SHOW_EXTENSIONS_COMMAND_ID));
 		row(PICODE_CUSTOMIZATION_ICON, localize('picode.sessions.customization', "Customization"), () => this.commandService.executeCommand(PICODE_CUSTOMIZATION_COMMAND_ID, 'personalInstructions'));

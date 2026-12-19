@@ -49,3 +49,18 @@ para lo que la página no cubre: preparar trozos de un archivo, resolver conflic
   `picodePulls.ts`; lo que se permite, en `host/cloud/sync-api/src/lib/connect-proxy.ts`.
 - Git: `extensions/picode/src/review-repo.ts` y `review-git.ts` (con sus pruebas) y
   `review-commands.ts`; el mensaje automático, en `agent.ts`.
+
+## Depurar y las páginas de la barra (diseño *Editor*)
+
+* **Depurar** es una página propia (`picodeDebug.ts`). Sin depurar, una tarjeta por cada cosa que se puede arrancar: tus configuraciones; si no hay, los scripts del proyecto y la web; y si tampoco, el archivo abierto; depurando, controles, pila, puntos de parada, código, valores, vigilancia y consola. *Explícamelo* y *Arréglalo* dejan el mensaje escrito en un chat nuevo, sin enviarlo. Cuando el programa termina, la página se queda en la misma vista, con la consola, el código y los puntos de parada, y los controles cambian a *Volver a empezar* y *Cerrar*.
+* El código es un editor de verdad (colores, valores al pasar el ratón y junto a las líneas, puntos de parada en el margen, *Ir hasta aquí* con clic derecho). Además: activar, desactivar o quitar los puntos de parada (también antes de arrancar); varias partes del programa a la vez; las llamadas de librerías plegadas; cambiar un valor o vigilarlo (lo vigilado va fijado arriba de los valores); un solo interruptor para parar en los errores; la excepción en rojo; la consola con errores y avisos en color, historial con las flechas y botón para vaciarla; atajos de teclado en los controles.
+* El aviso rojo de error del editor (al depurar con el archivo abierto) lleva también *Arréglalo* y *Explícamelo* (`picode.debug.askAboutPause`). Todos esos botones, y *Arreglar con PiCode* de las pull requests, abren el chat con el modelo que tenías (`picodeChatDraft.ts`).
+* El modelo que eliges en la barra del chat pasa a ser el de los chats nuevos (`chat.defaultModel`); los otros chats abiertos conservan el suyo.
+* En *Arréglalo* y *Explícamelo* se usa el chat nuevo que esté sin usar antes de abrir otro.
+* Mientras la página está delante, la depuración no abre su panel lateral ni el archivo encima (`picodeDebugPageShown`).
+* Las páginas abiertas desde la barra (*Cambios*, *Depurar*, *Memoria*, *Artefactos*, *Extensiones*) salen sin pestañas, con la barra lateral escondida y su icono marcado (`picodeActivityPageMode.ts`). Pulsar el icono otra vez, u otro, las cierra.
+* La lupa abre el buscador nuevo; el de texto sigue en Ctrl+Shift+F. En *Agent* la barra derecha ya no tiene pestaña *Buscar*.
+
+## Control del ordenador
+
+PiCode puede mirar una ventana de otro programa y hacer clic y escribir en ella. Apagado de serie (*Ajustes › Chat y agente*), solo Windows, gratis. Frenos, vetos y pendientes: [`CONTROL-DEL-PC.md`](CONTROL-DEL-PC.md).

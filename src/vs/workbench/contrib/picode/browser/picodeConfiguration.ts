@@ -58,6 +58,7 @@ import './picodeArtifacts.js';
 import './picodeReview.js';
 import './picodeExtensions.js';
 import './picodeMemory.js';
+import './picodeControlPanel.js';
 import './picodeImageViewer.js';
 import './picodeNewTabButton.js';
 import './picodeScheduler.js';
@@ -252,6 +253,13 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration).regis
 			type: 'boolean',
 			default: true,
 			description: localize('picodeShowChecksDesc', "When PiCode finishes a task, it lists what you asked for and how it checked each point."),
+		},
+		// Read by the connector (`computer-control.ts`). Only the person's own settings: a project can never turn it on.
+		'picode.computer.enabled': {
+			type: 'boolean',
+			default: false,
+			scope: ConfigurationScope.APPLICATION,
+			description: localize('picodeComputerDesc', "Let PiCode look at other programs and click and type in them when a task needs it. It asks for each program first, shows a frame around the screen while it works, and Stop or Ctrl+Alt+Shift+X halts it. Windows only."),
 		},
 		// Read by the ✨ button of the chat input (`picodeChatEnhance.ts`); the shortcut works either way.
 		'picode.chat.enhanceButton': {

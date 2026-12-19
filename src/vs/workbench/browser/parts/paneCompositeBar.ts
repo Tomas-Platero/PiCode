@@ -6,7 +6,7 @@
 import { localize } from '../../../nls.js';
 import { ActionsOrientation } from '../../../base/browser/ui/actionbar/actionbar.js';
 import { IActivityService } from '../../services/activity/common/activity.js';
-import { picodeActivityPages } from '../../common/picodeActivityPages.js';
+import { onDidChangePicodeShownActivityPage, picodeActivityPages, picodeShownActivityPage } from '../../common/picodeActivityPages.js';
 import { ICommandService } from '../../../platform/commands/common/commands.js';
 import { IWorkbenchLayoutService, Parts } from '../../services/layout/browser/layoutService.js';
 import { IInstantiationService } from '../../../platform/instantiation/common/instantiation.js';
@@ -226,6 +226,18 @@ export class PaneCompositeBar extends Disposable {
 		// View Container Visibility Changes
 		this._register(this.paneCompositePart.onDidPaneCompositeOpen(e => this.onDidChangeViewContainerVisibility(e.getId(), true)));
 		this._register(this.paneCompositePart.onDidPaneCompositeClose(e => this.onDidChangeViewContainerVisibility(e.getId(), false)));
+
+		// PiCode: the icon of the page on screen is the one marked, though its side view is not open.
+		if (this.location === ViewContainerLocation.Sidebar) {
+			this._register(onDidChangePicodeShownActivityPage(() => {
+				const active = picodeShownActivityPage?.id ?? this.paneCompositePart.getActivePaneComposite()?.getId();
+				if (active && (picodeShownActivityPage || this.layoutService.isVisible(Parts.SIDEBAR_PART))) {
+					this.compositeBar.activateComposite(active);
+				} else {
+					this.compositeBar.deactivateComposite('');
+				}
+			}));
+		}
 
 		// Extension registration
 		this.extensionService.whenInstalledExtensionsRegistered().then(() => {
@@ -813,6 +825,10 @@ class ViewContainerActivityAction extends CompositeBarAction {
 		// PiCode: some icons open a page instead of their side bar view (`picodeActivityPages.ts`).
 		const page = picodeActivityPages.get(this.compositeBarActionItem.id);
 		if (page && this.part !== Parts.PANEL_PART && page.applies(this.configurationService)) {
+			if (picodeShownActivityPage?.id === this.compositeBarActionItem.id) {
+				picodeShownActivityPage.close();
+				return;
+			}
 			await this.commandService.executeCommand(page.commandId);
 			return;
 		}

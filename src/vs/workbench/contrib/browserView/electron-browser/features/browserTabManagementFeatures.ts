@@ -556,7 +556,7 @@ MenuRegistry.appendMenuItem(MenuId.MenubarViewMenu, {
 	group: '4_auxbar',
 	command: {
 		id: BrowserViewCommandId.OpenOrList,
-		title: localize({ key: 'miOpenBrowser', comment: ['&& denotes a mnemonic'] }, "&&Browser")
+		title: localize({ key: 'picodeMiWebBrowser', comment: ['&& denotes a mnemonic'] }, "Web &&Browser")
 	},
 	order: 2
 });

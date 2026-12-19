@@ -1056,8 +1056,8 @@ export class FilesRenderer implements ICompressibleTreeRenderer<ExplorerItem, Fu
 
 		label.setFile(joinPath(parent, value || ' '), labelOptions); // Use icon for ' ' if name is empty.
 
-		// hack: hide label
-		(label.element.firstElementChild as HTMLElement).style.display = 'none';
+		// eslint-disable-next-line no-restricted-syntax
+		label.element.querySelector<HTMLElement>('.monaco-icon-label-container')!.style.display = 'none';
 
 		// Input field for name
 		const inputBox = new InputBox(label.element, this.contextViewService, {

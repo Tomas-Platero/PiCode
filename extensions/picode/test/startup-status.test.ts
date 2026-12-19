@@ -27,3 +27,20 @@ test('the answer is a copy: changing it does not change what is tracked', () => 
 	copy.memory = 'failed';
 	assert.notStrictEqual(startupStatus().memory, 'failed');
 });
+
+test('a part already ready stays ready while a later chat prepares its own agent', async () => {
+	setStartupState('pi', 'ready');
+	setStartupState('gentle', 'ready');
+	let during: string | undefined;
+	await trackStartup(['pi', 'gentle'], async () => {
+		during = startupStatus().pi;
+	});
+	assert.strictEqual(during, 'ready');
+	assert.strictEqual(startupStatus().pi, 'ready');
+});
+
+test('a later chat that fails to prepare its agent is still recorded as failed', async () => {
+	setStartupState('pi', 'ready');
+	await assert.rejects(trackStartup(['pi'], async () => { throw new Error('gone'); }), /gone/);
+	assert.strictEqual(startupStatus().pi, 'failed');
+});

@@ -975,6 +975,8 @@
 		"--vscode-chat-voiceSpeakingGlow"
 	],
 	"others": [
+		"--file-icon-display",
+		"--file-icon-mask",
 		"--action-widget-close-start-opacity",
 		"--action-widget-close-start-transform",
 		"--activity-bar-action-gap",
@@ -1019,6 +1021,7 @@
 		"--insert-border-color",
 		"--last-tab-margin-right",
 		"--last-tab-layout-actions-width",
+		"--list-scroll-left-offset",
 		"--list-scroll-right-offset",
 		"--monaco-monospace-font",
 		"--monaco-monospace-font",

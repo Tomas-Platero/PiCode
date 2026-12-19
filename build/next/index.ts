@@ -260,6 +260,8 @@ const commonResourcePatterns = [
 	// ships no file there and the renderer logs `picode.svg ... net::ERR_FILE_NOT_FOUND`.
 	'vs/workbench/contrib/picode/browser/media/*.svg',
 	'vs/workbench/contrib/picode/browser/media/tabler/*.svg',
+	// Recordings shown in the What's New window (picodeWhatsNewWindow.ts).
+	'vs/workbench/contrib/picode/browser/media/whatsnew/*.{gif,webp}',
 	'vs/workbench/contrib/picode/l10n/*.json'
 ];
 

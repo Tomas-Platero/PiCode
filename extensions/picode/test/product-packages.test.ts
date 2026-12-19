@@ -235,6 +235,13 @@ test('pi-deepseek-search leaves the profile: its web_search clashes with pi-web-
 	assert.deepEqual(JSON.parse(result.text ?? '{}').packages, ['npm:pi-lens']);
 });
 
+test('pi-pretty leaves the profile: its read, find and grep clash with gentle-pi\'s', () => {
+	const before = JSON.stringify({ packages: ['npm:pi-lens', 'npm:@heyhuynhgiabuu/pi-pretty', { source: 'npm:@heyhuynhgiabuu/pi-pretty@0.10.3' }] });
+	const result = withProductPackages(before, []);
+	assert.equal(result.changed, true);
+	assert.deepEqual(JSON.parse(result.text ?? '{}').packages, ['npm:pi-lens']);
+});
+
 test('every subagent loads only what its agents use: gentle-pi\'s child extensions, codemode, memory and the model fallback', () => {
 	const gentle = path.join('/profile', 'npm', 'node_modules', 'gentle-pi');
 	const engram = path.join('/profile', 'npm', 'node_modules', 'gentle-engram');

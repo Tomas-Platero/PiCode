@@ -16,6 +16,11 @@
 	container-type: inline-size;
 }
 
+/* The page takes the keyboard focus when opened; a frame around all of it only looks selected. */
+.monaco-workbench .picode-review[tabindex="-1"]:focus {
+	outline: none !important;
+}
+
 .picode-review.busy {
 	cursor: progress;
 }

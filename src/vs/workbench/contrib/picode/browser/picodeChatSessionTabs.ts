@@ -164,6 +164,15 @@ export class PicodeChatSessionTabs extends Disposable {
 		this.render();
 	}
 
+	/** The first tab nobody has used yet: no title, nothing sent and nothing written. */
+	unused(): URI | undefined {
+		return this.keys.map(key => URI.parse(key)).find(resource => {
+			const model = this.chatService.getSession(resource);
+			return this.labelFor(resource).placeholder && !this.drafts.has(resource)
+				&& !model?.getRequests().length && !model?.inputModel.state.get()?.inputText.trim();
+		});
+	}
+
 	/** A tab that starts as a new draft: from now on closing it asks before its words are lost. */
 	markDraft(resource: URI): void {
 		const key = resource.toString();

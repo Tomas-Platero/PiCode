@@ -61,6 +61,43 @@
 	color: var(--vscode-activityBar-foreground);
 }
 
+/*
+ * The activity bar paints its icons with a gradient: quiet at rest, blue to violet on the view in
+ * use and under the pointer. High contrast themes keep their own plain colour.
+ */
+.monaco-workbench .activitybar .action-item {
+	--picode-gradient-from: #9aa6c0;
+	--picode-gradient-to: #6d7690;
+}
+
+.monaco-workbench .activitybar .action-item:is(:hover, :focus, .active, .checked) {
+	--picode-gradient-from: #7cc4ff;
+	--picode-gradient-to: #b48cff;
+}
+
+.monaco-workbench.vs .activitybar .action-item {
+	--picode-gradient-from: #5c6782;
+	--picode-gradient-to: #3d4660;
+}
+
+.monaco-workbench.vs .activitybar .action-item:is(:hover, :focus, .active, .checked) {
+	--picode-gradient-from: #0a6fd1;
+	--picode-gradient-to: #7a3fe0;
+}
+
+.monaco-workbench:not(.hc-black, .hc-light) .activitybar .picode-icon {
+	stroke: var(--picode-gradient, currentColor);
+}
+
+.monaco-workbench:not(.hc-black, .hc-light) .activitybar .picode-icon [fill="currentColor"] {
+	fill: var(--picode-gradient, currentColor);
+}
+
+/* Icons painted through a mask (PiCode's own view, other extensions') take the same gradient. */
+.monaco-workbench:not(.hc-black, .hc-light) .activitybar .action-label.uri-icon:not(.picode-drawn) {
+	background-image: linear-gradient(135deg, var(--picode-gradient-from) 25%, var(--picode-gradient-to) 75%);
+}
+
 /* ---- Rest state ---- */
 
 .picode-icon :is(.k1, .k2, .k3, .well, .brush-tip, .eye, .key, .heart, .echo, .person-head, .star, .twinkle, .burst, .led, .line, .bar, .item, .shield, .bulb, .rays, .sparkle, .spark, .box, .slash, .node, .triangle, .mark, .plus, .book, .drop, .funnel, .piece, .paper) {

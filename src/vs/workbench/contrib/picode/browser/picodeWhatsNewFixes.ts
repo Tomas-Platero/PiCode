@@ -24,6 +24,14 @@ export interface IWhatsNewFix {
 export function whatsNewFixes(): readonly IWhatsNewFix[] {
 	return [
 		{
+			since: '5.0.0',
+			text: localize('picodeWhatsNew.fix.debuggerUpdate', "**A few improvements in the debugger.** The JavaScript debugger is updated, *Clear Condition* removes a breakpoint's condition in one step, and the editor's menu no longer offers *Run to Cursor* in files that can't have breakpoints."),
+		},
+		{
+			since: '5.0.0',
+			text: localize('picodeWhatsNew.fix.updateFailure', "**When an update fails, you can share what happened.** The notice has *Copy details* and *Report on GitHub*. They include only the message, the editor version and your system."),
+		},
+		{
 			since: '4.0.10',
 			text: localize('picodeWhatsNew.fix.clickablePaths', "**Paths in answers are links now.** When PiCode writes the path of a folder or a file, like `D:\\projects\\notes`, you can click it: a folder opens in File Explorer and a file opens with the program that handles it."),
 		},

@@ -1743,3 +1743,9 @@
 	margin: 4px 8px;
 	background: color-mix(in srgb, var(--vscode-foreground) 12%, transparent);
 }
+
+/* The sessions column already searches: the right bar offers no second Search tab. The text search
+   view itself stays, on its keyboard shortcut. */
+.monaco-workbench.picode-agent .part.sidebar .action-item:has(> .action-label[class*="activity-workbench-view-search-"]) {
+	display: none;
+}

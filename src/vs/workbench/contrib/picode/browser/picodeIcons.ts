@@ -428,6 +428,19 @@ function build(node: Node): SVGElement {
 	return element;
 }
 
+let gradients = 0;
+
+/**
+ * Paints a drawn icon with a gradient of its own, coloured by the CSS around it (`picodeIcons.css`).
+ * The gradient uses the drawing's coordinates, as a box-relative one would not paint straight lines.
+ */
+export function paintPicodeIconGradient(icon: SVGElement): void {
+	const id = `picode-gradient-${++gradients}`;
+	const stops: Node[] = ['from', 'to'].map((end, offset) => ['stop', { offset, style: `stop-color: var(--picode-gradient-${end})` }]);
+	icon.appendChild(build(['defs', {}, [['linearGradient', { id, gradientUnits: 'userSpaceOnUse', x1: 0, y1: 0, x2: 16, y2: 16 }, stops]]]));
+	icon.style.setProperty('--picode-gradient', `url(#${id})`);
+}
+
 /** The drawn icon for a key, or `undefined` when there is no drawing for it. */
 export function renderPicodeIcon(key: string): SVGElement | undefined {
 	const parts = ICONS[key];

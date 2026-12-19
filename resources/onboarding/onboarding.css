@@ -96,6 +96,8 @@ button:disabled {
 	/* The page is drawn bigger on large screens (`zoom` below); `vh` is not, so divide it back or the
 	   window ends up taller than the screen and the bottom is cut off. */
 	height: calc(100vh / var(--page-zoom, 1));
+	/* The one row is the window: a list of steps taller than it must scroll, not push the footer out. */
+	grid-template-rows: minmax(0, 1fr);
 }
 
 /* ---------------------------------------------------------------- rail */
@@ -104,6 +106,8 @@ button:disabled {
 	display: flex;
 	flex-direction: column;
 	gap: 28px;
+	min-height: 0;
+	overflow-y: auto;
 	padding: 26px 16px 18px;
 	background: var(--sidebar);
 	border-right: 1px solid var(--line);

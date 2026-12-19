@@ -720,4 +720,5 @@ KeybindingsRegistry.registerKeybindingRule({
 picodeActivityPages.set(VIEWLET_ID, {
 	commandId: PICODE_SHOW_EXTENSIONS_COMMAND_ID,
 	applies: configurationService => picodeLayoutOf(configurationService) === 'editor',
+	shows: editor => editor instanceof PicodeExtensionsInput,
 });

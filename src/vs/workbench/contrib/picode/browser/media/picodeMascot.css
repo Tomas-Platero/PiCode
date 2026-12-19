@@ -240,3 +240,192 @@
 		animation: none;
 	}
 }
+
+/* The debugging pose: the bug runs from spot to spot and the glass follows a beat behind. */
+.picode-mascot.debugging .mascot-bug {
+	animation: picode-mascot-scurry 4.4s ease-in-out infinite;
+}
+
+.picode-mascot.debugging .mascot-glass {
+	animation: picode-mascot-chase 4.4s ease-in-out infinite;
+}
+
+.picode-mascot.debugging.running :is(.mascot-bug, .mascot-glass) {
+	animation-duration: 2s;
+}
+
+/* Paused: caught. The bug only kicks under the glass. */
+.picode-mascot.debugging.found .mascot-bug {
+	transform-box: fill-box;
+	transform-origin: center;
+	animation: picode-mascot-caught 0.7s ease-in-out infinite;
+}
+
+.picode-mascot.debugging.found .mascot-glass {
+	animation: none;
+}
+
+@keyframes picode-mascot-scurry {
+	0%, 100% { transform: translate(0, 0); }
+	10%, 25% { transform: translate(-100px, 30px); }
+	38%, 52% { transform: translate(-50px, -55px); }
+	64%, 78% { transform: translate(10px, 45px); }
+	90% { transform: translate(0, 0); }
+}
+
+@keyframes picode-mascot-chase {
+	0%, 8%, 100% { transform: translate(0, 0); }
+	22%, 33% { transform: translate(-100px, 30px); }
+	49%, 60% { transform: translate(-50px, -55px); }
+	75%, 86% { transform: translate(10px, 45px); }
+	97% { transform: translate(0, 0); }
+}
+
+@keyframes picode-mascot-caught {
+	0%, 100% { transform: rotate(-8deg); }
+	50% { transform: rotate(8deg); }
+}
+
+.picode-still .picode-mascot.debugging *,
+.monaco-reduce-motion .picode-mascot.debugging * {
+	animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.picode-mascot.debugging * {
+		animation: none !important;
+	}
+}
+
+/* The control panel's robot reads a dashboard: its needle, bars and eyes say how things are going. */
+.picode-mascot.panel .mascot-body,
+.picode-mascot.panel .mascot-needle,
+.picode-mascot.panel .mascot-bar {
+	transform-box: fill-box;
+}
+
+.picode-mascot.panel .mascot-body {
+	transform-origin: 50% 100%;
+}
+
+.picode-mascot.panel .mascot-needle {
+	transform-origin: 50% 100%;
+	animation: picode-mascot-needle-idle 5s ease-in-out infinite;
+}
+
+.picode-mascot.panel .mascot-bar {
+	transform-origin: 50% 100%;
+	animation: picode-mascot-bar 3.2s ease-in-out infinite;
+}
+
+.picode-mascot.panel .mascot-bar.bar-2 {
+	animation-delay: 0.4s;
+}
+
+.picode-mascot.panel .mascot-bar.bar-3 {
+	animation-delay: 0.8s;
+}
+
+.picode-mascot.panel .mascot-eyes {
+	animation: picode-mascot-glance 6s ease-in-out infinite;
+}
+
+.picode-mascot.panel .mascot-tap {
+	transform-box: fill-box;
+	transform-origin: 0% 50%;
+	animation: picode-mascot-tap 3s ease-in-out infinite;
+}
+
+.picode-mascot.panel .mascot-redzone {
+	opacity: 0.55;
+}
+
+.picode-mascot.panel.busy .mascot-needle {
+	animation: picode-mascot-needle-work 2.4s ease-in-out infinite;
+}
+
+.picode-mascot.panel.busy .mascot-bar {
+	animation-duration: 1s;
+}
+
+.picode-mascot.panel.busy .mascot-tap {
+	animation-duration: 0.9s;
+}
+
+.picode-mascot.panel.busy .mascot-eyes {
+	animation-duration: 2.4s;
+}
+
+.picode-mascot.panel.busy .mascot-antenna {
+	animation-duration: 1.1s;
+}
+
+.picode-mascot.panel.alert .mascot-needle {
+	animation: picode-mascot-needle-alert 0.35s ease-in-out infinite;
+}
+
+.picode-mascot.panel.alert .mascot-redzone {
+	opacity: 1;
+	animation: picode-mascot-glow 0.7s ease-in-out infinite;
+}
+
+.picode-mascot.panel.alert .mascot-bar {
+	animation-duration: 0.6s;
+}
+
+.picode-mascot.panel.alert .mascot-body {
+	animation: picode-mascot-shake 0.5s ease-in-out infinite;
+}
+
+.picode-mascot.panel.alert .mascot-antenna {
+	animation-duration: 0.45s;
+}
+
+@keyframes picode-mascot-needle-idle {
+	0%, 100% { transform: rotate(-62deg); }
+	50% { transform: rotate(-52deg); }
+}
+
+@keyframes picode-mascot-needle-work {
+	0%, 100% { transform: rotate(-30deg); }
+	30% { transform: rotate(18deg); }
+	55% { transform: rotate(-8deg); }
+	80% { transform: rotate(34deg); }
+}
+
+@keyframes picode-mascot-needle-alert {
+	0%, 100% { transform: rotate(58deg); }
+	50% { transform: rotate(66deg); }
+}
+
+@keyframes picode-mascot-bar {
+	0%, 100% { transform: scaleY(0.55); }
+	50% { transform: scaleY(1); }
+}
+
+@keyframes picode-mascot-glance {
+	0%, 40%, 100% { transform: translateX(0); }
+	55%, 85% { transform: translateX(18px); }
+}
+
+@keyframes picode-mascot-tap {
+	0%, 60%, 100% { transform: rotate(0deg); }
+	75% { transform: rotate(-9deg); }
+}
+
+@keyframes picode-mascot-shake {
+	0%, 100% { transform: translateX(0); }
+	25% { transform: translateX(-12px); }
+	75% { transform: translateX(12px); }
+}
+
+.picode-still .picode-mascot.panel *,
+.monaco-reduce-motion .picode-mascot.panel * {
+	animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.picode-mascot.panel * {
+		animation: none;
+	}
+}

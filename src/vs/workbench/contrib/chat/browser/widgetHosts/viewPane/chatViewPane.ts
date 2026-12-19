@@ -486,6 +486,16 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 	}
 
 	/** Starts a brand new draft tab: its own identity, empty, in front. */
+	/** PiCode: brings forward a new chat that is still blank, when there is one, instead of adding another. */
+	async showUnusedSession(): Promise<boolean> {
+		const resource = this.chatSessionTabs?.unused();
+		if (!resource) {
+			return false;
+		}
+		await this.openSessionResource(resource);
+		return true;
+	}
+
 	private async newDraft(): Promise<URI | undefined> {
 		this.loadSessionCts.value?.cancel();
 		const model = await this.startNewLocalSession();

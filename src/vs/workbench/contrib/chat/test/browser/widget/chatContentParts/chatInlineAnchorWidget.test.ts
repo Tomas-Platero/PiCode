@@ -15,6 +15,7 @@ import { IChatMarkdownAnchorService } from '../../../../browser/widget/chatConte
 import { MarkdownString } from '../../../../../../../base/common/htmlContent.js';
 import { ChatQueryTitlePart } from '../../../../browser/widget/chatContentParts/chatConfirmationWidget.js';
 import { getChatMarkdownRenderOptions } from '../../../../browser/widget/chatContentMarkdownRenderer.js';
+import { ChatEditPillElement } from '../../../../browser/widget/chatContentParts/chatEditPillElement.js';
 
 suite('ChatInlineAnchorWidget Metadata Validation', () => {
 	const store = ensureNoDisposablesAreLeakedInTestSuite();
@@ -52,6 +53,23 @@ suite('ChatInlineAnchorWidget Metadata Validation', () => {
 
 		const widget = element.querySelector('.chat-inline-anchor-widget');
 		assert.ok(widget, 'Widget should be rendered for link with vscodeLinkType query parameter');
+	});
+
+	test('inline file references and edit pills provide a decorative foreground-layer slot', () => {
+		const element = createTestElement('file.ts', 'file:///file.ts?vscodeLinkType=file');
+		renderFileWidgets(element, instantiationService, mockAnchorService, disposables);
+		const pill = store.add(instantiationService.createInstance(ChatEditPillElement));
+		pill.setUri(URI.file('/file.ts'));
+		const hosts = [
+			element.querySelector('.chat-inline-anchor-widget .icon'),
+			pill.element.querySelector('.chat-codeblock-pill-widget .icon'),
+		];
+		assert.deepStrictEqual(hosts.map(host => ({
+			file: host?.classList.contains('file-icon'),
+			layered: host?.classList.contains('monaco-file-icon-wrapper'),
+			decorative: host?.getAttribute('aria-hidden'),
+			layers: host?.querySelectorAll('.monaco-file-icon').length,
+		})), Array(2).fill({ file: true, layered: true, decorative: 'true', layers: 1 }));
 	});
 
 	test('renders widget for empty link text', () => {

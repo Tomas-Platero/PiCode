@@ -349,6 +349,10 @@ interface IChatToolConfirmationCarouselEntry extends IDisposable {
 	readonly part: ChatToolConfirmationCarouselPart;
 }
 
+
+/** The default model last written from a chat's own model picker; see `setCurrentLanguageModel`. */
+let modelPickedInChat: string | undefined;
+
 export class ChatInputPart extends Disposable implements IHistoryNavigationWidget {
 	private static _counter = 0;
 
@@ -1057,7 +1061,11 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
 				// empty**: choosing a default in PiCode's setup is an explicit act, and leaving
 				// the open chat on the previous model is what made that click look like it did
 				// nothing.
-				if (!this._modelSelectionController.applyConfiguredDefault() && this.configurationService.getValue<string>(ChatConfiguration.DefaultModel)) {
+				// A default picked in a chat's own bar seeds new chats only: the other open chats keep theirs.
+				const configured = this.configurationService.getValue<string>(ChatConfiguration.DefaultModel);
+				if (configured && configured === modelPickedInChat) {
+					this._modelSelectionController.applyConfiguredDefault();
+				} else if (!this._modelSelectionController.applyConfiguredDefault() && configured) {
 					this._modelSelectionController.applyConfiguredDefault(true);
 				}
 			}
@@ -1833,6 +1841,12 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
 			}
 			if (persistSelection) {
 				storeSelectedModel(this.storageService, this.location, this.getSelectedModelTarget(), model.identifier);
+				// PiCode: the model picked in the chat bar is the one new chats start on.
+				const id = model.metadata.id;
+				if (this.location === ChatAgentLocation.Chat && id && this.configurationService.getValue<string>(ChatConfiguration.DefaultModel) !== id) {
+					modelPickedInChat = id;
+					void this.configurationService.updateValue(ChatConfiguration.DefaultModel, id);
+				}
 			}
 			this._syncInputStateToModel();
 		};

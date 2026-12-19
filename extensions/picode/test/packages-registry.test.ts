@@ -126,9 +126,24 @@ test('the catalog payload becomes rows sorted by downloads, nameless entries ski
 
 	// The entry without a name cannot be shown or installed: it is not a row.
 	assert.deepStrictEqual(rows, [
-		{ name: 'sample-pi', description: 'A package for pi', publisher: 'quintin', version: '1.2.3', downloads: 5000 },
-		{ name: 'little-used', version: '0.1.0', downloads: 12 },
+		{ name: 'sample-pi', description: 'A package for pi', publisher: 'quintin', version: '1.2.3', downloads: 5000, unchecked: true },
+		{ name: 'little-used', version: '0.1.0', downloads: 12, unchecked: true },
 	]);
+});
+
+test('the catalog leaves out what PiCode leaves behind and what only works in the terminal', async () => {
+	const fetchFn = fetchAnswering(catalogPayload(
+		{ name: '@heyhuynhgiabuu/pi-pretty', downloads: 900 },
+		{ name: 'pi-btw', downloads: 800 },
+		{ name: 'pi-memory', downloads: 700 },
+		{ name: 'pi-lens', downloads: 600 },
+	));
+
+	const rows = await searchPackages('filter-probe', { fetchFn, now: () => 0 });
+
+	assert.deepStrictEqual(rows.map(row => row.name), ['pi-lens']);
+	// pi-lens was among the scanned ones; a name nobody has looked at is said so.
+	assert.strictEqual(rows[0].unchecked, undefined);
 });
 
 test('a payload that says nothing this module understands is an empty list', async () => {
@@ -149,7 +164,7 @@ test('a non-OK catalog answer is an empty list, said out loud and not cached', a
 
 	// A failure is not an answer: the next ask goes back to the network.
 	const good = fetchAnswering(catalogPayload({ name: 'recovered', downloads: 1 }));
-	assert.deepStrictEqual(await searchPackages('failing-probe', { fetchFn: good, now: () => 0 }), [{ name: 'recovered', downloads: 1 }]);
+	assert.deepStrictEqual(await searchPackages('failing-probe', { fetchFn: good, now: () => 0 }), [{ name: 'recovered', downloads: 1, unchecked: true }]);
 	assert.strictEqual(good.calls.length, 1);
 });
 
@@ -161,7 +176,7 @@ test('a network error is an empty list, said out loud and not cached', async () 
 	assert.ok(lines[0].includes('ENOTFOUND'));
 
 	const good = fetchAnswering(catalogPayload({ name: 'back', downloads: 1 }));
-	assert.deepStrictEqual(await searchPackages('down-probe', { fetchFn: good, now: () => 0 }), [{ name: 'back', downloads: 1 }]);
+	assert.deepStrictEqual(await searchPackages('down-probe', { fetchFn: good, now: () => 0 }), [{ name: 'back', downloads: 1, unchecked: true }]);
 	assert.strictEqual(good.calls.length, 1);
 });
 

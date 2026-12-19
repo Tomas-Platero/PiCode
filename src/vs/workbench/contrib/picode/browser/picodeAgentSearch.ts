@@ -3,6 +3,9 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
+import { VIEWLET_ID as SEARCH_VIEWLET_ID } from '../../../services/search/common/search.js';
+import { picodeActivityPages } from '../../../common/picodeActivityPages.js';
+import { picodeLayoutOf } from './picodeLayoutStyle.js';
 import { $, addDisposableListener, append, clearNode, EventType, getWindow } from '../../../../base/browser/dom.js';
 import { StandardKeyboardEvent } from '../../../../base/browser/keyboardEvent.js';
 import { disposableTimeout } from '../../../../base/common/async.js';
@@ -461,4 +464,10 @@ registerAction2(class PicodeAgentSearchAction extends Action2 {
 	run(accessor: ServicesAccessor): void {
 		showPicodeSearch(accessor);
 	}
+});
+
+// The Editor layout's Search icon opens this window too; the text search view keeps its shortcut.
+picodeActivityPages.set(SEARCH_VIEWLET_ID, {
+	commandId: PICODE_AGENT_SEARCH_COMMAND_ID,
+	applies: configurationService => picodeLayoutOf(configurationService) === 'editor',
 });

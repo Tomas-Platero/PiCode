@@ -61,6 +61,8 @@ interface IPackageCatalogRow {
 	readonly version?: string;
 	readonly downloads?: number;
 	readonly date?: string;
+	/** Nobody has looked at this package for PiCode yet. */
+	readonly unchecked?: boolean;
 }
 
 /** How the browse list is ordered. */
@@ -103,6 +105,10 @@ interface IPiPackageRow {
 	readonly state?: 'enabled' | 'disabled';
 	/** Where the declaration was found: the user profile, or a workspace's `.pi`. */
 	readonly scope?: 'user' | 'workspace';
+	/** Why the package does nothing useful in PiCode, when the connector knows. */
+	readonly warning?: string;
+	/** Nobody has looked at this package for PiCode yet. */
+	readonly unchecked?: boolean;
 	/** The update check's answer for this row, merged in after the table has rendered. */
 	readonly update?: IPiPackageUpdateStatus;
 }
@@ -411,14 +417,18 @@ class PluginPiPackageRowRenderer implements IListRenderer<IPluginPiPackageItemEn
 		const disabled = row.state === 'disabled';
 		const declared = row.source !== undefined;
 		// The label has its own span: writing the badge's text would drop the warning glyph.
+		const unsupported = !disabled && row.warning !== undefined;
 		templateData.stateLabel.textContent = disabled
 			? localize('packageStateDisabled', "Off")
-			: declared
+			: unsupported
+				? localize('packageStateUnsupported', "Won't work here")
+				: declared
 				? localize('packageStateEnabled', "On")
 				: localize('packageStateNotLoaded', "Needs a reinstall");
 		templateData.stateText.classList.toggle('disabled', disabled);
 		templateData.stateText.classList.toggle('enabled', !disabled && declared);
-		templateData.stateText.classList.toggle('not-loaded', !disabled && !declared);
+		templateData.stateText.classList.toggle('not-loaded', unsupported || (!disabled && !declared));
+		templateData.stateText.classList.toggle('enabled', !disabled && declared && !unsupported);
 		templateData.container.classList.toggle('disabled', disabled);
 
 		// The update check's answer, said in the row's own voice: a row that is behind says what
@@ -432,6 +442,16 @@ class PluginPiPackageRowRenderer implements IListRenderer<IPluginPiPackageItemEn
 		templateData.warn.style.display = 'none';
 		templateData.warn.title = '';
 		templateData.stateText.title = '';
+		if (unsupported) {
+			// The reason, said where it is read: under the name, and again on the badge.
+			templateData.updateHint.style.display = '';
+			templateData.updateHint.textContent = row.warning ?? '';
+			templateData.stateText.title = row.warning ?? '';
+		} else if (!disabled && row.unchecked) {
+			// Not a warning: nobody has looked at this package for PiCode yet.
+			templateData.updateHint.style.display = '';
+			templateData.updateHint.textContent = localize('packageNotChecked', "Not checked yet");
+		}
 		if (!disabled && update?.state === 'behind' && update.latest) {
 			templateData.updateHint.textContent = `→ ${update.latest}`;
 			templateData.stateText.title = localize('packageUpdateBehindTitle', "Version {0} is ready (you have {1})", update.latest, row.version ?? '?');
@@ -669,7 +689,8 @@ function npmPackageToMarketplacePlugin(row: IPackageCatalogRow): IMarketplacePlu
 	};
 	return {
 		name: row.name,
-		description: row.description ?? '',
+		// "Not checked" leads the line: the browse list has no badge slot of its own.
+		description: row.unchecked ? `${localize('packageNotChecked', "Not checked yet")} · ${row.description ?? ''}`.replace(/ · $/, '') : row.description ?? '',
 		version: row.version ?? '',
 		source: 'npm',
 		sourceDescriptor: { kind: PluginSourceKind.Npm, package: row.name },

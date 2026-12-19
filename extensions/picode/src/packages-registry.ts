@@ -22,6 +22,9 @@
  * editor-only parts (the profile in force, the bundled pi CLI) and hands them in.
  */
 
+import { isLeftBehindPackage } from './left-behind-packages';
+import { knownPackageWarning } from './package-warnings';
+import { isCheckedPackage } from './reviewed-packages';
 import { execFile } from 'node:child_process';
 import { cacheKey, cachedModels, storeModels, type CacheEntry } from './models-cache';
 import { withProductEnv } from './product-env';
@@ -41,6 +44,8 @@ export interface PackageSearchRow {
 	readonly downloads?: number;
 	/** When the latest version was published (ISO), when the payload carries it. */
 	readonly date?: string;
+	/** Nobody has looked at this package for PiCode yet (see `reviewed-packages.ts`). */
+	readonly unchecked?: true;
 }
 
 /**
@@ -115,6 +120,10 @@ function parseCatalog(payload: unknown): PackageSearchRow[] {
 		if (typeof manifest?.name !== 'string' || manifest.name.length === 0) {
 			continue;
 		}
+		// Not offered: what PiCode leaves behind, and what is known to do nothing outside the terminal.
+		if (isLeftBehindPackage(manifest.name) || knownPackageWarning(manifest.name) !== undefined) {
+			continue;
+		}
 		const row: {
 			name: string;
 			description?: string;
@@ -122,6 +131,7 @@ function parseCatalog(payload: unknown): PackageSearchRow[] {
 			version?: string;
 			downloads?: number;
 			date?: string;
+			unchecked?: true;
 		} = { name: manifest.name };
 		if (typeof manifest.description === 'string') {
 			row.description = manifest.description;
@@ -136,6 +146,9 @@ function parseCatalog(payload: unknown): PackageSearchRow[] {
 		row.downloads = downloads;
 		if (typeof manifest.date === 'string') {
 			row.date = manifest.date;
+		}
+		if (!isCheckedPackage(manifest.name)) {
+			row.unchecked = true;
 		}
 		rows.push({ row, downloads });
 	}

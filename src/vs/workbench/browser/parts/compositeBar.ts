@@ -703,7 +703,14 @@ interface ICompositeBarModelItem extends ICompositeBarItem {
 class CompositeBarModel {
 
 	private _items: ICompositeBarModelItem[] = [];
-	get items(): ICompositeBarModelItem[] { return this._items; }
+	get items(): ICompositeBarModelItem[] {
+		// PiCode: its own icon always leads the bar, whatever order was saved or dragged.
+		const own = this._items.findIndex(item => item.id === 'workbench.view.extension.picode-status');
+		if (own > 0) {
+			this._items.unshift(...this._items.splice(own, 1));
+		}
+		return this._items;
+	}
 
 	private readonly options: ICompositeBarOptions;
 

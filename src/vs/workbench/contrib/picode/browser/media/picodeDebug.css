@@ -1,0 +1,485 @@
+/*---------------------------------------------------------------------------------------------
+ *  Copyright (c) PiCode. All rights reserved.
+ *  Licensed under the MIT License. See License.txt in the project root for license information.
+ *--------------------------------------------------------------------------------------------*/
+
+/* The debug page (picodeDebug.ts): start cards when idle; controls, stack, code and values while debugging. */
+
+.picode-debug {
+	--picode-debug-rule: color-mix(in srgb, var(--vscode-foreground) 12%, transparent);
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+	font-size: 13px;
+}
+
+.monaco-workbench .picode-debug[tabindex="-1"]:focus {
+	outline: none !important;
+}
+
+.picode-debug button {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	font: inherit;
+	color: inherit;
+	background: transparent;
+	border: 1px solid transparent;
+	border-radius: 8px;
+	cursor: pointer;
+}
+
+.picode-debug button:disabled {
+	opacity: 0.45;
+	cursor: default;
+}
+
+.picode-debug button:focus-visible,
+.picode-debug input:focus-visible,
+.picode-debug .picode-debug-value:focus-visible {
+	outline: 1px solid var(--vscode-focusBorder);
+}
+
+.picode-debug .picode-debug-primary {
+	padding: 6px 12px;
+	background: var(--vscode-button-background);
+	color: var(--vscode-button-foreground);
+}
+
+.picode-debug .picode-debug-plain,
+.picode-debug .picode-debug-tool,
+.picode-debug .picode-debug-stop {
+	padding: 6px 12px;
+	border-color: var(--picode-debug-rule);
+}
+
+.picode-debug .picode-debug-tool:not(:disabled):hover,
+.picode-debug .picode-debug-plain:hover,
+.picode-debug .picode-debug-row:hover {
+	background: var(--vscode-list-hoverBackground);
+}
+
+.picode-debug-idle {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	margin: auto 0;
+	padding: 32px 24px;
+	overflow: auto;
+}
+
+.picode-debug-idle > .picode-mascot,
+.picode-debug-waiting > .picode-mascot {
+	width: 150px;
+	flex: none;
+}
+
+.picode-debug-idle h2 {
+	margin: 14px 0 4px;
+}
+
+.picode-debug-idle p {
+	margin: 0 0 20px;
+	color: var(--vscode-descriptionForeground);
+}
+
+.picode-debug-cards {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+	gap: 12px;
+	width: min(700px, 100%);
+}
+
+.picode-debug .picode-debug-card {
+	gap: 12px;
+	padding: 14px;
+	text-align: left;
+	border-color: var(--picode-debug-rule);
+	background: color-mix(in srgb, var(--vscode-foreground) 4%, transparent);
+	border-radius: 12px;
+}
+
+.picode-debug .picode-debug-card:hover {
+	border-color: var(--vscode-focusBorder);
+}
+
+.picode-debug-card > .codicon {
+	font-size: 22px;
+	color: var(--vscode-textLink-foreground);
+}
+
+.picode-debug-cardtext {
+	display: flex;
+	flex-direction: column;
+	flex: 1;
+	min-width: 0;
+}
+
+.picode-debug-cardtext small {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	color: var(--vscode-descriptionForeground);
+}
+
+.picode-debug-actions {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 10px;
+	margin-top: 20px;
+}
+
+.picode-debug-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	padding: 10px 14px;
+	border-bottom: 1px solid var(--picode-debug-rule);
+}
+
+.picode-debug .picode-debug-go {
+	padding: 6px 14px;
+	background: #1f7a45;
+	color: #fff;
+}
+
+.picode-debug .picode-debug-stop {
+	color: var(--vscode-debugIcon-stopForeground);
+}
+
+
+
+.picode-debug-columns {
+	display: flex;
+	flex: 1;
+	min-height: 0;
+}
+
+.picode-debug-side {
+	width: 220px;
+	flex: none;
+	overflow: auto;
+	padding: 8px;
+	border-right: 1px solid var(--picode-debug-rule);
+}
+
+.picode-debug-side.right {
+	width: 260px;
+	border-right: none;
+	border-left: 1px solid var(--picode-debug-rule);
+}
+
+.picode-debug h4 {
+	margin: 10px 6px 6px;
+	font-size: 11px;
+	text-transform: uppercase;
+	color: var(--vscode-descriptionForeground);
+}
+
+.picode-debug .picode-debug-row {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 0;
+	width: 100%;
+	padding: 5px 8px;
+	text-align: left;
+}
+
+.picode-debug .picode-debug-row.breakpoint {
+	flex-direction: row;
+	align-items: center;
+	gap: 6px;
+}
+
+.picode-debug-row.breakpoint > .codicon {
+	color: var(--vscode-debugIcon-breakpointForeground);
+}
+
+.picode-debug .picode-debug-row.on {
+	background: var(--vscode-list-inactiveSelectionBackground);
+}
+
+.picode-debug-row > span:not(.codicon),
+.picode-debug-row small {
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.picode-debug-row small {
+	color: var(--vscode-descriptionForeground);
+}
+
+.picode-debug-middle {
+	display: flex;
+	flex-direction: column;
+	flex: 1;
+	min-width: 0;
+}
+
+.picode-debug-code {
+	flex: 2;
+	min-height: 0;
+	overflow: hidden;
+}
+
+.picode-debug-editor {
+	height: 100%;
+}
+
+.picode-debug-waiting {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	height: 100%;
+	color: var(--vscode-descriptionForeground);
+}
+
+.picode-debug-helper {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 10px;
+	margin: 10px 14px;
+	padding: 6px 12px;
+	border: 1px solid color-mix(in srgb, var(--vscode-focusBorder) 50%, transparent);
+	border-radius: 10px;
+	background: color-mix(in srgb, var(--vscode-focusBorder) 10%, transparent);
+}
+
+.picode-debug-helper > .picode-mascot {
+	width: 62px;
+	height: 52px;
+	margin: 0;
+	flex: none;
+}
+
+.picode-debug-said {
+	flex: 1;
+	min-width: 160px;
+}
+
+.picode-debug-console {
+	display: flex;
+	flex-direction: column;
+	flex: 1;
+	min-height: 140px;
+	padding: 0 8px 8px;
+	border-top: 1px solid var(--picode-debug-rule);
+}
+
+.picode-debug-output {
+	flex: 1;
+	overflow: auto;
+	padding: 0 6px;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+	user-select: text;
+	font: 12px/18px var(--monaco-monospace-font);
+}
+
+.picode-debug .picode-debug-input {
+	box-sizing: border-box;
+	width: 100%;
+	padding: 6px 10px;
+	font: 12px var(--monaco-monospace-font);
+	color: var(--vscode-input-foreground);
+	background: var(--vscode-input-background);
+	border: 1px solid var(--picode-debug-rule);
+	border-radius: 8px;
+}
+
+.picode-debug-value {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	padding: 3px 8px;
+	font: 12px/18px var(--monaco-monospace-font);
+}
+
+.picode-debug-value.parent {
+	cursor: pointer;
+}
+
+.picode-debug-value.parent > span::before {
+	content: '▸ ';
+}
+
+.picode-debug-value.parent[aria-expanded="true"] > span::before {
+	content: '▾ ';
+}
+
+.picode-debug-value b {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-weight: normal;
+	color: var(--vscode-debugTokenExpression-string);
+}
+
+/* The page has these controls itself: the workbench's floating bar would be a second set. */
+.monaco-workbench:has(.part.editor .picode-debug) .debug-toolbar {
+	display: none !important;
+}
+
+.picode-debug-result {
+	width: min(700px, 100%);
+	margin-bottom: 14px;
+	border: 1px solid var(--picode-debug-rule);
+	border-radius: 12px;
+}
+
+
+
+.picode-debug {
+	container-type: inline-size;
+}
+
+.picode-debug-sectionhead {
+	display: flex;
+	align-items: center;
+	gap: 2px;
+}
+
+.picode-debug-sectionhead h4 {
+	flex: 1;
+}
+
+.picode-debug .picode-debug-icon {
+	flex: none;
+	padding: 3px;
+	color: var(--vscode-descriptionForeground);
+}
+
+.picode-debug .picode-debug-icon:hover {
+	color: var(--vscode-foreground);
+	background: var(--vscode-toolbar-hoverBackground);
+}
+
+.picode-debug-breakpoint {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	padding: 0 4px;
+}
+
+.picode-debug-breakpoint > span {
+	padding: 5px 0;
+}
+
+.picode-debug .picode-debug-breakpoint > .picode-debug-row {
+	flex: 1;
+	min-width: 0;
+}
+
+.picode-debug-idle > .picode-debug-result {
+	flex: none;
+	margin-top: 14px;
+}
+
+.picode-debug-idle > .picode-debug-result > .picode-debug-sectionhead {
+	padding: 0 8px;
+}
+
+
+.picode-debug .picode-debug-more {
+	padding: 4px 8px;
+	font-size: 12px;
+	color: var(--vscode-textLink-foreground);
+}
+
+.picode-debug .picode-debug-row.library {
+	opacity: 0.6;
+}
+
+.picode-debug-said {
+	display: flex;
+	flex-direction: column;
+}
+
+.picode-debug-said strong {
+	font-weight: 600;
+}
+
+.picode-debug-said small {
+	color: var(--vscode-descriptionForeground);
+}
+
+.picode-debug-helper.failed {
+	border-color: var(--vscode-editorError-foreground);
+	background: color-mix(in srgb, var(--vscode-editorError-foreground) 10%, transparent);
+}
+
+.picode-debug-output > .error {
+	color: var(--vscode-editorError-foreground);
+}
+
+.picode-debug-output > .warning {
+	color: var(--vscode-editorWarning-foreground);
+}
+
+.picode-debug-value > span {
+	flex: none;
+	max-width: 55%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.picode-debug-value > b {
+	flex: 1;
+	min-width: 0;
+	text-align: right;
+}
+
+.picode-debug-value > .picode-debug-input {
+	flex: 1;
+	min-width: 0;
+	padding: 1px 6px;
+}
+
+.picode-debug .picode-debug-value > .picode-debug-icon {
+	display: none;
+	padding: 0;
+}
+
+.picode-debug .picode-debug-value:hover > .picode-debug-icon,
+.picode-debug .picode-debug-value:focus-within > .picode-debug-icon {
+	display: inline-flex;
+}
+
+.picode-debug-value.scope {
+	font-weight: 600;
+}
+
+/* A narrow page keeps the code and the controls; the side columns get thinner. */
+@container (max-width: 1000px) {
+	.picode-debug-side,
+	.picode-debug-side.right {
+		width: 170px;
+	}
+
+}
+
+.picode-debug-value.watched > span::before {
+	content: '\eb7f';
+	margin-right: 4px;
+	font: 12px/1 codicon;
+	vertical-align: -1px;
+	color: var(--vscode-descriptionForeground);
+}
+
+.picode-debug-breakpoint.errors {
+	margin-bottom: 4px;
+}
+
+/* Sits at the far end of the controls, away from the buttons that act on the program. */
+.picode-debug-toolbar .picode-debug-float {
+	margin-left: auto;
+}

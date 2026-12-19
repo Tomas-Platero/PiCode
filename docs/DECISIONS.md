@@ -569,6 +569,28 @@ certificate advisory, and 42.11 is the same Electron major. `build/checksums/ele
 regenerated from Electron's own `SHASUMS256.txt`, name by name. Gulp 4 stays: jumping to 5 is a
 major change to the build system, and its advisories are development-only.
 
+**Addendum (2026-12-18) — declared 1.151.0, with the pieces of 1.150 and 1.151 that fit this tree.**
+VS Code 1.150.0 and 1.151.0 were out (*"revisa VSCODE y dame una lista"*, *"si y añade todo lo nuevo"*).
+The stable extension API (`src/vscode-dts/vscode.d.ts`) only gains `workspace.isAgentManaged` (a boolean)
+between 1.149.0 and 1.151.0, so the number moves and the property is added; PiCode never manages a
+workspace for agent sessions, so it is always `false`. Brought, upstream commit in brackets:
+- the Rust/WebAssembly diff algorithm as the default for the diff and merge editors (11c2e28037);
+- the **Modern Color** file icon theme (a8c318e554, a5e8a11e8a, 4a947cd3fc): icons with their own colors
+  next to the monochrome ones, rendered through `IconLabel`'s new `.monaco-file-icon` element; the explorer
+  rename box, the chat file pill and the Getting Started page were adapted to it;
+- the JavaScript debugger as 1.151.0 (fcd57bb762) and four debugger fixes: remove a breakpoint condition
+  quickly (6ca2c60260), no duplicated entries in the Edit Breakpoint submenus (f9d0e95673), *Run to Cursor*
+  and *Add to Watch* hidden in editors without breakpoints, and the session name shown when only one
+  session is active (4cd2c76cac, 487f412a18), and *Stop* as the default for sessions in a stop-all
+  compound (f3e4640e9f; its unit test is not ported).
+Not brought, with the reason: the multi diff editor **cards** variant and structural changes (the tree has
+only the 1.146 file list, not the variant they build on); the Git fixes of 1.151 (SHA-256 object IDs, literal
+names when discarding untracked files, checkout recovery, autostash labels: `extensions/git` is far enough
+behind that the patches interlock, and applying part of them broke the extension); the icon picker's
+search by meaning, the rounded cursor option, links opened to the side or in a modal, the Markdown editor
+gutter and Mermaid editing, and the empty-editor actions list; the GPU renderer of 1.150 is experimental and
+needs packages this tree does not carry; the rest is Copilot, the Agents window or the cloud.
+
 ## ADR-017 — Cloud sync is a Pro feature; the free plan is an account, not storage
 
 **Status:** accepted.
@@ -1411,6 +1433,11 @@ play. Unverified in a running editor.
 - **Por qué quitarlo y no solo apagarlo:** hace lo mismo que pi-web-access, que ya busca con DeepSeek
   (`provider: deepseek`), y su `web_search` choca con la del paquete del producto.
 - `@rohaquinlop/pi-deepseek-cache` es otro paquete (caché de DeepSeek) y se queda.
+
+### Adenda 9 (2026-12-18) · `@heyhuynhgiabuu/pi-pretty` sale del perfil
+
+* **Síntoma:** cada chat decía «La extensión «pi-pretty» no se pudo cargar». pi lo da por fallido porque el paquete (un embellecedor del terminal que llegó al importar el pi del equipo) vuelve a registrar `read`, `find` y `grep`, que `quiet-tools` de gentle-pi ya tiene. Medido cargando el perfil con el cargador real de pi: los tres choques, ningún otro fallo.
+* **Decisión:** como `pi-deepseek-search`, se quita de las declaraciones del perfil al arrancar y al actualizar, y la importación ya no lo trae. El editor pinta sus propias filas de herramientas, así que no se pierde nada.
 
 ### Adenda 8 (2026-12-12) · La carpeta temporal por sesión de gentle-pi, fuera; y dos avisos técnicos, fuera del chat
 

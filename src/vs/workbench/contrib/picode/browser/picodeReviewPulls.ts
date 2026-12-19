@@ -17,11 +17,13 @@ import { URI } from '../../../../base/common/uri.js';
 import { localize } from '../../../../nls.js';
 import { ICommandService } from '../../../../platform/commands/common/commands.js';
 import { IOpenerService } from '../../../../platform/opener/common/opener.js';
-import { ACTION_ID_NEW_CHAT } from '../../chat/browser/actions/chatActions.js';
+import { IViewsService } from '../../../services/views/common/viewsService.js';
+import { IChatWidgetService } from '../../chat/browser/chat.js';
 import { IPicodeConnectorService, PicodePullDetail, PicodePullList, PicodePullsState } from './account/issues/picodeConnectorService.js';
 import { buildPullFixPrompt, IPicodeFixTarget } from './account/issues/picodeIssuePrompt.js';
 import { IPicodePullComment } from './account/issues/picodePulls.js';
 import { IPicodeProEntitlement } from './account/picodeProEntitlement.js';
+import { openPicodeChatDraft } from './picodeChatDraft.js';
 import { buildPicodeMascot } from './picodeMascot.js';
 
 /** How long what was read counts as current: the page redraws often and each read is several calls. */
@@ -45,6 +47,8 @@ export class PicodeReviewPulls extends Disposable {
 		@IPicodeProEntitlement private readonly entitlement: IPicodeProEntitlement,
 		@ICommandService private readonly commandService: ICommandService,
 		@IOpenerService private readonly openerService: IOpenerService,
+		@IChatWidgetService private readonly chatWidgetService: IChatWidgetService,
+		@IViewsService private readonly viewsService: IViewsService,
 	) {
 		super();
 	}
@@ -220,8 +224,7 @@ export class PicodeReviewPulls extends Disposable {
 	/** Puts the request in a new chat, written but NOT sent: the person reads it and decides. */
 	private async fix(pull: { number: number; branch: string; url: string }, target: IPicodeFixTarget): Promise<void> {
 		await this.leave();
-		await this.commandService.executeCommand(ACTION_ID_NEW_CHAT);
-		await this.commandService.executeCommand('workbench.action.chat.open', { query: buildPullFixPrompt(pull, target), isPartialQuery: true, mode: 'agent' });
+		await openPicodeChatDraft(this.commandService, this.chatWidgetService, this.viewsService, buildPullFixPrompt(pull, target));
 	}
 
 	private problem(into: HTMLElement, state: Exclude<PicodePullsState, 'ok'>): void {

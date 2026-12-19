@@ -14,7 +14,7 @@ import { Event } from '../../../../base/common/event.js';
 import { CodeWindow } from '../../../../base/browser/window.js';
 import { Disposable, DisposableStore, toDisposable } from '../../../../base/common/lifecycle.js';
 import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase } from '../../../common/contributions.js';
-import { PICODE_DRAWN_CODICONS, renderPicodeIcon } from './picodeIcons.js';
+import { paintPicodeIconGradient, PICODE_DRAWN_CODICONS, renderPicodeIcon } from './picodeIcons.js';
 
 /** The parts of the window whose icons are drawn, plus every chat and PiCode's own pages (Memory, Artifacts, Extensions). The rest of the editor area and the panels' contents are left alone. */
 const PARTS = '.part.statusbar, .part.titlebar, .part.activitybar, .part.auxiliarybar, .part.sidebar, .part.panel > .composite.title, .interactive-session, .picode-memory, .picode-artifacts, .picode-extensions';
@@ -118,6 +118,9 @@ function sync(element: Element): void {
 	}
 	const icon = renderPicodeIcon(key);
 	if (icon) {
+		if (element.closest('.part.activitybar')) {
+			paintPicodeIconGradient(icon);
+		}
 		element.classList.add(DRAWN_CLASS);
 		element.appendChild(icon);
 		if (isUri) {

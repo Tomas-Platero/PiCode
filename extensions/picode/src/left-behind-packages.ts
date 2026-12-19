@@ -29,6 +29,8 @@ export const LEFT_BEHIND_PACKAGE_NAMES: readonly string[] = [
 	'pi-memory',
 	// Its `web_search` clashes with pi-web-access's (ADR-031, addendum 7).
 	'pi-deepseek-search',
+	// Terminal-only, and its read/find/grep clash with gentle-pi's in every chat.
+	'@heyhuynhgiabuu/pi-pretty',
 ];
 
 /**

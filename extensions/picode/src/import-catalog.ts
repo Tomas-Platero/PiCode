@@ -7,6 +7,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSyn
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { isLeftBehindPackage, packageNameOf } from './left-behind-packages';
+import { knownPackageWarning } from './package-warnings';
 import { normalizedServerEntry } from './mcpServers';
 import { isProductPackage } from './product-packages';
 import { importProfile, type ImportSelection } from './profile-import';
@@ -239,7 +240,8 @@ export function scanPiProfile(profile: string, ownProfile?: string): SourceCatal
 		}
 		const name = packageNameOf(source);
 		if (!isProductPackage(name) && !own.packages.has(name)) {
-			packages.push({ id: source, ...packageLabel(source) });
+			const warning = knownPackageWarning(source);
+			packages.push({ id: source, ...packageLabel(source), ...(warning === undefined ? {} : { description: warning }) });
 		}
 	}
 	const preferences = settings === undefined ? 0 : Object.keys(settings).filter(key => key !== 'packages').length;

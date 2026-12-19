@@ -1,0 +1,47 @@
+/*---------------------------------------------------------------------------------------------
+ *  Copyright (c) PiCode. All rights reserved.  Licensed under the MIT License.
+ *  See License.txt in the project root for license information.
+ *--------------------------------------------------------------------------------------------*/
+
+/**
+ * Which windows PiCode may look at or use (docs/CONTROL-DEL-PC.md). Decided here, in the editor, from
+ * what Windows says about the window; never by the model or by anything written on screen.
+ *
+ * No `vscode` import, so `node --test` runs this file directly.
+ */
+
+export interface ComputerWindow {
+	readonly window: number;
+	readonly pid: number;
+	/** The program's name, lower case and without `.exe`. */
+	readonly app: string;
+	readonly title: string;
+	/** The window class. */
+	readonly kind: string;
+	/** Run as administrator, or Windows would not say. */
+	readonly elevated: boolean;
+}
+
+/** `blocked` is never seen or touched; `view` is seen but never clicked or typed into. */
+export type ComputerTier = 'blocked' | 'view' | 'full';
+
+/** PiCode and other assistants (their permission cards), secrets and Windows' own security. */
+const BLOCKED = /^(?:picode.*|claude|chatgpt|codex|antigravity|copilot|startmenuexperiencehost|searchhost|searchapp|shellexperiencehost|keepass.*|1password|bitwarden|lastpass|dashlane|nordpass|protonpass|enpass|keeper.*|consent|credentialuibroker|logonui|lockapp|credwiz|securityhealth.*|sechealthui|regedit|mmc)$/;
+const BROWSERS = /^(?:chrome|msedge|firefox|brave|opera|vivaldi|arc|iexplore|chromium|librewolf|waterfox|zen|thorium)$/;
+/** Where typing runs commands: terminals, editors with one inside, and remote desktops. */
+const VIEW_ONLY = /^(?:windowsterminal|wt|cmd|powershell|pwsh|conhost|openconsole|mintty|alacritty|wezterm.*|hyper|tabby|putty|bash|code|code - insiders|code - oss|code-oss|kiro|trae|positron|void|warp|cursor|windsurf|vscodium|devenv|idea64|pycharm64|webstorm64|rider64|zed|systemsettings|taskmgr|mstsc|vmconnect|teamviewer|anydesk|parsecd)$/;
+const CONSOLE_KINDS = /^(?:ConsoleWindowClass|CASCADIA_HOSTING_WINDOW_CLASS)$/;
+
+export function computerTier(window: ComputerWindow): ComputerTier {
+	const app = window.app.toLowerCase();
+	// An unnamed program cannot be judged.
+	if (app === '' || window.elevated || BLOCKED.test(app)) {
+		return 'blocked';
+	}
+	// Explorer also draws the taskbar and the desktop, and its dialogs include "Run": only its folder
+	// windows are used.
+	if (BROWSERS.test(app) || VIEW_ONLY.test(app) || CONSOLE_KINDS.test(window.kind) || (app === 'explorer' && window.kind !== 'CabinetWClass')) {
+		return 'view';
+	}
+	return 'full';
+}

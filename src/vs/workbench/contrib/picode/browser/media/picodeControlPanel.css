@@ -1,0 +1,596 @@
+/*---------------------------------------------------------------------------------------------
+ *  Copyright (c) PiCode. All rights reserved.
+ *  Licensed under the MIT License. See License.txt in the project root for license information.
+ *--------------------------------------------------------------------------------------------*/
+
+.picode-cp {
+	height: 100%;
+	overflow-y: auto;
+	outline: none;
+	scrollbar-width: thin;
+	scrollbar-color: var(--vscode-scrollbarSlider-background) transparent;
+	background: var(--vscode-editor-background);
+	color: var(--vscode-foreground);
+}
+
+.picode-cp-page {
+	max-width: 980px;
+	margin: 0 auto;
+	padding: 40px 36px 56px;
+	animation: picode-cp-in 220ms ease-out both;
+}
+
+@keyframes picode-cp-in {
+	from { opacity: 0; transform: translateY(6px); }
+	to { opacity: 1; transform: none; }
+}
+
+.monaco-reduce-motion .picode-cp-page {
+	animation: none;
+}
+
+.picode-cp-header {
+	display: flex;
+	align-items: center;
+	gap: 18px;
+}
+
+.picode-cp-header .picode-mascot {
+	flex: none;
+	width: 150px;
+	height: 96px;
+}
+
+.picode-cp-titles {
+	flex: 1;
+	min-width: 0;
+}
+
+.picode-cp-title {
+	margin: 0;
+	font-size: 26px;
+	font-weight: 600;
+	letter-spacing: -0.01em;
+}
+
+.picode-cp-subtitle {
+	margin: 4px 0 0;
+	color: var(--vscode-descriptionForeground);
+	font-size: 13px;
+}
+
+.picode-cp-tools {
+	display: flex;
+	gap: 8px;
+	flex: none;
+}
+
+.picode-cp-tool {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 6px 12px;
+	border: 1px solid color-mix(in srgb, var(--vscode-foreground) 16%, transparent);
+	border-radius: 8px;
+	background: transparent;
+	color: var(--vscode-foreground);
+	font: inherit;
+	font-size: 12px;
+	cursor: pointer;
+}
+
+.picode-cp-tool:hover {
+	background: color-mix(in srgb, var(--vscode-foreground) 8%, transparent);
+}
+
+.picode-cp-nav {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin: 22px 0 16px;
+	padding-bottom: 12px;
+	border-bottom: 1px solid color-mix(in srgb, var(--vscode-foreground) 12%, transparent);
+}
+
+.picode-cp-tab {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 6px 12px;
+	border: 0;
+	border-radius: 8px;
+	background: transparent;
+	color: var(--vscode-descriptionForeground);
+	font: inherit;
+	font-size: 13px;
+	cursor: pointer;
+}
+
+.picode-cp-tab:hover {
+	background: color-mix(in srgb, var(--vscode-foreground) 8%, transparent);
+}
+
+.picode-cp-tab.on {
+	background: color-mix(in srgb, var(--vscode-focusBorder) 16%, transparent);
+	color: var(--vscode-foreground);
+}
+
+.picode-cp-content {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+}
+
+.picode-cp-cards {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+	gap: 10px;
+}
+
+.picode-cp-card {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	padding: 12px 14px;
+	border-radius: 10px;
+	background: color-mix(in srgb, var(--vscode-foreground) 5%, transparent);
+}
+
+.picode-cp-card small {
+	color: var(--vscode-descriptionForeground);
+	font-size: 12px;
+}
+
+.picode-cp-card strong {
+	font-size: 22px;
+	font-weight: 600;
+}
+
+.picode-cp-box {
+	padding: 14px 16px;
+	border: 1px solid color-mix(in srgb, var(--vscode-foreground) 12%, transparent);
+	border-radius: 12px;
+}
+
+.picode-cp-box h3,
+.picode-cp-box h4 {
+	margin: 0 0 10px;
+	font-size: 14px;
+	font-weight: 600;
+}
+
+.picode-cp-box h4 {
+	margin-top: 6px;
+	font-size: 13px;
+}
+
+.picode-cp-bar {
+	height: 6px;
+	margin: 4px 0 10px;
+	border-radius: 3px;
+	background: color-mix(in srgb, var(--vscode-foreground) 10%, transparent);
+	overflow: hidden;
+}
+
+.picode-cp-bar span {
+	display: block;
+	height: 100%;
+	border-radius: 3px;
+	background: var(--vscode-focusBorder);
+	transition: width 0.6s ease;
+}
+
+.picode-cp-bar span.warn {
+	background: var(--vscode-editorWarning-foreground, #ba7517);
+}
+
+.picode-cp-line {
+	display: flex;
+	justify-content: space-between;
+	gap: 12px;
+	font-size: 13px;
+}
+
+.picode-cp-line span {
+	color: var(--vscode-descriptionForeground);
+}
+
+.picode-cp-note,
+.picode-cp-empty {
+	margin: 0 0 8px;
+	color: var(--vscode-descriptionForeground);
+	font-size: 12px;
+}
+
+.picode-cp-table {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: 13px;
+}
+
+.picode-cp-table th {
+	padding: 4px 8px 6px 0;
+	color: var(--vscode-descriptionForeground);
+	font-size: 12px;
+	font-weight: 400;
+	text-align: left;
+}
+
+.picode-cp-table td {
+	padding: 7px 8px 7px 0;
+	border-top: 1px solid color-mix(in srgb, var(--vscode-foreground) 8%, transparent);
+	font-variant-numeric: tabular-nums;
+}
+
+.picode-cp-name {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.picode-cp-act {
+	width: 1%;
+	text-align: right;
+	white-space: nowrap;
+}
+
+.picode-cp-stop {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	padding: 3px 9px;
+	border: 1px solid color-mix(in srgb, var(--vscode-errorForeground) 45%, transparent);
+	border-radius: 7px;
+	background: transparent;
+	color: var(--vscode-errorForeground);
+	font: inherit;
+	font-size: 12px;
+	cursor: pointer;
+}
+
+.picode-cp-stop:hover:not(:disabled) {
+	background: color-mix(in srgb, var(--vscode-errorForeground) 16%, transparent);
+}
+
+.picode-cp-stop:disabled {
+	opacity: 0.4;
+	cursor: default;
+}
+
+.picode-cp-link {
+	margin-top: 8px;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--vscode-textLink-foreground);
+	font: inherit;
+	font-size: 12px;
+	cursor: pointer;
+}
+
+.picode-cp-meter + .picode-cp-meter {
+	margin-top: 12px;
+}
+
+.picode-cp-launcher {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 14px;
+	padding: 28px 16px;
+}
+
+.picode-cp-launcher .picode-cp-launcher-icon {
+	font-size: 34px;
+	color: var(--vscode-textLink-foreground);
+	opacity: 0.85;
+}
+
+.picode-cp-launch {
+	width: 100%;
+	padding: 7px 12px;
+	border: none;
+	border-radius: 8px;
+	background: var(--vscode-button-background);
+	color: var(--vscode-button-foreground);
+	font: inherit;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.picode-cp-launch:hover {
+	background: var(--vscode-button-hoverBackground);
+}
+
+.picode-cp-cards.two {
+	grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+}
+
+.picode-cp-card.ring {
+	flex-direction: row;
+	align-items: center;
+	gap: 14px;
+}
+
+.picode-cp-ring {
+	flex: none;
+	width: 84px;
+	height: 84px;
+}
+
+.picode-cp-ring circle {
+	fill: none;
+	stroke-width: 8;
+}
+
+.picode-cp-ring .track {
+	stroke: color-mix(in srgb, var(--vscode-foreground) 12%, transparent);
+}
+
+.picode-cp-ring .arc {
+	stroke: var(--vscode-focusBorder);
+	stroke-linecap: round;
+	transition: stroke-dasharray 0.8s ease;
+}
+
+.picode-cp-ring .arc.warn {
+	stroke: var(--vscode-editorWarning-foreground, #ba7517);
+}
+
+.picode-cp-ring .value {
+	fill: var(--vscode-foreground);
+	font-size: 18px;
+	font-weight: 600;
+	text-anchor: middle;
+}
+
+.picode-cp-ring-words {
+	display: flex;
+	flex-direction: column;
+	gap: 3px;
+	min-width: 0;
+}
+
+.picode-cp-ring-words strong {
+	font-size: 13px;
+	font-weight: 600;
+}
+
+.picode-cp-ring-words small {
+	color: var(--vscode-descriptionForeground);
+	font-size: 12px;
+}
+
+.picode-cp-card.numbers {
+	justify-content: center;
+	gap: 8px;
+}
+
+.picode-cp-card.numbers .picode-cp-line strong {
+	font-size: 14px;
+}
+
+.picode-cp-card.trend strong {
+	font-size: 20px;
+}
+
+.picode-cp-spark {
+	width: 100%;
+	height: 44px;
+	margin-top: 4px;
+}
+
+.picode-cp-stack {
+	display: flex;
+	height: 14px;
+	margin: 2px 0 12px;
+	border-radius: 7px;
+	overflow: hidden;
+	background: color-mix(in srgb, var(--vscode-foreground) 10%, transparent);
+}
+
+.picode-cp-stack span {
+	display: block;
+	height: 100%;
+	transition: width 0.6s ease;
+}
+
+.picode-cp-legend {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+	gap: 8px 16px;
+}
+
+.picode-cp-legend-item {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	font-size: 13px;
+}
+
+.picode-cp-legend-item i {
+	flex: none;
+	width: 9px;
+	height: 9px;
+	border-radius: 50%;
+}
+
+.picode-cp-legend-item span {
+	flex: 1;
+	color: var(--vscode-descriptionForeground);
+}
+
+.picode-cp-table td .picode-cp-bar {
+	width: 90px;
+	height: 4px;
+	margin: 4px 0 0;
+}
+
+.picode-cp-kind {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 24px;
+	height: 24px;
+	border-radius: 7px;
+	background: color-mix(in srgb, var(--vscode-foreground) 8%, transparent);
+}
+
+.picode-cp-kind.agent { background: color-mix(in srgb, #3B9BFF 20%, transparent); color: #3B9BFF; }
+.picode-cp-kind.memory { background: color-mix(in srgb, #7F77DD 20%, transparent); color: #7F77DD; }
+.picode-cp-kind.mcp { background: color-mix(in srgb, #1D9E75 20%, transparent); color: #1D9E75; }
+.picode-cp-kind.job { background: color-mix(in srgb, #BA7517 22%, transparent); color: #BA7517; }
+
+.picode-cp-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	margin-bottom: 10px;
+}
+
+.picode-cp-chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+
+.picode-cp-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 4px 11px;
+	border: 1px solid color-mix(in srgb, var(--vscode-foreground) 16%, transparent);
+	border-radius: 999px;
+	background: transparent;
+	color: var(--vscode-foreground);
+	font: inherit;
+	font-size: 12px;
+	cursor: pointer;
+}
+
+.picode-cp-chip small {
+	color: var(--vscode-descriptionForeground);
+}
+
+.picode-cp-chip:hover {
+	background: color-mix(in srgb, var(--vscode-foreground) 8%, transparent);
+}
+
+.picode-cp-chip.on {
+	border-color: transparent;
+	background: color-mix(in srgb, var(--vscode-focusBorder) 22%, transparent);
+}
+
+.picode-cp-search {
+	min-width: 200px;
+	padding: 5px 10px;
+	border: 1px solid color-mix(in srgb, var(--vscode-foreground) 18%, transparent);
+	border-radius: 8px;
+	background: transparent;
+	color: var(--vscode-foreground);
+	font: inherit;
+	font-size: 12px;
+}
+
+.picode-cp-search:focus {
+	outline: 1px solid var(--vscode-focusBorder);
+	border-color: transparent;
+}
+
+.picode-cp-sort button {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+	cursor: pointer;
+}
+
+.picode-cp-sort .picode-cp-arrow {
+	opacity: 0.35;
+	font-size: 12px;
+}
+
+.picode-cp-sort.on {
+	color: var(--vscode-foreground);
+}
+
+.picode-cp-sort.on .picode-cp-arrow {
+	opacity: 1;
+}
+
+.picode-cp-sort button:hover .picode-cp-arrow {
+	opacity: 0.8;
+}
+
+.picode-cp-name .picode-pm-logo {
+	flex: none;
+	width: 24px;
+	height: 24px;
+	border-radius: 7px;
+	font-size: 10px;
+}
+
+.picode-cp-name .picode-pm-logo {
+	background-color: color-mix(in srgb, var(--vscode-foreground) 8%, transparent);
+}
+
+.picode-cp-name .picode-pm-logo img {
+	width: 16px;
+	height: 16px;
+}
+
+.picode-cp-name-words {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+
+.picode-cp-name-words small {
+	color: var(--vscode-descriptionForeground);
+	font-size: 11px;
+}
+
+.picode-cp-type {
+	color: var(--vscode-descriptionForeground);
+	white-space: nowrap;
+}
+
+.picode-cp-none {
+	color: var(--vscode-descriptionForeground);
+	opacity: 0.6;
+}
+
+.picode-cp-kind.editor { background: color-mix(in srgb, var(--vscode-foreground) 12%, transparent); }
+.picode-cp-kind.terminal { background: color-mix(in srgb, #8B949E 22%, transparent); color: #8B949E; }
+.picode-cp-kind.plugin { background: color-mix(in srgb, #1D9E75 20%, transparent); color: #1D9E75; }
+.picode-cp-kind.extension,
+.picode-cp-kind.builtin { background: color-mix(in srgb, #3B9BFF 18%, transparent); color: #3B9BFF; }
+
+.picode-cp-results {
+	max-height: 62vh;
+	overflow-y: auto;
+	scrollbar-width: thin;
+}
+
+.picode-cp-table thead th {
+	position: sticky;
+	top: 0;
+	background: var(--vscode-editor-background);
+	z-index: 1;
+}
+
+/* The sort mark of a column not sorted yet points up and down, not left and right. */
+.picode-cp-sort .picode-cp-arrow.codicon-arrow-swap {
+	transform: rotate(90deg);
+}
+
+/* The workbench draws a focus ring on every focusable element; the page itself is not a control. */
+.monaco-workbench .picode-cp[tabindex="-1"]:focus {
+	outline: none !important;
+}

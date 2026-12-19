@@ -32,6 +32,7 @@ import { windowPastConversationTools } from './past-conversations-window';
 import { scheduleMessageTool } from './schedule-tool';
 import { mcpNotice, mcpNoticeLine } from './mcp-notice';
 import { sessionProblems, unseenProblems, type SessionProblem } from './session-problems';
+import { recordLoadFailures } from './package-warnings';
 import {
 	decisionFromAnswer,
 	isReadOnlyShellCommand,
@@ -44,6 +45,8 @@ import { editorTools, toolSetSignature, type EditorToolInfo } from './mcpTools';
 import { toolInputText, toolOutputText, toolProgress } from './progress';
 import { appendDelta, commandEnded, commandStarted, extractCommandText, extractStreamText, forgetCommand, isStreamedCommand } from './command-output';
 import { firstCacheMiss, piNotice, type PiNotices } from './pi-notices';
+import { COMPUTER_ACTION_TOOL, COMPUTER_SCREENSHOT_TOOL, COMPUTER_SETTING, COMPUTER_TOOLS, computerControlExtension } from './computer-control';
+import { createComputerHelper, type ComputerHelper } from './computer-helper';
 import { isMemoryTool, isMemoryWriteCall, memoryCard, memoryCardData, memoryToolCard, type MemoryCard, type MemoryCardState } from './memory-cards';
 import { LateTurnCollector, type LateTurnEvent } from './late-turn';
 import { AgentCardBook, agentsBlock, isSubagentTool, toolActivity, type AgentCardRow } from './agent-cards';
@@ -538,7 +541,55 @@ function pushToolCard(
  * twice.
  */
 function hasOwnToolCard(toolName: string): boolean {
-	return isBackgroundTool(toolName) || isSubagentTool(toolName) || isMemoryTool(toolName) || toolName === PRESENT_PLAN_TOOL || toolName === EXIT_PLAN_TOOL || toolName === PROPOSE_NEW_SESSION_TOOL || toolName === ASK_PERMISSION_TOOL || toolName === PROPOSE_INSTRUCTION_TOOL || toolName === REPORT_CHECKS_TOOL;
+	return isBackgroundTool(toolName) || isSubagentTool(toolName) || isMemoryTool(toolName) || toolName === PRESENT_PLAN_TOOL || toolName === EXIT_PLAN_TOOL || toolName === PROPOSE_NEW_SESSION_TOOL || toolName === ASK_PERMISSION_TOOL || toolName === PROPOSE_INSTRUCTION_TOOL || toolName === REPORT_CHECKS_TOOL || COMPUTER_TOOLS.includes(toolName);
+}
+
+/** The one helper of the editor, started the first time a chat uses the computer. */
+let computerHelper: ComputerHelper | undefined;
+
+function computerExtension(turn: TurnHolder, log: (line: string) => void): PiInlineExtension {
+	// `out/` is one level down from the connector's `computer/` folder.
+	computerHelper ??= createComputerHelper(path.join(__dirname, '..', 'computer'), () => vscode.l10n.t('Stop'), log);
+	return computerControlExtension({
+		enabled: () => vscode.workspace.getConfiguration().get<boolean>(COMPUTER_SETTING, false),
+		helper: computerHelper,
+		ask: async (title, options) => selectAnswerText(await askExtensionInChat(turn, 'select', title, undefined, options, log)),
+		labels: {
+			allow: vscode.l10n.t('Allow'),
+			deny: vscode.l10n.t('Don\'t allow'),
+			askUse: app => vscode.l10n.t('Let PiCode see {0} and use the mouse and keyboard in it?', app),
+			askView: app => vscode.l10n.t('Let PiCode look at {0}? It will not click or type there.', app),
+			using: app => vscode.l10n.t('PiCode is using {0}', app),
+			looking: app => vscode.l10n.t('PiCode is looking at {0}', app),
+		},
+	}) as unknown as PiInlineExtension;
+}
+
+/** The row of a computer tool: what PiCode did, said in words. */
+function pushComputerCard(stream: vscode.ChatResponseStream, toolCallId: string, toolName: string, args: unknown, result: unknown, isError: boolean, done: boolean, log: (line: string) => void): void {
+	try {
+		const details = (result as { details?: { app?: string; refused?: boolean } } | undefined)?.details;
+		const app = details?.app ?? vscode.l10n.t('a window');
+		const action = (args as { action?: unknown } | undefined)?.action;
+		const running = toolName === COMPUTER_SCREENSHOT_TOOL ? vscode.l10n.t('Looking at a window')
+			: toolName === COMPUTER_ACTION_TOOL ? vscode.l10n.t('Using a window') : vscode.l10n.t('Listing the open windows');
+		const finished = isError || details?.refused ? vscode.l10n.t('Could not use {0}', app)
+			: toolName === COMPUTER_SCREENSHOT_TOOL ? vscode.l10n.t('Looked at {0}', app)
+				: toolName !== COMPUTER_ACTION_TOOL ? vscode.l10n.t('Listed the open windows')
+					: action === 'type' ? vscode.l10n.t('Typed in {0}', app)
+						: action === 'key' ? vscode.l10n.t('Pressed keys in {0}', app)
+							: action === 'scroll' ? vscode.l10n.t('Scrolled {0}', app) : vscode.l10n.t('Clicked in {0}', app);
+		const part = new vscode.ChatToolInvocationPart(toolName, toolCallId);
+		part.invocationMessage = running;
+		part.pastTenseMessage = finished;
+		part.toolSpecificData = { input: toolInputText(args), output: toolOutputText(result) };
+		part.enablePartialUpdate = true;
+		part.isComplete = done;
+		part.isError = isError;
+		stream.push(part);
+	} catch (error) {
+		log(`computer card failed: ${error instanceof Error ? error.message : String(error)}`);
+	}
 }
 
 /**
@@ -988,6 +1039,9 @@ export async function runTurn(session: PiSession, prompt: string, stream: vscode
 						pushMemoryCard(stream, event.toolCallId, memory, 'running', event.args, undefined, log);
 					}
 				}
+				if (typeof event.toolCallId === 'string' && COMPUTER_TOOLS.includes(event.toolName)) {
+					pushComputerCard(stream, event.toolCallId, event.toolName, event.args, undefined, false, false, log);
+				}
 				// A file this tool is about to write is snapshotted now — this is where the "before"
 				// still exists on disk; by the tool's end it does not.
 				snapshotToolTarget(ledger, event.toolName, event.args, sessionCwd);
@@ -1034,6 +1088,8 @@ export async function runTurn(session: PiSession, prompt: string, stream: vscode
 				const memory = memoryToolCard(event.toolName, endArgs, event.result);
 				if (memory !== undefined) {
 					pushMemoryCard(stream, event.toolCallId, memory, event.isError === true ? 'failed' : 'done', endArgs, event.result, log);
+				} else if (COMPUTER_TOOLS.includes(event.toolName)) {
+					pushComputerCard(stream, event.toolCallId, event.toolName, endArgs, event.result, event.isError === true, true, log);
 				} else if (event.toolName === PRESENT_PLAN_TOOL) {
 					pushPlanCard(stream, event.toolCallId, event.result, event.isError === true, log);
 				} else if (event.toolName === PROPOSE_NEW_SESSION_TOOL) {
@@ -2946,7 +3002,7 @@ export function registerPiAgent(context: vscode.ExtensionContext, deps: AgentDep
 				...(omitUnmanagedGentle ? {
 					extensionsOverride: withoutGentleAi,
 				} : {}),
-				extensionFactories: [...loaded.builtins, permissionExtension(deps.log, chat.turn), usageHeadersExtension(), chatModelExtension(), agentProfilesExtension(chat.key, agentDir) as unknown as PiInlineExtension, planModeExtension(chat.key, { plansDir: plansDirOf(agentDir, plansFallbackRoot), open: file => showChatPlan(chat.key, file), labels: planLabels() }) as unknown as PiInlineExtension, newSessionOfferExtension({ enabled: newSessionOffersEnabled, start: (_title, brief) => startSessionWithBrief(brief), labels: newSessionLabels() }) as unknown as PiInlineExtension, chatStyleExtension() as unknown as PiInlineExtension, askPermissionExtension({ ask: async (title, message, options) => selectAnswerText(await askExtensionInChat(chat.turn, 'select', title, message, options, deps.log)), labels: permissionLabels() }) as unknown as PiInlineExtension, instructionProposalExtension({ enabled: instructionProposalsEnabled, profileDir: () => agentDir, ask: async (title, options) => selectAnswerText(await askExtensionInChat(chat.turn, 'select', title, undefined, options, deps.log)), labels: instructionLabels() }) as unknown as PiInlineExtension, reportChecksExtension({ enabled: () => vscode.workspace.getConfiguration().get<boolean>(REPORT_CHECKS_SETTING, true) }) as unknown as PiInlineExtension, imageGenerationExtension({ imagesDir: path.join(agentDir ?? plansFallbackRoot, 'images') }) as unknown as PiInlineExtension, agentProgressExtension((agents, source) => gentleAgents.publishProgress(agents, chat.key, source), source => gentleAgents.beginProgress(chat.key, source), source => gentleAgents.endProgress(chat.key, source)) as unknown as PiInlineExtension],
+				extensionFactories: [...loaded.builtins, permissionExtension(deps.log, chat.turn), usageHeadersExtension(), chatModelExtension(), agentProfilesExtension(chat.key, agentDir) as unknown as PiInlineExtension, planModeExtension(chat.key, { plansDir: plansDirOf(agentDir, plansFallbackRoot), open: file => showChatPlan(chat.key, file), labels: planLabels() }) as unknown as PiInlineExtension, newSessionOfferExtension({ enabled: newSessionOffersEnabled, start: (_title, brief) => startSessionWithBrief(brief), labels: newSessionLabels() }) as unknown as PiInlineExtension, chatStyleExtension() as unknown as PiInlineExtension, askPermissionExtension({ ask: async (title, message, options) => selectAnswerText(await askExtensionInChat(chat.turn, 'select', title, message, options, deps.log)), labels: permissionLabels() }) as unknown as PiInlineExtension, instructionProposalExtension({ enabled: instructionProposalsEnabled, profileDir: () => agentDir, ask: async (title, options) => selectAnswerText(await askExtensionInChat(chat.turn, 'select', title, undefined, options, deps.log)), labels: instructionLabels() }) as unknown as PiInlineExtension, reportChecksExtension({ enabled: () => vscode.workspace.getConfiguration().get<boolean>(REPORT_CHECKS_SETTING, true) }) as unknown as PiInlineExtension, imageGenerationExtension({ imagesDir: path.join(agentDir ?? plansFallbackRoot, 'images') }) as unknown as PiInlineExtension, agentProgressExtension((agents, source) => gentleAgents.publishProgress(agents, chat.key, source), source => gentleAgents.beginProgress(chat.key, source), source => gentleAgents.endProgress(chat.key, source)) as unknown as PiInlineExtension, ...(process.platform === 'win32' ? [computerExtension(chat.turn, deps.log)] : [])],
 				// PiCode's own skills (`skills/`), next to the profile's; `out/` is one level down.
 				additionalSkillPaths: bundledSkillPaths(path.join(__dirname, '..')),
 				// The editor has no terminal for git or npm to write to or ask a password in: their
@@ -3036,6 +3092,7 @@ export function registerPiAgent(context: vscode.ExtensionContext, deps: AgentDep
 		chatSessionIds.set(chat.key, created.session.sessionId);
 		// What pi found wrong while building it, said once per window as the chat's own alert
 		// card (pi 1.6 hands these to the host instead of printing them).
+		recordLoadFailures(chat.services.resourceLoader.getExtensions().errors);
 		chat.problems = sessionProblems({
 			diagnostics: chat.services.diagnostics,
 			extensionErrors: chat.services.resourceLoader.getExtensions().errors,

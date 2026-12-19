@@ -3,6 +3,8 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
+import { picodeLayoutOf } from './picodeLayoutStyle.js';
+import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
 import { $, append, addDisposableListener, clearNode, EventType } from '../../../../base/browser/dom.js';
 import { Codicon } from '../../../../base/common/codicons.js';
 import { Disposable, DisposableStore, MutableDisposable } from '../../../../base/common/lifecycle.js';
@@ -203,8 +205,14 @@ export class PicodeAgentOverview extends Disposable {
 		@IContextMenuService private readonly contextMenuService: IContextMenuService,
 		@IFileService fileService: IFileService,
 		@IInstantiationService instantiationService: IInstantiationService,
+		@IConfigurationService private readonly configurationService: IConfigurationService,
 	) {
 		super();
+		this._register(configurationService.onDidChangeConfiguration(e => {
+			if (e.affectsConfiguration('picode.appearance.layout')) {
+				this.publish();
+			}
+		}));
 		if (knownConnectors === undefined) {
 			try {
 				const saved = JSON.parse(this.storageService.get(LAST_SEEN_KEY, StorageScope.WORKSPACE) ?? 'null');
@@ -478,11 +486,16 @@ export class PicodeAgentOverview extends Disposable {
 		this.row(section, remote ? Codicon.remote : Codicon.vm, remote ? remote : localize('picode.overview.thisComputer', "This computer"));
 
 		const folder = this.workspaceService.getWorkspace().folders[0];
-		if (folder) {
+		// In Agent the Projects list already names the folders; only a session's own copy is news here.
+		const listed = picodeLayoutOf(this.configurationService) === 'agent';
+		const copy = knownWorktree ? URI.file(knownWorktree.folder) : undefined;
+		const shown = copy ?? (listed ? undefined : folder?.uri);
+		if (shown) {
 			// The folder's parent says which "PiCode-Website" this is, without the whole path.
-			const parent = basename(dirname(folder.uri));
-			this.row(section, Codicon.folder, folder.name, parent && parent !== folder.name ? parent : undefined);
-		} else {
+			const name = !copy && folder ? folder.name : basename(shown);
+			const parent = basename(dirname(shown));
+			this.row(section, Codicon.folder, name, parent && parent !== name ? parent : undefined);
+		} else if (!folder) {
 			const row = this.row(section, Codicon.folder, localize('picode.overview.noFolder', "No folder open"));
 			this.action(row, localize('picode.overview.openFolder', "Open"), () => void this.commandService.executeCommand('workbench.action.files.openFolder'));
 		}

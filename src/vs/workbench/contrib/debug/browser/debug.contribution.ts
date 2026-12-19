@@ -282,16 +282,6 @@ MenuRegistry.appendMenuItem(MenuId.MenubarDebugMenu, {
 MenuRegistry.appendMenuItem(MenuId.MenubarDebugMenu, {
 	group: '1_debug',
 	command: {
-		id: DEBUG_RUN_COMMAND_ID,
-		title: nls.localize({ key: 'miRun', comment: ['&& denotes a mnemonic'] }, "Run &&Without Debugging")
-	},
-	order: 2,
-	when: CONTEXT_DEBUGGERS_AVAILABLE
-});
-
-MenuRegistry.appendMenuItem(MenuId.MenubarDebugMenu, {
-	group: '1_debug',
-	command: {
 		id: STOP_ID,
 		title: nls.localize({ key: 'miStopDebugging', comment: ['&& denotes a mnemonic'] }, "&&Stop Debugging"),
 		precondition: CONTEXT_IN_DEBUG_MODE

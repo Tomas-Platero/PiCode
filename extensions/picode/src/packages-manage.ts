@@ -55,6 +55,10 @@ export interface PiPackageRow extends PiPackage {
 	readonly source?: string;
 	readonly state?: PackageState;
 	readonly scope?: PackageScopeKind;
+	/** Why it does nothing useful in PiCode, in words for the person, when something says so. */
+	readonly warning?: string;
+	/** Nobody has looked at this package for PiCode yet. */
+	readonly unchecked?: true;
 }
 
 /**

@@ -26,7 +26,7 @@ export const EXIT_PLAN_TOOL = 'exit_plan_mode';
 export const PLAN_CONTEXT_TYPE = 'picode-plan-mode';
 
 /** The tools that write files. Blocked while planning. */
-const WRITE_TOOLS = new Set(['edit', 'write', 'multi_edit', 'apply_patch']);
+const WRITE_TOOLS = new Set(['edit', 'write', 'multi_edit', 'apply_patch', 'computer_action']);
 /** The tools that run a shell command. Only read-only commands pass while planning. */
 const SHELL_TOOLS = new Set(['bash', 'bash_background']);
 

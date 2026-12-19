@@ -24,7 +24,7 @@ import { DisposableStore, toDisposable } from '../../../../base/common/lifecycle
 import { ThemeIcon } from '../../../../base/common/themables.js';
 import { URI } from '../../../../base/common/uri.js';
 import { localize, localize2 } from '../../../../nls.js';
-import { Action2, registerAction2 } from '../../../../platform/actions/common/actions.js';
+import { Action2, registerAction2, MenuId, MenuRegistry } from '../../../../platform/actions/common/actions.js';
 import { IClipboardService } from '../../../../platform/clipboard/common/clipboardService.js';
 import { ICommandService } from '../../../../platform/commands/common/commands.js';
 import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
@@ -747,4 +747,11 @@ Registry.as<IViewsRegistry>(ViewExtensions.ViewsRegistry).registerViews([{
 picodeActivityPages.set(ARTIFACTS_CONTAINER_ID, {
 	commandId: PICODE_SHOW_ARTIFACTS_COMMAND_ID,
 	applies: configurationService => picodeLayoutOf(configurationService) === 'editor',
+	shows: editor => editor instanceof PicodeArtifactsInput,
+});
+
+MenuRegistry.appendMenuItem(MenuId.MenubarViewMenu, {
+	group: '3_views',
+	command: { id: PICODE_SHOW_ARTIFACTS_COMMAND_ID, title: localize({ key: 'picodeMiArtifacts', comment: ['&& denotes a mnemonic'] }, "&&Artifacts") },
+	order: 6,
 });

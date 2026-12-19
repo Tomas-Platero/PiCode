@@ -46,6 +46,8 @@ import { IEditorService } from '../../../services/editor/common/editorService.js
 import { IHostService } from '../../../services/host/browser/host.js';
 import { currentPicodeLayout } from './picodeLayoutStyle.js';
 import { buildPicodeMascot } from './picodeMascot.js';
+import './picodeActivityPageMode.js';
+import './picodeDebug.js';
 import { openPicodePage } from './picodePageBesideChat.js';
 import { PicodeReviewPulls } from './picodeReviewPulls.js';
 
@@ -843,4 +845,5 @@ registerAction2(class extends Action2 {
 picodeActivityPages.set(SCM_CONTAINER_ID, {
 	commandId: PICODE_SHOW_REVIEW_COMMAND_ID,
 	applies: () => true,
+	shows: editor => editor instanceof PicodeReviewInput,
 });

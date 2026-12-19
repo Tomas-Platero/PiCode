@@ -12,7 +12,7 @@
 import './media/picodeMascot.css';
 import { $ } from '../../../../base/browser/dom.js';
 
-export type PicodeMascotPose = 'thinking' | 'library' | 'searching' | 'repo' | 'phone';
+export type PicodeMascotPose = 'thinking' | 'library' | 'searching' | 'repo' | 'phone' | 'debugging' | 'panel';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const ACCENT = '#3B9BFF';
@@ -100,6 +100,27 @@ function searching(scene: SVGElement): void {
 	stroke(glass, 'M984 170 Q1000 142 1032 140', 20, '#fff', 'mascot-glint');
 }
 
+/**
+ * Debugging is hunting a bug: it scurries about and the glass goes after it. With the program paused
+ * (`found`) the glass has it.
+ */
+function debugging(scene: SVGElement): void {
+	const { body } = robot(scene);
+	stroke(body, 'M268 432 H868');
+	// Drawn before the glass, so it is seen through the lens.
+	const bug = svgElement(body, 'g', {}, 'mascot-bug');
+	for (const [dx, dy] of [[-58, -30], [-64, 4], [-56, 40], [58, -30], [64, 4], [56, 40]]) {
+		stroke(bug, `M1032 ${206 + dy / 3} L${1032 + dx} ${206 + dy}`, 13, '#F2555A');
+	}
+	svgElement(bug, 'ellipse', { cx: 1032, cy: 212, rx: 34, ry: 44, fill: '#F2555A' });
+	dot(bug, 1032, 158, 24, '#F2555A');
+	stroke(bug, 'M1032 182 V254', 8, '#7A1F23');
+	const glass = svgElement(body, 'g', {}, 'mascot-glass');
+	stroke(glass, 'M968 282 L800 488', 54, ACCENT);
+	svgElement(glass, 'circle', { cx: 1032, cy: 202, r: 104, fill: ACCENT, 'fill-opacity': 0.14, stroke: ACCENT, 'stroke-width': 44 });
+	stroke(glass, 'M984 170 Q1000 142 1032 140', 20, '#fff', 'mascot-glint');
+}
+
 /** A repository is the project's filing cabinet: the robot files a folder into it, faster while git is working. */
 function repo(scene: SVGElement): void {
 	const { body } = robot(scene);
@@ -139,10 +160,31 @@ function phone(scene: SVGElement): void {
 	dot(arm, 795, 288, 12, '#E8EAF0');
 }
 
+/**
+ * The control panel: the robot reads a dashboard (a gauge with a needle, and three bars) and taps it.
+ * Resting, the needle idles low; working, it sweeps and the bars bounce; near a limit, it sits in the red.
+ */
+function panel(scene: SVGElement): void {
+	const { body } = robot(scene);
+	stroke(body, 'M268 432 H664');
+	const board = svgElement(scene, 'g', {}, 'mascot-board');
+	svgElement(board, 'rect', { x: 770, y: 300, width: 400, height: 440, rx: 40, fill: 'none', stroke: ACCENT, 'stroke-width': 34 });
+	stroke(board, 'M850 520 A110 110 0 0 1 1070 520', 30, ACCENT).setAttribute('stroke-opacity', '0.3');
+	stroke(board, 'M1038 442 A110 110 0 0 1 1070 520', 30, '#F2555A', 'mascot-redzone');
+	svgElement(board, 'path', { d: 'M954 520 L960 428 L966 520 Z', fill: 'currentColor', stroke: 'currentColor', 'stroke-width': 10, 'stroke-linejoin': 'round' }, 'mascot-needle');
+	dot(board, 960, 520, 28, 'currentColor');
+	for (const [index, [x, height]] of ([[820, 110], [920, 170], [1020, 80]] as const).entries()) {
+		svgElement(board, 'rect', { x, y: 700 - height, width: 64, height, rx: 18, fill: ACCENT }, `mascot-bar bar-${index + 1}`);
+	}
+	const arm = svgElement(body, 'g', {}, 'mascot-tap');
+	stroke(arm, 'M664 432 Q712 432 746 468', 72);
+	dot(arm, 756, 478, 42, 'currentColor');
+}
+
 export function buildPicodeMascot(pose: PicodeMascotPose): HTMLElement {
 	const container = $(`div.picode-mascot.${pose}`, { 'aria-hidden': 'true' });
 	const svg = container.ownerDocument.createElementNS(SVG_NS, 'svg') as SVGSVGElement;
-	svg.setAttribute('viewBox', pose === 'thinking' ? '220 -90 1000 930' : pose === 'library' ? '220 0 1060 880' : pose === 'repo' ? '230 40 940 870' : pose === 'phone' ? '220 0 760 880' : '220 60 950 800');
+	svg.setAttribute('viewBox', pose === 'thinking' ? '220 -90 1000 930' : pose === 'library' ? '220 0 1060 880' : pose === 'repo' ? '230 40 940 870' : pose === 'phone' ? '220 0 760 880' : pose === 'debugging' ? '220 40 990 820' : pose === 'panel' ? '290 40 920 760' : '220 60 950 800');
 	const scene = svgElement(svg, 'g', { transform: 'translate(0,70)' });
 	if (pose === 'thinking') {
 		thinking(scene);
@@ -152,6 +194,10 @@ export function buildPicodeMascot(pose: PicodeMascotPose): HTMLElement {
 		repo(scene);
 	} else if (pose === 'phone') {
 		phone(scene);
+	} else if (pose === 'debugging') {
+		debugging(scene);
+	} else if (pose === 'panel') {
+		panel(scene);
 	} else {
 		searching(scene);
 	}

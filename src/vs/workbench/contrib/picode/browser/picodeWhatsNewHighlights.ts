@@ -8,10 +8,10 @@ import { ThemeIcon } from '../../../../base/common/themables.js';
 import { localize } from '../../../../nls.js';
 
 /** The little working demo beside a highlight's explanation. */
-export type WhatsNewPreview = 'layout' | 'issues' | 'plan' | 'job' | 'plans' | 'sync' | 'import' | 'changedFiles' | 'exclude' | 'terminalDialogs' | 'problems' | 'statusSections' | 'context' | 'providers' | 'projects' | 'usage' | 'browser' | 'usageAlerts' | 'sessionBranches' | 'parallelSessions' | 'setup' | 'agentProfiles' | 'syncParts' | 'settings' | 'themes' | 'chatPreferences' | 'imageMarkup' | 'schedule' | 'inbox' | 'chatVisual' | 'browserSignIn' | 'askPassword' | 'controlled' | 'artifacts' | 'shareLink' | 'planMode' | 'imageGen' | 'wellbeing' | 'newSessionOffer' | 'askPermission' | 'enhance' | 'instructions' | 'pdf' | 'setupGuide' | 'cloudRestore' | 'aboutYou' | 'agentFreedom' | 'modelTable' | 'addOns' | 'chatReady' | 'syncOnce' | 'timeMachine' | 'unread' | 'checks' | 'pulse' | 'viewers' | 'safeCopies' | 'clientComments';
+export type WhatsNewPreview = 'layout' | 'issues' | 'plan' | 'job' | 'plans' | 'sync' | 'import' | 'changedFiles' | 'exclude' | 'terminalDialogs' | 'problems' | 'statusSections' | 'context' | 'providers' | 'projects' | 'usage' | 'browser' | 'usageAlerts' | 'sessionBranches' | 'parallelSessions' | 'setup' | 'agentProfiles' | 'syncParts' | 'settings' | 'themes' | 'chatPreferences' | 'imageMarkup' | 'schedule' | 'inbox' | 'chatVisual' | 'browserSignIn' | 'askPassword' | 'controlled' | 'artifacts' | 'shareLink' | 'planMode' | 'imageGen' | 'wellbeing' | 'newSessionOffer' | 'askPermission' | 'enhance' | 'instructions' | 'pdf' | 'setupGuide' | 'cloudRestore' | 'aboutYou' | 'agentFreedom' | 'modelTable' | 'addOns' | 'chatReady' | 'syncOnce' | 'timeMachine' | 'unread' | 'checks' | 'pulse' | 'viewers' | 'safeCopies' | 'clientComments' | 'computer' | 'changes' | 'pulls' | 'debug' | 'instant' | 'packages' | 'controlPanel' | 'colorIcons';
 
 /** What a highlight's button does for real in the editor (see `picodeWhatsNewWindow.ts`). */
-export type WhatsNewAction = 'switchLayout' | 'connect' | 'openAccount' | 'showTasks' | 'openImport' | 'fileList' | 'excludeSetting' | 'newTerminal' | 'browseExtensions' | 'chooseSections' | 'showStatus' | 'openProviders' | 'addProject' | 'showUsageLimits' | 'openBrowser' | 'newIsolatedSession' | 'openSetup' | 'openAgentProfiles' | 'openCloudSync' | 'openSettings' | 'openThemes' | 'openChat' | 'openScheduled' | 'tryAgentLayout' | 'openChatSettings' | 'openArtifacts' | 'openWellbeing' | 'openInstructions';
+export type WhatsNewAction = 'switchLayout' | 'connect' | 'openAccount' | 'showTasks' | 'openImport' | 'fileList' | 'excludeSetting' | 'newTerminal' | 'browseExtensions' | 'chooseSections' | 'showStatus' | 'openProviders' | 'addProject' | 'showUsageLimits' | 'openBrowser' | 'newIsolatedSession' | 'openSetup' | 'openAgentProfiles' | 'openCloudSync' | 'openSettings' | 'openThemes' | 'openChat' | 'openScheduled' | 'tryAgentLayout' | 'openChatSettings' | 'openArtifacts' | 'openWellbeing' | 'openInstructions' | 'openChanges' | 'openDebug' | 'openControlPanel' | 'openIconTheme';
 
 /**
  * One thing worth telling about a version, written for the person using PiCode: what it is, why it
@@ -36,6 +36,123 @@ export interface IWhatsNewHighlight {
 
 export function whatsNewHighlights(): readonly IWhatsNewHighlight[] {
 	return [
+		{
+			id: 'controlPanel',
+			since: '5.0.0',
+			plan: 'free',
+			icon: Codicon.dashboard,
+			title: localize('picodeWhatsNew.controlPanel.title', "Control panel"),
+			summary: localize('picodeWhatsNew.controlPanel.summary', "When PiCode feels slow, it is hard to tell what is running or how much it uses. The Control panel lists everything PiCode runs on your computer, with its processor, memory and size on disk."),
+			points: [
+				localize('picodeWhatsNew.controlPanel.point1', "Programs, plugins, extensions and connected tools are in one list. Filter by type, search by name, and click a column to sort from highest to lowest."),
+				localize('picodeWhatsNew.controlPanel.point2', "*Stop* ends something you no longer need, like a background job or a terminal. Only what PiCode started can be stopped."),
+				localize('picodeWhatsNew.controlPanel.point3', "The tokens and cost of your chat, and each window of your plan, have their own tabs. Open it from *Help › Control Panel*."),
+			],
+			preview: 'controlPanel',
+			action: 'openControlPanel',
+		},
+		{
+			id: 'colorIcons',
+			since: '5.0.0',
+			plan: 'free',
+			icon: Codicon.symbolColor,
+			title: localize('picodeWhatsNew.colorIcons.title', "File icons in color"),
+			summary: localize('picodeWhatsNew.colorIcons.summary', "The Modern file icons now come in a color version, so you can tell a TypeScript file from a JSON or a Markdown one at a glance."),
+			points: [
+				localize('picodeWhatsNew.colorIcons.point1', "Choose *PiCode Modern Color Icons* in *Settings › Themes › File icons*."),
+				localize('picodeWhatsNew.colorIcons.point2', "It shows in the Explorer, in the tabs and next to the files PiCode changes."),
+				localize('picodeWhatsNew.colorIcons.point3', "The monochrome Modern icons are still there if you prefer them."),
+			],
+			preview: 'colorIcons',
+			action: 'openIconTheme',
+		},
+		{
+			id: 'changes',
+			since: '5.0.0',
+			plan: 'free',
+			icon: Codicon.sourceControl,
+			title: localize('picodeWhatsNew.changes.title', "Review and save your changes"),
+			summary: localize('picodeWhatsNew.changes.summary', "Changes is a page of its own now: what changed in your project, the difference line by line, and a commit with a message PiCode can write for you."),
+			points: [
+				localize('picodeWhatsNew.changes.point1', "Open it from the Changes icon, or from *Changes* in the sessions column in Agent."),
+				localize('picodeWhatsNew.changes.point2', "Double-click a file to move it between *Unstaged* and *Staged*. *Discard Changes* asks first."),
+				localize('picodeWhatsNew.changes.point3', "The classic Source Control view is still there with Ctrl+Shift+G, for things like staging part of a file."),
+			],
+			preview: 'changes',
+			action: 'openChanges',
+		},
+		{
+			id: 'pulls',
+			since: '5.0.0',
+			plan: 'pro',
+			icon: Codicon.gitPullRequest,
+			title: localize('picodeWhatsNew.pulls.title', "Pull requests next to your changes"),
+			summary: localize('picodeWhatsNew.pulls.summary', "The open pull requests of your GitHub project appear in Changes, with their checks and comments. When a check fails, PiCode can start fixing it."),
+			points: [
+				localize('picodeWhatsNew.pulls.point1', "*Fix with PiCode* writes the task in a new chat and waits for you to send it."),
+				localize('picodeWhatsNew.pulls.point2', "What other people wrote is shown as plain text, so it can't give PiCode orders."),
+				localize('picodeWhatsNew.pulls.point3', "For now you can only read them: creating and merging pull requests isn't here yet. You need GitHub connected in Account."),
+			],
+			preview: 'pulls',
+			action: 'openChanges',
+		},
+		{
+			id: 'debug',
+			since: '5.0.0',
+			plan: 'free',
+			icon: Codicon.debugAlt,
+			title: localize('picodeWhatsNew.debug.title', "Debugging, on its own page"),
+			summary: localize('picodeWhatsNew.debug.summary', "Debug is a page of its own now: a card for each thing you can start, and once it runs, the controls, the call stack and your code with the values next to each line."),
+			points: [
+				localize('picodeWhatsNew.debug.point1', "When your program stops on an error, *Fix it* and *Explain it* open a chat with what PiCode sees."),
+				localize('picodeWhatsNew.debug.point2', "Set breakpoints in the margin, before you start or while it runs."),
+				localize('picodeWhatsNew.debug.point3', "You'll find it with the Debug icon in Editor."),
+			],
+			preview: 'debug',
+			action: 'openDebug',
+		},
+		{
+			id: 'instant',
+			since: '5.0.0',
+			plan: 'free',
+			icon: Codicon.zap,
+			title: localize('picodeWhatsNew.instant.title', "Chats that start right away"),
+			summary: localize('picodeWhatsNew.instant.summary', "PiCode now gets a new chat ready as soon as you open it, so your first message goes out at once instead of waiting for it."),
+			points: [
+				localize('picodeWhatsNew.instant.point1', "There's nothing to turn on: every new chat is prepared this way."),
+				localize('picodeWhatsNew.instant.point2', "In our tests, a prepared chat sent the first message in under a second."),
+			],
+			preview: 'instant',
+		},
+		{
+			id: 'packages',
+			since: '5.0.0',
+			plan: 'free',
+			icon: Codicon.package,
+			title: localize('picodeWhatsNew.packages.title', "Know which packages work in PiCode"),
+			summary: localize('picodeWhatsNew.packages.summary', "Some packages were made for the terminal and do nothing here. PiCode now says so, and the store only suggests the ones that can help."),
+			points: [
+				localize('picodeWhatsNew.packages.point1', "*Won't work here* marks the ones that can't, with the reason."),
+				localize('picodeWhatsNew.packages.point2', "*Not checked yet* means nobody has looked at that package for PiCode. It may still work."),
+				localize('picodeWhatsNew.packages.point3', "We've looked at the 1,000 most used so far."),
+			],
+			preview: 'packages',
+		},
+		{
+			id: 'computer',
+			since: '5.0.0',
+			plan: 'free',
+			icon: Codicon.deviceDesktop,
+			title: localize('picodeWhatsNew.computer.title', "Control of the computer"),
+			summary: localize('picodeWhatsNew.computer.summary', "Some tasks live in a program with no commands. PiCode can now look at its window and click and type in it, if you turn it on."),
+			points: [
+				localize('picodeWhatsNew.computer.point1', "It asks before each program, and a blue frame shows the screen it is working on."),
+				localize('picodeWhatsNew.computer.point2', "Stop it from the bar at the top, with Ctrl+Alt+Shift+X or by moving the mouse."),
+				localize('picodeWhatsNew.computer.point3', "Passwords are yours to type. Browsers and terminals can only be looked at. Windows only."),
+			],
+			preview: 'computer',
+			action: 'openChatSettings',
+		},
 		{
 			id: 'memory',
 			since: '4.0.10',

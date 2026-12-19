@@ -18,8 +18,8 @@
 .picode-whatsnew {
 	display: flex;
 	flex-direction: column;
-	width: min(920px, calc(100% - 48px));
-	height: min(640px, calc(100% - 64px));
+	width: min(1280px, calc(100% - 48px));
+	height: min(780px, calc(100% - 48px));
 	border: 1px solid color-mix(in srgb, var(--vscode-foreground) 14%, transparent);
 	border-radius: 14px;
 	background: var(--vscode-quickInput-background, var(--vscode-editorWidget-background));
@@ -82,8 +82,8 @@
 	display: flex;
 	flex-direction: column;
 	gap: 2px;
-	width: 250px;
-	padding: 10px;
+	width: 280px;
+	padding: 12px;
 	border-right: 1px solid color-mix(in srgb, var(--vscode-foreground) 10%, transparent);
 	overflow-y: auto;
 }
@@ -131,8 +131,8 @@
 }
 
 .picode-whatsnew-page-title {
-	margin: 0 0 6px;
-	font-size: 19px;
+	margin: 0 0 8px;
+	font-size: 22px;
 	font-weight: 600;
 	line-height: 1.3;
 }
@@ -209,6 +209,44 @@
 
 .picode-whatsnew-link:hover {
 	text-decoration: underline;
+}
+
+/* -- a novelty page: text on the left, the demo large on the right ------------------------------ */
+
+.picode-whatsnew-page.highlight {
+	padding: 26px 32px;
+}
+
+@media (min-width: 1020px) {
+	.picode-whatsnew-page.highlight {
+		display: grid;
+		grid-template-columns: minmax(250px, 4fr) minmax(0, 7fr);
+		/* Five text rows, then the rest: the demo spans them all and fills the page's height. */
+		grid-template-rows: repeat(5, min-content) 1fr;
+		column-gap: 36px;
+		min-height: 100%;
+		box-sizing: border-box;
+	}
+
+	.picode-whatsnew-page.highlight > * {
+		grid-column: 1;
+	}
+
+	/* The demo spans the text's rows and stays in view while the text scrolls. */
+	.picode-whatsnew-page.highlight > .picode-whatsnew-demo {
+		grid-column: 2;
+		grid-row: 1 / -1;
+		align-self: stretch;
+		display: flex;
+		flex-direction: column;
+		justify-content: flex-start;
+		padding: 24px;
+		zoom: 1.18;
+	}
+
+	.picode-whatsnew-page.highlight .picode-whatsnew-summary {
+		font-size: 14px;
+	}
 }
 
 /* -- the demos ---------------------------------------------------------------------------------- */
@@ -1646,4 +1684,33 @@ button.picode-whatsnew-real-row > .codicon-circle-filled {
 .picode-whatsnew-real-box ul {
 	margin: 0;
 	padding-inline-start: 20px;
+}
+
+/* Real screen recordings replace the drawn demos. */
+.picode-whatsnew-demo.recording,
+.picode-whatsnew-page.highlight > .picode-whatsnew-demo.recording {
+	padding: 0;
+	zoom: 1;
+	justify-content: center;
+	background: none;
+	border: 0;
+}
+
+.picode-whatsnew-recording {
+	display: block;
+	width: auto;
+	max-width: 100%;
+	height: auto;
+	max-height: 640px;
+	margin: 0 auto;
+	border-radius: 10px;
+	border: 1px solid var(--vscode-widget-border, rgba(128, 128, 128, 0.3));
+	box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+
+/* Give a page with a recording more room for it: the text is smaller than the screen it shows. */
+@media (min-width: 1020px) {
+	.picode-whatsnew-page.highlight:has(.picode-whatsnew-demo.recording) {
+		grid-template-columns: minmax(230px, 3fr) minmax(0, 8fr);
+	}
 }

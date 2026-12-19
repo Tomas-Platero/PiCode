@@ -14,6 +14,7 @@ import * as path from 'node:path';
 import { agentRoots, coalesce, discoverAgents, discoverSkills, nodeFs, skillRoots, type ResourceRoot } from './customizations';
 import { declarationsFromSetting, fillKeylessProviders, isRecord, projectDeclaration } from './declarations';
 import { memoryBinary, memoryEnabled, restartMemory, startMemory, stopStartedMemory } from './engram-activation';
+import { CONTROL_PANEL_PARTS_COMMAND, CONTROL_PANEL_PROCESSES_COMMAND, CONTROL_PANEL_STOP_COMMAND, folderBytes, readInstalledPackages, readPanelProcesses, stopPanelProcess } from './control-panel';
 import { STARTUP_STATUS_COMMAND, startupStatus } from './startup-status';
 import { fetchModelIds } from './endpoint';
 import { refreshNanProviderModels, type ProviderRefreshRow } from './provider-models';
@@ -78,10 +79,12 @@ import { readInternalPiVersion, registerSetupCommands } from './onboarding';
 import { registerPendingExtensions } from './import-extensions';
 import { ensureGentleCompatibility, ensureProfilePackages, pinInstalledProductDependencies } from './packages-install';
 import { LEFT_BEHIND_PACKAGE_NAMES } from './left-behind-packages';
+import { packageWarning } from './package-warnings';
+import { isCheckedPackage } from './reviewed-packages';
 import { isProductPackage, PRODUCT_PACKAGES, withProductPackageVersion } from './product-packages';
 import { compatibleTestedVersion, fetchTestedVersions } from './tested-versions';
 import { bundledGentleAiVersion } from './gentle-review-runtime';
-import { runRecoverableNpmUpdate, runRecoverableRuntimeUpdate } from './update-recovery';
+import { pendingNpmRecovery, runRecoverableNpmUpdate, runRecoverableRuntimeUpdate } from './update-recovery';
 import { probeEngineVersionAsync, updateEngine } from './memory-update';
 import { readDefaultModel, readGit, registerStatusDataCommand, registerUsagePanelCommand } from './status-data';
 import { readUsageHistory } from './usage-history';
@@ -1161,7 +1164,14 @@ function registerCustomizations(globalState: vscode.Memento): vscode.Disposable[
 		const profileDir = profileInForce();
 		const read = readPackages();
 		const info = packageDisplayInfo(read.packages, packageScopes(profileDir), readDisabledRecord(), profileDir);
-		return read.packages.map(found => ({ ...found, ...info.get(found.path) }));
+		return read.packages.map(found => {
+			const row = { ...found, ...info.get(found.path) };
+			const warning = packageWarning(found.id, row.source);
+			if (warning !== undefined) {
+				return { ...row, warning };
+			}
+			return isCheckedPackage(found.id) ? row : { ...row, unchecked: true as const };
+		});
 	};
 
 	disposables.push(vscode.commands.registerCommand(PACKAGES_COMMAND, async (): Promise<PiPackageRow[]> => packageRows()));
@@ -2477,6 +2487,24 @@ async function gatherUpdateCandidates(tested: unknown, installed: Readonly<Recor
 }
 
 /**
+ * A failure the person can act on: the message, plus a way to copy what happened or report it on GitHub.
+ * Only the message, the editor version and the system go out; no paths, accounts or chat text.
+ */
+async function showFailureWithHelp(message: string): Promise<void> {
+	const copy = vscode.l10n.t('Copy details');
+	const reportIssue = vscode.l10n.t('Report on GitHub');
+	const details = [message, '', `${vscode.env.appName} · editor ${vscode.version} · ${process.platform} ${process.arch}`, new Date().toISOString()].join('\n');
+	const choice = await vscode.window.showWarningMessage(message, copy, reportIssue);
+	if (choice === copy) {
+		await vscode.env.clipboard.writeText(details);
+		void vscode.window.showInformationMessage(vscode.l10n.t('Copied. Paste it wherever you need to share it.'));
+	} else if (choice === reportIssue) {
+		const url = `https://github.com/Tomas-Platero/PiCode/issues/new?title=${encodeURIComponent(message.slice(0, 120))}&body=${encodeURIComponent(`What happened:\n\n${details}\n`)}`;
+		await vscode.env.openExternal(vscode.Uri.parse(url));
+	}
+}
+
+/**
  * One check, run and stored: the snapshot is what the status bar and the notification read,
  * and what the next start finds in globalState.
  */
@@ -2527,7 +2555,7 @@ function registerUpdateChecks(context: vscode.ExtensionContext): void {
 				report(`updates: the automatic update stopped (${message})`);
 				showUpdatesNotice(readUpdatesSnapshot(context.globalState));
 			} else {
-				void vscode.window.showInformationMessage(message);
+				void showFailureWithHelp(message);
 			}
 		};
 		// The check is quiet with the machine's pi in force, but a snapshot from before a runtime switch
@@ -3202,6 +3230,21 @@ const setupDeps = {
 	// container: the panel lists what this machine remembers without a second surface to learn.
 	// What the startup card reads: where memory, pi and gentle-pi stand. Never rejects.
 	context.subscriptions.push(vscode.commands.registerCommand(STARTUP_STATUS_COMMAND, () => startupStatus()));
+	// The control panel's process list: what PiCode started on this machine, and stopping one of those.
+	context.subscriptions.push(vscode.commands.registerCommand(CONTROL_PANEL_PROCESSES_COMMAND, () => readPanelProcesses()));
+	context.subscriptions.push(vscode.commands.registerCommand(CONTROL_PANEL_STOP_COMMAND, (pid: number) => stopPanelProcess(pid)));
+	// What is installed, for the control panel's list: the agent's packages and the editor's extensions.
+	const extensionBytes = new Map<string, number | undefined>();
+	context.subscriptions.push(vscode.commands.registerCommand(CONTROL_PANEL_PARTS_COMMAND, () => ({
+		packages: readInstalledPackages(profileInForce()),
+		extensions: vscode.extensions.all.map(extension => {
+			const json = extension.packageJSON as { displayName?: string; name?: string; version?: string; isBuiltin?: boolean };
+			const builtin = json.isBuiltin === true || extension.extensionPath.replace(/\\/g, '/').includes('/resources/app/extensions/');
+			if (!builtin && !extensionBytes.has(extension.id)) { extensionBytes.set(extension.id, folderBytes(extension.extensionPath, 5_000)); }
+			const label = json.displayName && !json.displayName.startsWith('%') ? json.displayName : (json.name ?? extension.id);
+			return { id: extension.id, name: label, version: json.version, active: extension.isActive, builtin, bytes: builtin ? undefined : extensionBytes.get(extension.id) };
+		}),
+	})));
 	context.subscriptions.push(registerMemoryView(async () => readRuntimeMode() === 'external' ? undefined : ({
 		profileDir: profileInForce(),
 		testedVersions: await fetchTestedVersions(),
@@ -3423,7 +3466,14 @@ async function updateProductPackagesWithRecovery(
 		const outcome = await ensureProfilePackages({ profileDir, runtimeRoot: piRuntimeRoot(distributionRoot(requireProfileUri())), npmCli: locateNpmCli(), log: report });
 		return outcome.failed === 0 && outcome.rejected.length === 0;
 	}, report);
-	if (!ok) { return { ok: false, message: vscode.l10n.t('Package {0} could not be updated.', moved.join(', ')) }; }
+	if (!ok) {
+		// An earlier update that no chat has confirmed yet blocks a new one: say so, it fixes itself with a message.
+		const waiting = await pendingNpmRecovery(profileDir).catch(() => undefined);
+		if (waiting !== undefined && waiting.length > 0) {
+			return { ok: false, message: vscode.l10n.t('An earlier update is still waiting for a chat to confirm it. Send a message in any chat, then update again.') };
+		}
+		return { ok: false, message: vscode.l10n.t('Package {0} could not be updated.', moved.join(', ')) };
+	}
 	return { ok: true, message: vscode.l10n.t('Updated {0}.', moved.join(', ')) };
 }
 

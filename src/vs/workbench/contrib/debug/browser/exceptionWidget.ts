@@ -23,6 +23,7 @@ import { widgetClose } from '../../../../platform/theme/common/iconRegistry.js';
 import { Range } from '../../../../editor/common/core/range.js';
 import { Codicon } from '../../../../base/common/codicons.js';
 import { IClipboardService } from '../../../../platform/clipboard/common/clipboardService.js';
+import { ICommandService } from '../../../../platform/commands/common/commands.js';
 
 const $ = dom.$;
 
@@ -42,7 +43,8 @@ export class ExceptionWidget extends ZoneWidget {
 		private readonly shouldScroll: () => boolean,
 		@IThemeService themeService: IThemeService,
 		@IInstantiationService private readonly instantiationService: IInstantiationService,
-		@IClipboardService private readonly clipboardService: IClipboardService
+		@IClipboardService private readonly clipboardService: IClipboardService,
+		@ICommandService private readonly commandService: ICommandService,
 	) {
 		super(editor, { showFrame: true, showArrow: true, isAccessible: true, frameWidth: 1, className: 'exception-widget-container' });
 
@@ -87,6 +89,10 @@ export class ExceptionWidget extends ZoneWidget {
 		let ariaLabel = label.textContent;
 
 		const actionBar = this._disposables.add(new ActionBar(actions));
+		// PiCode: the same requests as the Debug page, written in a new chat and not sent.
+		const ask = (kind: 'fix' | 'explain') => () => this.commandService.executeCommand('picode.debug.askAboutPause', kind);
+		actionBar.push(new Action('picode.debug.fixException', nls.localize('picode.debug.fix', "Fix it"), 'picode-exception-ask primary', true, ask('fix')), { label: true, icon: false });
+		actionBar.push(new Action('picode.debug.explainException', nls.localize('picode.debug.explain', "Explain it"), 'picode-exception-ask', true, ask('explain')), { label: true, icon: false });
 		actionBar.push(new Action('editor.copyExceptionInfo', nls.localize('copy', "Copy"), ThemeIcon.asClassName(Codicon.copy), true, async () => {
 			const clipboardText = this.buildExceptionText();
 			await this.clipboardService.writeText(clipboardText);

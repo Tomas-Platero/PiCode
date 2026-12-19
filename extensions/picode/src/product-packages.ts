@@ -115,6 +115,9 @@ export const REMOVED_PACKAGE_NAMES: readonly string[] = [
 	// Registers `web_search`, the name pi-web-access (a product package) uses: pi reports the clash
 	// in every chat. pi-web-access already searches through DeepSeek (ADR-031, addendum 7).
 	'pi-deepseek-search',
+	// A terminal prettifier: it re-registers read, find and grep, which gentle-pi's quiet-tools already
+	// own, so pi reports the clash in every chat, and the editor draws its own tool rows anyway.
+	'@heyhuynhgiabuu/pi-pretty',
 ];
 
 /** What the product pins, in the order it declares them. */

@@ -54,3 +54,19 @@
 .monaco-workbench.linux .zone-widget .zone-widget-container.exception-widget {
 	font-size: 13px;
 }
+
+/* PiCode: the Fix it and Explain it buttons of the error box. */
+.monaco-editor .zone-widget .zone-widget-container.exception-widget .title .actions .action-item:not(:has(.codicon)) > .action-label {
+	margin-right: 6px;
+	padding: 1px 10px;
+	border-radius: 6px;
+	font-size: 12px;
+	line-height: 20px;
+	color: var(--vscode-button-secondaryForeground);
+	background: var(--vscode-button-secondaryBackground);
+}
+
+.monaco-editor .zone-widget .zone-widget-container.exception-widget .title .actions .action-item:first-child:not(:has(.codicon)) > .action-label {
+	color: var(--vscode-button-foreground);
+	background: var(--vscode-button-background);
+}

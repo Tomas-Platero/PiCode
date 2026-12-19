@@ -3,6 +3,7 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
+import { picodeDebugPageShown } from '../../../common/picodeActivityPages.js';
 import * as aria from '../../../../base/browser/ui/aria/aria.js';
 import { IAction, toAction } from '../../../../base/common/actions.js';
 import { distinct } from '../../../../base/common/arrays.js';
@@ -643,7 +644,7 @@ export class DebugService implements IDebugService {
 		const openDebug = this.configurationService.getValue<IDebugConfiguration>('debug').openDebug;
 		// Open debug viewlet based on the visibility of the side bar and openDebug setting. Do not open for 'run without debug'.
 		// Note: 'openOnDebugBreak' is intentionally excluded here - that case is handled in debugSession when a breakpoint is hit.
-		if (!configuration.resolved.noDebug && (openDebug === 'openOnSessionStart' || (openDebug === 'openOnFirstSessionStart' && this.viewModel.firstSessionStart)) && !session.suppressDebugView) {
+		if (!configuration.resolved.noDebug && !picodeDebugPageShown() && (openDebug === 'openOnSessionStart' || (openDebug === 'openOnFirstSessionStart' && this.viewModel.firstSessionStart)) && !session.suppressDebugView) {
 			await this.paneCompositeService.openPaneComposite(VIEWLET_ID, ViewContainerLocation.Sidebar);
 		}
 
@@ -652,7 +653,9 @@ export class DebugService implements IDebugService {
 
 			const internalConsoleOptions = session.configuration.internalConsoleOptions || this.configurationService.getValue<IDebugConfiguration>('debug').internalConsoleOptions;
 			if (internalConsoleOptions === 'openOnSessionStart' || (this.viewModel.firstSessionStart && internalConsoleOptions === 'openOnFirstSessionStart')) {
-				this.viewsService.openView(REPL_VIEW_ID, false);
+				if (!picodeDebugPageShown()) {
+					this.viewsService.openView(REPL_VIEW_ID, false);
+				}
 			}
 
 			this.viewModel.firstSessionStart = false;
@@ -676,7 +679,9 @@ export class DebugService implements IDebugService {
 
 			// Show the repl if some error got logged there #5870
 			if (session && session.getReplElements().length > 0) {
-				this.viewsService.openView(REPL_VIEW_ID, false);
+				if (!picodeDebugPageShown()) {
+					this.viewsService.openView(REPL_VIEW_ID, false);
+				}
 			}
 
 			if (session.configuration && session.configuration.request === 'attach' && session.configuration.__autoAttach) {
@@ -1020,7 +1025,7 @@ export class DebugService implements IDebugService {
 	async focusStackFrame(_stackFrame: IStackFrame | undefined, _thread?: IThread, _session?: IDebugSession, options?: { explicit?: boolean; preserveFocus?: boolean; sideBySide?: boolean; pinned?: boolean }): Promise<void> {
 		const { stackFrame, thread, session } = getStackFrameThreadAndSessionToFocus(this.model, _stackFrame, _thread, _session);
 
-		if (stackFrame) {
+		if (stackFrame && !picodeDebugPageShown()) {
 			const editor = await stackFrame.openInEditor(this.editorService, options?.preserveFocus ?? true, options?.sideBySide, options?.pinned);
 			if (editor) {
 				if (editor.input === DisassemblyViewInput.instance) {

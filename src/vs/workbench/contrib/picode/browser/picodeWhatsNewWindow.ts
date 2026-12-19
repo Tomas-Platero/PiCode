@@ -13,6 +13,7 @@ import { KeyCode } from '../../../../base/common/keyCodes.js';
 import { language as platformLanguage } from '../../../../base/common/platform.js';
 import { DisposableStore } from '../../../../base/common/lifecycle.js';
 import { ThemeIcon } from '../../../../base/common/themables.js';
+import { FileAccess } from '../../../../base/common/network.js';
 import { URI } from '../../../../base/common/uri.js';
 import { localize } from '../../../../nls.js';
 import { ICommandService } from '../../../../platform/commands/common/commands.js';
@@ -165,6 +166,8 @@ export function showWhatsNewWindow(options: IWhatsNewWindowOptions, services: IW
 		renderNav();
 		clearNode(page);
 		const highlight = highlights[active - firstHighlight];
+		// A novelty page puts its text beside a large demo; the list of all changes stays a plain column.
+		page.classList.toggle('highlight', highlight !== undefined);
 		if (highlight) {
 			renderHighlight(page, highlight, isLatest(highlight) ? options.version : undefined, pageStore, services, close, render);
 		} else if (changes) {
@@ -252,12 +255,16 @@ function renderHighlight(page: HTMLElement, highlight: IWhatsNewHighlight, lates
 			? localize('picodeWhatsNew.tag.yours', "Included in your plan")
 			: localize('picodeWhatsNew.group.pro', "With PiCode Pro");
 	append(page, $('h2.picode-whatsnew-page-title')).textContent = highlight.title;
-	append(page, $('p.picode-whatsnew-summary')).textContent = highlight.summary;
+	append(page, $('p.picode-whatsnew-summary')).textContent = plainText(highlight.summary);
 	const demo = append(page, $('.picode-whatsnew-demo'));
-	PREVIEWS[highlight.preview](demo, store, services);
+	if (RECORDINGS.has(highlight.preview)) {
+		renderRecording(demo, highlight.preview, highlight.title);
+	} else {
+		PREVIEWS[highlight.preview](demo, store, services);
+	}
 	const list = append(page, $('ul.picode-whatsnew-points'));
 	for (const point of highlight.points) {
-		append(list, $('li')).textContent = point;
+		append(list, $('li')).textContent = plainText(point);
 	}
 	if (highlight.action) {
 		const button = append(page, $('button.picode-whatsnew-button.try', { type: 'button' }));
@@ -267,6 +274,11 @@ function renderHighlight(page: HTMLElement, highlight: IWhatsNewHighlight, lates
 		button.textContent = locked ? localize('picodeUpgradeToPro', "Upgrade to Pro") : actionLabel(action, services);
 		store.add(addDisposableListener(button, EventType.CLICK, () => locked ? openPlans(services, close) : runAction(action, services, close, rerender)));
 	}
+}
+
+/** The texts mark names with *stars*; the page shows them as plain words. */
+function plainText(text: string): string {
+	return text.replace(/\*/g, '');
 }
 
 function actionLabel(action: WhatsNewAction, services: IWhatsNewWindowServices): string {
@@ -327,6 +339,14 @@ function actionLabel(action: WhatsNewAction, services: IWhatsNewWindowServices):
 				: localize('picodeWhatsNew.tryAgentLayout', "Try it in the Agent layout");
 		case 'openChatSettings':
 			return localize('picodeWhatsNew.openChatSettings', "Open Chat and agent settings");
+		case 'openChanges':
+			return localize('picodeWhatsNew.openChanges', "Open Changes");
+		case 'openDebug':
+			return localize('picodeWhatsNew.openDebug', "Open Debug");
+		case 'openControlPanel':
+			return localize('picodeWhatsNew.openControlPanel', "Open Control panel");
+		case 'openIconTheme':
+			return localize('picodeWhatsNew.openIconTheme', "Choose a file icon theme");
 		case 'openArtifacts':
 			return localize('picodeWhatsNew.openArtifacts', "Open Artifacts");
 		case 'openWellbeing':
@@ -421,6 +441,22 @@ function runAction(action: WhatsNewAction, services: IWhatsNewWindowServices, cl
 			close();
 			void services.commandService.executeCommand('aiCustomization.openManagementEditor', 'chatAgent');
 			return;
+		case 'openChanges':
+			close();
+			void services.commandService.executeCommand('picode.review.show');
+			return;
+		case 'openDebug':
+			close();
+			void services.commandService.executeCommand('picode.debug.show');
+			return;
+		case 'openControlPanel':
+			close();
+			void services.commandService.executeCommand('picode.controlPanel.show');
+			return;
+		case 'openIconTheme':
+			close();
+			void services.commandService.executeCommand('workbench.action.selectIconTheme');
+			return;
 		case 'openArtifacts':
 			close();
 			void services.commandService.executeCommand('picode.artifacts.show');
@@ -467,6 +503,17 @@ function runAction(action: WhatsNewAction, services: IWhatsNewWindowServices, cl
 
 // -- The demos: drawn with the theme's own colours, with made-up content, and touching nothing real ----
 
+/** Previews that have a real screen recording instead of a drawn demo (files live in media/whatsnew). */
+const RECORDINGS: ReadonlySet<WhatsNewPreview> = new Set<WhatsNewPreview>(['changes', 'debug', 'packages', 'controlPanel', 'colorIcons']);
+
+function renderRecording(parent: HTMLElement, preview: WhatsNewPreview, title: string): void {
+	parent.classList.add('recording');
+	const image = append(parent, $<HTMLImageElement>('img.picode-whatsnew-recording'));
+	image.src = FileAccess.asBrowserUri(`vs/workbench/contrib/picode/browser/media/whatsnew/${preview}.gif`).toString(true);
+	image.alt = title;
+	image.draggable = false;
+}
+
 const PREVIEWS: Record<WhatsNewPreview, (parent: HTMLElement, store: DisposableStore, services: IWhatsNewWindowServices) => void> = {
 	layout: layoutPreview,
 	issues: issuesPreview,
@@ -508,6 +555,7 @@ const PREVIEWS: Record<WhatsNewPreview, (parent: HTMLElement, store: DisposableS
 	wellbeing: wellbeingPreview,
 	newSessionOffer: newSessionOfferPreview,
 	askPermission: askPermissionPreview,
+	computer: computerPreview,
 	enhance: enhancePreview,
 	instructions: instructionsPreview,
 	pdf: pdfPreview,
@@ -526,6 +574,14 @@ const PREVIEWS: Record<WhatsNewPreview, (parent: HTMLElement, store: DisposableS
 	viewers: viewersPreview,
 	safeCopies: safeCopiesPreview,
 	clientComments: clientCommentsPreview,
+	changes: changesPreview,
+	pulls: pullsPreview,
+	debug: debugPreview,
+	instant: instantPreview,
+	packages: packagesPreview,
+	// These two are a screen recording: the demo is not drawn.
+	controlPanel: () => { },
+	colorIcons: () => { },
 };
 
 // The demos of the 4.0 pages show real examples: the requests, files, checks, figures and comments
@@ -2743,6 +2799,179 @@ function askPermissionPreview(parent: HTMLElement, store: DisposableStore): void
 		drawStore.add(addDisposableListener(again, EventType.CLICK, () => { choice = 'ask'; draw(); }));
 	};
 	draw();
+}
+
+function computerPreview(parent: HTMLElement, store: DisposableStore): void {
+	// The card PiCode shows before its first touch of a program, and what the answer does.
+	demoBar(parent, localize('picodeWhatsNew.computer.demo', "Answer PiCode's card."), store);
+	const list = append(parent, $('.picode-whatsnew-list'));
+	let choice: 'ask' | 'allow' | 'deny' | 'stopped' = 'ask';
+	const drawStore = store.add(new DisposableStore());
+	const row = (icon: ThemeIcon, label: string, head = false) => {
+		const line = append(list, $(head ? '.picode-whatsnew-row.head' : '.picode-whatsnew-row'));
+		append(line, $(`span.picode-whatsnew-row-icon${ThemeIcon.asCSSSelector(icon)}`));
+		append(line, $('span.picode-whatsnew-row-label')).textContent = label;
+	};
+	const chip = (chips: HTMLElement, label: string, next: typeof choice, active = false) => {
+		const button = append(chips, $(active ? 'button.picode-whatsnew-chip.active' : 'button.picode-whatsnew-chip', { type: 'button' }));
+		button.textContent = label;
+		drawStore.add(addDisposableListener(button, EventType.CLICK, () => { choice = next; draw(); }));
+	};
+	const draw = () => {
+		drawStore.clear();
+		clearNode(list);
+		row(Codicon.commentDiscussion, localize('picodeWhatsNew.computer.demoChat', "Chat: fill in the order"), true);
+		row(Codicon.account, localize('picodeWhatsNew.computer.demoAsk', "Add the new order in the billing program."));
+		if (choice === 'ask') {
+			row(Codicon.shield, localize('picodeWhatsNew.computer.demoQuestion', "Let PiCode see billing and use the mouse and keyboard in it?"));
+		} else if (choice === 'deny') {
+			row(Codicon.circleSlash, localize('picodeWhatsNew.computer.demoDenied', "PiCode does not open it and tells you what is left to do."));
+		} else {
+			row(Codicon.eye, localize('picodeWhatsNew.computer.demoLooked', "Looked at billing"));
+			row(choice === 'allow' ? Codicon.loading : Codicon.debugStop, choice === 'allow' ? localize('picodeWhatsNew.computer.demoTyping', "Typing in billing") : localize('picodeWhatsNew.computer.demoStopped', "Stopped. Nothing else is touched until you ask again."));
+		}
+		const chips = append(list, $('.picode-whatsnew-chips'));
+		if (choice === 'ask') {
+			chip(chips, localize('picodeWhatsNew.computer.demoAllow', "Allow"), 'allow', true);
+			chip(chips, localize('picodeWhatsNew.computer.demoDeny', "Don't allow"), 'deny');
+		} else {
+			if (choice === 'allow') {
+				chip(chips, localize('picodeWhatsNew.computer.demoStop', "Stop"), 'stopped', true);
+			}
+			chip(chips, localize('picodeWhatsNew.computer.demoAgain', "Ask again"), 'ask');
+		}
+	};
+	draw();
+}
+
+function changesPreview(parent: HTMLElement, store: DisposableStore): void {
+	// The files are the ones of the test project; nothing here touches a real repository.
+	const staged = new Set<string>();
+	let written = false;
+	let committed = false;
+	stepDemo<number>(parent, store, localize('picodeWhatsNew.changes.demo', "Click a file to stage it, then write the message."), 0, (body, drawStore, tick, go) => {
+		const redraw = () => go(tick + 1);
+		if (committed) {
+			realResult(body, drawStore, localize('picodeWhatsNew.changes.done', "Committed {0} files.", REAL_FILES.length), () => { staged.clear(); written = false; committed = false; redraw(); });
+			return;
+		}
+		const unstaged = realList(body, localize('picodeWhatsNew.changes.unstaged', "Unstaged"));
+		const left = REAL_FILES.filter(file => !staged.has(file));
+		for (const file of left) {
+			realListRow(unstaged, drawStore, Codicon.add, file, '', () => { staged.add(file); redraw(); });
+		}
+		if (!left.length) {
+			append(unstaged, $('.picode-whatsnew-real-muted')).textContent = localize('picodeWhatsNew.changes.nothingLeft', "Nothing left to stage.");
+		}
+		const ready = realList(body, localize('picodeWhatsNew.changes.staged', "Staged"));
+		for (const file of REAL_FILES.filter(file => staged.has(file))) {
+			realListRow(ready, drawStore, Codicon.remove, file, '', () => { staged.delete(file); redraw(); });
+		}
+		if (!staged.size) {
+			append(ready, $('.picode-whatsnew-real-muted')).textContent = localize('picodeWhatsNew.changes.stageHint', "Stage the files you want in the next commit.");
+		}
+		if (written) {
+			append(body, $('.picode-whatsnew-real-file')).textContent = localize('picodeWhatsNew.changes.subject', "Add a goodbye function with its test and remove the old notes");
+		}
+		const chips = append(body, $('.picode-whatsnew-chips'));
+		demoChip(chips, localize('picodeWhatsNew.changes.write', "Write the message for me"), !written, drawStore, () => { written = true; redraw(); });
+		if (written && staged.size) {
+			demoChip(chips, localize('picodeWhatsNew.changes.commit', "Commit"), true, drawStore, () => { committed = true; redraw(); });
+		}
+	});
+}
+
+function pullsPreview(parent: HTMLElement, store: DisposableStore): void {
+	const lint = localize('picodeWhatsNew.pulls.lint', "lint");
+	const tests = localize('picodeWhatsNew.pulls.tests', "tests");
+	const pulls = [
+		{ title: localize('picodeWhatsNew.pulls.pull1', "Add a goodbye function"), checks: [[lint, true], [tests, false]] as const, comment: localize('picodeWhatsNew.pulls.comment1', "The test for goodbye never runs.") },
+		{ title: localize('picodeWhatsNew.pulls.pull2', "Remove old notes"), checks: [[lint, true], [tests, true]] as const, comment: '' },
+	];
+	stepDemo<{ open: number; fix: boolean }>(parent, store, localize('picodeWhatsNew.pulls.demo', "Open a pull request."), { open: -1, fix: false }, (body, drawStore, step, go) => {
+		if (step.open < 0) {
+			const list = realList(body, localize('picodeWhatsNew.pulls.list', "Pull Requests"));
+			pulls.forEach((pull, index) => {
+				const failed = pull.checks.filter(([, passed]) => !passed).length;
+				realListRow(list, drawStore, Codicon.gitPullRequest, pull.title, failed ? localize('picodeWhatsNew.pulls.failed', "{0} check failed", failed) : localize('picodeWhatsNew.pulls.passed', "All checks passed"), () => go({ open: index, fix: false }));
+			});
+			return;
+		}
+		const pull = pulls[step.open];
+		append(body, $('strong')).textContent = pull.title;
+		for (const [name, passed] of pull.checks) {
+			demoRow(body, passed ? Codicon.passFilled : Codicon.error, name, passed ? '' : localize('picodeWhatsNew.pulls.checkFailed', "Failed"));
+		}
+		if (pull.comment) {
+			demoRow(body, Codicon.comment, pull.comment);
+		}
+		const failedCheck = pull.checks.find(([, passed]) => !passed);
+		if (step.fix && failedCheck) {
+			demoRow(body, Codicon.commentDiscussion, localize('picodeWhatsNew.pulls.newChat', "New chat, waiting for you to send: Fix the “{0}” check in “{1}”.", failedCheck[0], pull.title), '', '.restored');
+		}
+		const chips = append(body, $('.picode-whatsnew-chips'));
+		if (failedCheck && !step.fix) {
+			demoChip(chips, localize('picodeWhatsNew.pulls.fix', "Fix with PiCode"), true, drawStore, () => go({ open: step.open, fix: true }));
+		}
+		demoChip(chips, localize('picodeWhatsNew.pulls.back', "Back"), false, drawStore, () => go({ open: -1, fix: false }));
+	});
+}
+
+function debugPreview(parent: HTMLElement, store: DisposableStore): void {
+	const error = 'ReferenceError: goodbye is not defined';
+	stepDemo<'start' | 'stopped' | 'fix' | 'explain'>(parent, store, localize('picodeWhatsNew.debug.demo', "Start greeting.js and see where it stops."), 'start', (body, drawStore, step, go) => {
+		if (step === 'start') {
+			const list = realList(body, localize('picodeWhatsNew.debug.cards', "Start debugging"));
+			realListRow(list, drawStore, Codicon.debugStart, 'greeting.js', localize('picodeWhatsNew.debug.cardDetail', "The file you have open"), () => go('stopped'));
+			return;
+		}
+		demoRow(body, Codicon.debugPause, localize('picodeWhatsNew.debug.stopped', "Stopped on an error, in greeting.js line 4"), '', '.restored');
+		append(body, $('.picode-whatsnew-real-file')).textContent = error;
+		if (step === 'fix' || step === 'explain') {
+			demoRow(body, Codicon.commentDiscussion, step === 'fix'
+				? localize('picodeWhatsNew.debug.chatFix', "New chat: Fix this error, “{0}”, in greeting.js line 4.", error)
+				: localize('picodeWhatsNew.debug.chatExplain', "New chat: Explain this error, “{0}”, in greeting.js line 4.", error));
+		}
+		const chips = append(body, $('.picode-whatsnew-chips'));
+		demoChip(chips, localize('picodeWhatsNew.debug.fix', "Fix it"), step === 'stopped', drawStore, () => go('fix'));
+		demoChip(chips, localize('picodeWhatsNew.debug.explain', "Explain it"), false, drawStore, () => go('explain'));
+		demoChip(chips, localize('picodeWhatsNew.debug.again', "Start again"), false, drawStore, () => go('start'));
+	});
+}
+
+function instantPreview(parent: HTMLElement, store: DisposableStore): void {
+	stepDemo<'before' | 'now'>(parent, store, localize('picodeWhatsNew.instant.demo', "Compare what happens when you send your first message."), 'now', (body, drawStore, step, go) => {
+		const chips = append(body, $('.picode-whatsnew-chips'));
+		demoChip(chips, localize('picodeWhatsNew.instant.before', "Before"), step === 'before', drawStore, () => go('before'));
+		demoChip(chips, localize('picodeWhatsNew.instant.now', "Now"), step === 'now', drawStore, () => go('now'));
+		const list = append(body, $('.picode-whatsnew-list'));
+		demoRow(list, Codicon.add, localize('picodeWhatsNew.instant.open', "You open a new chat"), '', '.head');
+		if (step === 'before') {
+			demoRow(list, Codicon.edit, localize('picodeWhatsNew.instant.write', "You write your first message"));
+			demoRow(list, Codicon.loading, localize('picodeWhatsNew.instant.preparing', "PiCode prepares itself, and you wait"));
+			demoRow(list, Codicon.play, localize('picodeWhatsNew.instant.starts', "It starts working"));
+		} else {
+			demoRow(list, Codicon.loading, localize('picodeWhatsNew.instant.alreadyPreparing', "PiCode prepares itself as soon as the chat opens"));
+			demoRow(list, Codicon.edit, localize('picodeWhatsNew.instant.write', "You write your first message"));
+			demoRow(list, Codicon.play, localize('picodeWhatsNew.instant.startsNow', "It starts working at once"), '', '.restored');
+		}
+	});
+}
+
+function packagesPreview(parent: HTMLElement, store: DisposableStore): void {
+	// Real packages from pi's catalog, as the Packages page shows them.
+	const rows = [
+		{ name: 'pi-lens', icon: Codicon.passFilled, state: '', note: '' },
+		{ name: 'pi-vim', icon: Codicon.circleSlash, state: localize('picodeWhatsNew.packages.wontWork', "Won't work here"), note: localize('picodeWhatsNew.packages.vimWhy', "It adds Vim keys to the terminal editor, so it does nothing here.") },
+		{ name: 'pi-ollama', icon: Codicon.question, state: localize('picodeWhatsNew.packages.notChecked', "Not checked yet"), note: localize('picodeWhatsNew.packages.notCheckedWhy', "Nobody has looked at this package for PiCode yet.") },
+	];
+	stepDemo<number>(parent, store, localize('picodeWhatsNew.packages.demo', "Click a package."), -1, (body, drawStore, step, go) => {
+		const list = realList(body, localize('picodeWhatsNew.packages.list', "Packages"));
+		rows.forEach((row, index) => realListRow(list, drawStore, row.icon, row.name, row.state, () => go(index)));
+		if (step >= 0) {
+			append(body, $('.picode-whatsnew-real-muted')).textContent = rows[step].note || localize('picodeWhatsNew.packages.fine', "Checked. Nothing to warn about.");
+		}
+	});
 }
 
 function instructionsPreview(parent: HTMLElement, store: DisposableStore): void {

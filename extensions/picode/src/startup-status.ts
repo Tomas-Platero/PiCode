@@ -39,7 +39,13 @@ export function startupStatus(): StartupStatus {
  * caller still sees the error it always saw.
  */
 export async function trackStartup<T>(parts: readonly StartupPart[], start: () => Promise<T>): Promise<T> {
-	for (const part of parts) { setStartupState(part, 'starting'); }
+	// A part already up is not starting again when a later chat prepares its own agent: the card
+	// would otherwise pop up for every new session. A failure is still recorded.
+	for (const part of parts) {
+		if (status[part] !== 'ready') {
+			setStartupState(part, 'starting');
+		}
+	}
 	try {
 		const value = await start();
 		for (const part of parts) { setStartupState(part, 'ready'); }
