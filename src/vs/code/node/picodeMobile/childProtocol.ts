@@ -11,6 +11,7 @@
 
 import { normalizeSharedSettings, type MobileSharedSettings } from './sharedSettings.js';
 import type { TunnelStatus } from './tunnel.js';
+import type { MobileWorkspacesSnapshot } from './workspaces.js';
 
 export interface BridgeChildConfig {
 	/** The exact IP to bind. Never a wildcard address. */
@@ -30,6 +31,8 @@ export interface BridgeChildConfig {
 	readonly tunnel?: boolean;
 	/** Shared settings owned by the Remote Mobile panel: new-session defaults and voice switches. */
 	readonly shared?: MobileSharedSettings;
+	/** Workspace/project open in PiCode right now; the phone's sessions list mirrors it. */
+	readonly workspaces?: MobileWorkspacesSnapshot;
 }
 
 /** A paired phone, as the windows show it. No token, no hash. */
@@ -63,6 +66,8 @@ export type ControllerMessage =
 	| { readonly type: 'stop' }
 	/** Settings changed that do not need a restart: the child updates what it reports and enforces. */
 	| { readonly type: 'shared_settings'; readonly settings: MobileSharedSettings }
+	/** PiCode switched workspace/project: allowed roots and the sessions/history scope change without restarting the bridge. */
+	| { readonly type: 'workspaces'; readonly workspaces: MobileWorkspacesSnapshot; readonly roots: readonly string[] }
 	| { readonly type: 'request'; readonly id: string; readonly call: ChildCall }
 	/** Transcript files that a chat open in PiCode holds right now: the phone may not write to them. */
 	| { readonly type: 'held'; readonly files: readonly string[] }
@@ -148,6 +153,12 @@ export function parseControllerMessage(value: unknown): ControllerMessage | unde
 	}
 	if (m['type'] === 'shared_settings' && typeof m['settings'] === 'object' && m['settings'] !== null) {
 		return { type: 'shared_settings', settings: normalizeSharedSettings(m['settings']) };
+	}
+	if (m['type'] === 'workspaces' && Array.isArray(m['roots']) && m['roots'].length > 0
+		&& m['roots'].every(root => typeof root === 'string' && root.length > 0)
+		&& typeof m['workspaces'] === 'object' && m['workspaces'] !== null
+		&& Array.isArray((m['workspaces'] as Record<string, unknown>)['workspaces'])) {
+		return { type: 'workspaces', workspaces: m['workspaces'] as MobileWorkspacesSnapshot, roots: m['roots'] as string[] };
 	}
 	if (m['type'] === 'request' && typeof m['id'] === 'string' && m['id'].length > 0 && m['id'].length <= 64 && typeof m['call'] === 'object' && m['call'] !== null) {
 		const call = m['call'] as Record<string, unknown>;

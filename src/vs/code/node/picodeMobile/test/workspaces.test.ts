@@ -5,11 +5,11 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, writeFileSync, readFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parseClientMessage } from '../protocol.js';
-import { emptyWorkspaces, parseWorkspacesSnapshot, readMobileWorkspaces, sameWorkspaces, writeMobileWorkspaces } from '../workspaces.js';
+import { currentWorkspaceFolders, emptyWorkspaces, parseWorkspacesSnapshot, readMobileWorkspaces, sameWorkspaces, writeMobileWorkspaces } from '../workspaces.js';
 import type { FolderRules } from '../folders.js';
 
 test('workspace snapshots drop malformed entries and keep the primary folder as cwd', () => {
@@ -48,6 +48,18 @@ test('unsafe or missing folders are left out of the snapshot', () => {
 		],
 	}, rules);
 	assert.deepEqual(snapshot.workspaces.map(workspace => workspace.id), ['ok']);
+});
+
+test('the workspace open right now gives the folders the phone sessions mirror', () => {
+	const open = parseWorkspacesSnapshot({
+		current: 'w1',
+		workspaces: [
+			{ id: 'w1', name: 'Artic', kind: 'workspace', folders: ['C:\\work\\app', 'C:\\work\\web'], cwd: 'C:\\work\\app', current: true },
+			{ id: 'w2', name: 'Other', kind: 'project', folders: ['C:\\work\\other'], cwd: 'C:\\work\\other', current: false },
+		],
+	});
+	assert.deepEqual(currentWorkspaceFolders(open), ['C:\\work\\app', 'C:\\work\\web']);
+	assert.equal(currentWorkspaceFolders(emptyWorkspaces()), undefined);
 });
 
 test('workspaces round-trip through the state file', () => {

@@ -64,6 +64,20 @@ test('the list of conversations held open in PiCode is accepted only as a short 
 	}
 });
 
+test('a workspace switch update needs the snapshot object and its allowed roots', () => {
+	const workspaces = { current: 'p1', workspaces: [{ id: 'p1', name: 'app', kind: 'project', folders: ['C:\\work'], cwd: 'C:\\work', current: true }] };
+	assert.deepEqual(parseControllerMessage({ type: 'workspaces', workspaces, roots: ['C:\\work'] }), { type: 'workspaces', workspaces, roots: ['C:\\work'] });
+	for (const bad of [
+		{ type: 'workspaces', workspaces, roots: [] },
+		{ type: 'workspaces', workspaces, roots: [''] },
+		{ type: 'workspaces', workspaces: null, roots: ['C:\\work'] },
+		{ type: 'workspaces', workspaces: {}, roots: ['C:\\work'] },
+		{ type: 'workspaces', roots: ['C:\\work'] },
+	]) {
+		assert.equal(parseControllerMessage(bad), undefined, JSON.stringify(bad));
+	}
+});
+
 test('the answer to a host action is accepted only with an id and a yes or no', () => {
 	assert.deepEqual(parseControllerMessage({ type: 'host_action_result', id: 'h1', handled: true }), { type: 'host_action_result', id: 'h1', handled: true });
 	assert.deepEqual(parseControllerMessage({ type: 'host_action_result', id: 'h1', handled: false }), { type: 'host_action_result', id: 'h1', handled: false });

@@ -36,7 +36,7 @@ export function collectMobileWorkspaces(workspaceService: IWorkspaceContextServi
 	if (folders.length === 0) {
 		return { current: null, workspaces: [] };
 	}
-	const configuration = current.configuration;
+	const configuration = current.configuration ?? undefined;
 	const kind: MobileWorkspaceEntry['kind'] = configuration !== undefined || folders.length > 1 ? 'workspace' : 'project';
 	const configName = configuration !== undefined ? basename(configuration) : '';
 	// Untitled workspaces live in a generated workspace.json; name those after their folders instead.
@@ -51,27 +51,69 @@ export function collectMobileWorkspaces(workspaceService: IWorkspaceContextServi
 	};
 }
 
-/** Keeps the phone bridge's workspace snapshot in step with the folders open in this window. */
+/**
+ * Keeps the phone bridge's workspace snapshot in step with the folders open in this window.
+ * The phone's Sessions list mirrors this workspace, so a folder switch is sent at once and the
+ * bridge pushes the new sessions and history to every connected phone without a restart.
+ */
 export class PicodeMobileWorkspaces extends Disposable implements IWorkbenchContribution {
 	static readonly ID = 'workbench.contrib.picodeMobileWorkspaces';
 
 	constructor(@IWorkspaceContextService private readonly workspaceService: IWorkspaceContextService) {
 		super();
 		let timer: ReturnType<typeof setTimeout> | undefined;
+		let disposed = false;
+		let lastSent: string | undefined;
+		const send = (snapshot: MobileWorkspacesSnapshot, attempt: number) => {
+			if (disposed) {
+				return;
+			}
+			setMobileWorkspaces(snapshot).then(ok => {
+				if (ok) {
+					lastSent = JSON.stringify(snapshot);
+				} else if (attempt < 5 && !disposed) {
+					// The main process may not be ready right after a reload: try again shortly.
+					timer = setTimeout(() => send(snapshot, attempt + 1), 500);
+				}
+			}, onUnexpectedError);
+		};
 		const refresh = () => {
 			if (timer !== undefined) {
 				clearTimeout(timer);
 			}
 			timer = setTimeout(() => {
 				timer = undefined;
-				Promise.resolve(collectMobileWorkspaces(this.workspaceService))
-					.then(snapshot => setMobileWorkspaces(snapshot))
-					.catch(onUnexpectedError);
+				if (disposed) {
+					return;
+				}
+				let snapshot: MobileWorkspacesSnapshot;
+				try {
+					snapshot = collectMobileWorkspaces(this.workspaceService);
+				} catch (error) {
+					onUnexpectedError(error);
+					return;
+				}
+				const serialized = JSON.stringify(snapshot);
+				if (serialized === lastSent) {
+					return;
+				}
+				send(snapshot, 0);
 			}, 150);
 		};
 		this._register(workspaceService.onDidChangeWorkspaceFolders(refresh));
 		this._register(workspaceService.onDidChangeWorkbenchState(refresh));
-		this._register(toDisposable(() => { if (timer !== undefined) { clearTimeout(timer); } }));
+		const onFocus = () => refresh();
+		window.addEventListener('focus', onFocus);
+		this._register(toDisposable(() => window.removeEventListener('focus', onFocus)));
+		// Safety net in case an event was missed; identical snapshots are ignored here and by the main process.
+		const safety = setInterval(refresh, 10_000);
+		this._register(toDisposable(() => clearInterval(safety)));
+		this._register(toDisposable(() => {
+			disposed = true;
+			if (timer !== undefined) {
+				clearTimeout(timer);
+			}
+		}));
 		refresh();
 	}
 }

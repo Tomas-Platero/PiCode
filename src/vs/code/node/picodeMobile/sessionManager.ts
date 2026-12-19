@@ -5,7 +5,7 @@
 
 import { randomUUID } from 'node:crypto';
 import { mkdirSync, readdirSync, realpathSync, statSync, writeFileSync } from 'node:fs';
-import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { isSessionId, listHistory, listTranscripts, type HistoryItem, type StoredTranscript } from './history.js';
 import { MirrorSession } from './mirrorSession.js';
 import type { PiLaunchSpec } from './piProcess.js';
@@ -50,11 +50,24 @@ export interface SessionManagerOptions {
 
 const MAX_RESUME_LOOKUP = 400;
 
+const scopeKey = (path: string) => {
+	const resolved = resolve(path);
+	return process.platform === 'win32' ? resolved.toLowerCase() : resolved;
+};
+
+function isInsideFolder(folder: string, target: string): boolean {
+	const outer = scopeKey(folder);
+	const inner = scopeKey(target);
+	return inner === outer || inner.startsWith(outer.endsWith(sep) ? outer : outer + sep);
+}
+
 export class SessionManager {
-	private readonly roots: string[];
+	private roots: string[];
 	private readonly sessions = new Map<string, BridgeSession>();
 	private readonly options: SessionManagerOptions;
 	private readonly watchers = new Set<(update: SessionUpdate) => void>();
+	/** Folders of the workspace PiCode has open right now; sessions and history outside them are hidden. Undefined = all allowed roots. */
+	private scope: string[] | undefined;
 	/** The transcript each live session writes to: known at once for a resumed one, learned from pi after a fresh one's first message. */
 	private readonly transcripts = new Map<string, string>();
 	/** Transcripts a chat open in PiCode holds, as comparison keys. */
@@ -73,6 +86,56 @@ export class SessionManager {
 	/** The transcript files that chats open in PiCode hold. The phone never writes to one of them. */
 	setHeld(files: readonly string[]): void {
 		this.held = new Set(files.map(transcriptKey));
+	}
+
+	/** Allowed folders changed because PiCode moved to another workspace or one was added to the phone's list. */
+	setRoots(roots: readonly string[]): void {
+		const next: string[] = [];
+		for (const root of roots) {
+			try {
+				const real = realpathSync(resolve(root));
+				if (statSync(real).isDirectory() && !next.includes(real)) next.push(real);
+			} catch {
+				// a folder that disappeared is simply not offered any more
+			}
+		}
+		if (next.length > 0) this.roots = next;
+	}
+
+	/**
+	 * Restricts sessions and history to the folders of the workspace PiCode has open right now.
+	 * Only allowed folders can be the scope; without a usable one, everything allowed stays visible.
+	 */
+	setWorkspaceScope(folders: readonly string[] | undefined): void {
+		if (folders === undefined) {
+			this.scope = undefined;
+			return;
+		}
+		const next: string[] = [];
+		for (const folder of folders) {
+			let real: string;
+			try {
+				real = realpathSync(resolve(folder));
+				if (!statSync(real).isDirectory()) continue;
+			} catch {
+				continue;
+			}
+			if (!this.roots.some(root => isInsideFolder(root, real))) continue;
+			if (!next.includes(real)) next.push(real);
+		}
+		this.scope = next.length > 0 ? next : undefined;
+	}
+
+	/** Whether a folder belongs to the workspace PiCode has open right now (or no workspace is known). */
+	isInCurrentScope(cwd: string): boolean {
+		if (this.scope === undefined) return true;
+		let real: string;
+		try {
+			real = realpathSync(resolve(cwd));
+		} catch {
+			real = resolve(cwd);
+		}
+		return this.scope.some(folder => isInsideFolder(folder, real));
 	}
 
 	/** Be told when any session changes state or is closed. Returns an unsubscribe function. */
@@ -114,11 +177,11 @@ export class SessionManager {
 		}
 	}
 
-	/** Stored conversations of allowed folders, newest first. */
+	/** Stored conversations of the current workspace's allowed folders, newest first. */
 	history(limit?: number): HistoryItem[] {
 		return listHistory({
 			sessionsDir: this.options.sessionsDir,
-			isAllowedCwd: (cwd) => this.isAllowedCwd(cwd),
+			isAllowedCwd: (cwd) => this.isInCurrentScope(cwd) && this.isAllowedCwd(cwd),
 			limit,
 		});
 	}
@@ -411,7 +474,7 @@ export class SessionManager {
 	}
 
 	list(): SessionInfo[] {
-		return [...this.sessions.values()].map((s) => s.info());
+		return [...this.sessions.values()].map((s) => s.info()).filter((info) => this.isInCurrentScope(info.cwd));
 	}
 
 	close(id: string): boolean {

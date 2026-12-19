@@ -64,12 +64,14 @@ export async function mobileTranscriptionStatus(): Promise<MobileTranscriptionSt
 	}
 }
 
-/** Sends the current and recent workspaces/projects so the phone can show them and start chats there. */
-export async function setMobileWorkspaces(snapshot: unknown): Promise<void> {
+/** Sends the current workspace/project so the phone mirrors it; true when the main process took it. */
+export async function setMobileWorkspaces(snapshot: unknown): Promise<boolean> {
 	try {
 		await ipcRenderer.invoke('vscode:picodeMobileSetWorkspaces', snapshot);
+		return true;
 	} catch {
-		// controller not up yet; the next workspace change sends it again
+		// controller not up yet; the caller retries
+		return false;
 	}
 }
 

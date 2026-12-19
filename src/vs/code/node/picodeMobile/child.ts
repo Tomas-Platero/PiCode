@@ -17,7 +17,7 @@ import { SessionManager } from './sessionManager.js';
 import { DEFAULT_SHARED_SETTINGS, normalizeSharedSettings, type MobileSharedSettings } from './sharedSettings.js';
 import { loadOrCreateTlsIdentity, type TlsIdentity } from './tls.js';
 import { createTranscriber } from './transcribe.js';
-import { readMobileWorkspaces } from './workspaces.js';
+import { currentWorkspaceFolders, emptyWorkspaces, readMobileWorkspaces, type MobileWorkspacesSnapshot } from './workspaces.js';
 import { startAwayTunnel, type AwayTunnel } from './tunnel.js';
 import { unref } from './unref.js';
 
@@ -52,6 +52,7 @@ export function runBridgeChild(channel: ChildChannel, exit: () => void, deps: Br
 	let flusher: ReturnType<typeof setInterval> | undefined;
 	let heldFiles: readonly string[] = [];
 	let sharedSettings: MobileSharedSettings = DEFAULT_SHARED_SETTINGS;
+	let workspaces: MobileWorkspacesSnapshot = emptyWorkspaces();
 	const hostActions = new Map<string, (handled: boolean) => void>();
 	let nextHostAction = 1;
 	const editorPrompts = new Map<string, (ok: boolean) => void>();
@@ -101,6 +102,7 @@ export function runBridgeChild(channel: ChildChannel, exit: () => void, deps: Br
 			unref(flusher);
 			const planExtensionPath = writePlanModeExtension(config.stateDir);
 			const flagDir = planModeFlagDir(config.stateDir);
+			workspaces = config.workspaces ?? readMobileWorkspaces(config.stateDir);
 			manager = new SessionManager({
 				allowedRoots: [...config.roots],
 				sessionsDir: sessionsDirOf(config.profileDir),
@@ -122,6 +124,7 @@ export function runBridgeChild(channel: ChildChannel, exit: () => void, deps: Br
 				}),
 			});
 			manager.setHeld(heldFiles);
+			manager.setWorkspaceScope(currentWorkspaceFolders(workspaces));
 			let changeTimer: ReturnType<typeof setTimeout> | undefined;
 			stopWatchingSessions = manager.watch(() => {
 				if (changeTimer === undefined) {
@@ -154,7 +157,7 @@ export function runBridgeChild(channel: ChildChannel, exit: () => void, deps: Br
 			const onEnhance = (session: BridgeSession, draft: string) =>
 				enhanceDraft({ execPath: config.execPath, cliPath: config.cliPath, profileDir: config.profileDir }, session, draft);
 			const transcribe = createTranscriber({ stateDir: config.stateDir });
-			const listWorkspaces = () => readMobileWorkspaces(config.stateDir);
+			const listWorkspaces = () => workspaces;
 			server = await startBridgeServer({
 				host: config.host,
 				port: config.port,
@@ -275,6 +278,12 @@ export function runBridgeChild(channel: ChildChannel, exit: () => void, deps: Br
 			sharedSettings = normalizeSharedSettings(message.settings);
 			server?.pushSharedSettings();
 			plainServer?.pushSharedSettings();
+		} else if (message?.type === 'workspaces') {
+			workspaces = message.workspaces;
+			manager?.setRoots(message.roots);
+			manager?.setWorkspaceScope(currentWorkspaceFolders(workspaces));
+			server?.pushWorkspaces();
+			plainServer?.pushWorkspaces();
 		} else if (message?.type === 'stop') {
 			void shutdown();
 		} else if (message?.type === 'request') {

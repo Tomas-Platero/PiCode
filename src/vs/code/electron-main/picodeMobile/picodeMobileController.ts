@@ -174,7 +174,10 @@ export class PicodeMobileController extends Disposable {
 				} catch (error) {
 					this.logService.error(`picode: could not save the phone workspaces: ${error instanceof Error ? error.message : String(error)}`);
 				}
-				this.apply();
+				// Switch the running bridge to the new workspace live; restarting it would drop open phone chats.
+				const folders = this.readSettings().folders;
+				this.supervisor.updateWorkspaces(next, folders);
+				this.logService.info('picode: the phone workspaces changed; phones were told');
 			}
 			return next;
 		});
@@ -273,7 +276,7 @@ export class PicodeMobileController extends Disposable {
 			this.setupProblem = config.problem;
 			this.publish(this.currentState());
 		} else {
-			this.supervisor.start(config);
+			this.supervisor.start({ ...config, workspaces: this.workspaces });
 		}
 	}
 

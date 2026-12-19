@@ -7,6 +7,7 @@ import { unref } from './unref.js';
 import type { BridgeChildConfig, ChildCall, ChildMessage, ChildResult, ControllerMessage } from './childProtocol.js';
 import type { MobileSharedSettings } from './sharedSettings.js';
 import type { TunnelStatus } from './tunnel.js';
+import type { MobileWorkspacesSnapshot } from './workspaces.js';
 
 export type BridgeState =
 	| { readonly kind: 'off' }
@@ -112,6 +113,14 @@ export class BridgeSupervisor {
 			this.config = { ...this.config, shared: settings };
 		}
 		this.current?.handle.send({ type: 'shared_settings', settings });
+	}
+
+	/** PiCode switched workspace/project: keep the new roots for the next start and tell the running child without a restart. */
+	updateWorkspaces(workspaces: MobileWorkspacesSnapshot, roots: readonly string[]): void {
+		if (this.config !== undefined) {
+			this.config = { ...this.config, roots: [...roots], workspaces };
+		}
+		this.current?.handle.send({ type: 'workspaces', workspaces, roots: [...roots] });
 	}
 
 	onDevicesChanged(listener: () => void): () => void {

@@ -192,10 +192,9 @@ aiCustomizationManagementSectionRegistry.register({
 		};
 
 		const paintState = () => {
-			const enabled = configurationService.getValue<boolean>(MOBILE_SETTING_ENABLED) === true;
 			hero.classList.remove('ok', 'warn', 'idle');
 			const running = state.kind === 'running';
-			const tunnel = running ? state.tunnel : undefined;
+			const tunnel = state.kind === 'running' ? state.tunnel : undefined;
 			const awayReady = tunnel?.state === 'ready';
 			const awayPending = tunnel === undefined || tunnel.state === 'starting';
 			const showChips = running || awayPending;

@@ -171,6 +171,19 @@ test('the conversations held open in PiCode reach the running bridge, and a brid
 	assert.deepEqual(children[1].sent[1], { type: 'held', files: ['a.jsonl'] });
 });
 
+test('a workspace switch reaches the running bridge without restarting it and stays for the next start', () => {
+	const { supervisor, children } = setup();
+	const workspaces = { current: 'p2', workspaces: [{ id: 'p2', name: 'other', kind: 'project' as const, folders: ['D:\\other'], cwd: 'D:\\other', current: true }] };
+	supervisor.start(config);
+	say(children[0], { type: 'listening', port: 8787, fingerprint: 'ab' });
+	supervisor.updateWorkspaces(workspaces, ['C:\\work', 'D:\\other']);
+	assert.equal(children.length, 1, 'the bridge is not restarted');
+	assert.deepEqual(children[0].sent.at(-1), { type: 'workspaces', workspaces, roots: ['C:\\work', 'D:\\other'] });
+	children[0].events.onExit(1);
+	assert.equal(children.length, 2);
+	assert.deepEqual(children[1].sent[0], { type: 'start', config: { ...config, roots: ['C:\\work', 'D:\\other'], workspaces } });
+});
+
 test('a session starting or ending on a phone is announced to the editor', () => {
 	const { supervisor, children } = setup();
 	let heard = 0;

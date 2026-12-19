@@ -7,7 +7,8 @@ The phone bridge: a WSS server that lets the PiCode Mobile app pair with this co
 - `server.ts` — the WSS server (auth deadline, heartbeat, revocation sweep).
 - `session.ts`, `sessionManager.ts`, `piProcess.ts`, `jsonl.ts` - one pi child per session with a replayable event log; `mirrorSession.ts` is a read-only stand-in for a transcript a PiCode chat owns (it tails the `.jsonl` and hands phone prompts to the editor), and `sessionManager.ts` tracks which transcripts the phone's own sessions write (`owner: 'phone' | 'editor'`), their plan mode and their scheduled messages.
 - `attachments.ts`, `enhance.ts`, `planModeExtension.ts` - prompt images/files validation and uploads, draft enhancement on a throwaway tool-free pi process, and the plan-mode extension loaded into phone pi sessions (`--extension` plus a per-session flag file).
-- `history.ts` — stored conversations of allowed folders, read from PiCode's own profile.
+- `history.ts` - stored conversations of the current workspace's allowed folders (or every allowed folder when no workspace is known), read from PiCode's own profile.
+- `workspaces.ts` - the workspace/project PiCode has open right now and the scope it gives the phone's sessions list.
 - `launch.ts` — how pi is started: the editor's own executable as Node, PiCode's profile, never `~/.pi`.
 - `childMain.ts`, `child.ts`, `childProtocol.ts` — the bridge as its own process: it waits for one start message with everything it needs, refuses wildcard addresses, and shuts down when told to or when the editor goes away.
 - `supervisor.ts` — keeps one such process alive, restarts a crash a few times, reports a configuration problem without retrying.

@@ -86,6 +86,8 @@ export interface BridgeServer {
 	revalidate(): void;
 	/** Send the current shared settings to every authenticated phone (PiCode settings changed). */
 	pushSharedSettings(): void;
+	/** PiCode switched workspace/project: send the new snapshot plus the sessions and history it scopes. */
+	pushWorkspaces(): void;
 	close(): Promise<void>;
 }
 
@@ -122,10 +124,29 @@ export function startBridgeServer(options: BridgeServerOptions): Promise<BridgeS
 	};
 	const shared = (): MobileSharedSettings => options.sharedSettings?.() ?? DEFAULT_SHARED_SETTINGS;
 	const sharedMessage = (): ServerMessage => ({ type: 'mobile_settings', settings: sharedSettingsWire(shared()) });
-	// Every authenticated device hears about sessions changing, attached or not.
+	const workspacesMessage = (): ServerMessage => {
+		const snapshot = options.listWorkspaces?.() ?? emptyWorkspaces();
+		const allowed = snapshot.workspaces.filter(workspace => workspace.folders.every(folder => manager.isAllowedCwd(folder)));
+		return {
+			type: 'workspaces',
+			current: allowed.some(workspace => workspace.current) ? snapshot.current : null,
+			workspaces: allowed.map(workspace => ({
+				id: workspace.id,
+				name: workspace.name,
+				kind: workspace.kind,
+				folders: [...workspace.folders],
+				cwd: workspace.cwd,
+				current: workspace.current,
+			})),
+		};
+	};
+	// Every authenticated device hears about sessions of the current workspace changing, attached or not.
 	const stopWatching = manager.watch((update) => {
-		if (update.type === 'updated') broadcast({ type: 'session_updated', session: update.session });
-		else broadcast({ type: 'session_closed', sessionId: update.sessionId });
+		if (update.type === 'updated') {
+			if (manager.isInCurrentScope(update.session.cwd)) broadcast({ type: 'session_updated', session: update.session });
+		} else {
+			broadcast({ type: 'session_closed', sessionId: update.sessionId });
+		}
 	});
 
 	// Heartbeat: a phone that vanished (app killed, wifi lost) would otherwise stay 'connected' for minutes.
@@ -208,23 +229,9 @@ export function startBridgeServer(options: BridgeServerOptions): Promise<BridgeS
 				case 'get_mobile_settings':
 					send(sharedMessage());
 					break;
-				case 'list_workspaces': {
-					const snapshot = options.listWorkspaces?.() ?? emptyWorkspaces();
-					const allowed = snapshot.workspaces.filter(workspace => workspace.folders.every(folder => manager.isAllowedCwd(folder)));
-					send({
-						type: 'workspaces',
-						current: allowed.some(workspace => workspace.current) ? snapshot.current : null,
-						workspaces: allowed.map(workspace => ({
-							id: workspace.id,
-							name: workspace.name,
-							kind: workspace.kind,
-							folders: [...workspace.folders],
-							cwd: workspace.cwd,
-							current: workspace.current,
-						})),
-					});
+				case 'list_workspaces':
+					send(workspacesMessage());
 					break;
-				}
 				case 'get_home': {
 					const home = homeView(manager.workspace());
 					send({ type: 'home', ...home, running: manager.list().length });
@@ -507,6 +514,11 @@ export function startBridgeServer(options: BridgeServerOptions): Promise<BridgeS
 				accept: onConnection,
 				revalidate,
 				pushSharedSettings: () => broadcast(sharedMessage()),
+				pushWorkspaces: () => {
+					broadcast(workspacesMessage());
+					broadcast({ type: 'sessions', sessions: manager.list() });
+					broadcast({ type: 'history', items: manager.history() });
+				},
 				close: () =>
 					new Promise<void>((done) => {
 						clearInterval(sweep);

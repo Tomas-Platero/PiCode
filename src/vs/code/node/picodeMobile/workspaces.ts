@@ -29,6 +29,12 @@ export function emptyWorkspaces(): MobileWorkspacesSnapshot {
 	return { current: null, workspaces: [] };
 }
 
+/** The folders of the workspace/project PiCode has open right now, or undefined when none is known. */
+export function currentWorkspaceFolders(snapshot: MobileWorkspacesSnapshot): string[] | undefined {
+	const current = snapshot.workspaces.find(workspace => workspace.current);
+	return current === undefined ? undefined : [...current.folders];
+}
+
 export function workspacesFile(stateDir: string): string {
 	return join(stateDir, 'workspaces.json');
 }
