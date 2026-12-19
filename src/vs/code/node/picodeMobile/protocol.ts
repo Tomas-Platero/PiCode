@@ -67,6 +67,13 @@ export interface SessionInfo {
 	lastActivity: number;
 }
 
+/** True when pi's `get_state` answer carries its placeholder model, which it reports while no provider is connected. */
+export function reportsNoProvider(response: JsonObject): boolean {
+	const data = response['data'];
+	const model = isObject(data) ? data['model'] : undefined;
+	return response['success'] === true && isObject(model) && model['provider'] === 'unknown';
+}
+
 /** Messages accepted before the connection is authenticated. Everything else is refused. */
 export const PRE_AUTH_MESSAGE_TYPES: ReadonlySet<string> = new Set(['pair', 'auth']);
 

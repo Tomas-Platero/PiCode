@@ -8,6 +8,7 @@
 * Mimics: startup UI noise, request/response, an approval dialog during `prompt`,
 * and exit on stdin close. `{type:"crash"}` exits with code 3.
 */
+import { existsSync } from 'node:fs';
 import { JsonlSplitter, serializeRecord } from '../jsonl.js';
 
 const out = (record: Record<string, unknown>) => process.stdout.write(serializeRecord(record));
@@ -19,6 +20,11 @@ process.stdin.setEncoding('utf8');
 process.stdin.on('data', (chunk: string) => splitter.push(chunk).forEach(handle));
 process.stdin.on('end', () => process.exit(0));
 
+function providerReady(): boolean {
+	const at = process.argv.indexOf('--provider-file');
+	return at < 0 || existsSync(process.argv[at + 1]);
+}
+
 function respond(msg: Record<string, any>, data: unknown = {}, success = true, error?: string) {
 	out({ type: 'response', id: msg.id, command: msg.type, success, data, ...(error ? { error } : {}) });
 }
@@ -27,7 +33,8 @@ function handle(line: string) {
 	const msg = JSON.parse(line) as Record<string, any>;
 	switch (msg.type) {
 		case 'get_state':
-			respond(msg, { model: { id: 'fake' }, isStreaming: false });
+			// `--provider-file <path>`: pi reports its placeholder model until that file exists, like a profile with no provider yet.
+			respond(msg, { model: providerReady() ? { id: 'fake', provider: 'fake-provider' } : { id: 'unknown', provider: 'unknown' }, isStreaming: false });
 			break;
 		case 'set_session_name':
 			respond(msg);

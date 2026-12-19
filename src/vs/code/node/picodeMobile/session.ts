@@ -41,7 +41,11 @@ export class Session {
 	readonly id: string;
 	readonly cwd: string;
 	readonly createdAt = Date.now();
-	readonly proc: PiProcess;
+	/** The pi process. A chat that has not run anything yet may get a new one (see `restartIfIdle`). */
+	proc: PiProcess;
+	private readonly options: SessionOptions;
+	private hasRun = false;
+	private lastRestart = 0;
 	running = false;
 	lastActivity = Date.now();
 	exited = false;
@@ -63,19 +67,46 @@ export class Session {
 	private readonly listeners = new Set<(entry: LoggedEvent) => void>();
 
 	constructor(options: SessionOptions) {
+		this.options = options;
 		this.id = options.id;
 		this.cwd = options.cwd;
 		this.logLimit = options.logLimit ?? 5_000;
 		this.onInfoChange = options.onInfoChange;
-		this.proc = new PiProcess(options.spec, {
-			onRecord: (record) => this.append(record),
+		this.proc = this.makeProcess();
+	}
+
+	private makeProcess(): PiProcess {
+		const mine: { proc?: PiProcess } = {};
+		// Whatever an old process still says after a restart is ignored.
+		const current = () => mine.proc === this.proc;
+		mine.proc = new PiProcess(this.options.spec, {
+			onRecord: (record) => { if (current()) { this.append(record); } },
 			onExit: (code) => {
+				if (!current()) { return; }
 				this.exited = true;
 				this.running = false;
 				this.append({ type: 'bridge_session_exit', code });
 			},
-			onStderr: options.onStderr,
+			onStderr: this.options.onStderr,
 		});
+		return mine.proc;
+	}
+
+	/**
+	 * Start pi again for a chat that has not run anything, so it reads the profile as it is now. Used when
+	 * the chat was opened before a provider was connected and pi still reports its placeholder model.
+	 * Never for a chat that has run, and at most once every few seconds. Returns whether it restarted.
+	 */
+	restartIfIdle(minGapMs = 4_000): boolean {
+		if (this.hasRun || this.running || this.exited || Date.now() - this.lastRestart < minGapMs) {
+			return false;
+		}
+		this.lastRestart = Date.now();
+		const old = this.proc;
+		this.proc = this.makeProcess();
+		this.proc.start();
+		old.stop(500);
+		return true;
 	}
 
 	start(): void {
@@ -130,7 +161,7 @@ export class Session {
 	private append(event: JsonObject): void {
 		this.lastActivity = Date.now();
 		const wasRunning = this.running;
-		if (event.type === 'agent_start') this.running = true;
+		if (event.type === 'agent_start') { this.running = true; this.hasRun = true; }
 		else if (event.type === 'agent_settled') this.running = false;
 		const entry: LoggedEvent = { seq: this.nextSeq++, event };
 		this.log.push(entry);

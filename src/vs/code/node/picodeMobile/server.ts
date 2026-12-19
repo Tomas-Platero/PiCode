@@ -14,6 +14,7 @@ import {
 	PROTOCOL_VERSION,
 	parseClientMessage,
 	promptGuardProblem,
+	reportsNoProvider,
 	type ClientMessage,
 	type HostAction,
 	type ServerMessage,
@@ -195,7 +196,11 @@ export function startBridgeServer(options: BridgeServerOptions): Promise<BridgeS
 					const guard = promptGuardProblem(message.command);
 					if (guard !== undefined) throw new Error(guard);
 					if (type === 'prompt') await manager.nameFromFirstPrompt(session, message.command.message);
-					const response = await session.proc.request(message.command);
+					let response = await session.proc.request(message.command);
+					// A chat opened before a provider was connected keeps pi's placeholder model: start pi again so the phone sees the real one.
+					if (type === 'get_state' && reportsNoProvider(response) && session.restartIfIdle()) {
+						response = await session.proc.request(message.command);
+					}
 					send({ type: 'response', sessionId: session.id, id: message.id, response });
 					break;
 				}

@@ -625,3 +625,42 @@ test('any other host action is refused and never reaches the hook; unauthenticat
 	assert.deepEqual(seen, []);
 	await hooked.close();
 });
+
+test('a new chat that found no provider asks pi again once one is connected, without the phone doing anything', async () => {
+	const flag = join(base, 'provider-connected');
+	const waiting = new SessionManager({ allowedRoots: [root], launch: () => fakePiSpec(['--provider-file', flag]), logLimit: 100, sessionsDir: join(base, 'pi-sessions') });
+	const srv = await startBridgeServer({ host: '127.0.0.1', port: 0, manager: waiting, auth, authDeadlineMs: 400, revalidateMs: 50 });
+	const c = await connect({ port: srv.port });
+	c.send({ type: 'create_session' });
+	const { session } = await c.waitFor((m) => m.type === 'session_created');
+	const ask = async (id: string) => {
+		c.send({ type: 'command', sessionId: session.sessionId, id, command: { type: 'get_state' } });
+		return (await c.waitFor((m) => m.type === 'response' && m.id === id, 15000)).response.data.model.provider;
+	};
+	assert.equal(await ask('s1'), 'unknown');
+	writeFileSync(flag, 'x');
+	assert.equal(await ask('s2'), 'fake-provider', 'the chat is read again with the provider that is now connected');
+	assert.equal(await ask('s3'), 'fake-provider');
+	assert.equal(waiting.list().filter(s => s.sessionId === session.sessionId).length, 1, 'same chat, not a new one');
+	c.ws.close();
+	waiting.closeAll();
+	await srv.close();
+});
+
+test('a chat that already ran a prompt is never restarted to look for a provider', async () => {
+	const flag = join(base, 'provider-never');
+	let launched = 0;
+	const busy = new SessionManager({ allowedRoots: [root], launch: () => { launched++; return fakePiSpec(['--provider-file', flag]); }, logLimit: 100, sessionsDir: join(base, 'pi-sessions') });
+	const srv = await startBridgeServer({ host: '127.0.0.1', port: 0, manager: busy, auth, authDeadlineMs: 400, revalidateMs: 50 });
+	const c = await connect({ port: srv.port });
+	c.send({ type: 'create_session' });
+	const { session } = await c.waitFor((m) => m.type === 'session_created');
+	c.send({ type: 'command', sessionId: session.sessionId, id: 'p', command: { type: 'prompt', message: 'hello' } });
+	await c.waitFor((m) => m.type === 'event' && m.event.type === 'agent_start');
+	c.send({ type: 'command', sessionId: session.sessionId, id: 'g', command: { type: 'get_state' } });
+	assert.equal((await c.waitFor((m) => m.type === 'response' && m.id === 'g')).response.data.model.provider, 'unknown');
+	assert.equal(launched, 1, 'no new pi was started for a chat that has already run');
+	c.ws.close();
+	busy.closeAll();
+	await srv.close();
+});
