@@ -2644,3 +2644,20 @@ Detalle: [`EXTENSIONES.md`](EXTENSIONES.md).
 **Reversión.** Delete the `picodeMobile` folders, the controller registration in `app.ts`, the four `workbench.desktop.main.ts` imports and the `mobile` section id. Nothing else depends on them.
 
 Detalle: [`MOBILE.md`](MOBILE.md) y el plan completo en [`mobile-remote-control.md`](mobile-remote-control.md).
+
+## ADR-059 — Remote Mobile away from home: a blind relay with end-to-end encryption
+
+**Fecha:** 2026-12-19 · **Estado:** propuesta (diseño; nada construido)
+
+**Contexto:** Remote Mobile (ADR-058) only reaches the computer through its own address, the local network or Tailscale. `PiCode-mobile/relay` is a Cloudflare relay that forwards frames it cannot read, but PiCode has no client for it and neither side encrypts end to end, which the relay assumes.
+
+**Qué se propone.**
+- **A second way to the same server.** PiCode connects out to the relay as host; each phone becomes a virtual connection in `server.ts`. Messages, pairing, folders and revoke do not change.
+- **Noise `NK`:** the phone already knows the computer's public key from the QR; each connection uses fresh keys (X25519, HKDF-SHA256, ChaCha20-Poly1305), so pairing codes and tokens never reach the relay and a stolen key does not open past chats.
+- **Rooms:** a random 128-bit room, claimed by a host secret kept in the system's secure store; revoking all or turning it off rotates room and key.
+- **Large messages are chunked** inside the channel (the relay caps a frame at 1 MiB).
+- **Off by default,** with its own switch. Who hosts the relay, and whether the hosted one is Pro, is the owner's decision: recommended is self-hosting for free plus a hosted service in Pro, after measuring the real cost.
+
+**Consecuencias.** No new dependency on the PC (`node:crypto`); Android needs one (Tink or BouncyCastle), picked after a shared-vector test. A release carrying it is a full release.
+
+Detalle y trabajo por cortes: [`MOBILE-RELE.md`](MOBILE-RELE.md).
