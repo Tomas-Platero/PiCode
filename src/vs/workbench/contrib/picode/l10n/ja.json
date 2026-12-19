@@ -4113,5 +4113,17 @@
 	"picode.mobile.page.relayConnecting": "接続中…",
 	"picode.mobile.relayRequireFreshKey": "接続のたびに新しい鍵を使うスマートフォンだけを受け付けます。ペアリング済みのスマートフォンがすべて更新されてからオンにしてください。",
 	"picode.mobile.page.relayFresh": "毎回新しい鍵を使うスマートフォンのみ",
-	"picode.mobile.page.relayFreshDesc": "これにより、盗まれた鍵では過去のチャットを開けません。ペアリング済みのスマートフォンがすべて更新されてからオンにしてください。古いものはリレー経由で接続できなくなります。"
+	"picode.mobile.page.relayFreshDesc": "これにより、盗まれた鍵では過去のチャットを開けません。ペアリング済みのスマートフォンがすべて更新されてからオンにしてください。古いものはリレー経由で接続できなくなります。",
+	"picodeWhatsNew.mobile.title": "スマートフォンで PiCode",
+	"picodeWhatsNew.mobile.summary": "スマートフォンでチャットを始めて、あとでコンピューターで続けられます。Android 用の PiCode Mobile アプリは、Windows のコンピューター上の PiCode と、選んだフォルダー内だけでやり取りします。",
+	"picodeWhatsNew.mobile.point1": "*設定 › Remote Mobile* でオンにします。オンにするまではオフのままで、スマートフォンごとに QR コードと一度だけ使えるコードでペアリングします。",
+	"picodeWhatsNew.mobile.point2": "外出先では、ご自身で用意したリレー経由でチャットします。スマートフォンとコンピューターで暗号化されるため、リレーが内容を読むことはありません。",
+	"picodeWhatsNew.mobile.point3": "スマートフォンのチャットは *セッション* にスマートフォンのアイコン付きで表示されるので、コンピューターで続けられます。",
+	"picodeWhatsNew.pairPhone": "スマートフォンをペアリング",
+	"picodeWhatsNew.mobile.demo": "スマートフォンのチャットがほかのチャットと並んで表示されます。",
+	"picodeWhatsNew.mobile.demoList": "セッション",
+	"picodeWhatsNew.mobile.demoRow1": "昨夜のビルドが失敗した理由を調べて",
+	"picodeWhatsNew.mobile.demoRunning": "作業中…",
+	"picodeWhatsNew.mobile.demoRow2": "今日の変更を要約して",
+	"picodeWhatsNew.mobile.demoDone": "完了"
 }

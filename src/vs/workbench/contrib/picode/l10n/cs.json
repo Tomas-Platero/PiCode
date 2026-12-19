@@ -4113,5 +4113,17 @@
 	"picode.mobile.page.relayConnecting": "Připojování…",
 	"picode.mobile.relayRequireFreshKey": "Přijímat jen telefony, které při každém připojení používají nový klíč. Zapněte, až budou všechny spárované telefony aktualizované.",
 	"picode.mobile.page.relayFresh": "Jen telefony s novým klíčem pokaždé",
-	"picode.mobile.page.relayFreshDesc": "Ukradený klíč pak nemůže otevřít dřívější chaty. Zapněte, až budou všechny spárované telefony aktualizované; starší se přes relay přestanou připojovat."
+	"picode.mobile.page.relayFreshDesc": "Ukradený klíč pak nemůže otevřít dřívější chaty. Zapněte, až budou všechny spárované telefony aktualizované; starší se přes relay přestanou připojovat.",
+	"picodeWhatsNew.mobile.title": "PiCode v telefonu",
+	"picodeWhatsNew.mobile.summary": "Začněte chat v telefonu a pokračujte v něm na počítači. Aplikace PiCode Mobile pro Android komunikuje s PiCode na vašem počítači s Windows, jen ve složkách, které vyberete.",
+	"picodeWhatsNew.mobile.point1": "Zapněte v *Nastavení › Remote Mobile*. Je vypnuté, dokud ho nezapnete, a každý telefon se páruje QR kódem a jednorázovým kódem.",
+	"picodeWhatsNew.mobile.point2": "Mimo domov jde chat přes relay, který si nastavíte sami. Je šifrovaný v telefonu i na počítači, takže ho relay nikdy nepřečte.",
+	"picodeWhatsNew.mobile.point3": "Chaty z telefonu se objeví v *Relace* s ikonou telefonu, takže v nich můžete pokračovat na počítači.",
+	"picodeWhatsNew.pairPhone": "Spárovat telefon",
+	"picodeWhatsNew.mobile.demo": "Chaty z vašeho telefonu se zobrazí mezi ostatními.",
+	"picodeWhatsNew.mobile.demoList": "Relace",
+	"picodeWhatsNew.mobile.demoRow1": "Zjisti, proč včerejší večerní sestavení selhalo",
+	"picodeWhatsNew.mobile.demoRunning": "Pracuje…",
+	"picodeWhatsNew.mobile.demoRow2": "Shrň dnešní změny",
+	"picodeWhatsNew.mobile.demoDone": "Hotovo"
 }

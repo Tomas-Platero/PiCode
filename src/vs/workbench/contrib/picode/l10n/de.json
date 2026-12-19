@@ -4113,5 +4113,17 @@
 	"picode.mobile.page.relayConnecting": "Verbindung wird hergestellt…",
 	"picode.mobile.relayRequireFreshKey": "Nur Handys akzeptieren, die bei jeder Verbindung einen neuen Schlüssel nutzen. Schalte das ein, sobald alle gekoppelten Handys aktualisiert sind.",
 	"picode.mobile.page.relayFresh": "Nur Handys mit jedes Mal neuem Schlüssel",
-	"picode.mobile.page.relayFreshDesc": "So kann ein gestohlener Schlüssel keine früheren Chats öffnen. Schalte das ein, sobald alle gekoppelten Handys aktualisiert sind; ältere verbinden sich dann nicht mehr über das Relay."
+	"picode.mobile.page.relayFreshDesc": "So kann ein gestohlener Schlüssel keine früheren Chats öffnen. Schalte das ein, sobald alle gekoppelten Handys aktualisiert sind; ältere verbinden sich dann nicht mehr über das Relay.",
+	"picodeWhatsNew.mobile.title": "PiCode auf deinem Handy",
+	"picodeWhatsNew.mobile.summary": "Starte einen Chat auf dem Handy und mach am Computer weiter. Die App PiCode Mobile für Android spricht mit PiCode auf deinem Windows-Computer, nur in den Ordnern, die du auswählst.",
+	"picodeWhatsNew.mobile.point1": "Schalte es unter *Einstellungen › Remote Mobile* ein. Es bleibt aus, bis du es einschaltest, und jedes Handy wird mit einem QR-Code und einem Code gekoppelt, der nur einmal gilt.",
+	"picodeWhatsNew.mobile.point2": "Unterwegs läuft der Chat über ein Relay, das du selbst einrichtest. Er ist auf dem Handy und auf dem Computer verschlüsselt, das Relay liest ihn also nie.",
+	"picodeWhatsNew.mobile.point3": "Chats vom Handy erscheinen unter *Sitzungen* mit einem Handy-Symbol, damit du sie am Computer fortsetzen kannst.",
+	"picodeWhatsNew.pairPhone": "Handy koppeln",
+	"picodeWhatsNew.mobile.demo": "Chats von deinem Handy erscheinen neben den anderen.",
+	"picodeWhatsNew.mobile.demoList": "Sitzungen",
+	"picodeWhatsNew.mobile.demoRow1": "Prüfe, warum der Build von gestern Abend fehlgeschlagen ist",
+	"picodeWhatsNew.mobile.demoRunning": "Arbeitet…",
+	"picodeWhatsNew.mobile.demoRow2": "Fasse die heutigen Änderungen zusammen",
+	"picodeWhatsNew.mobile.demoDone": "Fertig"
 }

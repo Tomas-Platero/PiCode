@@ -4113,5 +4113,17 @@
 	"picode.mobile.page.relayConnecting": "Connexion…",
 	"picode.mobile.relayRequireFreshKey": "N'accepter que les téléphones qui utilisent une nouvelle clé à chaque connexion. Activez-le quand tous vos téléphones associés sont à jour.",
 	"picode.mobile.page.relayFresh": "Uniquement les téléphones avec une nouvelle clé à chaque fois",
-	"picode.mobile.page.relayFreshDesc": "Ainsi, une clé volée ne peut pas ouvrir les discussions passées. Activez-le quand tous vos téléphones associés sont à jour ; les plus anciens ne pourront plus se connecter via le relais."
+	"picode.mobile.page.relayFreshDesc": "Ainsi, une clé volée ne peut pas ouvrir les discussions passées. Activez-le quand tous vos téléphones associés sont à jour ; les plus anciens ne pourront plus se connecter via le relais.",
+	"picodeWhatsNew.mobile.title": "PiCode sur votre téléphone",
+	"picodeWhatsNew.mobile.summary": "Lancez une discussion depuis votre téléphone et reprenez-la ensuite sur votre ordinateur. L'application PiCode Mobile pour Android parle à PiCode sur votre ordinateur Windows, uniquement dans les dossiers que vous choisissez.",
+	"picodeWhatsNew.mobile.point1": "Activez-le dans *Paramètres › Remote Mobile*. Il reste désactivé tant que vous ne l'activez pas, et chaque téléphone s'associe avec un QR code et un code à usage unique.",
+	"picodeWhatsNew.mobile.point2": "Hors de chez vous, la discussion passe par un relais que vous installez. Elle est chiffrée sur votre téléphone et sur votre ordinateur : le relais ne la lit jamais.",
+	"picodeWhatsNew.mobile.point3": "Les discussions du téléphone apparaissent dans *Sessions* avec une icône de téléphone, pour les poursuivre sur l'ordinateur.",
+	"picodeWhatsNew.pairPhone": "Associer un téléphone",
+	"picodeWhatsNew.mobile.demo": "Les discussions de votre téléphone apparaissent avec les autres.",
+	"picodeWhatsNew.mobile.demoList": "Sessions",
+	"picodeWhatsNew.mobile.demoRow1": "Vérifie pourquoi la compilation d'hier soir a échoué",
+	"picodeWhatsNew.mobile.demoRunning": "En cours…",
+	"picodeWhatsNew.mobile.demoRow2": "Résume les changements d'aujourd'hui",
+	"picodeWhatsNew.mobile.demoDone": "Terminé"
 }

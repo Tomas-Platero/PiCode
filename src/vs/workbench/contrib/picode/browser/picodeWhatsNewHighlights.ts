@@ -8,10 +8,10 @@ import { ThemeIcon } from '../../../../base/common/themables.js';
 import { localize } from '../../../../nls.js';
 
 /** The little working demo beside a highlight's explanation. */
-export type WhatsNewPreview = 'layout' | 'issues' | 'plan' | 'job' | 'plans' | 'sync' | 'import' | 'changedFiles' | 'exclude' | 'terminalDialogs' | 'problems' | 'statusSections' | 'context' | 'providers' | 'projects' | 'usage' | 'browser' | 'usageAlerts' | 'sessionBranches' | 'parallelSessions' | 'setup' | 'agentProfiles' | 'syncParts' | 'settings' | 'themes' | 'chatPreferences' | 'imageMarkup' | 'schedule' | 'inbox' | 'chatVisual' | 'browserSignIn' | 'askPassword' | 'controlled' | 'artifacts' | 'shareLink' | 'planMode' | 'imageGen' | 'wellbeing' | 'newSessionOffer' | 'askPermission' | 'enhance' | 'instructions' | 'pdf' | 'setupGuide' | 'cloudRestore' | 'aboutYou' | 'agentFreedom' | 'modelTable' | 'addOns' | 'chatReady' | 'syncOnce' | 'timeMachine' | 'unread' | 'checks' | 'pulse' | 'viewers' | 'safeCopies' | 'clientComments' | 'computer' | 'changes' | 'pulls' | 'debug' | 'instant' | 'packages' | 'controlPanel' | 'colorIcons';
+export type WhatsNewPreview = 'mobile' | 'layout' | 'issues' | 'plan' | 'job' | 'plans' | 'sync' | 'import' | 'changedFiles' | 'exclude' | 'terminalDialogs' | 'problems' | 'statusSections' | 'context' | 'providers' | 'projects' | 'usage' | 'browser' | 'usageAlerts' | 'sessionBranches' | 'parallelSessions' | 'setup' | 'agentProfiles' | 'syncParts' | 'settings' | 'themes' | 'chatPreferences' | 'imageMarkup' | 'schedule' | 'inbox' | 'chatVisual' | 'browserSignIn' | 'askPassword' | 'controlled' | 'artifacts' | 'shareLink' | 'planMode' | 'imageGen' | 'wellbeing' | 'newSessionOffer' | 'askPermission' | 'enhance' | 'instructions' | 'pdf' | 'setupGuide' | 'cloudRestore' | 'aboutYou' | 'agentFreedom' | 'modelTable' | 'addOns' | 'chatReady' | 'syncOnce' | 'timeMachine' | 'unread' | 'checks' | 'pulse' | 'viewers' | 'safeCopies' | 'clientComments' | 'computer' | 'changes' | 'pulls' | 'debug' | 'instant' | 'packages' | 'controlPanel' | 'colorIcons';
 
 /** What a highlight's button does for real in the editor (see `picodeWhatsNewWindow.ts`). */
-export type WhatsNewAction = 'switchLayout' | 'connect' | 'openAccount' | 'showTasks' | 'openImport' | 'fileList' | 'excludeSetting' | 'newTerminal' | 'browseExtensions' | 'chooseSections' | 'showStatus' | 'openProviders' | 'addProject' | 'showUsageLimits' | 'openBrowser' | 'newIsolatedSession' | 'openSetup' | 'openAgentProfiles' | 'openCloudSync' | 'openSettings' | 'openThemes' | 'openChat' | 'openScheduled' | 'tryAgentLayout' | 'openChatSettings' | 'openArtifacts' | 'openWellbeing' | 'openInstructions' | 'openChanges' | 'openDebug' | 'openControlPanel' | 'openIconTheme';
+export type WhatsNewAction = 'pairPhone' | 'switchLayout' | 'connect' | 'openAccount' | 'showTasks' | 'openImport' | 'fileList' | 'excludeSetting' | 'newTerminal' | 'browseExtensions' | 'chooseSections' | 'showStatus' | 'openProviders' | 'addProject' | 'showUsageLimits' | 'openBrowser' | 'newIsolatedSession' | 'openSetup' | 'openAgentProfiles' | 'openCloudSync' | 'openSettings' | 'openThemes' | 'openChat' | 'openScheduled' | 'tryAgentLayout' | 'openChatSettings' | 'openArtifacts' | 'openWellbeing' | 'openInstructions' | 'openChanges' | 'openDebug' | 'openControlPanel' | 'openIconTheme';
 
 /**
  * One thing worth telling about a version, written for the person using PiCode: what it is, why it
@@ -36,6 +36,21 @@ export interface IWhatsNewHighlight {
 
 export function whatsNewHighlights(): readonly IWhatsNewHighlight[] {
 	return [
+		{
+			id: 'mobile',
+			since: '5.0.0',
+			plan: 'free',
+			icon: Codicon.deviceMobile,
+			title: localize('picodeWhatsNew.mobile.title', "PiCode on your phone"),
+			summary: localize('picodeWhatsNew.mobile.summary', "Start a chat from your phone and pick it up again on your computer. The PiCode Mobile app for Android talks to PiCode on your Windows computer, only in the folders you choose."),
+			points: [
+				localize('picodeWhatsNew.mobile.point1', "Turn it on in *Settings › Remote Mobile*. It stays off until you do, and each phone pairs with a QR and a code that works once."),
+				localize('picodeWhatsNew.mobile.point2', "Away from home, a relay that you set up carries the chat. It is encrypted on your phone and on your computer, so the relay never reads it."),
+				localize('picodeWhatsNew.mobile.point3', "Chats from your phone show up in *Sessions* with a phone icon, so you can continue them on the computer."),
+			],
+			preview: 'mobile',
+			action: 'pairPhone',
+		},
 		{
 			id: 'controlPanel',
 			since: '5.0.0',

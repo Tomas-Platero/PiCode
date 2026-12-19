@@ -4113,5 +4113,17 @@
 	"picode.mobile.page.relayConnecting": "Conectando…",
 	"picode.mobile.relayRequireFreshKey": "Acepta solo móviles que usen una clave nueva en cada conexión. Actívalo cuando todos tus móviles emparejados estén actualizados.",
 	"picode.mobile.page.relayFresh": "Solo móviles con clave nueva cada vez",
-	"picode.mobile.page.relayFreshDesc": "Así, una clave robada no puede abrir chats del pasado. Actívalo cuando todos tus móviles emparejados estén actualizados; los antiguos dejarán de conectarse por el relé."
+	"picode.mobile.page.relayFreshDesc": "Así, una clave robada no puede abrir chats del pasado. Actívalo cuando todos tus móviles emparejados estén actualizados; los antiguos dejarán de conectarse por el relé.",
+	"picodeWhatsNew.mobile.title": "PiCode en tu móvil",
+	"picodeWhatsNew.mobile.summary": "Empieza un chat desde el móvil y retómalo después en tu ordenador. La app PiCode Mobile para Android habla con PiCode en tu ordenador con Windows, solo en las carpetas que elijas.",
+	"picodeWhatsNew.mobile.point1": "Actívalo en *Ajustes › Remote Mobile*. Está apagado hasta que lo enciendas, y cada móvil se empareja con un QR y un código que sirve una sola vez.",
+	"picodeWhatsNew.mobile.point2": "Fuera de casa, el chat pasa por un relé que montas tú. Va cifrado en tu móvil y en tu ordenador, así que el relé nunca lo lee.",
+	"picodeWhatsNew.mobile.point3": "Los chats del móvil salen en *Sesiones* con un icono de móvil, para que los sigas en el ordenador.",
+	"picodeWhatsNew.pairPhone": "Emparejar un móvil",
+	"picodeWhatsNew.mobile.demo": "Los chats de tu móvil aparecen junto a los demás.",
+	"picodeWhatsNew.mobile.demoList": "Sesiones",
+	"picodeWhatsNew.mobile.demoRow1": "Revisa por qué falló la compilación de anoche",
+	"picodeWhatsNew.mobile.demoRunning": "Trabajando…",
+	"picodeWhatsNew.mobile.demoRow2": "Resume los cambios de hoy",
+	"picodeWhatsNew.mobile.demoDone": "Listo"
 }

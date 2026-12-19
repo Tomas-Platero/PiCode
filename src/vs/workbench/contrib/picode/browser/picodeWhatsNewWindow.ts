@@ -343,6 +343,8 @@ function actionLabel(action: WhatsNewAction, services: IWhatsNewWindowServices):
 			return localize('picodeWhatsNew.openChanges', "Open Changes");
 		case 'openDebug':
 			return localize('picodeWhatsNew.openDebug', "Open Debug");
+		case 'pairPhone':
+			return localize('picodeWhatsNew.pairPhone', "Pair a phone");
 		case 'openControlPanel':
 			return localize('picodeWhatsNew.openControlPanel', "Open Control panel");
 		case 'openIconTheme':
@@ -448,6 +450,10 @@ function runAction(action: WhatsNewAction, services: IWhatsNewWindowServices, cl
 		case 'openDebug':
 			close();
 			void services.commandService.executeCommand('picode.debug.show');
+			return;
+		case 'pairPhone':
+			close();
+			void services.commandService.executeCommand('picode.mobile.pair');
 			return;
 		case 'openControlPanel':
 			close();
@@ -581,6 +587,7 @@ const PREVIEWS: Record<WhatsNewPreview, (parent: HTMLElement, store: DisposableS
 	packages: packagesPreview,
 	// These two are a screen recording: the demo is not drawn.
 	controlPanel: () => { },
+	mobile: mobilePreview,
 	colorIcons: () => { },
 };
 
@@ -2280,6 +2287,24 @@ function imageMarkupPreview(parent: HTMLElement, store: DisposableStore): void {
 		mark(tool, (e.clientX - rect.left) / rect.width * 100, (e.clientY - rect.top) / rect.height * 100);
 	}));
 	store.add(addDisposableListener(clear, EventType.CLICK, () => clearNode(marks)));
+}
+
+function mobilePreview(parent: HTMLElement, store: DisposableStore): void {
+	// Two chats started from a phone, as the Sessions list shows them (made-up titles).
+	demoBar(parent, localize('picodeWhatsNew.mobile.demo', "Chats from your phone appear next to the rest."), store);
+	const list = append(parent, $('.picode-whatsnew-list'));
+	const head = append(list, $('.picode-whatsnew-row.head'));
+	append(head, $(`span${ThemeIcon.asCSSSelector(Codicon.deviceMobile)}`));
+	append(head, $('span.picode-whatsnew-row-label')).textContent = localize('picodeWhatsNew.mobile.demoList', "Sessions");
+	const rows = [
+		{ label: '📱 ' + localize('picodeWhatsNew.mobile.demoRow1', "Check why last night's build failed"), detail: localize('picodeWhatsNew.mobile.demoRunning', "Working…") },
+		{ label: '📱 ' + localize('picodeWhatsNew.mobile.demoRow2', "Summarize today's changes"), detail: localize('picodeWhatsNew.mobile.demoDone', "Done") },
+	];
+	for (const item of rows) {
+		const row = append(list, $('.picode-whatsnew-row.step.picode-whatsnew-pop'));
+		append(row, $('span.picode-whatsnew-row-label')).textContent = item.label;
+		append(row, $('span.picode-whatsnew-row-detail')).textContent = item.detail;
+	}
 }
 
 function schedulePreview(parent: HTMLElement, store: DisposableStore): void {

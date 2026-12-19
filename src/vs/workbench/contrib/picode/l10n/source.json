@@ -4113,5 +4113,17 @@
 	"picode.mobile.page.relayTaken": "This address belongs to another computer",
 	"picode.mobile.relayEnabled": "Reach this computer from your phone when you are away from home, through a relay you set up. Your chats are encrypted on your phone and on this computer, so the relay cannot read them.",
 	"picode.mobile.relayHost": "The address of your relay, for example picode-relay.example.workers.dev.",
-	"picode.mobile.relayRequireFreshKey": "Only accept phones that use a new key on every connection. Turn it on once all your paired phones are updated."
+	"picode.mobile.relayRequireFreshKey": "Only accept phones that use a new key on every connection. Turn it on once all your paired phones are updated.",
+	"picodeWhatsNew.mobile.demo": "Chats from your phone appear next to the rest.",
+	"picodeWhatsNew.mobile.demoDone": "Done",
+	"picodeWhatsNew.mobile.demoList": "Sessions",
+	"picodeWhatsNew.mobile.demoRow1": "Check why last night's build failed",
+	"picodeWhatsNew.mobile.demoRow2": "Summarize today's changes",
+	"picodeWhatsNew.mobile.demoRunning": "Working…",
+	"picodeWhatsNew.mobile.point1": "Turn it on in *Settings › Remote Mobile*. It stays off until you do, and each phone pairs with a QR and a code that works once.",
+	"picodeWhatsNew.mobile.point2": "Away from home, a relay that you set up carries the chat. It is encrypted on your phone and on your computer, so the relay never reads it.",
+	"picodeWhatsNew.mobile.point3": "Chats from your phone show up in *Sessions* with a phone icon, so you can continue them on the computer.",
+	"picodeWhatsNew.mobile.summary": "Start a chat from your phone and pick it up again on your computer. The PiCode Mobile app for Android talks to PiCode on your Windows computer, only in the folders you choose.",
+	"picodeWhatsNew.mobile.title": "PiCode on your phone",
+	"picodeWhatsNew.pairPhone": "Pair a phone"
 }

@@ -4113,5 +4113,17 @@
 	"picode.mobile.page.relayConnecting": "連線中…",
 	"picode.mobile.relayRequireFreshKey": "只接受每次連線都使用新金鑰的手機。等所有已配對的手機都更新後再開啟。",
 	"picode.mobile.page.relayFresh": "只允許每次使用新金鑰的手機",
-	"picode.mobile.page.relayFreshDesc": "這樣即使金鑰被竊，也打不開過去的聊天。等所有已配對的手機都更新後再開啟；舊版本將無法透過中繼連線。"
+	"picode.mobile.page.relayFreshDesc": "這樣即使金鑰被竊，也打不開過去的聊天。等所有已配對的手機都更新後再開啟；舊版本將無法透過中繼連線。",
+	"picodeWhatsNew.mobile.title": "手機上的 PiCode",
+	"picodeWhatsNew.mobile.summary": "在手機上開始一段聊天，之後在電腦上繼續。Android 版 PiCode Mobile 應用程式只在你選定的資料夾裡，與你 Windows 電腦上的 PiCode 通訊。",
+	"picodeWhatsNew.mobile.point1": "在 *設定 › Remote Mobile* 中開啟。開啟之前它一直是關閉的，每支手機用 QR 碼和只能使用一次的代碼配對。",
+	"picodeWhatsNew.mobile.point2": "不在家時，聊天會經過你自己架設的中繼。內容在手機和電腦上加密，中繼永遠讀不到。",
+	"picodeWhatsNew.mobile.point3": "手機上的聊天會帶著手機圖示出現在 *工作階段* 中，方便你在電腦上繼續。",
+	"picodeWhatsNew.pairPhone": "配對手機",
+	"picodeWhatsNew.mobile.demo": "手機上的聊天會和其他聊天一起顯示。",
+	"picodeWhatsNew.mobile.demoList": "工作階段",
+	"picodeWhatsNew.mobile.demoRow1": "查一下昨晚的建置為什麼失敗",
+	"picodeWhatsNew.mobile.demoRunning": "處理中…",
+	"picodeWhatsNew.mobile.demoRow2": "總結今天的變更",
+	"picodeWhatsNew.mobile.demoDone": "完成"
 }

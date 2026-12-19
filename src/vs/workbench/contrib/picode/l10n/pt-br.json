@@ -4113,5 +4113,17 @@
 	"picode.mobile.page.relayConnecting": "Conectando…",
 	"picode.mobile.relayRequireFreshKey": "Aceitar só celulares que usam uma chave nova a cada conexão. Ative quando todos os celulares pareados estiverem atualizados.",
 	"picode.mobile.page.relayFresh": "Só celulares com chave nova a cada vez",
-	"picode.mobile.page.relayFreshDesc": "Assim, uma chave roubada não abre chats do passado. Ative quando todos os celulares pareados estiverem atualizados; os mais antigos deixarão de se conectar pelo relay."
+	"picode.mobile.page.relayFreshDesc": "Assim, uma chave roubada não abre chats do passado. Ative quando todos os celulares pareados estiverem atualizados; os mais antigos deixarão de se conectar pelo relay.",
+	"picodeWhatsNew.mobile.title": "PiCode no seu celular",
+	"picodeWhatsNew.mobile.summary": "Comece um chat no celular e continue depois no computador. O app PiCode Mobile para Android conversa com o PiCode no seu computador Windows, só nas pastas que você escolher.",
+	"picodeWhatsNew.mobile.point1": "Ative em *Configurações › Remote Mobile*. Fica desligado até você ligar, e cada celular é pareado com um QR e um código que vale uma única vez.",
+	"picodeWhatsNew.mobile.point2": "Fora de casa, o chat passa por um relay que você mesmo configura. Ele é criptografado no celular e no computador, então o relay nunca o lê.",
+	"picodeWhatsNew.mobile.point3": "Os chats do celular aparecem em *Sessões* com um ícone de celular, para você continuar no computador.",
+	"picodeWhatsNew.pairPhone": "Parear um celular",
+	"picodeWhatsNew.mobile.demo": "Os chats do seu celular aparecem junto com os outros.",
+	"picodeWhatsNew.mobile.demoList": "Sessões",
+	"picodeWhatsNew.mobile.demoRow1": "Veja por que o build de ontem à noite falhou",
+	"picodeWhatsNew.mobile.demoRunning": "Trabalhando…",
+	"picodeWhatsNew.mobile.demoRow2": "Resuma as mudanças de hoje",
+	"picodeWhatsNew.mobile.demoDone": "Pronto"
 }

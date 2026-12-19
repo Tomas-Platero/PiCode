@@ -4113,5 +4113,17 @@
 	"picode.mobile.page.relayConnecting": "Подключение…",
 	"picode.mobile.relayRequireFreshKey": "Принимать только телефоны, которые при каждом подключении используют новый ключ. Включите, когда все подключённые телефоны обновлены.",
 	"picode.mobile.page.relayFresh": "Только телефоны с новым ключом каждый раз",
-	"picode.mobile.page.relayFreshDesc": "Так украденный ключ не откроет прошлые чаты. Включите, когда все подключённые телефоны обновлены; старые перестанут подключаться через релей."
+	"picode.mobile.page.relayFreshDesc": "Так украденный ключ не откроет прошлые чаты. Включите, когда все подключённые телефоны обновлены; старые перестанут подключаться через релей.",
+	"picodeWhatsNew.mobile.title": "PiCode на вашем телефоне",
+	"picodeWhatsNew.mobile.summary": "Начните чат на телефоне и продолжите его на компьютере. Приложение PiCode Mobile для Android общается с PiCode на вашем компьютере с Windows, только в тех папках, которые вы выберете.",
+	"picodeWhatsNew.mobile.point1": "Включите в *Настройки › Remote Mobile*. Пока вы не включите, функция выключена, а каждый телефон подключается по QR-коду и одноразовому коду.",
+	"picodeWhatsNew.mobile.point2": "Вне дома чат идёт через релей, который вы настраиваете сами. Он шифруется на телефоне и на компьютере, поэтому релей его не читает.",
+	"picodeWhatsNew.mobile.point3": "Чаты с телефона появляются в *Сессии* со значком телефона, чтобы вы могли продолжить их на компьютере.",
+	"picodeWhatsNew.pairPhone": "Подключить телефон",
+	"picodeWhatsNew.mobile.demo": "Чаты с вашего телефона появляются рядом с остальными.",
+	"picodeWhatsNew.mobile.demoList": "Сессии",
+	"picodeWhatsNew.mobile.demoRow1": "Выясни, почему вчера вечером не собралась сборка",
+	"picodeWhatsNew.mobile.demoRunning": "Работает…",
+	"picodeWhatsNew.mobile.demoRow2": "Кратко опиши сегодняшние изменения",
+	"picodeWhatsNew.mobile.demoDone": "Готово"
 }
