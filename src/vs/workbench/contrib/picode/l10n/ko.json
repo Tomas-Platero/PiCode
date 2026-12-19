@@ -335,6 +335,7 @@
 	"picode.startup.memory": "메모리",
 	"picode.startup.pi": "PiCode 에이전트",
 	"picode.startup.gentle": "Gentle AI",
+	"picode.startup.mobile": "Remote Mobile",
 	"picode.startup.starting": "시작 중…",
 	"picode.startup.ready": "준비됨",
 	"picode.startup.failed": "시작하지 못했습니다",

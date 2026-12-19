@@ -335,6 +335,7 @@
 	"picode.startup.memory": "メモリ",
 	"picode.startup.pi": "PiCode エージェント",
 	"picode.startup.gentle": "Gentle AI",
+	"picode.startup.mobile": "Remote Mobile",
 	"picode.startup.starting": "起動中…",
 	"picode.startup.ready": "準備完了",
 	"picode.startup.failed": "起動できませんでした",

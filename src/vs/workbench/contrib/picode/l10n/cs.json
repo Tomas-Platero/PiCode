@@ -335,6 +335,7 @@
 	"picode.startup.memory": "Paměť",
 	"picode.startup.pi": "Agent PiCode",
 	"picode.startup.gentle": "Gentle AI",
+	"picode.startup.mobile": "Remote Mobile",
 	"picode.startup.starting": "Spouštění…",
 	"picode.startup.ready": "Připraveno",
 	"picode.startup.failed": "Nepodařilo se spustit",

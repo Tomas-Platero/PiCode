@@ -335,6 +335,7 @@
 	"picode.startup.memory": "Mémoire",
 	"picode.startup.pi": "Agent PiCode",
 	"picode.startup.gentle": "Gentle AI",
+	"picode.startup.mobile": "Remote Mobile",
 	"picode.startup.starting": "Démarrage…",
 	"picode.startup.ready": "Prêt",
 	"picode.startup.failed": "Impossible de démarrer",

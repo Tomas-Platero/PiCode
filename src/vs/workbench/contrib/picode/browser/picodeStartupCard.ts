@@ -36,10 +36,13 @@ const POLL_MS = 1000;
 const READY_HOLD_MS = 4000;
 
 type PartState = 'off' | 'waiting' | 'starting' | 'ready' | 'failed';
-type PartName = 'memory' | 'pi' | 'gentle';
-interface StartupStatus { readonly memory: PartState; readonly pi: PartState; readonly gentle: PartState }
+type PartName = 'memory' | 'pi' | 'gentle' | 'mobile';
+interface StartupStatus { readonly memory: PartState; readonly pi: PartState; readonly gentle: PartState; readonly mobile: PartState }
 
-const PARTS: readonly PartName[] = ['memory', 'pi', 'gentle'];
+const PARTS: readonly PartName[] = ['memory', 'pi', 'gentle', 'mobile'];
+
+/** Remote Mobile's part, answered by the desktop build only (`electron-browser/picodeMobileSync.ts`); anywhere else it is simply off. */
+const MOBILE_STATE_COMMAND = 'picode.mobile.startupState';
 
 /** The status bar entry's id, and the icon name the drawn robot answers to (`picodeIcons.ts`). */
 const STATUS_ENTRY_ID = 'picode.startupStatus';
@@ -65,6 +68,7 @@ function partLabel(part: PartName): string {
 		case 'memory': return localize('picode.startup.memory', "Memory");
 		case 'pi': return localize('picode.startup.pi', "PiCode agent");
 		case 'gentle': return localize('picode.startup.gentle', "Gentle AI");
+		case 'mobile': return localize('picode.startup.mobile', "Remote Mobile");
 	}
 }
 
@@ -119,9 +123,10 @@ class PicodeStartupCardContribution extends Disposable implements IWorkbenchCont
 		}
 		this.reading = true;
 		try {
-			const status = await this.commandService.executeCommand<StartupStatus>(STARTUP_STATUS_COMMAND);
+			const status = await this.commandService.executeCommand<Omit<StartupStatus, 'mobile'>>(STARTUP_STATUS_COMMAND);
 			if (status !== undefined) {
-				this.apply(status);
+				const mobile = await this.commandService.executeCommand<PartState>(MOBILE_STATE_COMMAND).then(state => state ?? 'off', () => 'off' as const);
+				this.apply({ ...status, mobile });
 			}
 		} catch {
 			// The extension may not be ready yet; the next second asks again.

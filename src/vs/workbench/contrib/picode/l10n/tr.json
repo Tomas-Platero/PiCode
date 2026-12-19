@@ -335,6 +335,7 @@
 	"picode.startup.memory": "Bellek",
 	"picode.startup.pi": "PiCode ajanı",
 	"picode.startup.gentle": "Gentle AI",
+	"picode.startup.mobile": "Remote Mobile",
 	"picode.startup.starting": "Başlatılıyor…",
 	"picode.startup.ready": "Hazır",
 	"picode.startup.failed": "Başlatılamadı",

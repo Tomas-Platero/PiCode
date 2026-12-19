@@ -6,7 +6,7 @@
 import { onUnexpectedError } from '../../../../base/common/errors.js';
 import { Disposable } from '../../../../base/common/lifecycle.js';
 import { ipcRenderer } from '../../../../base/parts/sandbox/electron-browser/globals.js';
-import { ICommandService } from '../../../../platform/commands/common/commands.js';
+import { CommandsRegistry, ICommandService } from '../../../../platform/commands/common/commands.js';
 import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase } from '../../../common/contributions.js';
 import { MobileBridgeState, sameFiles } from '../common/picodeMobileState.js';
 import { mobileState, onMobileState } from './picodeMobileIpc.js';
@@ -28,12 +28,15 @@ class PicodeMobileSync extends Disposable implements IWorkbenchContribution {
 	static readonly ID = 'workbench.contrib.picodeMobileSync';
 
 	private state: MobileBridgeState = { kind: 'off' };
+
 	private sent: readonly string[] | undefined;
 	private timer: ReturnType<typeof setInterval> | undefined;
 
 	constructor(@ICommandService private readonly commandService: ICommandService) {
 		super();
 		this._register(onMobileState(state => this.follow(state)));
+		// The startup card asks where Remote Mobile stands: nothing while it is off, so it only shows up for people who turned it on.
+		this._register(CommandsRegistry.registerCommand('picode.mobile.startupState', () => this.state.kind === 'running' ? 'ready' : this.state.kind === 'starting' ? 'starting' : this.state.kind === 'error' ? 'failed' : 'off'));
 		const changed = () => { this.commandService.executeCommand(REFRESH_COMMAND).then(undefined, () => { /* the connector is not ready yet */ }); };
 		ipcRenderer.on('vscode:picodeMobileSessionsChanged', changed);
 		this._register({ dispose: () => ipcRenderer.removeListener('vscode:picodeMobileSessionsChanged', changed) });

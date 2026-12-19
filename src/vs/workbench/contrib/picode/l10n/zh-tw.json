@@ -335,6 +335,7 @@
 	"picode.startup.memory": "記憶",
 	"picode.startup.pi": "PiCode 代理",
 	"picode.startup.gentle": "Gentle AI",
+	"picode.startup.mobile": "Remote Mobile",
 	"picode.startup.starting": "正在啟動…",
 	"picode.startup.ready": "就緒",
 	"picode.startup.failed": "無法啟動",
