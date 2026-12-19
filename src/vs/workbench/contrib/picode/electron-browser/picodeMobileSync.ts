@@ -22,6 +22,7 @@ import { mobileState, onMobileState } from './picodeMobileIpc.js';
 const HELD_COMMAND = 'picode.agent.heldTranscripts';
 const REFRESH_COMMAND = 'picode.mobile.refreshSessions';
 const HELD_EVERY_MS = 5_000;
+const PROVIDERS_COMMAND = 'picode.providersModels.open';
 
 class PicodeMobileSync extends Disposable implements IWorkbenchContribution {
 	static readonly ID = 'workbench.contrib.picodeMobileSync';
@@ -36,6 +37,10 @@ class PicodeMobileSync extends Disposable implements IWorkbenchContribution {
 		const changed = () => { this.commandService.executeCommand(REFRESH_COMMAND).then(undefined, () => { /* the connector is not ready yet */ }); };
 		ipcRenderer.on('vscode:picodeMobileSessionsChanged', changed);
 		this._register({ dispose: () => ipcRenderer.removeListener('vscode:picodeMobileSessionsChanged', changed) });
+		// The phone asked for the provider setup (it has none connected): open the same page the chat's setup card opens.
+		const openProviders = () => { this.commandService.executeCommand(PROVIDERS_COMMAND, 'providers').then(undefined, onUnexpectedError); };
+		ipcRenderer.on('vscode:picodeMobileOpenProviders', openProviders);
+		this._register({ dispose: () => ipcRenderer.removeListener('vscode:picodeMobileOpenProviders', openProviders) });
 		this._register({ dispose: () => this.stop() });
 		mobileState().then(state => this.follow(state), onUnexpectedError);
 	}

@@ -35,6 +35,8 @@ export function runBridgeChild(channel: ChildChannel, exit: () => void): void {
 	let host = '';
 	let flusher: ReturnType<typeof setInterval> | undefined;
 	let heldFiles: readonly string[] = [];
+	const hostActions = new Map<string, (handled: boolean) => void>();
+	let nextHostAction = 1;
 	let stopWatchingSessions: (() => void) | undefined;
 	let starting = false;
 	let stopping = false;
@@ -93,6 +95,13 @@ export function runBridgeChild(channel: ChildChannel, exit: () => void): void {
 				manager,
 				auth: (auth = new AuthService({ store })),
 				tls: { key: identity.key, cert: identity.cert },
+				onHostAction: action => new Promise<boolean>(resolve => {
+					const id = `h${nextHostAction++}`;
+					const timer = setTimeout(() => { hostActions.delete(id); resolve(false); }, 8_000);
+					unref(timer);
+					hostActions.set(id, handled => { clearTimeout(timer); resolve(handled); });
+					channel.send({ type: 'host_action', id, action });
+				}),
 				onDeviceEvent: event => {
 					if (event.type === 'connected') {
 						watched.connected(event.deviceId);
@@ -141,6 +150,10 @@ export function runBridgeChild(channel: ChildChannel, exit: () => void): void {
 		} else if (message?.type === 'held') {
 			heldFiles = message.files;
 			manager?.setHeld(heldFiles);
+		} else if (message?.type === 'host_action_result') {
+			const settle = hostActions.get(message.id);
+			hostActions.delete(message.id);
+			settle?.(message.handled);
 		} else if (message?.type === 'stop') {
 			void shutdown();
 		} else if (message?.type === 'request') {

@@ -167,3 +167,28 @@ test('a session starting or ending on a phone is announced to the editor', () =>
 	say(children[0], { type: 'sessions_changed' });
 	assert.equal(heard, 1);
 });
+
+test('a host action from the phone goes to the one handler and its answer goes back to the bridge', async () => {
+	const { supervisor, children } = setup();
+	const seen: string[] = [];
+	supervisor.onHostAction(async action => { seen.push(action); return true; });
+	supervisor.start(config);
+	say(children[0], { type: 'listening', port: 8787, fingerprint: 'ab' });
+	say(children[0], { type: 'host_action', id: 'h1', action: 'open_providers' });
+	await new Promise(resolve => setTimeout(resolve, 10));
+	assert.deepEqual(seen, ['open_providers']);
+	assert.deepEqual(children[0].sent.at(-1), { type: 'host_action_result', id: 'h1', handled: true });
+});
+
+test('a host action with no handler, or a handler that fails, answers no', async () => {
+	const { supervisor, children } = setup();
+	supervisor.start(config);
+	say(children[0], { type: 'listening', port: 8787, fingerprint: 'ab' });
+	say(children[0], { type: 'host_action', id: 'h1', action: 'open_providers' });
+	await new Promise(resolve => setTimeout(resolve, 10));
+	assert.deepEqual(children[0].sent.at(-1), { type: 'host_action_result', id: 'h1', handled: false });
+	supervisor.onHostAction(async () => { throw new Error('no window'); });
+	say(children[0], { type: 'host_action', id: 'h2', action: 'open_providers' });
+	await new Promise(resolve => setTimeout(resolve, 10));
+	assert.deepEqual(children[0].sent.at(-1), { type: 'host_action_result', id: 'h2', handled: false });
+});

@@ -70,6 +70,10 @@ export interface SessionInfo {
 /** Messages accepted before the connection is authenticated. Everything else is refused. */
 export const PRE_AUTH_MESSAGE_TYPES: ReadonlySet<string> = new Set(['pair', 'auth']);
 
+/** Things the phone may ask PiCode on the computer to do for it. A closed list: the phone never sends a command. */
+export const HOST_ACTIONS = ['open_providers'] as const;
+export type HostAction = (typeof HOST_ACTIONS)[number];
+
 export type ClientMessage =
 	| { type: 'pair'; code: string; deviceName: string }
 	| { type: 'auth'; deviceId: string; token: string }
@@ -80,6 +84,7 @@ export type ClientMessage =
 	| { type: 'list_projects' }
 	| { type: 'list_artifacts'; project?: string }
 	| { type: 'get_artifact'; id: string }
+	| { type: 'host_action'; action: HostAction }
 	| { type: 'create_session'; cwd?: string; name?: string; resumeId?: string }
 	| { type: 'attach'; sessionId: string; since?: number }
 	| { type: 'detach'; sessionId: string }
@@ -109,6 +114,8 @@ export type ServerMessage =
 	| { type: 'response'; sessionId: string; id?: string; response: JsonObject }
 	| { type: 'session_closed'; sessionId: string }
 	/** Pushed to every authenticated device when a session starts/stops running or exits. */
+	/** `handled` false: no PiCode window could do it; the phone tells the person to do it on the computer. */
+	| { type: 'host_action_result'; action: HostAction; handled: boolean }
 	| { type: 'session_updated'; session: SessionInfo }
 	/** The bridge is shutting down on purpose; the socket closes right after with code 1001. */
 	| { type: 'server_closing' }
@@ -137,6 +144,10 @@ export function parseClientMessage(value: unknown): ClientMessage | string {
 			const deviceId = str('deviceId');
 			const token = str('token');
 			return deviceId && token ? { type: 'auth', deviceId, token } : 'deviceId and token required';
+		}
+		case 'host_action': {
+			const action = HOST_ACTIONS.find(candidate => candidate === value.action);
+			return action ? { type: 'host_action', action } : 'unknown host action';
 		}
 		case 'list_sessions':
 			return { type: 'list_sessions' };

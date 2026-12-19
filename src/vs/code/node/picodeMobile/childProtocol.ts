@@ -50,7 +50,9 @@ export type ControllerMessage =
 	| { readonly type: 'stop' }
 	| { readonly type: 'request'; readonly id: string; readonly call: ChildCall }
 	/** Transcript files that a chat open in PiCode holds right now: the phone may not write to them. */
-	| { readonly type: 'held'; readonly files: readonly string[] };
+	| { readonly type: 'held'; readonly files: readonly string[] }
+	/** The answer to a `host_action` the phone asked for. */
+	| { readonly type: 'host_action_result'; readonly id: string; readonly handled: boolean };
 
 export type ChildMessage =
 	| { readonly type: 'listening'; readonly port: number; readonly fingerprint: string }
@@ -59,6 +61,8 @@ export type ChildMessage =
 	| { readonly type: 'devices_changed' }
 	/** A phone session started, changed or ended: the editor's list of conversations may need to look again. */
 	| { readonly type: 'sessions_changed' }
+	/** The phone asked PiCode to do one of the allowed things; the answer comes back as `host_action_result`. */
+	| { readonly type: 'host_action'; readonly id: string; readonly action: 'open_providers' }
 	| { readonly type: 'reply'; readonly id: string; readonly ok: true; readonly result: ChildResult }
 	| { readonly type: 'reply'; readonly id: string; readonly ok: false; readonly error: string };
 
@@ -101,6 +105,9 @@ export function parseControllerMessage(value: unknown): ControllerMessage | unde
 	if (m['type'] === 'held' && Array.isArray(m['files']) && m['files'].length <= 500
 		&& m['files'].every(file => typeof file === 'string' && file.length > 0 && file.length <= 1000)) {
 		return { type: 'held', files: m['files'] as string[] };
+	}
+	if (m['type'] === 'host_action_result' && typeof m['id'] === 'string' && m['id'].length > 0 && m['id'].length <= 64 && typeof m['handled'] === 'boolean') {
+		return { type: 'host_action_result', id: m['id'], handled: m['handled'] };
 	}
 	if (m['type'] === 'request' && typeof m['id'] === 'string' && m['id'].length > 0 && m['id'].length <= 64 && typeof m['call'] === 'object' && m['call'] !== null) {
 		const call = m['call'] as Record<string, unknown>;

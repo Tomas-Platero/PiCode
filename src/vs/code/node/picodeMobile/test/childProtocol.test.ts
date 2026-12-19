@@ -56,3 +56,11 @@ test('the list of conversations held open in PiCode is accepted only as a short 
 		assert.equal(parseControllerMessage({ type: 'held', files }), undefined);
 	}
 });
+
+test('the answer to a host action is accepted only with an id and a yes or no', () => {
+	assert.deepEqual(parseControllerMessage({ type: 'host_action_result', id: 'h1', handled: true }), { type: 'host_action_result', id: 'h1', handled: true });
+	assert.deepEqual(parseControllerMessage({ type: 'host_action_result', id: 'h1', handled: false }), { type: 'host_action_result', id: 'h1', handled: false });
+	for (const bad of [{ id: 'h1' }, { id: '', handled: true }, { id: 'h1', handled: 'yes' }, { handled: true }]) {
+		assert.equal(parseControllerMessage({ type: 'host_action_result', ...bad }), undefined);
+	}
+});

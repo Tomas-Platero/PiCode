@@ -13,6 +13,7 @@ import { FileAccess } from '../../../base/common/network.js';
 import { IConfigurationService } from '../../../platform/configuration/common/configuration.js';
 import { IEnvironmentMainService } from '../../../platform/environment/electron-main/environmentMainService.js';
 import { ILogService } from '../../../platform/log/common/log.js';
+import { FocusMode } from '../../../platform/native/common/native.js';
 import { IWindowsMainService } from '../../../platform/windows/electron-main/windows.js';
 import type { ChildMessage, ChildResult, ControllerMessage } from '../../node/picodeMobile/childProtocol.js';
 import { offeredAddresses } from '../../node/picodeMobile/network.js';
@@ -46,6 +47,8 @@ const DEVICES_CHANGED_CHANNEL = 'vscode:picodeMobileDevicesChanged';
 /** Each window says which conversations its chats hold open; a phone session starting or ending is pushed back. */
 const HELD_CHANNEL = 'vscode:picodeMobileHeld';
 const SESSIONS_CHANGED_CHANNEL = 'vscode:picodeMobileSessionsChanged';
+/** The phone asked for PiCode's provider setup: the window it is sent to shows it. */
+const OPEN_PROVIDERS_CHANNEL = 'vscode:picodeMobileOpenProviders';
 /** How often a running bridge is checked against the addresses this computer has now. */
 const ADDRESS_WATCH_MS = 30_000;
 
@@ -64,6 +67,7 @@ export class PicodeMobileController extends Disposable {
 		super();
 		this.supervisor = new BridgeSupervisor(events => this.spawn(events));
 		this.supervisor.onDidChange(state => this.publish(state));
+		this.supervisor.onHostAction(async () => this.openProviders());
 		validatedIpcMain.handle(GET_STATE_CHANNEL, async () => this.currentState());
 		this._register(toDisposable(() => validatedIpcMain.removeHandler(GET_STATE_CHANNEL)));
 		validatedIpcMain.handle(GET_ADDRESSES_CHANNEL, async () => offeredAddresses(networkInterfaces()));
@@ -184,6 +188,17 @@ export class PicodeMobileController extends Disposable {
 			send: (message: ControllerMessage) => { if (child.connected) { child.send(message); } },
 			kill: () => { child.kill(); },
 		};
+	}
+
+	/** Bring a PiCode window forward and have it open the provider setup. `false` when there is no window. */
+	private async openProviders(): Promise<boolean> {
+		const window = this.windowsMainService.getLastActiveWindow() ?? this.windowsMainService.getWindows()[0];
+		if (window === undefined) {
+			return false;
+		}
+		window.focus({ mode: FocusMode.Force });
+		window.send(OPEN_PROVIDERS_CHANNEL);
+		return true;
 	}
 
 	private publish(state: BridgeState): void {

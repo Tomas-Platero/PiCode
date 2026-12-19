@@ -584,3 +584,44 @@ test('a prompt that tries to change the permission mode is refused and never rea
 	assert.ok(!c.messages.some((m) => m.type === 'session_updated' && m.session.running === true));
 	c.ws.close();
 });
+
+test('host_action open_providers reaches the hook and its answer goes back to the phone', async () => {
+	const seen: string[] = [];
+	const hooked = await startBridgeServer({ host: '127.0.0.1', port: 0, manager, auth, authDeadlineMs: 400, revalidateMs: 50, onHostAction: async action => { seen.push(action); return true; } });
+	const c = await connect({ port: hooked.port });
+	c.send({ type: 'host_action', action: 'open_providers' });
+	assert.deepEqual(await c.waitFor((m) => m.type === 'host_action_result'), { type: 'host_action_result', action: 'open_providers', handled: true });
+	assert.deepEqual(seen, ['open_providers']);
+	c.ws.close();
+	await hooked.close();
+});
+
+test('host_action answers handled:false without a hook, and when the hook throws', async () => {
+	const c = await connect();
+	c.send({ type: 'host_action', action: 'open_providers' });
+	assert.equal((await c.waitFor((m) => m.type === 'host_action_result')).handled, false);
+	c.ws.close();
+	const broken = await startBridgeServer({ host: '127.0.0.1', port: 0, manager, auth, authDeadlineMs: 400, revalidateMs: 50, onHostAction: () => { throw new Error('boom'); } });
+	const d = await connect({ port: broken.port });
+	d.send({ type: 'host_action', action: 'open_providers' });
+	assert.equal((await d.waitFor((m) => m.type === 'host_action_result')).handled, false);
+	d.ws.close();
+	await broken.close();
+});
+
+test('any other host action is refused and never reaches the hook; unauthenticated is closed', async () => {
+	const seen: string[] = [];
+	const hooked = await startBridgeServer({ host: '127.0.0.1', port: 0, manager, auth, authDeadlineMs: 400, revalidateMs: 50, onHostAction: async action => { seen.push(action); return true; } });
+	const c = await connect({ port: hooked.port });
+	for (const action of ['open_terminal', 'OPEN_PROVIDERS', '', 7, undefined]) {
+		c.messages.length = 0;
+		c.send({ type: 'host_action', action });
+		assert.match((await c.waitFor((m) => m.type === 'error')).message, /unknown host action/);
+	}
+	c.ws.close();
+	const raw = await connect({ port: hooked.port, raw: true });
+	raw.send({ type: 'host_action', action: 'open_providers' });
+	assert.equal((await raw.closed).code, 4401);
+	assert.deepEqual(seen, []);
+	await hooked.close();
+});

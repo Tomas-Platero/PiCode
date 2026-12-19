@@ -15,6 +15,7 @@ import {
 	parseClientMessage,
 	promptGuardProblem,
 	type ClientMessage,
+	type HostAction,
 	type ServerMessage,
 } from './protocol.js';
 import type { SessionManager } from './sessionManager.js';
@@ -37,6 +38,8 @@ export interface BridgeServerOptions {
 	/** Ping interval; a device that misses a whole round without answering is dropped. */
 	heartbeatMs?: number;
 	/** A device signed in or its last connection ended, or a new one paired. Carries no secrets. */
+	/** The phone asked for one of the allowed actions. Answer `true` once it was done, `false` if nothing could do it. */
+	onHostAction?(action: HostAction): boolean | Promise<boolean>;
 	onDeviceEvent?(event: { type: 'connected' | 'disconnected' | 'paired'; deviceId: string }): void;
 }
 
@@ -207,6 +210,16 @@ export function startBridgeServer(options: BridgeServerOptions): Promise<BridgeS
 						...(cancelled !== undefined ? { cancelled } : {}),
 					});
 					session.announceApprovalResolved(id);
+					break;
+				}
+				case 'host_action': {
+					let handled = false;
+					try {
+						handled = (await options.onHostAction?.(message.action)) === true;
+					} catch {
+						handled = false;
+					}
+					send({ type: 'host_action_result', action: message.action, handled });
 					break;
 				}
 				case 'close_session':
