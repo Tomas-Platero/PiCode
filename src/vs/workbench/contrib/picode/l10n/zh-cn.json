@@ -4082,5 +4082,20 @@
 	"picodeMiMemory": "记忆(&&M)",
 	"picodeMiWebBrowser": "Web 浏览器(&&B)",
 	"vs/workbench/contrib/chat/browser/aiCustomization/pluginListWidget#packageNotChecked": "尚未检查",
-	"vs/workbench/contrib/chat/browser/aiCustomization/pluginListWidget#packageStateUnsupported": "在此无法使用"
+	"vs/workbench/contrib/chat/browser/aiCustomization/pluginListWidget#packageStateUnsupported": "在此无法使用",
+	"picodePrefVoiceFolder": "模型文件夹",
+	"picodePrefVoiceFolderDesc": "存放模型的编码器、解码器和词元文件的文件夹。",
+	"picodePrefVoiceKey": "听写快捷键",
+	"picodePrefVoiceKeyChange": "更改",
+	"picodePrefVoiceKeyDesc": "按住 {0} 即可对聊天说话。",
+	"picodePrefVoiceKeyNone": "还没有快捷键，选你喜欢的按键吧。",
+	"picodePrefVoiceLanguage": "语言",
+	"picodePrefVoiceLanguageDesc": "例如 en 或 es。留空则由 Whisper 自动判断。",
+	"picodePrefVoiceModel": "听写模型",
+	"picodePrefVoiceModelCustom": "我自己的 Whisper 模型",
+	"picodePrefVoiceModelDefault": "PiCode 自带",
+	"picodePrefVoiceModelDesc": "使用 PiCode 自带的模型，或你自己下载的 Whisper 模型。",
+	"picodeVoiceFolderSetting": "存放你自己的 Whisper 模型的文件夹。",
+	"picodeVoiceLanguageSetting": "模型的语言，例如 en 或 es。留空则由 Whisper 自动判断。",
+	"picodeVoiceModelSetting": "听写所用的模型。"
 }

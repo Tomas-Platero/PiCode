@@ -216,7 +216,7 @@
 	"Learnings": "Wnioski",
 	"Leave it empty to name it after its first message again.": "Zostaw puste, aby znów nazywała się od pierwszej wiadomości.",
 	"Length": "Długość",
-	"Let PiCode look at {0}? It will not click or type there.": "Pozwolić PiCode zajrzeć do {0}? Nie będzie tam klikać ani pisać.",
+	"Let PiCode look at {0}? It will not click or type there.": "Czy PiCode może oglądać {0}? Nie będzie tam klikać ani pisać.",
 	"Let PiCode look outside this project?": "Pozwolić PiCode zajrzeć poza ten projekt?",
 	"Let PiCode see {0} and use the mouse and keyboard in it?": "Pozwolić PiCode widzieć {0} i używać w nim myszy i klawiatury?",
 	"Listed the open windows": "Wyświetlono otwarte okna",
@@ -353,7 +353,7 @@
 	"PiCode couldn't read what the agents did. Give it another try.": "PiCode nie mógł odczytać, co zrobili agenci. Spróbuj ponownie.",
 	"PiCode has no agent to compare models with yet. Set up PiCode first.": "PiCode nie ma jeszcze agenta, z którym można porównać modele. Najpierw skonfiguruj PiCode.",
 	"PiCode is finishing the answer already running in this chat…": "PiCode kończy odpowiedź, która już trwa w tym czacie…",
-	"PiCode is looking at {0}": "PiCode patrzy na {0}",
+	"PiCode is looking at {0}": "PiCode ogląda {0}",
 	"PiCode is not set up yet.": "PiCode nie jest jeszcze skonfigurowany.",
 	"PiCode is still answering. Compact the conversation when it has finished.": "PiCode wciąż odpowiada. Skompaktuj rozmowę, gdy skończy.",
 	"PiCode is still answering. Try /compact again when it has finished.": "PiCode wciąż odpowiada. Spróbuj /compact ponownie, gdy skończy.",
@@ -881,5 +881,11 @@
 	"An earlier update is still waiting for a chat to confirm it. Send a message in any chat, then update again.": "Poprzednia aktualizacja wciąż czeka na potwierdzenie przez czat. Wyślij wiadomość w dowolnym czacie i zaktualizuj ponownie.",
 	"Copied. Paste it wherever you need to share it.": "Skopiowano. Wklej tam, gdzie chcesz to udostępnić.",
 	"Copy details": "Kopiuj szczegóły",
-	"Report on GitHub": "Zgłoś na GitHubie"
+	"Report on GitHub": "Zgłoś na GitHubie",
+	"Let PiCode see {0} and use it in the background? You keep using your own mouse and keyboard.": "Czy PiCode może zobaczyć {0} i używać go w tle? Mysz i klawiatura nadal pozostają do Twojej dyspozycji.",
+	"PiCode is using your computer in {0}. Your mouse and keyboard stay yours.": "PiCode używa Twojego komputera w {0}. Mysz i klawiatura nadal są Twoje.",
+	"PiCode is using your mouse and keyboard in {0}": "PiCode używa Twojej myszy i klawiatury w {0}",
+	"That folder does not hold a Whisper model. It needs the encoder, the decoder and the tokens file.": "W tym folderze nie ma modelu Whisper. Potrzebny jest enkoder, dekoder i plik tokenów.",
+	"The folder for the dictation model could not be opened.": "Nie udało się otworzyć folderu z modelem dyktowania.",
+	"{0} can't be used in the background. Let PiCode use your mouse and keyboard in it now? You can't use them until it finishes, and Stop or Ctrl+Alt+Shift+X ends it.": "{0} nie da się obsługiwać w tle. Czy PiCode ma teraz użyć w nim Twojej myszy i klawiatury? Do końca nie będziesz mógł z nich korzystać; zatrzymasz to przyciskiem Zatrzymaj lub skrótem Ctrl+Alt+Shift+X."
 }

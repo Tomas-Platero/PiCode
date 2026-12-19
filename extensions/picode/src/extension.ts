@@ -95,6 +95,7 @@ import { STATUS_PROVIDER_SETTINGS_COMMAND, UPDATES_APPLY_COMMAND, UPDATES_CHECK_
 import { shouldDownloadOnStart, VoiceController } from './voice-controller';
 import { forkVoiceWorker } from './voice-fork';
 import { VoiceSession, type SessionEvent } from './voice-session';
+import { findVoiceModel } from './voice-model';
 import { installVoice, readVoiceState, removeVoice, voiceDir, voiceDownloadSize, voiceManifestFor } from './voice-install';
 import { MEMORY_ENABLED_CONTEXT, registerMemoryView } from './memory-view';
 import { registerTasksView } from './tasks-view';
@@ -2831,6 +2832,17 @@ function registerUpdateChecks(context: vscode.ExtensionContext): void {
 			}
 		},
 	);
+	dictation.customModel = customVoiceModel;
+	// Choosing another model: the engine is loaded again with it on the next dictation, and the card
+	// asks for what that choice needs (the whole model, or just the engine).
+	context.subscriptions.push(vscode.workspace.onDidChangeConfiguration(event => {
+		if (event.affectsConfiguration('picode.voice.model') || event.affectsConfiguration('picode.voice.customModelFolder') || event.affectsConfiguration('picode.voice.language')) {
+			dictation.dispose();
+			if (voice.status().state !== 'downloading') {
+				voice = makeVoice();
+			}
+		}
+	}));
 	const drain = (): SessionEvent[] => { const events = heard; heard = []; return events; };
 	context.subscriptions.push(new vscode.Disposable(() => dictation.dispose()));
 	context.subscriptions.push(vscode.commands.registerCommand(VOICE_LISTEN_COMMAND, async (): Promise<{ ok: boolean; message?: string; needsDownload?: boolean }> => {
@@ -2838,6 +2850,13 @@ function registerUpdateChecks(context: vscode.ExtensionContext): void {
 			return voice.status().state === 'downloading'
 				? { ok: false, message: vscode.l10n.t('Dictation is still downloading.') }
 				: { ok: false, needsDownload: true, message: vscode.l10n.t('Dictation is not downloaded yet.') };
+		}
+		const custom = customVoiceModel();
+		if (custom !== undefined) {
+			const found = findVoiceModel(custom.folder);
+			if (!found.ok) {
+				return { ok: false, message: found.message };
+			}
 		}
 		heard = [];
 		level = 0;
@@ -2876,7 +2895,18 @@ function requireProfileUri(): vscode.Uri {
 }
 
 // Dictation's one holder of "downloading now": the status card reads it, the commands drive it.
-const voice = new VoiceController(os.homedir(), voiceManifestFor(process.platform, process.arch), { install: installVoice, readState: readVoiceState, remove: removeVoice, downloadSize: voiceDownloadSize });
+/** The folder of the person's own dictation model, when they chose to use one; otherwise PiCode's own. */
+function customVoiceModel(): { readonly folder: string; readonly language: string } | undefined {
+	const settings = vscode.workspace.getConfiguration('picode.voice');
+	const folder = (settings.get<string>('customModelFolder') ?? '').trim();
+	if (settings.get<string>('model') !== 'custom' || folder === '') {
+		return undefined;
+	}
+	return { folder, language: (settings.get<string>('language') ?? '').trim() };
+}
+
+const makeVoice = () => new VoiceController(os.homedir(), voiceManifestFor(process.platform, process.arch, customVoiceModel() !== undefined), { install: installVoice, readState: readVoiceState, remove: removeVoice, downloadSize: voiceDownloadSize });
+let voice = makeVoice();
 
 export function activate(context: vscode.ExtensionContext): void {
 	const activationStart = performance.now();

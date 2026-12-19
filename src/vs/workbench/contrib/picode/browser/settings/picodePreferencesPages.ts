@@ -418,7 +418,7 @@ registerPage({
 	icon: Codicon.robot,
 	description: localize('picodeSetChatDesc', "How you talk with PiCode, and what it sees and tells you."),
 	keywords: ['pi', 'thinking', 'reasoning', 'context', 'project', 'tools', 'voice', 'dictation', 'ai', 'instructions'],
-	build: (page, { commandService }) => {
+	build: (page, { commandService, instantiationService }) => {
 		// The owner's instructions live on their own page; here, only where they stand and the way there.
 		const instructions = page.row({
 			name: localize('picodeChatInstructionsRow', "Your instructions"),
@@ -573,6 +573,24 @@ registerPage({
 				page.button(voiceRow, localize('picodePrefDownload', "Download"), () => commandService.executeCommand('picode.voice.download'), { icon: Codicon.cloudDownload });
 			}
 		}, () => { /* the agent is not running yet: the line keeps saying it is checking */ });
+		page.selectRow<string>({
+			key: 'picode.voice.model',
+			name: localize('picodePrefVoiceModel', "Dictation model"),
+			description: localize('picodePrefVoiceModelDesc', "PiCode's own model, or a Whisper model you downloaded yourself."),
+			keywords: 'whisper speech recognition microphone',
+			choices: [
+				{ value: 'default', label: localize('picodePrefVoiceModelDefault', "PiCode's own") },
+				{ value: 'custom', label: localize('picodePrefVoiceModelCustom', "My own Whisper model") },
+			],
+		});
+		page.textRow({ key: 'picode.voice.customModelFolder', name: localize('picodePrefVoiceFolder', "Model folder"), description: localize('picodePrefVoiceFolderDesc', "The folder with the model's encoder, decoder and tokens files."), keywords: 'whisper folder path' });
+		page.textRow({ key: 'picode.voice.language', name: localize('picodePrefVoiceLanguage', "Language"), description: localize('picodePrefVoiceLanguageDesc', "For example en or es. Leave empty and Whisper works it out."), keywords: 'whisper language' });
+		const talkKey = instantiationService.invokeFunction(accessor => accessor.get(IKeybindingService).lookupKeybinding('workbench.action.chat.holdToVoiceChatInChatView')?.getLabel());
+		page.buttonRow(
+			{ name: localize('picodePrefVoiceKey', "Dictation shortcut"), description: talkKey ? localize('picodePrefVoiceKeyDesc', "Hold {0} to talk to the chat.", talkKey) : localize('picodePrefVoiceKeyNone', "No shortcut yet. Pick the keys you like."), keywords: 'hotkey keybinding talk' },
+			localize('picodePrefVoiceKeyChange', "Change"),
+			() => commandService.executeCommand('workbench.action.openGlobalKeybindings', 'workbench.action.chat.holdToVoiceChatInChatView'),
+		);
 
 		page.group(localize('picodeSetAdvanced', "Advanced"));
 		page.switchRow({

@@ -19,10 +19,11 @@
  */
 
 import * as path from 'path';
+import { findVoiceModel, recognizerConfig } from './voice-model';
 import { LiveDictation, mixToMono, type VoiceInput, type VoiceRecognizer } from './voice-engine';
 
 type Incoming =
-	| { readonly type: 'init'; readonly dir: string }
+	| { readonly type: 'init'; readonly dir: string; readonly customModel?: string; readonly language?: string }
 	| { readonly type: 'start' }
 	| { readonly type: 'stop' };
 
@@ -52,26 +53,36 @@ function errorText(err: unknown): string {
 
 let dictation: LiveDictation | undefined;
 
-function init(dir: string): void {
+function init(dir: string, customModel?: string, language: string = ''): void {
 	const modules = path.join(dir, 'node_modules');
 	const model = path.join(dir, 'model');
 	const sherpa = require(path.join(modules, 'sherpa-onnx-node')) as Sherpa;
 	const cpal = require(path.join(modules, 'node-cpal')) as Cpal;
 
-	const recognizer = new sherpa.OfflineRecognizer({
-		featConfig: { sampleRate: 16000, featureDim: 80 },
-		modelConfig: {
-			transducer: {
-				encoder: path.join(model, 'encoder.int8.onnx'),
-				decoder: path.join(model, 'decoder.int8.onnx'),
-				joiner: path.join(model, 'joiner.int8.onnx'),
+	let config: unknown;
+	if (customModel !== undefined && customModel !== '') {
+		const found = findVoiceModel(customModel);
+		if (!found.ok) {
+			throw new Error(found.message);
+		}
+		config = recognizerConfig(found.model, language);
+	} else {
+		config = {
+			featConfig: { sampleRate: 16000, featureDim: 80 },
+			modelConfig: {
+				transducer: {
+					encoder: path.join(model, 'encoder.int8.onnx'),
+					decoder: path.join(model, 'decoder.int8.onnx'),
+					joiner: path.join(model, 'joiner.int8.onnx'),
+				},
+				tokens: path.join(model, 'tokens.txt'),
+				numThreads: 4,
+				provider: 'cpu',
+				modelType: 'nemo_transducer',
 			},
-			tokens: path.join(model, 'tokens.txt'),
-			numThreads: 4,
-			provider: 'cpu',
-			modelType: 'nemo_transducer',
-		},
-	});
+		};
+	}
+	const recognizer = new sherpa.OfflineRecognizer(config);
 
 	const voiceRecognizer: VoiceRecognizer = {
 		transcribe(samples, sampleRate) {
@@ -121,7 +132,7 @@ process.on('message', (message: Incoming) => {
 	try {
 		switch (message.type) {
 			case 'init':
-				init(message.dir);
+				init(message.dir, message.customModel, message.language);
 				break;
 			case 'start':
 				if (!dictation) {

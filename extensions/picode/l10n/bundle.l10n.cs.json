@@ -216,7 +216,7 @@
 	"Learnings": "Poznatky",
 	"Leave it empty to name it after its first message again.": "Nechte prázdné, aby se znovu jmenovala podle první zprávy.",
 	"Length": "Délka",
-	"Let PiCode look at {0}? It will not click or type there.": "Smí se PiCode podívat do {0}? Nebude tam klikat ani psát.",
+	"Let PiCode look at {0}? It will not click or type there.": "Má PiCode {0} jen prohlížet? Nebude tam klikat ani psát.",
 	"Let PiCode look outside this project?": "Smí PiCode nahlédnout mimo tento projekt?",
 	"Let PiCode see {0} and use the mouse and keyboard in it?": "Smí PiCode vidět {0} a používat v něm myš a klávesnici?",
 	"Listed the open windows": "Otevřená okna vypsána",
@@ -353,7 +353,7 @@
 	"PiCode couldn't read what the agents did. Give it another try.": "PiCode nemohl přečíst, co agenti udělali. Zkus to prosím znovu.",
 	"PiCode has no agent to compare models with yet. Set up PiCode first.": "PiCode zatím nemá agenta, se kterým by modely porovnal. Nejdřív PiCode nastavte.",
 	"PiCode is finishing the answer already running in this chat…": "PiCode dokončuje odpověď, která v tomto chatu už běží…",
-	"PiCode is looking at {0}": "PiCode se dívá do {0}",
+	"PiCode is looking at {0}": "PiCode si prohlíží {0}",
 	"PiCode is not set up yet.": "PiCode ještě není nastavený.",
 	"PiCode is still answering. Compact the conversation when it has finished.": "PiCode stále odpovídá. Zhustěte konverzaci, až skončí.",
 	"PiCode is still answering. Try /compact again when it has finished.": "PiCode ještě odpovídá. Zkuste /compact znovu, až skončí.",
@@ -881,5 +881,11 @@
 	"An earlier update is still waiting for a chat to confirm it. Send a message in any chat, then update again.": "Předchozí aktualizace stále čeká, až ji potvrdí nějaký chat. Pošli zprávu v libovolném chatu a aktualizuj znovu.",
 	"Copied. Paste it wherever you need to share it.": "Zkopírováno. Vlož to tam, kde to potřebuješ sdílet.",
 	"Copy details": "Kopírovat podrobnosti",
-	"Report on GitHub": "Nahlásit na GitHubu"
+	"Report on GitHub": "Nahlásit na GitHubu",
+	"Let PiCode see {0} and use it in the background? You keep using your own mouse and keyboard.": "Má PiCode {0} vidět a používat na pozadí? Myš a klávesnici dál používáte vy.",
+	"PiCode is using your computer in {0}. Your mouse and keyboard stay yours.": "PiCode používá váš počítač v aplikaci {0}. Myš a klávesnice zůstávají vaše.",
+	"PiCode is using your mouse and keyboard in {0}": "PiCode používá vaši myš a klávesnici v aplikaci {0}",
+	"That folder does not hold a Whisper model. It needs the encoder, the decoder and the tokens file.": "V této složce není model Whisper. Potřebuje kodér, dekodér a soubor s tokeny.",
+	"The folder for the dictation model could not be opened.": "Složku s modelem diktování se nepodařilo otevřít.",
+	"{0} can't be used in the background. Let PiCode use your mouse and keyboard in it now? You can't use them until it finishes, and Stop or Ctrl+Alt+Shift+X ends it.": "Aplikaci {0} nelze na pozadí používat. Má PiCode v ní teď použít vaši myš a klávesnici? Do konce práce je používat nebudete moct; zastavit ji můžete tlačítkem Zastavit nebo zkratkou Ctrl+Alt+Shift+X."
 }

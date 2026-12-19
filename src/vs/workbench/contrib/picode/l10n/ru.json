@@ -4082,5 +4082,20 @@
 	"picodeMiMemory": "&&Память",
 	"picodeMiWebBrowser": "&&Веб-браузер",
 	"vs/workbench/contrib/chat/browser/aiCustomization/pluginListWidget#packageNotChecked": "Ещё не проверено",
-	"vs/workbench/contrib/chat/browser/aiCustomization/pluginListWidget#packageStateUnsupported": "Здесь не работает"
+	"vs/workbench/contrib/chat/browser/aiCustomization/pluginListWidget#packageStateUnsupported": "Здесь не работает",
+	"picodePrefVoiceFolder": "Папка модели",
+	"picodePrefVoiceFolderDesc": "Папка с файлами энкодера, декодера и токенов модели.",
+	"picodePrefVoiceKey": "Сочетание клавиш для диктовки",
+	"picodePrefVoiceKeyChange": "Изменить",
+	"picodePrefVoiceKeyDesc": "Удерживайте {0}, чтобы говорить с чатом.",
+	"picodePrefVoiceKeyNone": "Сочетания пока нет. Выберите клавиши, которые вам удобны.",
+	"picodePrefVoiceLanguage": "Язык",
+	"picodePrefVoiceLanguageDesc": "Например, en или es. Если оставить пустым, Whisper определит его сам.",
+	"picodePrefVoiceModel": "Модель диктовки",
+	"picodePrefVoiceModelCustom": "Моя собственная модель Whisper",
+	"picodePrefVoiceModelDefault": "Модель PiCode",
+	"picodePrefVoiceModelDesc": "Модель PiCode или модель Whisper, которую вы скачали сами.",
+	"picodeVoiceFolderSetting": "Папка с вашей собственной моделью Whisper.",
+	"picodeVoiceLanguageSetting": "Язык вашей модели, например en или es. Если оставить пустым, Whisper определит его сам.",
+	"picodeVoiceModelSetting": "Какая модель используется для диктовки."
 }

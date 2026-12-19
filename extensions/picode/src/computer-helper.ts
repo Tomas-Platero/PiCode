@@ -13,6 +13,15 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import * as path from 'node:path';
 
+/** What the helper said went wrong, with its reason when it gave one (`background-unsupported`, `minimized`…). */
+export class ComputerHelperError extends Error {
+	readonly code: string | undefined;
+	constructor(message: string, code?: string) {
+		super(message);
+		this.code = code;
+	}
+}
+
 export interface ComputerHelper {
 	request<T = Record<string, unknown>>(op: string, args?: Record<string, unknown>): Promise<T>;
 	/** Whether the helper is already running: nothing starts it just to tidy up. */
@@ -49,13 +58,13 @@ export function createComputerHelper(folder: string, stopText: () => string, log
 				const line = buffered.slice(0, at).trim();
 				buffered = buffered.slice(at + 1);
 				try {
-					const answer = JSON.parse(line) as { id: number; ok: boolean; error?: string };
+					const answer = JSON.parse(line) as { id: number; ok: boolean; error?: string; code?: string };
 					const one = waiting.get(answer.id);
 					waiting.delete(answer.id);
 					if (answer.ok) {
 						one?.resolve(answer);
 					} else {
-						one?.reject(new Error(answer.error ?? 'Windows would not do it.'));
+						one?.reject(new ComputerHelperError(answer.error ?? 'Windows would not do it.', answer.code));
 					}
 				} catch {
 					log(`computer helper: ${line.slice(0, 200)}`);

@@ -881,5 +881,11 @@
 	"🤖 Answers": "🤖 Answers",
 	"🧠 Model": "🧠 Model",
 	"🧠 Thinking set to **{0}**.": "🧠 Thinking set to **{0}**.",
-	"🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.": "🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}."
+	"🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.": "🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.",
+	"Let PiCode see {0} and use it in the background? You keep using your own mouse and keyboard.": "Let PiCode see {0} and use it in the background? You keep using your own mouse and keyboard.",
+	"PiCode is using your computer in {0}. Your mouse and keyboard stay yours.": "PiCode is using your computer in {0}. Your mouse and keyboard stay yours.",
+	"PiCode is using your mouse and keyboard in {0}": "PiCode is using your mouse and keyboard in {0}",
+	"That folder does not hold a Whisper model. It needs the encoder, the decoder and the tokens file.": "That folder does not hold a Whisper model. It needs the encoder, the decoder and the tokens file.",
+	"The folder for the dictation model could not be opened.": "The folder for the dictation model could not be opened.",
+	"{0} can't be used in the background. Let PiCode use your mouse and keyboard in it now? You can't use them until it finishes, and Stop or Ctrl+Alt+Shift+X ends it.": "{0} can't be used in the background. Let PiCode use your mouse and keyboard in it now? You can't use them until it finishes, and Stop or Ctrl+Alt+Shift+X ends it."
 }

@@ -432,6 +432,26 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration).regis
 			default: false,
 			included: false,
 		},
+		// Which model dictation listens with: PiCode's own, or a Whisper model in a folder of the person's.
+		'picode.voice.model': {
+			type: 'string',
+			enum: ['default', 'custom'],
+			default: 'default',
+			scope: ConfigurationScope.APPLICATION,
+			description: localize('picodeVoiceModelSetting', "Which model dictation uses."),
+		},
+		'picode.voice.customModelFolder': {
+			type: 'string',
+			default: '',
+			scope: ConfigurationScope.APPLICATION,
+			description: localize('picodeVoiceFolderSetting', "The folder with your own Whisper model."),
+		},
+		'picode.voice.language': {
+			type: 'string',
+			default: '',
+			scope: ConfigurationScope.APPLICATION,
+			description: localize('picodeVoiceLanguageSetting', "The language of your own model, such as en or es. Empty lets Whisper work it out."),
+		},
 		// Switched from the Account window's sync list; the connector backs the recent chats up in the
 		// background while it is on. It must stay registered (not `included: false`): a setting hidden
 		// that way is dropped from the registry and the editor refuses to write it.

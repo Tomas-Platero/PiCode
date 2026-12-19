@@ -216,7 +216,7 @@
 	"Learnings": "Выводы",
 	"Leave it empty to name it after its first message again.": "Оставьте пустым, чтобы снова назвать его по первому сообщению.",
 	"Length": "Длина",
-	"Let PiCode look at {0}? It will not click or type there.": "Разрешить PiCode посмотреть {0}? Он не будет там нажимать и печатать.",
+	"Let PiCode look at {0}? It will not click or type there.": "Разрешить PiCode смотреть на {0}? Он не будет там нажимать и печатать.",
 	"Let PiCode look outside this project?": "Разрешить PiCode заглянуть за пределы этого проекта?",
 	"Let PiCode see {0} and use the mouse and keyboard in it?": "Разрешить PiCode видеть {0} и использовать там мышь и клавиатуру?",
 	"Listed the open windows": "Получил список открытых окон",
@@ -881,5 +881,11 @@
 	"An earlier update is still waiting for a chat to confirm it. Send a message in any chat, then update again.": "Предыдущее обновление всё ещё ждёт подтверждения от чата. Отправьте сообщение в любом чате и обновите снова.",
 	"Copied. Paste it wherever you need to share it.": "Скопировано. Вставьте туда, где хотите поделиться.",
 	"Copy details": "Скопировать подробности",
-	"Report on GitHub": "Сообщить на GitHub"
+	"Report on GitHub": "Сообщить на GitHub",
+	"Let PiCode see {0} and use it in the background? You keep using your own mouse and keyboard.": "Разрешить PiCode видеть {0} и работать в нём в фоне? Мышью и клавиатурой вы продолжаете пользоваться сами.",
+	"PiCode is using your computer in {0}. Your mouse and keyboard stay yours.": "PiCode работает на вашем компьютере в {0}. Мышь и клавиатура остаются вашими.",
+	"PiCode is using your mouse and keyboard in {0}": "PiCode использует вашу мышь и клавиатуру в {0}",
+	"That folder does not hold a Whisper model. It needs the encoder, the decoder and the tokens file.": "В этой папке нет модели Whisper. Нужны энкодер, декодер и файл токенов.",
+	"The folder for the dictation model could not be opened.": "Не удалось открыть папку с моделью диктовки.",
+	"{0} can't be used in the background. Let PiCode use your mouse and keyboard in it now? You can't use them until it finishes, and Stop or Ctrl+Alt+Shift+X ends it.": "{0} нельзя использовать в фоне. Разрешить PiCode сейчас воспользоваться вашей мышью и клавиатурой в этой программе? Пока он не закончит, пользоваться ими вы не сможете; остановить можно кнопкой «Остановить» или сочетанием Ctrl+Alt+Shift+X."
 }

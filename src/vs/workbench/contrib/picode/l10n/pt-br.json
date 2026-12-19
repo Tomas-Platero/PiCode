@@ -4082,5 +4082,20 @@
 	"picodeMiMemory": "&&Memória",
 	"picodeMiWebBrowser": "Na&&vegador da Web",
 	"vs/workbench/contrib/chat/browser/aiCustomization/pluginListWidget#packageNotChecked": "Ainda não verificado",
-	"vs/workbench/contrib/chat/browser/aiCustomization/pluginListWidget#packageStateUnsupported": "Não funciona aqui"
+	"vs/workbench/contrib/chat/browser/aiCustomization/pluginListWidget#packageStateUnsupported": "Não funciona aqui",
+	"picodePrefVoiceFolder": "Pasta do modelo",
+	"picodePrefVoiceFolderDesc": "A pasta com os arquivos de codificador, decodificador e tokens do modelo.",
+	"picodePrefVoiceKey": "Atalho do ditado",
+	"picodePrefVoiceKeyChange": "Alterar",
+	"picodePrefVoiceKeyDesc": "Segure {0} para falar com o chat.",
+	"picodePrefVoiceKeyNone": "Ainda não há atalho. Escolha as teclas que preferir.",
+	"picodePrefVoiceLanguage": "Idioma",
+	"picodePrefVoiceLanguageDesc": "Por exemplo en ou es. Deixe vazio e o Whisper descobre sozinho.",
+	"picodePrefVoiceModel": "Modelo de ditado",
+	"picodePrefVoiceModelCustom": "Meu próprio modelo Whisper",
+	"picodePrefVoiceModelDefault": "O do PiCode",
+	"picodePrefVoiceModelDesc": "O modelo do PiCode, ou um modelo Whisper que você mesmo baixou.",
+	"picodeVoiceFolderSetting": "A pasta com o seu próprio modelo Whisper.",
+	"picodeVoiceLanguageSetting": "O idioma do seu modelo, como en ou es. Deixe vazio e o Whisper descobre sozinho.",
+	"picodeVoiceModelSetting": "Qual modelo o ditado usa."
 }

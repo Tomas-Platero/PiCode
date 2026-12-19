@@ -4082,5 +4082,20 @@
 	"picodeMiMemory": "メモリ(&&M)",
 	"picodeMiWebBrowser": "Web ブラウザー(&&B)",
 	"vs/workbench/contrib/chat/browser/aiCustomization/pluginListWidget#packageNotChecked": "未確認",
-	"vs/workbench/contrib/chat/browser/aiCustomization/pluginListWidget#packageStateUnsupported": "ここでは動きません"
+	"vs/workbench/contrib/chat/browser/aiCustomization/pluginListWidget#packageStateUnsupported": "ここでは動きません",
+	"picodePrefVoiceFolder": "モデルのフォルダ",
+	"picodePrefVoiceFolderDesc": "モデルのエンコーダー、デコーダー、トークンのファイルが入っているフォルダです。",
+	"picodePrefVoiceKey": "音声入力のショートカット",
+	"picodePrefVoiceKeyChange": "変更",
+	"picodePrefVoiceKeyDesc": "{0} を押し続けるとチャットに話しかけられます。",
+	"picodePrefVoiceKeyNone": "ショートカットはまだありません。お好きなキーを選んでください。",
+	"picodePrefVoiceLanguage": "言語",
+	"picodePrefVoiceLanguageDesc": "例: en、es。空のままにすると Whisper が自動で判断します。",
+	"picodePrefVoiceModel": "音声入力のモデル",
+	"picodePrefVoiceModelCustom": "自分の Whisper モデル",
+	"picodePrefVoiceModelDefault": "PiCode 標準",
+	"picodePrefVoiceModelDesc": "PiCode 標準のモデル、またはご自身でダウンロードした Whisper モデルを使えます。",
+	"picodeVoiceFolderSetting": "お持ちの Whisper モデルが入っているフォルダです。",
+	"picodeVoiceLanguageSetting": "モデルの言語です（例: en、es）。空のままにすると Whisper が自動で判断します。",
+	"picodeVoiceModelSetting": "音声入力に使うモデルです。"
 }

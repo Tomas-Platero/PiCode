@@ -881,5 +881,11 @@
 	"An earlier update is still waiting for a chat to confirm it. Send a message in any chat, then update again.": "Une mise à jour précédente attend encore qu’une conversation la confirme. Envoie un message dans n’importe quelle conversation, puis relance la mise à jour.",
 	"Copied. Paste it wherever you need to share it.": "Copié. Colle-le là où tu veux le partager.",
 	"Copy details": "Copier les détails",
-	"Report on GitHub": "Signaler sur GitHub"
+	"Report on GitHub": "Signaler sur GitHub",
+	"Let PiCode see {0} and use it in the background? You keep using your own mouse and keyboard.": "Autoriser PiCode à voir {0} et à l’utiliser en arrière-plan ? Vous continuez à vous servir de votre souris et de votre clavier.",
+	"PiCode is using your computer in {0}. Your mouse and keyboard stay yours.": "PiCode utilise votre ordinateur dans {0}. Votre souris et votre clavier restent à vous.",
+	"PiCode is using your mouse and keyboard in {0}": "PiCode utilise votre souris et votre clavier dans {0}",
+	"That folder does not hold a Whisper model. It needs the encoder, the decoder and the tokens file.": "Ce dossier ne contient pas de modèle Whisper. Il faut l'encodeur, le décodeur et le fichier des jetons.",
+	"The folder for the dictation model could not be opened.": "Impossible d'ouvrir le dossier du modèle de dictée.",
+	"{0} can't be used in the background. Let PiCode use your mouse and keyboard in it now? You can't use them until it finishes, and Stop or Ctrl+Alt+Shift+X ends it.": "{0} ne peut pas être utilisé en arrière-plan. Autoriser PiCode à utiliser maintenant votre souris et votre clavier dedans ? Vous ne pourrez pas vous en servir avant la fin ; « Arrêter » ou Ctrl+Alt+Maj+X l’interrompt."
 }

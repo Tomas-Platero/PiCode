@@ -216,7 +216,7 @@
 	"Learnings": "배운 점",
 	"Leave it empty to name it after its first message again.": "비워 두면 첫 메시지를 따서 다시 이름을 붙입니다.",
 	"Length": "길이",
-	"Let PiCode look at {0}? It will not click or type there.": "PiCode가 {0}을(를) 볼 수 있게 할까요? 클릭하거나 입력하지 않습니다.",
+	"Let PiCode look at {0}? It will not click or type there.": "PiCode가 {0}을(를) 볼 수 있게 할까요? 클릭하거나 입력하지는 않아요.",
 	"Let PiCode look outside this project?": "PiCode가 이 프로젝트 밖을 살펴보도록 할까요?",
 	"Let PiCode see {0} and use the mouse and keyboard in it?": "PiCode가 {0}을(를) 보고 마우스와 키보드를 사용할 수 있게 할까요?",
 	"Listed the open windows": "열린 창 목록을 확인함",
@@ -353,7 +353,7 @@
 	"PiCode couldn't read what the agents did. Give it another try.": "에이전트가 한 일을 읽지 못했어요. 다시 시도해 주세요.",
 	"PiCode has no agent to compare models with yet. Set up PiCode first.": "PiCode에는 아직 모델을 비교할 에이전트가 없습니다. 먼저 PiCode를 설정하세요.",
 	"PiCode is finishing the answer already running in this chat…": "PiCode가 이 채팅에서 이미 진행 중인 답변을 마무리하고 있습니다…",
-	"PiCode is looking at {0}": "PiCode가 {0}을(를) 보고 있음",
+	"PiCode is looking at {0}": "PiCode가 {0}을(를) 보고 있어요",
 	"PiCode is not set up yet.": "PiCode가 아직 설정되지 않았어요.",
 	"PiCode is still answering. Compact the conversation when it has finished.": "PiCode가 아직 응답 중입니다. 끝나면 대화를 압축하세요.",
 	"PiCode is still answering. Try /compact again when it has finished.": "PiCode가 아직 답하는 중입니다. 끝난 뒤에 /compact를 다시 시도하세요.",
@@ -881,5 +881,11 @@
 	"An earlier update is still waiting for a chat to confirm it. Send a message in any chat, then update again.": "이전 업데이트가 아직 채팅의 확인을 기다리고 있어요. 아무 채팅에서나 메시지를 보낸 뒤 다시 업데이트해 주세요.",
 	"Copied. Paste it wherever you need to share it.": "복사했어요. 공유할 곳에 붙여넣으세요.",
 	"Copy details": "세부 정보 복사",
-	"Report on GitHub": "GitHub에 보고"
+	"Report on GitHub": "GitHub에 보고",
+	"Let PiCode see {0} and use it in the background? You keep using your own mouse and keyboard.": "PiCode가 {0}을(를) 보고 백그라운드에서 사용하게 할까요? 마우스와 키보드는 계속 직접 쓰실 수 있어요.",
+	"PiCode is using your computer in {0}. Your mouse and keyboard stay yours.": "PiCode가 {0}에서 컴퓨터를 사용하고 있어요. 마우스와 키보드는 그대로 쓰실 수 있어요.",
+	"PiCode is using your mouse and keyboard in {0}": "PiCode가 {0}에서 마우스와 키보드를 사용하고 있어요",
+	"That folder does not hold a Whisper model. It needs the encoder, the decoder and the tokens file.": "이 폴더에는 Whisper 모델이 없습니다. 인코더, 디코더, 토큰 파일이 필요합니다.",
+	"The folder for the dictation model could not be opened.": "받아쓰기 모델 폴더를 열 수 없습니다.",
+	"{0} can't be used in the background. Let PiCode use your mouse and keyboard in it now? You can't use them until it finishes, and Stop or Ctrl+Alt+Shift+X ends it.": "{0}은(는) 백그라운드에서 사용할 수 없어요. 지금 PiCode가 그 안에서 마우스와 키보드를 쓰게 할까요? 끝날 때까지는 직접 쓰실 수 없고, 중지 버튼이나 Ctrl+Alt+Shift+X로 멈출 수 있어요."
 }

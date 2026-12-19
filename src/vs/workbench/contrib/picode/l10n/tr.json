@@ -4082,5 +4082,20 @@
 	"picodeMiMemory": "&&Bellek",
 	"picodeMiWebBrowser": "Web &&Tarayıcısı",
 	"vs/workbench/contrib/chat/browser/aiCustomization/pluginListWidget#packageNotChecked": "Henüz denetlenmedi",
-	"vs/workbench/contrib/chat/browser/aiCustomization/pluginListWidget#packageStateUnsupported": "Burada çalışmaz"
+	"vs/workbench/contrib/chat/browser/aiCustomization/pluginListWidget#packageStateUnsupported": "Burada çalışmaz",
+	"picodePrefVoiceFolder": "Model klasörü",
+	"picodePrefVoiceFolderDesc": "Modelin kodlayıcı, kod çözücü ve belirteç dosyalarının bulunduğu klasör.",
+	"picodePrefVoiceKey": "Dikte kısayolu",
+	"picodePrefVoiceKeyChange": "Değiştir",
+	"picodePrefVoiceKeyDesc": "Sohbete konuşmak için {0} tuşunu basılı tutun.",
+	"picodePrefVoiceKeyNone": "Henüz kısayol yok. Size uyan tuşları seçin.",
+	"picodePrefVoiceLanguage": "Dil",
+	"picodePrefVoiceLanguageDesc": "Örneğin en veya es. Boş bırakırsanız Whisper kendisi anlar.",
+	"picodePrefVoiceModel": "Dikte modeli",
+	"picodePrefVoiceModelCustom": "Kendi Whisper modelim",
+	"picodePrefVoiceModelDefault": "PiCode'un kendisi",
+	"picodePrefVoiceModelDesc": "PiCode'un kendi modeli veya sizin indirdiğiniz bir Whisper modeli.",
+	"picodeVoiceFolderSetting": "Kendi Whisper modelinizin bulunduğu klasör.",
+	"picodeVoiceLanguageSetting": "Modelinizin dili, örneğin en veya es. Boş bırakırsanız Whisper kendisi anlar.",
+	"picodeVoiceModelSetting": "Dikte hangi modeli kullanıyor."
 }

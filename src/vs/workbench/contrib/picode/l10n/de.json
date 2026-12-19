@@ -4082,5 +4082,20 @@
 	"picodeMiMemory": "&&Speicher",
 	"picodeMiWebBrowser": "Web&&browser",
 	"vs/workbench/contrib/chat/browser/aiCustomization/pluginListWidget#packageNotChecked": "Noch nicht geprüft",
-	"vs/workbench/contrib/chat/browser/aiCustomization/pluginListWidget#packageStateUnsupported": "Funktioniert hier nicht"
+	"vs/workbench/contrib/chat/browser/aiCustomization/pluginListWidget#packageStateUnsupported": "Funktioniert hier nicht",
+	"picodePrefVoiceFolder": "Modellordner",
+	"picodePrefVoiceFolderDesc": "Der Ordner mit Encoder, Decoder und Tokens-Datei des Modells.",
+	"picodePrefVoiceKey": "Tastenkürzel fürs Diktieren",
+	"picodePrefVoiceKeyChange": "Ändern",
+	"picodePrefVoiceKeyDesc": "Halte {0} gedrückt, um mit dem Chat zu sprechen.",
+	"picodePrefVoiceKeyNone": "Noch kein Tastenkürzel. Wähle die Tasten, die dir passen.",
+	"picodePrefVoiceLanguage": "Sprache",
+	"picodePrefVoiceLanguageDesc": "Zum Beispiel en oder es. Leer lassen, dann erkennt Whisper sie selbst.",
+	"picodePrefVoiceModel": "Diktiermodell",
+	"picodePrefVoiceModelCustom": "Mein eigenes Whisper-Modell",
+	"picodePrefVoiceModelDefault": "Das von PiCode",
+	"picodePrefVoiceModelDesc": "Das Modell von PiCode oder ein Whisper-Modell, das du selbst heruntergeladen hast.",
+	"picodeVoiceFolderSetting": "Der Ordner mit deinem eigenen Whisper-Modell.",
+	"picodeVoiceLanguageSetting": "Die Sprache deines Modells, z. B. en oder es. Leer lassen, dann erkennt Whisper sie selbst.",
+	"picodeVoiceModelSetting": "Welches Modell das Diktieren verwendet."
 }

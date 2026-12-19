@@ -216,7 +216,7 @@
 	"Learnings": "经验总结",
 	"Leave it empty to name it after its first message again.": "留空则重新以其第一条消息命名。",
 	"Length": "长度",
-	"Let PiCode look at {0}? It will not click or type there.": "允许 PiCode 查看 {0}？它不会在其中点击或输入。",
+	"Let PiCode look at {0}? It will not click or type there.": "允许 PiCode 查看 {0} 吗？它不会在其中点击或输入。",
 	"Let PiCode look outside this project?": "允许 PiCode 查看此项目之外的内容吗？",
 	"Let PiCode see {0} and use the mouse and keyboard in it?": "允许 PiCode 查看 {0} 并在其中使用鼠标和键盘？",
 	"Listed the open windows": "已列出打开的窗口",
@@ -881,5 +881,11 @@
 	"An earlier update is still waiting for a chat to confirm it. Send a message in any chat, then update again.": "上一次更新仍在等待某个对话来确认。请在任意对话中发送一条消息，然后再次更新。",
 	"Copied. Paste it wherever you need to share it.": "已复制，粘贴到需要分享的地方即可。",
 	"Copy details": "复制详情",
-	"Report on GitHub": "在 GitHub 上反馈"
+	"Report on GitHub": "在 GitHub 上反馈",
+	"Let PiCode see {0} and use it in the background? You keep using your own mouse and keyboard.": "允许 PiCode 查看 {0} 并在后台使用它吗？你仍可正常使用自己的鼠标和键盘。",
+	"PiCode is using your computer in {0}. Your mouse and keyboard stay yours.": "PiCode 正在 {0} 中使用你的电脑。你的鼠标和键盘仍归你使用。",
+	"PiCode is using your mouse and keyboard in {0}": "PiCode 正在 {0} 中使用你的鼠标和键盘",
+	"That folder does not hold a Whisper model. It needs the encoder, the decoder and the tokens file.": "这个文件夹里没有 Whisper 模型，需要编码器、解码器和词元文件。",
+	"The folder for the dictation model could not be opened.": "无法打开听写模型所在的文件夹。",
+	"{0} can't be used in the background. Let PiCode use your mouse and keyboard in it now? You can't use them until it finishes, and Stop or Ctrl+Alt+Shift+X ends it.": "{0} 无法在后台使用。现在允许 PiCode 在其中使用你的鼠标和键盘吗？完成之前你无法使用它们，点击“停止”或按 Ctrl+Alt+Shift+X 可以中止。"
 }

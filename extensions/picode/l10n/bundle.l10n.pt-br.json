@@ -216,7 +216,7 @@
 	"Learnings": "Aprendizados",
 	"Leave it empty to name it after its first message again.": "Deixe vazio para voltar a usar o nome da primeira mensagem.",
 	"Length": "Comprimento",
-	"Let PiCode look at {0}? It will not click or type there.": "Deixar o PiCode olhar {0}? Ele não vai clicar nem digitar ali.",
+	"Let PiCode look at {0}? It will not click or type there.": "Deixar o PiCode olhar {0}? Ele não vai clicar nem digitar nele.",
 	"Let PiCode look outside this project?": "Deixar o PiCode olhar fora deste projeto?",
 	"Let PiCode see {0} and use the mouse and keyboard in it?": "Deixar o PiCode ver {0} e usar o mouse e o teclado nele?",
 	"Listed the open windows": "Janelas abertas listadas",
@@ -881,5 +881,11 @@
 	"An earlier update is still waiting for a chat to confirm it. Send a message in any chat, then update again.": "Uma atualização anterior ainda espera um chat confirmá-la. Envie uma mensagem em qualquer chat e atualize de novo.",
 	"Copied. Paste it wherever you need to share it.": "Copiado. Cole onde precisar compartilhar.",
 	"Copy details": "Copiar detalhes",
-	"Report on GitHub": "Informar no GitHub"
+	"Report on GitHub": "Informar no GitHub",
+	"Let PiCode see {0} and use it in the background? You keep using your own mouse and keyboard.": "Deixar o PiCode ver {0} e usá-lo em segundo plano? Você continua usando seu mouse e seu teclado.",
+	"PiCode is using your computer in {0}. Your mouse and keyboard stay yours.": "O PiCode está usando seu computador em {0}. Seu mouse e seu teclado continuam com você.",
+	"PiCode is using your mouse and keyboard in {0}": "O PiCode está usando seu mouse e seu teclado em {0}",
+	"That folder does not hold a Whisper model. It needs the encoder, the decoder and the tokens file.": "Essa pasta não tem um modelo Whisper. Ela precisa do codificador, do decodificador e do arquivo de tokens.",
+	"The folder for the dictation model could not be opened.": "Não foi possível abrir a pasta do modelo de ditado.",
+	"{0} can't be used in the background. Let PiCode use your mouse and keyboard in it now? You can't use them until it finishes, and Stop or Ctrl+Alt+Shift+X ends it.": "{0} não pode ser usado em segundo plano. Deixar o PiCode usar agora seu mouse e seu teclado nele? Você não poderá usá-los até ele terminar; Parar ou Ctrl+Alt+Shift+X interrompe."
 }

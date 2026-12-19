@@ -75,9 +75,13 @@ const WINDOWS_X64_PACKAGES: readonly VoiceNpmPackage[] = [
 ];
 
 /** The pins for this system, or `undefined` when none have been tried here. */
-export function voiceManifestFor(platform: NodeJS.Platform, arch: string): VoiceManifest | undefined {
+export function voiceManifestFor(platform: NodeJS.Platform, arch: string, engineOnly: boolean = false): VoiceManifest | undefined {
 	if (platform !== 'win32' || arch !== 'x64') {
 		return undefined;
+	}
+	// With a model of the person's own, only the engine and the microphone are fetched.
+	if (engineOnly) {
+		return { id: `engine-sherpa-${SHERPA_VERSION}+win32-x64`, modelBaseUrl: '', modelFiles: [], packages: WINDOWS_X64_PACKAGES };
 	}
 	return {
 		id: `parakeet-v3-int8-${PARAKEET_REVISION.slice(0, 12)}+sherpa-${SHERPA_VERSION}+win32-x64`,

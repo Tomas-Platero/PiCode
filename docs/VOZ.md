@@ -164,3 +164,15 @@ Probado con el Node que lleva el editor (Electron 42.8.1, build experimental), c
 - **Quién descarga:** el asistente **no descarga nada**: apuntar el deseo es todo lo que hace (`picode.voice.downloadOnStart` en los ajustes del editor). El editor lo lee al abrir, lo borra en el acto y arranca la descarga; así el progreso se ve en la tarjeta de Status y se puede cancelar, y cerrar el asistente sin terminar no baja nada.
 - **El idioma ya no se pregunta:** Parakeet v3 cubre todos con un solo modelo (resultado de la fase 1), así que no hay lista de idiomas ni de tamaños.
 - **Probado:** el interruptor escribe y apaga la nota; el editor solo descarga si se pidió y hay algo que bajar. **No visto en pantalla.**
+
+## 🎛️ Elegir el modelo y la tecla (2026-12-18)
+
+> *"para el hablar por voz por picode al modelo poder configurar eso con una tecla hotkey y un modelo personalizado whisper"* · *"que yo pueda elegirlo o use el que trae predeterminado picode"*
+
+* **Por defecto, el de PiCode** (Parakeet, ≈ 700 MB, como antes). Nada cambia para quien no toca nada.
+* **Modelo propio:** *Settings › Chat and agent › Voice › Dictation model › My own Whisper model*, con la carpeta del modelo y, si se quiere, el idioma (vacío: Whisper lo averigua). La carpeta es la que publica sherpa-onnx: codificador, decodificador y `tokens.txt` (prefiere los `int8`). Con un `joiner` se lee como modelo transducer.
+* **Solo el motor se baja** con un modelo propio (≈ 16 MB, sin los 670 MB). Cambiar de modelo recarga el motor en el siguiente dictado; una carpeta que no vale se dice con palabras, sin arrancar nada.
+* **Tecla:** la del editor para hablar al chat (mantener pulsada, por defecto Ctrl+I); la fila *Dictation shortcut* la enseña y *Change* abre *Teclado* ya filtrado.
+* **Medido con un Whisper real (2026-12-18):** `sherpa-onnx-whisper-small` (≈ 640 MB el paquete; con los `int8` se usan ≈ 375 MB), la carpeta reconocida por `findVoiceModel` como Whisper y la configuración de `recognizerConfig` cargada en el motor ya instalado. Carga ≈ 1,4 s. Dos frases de ejemplo en inglés (≈ 6 s y ≈ 20 s de audio) transcritas sin errores, con mayúsculas y puntuación, en ≈ 1,6 s y ≈ 4,3 s (CPU, 4 hilos). El mismo resultado con el idioma vacío (detección automática) y con `en`. Solo se probó inglés.
+* **No medido:** otros idiomas, y las filas nuevas de *Settings* sin verlas en pantalla (el editor no se compiló aquí).
+* **Proveedores de red** (el Whisper de Omni) quedan fuera: el dictado sigue siendo en el equipo y sin nube.

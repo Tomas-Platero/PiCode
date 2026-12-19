@@ -4082,5 +4082,20 @@
 	"picodeMiMemory": "메모리(&&M)",
 	"picodeMiWebBrowser": "웹 브라우저(&&B)",
 	"vs/workbench/contrib/chat/browser/aiCustomization/pluginListWidget#packageNotChecked": "아직 확인하지 않음",
-	"vs/workbench/contrib/chat/browser/aiCustomization/pluginListWidget#packageStateUnsupported": "여기서는 작동하지 않음"
+	"vs/workbench/contrib/chat/browser/aiCustomization/pluginListWidget#packageStateUnsupported": "여기서는 작동하지 않음",
+	"picodePrefVoiceFolder": "모델 폴더",
+	"picodePrefVoiceFolderDesc": "모델의 인코더, 디코더, 토큰 파일이 들어 있는 폴더입니다.",
+	"picodePrefVoiceKey": "받아쓰기 단축키",
+	"picodePrefVoiceKeyChange": "변경",
+	"picodePrefVoiceKeyDesc": "{0} 키를 누르고 있으면 채팅에 말할 수 있어요.",
+	"picodePrefVoiceKeyNone": "아직 단축키가 없어요. 원하는 키를 골라 보세요.",
+	"picodePrefVoiceLanguage": "언어",
+	"picodePrefVoiceLanguageDesc": "예: en, es. 비워 두면 Whisper가 알아서 판단합니다.",
+	"picodePrefVoiceModel": "받아쓰기 모델",
+	"picodePrefVoiceModelCustom": "내 Whisper 모델",
+	"picodePrefVoiceModelDefault": "PiCode 기본",
+	"picodePrefVoiceModelDesc": "PiCode 기본 모델 또는 직접 내려받은 Whisper 모델을 쓸 수 있습니다.",
+	"picodeVoiceFolderSetting": "직접 가진 Whisper 모델이 있는 폴더입니다.",
+	"picodeVoiceLanguageSetting": "모델의 언어입니다(예: en, es). 비워 두면 Whisper가 알아서 판단합니다.",
+	"picodeVoiceModelSetting": "받아쓰기에 사용할 모델입니다."
 }

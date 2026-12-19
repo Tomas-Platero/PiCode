@@ -216,7 +216,7 @@
 	"Learnings": "学び",
 	"Leave it empty to name it after its first message again.": "空のままにすると、最初のメッセージから名前を付け直します。",
 	"Length": "長さ",
-	"Let PiCode look at {0}? It will not click or type there.": "PiCode に {0} を見せますか？クリックや入力はしません。",
+	"Let PiCode look at {0}? It will not click or type there.": "PiCode に {0} を見ることを許可しますか？クリックや入力はしません。",
 	"Let PiCode look outside this project?": "このプロジェクトの外を PiCode に見せますか?",
 	"Let PiCode see {0} and use the mouse and keyboard in it?": "PiCode に {0} を見せ、マウスとキーボードの操作を許可しますか？",
 	"Listed the open windows": "開いているウィンドウを一覧表示しました",
@@ -881,5 +881,11 @@
 	"An earlier update is still waiting for a chat to confirm it. Send a message in any chat, then update again.": "前回のアップデートは、チャットでの確認をまだ待っています。どれかのチャットでメッセージを送ってから、もう一度更新してください。",
 	"Copied. Paste it wherever you need to share it.": "コピーしました。共有したい場所に貼り付けてください。",
 	"Copy details": "詳細をコピー",
-	"Report on GitHub": "GitHub で報告"
+	"Report on GitHub": "GitHub で報告",
+	"Let PiCode see {0} and use it in the background? You keep using your own mouse and keyboard.": "PiCode に {0} を表示してバックグラウンドで操作することを許可しますか？マウスとキーボードはそのままお使いいただけます。",
+	"PiCode is using your computer in {0}. Your mouse and keyboard stay yours.": "PiCode が {0} でコンピューターを使っています。マウスとキーボードはそのままお使いいただけます。",
+	"PiCode is using your mouse and keyboard in {0}": "PiCode が {0} であなたのマウスとキーボードを使っています",
+	"That folder does not hold a Whisper model. It needs the encoder, the decoder and the tokens file.": "このフォルダには Whisper モデルがありません。エンコーダー、デコーダー、トークンのファイルが必要です。",
+	"The folder for the dictation model could not be opened.": "音声入力モデルのフォルダを開けませんでした。",
+	"{0} can't be used in the background. Let PiCode use your mouse and keyboard in it now? You can't use them until it finishes, and Stop or Ctrl+Alt+Shift+X ends it.": "{0} はバックグラウンドでは操作できません。今すぐ PiCode にマウスとキーボードを使わせますか？終わるまでご自身では使えません。「停止」または Ctrl+Alt+Shift+X で中断できます。"
 }

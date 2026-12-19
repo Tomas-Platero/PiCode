@@ -4082,5 +4082,20 @@
 	"picodeMiMemory": "&&Paměť",
 	"picodeMiWebBrowser": "&&Webový prohlížeč",
 	"vs/workbench/contrib/chat/browser/aiCustomization/pluginListWidget#packageNotChecked": "Zatím nezkontrolováno",
-	"vs/workbench/contrib/chat/browser/aiCustomization/pluginListWidget#packageStateUnsupported": "Tady nefunguje"
+	"vs/workbench/contrib/chat/browser/aiCustomization/pluginListWidget#packageStateUnsupported": "Tady nefunguje",
+	"picodePrefVoiceFolder": "Složka s modelem",
+	"picodePrefVoiceFolderDesc": "Složka se soubory kodéru, dekodéru a tokenů modelu.",
+	"picodePrefVoiceKey": "Zkratka diktování",
+	"picodePrefVoiceKeyChange": "Změnit",
+	"picodePrefVoiceKeyDesc": "Podržte {0} a mluvte s chatem.",
+	"picodePrefVoiceKeyNone": "Zatím žádná zkratka. Zvolte si klávesy, které vám vyhovují.",
+	"picodePrefVoiceLanguage": "Jazyk",
+	"picodePrefVoiceLanguageDesc": "Například en nebo es. Když necháte prázdné, Whisper ho pozná sám.",
+	"picodePrefVoiceModel": "Model diktování",
+	"picodePrefVoiceModelCustom": "Můj vlastní model Whisper",
+	"picodePrefVoiceModelDefault": "Model PiCode",
+	"picodePrefVoiceModelDesc": "Model PiCode, nebo model Whisper, který jste si stáhli sami.",
+	"picodeVoiceFolderSetting": "Složka s vaším vlastním modelem Whisper.",
+	"picodeVoiceLanguageSetting": "Jazyk vašeho modelu, například en nebo es. Když necháte prázdné, Whisper ho pozná sám.",
+	"picodeVoiceModelSetting": "Který model používá diktování."
 }

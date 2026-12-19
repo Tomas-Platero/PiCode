@@ -45,6 +45,8 @@ export class VoiceSession {
 	private readonly dir: string;
 	private readonly listener: (event: SessionEvent) => void;
 	private readonly idleMs: number;
+	/** A folder with the person's own model and the language to listen for, read each time the engine loads. */
+	customModel: () => { readonly folder: string; readonly language: string } | undefined = () => undefined;
 
 	/** `listener` hears every phrase as it is spoken and, at the time limit, `limit` (the session then stops itself). */
 	constructor(spawn: () => WorkerChannel, dir: string, listener: (event: SessionEvent) => void, idleMs: number = 5 * 60_000) {
@@ -69,7 +71,8 @@ export class VoiceSession {
 			const worker = this.ensureWorker();
 			if (!this.loaded) {
 				const ready = this.wait(['ready']);
-				worker.send({ type: 'init', dir: this.dir });
+				const custom = this.customModel();
+				worker.send({ type: 'init', dir: this.dir, ...(custom === undefined ? {} : { customModel: custom.folder, language: custom.language }) });
 				await ready;
 				this.loaded = true;
 			}

@@ -216,7 +216,7 @@
 	"Learnings": "Apprendimenti",
 	"Leave it empty to name it after its first message again.": "Lascia vuoto per darle di nuovo il nome del primo messaggio.",
 	"Length": "Lunghezza",
-	"Let PiCode look at {0}? It will not click or type there.": "Vuoi che PiCode guardi {0}? Non farà clic e non scriverà lì.",
+	"Let PiCode look at {0}? It will not click or type there.": "Vuoi che PiCode guardi {0}? Non ci cliccherà né scriverà.",
 	"Let PiCode look outside this project?": "Lasci che PiCode guardi fuori da questo progetto?",
 	"Let PiCode see {0} and use the mouse and keyboard in it?": "Vuoi che PiCode veda {0} e ci usi mouse e tastiera?",
 	"Listed the open windows": "Finestre aperte elencate",
@@ -881,5 +881,11 @@
 	"An earlier update is still waiting for a chat to confirm it. Send a message in any chat, then update again.": "Un aggiornamento precedente aspetta ancora che una chat lo confermi. Invia un messaggio in una chat qualsiasi e poi aggiorna di nuovo.",
 	"Copied. Paste it wherever you need to share it.": "Copiato. Incollalo dove ti serve condividerlo.",
 	"Copy details": "Copia i dettagli",
-	"Report on GitHub": "Segnala su GitHub"
+	"Report on GitHub": "Segnala su GitHub",
+	"Let PiCode see {0} and use it in the background? You keep using your own mouse and keyboard.": "Vuoi che PiCode veda {0} e lo usi in background? Tu continui a usare il tuo mouse e la tua tastiera.",
+	"PiCode is using your computer in {0}. Your mouse and keyboard stay yours.": "PiCode sta usando il tuo computer in {0}. Mouse e tastiera restano tuoi.",
+	"PiCode is using your mouse and keyboard in {0}": "PiCode sta usando il tuo mouse e la tua tastiera in {0}",
+	"That folder does not hold a Whisper model. It needs the encoder, the decoder and the tokens file.": "Questa cartella non contiene un modello Whisper. Servono l'encoder, il decoder e il file dei token.",
+	"The folder for the dictation model could not be opened.": "Non è stato possibile aprire la cartella del modello di dettatura.",
+	"{0} can't be used in the background. Let PiCode use your mouse and keyboard in it now? You can't use them until it finishes, and Stop or Ctrl+Alt+Shift+X ends it.": "{0} non si può usare in background. Vuoi che PiCode usi ora il tuo mouse e la tua tastiera al suo interno? Non potrai usarli finché non ha finito; Interrompi o Ctrl+Alt+Maiusc+X lo fermano."
 }
