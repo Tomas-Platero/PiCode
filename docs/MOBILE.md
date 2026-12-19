@@ -17,6 +17,7 @@ Use PiCode from your phone: start a chat, continue one from the computer, answer
 - Start a chat in an allowed folder, or continue a conversation from the computer's Sessions list.
 - Follow the answer live, send follow-ups, stop it, and answer approvals.
 - Open files PiCode created (up to 4 MB) from the allowed folders.
+- Check how the computer is doing: processor load, memory, how much of it PiCode uses and how long it has been on. The phone asks with `get_performance` and gets `performance` (plain numbers, no process names or paths); a few seconds between asks is plenty, and phones asking together share one reading.
 
 A chat started on the phone appears in the Sessions list with a 📱 in front, named after its first message.
 

@@ -3,6 +3,7 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
+import type { PerformanceSnapshot } from './performance.js';
 import type { ArtifactItem, ProjectItem } from './workspace.js';
 
 /**
@@ -91,6 +92,7 @@ export type ClientMessage =
 	| { type: 'list_projects' }
 	| { type: 'list_artifacts'; project?: string }
 	| { type: 'get_artifact'; id: string }
+	| { type: 'get_performance' }
 	| { type: 'host_action'; action: HostAction }
 	| { type: 'create_session'; cwd?: string; name?: string; resumeId?: string }
 	| { type: 'attach'; sessionId: string; since?: number }
@@ -116,6 +118,7 @@ export type ServerMessage =
 	| { type: 'projects'; projects: ProjectItem[] }
 	| { type: 'artifacts'; project: string | null; items: ArtifactItem[] }
 	| { type: 'artifact'; id: string; name: string; mime: string; size: number; data: string }
+	| ({ type: 'performance' } & PerformanceSnapshot)
 	| { type: 'attached'; sessionId: string; lastSeq: number; oldestSeq: number; gap: boolean }
 	| { type: 'event'; sessionId: string; seq: number; event: JsonObject }
 	| { type: 'response'; sessionId: string; id?: string; response: JsonObject }
@@ -172,6 +175,8 @@ export function parseClientMessage(value: unknown): ClientMessage | string {
 			if (value.project !== undefined && str('project') === undefined) return 'project must be a non-empty string';
 			return { type: 'list_artifacts', project: str('project') };
 		}
+		case 'get_performance':
+			return { type: 'get_performance' };
 		case 'get_artifact': {
 			const id = str('id');
 			return id ? { type: 'get_artifact', id } : 'id required';

@@ -22,6 +22,7 @@ import {
 import type { SessionManager } from './sessionManager.js';
 import { unref } from './unref.js';
 import type { Session } from './session.js';
+import { PerformanceMonitor } from './performance.js';
 import { homeView, listArtifacts, listProjects, readArtifact } from './workspace.js';
 
 /** What the bridge needs from a phone's connection: a real WebSocket, or one that arrives through the relay. */
@@ -38,6 +39,8 @@ export interface BridgeServerOptions {
 	host: string;
 	port: number;
 	manager: SessionManager;
+	/** Where processor and memory readings come from; tests pass a fake one. */
+	performance?: PerformanceMonitor;
 	/** Required: there is no unauthenticated mode. */
 	auth: AuthService;
 	/** When set the server speaks WSS; the app pins this certificate's fingerprint. */
@@ -72,6 +75,7 @@ const CLOSE_GOING_AWAY = 1001;
 
 export function startBridgeServer(options: BridgeServerOptions): Promise<BridgeServer> {
 	const { manager, auth } = options;
+	const performance = options.performance ?? new PerformanceMonitor();
 
 	const onHttpRequest: Parameters<typeof createHttpServer>[1] = (_req, res) => {
 		res.writeHead(426, { 'content-type': 'text/plain' }).end("WebSocket upgrade required\n");
@@ -183,6 +187,9 @@ export function startBridgeServer(options: BridgeServerOptions): Promise<BridgeS
 					break;
 				case 'list_artifacts':
 					send({ type: 'artifacts', project: message.project ?? null, items: listArtifacts(manager.workspace(), message.project) });
+					break;
+				case 'get_performance':
+					send({ type: 'performance', ...(await performance.sample()) });
 					break;
 				case 'get_artifact':
 					send({ type: 'artifact', ...readArtifact(manager.workspace(), message.id) });
