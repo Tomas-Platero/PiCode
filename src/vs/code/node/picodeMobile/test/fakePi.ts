@@ -25,6 +25,11 @@ function providerReady(): boolean {
 	return at < 0 || existsSync(process.argv[at + 1]);
 }
 
+function sessionFile(): string | undefined {
+	const at = process.argv.indexOf('--session-file');
+	return at < 0 ? undefined : process.argv[at + 1];
+}
+
 function respond(msg: Record<string, any>, data: unknown = {}, success = true, error?: string) {
 	out({ type: 'response', id: msg.id, command: msg.type, success, data, ...(error ? { error } : {}) });
 }
@@ -32,10 +37,12 @@ function respond(msg: Record<string, any>, data: unknown = {}, success = true, e
 function handle(line: string) {
 	const msg = JSON.parse(line) as Record<string, any>;
 	switch (msg.type) {
-		case 'get_state':
+		case 'get_state': {
 			// `--provider-file <path>`: pi reports its placeholder model until that file exists, like a profile with no provider yet.
-			respond(msg, { model: providerReady() ? { id: 'fake', provider: 'fake-provider' } : { id: 'unknown', provider: 'unknown' }, isStreaming: false });
+			const file = sessionFile();
+			respond(msg, { model: providerReady() ? { id: 'fake', provider: 'fake-provider' } : { id: 'unknown', provider: 'unknown' }, isStreaming: false, ...(file === undefined ? {} : { sessionFile: file, sessionId: 'fake-session' }) });
 			break;
+		}
 		case 'set_session_name':
 			respond(msg);
 			break;

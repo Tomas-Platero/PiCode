@@ -54,6 +54,7 @@ export class BridgeSupervisor {
 	private readonly deviceListeners = new Set<() => void>();
 	private readonly sessionListeners = new Set<() => void>();
 	private hostActionHandler: ((action: 'open_providers') => Promise<boolean>) | undefined;
+	private editorPromptHandler: ((file: string, message: string) => Promise<boolean>) | undefined;
 	private held: readonly string[] = [];
 	private readonly pending = new Map<string, { readonly resolve: (result: ChildResult) => void; readonly reject: (error: Error) => void; readonly timer: ReturnType<typeof setTimeout> }>();
 	private nextRequest = 1;
@@ -85,6 +86,11 @@ export class BridgeSupervisor {
 	/** Who does what the phone asks PiCode to do. One handler: without it, or if it fails, the answer is no. */
 	onHostAction(handler: (action: 'open_providers') => Promise<boolean>): void {
 		this.hostActionHandler = handler;
+	}
+
+	/** Who puts a message written on the phone into the PiCode chat that owns its conversation. */
+	onEditorPrompt(handler: (file: string, message: string) => Promise<boolean>): void {
+		this.editorPromptHandler = handler;
 	}
 
 	/** The conversations a chat in PiCode has open. Kept, and sent again to every bridge process that starts. */
@@ -188,6 +194,15 @@ export class BridgeSupervisor {
 							answer(false);
 						} else {
 							handler(message.action).then(answer, () => answer(false));
+						}
+					} else if (message.type === 'editor_prompt') {
+						const answering = handle;
+						const reply = (ok: boolean) => { if (mine()) { answering?.send({ type: 'editor_prompt_result', id: message.id, ok }); } };
+						const handler = this.editorPromptHandler;
+						if (handler === undefined) {
+							reply(false);
+						} else {
+							handler(message.file, message.message).then(reply, () => reply(false));
 						}
 					} else if (message.type === 'sessions_changed') {
 						for (const listener of this.sessionListeners) {

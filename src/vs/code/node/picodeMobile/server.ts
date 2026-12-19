@@ -150,6 +150,7 @@ export function startBridgeServer(options: BridgeServerOptions): Promise<BridgeS
 				lastSeq: subscription.lastSeq,
 				oldestSeq: subscription.oldestSeq,
 				gap: subscription.gap,
+				owner: session.owner,
 			});
 			for (const entry of subscription.replay) {
 				send({ type: 'event', sessionId: session.id, seq: entry.seq, event: entry.event });
@@ -243,6 +244,10 @@ export function startBridgeServer(options: BridgeServerOptions): Promise<BridgeS
 					// A chat opened before a provider was connected keeps pi's placeholder model: start pi again so the phone sees the real one.
 					if (type === 'get_state' && reportsNoProvider(response) && session.restartIfIdle()) {
 						response = await session.proc.request(message.command);
+					}
+					manager.noteSessionFile(session, response);
+					if (type === 'prompt') {
+						void manager.learnTranscript(session);
 					}
 					send({ type: 'response', sessionId: session.id, id: message.id, response });
 					break;

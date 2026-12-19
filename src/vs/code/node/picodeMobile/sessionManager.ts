@@ -9,7 +9,7 @@ import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:pat
 import { isSessionId, listHistory, listTranscripts, type HistoryItem, type StoredTranscript } from './history.js';
 import { MirrorSession } from './mirrorSession.js';
 import type { PiLaunchSpec } from './piProcess.js';
-import type { SessionInfo } from './protocol.js';
+import { isObject, type JsonObject, type SessionInfo } from './protocol.js';
 import { Session, type BridgeSession } from './session.js';
 import type { WorkspaceOptions } from './workspace.js';
 
@@ -26,6 +26,8 @@ export interface SessionManagerOptions {
 	logLimit?: number;
 	/** How often a read-only mirror checks its transcript for new messages. Tests use a small value. */
 	mirrorPollMs?: number;
+	/** Hands a message typed on the phone to the PiCode chat that holds the transcript. False when no chat took it. */
+	forwardPrompt?(file: string, text: string): Promise<boolean>;
 	onStderr?(sessionId: string, text: string): void;
 }
 
@@ -36,7 +38,7 @@ export class SessionManager {
 	private readonly sessions = new Map<string, BridgeSession>();
 	private readonly options: SessionManagerOptions;
 	private readonly watchers = new Set<(update: SessionUpdate) => void>();
-	/** The transcript each live session writes to, for sessions that resumed a stored conversation. */
+	/** The transcript each live session writes to: known at once for a resumed one, learned from pi after a fresh one's first message. */
 	private readonly transcripts = new Map<string, string>();
 	/** Transcripts a chat open in PiCode holds, as comparison keys. */
 	private held = new Set<string>();
@@ -145,6 +147,7 @@ export class SessionManager {
 					file: stored.file,
 					logLimit: this.options.logLimit,
 					pollMs: this.options.mirrorPollMs,
+					...(this.options.forwardPrompt === undefined ? {} : { onPrompt: (text: string) => this.options.forwardPrompt!(stored.file, text) }),
 					onInfoChange: (changed) => {
 						if (this.sessions.get(id) === changed) this.notify({ type: 'updated', session: changed.info() });
 					},
@@ -222,6 +225,51 @@ export class SessionManager {
 
 	get(id: string): BridgeSession | undefined {
 		return this.sessions.get(id);
+	}
+
+	/** Transcripts the phone's own pi processes are writing right now. */
+	ownedTranscripts(): string[] {
+		const files: string[] = [];
+		for (const [id, session] of this.sessions) {
+			if (session instanceof MirrorSession || session.exited) continue;
+			const file = this.transcripts.get(id);
+			if (file !== undefined) files.push(file);
+		}
+		return files;
+	}
+
+	/** The phone session that owns `file` right now, if any. */
+	findByTranscript(file: string): BridgeSession | undefined {
+		const wanted = transcriptKey(file);
+		for (const [id, transcript] of this.transcripts) {
+			if (transcriptKey(transcript) !== wanted) continue;
+			const session = this.sessions.get(id);
+			if (session !== undefined && !(session instanceof MirrorSession) && !session.exited) return session;
+		}
+		return undefined;
+	}
+
+	/** Record the transcript a session writes, once pi reports it. */
+	noteSessionFile(session: BridgeSession, response: JsonObject): void {
+		if (session instanceof MirrorSession || this.transcripts.has(session.id)) return;
+		const data = response['data'];
+		if (!isObject(data) || typeof data['sessionFile'] !== 'string' || data['sessionFile'].length === 0) return;
+		this.transcripts.set(session.id, data['sessionFile']);
+	}
+
+	/** Ask pi where its transcript is, for a chat started from the phone (pi reveals it after the first message). */
+	async learnTranscript(session: BridgeSession): Promise<void> {
+		if (session instanceof MirrorSession || this.transcripts.has(session.id)) return;
+		for (let attempt = 0; attempt < 4; attempt++) {
+			try {
+				const response = await session.proc.request({ type: 'get_state' }, 3_000);
+				this.noteSessionFile(session, response);
+				if (this.transcripts.has(session.id)) return;
+			} catch {
+				return;
+			}
+			await new Promise(resolve => setTimeout(resolve, 400));
+		}
 	}
 
 	list(): SessionInfo[] {

@@ -25,13 +25,17 @@ let auth: AuthService;
 let server: BridgeServer;
 
 let lastLaunch: { cwd: string; resumeId?: string } | undefined;
+let fakeSessionFile = '';
 const launch = (context: { cwd: string; resumeId?: string }) => {
 	lastLaunch = context;
-	return fakePiSpec();
+	return fakePiSpec(fakeSessionFile.length > 0 ? ['--session-file', fakeSessionFile] : []);
 };
+const forwardedPrompts: { file: string; message: string }[] = [];
+let acceptForwarded = false;
 
 before(async () => {
 	base = mkdtempSync(join(tmpdir(), 'bridge-test-'));
+	fakeSessionFile = join(base, 'phone-session.jsonl');
 	root = join(base, 'allowed');
 	outside = join(base, 'outside');
 	mkdirSync(join(root, 'proj'), { recursive: true });
@@ -46,7 +50,17 @@ before(async () => {
 	seed('a.jsonl', '11111111-aaaa', join(root, 'proj'), 'old question');
 	storedA = join(sessionsDir, 'x', 'a.jsonl');
 	seed('b.jsonl', '22222222-bbbb', outside, 'secret question');
-	manager = new SessionManager({ allowedRoots: [root], launch, logLimit: 100, sessionsDir, mirrorPollMs: 25 });
+	manager = new SessionManager({
+		allowedRoots: [root],
+		launch,
+		logLimit: 100,
+		sessionsDir,
+		mirrorPollMs: 25,
+		forwardPrompt: async (file, message) => {
+			forwardedPrompts.push({ file, message });
+			return acceptForwarded;
+		},
+	});
 	auth = new AuthService({
 		store: new DeviceStore(join(base, 'devices.json')),
 		// generous: every test client connects from 127.0.0.1
@@ -564,9 +578,11 @@ test('a conversation open in PiCode is mirrored read-only on the phone', async (
 	const { session } = await c.waitFor((m) => m.type === 'session_created');
 	assert.equal(session.name, 'old question');
 	assert.equal(session.running, false);
+	assert.equal(session.owner, 'editor');
 	assert.equal(lastLaunch, undefined, 'a mirror never starts pi');
 	const attached = await c.waitFor((m) => m.type === 'attached');
 	assert.equal(attached.gap, false);
+	assert.equal(attached.owner, 'editor');
 
 	c.send({ type: 'command', sessionId: session.sessionId, id: 'h1', command: { type: 'get_messages' } });
 	const history = await c.waitFor((m) => m.type === 'response' && m.id === 'h1');
@@ -574,12 +590,23 @@ test('a conversation open in PiCode is mirrored read-only on the phone', async (
 	assert.deepEqual(history.response.data.messages.map((m: Msg) => m.role), ['user']);
 	assert.equal(history.response.data.messages[0].content, 'old question');
 
+	acceptForwarded = false;
 	c.send({ type: 'command', sessionId: session.sessionId, id: 'p1', command: { type: 'prompt', message: 'hello' } });
 	const refused = await c.waitFor((m) => m.type === 'response' && m.id === 'p1');
 	assert.equal(refused.response.success, false);
-	assert.match(refused.response.error, /open in PiCode on your computer/);
+	assert.match(refused.response.error, /Could not hand/);
 	const notice = await c.waitFor((m) => m.type === 'event' && m.event.type === 'message_end' && m.event.message?.stopReason === 'error');
-	assert.match(notice.event.message.errorMessage, /open in PiCode on your computer/);
+	assert.match(notice.event.message.errorMessage, /Could not hand/);
+	assert.deepEqual(forwardedPrompts, [{ file: storedA, message: 'hello' }]);
+
+	// When the PiCode chat takes the message, the phone is told it was accepted and the editor writes the answer.
+	acceptForwarded = true;
+	c.messages.length = 0;
+	c.send({ type: 'command', sessionId: session.sessionId, id: 'p2', command: { type: 'prompt', message: 'from the phone' } });
+	const accepted = await c.waitFor((m) => m.type === 'response' && m.id === 'p2');
+	assert.equal(accepted.response.success, true);
+	assert.deepEqual(forwardedPrompts[forwardedPrompts.length - 1], { file: storedA, message: 'from the phone' });
+	acceptForwarded = false;
 
 	// The editor's chat keeps writing: new messages and a rename arrive live.
 	appendFileSync(storedA, JSON.stringify({ type: 'message', message: { role: 'assistant', content: [{ type: 'text', text: 'from the editor' }], stopReason: 'stop' } }) + '\n');
@@ -601,6 +628,28 @@ test('a conversation open in PiCode is mirrored read-only on the phone', async (
 	await c.waitFor((m) => m.type === 'session_closed' && m.sessionId === session.sessionId);
 	c.ws.close();
 	manager.setHeld([]);
+});
+
+test('a phone session reports the transcript it writes, so the editor follows it instead of writing it', async () => {
+	manager.closeAll();
+	manager.setHeld([]);
+	const c = await connect();
+	c.send({ type: 'create_session', cwd: join(root, 'proj') });
+	const { session } = await c.waitFor((m) => m.type === 'session_created');
+	assert.equal(session.owner, 'phone');
+	c.send({ type: 'command', sessionId: session.sessionId, id: 'q1', command: { type: 'prompt', message: 'hello' } });
+	await c.waitFor((m) => m.type === 'response' && m.id === 'q1');
+	const deadline = Date.now() + 4000;
+	while (!manager.ownedTranscripts().includes(fakeSessionFile) && Date.now() < deadline) {
+		await new Promise((r) => setTimeout(r, 25));
+	}
+	assert.deepEqual(manager.ownedTranscripts(), [fakeSessionFile]);
+	assert.equal(manager.findByTranscript(fakeSessionFile.toUpperCase().replace(/\\/g, '/'))?.id, session.sessionId);
+	// An editor message goes straight into that pi process.
+	const fromEditor = await manager.findByTranscript(fakeSessionFile)!.proc.request({ type: 'prompt', message: 'from the editor' });
+	assert.equal(fromEditor.success, true);
+	c.ws.close();
+	manager.closeAll();
 });
 
 test('one writer per conversation: a running conversation cannot be resumed twice, and a released mirror gives way to a normal session', async () => {

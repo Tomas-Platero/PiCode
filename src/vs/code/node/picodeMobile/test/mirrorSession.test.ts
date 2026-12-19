@@ -23,7 +23,7 @@ async function waitFor(condition: () => boolean, ms = 3000): Promise<void> {
 	}
 }
 
-function makeMirror(file: string, extra: { pollMs?: number; logLimit?: number; onInfoChange?: (session: BridgeSession) => void } = {}) {
+function makeMirror(file: string, extra: { pollMs?: number; logLimit?: number; onInfoChange?: (session: BridgeSession) => void; onPrompt?: (text: string) => Promise<boolean> } = {}) {
 	return new MirrorSession({ id: 'm1', cwd: process.cwd(), file, pollMs: 20, ...extra });
 }
 
@@ -47,6 +47,7 @@ test('starts from the transcript records, answers get_messages and tails new mes
 		assert.equal(info.name, 'old question');
 		assert.equal(info.running, false);
 		assert.equal(info.exited, false);
+		assert.equal(info.owner, 'editor');
 		assert.equal(info.lastSeq, 0);
 		assert.equal(mirror.restartIfIdle(), false);
 
@@ -117,7 +118,7 @@ test('a name from session_info is used and a rename reaches the reporter', async
 	}
 });
 
-test('writing commands are refused with a chat notice and the mirror keeps reading until stopped', async () => {
+test('writing commands are refused with a chat notice when no PiCode chat takes the message', async () => {
 	const dir = mkdtempSync(join(tmpdir(), 'mirror-test-'));
 	try {
 		const file = join(dir, 'c.jsonl');
@@ -132,7 +133,7 @@ test('writing commands are refused with a chat notice and the mirror keeps readi
 			const response = await mirror.proc.request({ type, message: 'x' });
 			assert.equal(response.success, false);
 			assert.equal(response.error, MIRROR_READ_ONLY);
-			assert.match(String(response.error), /open in PiCode on your computer/);
+			assert.match(String(response.error), /Could not hand/);
 			assert.equal(seen.length, before + 1);
 			assert.equal(seen[seen.length - 1].event.type, 'message_end');
 			const notice = seen[seen.length - 1].event.message as { role: string; stopReason: string; errorMessage: string };
@@ -155,6 +156,48 @@ test('writing commands are refused with a chat notice and the mirror keeps readi
 		appendFileSync(file, line({ type: 'message', message: { role: 'assistant', content: [{ type: 'text', text: 'late' }] } }));
 		await new Promise((r) => setTimeout(r, 80));
 		assert.equal(seen.length, afterStop, 'nothing is read after stop');
+	} finally {
+		rmSync(dir, { recursive: true, force: true });
+	}
+});
+
+test('a message written to a held conversation is handed to the PiCode chat that owns it', async () => {
+	const dir = mkdtempSync(join(tmpdir(), 'mirror-test-'));
+	try {
+		const file = join(dir, 'd.jsonl');
+		writeFileSync(file, line({ type: 'session', id: '44444444-dddd', cwd: process.cwd() }) + line({ type: 'message', message: { role: 'user', content: 'hello' } }));
+		const handed: string[] = [];
+		const mirror = makeMirror(file, { onPrompt: async (text) => { handed.push(text); return true; } });
+		const seen: LoggedEvent[] = [];
+		mirror.subscribe((entry) => seen.push(entry));
+		mirror.start();
+
+		const before = seen.length;
+		for (const type of ['prompt', 'steer', 'follow_up']) {
+			const response = await mirror.proc.request({ type, message: `from the phone ${type}` });
+			assert.equal(response.success, true);
+			assert.equal(response.command, type);
+		}
+		assert.deepEqual(handed, ['from the phone prompt', 'from the phone steer', 'from the phone follow_up']);
+		assert.equal(seen.length, before, 'an accepted message adds no error notice');
+
+		// An empty message is refused without asking the editor.
+		const empty = await mirror.proc.request({ type: 'prompt', message: '   ' });
+		assert.equal(empty.success, false);
+		assert.equal(handed.length, 3);
+
+		// A chat that did not take the message answers no and the phone gets the notice.
+		const refused = makeMirror(file, { onPrompt: async () => false });
+		const seenRefused: LoggedEvent[] = [];
+		refused.subscribe((entry) => seenRefused.push(entry));
+		refused.start();
+		const answer = await refused.proc.request({ type: 'prompt', message: 'nobody home' });
+		assert.equal(answer.success, false);
+		assert.equal(answer.error, MIRROR_READ_ONLY);
+		assert.equal(seenRefused[seenRefused.length - 1].event.type, 'message_end');
+
+		mirror.proc.stop();
+		refused.proc.stop();
 	} finally {
 		rmSync(dir, { recursive: true, force: true });
 	}

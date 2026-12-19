@@ -41,13 +41,19 @@ export interface DeviceView {
 export type ChildCall =
 	| { readonly kind: 'pair' }
 	| { readonly kind: 'devices' }
-	| { readonly kind: 'revoke'; readonly deviceId: string };
+	| { readonly kind: 'revoke'; readonly deviceId: string }
+	/** Transcript files a phone session is writing to right now (the editor shows them in step and never writes them itself). */
+	| { readonly kind: 'phone_files' }
+	/** A message typed in the PiCode editor for a conversation the phone owns: it goes into the phone's pi process. */
+	| { readonly kind: 'phone_prompt'; readonly file: string; readonly message: string };
 
 export type ChildResult =
 	/** The one-time code lives only in this reply and in the child's memory. */
 	| { readonly kind: 'pair'; readonly uri: string; readonly code: string; readonly expiresAt: number; readonly fingerprint: string; readonly viaTunnel: boolean }
 	| { readonly kind: 'devices'; readonly devices: readonly DeviceView[] }
-	| { readonly kind: 'revoke'; readonly revoked: boolean };
+	| { readonly kind: 'revoke'; readonly revoked: boolean }
+	| { readonly kind: 'phone_files'; readonly files: readonly string[] }
+	| { readonly kind: 'phone_prompt'; readonly accepted: boolean; readonly error?: string };
 
 export type ControllerMessage =
 	| { readonly type: 'start'; readonly config: BridgeChildConfig }
@@ -56,7 +62,9 @@ export type ControllerMessage =
 	/** Transcript files that a chat open in PiCode holds right now: the phone may not write to them. */
 	| { readonly type: 'held'; readonly files: readonly string[] }
 	/** The answer to a `host_action` the phone asked for. */
-	| { readonly type: 'host_action_result'; readonly id: string; readonly handled: boolean };
+	| { readonly type: 'host_action_result'; readonly id: string; readonly handled: boolean }
+	/** The answer to an `editor_prompt`: whether the open PiCode chat took the phone's message. */
+	| { readonly type: 'editor_prompt_result'; readonly id: string; readonly ok: boolean };
 
 export type ChildMessage =
 	| { readonly type: 'listening'; readonly port: number; readonly fingerprint: string }
@@ -69,6 +77,8 @@ export type ChildMessage =
 	| { readonly type: 'sessions_changed' }
 	/** The phone asked PiCode to do one of the allowed things; the answer comes back as `host_action_result`. */
 	| { readonly type: 'host_action'; readonly id: string; readonly action: 'open_providers' }
+	/** A message written from the phone to a conversation a PiCode chat owns: the window puts it in that chat. */
+	| { readonly type: 'editor_prompt'; readonly id: string; readonly file: string; readonly message: string }
 	| { readonly type: 'reply'; readonly id: string; readonly ok: true; readonly result: ChildResult }
 	| { readonly type: 'reply'; readonly id: string; readonly ok: false; readonly error: string };
 
@@ -118,13 +128,20 @@ export function parseControllerMessage(value: unknown): ControllerMessage | unde
 	if (m['type'] === 'host_action_result' && typeof m['id'] === 'string' && m['id'].length > 0 && m['id'].length <= 64 && typeof m['handled'] === 'boolean') {
 		return { type: 'host_action_result', id: m['id'], handled: m['handled'] };
 	}
+	if (m['type'] === 'editor_prompt_result' && typeof m['id'] === 'string' && m['id'].length > 0 && m['id'].length <= 64 && typeof m['ok'] === 'boolean') {
+		return { type: 'editor_prompt_result', id: m['id'], ok: m['ok'] };
+	}
 	if (m['type'] === 'request' && typeof m['id'] === 'string' && m['id'].length > 0 && m['id'].length <= 64 && typeof m['call'] === 'object' && m['call'] !== null) {
 		const call = m['call'] as Record<string, unknown>;
-		if (call['kind'] === 'pair' || call['kind'] === 'devices') {
+		if (call['kind'] === 'pair' || call['kind'] === 'devices' || call['kind'] === 'phone_files') {
 			return { type: 'request', id: m['id'], call: { kind: call['kind'] } };
 		}
 		if (call['kind'] === 'revoke' && typeof call['deviceId'] === 'string' && call['deviceId'].length > 0 && call['deviceId'].length <= 100) {
 			return { type: 'request', id: m['id'], call: { kind: 'revoke', deviceId: call['deviceId'] } };
+		}
+		if (call['kind'] === 'phone_prompt' && typeof call['file'] === 'string' && call['file'].length > 0 && call['file'].length <= 1000
+			&& typeof call['message'] === 'string' && call['message'].length > 0 && call['message'].length <= 1_000_000) {
+			return { type: 'request', id: m['id'], call: { kind: 'phone_prompt', file: call['file'], message: call['message'] } };
 		}
 	}
 	return undefined;

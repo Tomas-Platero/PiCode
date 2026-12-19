@@ -9,8 +9,8 @@ import { isObject, type JsonObject, type SessionInfo } from './protocol.js';
 import type { BridgeSession, LoggedEvent, SessionProcess, Subscription } from './session.js';
 import { unref } from './unref.js';
 
-/** What a phone is told when it tries to write to a conversation a PiCode chat owns. */
-export const MIRROR_READ_ONLY = 'This conversation is open in PiCode on your computer. Type here on the computer.';
+/** What a phone is told when a message could not be handed to the PiCode chat that owns the conversation. */
+export const MIRROR_READ_ONLY = 'Could not hand that message to PiCode on your computer. Try again.';
 
 export interface MirrorSessionOptions {
 	id: string;
@@ -21,6 +21,8 @@ export interface MirrorSessionOptions {
 	logLimit?: number;
 	/** How often the file is checked for new lines. Tests use a small value. */
 	pollMs?: number;
+	/** Hands the message to the PiCode chat that holds the transcript. False when none took it. */
+	onPrompt?(text: string): Promise<boolean>;
 	/** Called when the name changes, so devices that are not attached still hear about it. */
 	onInfoChange?(session: BridgeSession): void;
 }
@@ -34,6 +36,8 @@ export class MirrorSession implements BridgeSession {
 	readonly id: string;
 	readonly cwd: string;
 	readonly createdAt: number;
+	/** The transcript belongs to a PiCode chat; this side only reads it. */
+	readonly owner = 'editor' as const;
 	proc: SessionProcess;
 	running = false;
 	lastActivity: number;
@@ -42,6 +46,7 @@ export class MirrorSession implements BridgeSession {
 	private readonly file: string;
 	private readonly logLimit: number;
 	private readonly pollMs: number;
+	private readonly onPrompt?: (text: string) => Promise<boolean>;
 	private readonly onInfoChange?: (session: BridgeSession) => void;
 	private readonly log: LoggedEvent[] = [];
 	private readonly listeners = new Set<(entry: LoggedEvent) => void>();
@@ -73,6 +78,7 @@ export class MirrorSession implements BridgeSession {
 		this.lastActivity = this.createdAt;
 		this.logLimit = options.logLimit ?? 5_000;
 		this.pollMs = options.pollMs ?? 700;
+		this.onPrompt = options.onPrompt;
 		this.onInfoChange = options.onInfoChange;
 		this.proc = this.makeProcess();
 	}
@@ -85,11 +91,17 @@ export class MirrorSession implements BridgeSession {
 					return { type: 'response', command: 'get_messages', success: true, data: { messages: this.messages.slice() } };
 				}
 				if (type === 'prompt' || type === 'steer' || type === 'follow_up') {
+					const text = typeof command.message === 'string' ? command.message : '';
+					const accepted = text.trim().length > 0 && this.onPrompt !== undefined && await this.onPrompt(text).catch(() => false);
+					if (accepted) {
+						return { type: 'response', command: type, success: true };
+					}
 					// The phone ignores failed prompt responses that carry no id, so the refusal also goes in as a chat notice.
 					this.append({
 						type: 'message_end',
 						message: { role: 'assistant', content: [], stopReason: 'error', errorMessage: MIRROR_READ_ONLY },
 					});
+					return { type: 'response', command: type, success: false, error: MIRROR_READ_ONLY };
 				}
 				return { type: 'response', command: type, success: false, error: MIRROR_READ_ONLY };
 			},
@@ -126,6 +138,7 @@ export class MirrorSession implements BridgeSession {
 			exited: this.exited,
 			running: this.running,
 			lastActivity: this.lastActivity,
+			owner: this.owner,
 		};
 	}
 

@@ -47,6 +47,8 @@ export function runBridgeChild(channel: ChildChannel, exit: () => void, deps: Br
 	let heldFiles: readonly string[] = [];
 	const hostActions = new Map<string, (handled: boolean) => void>();
 	let nextHostAction = 1;
+	const editorPrompts = new Map<string, (ok: boolean) => void>();
+	let nextEditorPrompt = 1;
 	let stopWatchingSessions: (() => void) | undefined;
 	let starting = false;
 	let stopping = false;
@@ -91,6 +93,13 @@ export function runBridgeChild(channel: ChildChannel, exit: () => void, deps: Br
 				allowedRoots: [...config.roots],
 				sessionsDir: sessionsDirOf(config.profileDir),
 				launch: context => piLaunchSpec({ execPath: config.execPath, cliPath: config.cliPath, profileDir: config.profileDir }, context),
+				forwardPrompt: (file, text) => new Promise<boolean>(resolve => {
+					const id = `e${nextEditorPrompt++}`;
+					const timer = setTimeout(() => { editorPrompts.delete(id); resolve(false); }, 15_000);
+					unref(timer);
+					editorPrompts.set(id, ok => { clearTimeout(timer); resolve(ok); });
+					channel.send({ type: 'editor_prompt', id, file, message: text });
+				}),
 			});
 			manager.setHeld(heldFiles);
 			let changeTimer: ReturnType<typeof setTimeout> | undefined;
@@ -160,8 +169,8 @@ export function runBridgeChild(channel: ChildChannel, exit: () => void, deps: Br
 		}
 	};
 
-	const answer = (call: ChildCall): ChildResult => {
-		if (server === undefined || auth === undefined || activity === undefined || identity === undefined) {
+	const answer = async (call: ChildCall): Promise<ChildResult> => {
+		if (server === undefined || auth === undefined || activity === undefined || identity === undefined || manager === undefined) {
 			throw new Error('The bridge is not running.');
 		}
 		switch (call.kind) {
@@ -187,6 +196,24 @@ export function runBridgeChild(channel: ChildChannel, exit: () => void, deps: Br
 				channel.send({ type: 'devices_changed' });
 				return { kind: 'revoke', revoked };
 			}
+			case 'phone_files':
+				return { kind: 'phone_files', files: manager.ownedTranscripts() };
+			case 'phone_prompt': {
+				const session = manager.findByTranscript(call.file);
+				if (session === undefined) {
+					return { kind: 'phone_prompt', accepted: false, error: 'That conversation is not open on the phone any more.' };
+				}
+				try {
+					const response = await session.proc.request({ type: 'prompt', message: call.message }, 120_000);
+					if (response.success === true) {
+						return { kind: 'phone_prompt', accepted: true };
+					}
+					const error = typeof response.error === 'string' && response.error.length > 0 ? response.error : 'The conversation on the phone did not accept the message.';
+					return { kind: 'phone_prompt', accepted: false, error };
+				} catch (error) {
+					return { kind: 'phone_prompt', accepted: false, error: error instanceof Error ? error.message : String(error) };
+				}
+			}
 		}
 	};
 
@@ -201,14 +228,18 @@ export function runBridgeChild(channel: ChildChannel, exit: () => void, deps: Br
 			const settle = hostActions.get(message.id);
 			hostActions.delete(message.id);
 			settle?.(message.handled);
+		} else if (message?.type === 'editor_prompt_result') {
+			const settle = editorPrompts.get(message.id);
+			editorPrompts.delete(message.id);
+			settle?.(message.ok);
 		} else if (message?.type === 'stop') {
 			void shutdown();
 		} else if (message?.type === 'request') {
-			try {
-				channel.send({ type: 'reply', id: message.id, ok: true, result: answer(message.call) });
-			} catch (error) {
+			answer(message.call).then(result => {
+				channel.send({ type: 'reply', id: message.id, ok: true, result });
+			}, error => {
 				channel.send({ type: 'reply', id: message.id, ok: false, error: error instanceof Error ? error.message : String(error) });
-			}
+			});
 		}
 	});
 	channel.onDisconnect(() => void shutdown());

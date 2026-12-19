@@ -71,3 +71,31 @@ test('the answer to a host action is accepted only with an id and a yes or no', 
 		assert.equal(parseControllerMessage({ type: 'host_action_result', ...bad }), undefined);
 	}
 });
+
+test('the answer to an editor prompt is accepted only with an id and a yes or no', () => {
+	assert.deepEqual(parseControllerMessage({ type: 'editor_prompt_result', id: 'e1', ok: true }), { type: 'editor_prompt_result', id: 'e1', ok: true });
+	for (const bad of [
+		{ type: 'editor_prompt_result', id: 'e1', ok: 'yes' },
+		{ type: 'editor_prompt_result', id: '', ok: true },
+		{ type: 'editor_prompt_result', id: 'x'.repeat(65), ok: false },
+		{ type: 'editor_prompt_result', ok: true },
+	]) {
+		assert.equal(parseControllerMessage(bad), undefined, JSON.stringify(bad));
+	}
+});
+
+test('the editor asks whether the phone owns a transcript and sends it a message, with bounds', () => {
+	assert.deepEqual(parseControllerMessage({ type: 'request', id: 'r3', call: { kind: 'phone_files' } }), { type: 'request', id: 'r3', call: { kind: 'phone_files' } });
+	assert.deepEqual(
+		parseControllerMessage({ type: 'request', id: 'r4', call: { kind: 'phone_prompt', file: 'C:\\s\\a.jsonl', message: 'hola' } }),
+		{ type: 'request', id: 'r4', call: { kind: 'phone_prompt', file: 'C:\\s\\a.jsonl', message: 'hola' } },
+	);
+	for (const bad of [
+		{ kind: 'phone_prompt', file: '', message: 'hola' },
+		{ kind: 'phone_prompt', file: 'C:\\s\\a.jsonl', message: '' },
+		{ kind: 'phone_prompt', file: 'x'.repeat(1001), message: 'hola' },
+		{ kind: 'phone_prompt', file: 'C:\\s\\a.jsonl', message: 'x'.repeat(1_000_001) },
+	]) {
+		assert.equal(parseControllerMessage({ type: 'request', id: 'r', call: bad }), undefined, JSON.stringify(bad).slice(0, 120));
+	}
+});

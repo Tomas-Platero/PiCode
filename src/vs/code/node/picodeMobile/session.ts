@@ -4,7 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import { PiProcess, type PiLaunchSpec } from './piProcess.js';
-import type { JsonObject, SessionInfo } from './protocol.js';
+import type { JsonObject, SessionInfo, SessionOwner } from './protocol.js';
 
 export interface LoggedEvent {
 	seq: number;
@@ -33,6 +33,8 @@ export interface BridgeSession {
 	readonly id: string;
 	readonly cwd: string;
 	readonly createdAt: number;
+	/** The phone's own pi process writes the conversation; the editor follows it. */
+	readonly owner: SessionOwner;
 	proc: SessionProcess;
 	running: boolean;
 	lastActivity: number;
@@ -65,6 +67,7 @@ export class Session implements BridgeSession {
 	readonly id: string;
 	readonly cwd: string;
 	readonly createdAt = Date.now();
+	readonly owner: SessionOwner = 'phone';
 	/** The pi process. A chat that has not run anything yet may get a new one (see `restartIfIdle`). */
 	proc: PiProcess;
 	private readonly options: SessionOptions;
@@ -155,6 +158,7 @@ export class Session implements BridgeSession {
 			exited: this.exited,
 			running: this.running,
 			lastActivity: this.lastActivity,
+			owner: this.owner,
 		};
 	}
 

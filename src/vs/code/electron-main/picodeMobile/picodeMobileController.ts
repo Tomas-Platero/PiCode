@@ -19,6 +19,7 @@ import type { ChildMessage, ChildResult, ControllerMessage } from '../../node/pi
 import { offeredAddresses } from '../../node/picodeMobile/network.js';
 import { childConfigFor, DEFAULT_MOBILE_HOST, DEFAULT_MOBILE_PORT, MOBILE_SETTING_ENABLED, MOBILE_SETTING_FOLDERS, MOBILE_SETTING_HOST, MOBILE_SETTING_PORT, MobileSettings } from '../../node/picodeMobile/settings.js';
 import { BridgeSupervisor, BridgeState } from '../../node/picodeMobile/supervisor.js';
+import { unref } from '../../node/picodeMobile/unref.js';
 import { distributionRootOf } from '../picodeOnboarding.js';
 
 /**
@@ -49,6 +50,13 @@ const HELD_CHANNEL = 'vscode:picodeMobileHeld';
 const SESSIONS_CHANGED_CHANNEL = 'vscode:picodeMobileSessionsChanged';
 /** The phone asked for PiCode's provider setup: the window it is sent to shows it. */
 const OPEN_PROVIDERS_CHANNEL = 'vscode:picodeMobileOpenProviders';
+/** A message written on the phone for a conversation a PiCode chat owns: windows put it in the open chat. */
+const EDITOR_PROMPT_CHANNEL = 'vscode:picodeMobileEditorPrompt';
+const EDITOR_PROMPT_RESULT_CHANNEL = 'vscode:picodeMobileEditorPromptResult';
+/** Transcripts the phone's own sessions are writing right now, so the editor shows them in step without writing them. */
+const PHONE_FILES_CHANNEL = 'vscode:picodeMobilePhoneFiles';
+/** A message typed in the PiCode editor for a conversation the phone owns. */
+const PHONE_PROMPT_CHANNEL = 'vscode:picodeMobilePhonePrompt';
 /** How often a running bridge is checked against the addresses this computer has now. */
 const ADDRESS_WATCH_MS = 30_000;
 
@@ -68,6 +76,47 @@ export class PicodeMobileController extends Disposable {
 		this.supervisor = new BridgeSupervisor(events => this.spawn(events));
 		this.supervisor.onDidChange(state => this.publish(state));
 		this.supervisor.onHostAction(async () => this.openProviders());
+		this.supervisor.onEditorPrompt((file, message) => this.forwardEditorPrompt(file, message));
+		validatedIpcMain.handle(PHONE_FILES_CHANNEL, async () => {
+			try {
+				if (this.supervisor.state.kind !== 'running') return [];
+				const result = await this.supervisor.request({ kind: 'phone_files' }, 5_000);
+				return result.kind === 'phone_files' ? [...result.files] : [];
+			} catch {
+				return [];
+			}
+		});
+		this._register(toDisposable(() => validatedIpcMain.removeHandler(PHONE_FILES_CHANNEL)));
+		validatedIpcMain.handle(PHONE_PROMPT_CHANNEL, async (_event, file: unknown, message: unknown) => {
+			if (typeof file !== 'string' || file.length === 0 || file.length > 1000 || typeof message !== 'string' || message.length === 0 || message.length > 1_000_000) {
+				return { accepted: false, error: 'The message is not valid.' };
+			}
+			try {
+				const result = await this.supervisor.request({ kind: 'phone_prompt', file, message }, 130_000);
+				if (result.kind !== 'phone_prompt') return { accepted: false, error: 'The conversation on the phone did not answer.' };
+				return result;
+			} catch (error) {
+				return { accepted: false, error: error instanceof Error ? error.message : String(error) };
+			}
+		});
+		this._register(toDisposable(() => validatedIpcMain.removeHandler(PHONE_PROMPT_CHANNEL)));
+		validatedIpcMain.handle(EDITOR_PROMPT_RESULT_CHANNEL, async (_event, id: unknown, ok: unknown) => {
+			if (typeof id !== 'string') return false;
+			const pending = this.editorPrompts.get(id);
+			if (pending !== undefined) {
+				if (ok === true) {
+					clearTimeout(pending.timer);
+					this.editorPrompts.delete(id);
+					pending.resolve(true);
+				} else if (--pending.waiting <= 0) {
+					clearTimeout(pending.timer);
+					this.editorPrompts.delete(id);
+					pending.resolve(false);
+				}
+			}
+			return true;
+		});
+		this._register(toDisposable(() => validatedIpcMain.removeHandler(EDITOR_PROMPT_RESULT_CHANNEL)));
 		validatedIpcMain.handle(GET_STATE_CHANNEL, async () => this.currentState());
 		this._register(toDisposable(() => validatedIpcMain.removeHandler(GET_STATE_CHANNEL)));
 		validatedIpcMain.handle(GET_ADDRESSES_CHANNEL, async () => offeredAddresses(networkInterfaces()));
@@ -100,10 +149,29 @@ export class PicodeMobileController extends Disposable {
 	}
 
 	private readonly heldByWindow = new Map<number, string[]>();
+	private readonly editorPrompts = new Map<string, { readonly resolve: (ok: boolean) => void; readonly timer: ReturnType<typeof setTimeout>; waiting: number }>();
+	private nextEditorPrompt = 1;
 
 	/** The conversations any window holds open, as one list for the bridge. */
 	private publishHeld(): void {
 		this.supervisor.setHeld([...new Set([...this.heldByWindow.values()].flat())]);
+	}
+
+	/** Ask every window to put this message in the chat that holds the transcript; the one that has it answers yes. */
+	private forwardEditorPrompt(file: string, message: string): Promise<boolean> {
+		const windows = this.windowsMainService.getWindows();
+		if (windows.length === 0) {
+			return Promise.resolve(false);
+		}
+		const id = `p${this.nextEditorPrompt++}`;
+		return new Promise<boolean>(resolve => {
+			const timer = setTimeout(() => { this.editorPrompts.delete(id); resolve(false); }, 10_000);
+			unref(timer);
+			this.editorPrompts.set(id, { resolve, timer, waiting: windows.length });
+			for (const window of windows) {
+				window.send(EDITOR_PROMPT_CHANNEL, { id, file, message });
+			}
+		});
 	}
 
 	private ask(call: Parameters<BridgeSupervisor['request']>[0]): Promise<ChildResult> {

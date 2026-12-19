@@ -57,6 +57,9 @@ export const ALLOWED_PI_COMMANDS: ReadonlySet<string> = new Set([
 	'abort_retry',
 ]);
 
+/** Who writes the conversation: the phone's own pi process, or a PiCode chat the mirror follows. */
+export type SessionOwner = 'editor' | 'phone';
+
 export interface SessionInfo {
 	sessionId: string;
 	cwd: string;
@@ -68,6 +71,7 @@ export interface SessionInfo {
 	running: boolean;
 	/** Epoch ms of the last event from pi. */
 	lastActivity: number;
+	owner: SessionOwner;
 }
 
 /** True when pi's `get_state` answer carries its placeholder model, which it reports while no provider is connected. */
@@ -129,7 +133,7 @@ export type ServerMessage =
 	| ({ type: 'memory' } & MemoryOverview)
 	| { type: 'memories'; project: string | null; query: string | null; available: boolean; items: MemoryItem[] }
 	| ({ type: 'memory_item' } & MemoryDetail)
-	| { type: 'attached'; sessionId: string; lastSeq: number; oldestSeq: number; gap: boolean }
+	| { type: 'attached'; sessionId: string; lastSeq: number; oldestSeq: number; gap: boolean; owner: SessionOwner }
 	| { type: 'event'; sessionId: string; seq: number; event: JsonObject }
 	| { type: 'response'; sessionId: string; id?: string; response: JsonObject }
 	| { type: 'session_closed'; sessionId: string }
