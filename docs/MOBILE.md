@@ -8,7 +8,7 @@ Use PiCode from your phone: start a chat, continue one from the computer, answer
 - **Turn on:** the switch, or the commands *Turn On Remote Mobile* and *Turn Off Remote Mobile*. A phone icon in the status bar shows how many phones are connected, and turns to a warning when something needs attention. Click it to open the page.
 - **Address:** pick where the phone can reach this computer: *This computer only*, your *Local network* or *Tailscale*. Public addresses and "every network" are never offered. On a local network a note reminds you that anyone there can reach the address (they still need a pairing code). The first time on a local network, Windows may ask to allow PiCode.
 - **Folders:** tick the folders the phone may work in, from the ones open in PiCode, or add one. Drive roots, your user folder, Windows folders and PiCode's own data are refused. With none ticked, the phone can start nothing.
-- **Pair a phone:** *Pair a Phone…* opens a window with a QR, a link you can copy, a code that works once for 2 minutes, and the certificate fingerprint. Scan it in the app. The window says when the phone is in.
+- **Pair a phone:** *Pair a Phone…* opens a window with a QR and a code to type, which works once for 2 minutes (the certificate fingerprint is under *Certificate fingerprint*). Scan it in the app; there is no link to copy. The window says when the phone is in.
 - **Phones:** the list shows each phone, when it was last seen and whether it is connected now. *Revoke* disconnects it at once.
 
 ## What the phone can do
@@ -54,7 +54,8 @@ node build/checks.mjs test-workbench-pure
 
 ## Not done yet
 
+- **Off the home network (outbound relay).** The phone app project has a blind relay for Cloudflare (`PiCode-mobile/relay`) that forwards frames it cannot read, but nothing here uses it yet: PiCode has no relay client, and neither side encrypts frames end to end, which the relay needs. Until then the phone reaches this computer only through *This computer only*, the local network or Tailscale. It also needs the owner's Cloudflare account to deploy.
 - Live mirroring of a chat that is open in the editor, and a warning in the editor when a conversation the phone already runs is opened there.
 - Rows for phone chats in *Status* and *Tasks*.
-- A *What's New* page and the release line: they wait for the owner to pick the version.
+- A *What's New* page for Remote Mobile.
 - macOS and Linux.

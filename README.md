@@ -156,6 +156,7 @@ You can use one model for everything, or give each agent its own, with a backup 
 
 - **Connect your tools.** Add MCP servers and skills so the agent can use your docs, your databases or your favorite services.
 - **Start a chat from another app.** A task board or a script on your computer can hand the agent a job. Only your own Windows account can connect, and each job starts just once.
+- **PiCode on your phone.** With the PiCode Mobile app on Android, you can start or continue a chat on your computer, answer its questions and read what it made. It is off until you turn it on in *Settings › Remote Mobile*, it only works in the folders you tick, and each phone is paired with a QR and can be revoked.
 - **A profile for each project.** Pin a set of models to a project, or let each editor profile bring its own.
 - **Updates that stay out of your way.** PiCode, the agent, its packages and your extensions update on their own, and never in the middle of an answer.
 - **An extensions page of its own.** Search, popular categories, what you have installed and what has a new version, in *Agent* and in *Editor*.
