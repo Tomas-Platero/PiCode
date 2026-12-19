@@ -4097,5 +4097,21 @@
 	"picodePrefVoiceModelDesc": "El modelo de PiCode, o un modelo Whisper que hayas descargado tú.",
 	"picodeVoiceFolderSetting": "La carpeta con tu propio modelo Whisper.",
 	"picodeVoiceLanguageSetting": "El idioma de tu modelo, como en o es. Vacío, Whisper lo averigua.",
-	"picodeVoiceModelSetting": "Qué modelo usa el dictado."
+	"picodeVoiceModelSetting": "Qué modelo usa el dictado.",
+	"picode.mobile.relayEnabled": "Conecta tu móvil con este ordenador cuando no estás en casa, a través de un relé que tú mismo configuras. Tus chats van cifrados en tu móvil y en este ordenador, así que el relé no puede leerlos.",
+	"picode.mobile.relayHost": "La dirección de tu relé, por ejemplo picode-relay.example.workers.dev.",
+	"picode.mobile.page.away": "Fuera de casa",
+	"picode.mobile.page.relay": "Usar el móvil fuera de casa",
+	"picode.mobile.page.relayDesc": "Tu móvil se conecta a través de un relé que tú configuras, así que funciona también con datos móviles. Todo va cifrado entre tu móvil y este ordenador: el relé ve cuándo te conectas, pero nunca lo que dices.",
+	"picode.mobile.page.relayHost": "Dirección del relé",
+	"picode.mobile.page.relayHostDesc": "Solo el nombre, como picode-relay.example.workers.dev. Si lo apagas y lo vuelves a encender, tus móviles reciben una clave nueva y hay que emparejarlos otra vez.",
+	"picode.mobile.page.relayState": "Relé",
+	"picode.mobile.page.relayOff": "Desactivado",
+	"picode.mobile.page.relayConnected": "Conectado",
+	"picode.mobile.page.relayTaken": "Esta dirección pertenece a otro ordenador",
+	"picode.mobile.page.relayOffline": "No se puede llegar al relé. Reintentando…",
+	"picode.mobile.page.relayConnecting": "Conectando…",
+	"picode.mobile.relayRequireFreshKey": "Acepta solo móviles que usen una clave nueva en cada conexión. Actívalo cuando todos tus móviles emparejados estén actualizados.",
+	"picode.mobile.page.relayFresh": "Solo móviles con clave nueva cada vez",
+	"picode.mobile.page.relayFreshDesc": "Así, una clave robada no puede abrir chats del pasado. Actívalo cuando todos tus móviles emparejados estén actualizados; los antiguos dejarán de conectarse por el relé."
 }

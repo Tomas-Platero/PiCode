@@ -4097,5 +4097,21 @@
 	"picodePrefVoiceModelDesc": "O modelo do PiCode, ou um modelo Whisper que você mesmo baixou.",
 	"picodeVoiceFolderSetting": "A pasta com o seu próprio modelo Whisper.",
 	"picodeVoiceLanguageSetting": "O idioma do seu modelo, como en ou es. Deixe vazio e o Whisper descobre sozinho.",
-	"picodeVoiceModelSetting": "Qual modelo o ditado usa."
+	"picodeVoiceModelSetting": "Qual modelo o ditado usa.",
+	"picode.mobile.relayEnabled": "Conecte seu celular a este computador quando você não estiver em casa, por meio de um relay que você mesmo configura. Seus chats são criptografados no celular e neste computador, então o relay não consegue lê-los.",
+	"picode.mobile.relayHost": "O endereço do seu relay, por exemplo picode-relay.example.workers.dev.",
+	"picode.mobile.page.away": "Fora de casa",
+	"picode.mobile.page.relay": "Usar o celular fora de casa",
+	"picode.mobile.page.relayDesc": "Seu celular se conecta por um relay que você configura, então funciona também com dados móveis. Tudo é criptografado entre o celular e este computador: o relay vê quando você se conecta, mas nunca o que você diz.",
+	"picode.mobile.page.relayHost": "Endereço do relay",
+	"picode.mobile.page.relayHostDesc": "Só o nome, como picode-relay.example.workers.dev. Se você desligar e ligar de novo, os celulares recebem uma chave nova e precisam ser pareados outra vez.",
+	"picode.mobile.page.relayState": "Relay",
+	"picode.mobile.page.relayOff": "Desativado",
+	"picode.mobile.page.relayConnected": "Conectado",
+	"picode.mobile.page.relayTaken": "Este endereço pertence a outro computador",
+	"picode.mobile.page.relayOffline": "Não foi possível alcançar o relay. Tentando de novo…",
+	"picode.mobile.page.relayConnecting": "Conectando…",
+	"picode.mobile.relayRequireFreshKey": "Aceitar só celulares que usam uma chave nova a cada conexão. Ative quando todos os celulares pareados estiverem atualizados.",
+	"picode.mobile.page.relayFresh": "Só celulares com chave nova a cada vez",
+	"picode.mobile.page.relayFreshDesc": "Assim, uma chave roubada não abre chats do passado. Ative quando todos os celulares pareados estiverem atualizados; os mais antigos deixarão de se conectar pelo relay."
 }

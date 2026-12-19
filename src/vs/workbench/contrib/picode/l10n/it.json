@@ -4097,5 +4097,21 @@
 	"picodePrefVoiceModelDesc": "Il modello di PiCode, oppure un modello Whisper che hai scaricato tu.",
 	"picodeVoiceFolderSetting": "La cartella con il tuo modello Whisper.",
 	"picodeVoiceLanguageSetting": "La lingua del tuo modello, ad esempio en o es. Lascia vuoto e Whisper la riconosce.",
-	"picodeVoiceModelSetting": "Il modello che usa il dettato."
+	"picodeVoiceModelSetting": "Il modello che usa il dettato.",
+	"picode.mobile.relayEnabled": "Collega il telefono a questo computer quando non sei a casa, tramite un relay che configuri tu. Le chat sono cifrate sul telefono e su questo computer, quindi il relay non può leggerle.",
+	"picode.mobile.relayHost": "L'indirizzo del tuo relay, per esempio picode-relay.example.workers.dev.",
+	"picode.mobile.page.away": "Fuori casa",
+	"picode.mobile.page.relay": "Usa il telefono fuori casa",
+	"picode.mobile.page.relayDesc": "Il telefono si connette tramite un relay che configuri tu, quindi funziona anche con i dati mobili. Tutto è cifrato tra il telefono e questo computer: il relay vede quando ti connetti, ma mai cosa scrivi.",
+	"picode.mobile.page.relayHost": "Indirizzo del relay",
+	"picode.mobile.page.relayHostDesc": "Solo il nome, come picode-relay.example.workers.dev. Se lo spegni e lo riaccendi, i telefoni ricevono una chiave nuova e vanno associati di nuovo.",
+	"picode.mobile.page.relayState": "Relay",
+	"picode.mobile.page.relayOff": "Disattivato",
+	"picode.mobile.page.relayConnected": "Connesso",
+	"picode.mobile.page.relayTaken": "Questo indirizzo appartiene a un altro computer",
+	"picode.mobile.page.relayOffline": "Impossibile raggiungere il relay. Riprovo…",
+	"picode.mobile.page.relayConnecting": "Connessione…",
+	"picode.mobile.relayRequireFreshKey": "Accetta solo telefoni che usano una chiave nuova a ogni connessione. Attivalo quando tutti i telefoni associati sono aggiornati.",
+	"picode.mobile.page.relayFresh": "Solo telefoni con una chiave nuova ogni volta",
+	"picode.mobile.page.relayFreshDesc": "Così una chiave rubata non può aprire le chat del passato. Attivalo quando tutti i telefoni associati sono aggiornati; quelli più vecchi non si connetteranno più tramite il relay."
 }

@@ -4097,5 +4097,21 @@
 	"picodePrefVoiceModelDesc": "使用 PiCode 自带的模型，或你自己下载的 Whisper 模型。",
 	"picodeVoiceFolderSetting": "存放你自己的 Whisper 模型的文件夹。",
 	"picodeVoiceLanguageSetting": "模型的语言，例如 en 或 es。留空则由 Whisper 自动判断。",
-	"picodeVoiceModelSetting": "听写所用的模型。"
+	"picodeVoiceModelSetting": "听写所用的模型。",
+	"picode.mobile.relayEnabled": "不在家时，通过你自己搭建的中继，把手机连接到这台电脑。聊天内容在手机和这台电脑上加密，中继无法读取。",
+	"picode.mobile.relayHost": "你的中继地址，例如 picode-relay.example.workers.dev。",
+	"picode.mobile.page.away": "在外面",
+	"picode.mobile.page.relay": "在外面使用手机",
+	"picode.mobile.page.relayDesc": "手机通过你自己搭建的中继连接，因此使用移动数据也能用。手机与这台电脑之间的一切都经过加密：中继能看到你何时连接，但看不到你说了什么。",
+	"picode.mobile.page.relayHost": "中继地址",
+	"picode.mobile.page.relayHostDesc": "只填名称，例如 picode-relay.example.workers.dev。关闭后再打开，手机会收到新的密钥，需要重新配对。",
+	"picode.mobile.page.relayState": "中继",
+	"picode.mobile.page.relayOff": "已关闭",
+	"picode.mobile.page.relayConnected": "已连接",
+	"picode.mobile.page.relayTaken": "此地址属于另一台电脑",
+	"picode.mobile.page.relayOffline": "无法连接到中继，正在重试…",
+	"picode.mobile.page.relayConnecting": "正在连接…",
+	"picode.mobile.relayRequireFreshKey": "只接受每次连接都使用新密钥的手机。等所有已配对的手机都更新后再打开。",
+	"picode.mobile.page.relayFresh": "只允许每次使用新密钥的手机",
+	"picode.mobile.page.relayFreshDesc": "这样即使密钥被盗，也打不开过去的聊天。等所有已配对的手机都更新后再打开；旧版本将无法通过中继连接。"
 }

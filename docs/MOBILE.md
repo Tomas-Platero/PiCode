@@ -54,7 +54,7 @@ node build/checks.mjs test-workbench-pure
 
 ## Not done yet
 
-- **Off the home network (outbound relay).** The phone app project has a blind relay for Cloudflare (`PiCode-mobile/relay`) that forwards frames it cannot read, but nothing here uses it yet: PiCode has no relay client, and neither side encrypts frames end to end, which the relay needs. Until then the phone reaches this computer only through *This computer only*, the local network or Tailscale. It also needs the owner's Cloudflare account to deploy.
+- **Off the home network (outbound relay).** The PC side is built (see [`MOBILE-RELE.md`](MOBILE-RELE.md)): turn it on in *Settings › Remote Mobile › Away from home* once a relay is deployed. Still missing: the relay client in the Android app, deploying a relay (the owner's Cloudflare account), and seeing the page in a build.
 - Live mirroring of a chat that is open in the editor, and a warning in the editor when a conversation the phone already runs is opened there.
 - Rows for phone chats in *Status* and *Tasks*.
 - A *What's New* page for Remote Mobile.

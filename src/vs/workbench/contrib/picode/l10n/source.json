@@ -4097,5 +4097,21 @@
 	"picodePrefVoiceModelDesc": "PiCode's own model, or a Whisper model you downloaded yourself.",
 	"picodeVoiceFolderSetting": "The folder with your own Whisper model.",
 	"picodeVoiceLanguageSetting": "The language of your own model, such as en or es. Empty lets Whisper work it out.",
-	"picodeVoiceModelSetting": "Which model dictation uses."
+	"picodeVoiceModelSetting": "Which model dictation uses.",
+	"picode.mobile.page.away": "Away from home",
+	"picode.mobile.page.relay": "Reach my phone away from home",
+	"picode.mobile.page.relayConnected": "Connected",
+	"picode.mobile.page.relayConnecting": "Connecting…",
+	"picode.mobile.page.relayDesc": "Your phone connects through a relay you set up, so it works on mobile data too. Everything is encrypted on your phone and on this computer: the relay can see when you connect, but never what you say.",
+	"picode.mobile.page.relayFresh": "Only phones with a new key each time",
+	"picode.mobile.page.relayFreshDesc": "A stolen key then cannot open chats from the past. Turn it on once all your paired phones are updated; older ones will stop connecting through the relay.",
+	"picode.mobile.page.relayHost": "Relay address",
+	"picode.mobile.page.relayHostDesc": "Only the name, like picode-relay.example.workers.dev. Turning this off and on again gives your phones a new key, so they need to be paired again.",
+	"picode.mobile.page.relayOff": "Off",
+	"picode.mobile.page.relayOffline": "Can't reach the relay. Trying again…",
+	"picode.mobile.page.relayState": "Relay",
+	"picode.mobile.page.relayTaken": "This address belongs to another computer",
+	"picode.mobile.relayEnabled": "Reach this computer from your phone when you are away from home, through a relay you set up. Your chats are encrypted on your phone and on this computer, so the relay cannot read them.",
+	"picode.mobile.relayHost": "The address of your relay, for example picode-relay.example.workers.dev.",
+	"picode.mobile.relayRequireFreshKey": "Only accept phones that use a new key on every connection. Turn it on once all your paired phones are updated."
 }

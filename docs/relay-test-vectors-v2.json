@@ -1,0 +1,64 @@
+{
+  "note": "Test vectors v2 for docs/MOBILE-RELE.md. Values are base64url unless noted. x25519 keys come from the fixed seeds below (RFC 7748 clamping is done by the library). okm = HKDF-SHA256(ikm = key || sharedSecret, salt = phoneNonce || hostNonce, info = \"picode-relay-v2\", 64); first half phone->host, second half host->phone. AES-256-GCM, nonce = 4 zero bytes || counter (u64 big-endian), AAD = room (UTF-8), frame = base64url(ciphertext || tag).",
+  "room": "vectorRoom0123456789abcd",
+  "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+  "phoneNonce": "oKGio6SlpqeoqaqrrK2urw",
+  "hostNonce": "sLGys7S1tre4ubq7vL2-vw",
+  "phonePrivateSeed": "QEFCQ0RFRkdISUpLTE1OT1BRUlNUVVZXWFlaW1xdXl8",
+  "hostPrivateSeed": "gIGCg4SFhoeIiYqLjI2Oj5CRkpOUlZaXmJmam5ydnp8",
+  "phonePublic": "eaYx7t4b-cmPEgMs3q3Q56B5OY_HhriMyEbsia-FpRo",
+  "hostPublic": "ST6C_HRGSlkmiBdiPSBTxeuOLMSpiLT-4XnsawENUx0",
+  "sharedSecret": "3NdyNiMa3TTeBWHEeFmmXTBPKoVQ6N-Y3wU89d-r6gs",
+  "h1": "H1.oKGio6SlpqeoqaqrrK2urw.eaYx7t4b-cmPEgMs3q3Q56B5OY_HhriMyEbsia-FpRo",
+  "h2": "H2.sLGys7S1tre4ubq7vL2-vw.ST6C_HRGSlkmiBdiPSBTxeuOLMSpiLT-4XnsawENUx0",
+  "phoneToHostKey": "QvUimTIBaZ0wD2jMU9oLFwPy3KBXZJdNbJmLA1xqJZ8",
+  "hostToPhoneKey": "Q6h_Q9kZVKYau_7uUPod4dgUwyNfIOP2DGAs7M8lIzc",
+  "phoneToHost": [
+    {
+      "plain": "{\"type\":\"pair\",\"code\":\"123456\",\"name\":\"Pixel\"}",
+      "frame": "y1jpdnJUFQiVHfVJF682Q-sSHGkxTa_CCwkW1b6iWYwYvtqaYO5oIdypo3JZbkGuoTrX8uYUHkFCekK3nc4"
+    },
+    {
+      "plain": "{\"type\":\"prompt\",\"text\":\"héllo   ✓\"}",
+      "frame": "if2WVg1XJKLgUAJ24V30AOMxtqg_9VN-JGhsNbyRjeWirouM5IfJoH4xibpfCUKN1BiwwvM2MQ"
+    },
+    {
+      "plain": "",
+      "frame": "Bjmkj6LW3lb_n-_MavYc9A"
+    }
+  ],
+  "hostToPhone": [
+    {
+      "plain": "{\"type\":\"paired\",\"deviceId\":\"d1\"}",
+      "frame": "OR0xqwCW9XaQubf8QyF_scfF7iUn1A5MMlLcV3SMBYJxnKIrkEZ4JyKnJ-3tDhXwcA"
+    },
+    {
+      "plain": "{\"type\":\"event\",\"seq\":1}",
+      "frame": "voZC2S2xbJaHOuojh8gp9yuUfX6IznBRgg8Y2Awd2lzrXh935MtqqQ"
+    }
+  ],
+  "chunking": {
+    "rule": "A message over 262144 UTF-8 bytes is cut every 192000 bytes; each piece is \"~<id>.<i>.<n>.<base64url data>\" and is sealed as its own frame. Pieces of one id arrive in order from i = 0; n <= 40; at most 4 messages open and 10 MiB reassembled per connection.",
+    "messageRule": "{\"d\":\"\" + \"x\" repeated 400000 times + \"\"}",
+    "id": "AbCd_-12",
+    "total": 3,
+    "messageBytes": 400008,
+    "pieces": [
+      {
+        "length": 256014,
+        "head": "~AbCd_-12.0.3.eyJkIjoieHh4eHh4eHh4eHh4eH",
+        "sha256": "a992349bd6ede0215c6ef020d7a0cae6c305112ca0ae530ac0e86eb87d7c4c4f"
+      },
+      {
+        "length": 256014,
+        "head": "~AbCd_-12.1.3.eHh4eHh4eHh4eHh4eHh4eHh4eH",
+        "sha256": "522c25ee3949082ccd7b8a62ea240ba15f9c84519d12973f7576c00493cbd4a0"
+      },
+      {
+        "length": 21358,
+        "head": "~AbCd_-12.2.3.eHh4eHh4eHh4eHh4eHh4eHh4eH",
+        "sha256": "dd694d811d68b3a1d3d0e5d23eadd279b5ab8c7a14e62a8ee70da07db9bb9d0f"
+      }
+    ]
+  }
+}

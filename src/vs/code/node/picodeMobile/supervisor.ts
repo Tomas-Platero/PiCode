@@ -9,7 +9,7 @@ import type { BridgeChildConfig, ChildCall, ChildMessage, ChildResult, Controlle
 export type BridgeState =
 	| { readonly kind: 'off' }
 	| { readonly kind: 'starting' }
-	| { readonly kind: 'running'; readonly port: number; readonly fingerprint: string }
+	| { readonly kind: 'running'; readonly port: number; readonly fingerprint: string; readonly relay?: 'connecting' | 'connected' | 'offline' | 'taken' }
 	| { readonly kind: 'error'; readonly reason: string };
 
 /** One running bridge process, as far as the supervisor is concerned. */
@@ -44,6 +44,8 @@ export interface SupervisorOptions {
 export class BridgeSupervisor {
 
 	private _state: BridgeState = { kind: 'off' };
+	/** The last thing the child said about the relay; forgotten when the process changes. */
+	private relayLink: 'connecting' | 'connected' | 'offline' | 'taken' | undefined;
 	private current: { readonly handle: BridgeChildHandle; readonly timer: ReturnType<typeof setTimeout> } | undefined;
 	private config: BridgeChildConfig | undefined;
 	private crashes: number[] = [];
@@ -191,7 +193,12 @@ export class BridgeSupervisor {
 						}
 					} else if (message.type === 'listening') {
 						clearTimeout(this.current!.timer);
-						this.set({ kind: 'running', port: message.port, fingerprint: message.fingerprint });
+						this.set({ kind: 'running', port: message.port, fingerprint: message.fingerprint, ...(this.relayLink !== undefined ? { relay: this.relayLink } : {}) });
+					} else if (message.type === 'relay_state') {
+						this.relayLink = message.state;
+						if (this._state.kind === 'running') {
+							this.set({ ...this._state, relay: message.state });
+						}
 					} else if (message.type === 'failed') {
 						this.fail(message.reason);
 					}
@@ -213,6 +220,7 @@ export class BridgeSupervisor {
 			}
 		}, this.options.startTimeoutMs ?? 15_000);
 		unref(timer);
+		this.relayLink = undefined;
 		this.current = { handle: started, timer };
 		started.send({ type: 'start', config });
 		if (this.held.length > 0) {

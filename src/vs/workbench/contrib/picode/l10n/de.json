@@ -4097,5 +4097,21 @@
 	"picodePrefVoiceModelDesc": "Das Modell von PiCode oder ein Whisper-Modell, das du selbst heruntergeladen hast.",
 	"picodeVoiceFolderSetting": "Der Ordner mit deinem eigenen Whisper-Modell.",
 	"picodeVoiceLanguageSetting": "Die Sprache deines Modells, z. B. en oder es. Leer lassen, dann erkennt Whisper sie selbst.",
-	"picodeVoiceModelSetting": "Welches Modell das Diktieren verwendet."
+	"picodeVoiceModelSetting": "Welches Modell das Diktieren verwendet.",
+	"picode.mobile.relayEnabled": "Verbinde dein Handy mit diesem Computer, wenn du nicht zu Hause bist – über ein Relay, das du selbst einrichtest. Deine Chats sind auf dem Handy und auf diesem Computer verschlüsselt, das Relay kann sie also nicht lesen.",
+	"picode.mobile.relayHost": "Die Adresse deines Relays, zum Beispiel picode-relay.example.workers.dev.",
+	"picode.mobile.page.away": "Unterwegs",
+	"picode.mobile.page.relay": "Handy auch unterwegs nutzen",
+	"picode.mobile.page.relayDesc": "Dein Handy verbindet sich über ein Relay, das du einrichtest, und funktioniert so auch mit mobilen Daten. Alles ist zwischen Handy und diesem Computer verschlüsselt: Das Relay sieht, wann du dich verbindest, aber nie, was du sagst.",
+	"picode.mobile.page.relayHost": "Relay-Adresse",
+	"picode.mobile.page.relayHostDesc": "Nur der Name, etwa picode-relay.example.workers.dev. Wenn du die Funktion aus- und wieder einschaltest, bekommen deine Handys einen neuen Schlüssel und müssen neu gekoppelt werden.",
+	"picode.mobile.page.relayState": "Relay",
+	"picode.mobile.page.relayOff": "Aus",
+	"picode.mobile.page.relayConnected": "Verbunden",
+	"picode.mobile.page.relayTaken": "Diese Adresse gehört einem anderen Computer",
+	"picode.mobile.page.relayOffline": "Das Relay ist nicht erreichbar. Neuer Versuch…",
+	"picode.mobile.page.relayConnecting": "Verbindung wird hergestellt…",
+	"picode.mobile.relayRequireFreshKey": "Nur Handys akzeptieren, die bei jeder Verbindung einen neuen Schlüssel nutzen. Schalte das ein, sobald alle gekoppelten Handys aktualisiert sind.",
+	"picode.mobile.page.relayFresh": "Nur Handys mit jedes Mal neuem Schlüssel",
+	"picode.mobile.page.relayFreshDesc": "So kann ein gestohlener Schlüssel keine früheren Chats öffnen. Schalte das ein, sobald alle gekoppelten Handys aktualisiert sind; ältere verbinden sich dann nicht mehr über das Relay."
 }

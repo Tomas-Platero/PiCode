@@ -4,9 +4,10 @@
  *--------------------------------------------------------------------------------------------*/
 
 import { fork } from 'child_process';
-import { statSync } from 'fs';
+import { safeStorage } from 'electron';
+import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'fs';
 import { homedir, networkInterfaces } from 'os';
-import { join } from 'path';
+import { dirname, join } from 'path';
 import { validatedIpcMain } from '../../../base/parts/ipc/electron-main/ipcMain.js';
 import { Disposable, toDisposable } from '../../../base/common/lifecycle.js';
 import { FileAccess } from '../../../base/common/network.js';
@@ -17,7 +18,8 @@ import { FocusMode } from '../../../platform/native/common/native.js';
 import { IWindowsMainService } from '../../../platform/windows/electron-main/windows.js';
 import type { ChildMessage, ChildResult, ControllerMessage } from '../../node/picodeMobile/childProtocol.js';
 import { offeredAddresses } from '../../node/picodeMobile/network.js';
-import { childConfigFor, DEFAULT_MOBILE_HOST, DEFAULT_MOBILE_PORT, MOBILE_SETTING_ENABLED, MOBILE_SETTING_FOLDERS, MOBILE_SETTING_HOST, MOBILE_SETTING_PORT, MobileSettings } from '../../node/picodeMobile/settings.js';
+import { isRelayIdentity, newRelayIdentity, type RelayIdentity } from '../../node/picodeMobile/relayIdentity.js';
+import { childConfigFor, DEFAULT_MOBILE_HOST, DEFAULT_MOBILE_PORT, MOBILE_SETTING_ENABLED, MOBILE_SETTING_FOLDERS, MOBILE_SETTING_HOST, MOBILE_SETTING_PORT, MobileSettings, MOBILE_SETTING_RELAY_ENABLED, MOBILE_SETTING_RELAY_HOST, MOBILE_SETTING_RELAY_REQUIRE_FRESH, mobileStateDir } from '../../node/picodeMobile/settings.js';
 import { BridgeSupervisor, BridgeState } from '../../node/picodeMobile/supervisor.js';
 import { distributionRootOf } from '../picodeOnboarding.js';
 
@@ -91,7 +93,7 @@ export class PicodeMobileController extends Disposable {
 		const watcher = setInterval(() => { if (this.supervisor.state.kind === 'running') { this.apply(); } }, ADDRESS_WATCH_MS);
 		this._register(toDisposable(() => clearInterval(watcher)));
 		this._register(configurationService.onDidChangeConfiguration(e => {
-			if ([MOBILE_SETTING_ENABLED, MOBILE_SETTING_HOST, MOBILE_SETTING_PORT, MOBILE_SETTING_FOLDERS].some(key => e.affectsConfiguration(key))) {
+			if ([MOBILE_SETTING_ENABLED, MOBILE_SETTING_HOST, MOBILE_SETTING_PORT, MOBILE_SETTING_FOLDERS, MOBILE_SETTING_RELAY_ENABLED, MOBILE_SETTING_RELAY_HOST, MOBILE_SETTING_RELAY_REQUIRE_FRESH].some(key => e.affectsConfiguration(key))) {
 				this.apply();
 			}
 		}));
@@ -121,11 +123,48 @@ export class PicodeMobileController extends Disposable {
 			host: get<string>(MOBILE_SETTING_HOST, DEFAULT_MOBILE_HOST),
 			port: get<number>(MOBILE_SETTING_PORT, DEFAULT_MOBILE_PORT),
 			folders: get<string[]>(MOBILE_SETTING_FOLDERS, []),
+			relayEnabled: get<boolean>(MOBILE_SETTING_RELAY_ENABLED, false) === true,
+			relayHost: get<string>(MOBILE_SETTING_RELAY_HOST, ''),
+			relayRequireFreshKey: get<boolean>(MOBILE_SETTING_RELAY_REQUIRE_FRESH, false) === true,
 		};
 	}
 
+	/**
+	 * This computer's room, secret and key at the relay, kept encrypted by the system's secure store
+	 * (never in plain text). Turning the relay off forgets them, so the next time starts afresh.
+	 * `undefined` when the relay is off or the secure store is not available: then it stays off.
+	 */
+	private relayIdentity(enabled: boolean): RelayIdentity | undefined {
+		const file = join(mobileStateDir(this.environmentMainService.userDataPath), 'relay.bin');
+		if (!enabled) {
+			rmSync(file, { force: true });
+			return undefined;
+		}
+		try {
+			if (!safeStorage.isEncryptionAvailable()) {
+				return undefined;
+			}
+			try {
+				const stored: unknown = JSON.parse(safeStorage.decryptString(readFileSync(file)));
+				if (isRelayIdentity(stored)) {
+					return stored;
+				}
+			} catch {
+				// no file yet, or one that cannot be read any more: start with a new room
+			}
+			const identity = newRelayIdentity();
+			mkdirSync(dirname(file), { recursive: true });
+			writeFileSync(file, safeStorage.encryptString(JSON.stringify(identity)), { mode: 0o600 });
+			return identity;
+		} catch (error) {
+			this.logService.warn(`picode: the relay keys could not be kept safe (${error instanceof Error ? error.name : 'error'})`);
+			return undefined;
+		}
+	}
+
 	private apply(): void {
-		const config = childConfigFor(this.readSettings(), {
+		const settings = this.readSettings();
+		const config = childConfigFor(settings, {
 			distributionRoot: distributionRootOf(this.environmentMainService),
 			execPath: process.execPath,
 			profileDir: this.profileDir(),
@@ -133,7 +172,7 @@ export class PicodeMobileController extends Disposable {
 		}, {
 			addresses: offeredAddresses(networkInterfaces()),
 			folderRules: this.folderRules(),
-		});
+		}, settings.enabled ? this.relayIdentity(settings.relayEnabled) : undefined);
 		this.setupProblem = undefined;
 		if (config === undefined) {
 			this.supervisor.stop();

@@ -4097,5 +4097,21 @@
 	"picodePrefVoiceModelDesc": "Model PiCode, nebo model Whisper, který jste si stáhli sami.",
 	"picodeVoiceFolderSetting": "Složka s vaším vlastním modelem Whisper.",
 	"picodeVoiceLanguageSetting": "Jazyk vašeho modelu, například en nebo es. Když necháte prázdné, Whisper ho pozná sám.",
-	"picodeVoiceModelSetting": "Který model používá diktování."
+	"picodeVoiceModelSetting": "Který model používá diktování.",
+	"picode.mobile.relayEnabled": "Připojte telefon k tomuto počítači, když nejste doma, přes relay, který si sami nastavíte. Chaty jsou šifrované v telefonu i v tomto počítači, takže je relay nemůže přečíst.",
+	"picode.mobile.relayHost": "Adresa vašeho relay, například picode-relay.example.workers.dev.",
+	"picode.mobile.page.away": "Mimo domov",
+	"picode.mobile.page.relay": "Používat telefon mimo domov",
+	"picode.mobile.page.relayDesc": "Telefon se připojuje přes relay, který nastavíte, takže funguje i na mobilních datech. Vše je šifrované mezi telefonem a tímto počítačem: relay vidí, kdy se připojíte, ale nikdy co píšete.",
+	"picode.mobile.page.relayHost": "Adresa relay",
+	"picode.mobile.page.relayHostDesc": "Jen název, například picode-relay.example.workers.dev. Když to vypnete a znovu zapnete, telefony dostanou nový klíč a je potřeba je spárovat znovu.",
+	"picode.mobile.page.relayState": "Relay",
+	"picode.mobile.page.relayOff": "Vypnuto",
+	"picode.mobile.page.relayConnected": "Připojeno",
+	"picode.mobile.page.relayTaken": "Tato adresa patří jinému počítači",
+	"picode.mobile.page.relayOffline": "Relay není dostupný. Zkouším to znovu…",
+	"picode.mobile.page.relayConnecting": "Připojování…",
+	"picode.mobile.relayRequireFreshKey": "Přijímat jen telefony, které při každém připojení používají nový klíč. Zapněte, až budou všechny spárované telefony aktualizované.",
+	"picode.mobile.page.relayFresh": "Jen telefony s novým klíčem pokaždé",
+	"picode.mobile.page.relayFreshDesc": "Ukradený klíč pak nemůže otevřít dřívější chaty. Zapněte, až budou všechny spárované telefony aktualizované; starší se přes relay přestanou připojovat."
 }

@@ -4097,5 +4097,21 @@
 	"picodePrefVoiceModelDesc": "Model PiCode albo model Whisper pobrany przez Ciebie.",
 	"picodeVoiceFolderSetting": "Folder z Twoim własnym modelem Whisper.",
 	"picodeVoiceLanguageSetting": "Język Twojego modelu, np. en lub es. Zostaw puste, a Whisper rozpozna go sam.",
-	"picodeVoiceModelSetting": "Którego modelu używa dyktowanie."
+	"picodeVoiceModelSetting": "Którego modelu używa dyktowanie.",
+	"picode.mobile.relayEnabled": "Połącz telefon z tym komputerem, gdy nie ma Cię w domu, przez przekaźnik, który sam skonfigurujesz. Czaty są szyfrowane na telefonie i na tym komputerze, więc przekaźnik nie może ich odczytać.",
+	"picode.mobile.relayHost": "Adres Twojego przekaźnika, na przykład picode-relay.example.workers.dev.",
+	"picode.mobile.page.away": "Poza domem",
+	"picode.mobile.page.relay": "Używaj telefonu poza domem",
+	"picode.mobile.page.relayDesc": "Telefon łączy się przez przekaźnik, który konfigurujesz, więc działa też na danych komórkowych. Wszystko jest szyfrowane między telefonem a tym komputerem: przekaźnik widzi, kiedy się łączysz, ale nigdy tego, co piszesz.",
+	"picode.mobile.page.relayHost": "Adres przekaźnika",
+	"picode.mobile.page.relayHostDesc": "Tylko nazwa, na przykład picode-relay.example.workers.dev. Po wyłączeniu i ponownym włączeniu telefony dostaną nowy klucz i trzeba je sparować od nowa.",
+	"picode.mobile.page.relayState": "Przekaźnik",
+	"picode.mobile.page.relayOff": "Wyłączone",
+	"picode.mobile.page.relayConnected": "Połączono",
+	"picode.mobile.page.relayTaken": "Ten adres należy do innego komputera",
+	"picode.mobile.page.relayOffline": "Nie można połączyć się z przekaźnikiem. Próbuję ponownie…",
+	"picode.mobile.page.relayConnecting": "Łączenie…",
+	"picode.mobile.relayRequireFreshKey": "Akceptuj tylko telefony, które przy każdym połączeniu używają nowego klucza. Włącz, gdy wszystkie sparowane telefony będą zaktualizowane.",
+	"picode.mobile.page.relayFresh": "Tylko telefony z nowym kluczem za każdym razem",
+	"picode.mobile.page.relayFreshDesc": "Dzięki temu skradziony klucz nie otworzy dawnych czatów. Włącz, gdy wszystkie sparowane telefony będą zaktualizowane; starsze przestaną łączyć się przez przekaźnik."
 }

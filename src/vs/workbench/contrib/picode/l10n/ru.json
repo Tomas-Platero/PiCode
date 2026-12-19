@@ -4097,5 +4097,21 @@
 	"picodePrefVoiceModelDesc": "Модель PiCode или модель Whisper, которую вы скачали сами.",
 	"picodeVoiceFolderSetting": "Папка с вашей собственной моделью Whisper.",
 	"picodeVoiceLanguageSetting": "Язык вашей модели, например en или es. Если оставить пустым, Whisper определит его сам.",
-	"picodeVoiceModelSetting": "Какая модель используется для диктовки."
+	"picodeVoiceModelSetting": "Какая модель используется для диктовки.",
+	"picode.mobile.relayEnabled": "Подключайте телефон к этому компьютеру, когда вы не дома, через релей, который вы настраиваете сами. Чаты шифруются на телефоне и на этом компьютере, поэтому релей не может их прочитать.",
+	"picode.mobile.relayHost": "Адрес вашего релея, например picode-relay.example.workers.dev.",
+	"picode.mobile.page.away": "Вне дома",
+	"picode.mobile.page.relay": "Пользоваться телефоном вне дома",
+	"picode.mobile.page.relayDesc": "Телефон подключается через релей, который вы настраиваете, так что всё работает и по мобильному интернету. Всё шифруется между телефоном и этим компьютером: релей видит, когда вы подключаетесь, но не видит, что вы пишете.",
+	"picode.mobile.page.relayHost": "Адрес релея",
+	"picode.mobile.page.relayHostDesc": "Только имя, например picode-relay.example.workers.dev. Если выключить и снова включить, телефоны получат новый ключ, и их придётся подключить заново.",
+	"picode.mobile.page.relayState": "Релей",
+	"picode.mobile.page.relayOff": "Выкл.",
+	"picode.mobile.page.relayConnected": "Подключено",
+	"picode.mobile.page.relayTaken": "Этот адрес принадлежит другому компьютеру",
+	"picode.mobile.page.relayOffline": "Не удаётся связаться с релеем. Пробуем снова…",
+	"picode.mobile.page.relayConnecting": "Подключение…",
+	"picode.mobile.relayRequireFreshKey": "Принимать только телефоны, которые при каждом подключении используют новый ключ. Включите, когда все подключённые телефоны обновлены.",
+	"picode.mobile.page.relayFresh": "Только телефоны с новым ключом каждый раз",
+	"picode.mobile.page.relayFreshDesc": "Так украденный ключ не откроет прошлые чаты. Включите, когда все подключённые телефоны обновлены; старые перестанут подключаться через релей."
 }

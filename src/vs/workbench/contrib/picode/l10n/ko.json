@@ -4097,5 +4097,21 @@
 	"picodePrefVoiceModelDesc": "PiCode 기본 모델 또는 직접 내려받은 Whisper 모델을 쓸 수 있습니다.",
 	"picodeVoiceFolderSetting": "직접 가진 Whisper 모델이 있는 폴더입니다.",
 	"picodeVoiceLanguageSetting": "모델의 언어입니다(예: en, es). 비워 두면 Whisper가 알아서 판단합니다.",
-	"picodeVoiceModelSetting": "받아쓰기에 사용할 모델입니다."
+	"picodeVoiceModelSetting": "받아쓰기에 사용할 모델입니다.",
+	"picode.mobile.relayEnabled": "집 밖에서도 직접 설정한 릴레이를 통해 휴대폰을 이 컴퓨터에 연결합니다. 채팅은 휴대폰과 이 컴퓨터에서 암호화되므로 릴레이는 내용을 읽을 수 없습니다.",
+	"picode.mobile.relayHost": "릴레이 주소입니다. 예: picode-relay.example.workers.dev",
+	"picode.mobile.page.away": "집 밖에서",
+	"picode.mobile.page.relay": "집 밖에서 휴대폰 사용",
+	"picode.mobile.page.relayDesc": "직접 설정한 릴레이를 통해 연결하므로 모바일 데이터에서도 작동합니다. 휴대폰과 이 컴퓨터 사이의 모든 내용은 암호화됩니다. 릴레이는 언제 연결했는지만 볼 수 있고, 내용은 절대 볼 수 없습니다.",
+	"picode.mobile.page.relayHost": "릴레이 주소",
+	"picode.mobile.page.relayHostDesc": "이름만 입력하세요. 예: picode-relay.example.workers.dev. 껐다가 다시 켜면 휴대폰에 새 키가 발급되어 다시 페어링해야 합니다.",
+	"picode.mobile.page.relayState": "릴레이",
+	"picode.mobile.page.relayOff": "꺼짐",
+	"picode.mobile.page.relayConnected": "연결됨",
+	"picode.mobile.page.relayTaken": "이 주소는 다른 컴퓨터의 것입니다",
+	"picode.mobile.page.relayOffline": "릴레이에 연결할 수 없습니다. 다시 시도하는 중…",
+	"picode.mobile.page.relayConnecting": "연결 중…",
+	"picode.mobile.relayRequireFreshKey": "연결할 때마다 새 키를 쓰는 휴대폰만 허용합니다. 페어링한 휴대폰이 모두 업데이트된 뒤에 켜세요.",
+	"picode.mobile.page.relayFresh": "매번 새 키를 쓰는 휴대폰만",
+	"picode.mobile.page.relayFreshDesc": "이렇게 하면 도난당한 키로 과거 채팅을 열 수 없습니다. 페어링한 휴대폰이 모두 업데이트된 뒤에 켜세요. 오래된 휴대폰은 릴레이로 연결되지 않습니다."
 }

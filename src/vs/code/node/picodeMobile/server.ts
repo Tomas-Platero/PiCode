@@ -24,6 +24,16 @@ import { unref } from './unref.js';
 import type { Session } from './session.js';
 import { homeView, listArtifacts, listProjects, readArtifact } from './workspace.js';
 
+/** What the bridge needs from a phone's connection: a real WebSocket, or one that arrives through the relay. */
+export interface BridgeSocket {
+	readonly readyState: number;
+	readonly OPEN: number;
+	send(data: string): void;
+	close(code?: number, reason?: string): void;
+	on(event: 'message', listener: (data: { toString(): string }, isBinary: boolean) => void): unknown;
+	on(event: 'close' | 'error', listener: () => void): unknown;
+}
+
 export interface BridgeServerOptions {
 	host: string;
 	port: number;
@@ -46,6 +56,8 @@ export interface BridgeServerOptions {
 
 export interface BridgeServer {
 	port: number;
+	/** Serve a phone that arrived by another road (the relay). `throttleKey` groups its failed pairing attempts. */
+	accept(socket: BridgeSocket, throttleKey: string): void;
 	/** Check live connections against the device store now, closing those of revoked devices. */
 	revalidate(): void;
 	close(): Promise<void>;
@@ -73,7 +85,7 @@ export function startBridgeServer(options: BridgeServerOptions): Promise<BridgeS
 	wss.on('error', () => { });
 
 	// Authenticated device per live socket, for revocation sweeps.
-	const authenticated = new Map<WebSocket, string>();
+	const authenticated = new Map<BridgeSocket, string>();
 
 	const broadcast = (message: ServerMessage) => {
 		const frame = JSON.stringify(message);
@@ -103,8 +115,7 @@ export function startBridgeServer(options: BridgeServerOptions): Promise<BridgeS
 	}, options.heartbeatMs ?? 20_000);
 	unref(heartbeat);
 
-	wss.on('connection', (ws, request) => {
-		const ip = request.socket.remoteAddress ?? 'unknown';
+	const onConnection = (ws: BridgeSocket, ip: string): void => {
 		const unsubscribers = new Map<string, () => void>();
 		const send = (message: ServerMessage) => {
 			if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(message));
@@ -293,7 +304,8 @@ export function startBridgeServer(options: BridgeServerOptions): Promise<BridgeS
 		};
 		ws.on('close', cleanup);
 		ws.on('error', cleanup);
-	});
+	};
+	wss.on('connection', (ws, request) => onConnection(ws, request.socket.remoteAddress ?? 'unknown'));
 
 	// Revocation: `devices revoke` edits the store; close live sockets of revoked devices.
 	const revalidate = () => {
@@ -309,6 +321,7 @@ export function startBridgeServer(options: BridgeServerOptions): Promise<BridgeS
 		httpServer.listen(options.port, options.host, () => {
 			resolve({
 				port: (httpServer.address() as AddressInfo).port,
+				accept: onConnection,
 				revalidate,
 				close: () =>
 					new Promise<void>((done) => {

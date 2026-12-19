@@ -8,7 +8,9 @@ import { AuthService, DeviceStore } from './auth.js';
 import { type BridgeChildConfig, type ChildCall, type ChildMessage, type ChildResult, type ControllerMessage, parseControllerMessage, startConfigProblem } from './childProtocol.js';
 import { DeviceActivity } from './deviceActivity.js';
 import { piLaunchSpec, sessionsDirOf } from './launch.js';
-import { buildPairingUri } from './pairingUri.js';
+import { buildPairingUri, buildRelayPairingUri } from './pairingUri.js';
+import { startRelayClient, type RelayClient } from './relayClient.js';
+import { decodeRelayKey } from './relayCrypto.js';
 import { startBridgeServer, type BridgeServer } from './server.js';
 import { SessionManager } from './sessionManager.js';
 import { loadOrCreateTlsIdentity, type TlsIdentity } from './tls.js';
@@ -28,6 +30,8 @@ export interface ChildChannel {
  */
 export function runBridgeChild(channel: ChildChannel, exit: () => void): void {
 	let server: BridgeServer | undefined;
+	let relay: RelayClient | undefined;
+	let relayConfig: BridgeChildConfig['relay'];
 	let manager: SessionManager | undefined;
 	let auth: AuthService | undefined;
 	let activity: DeviceActivity | undefined;
@@ -52,6 +56,7 @@ export function runBridgeChild(channel: ChildChannel, exit: () => void): void {
 			}
 			activity?.flush();
 			stopWatchingSessions?.();
+			relay?.close();
 			await server?.close(); // tells the phones first
 			manager?.closeAll();
 		} finally {
@@ -111,6 +116,22 @@ export function runBridgeChild(channel: ChildChannel, exit: () => void): void {
 					channel.send({ type: 'devices_changed' });
 				},
 			});
+			relayConfig = config.relay;
+			if (relayConfig !== undefined) {
+				const key = decodeRelayKey(relayConfig.key);
+				if (key === null) {
+					throw new Error('The relay key is not valid.');
+				}
+				relay = startRelayClient({
+					host: relayConfig.host,
+					room: relayConfig.room,
+					hostSecret: relayConfig.hostSecret,
+					key,
+					allowV1: relayConfig.requireFreshKey !== true,
+					accept: server.accept,
+					onState: state => channel.send({ type: 'relay_state', state }),
+				});
+			}
 			channel.send({ type: 'listening', port: server.port, fingerprint: identity.fingerprint });
 		} catch (error) {
 			channel.send({ type: 'failed', reason: error instanceof Error ? error.message : String(error) });
@@ -125,8 +146,12 @@ export function runBridgeChild(channel: ChildChannel, exit: () => void): void {
 		switch (call.kind) {
 			case 'pair': {
 				const { code, expiresAt } = auth.codes.issue();
+				if (relayConfig !== undefined) {
+					const uri = buildRelayPairingUri({ relay: relayConfig.host, room: relayConfig.room, key: relayConfig.key, code });
+					return { kind: 'pair', uri, code, expiresAt, fingerprint: '', viaRelay: true };
+				}
 				const uri = buildPairingUri({ host, port: server.port, code, fingerprint: identity.fingerprint });
-				return { kind: 'pair', uri, code, expiresAt, fingerprint: identity.fingerprint };
+				return { kind: 'pair', uri, code, expiresAt, fingerprint: identity.fingerprint, viaRelay: false };
 			}
 			case 'devices':
 				return {

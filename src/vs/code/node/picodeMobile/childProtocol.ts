@@ -9,6 +9,20 @@
  * them and the window gets them only through a later, explicit message.
  */
 
+import { isRelayIdentity, relayHostProblem } from './relayIdentity.js';
+
+/** Where to reach the relay and who this computer is there. Secrets: held in memory, never logged. */
+export interface BridgeRelayConfig {
+	readonly host: string;
+	readonly room: string;
+	readonly hostSecret: string;
+	readonly key: string;
+	/** Turn away phones that do not offer a fresh key per connection (v1). */
+	readonly requireFreshKey?: boolean;
+}
+
+export type RelayLinkState = 'connecting' | 'connected' | 'offline' | 'taken';
+
 export interface BridgeChildConfig {
 	/** The exact IP to bind. Never a wildcard address. */
 	readonly host: string;
@@ -23,6 +37,8 @@ export interface BridgeChildConfig {
 	readonly cliPath: string;
 	/** PiCode's own pi profile. */
 	readonly profileDir: string;
+	/** Also serve phones that arrive through the relay. Off when absent. */
+	readonly relay?: BridgeRelayConfig;
 }
 
 /** A paired phone, as the windows show it. No token, no hash. */
@@ -41,7 +57,7 @@ export type ChildCall =
 
 export type ChildResult =
 	/** The one-time code lives only in this reply and in the child's memory. */
-	| { readonly kind: 'pair'; readonly uri: string; readonly code: string; readonly expiresAt: number; readonly fingerprint: string }
+	| { readonly kind: 'pair'; readonly uri: string; readonly code: string; readonly expiresAt: number; readonly fingerprint: string; readonly viaRelay: boolean }
 	| { readonly kind: 'devices'; readonly devices: readonly DeviceView[] }
 	| { readonly kind: 'revoke'; readonly revoked: boolean };
 
@@ -57,6 +73,8 @@ export type ControllerMessage =
 export type ChildMessage =
 	| { readonly type: 'listening'; readonly port: number; readonly fingerprint: string }
 	| { readonly type: 'failed'; readonly reason: string }
+	/** How the link to the relay stands. */
+	| { readonly type: 'relay_state'; readonly state: RelayLinkState }
 	/** A phone paired, connected, disconnected or was revoked: windows may refresh their list. */
 	| { readonly type: 'devices_changed' }
 	/** A phone session started, changed or ended: the editor's list of conversations may need to look again. */
@@ -86,6 +104,12 @@ export function startConfigProblem(value: unknown): string | undefined {
 	for (const key of ['stateDir', 'execPath', 'cliPath', 'profileDir']) {
 		if (typeof c[key] !== 'string' || (c[key] as string).length === 0) {
 			return `Missing ${key}.`;
+		}
+	}
+	if (c['relay'] !== undefined) {
+		const relay = c['relay'] as Record<string, unknown> | null;
+		if (typeof relay !== 'object' || relay === null || typeof relay['host'] !== 'string' || relayHostProblem(relay['host']) !== undefined || !isRelayIdentity(relay) || (relay['requireFreshKey'] !== undefined && typeof relay['requireFreshKey'] !== 'boolean')) {
+			return 'The relay settings are not valid.';
 		}
 	}
 	return undefined;

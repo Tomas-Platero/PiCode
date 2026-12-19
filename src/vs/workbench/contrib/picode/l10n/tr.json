@@ -4097,5 +4097,21 @@
 	"picodePrefVoiceModelDesc": "PiCode'un kendi modeli veya sizin indirdiğiniz bir Whisper modeli.",
 	"picodeVoiceFolderSetting": "Kendi Whisper modelinizin bulunduğu klasör.",
 	"picodeVoiceLanguageSetting": "Modelinizin dili, örneğin en veya es. Boş bırakırsanız Whisper kendisi anlar.",
-	"picodeVoiceModelSetting": "Dikte hangi modeli kullanıyor."
+	"picodeVoiceModelSetting": "Dikte hangi modeli kullanıyor.",
+	"picode.mobile.relayEnabled": "Evde olmadığınızda telefonunuzu, kendinizin kurduğu bir röle üzerinden bu bilgisayara bağlayın. Sohbetleriniz telefonunuzda ve bu bilgisayarda şifrelenir, bu yüzden röle onları okuyamaz.",
+	"picode.mobile.relayHost": "Rölenizin adresi, örneğin picode-relay.example.workers.dev.",
+	"picode.mobile.page.away": "Evden uzakta",
+	"picode.mobile.page.relay": "Telefonumu evden uzakta kullan",
+	"picode.mobile.page.relayDesc": "Telefonunuz, sizin kurduğunuz bir röle üzerinden bağlanır, bu yüzden mobil veriyle de çalışır. Telefon ile bu bilgisayar arasındaki her şey şifrelidir: röle ne zaman bağlandığınızı görür ama ne yazdığınızı asla göremez.",
+	"picode.mobile.page.relayHost": "Röle adresi",
+	"picode.mobile.page.relayHostDesc": "Yalnızca ad, örneğin picode-relay.example.workers.dev. Kapatıp yeniden açarsanız telefonlarınız yeni bir anahtar alır ve yeniden eşleştirilmesi gerekir.",
+	"picode.mobile.page.relayState": "Röle",
+	"picode.mobile.page.relayOff": "Kapalı",
+	"picode.mobile.page.relayConnected": "Bağlı",
+	"picode.mobile.page.relayTaken": "Bu adres başka bir bilgisayara ait",
+	"picode.mobile.page.relayOffline": "Röleye ulaşılamıyor. Yeniden deneniyor…",
+	"picode.mobile.page.relayConnecting": "Bağlanıyor…",
+	"picode.mobile.relayRequireFreshKey": "Yalnızca her bağlantıda yeni bir anahtar kullanan telefonları kabul et. Eşleştirdiğiniz tüm telefonlar güncellendiğinde açın.",
+	"picode.mobile.page.relayFresh": "Yalnızca her seferinde yeni anahtar kullanan telefonlar",
+	"picode.mobile.page.relayFreshDesc": "Böylece çalınan bir anahtar geçmiş sohbetleri açamaz. Eşleştirdiğiniz tüm telefonlar güncellendiğinde açın; eskileri röle üzerinden bağlanamaz."
 }

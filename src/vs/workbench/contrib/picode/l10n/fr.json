@@ -4097,5 +4097,21 @@
 	"picodePrefVoiceModelDesc": "Le modèle de PiCode, ou un modèle Whisper que vous avez téléchargé vous-même.",
 	"picodeVoiceFolderSetting": "Le dossier de votre propre modèle Whisper.",
 	"picodeVoiceLanguageSetting": "La langue de votre modèle, par exemple en ou es. Laissez vide et Whisper la détecte.",
-	"picodeVoiceModelSetting": "Le modèle utilisé par la dictée."
+	"picodeVoiceModelSetting": "Le modèle utilisé par la dictée.",
+	"picode.mobile.relayEnabled": "Joignez votre téléphone à cet ordinateur quand vous n'êtes pas chez vous, via un relais que vous configurez. Vos discussions sont chiffrées sur votre téléphone et sur cet ordinateur : le relais ne peut pas les lire.",
+	"picode.mobile.relayHost": "L'adresse de votre relais, par exemple picode-relay.example.workers.dev.",
+	"picode.mobile.page.away": "Hors de chez vous",
+	"picode.mobile.page.relay": "Utiliser mon téléphone hors de chez moi",
+	"picode.mobile.page.relayDesc": "Votre téléphone se connecte via un relais que vous configurez, donc ça marche aussi en données mobiles. Tout est chiffré entre votre téléphone et cet ordinateur : le relais voit quand vous vous connectez, jamais ce que vous dites.",
+	"picode.mobile.page.relayHost": "Adresse du relais",
+	"picode.mobile.page.relayHostDesc": "Uniquement le nom, comme picode-relay.example.workers.dev. Si vous l'éteignez puis le rallumez, vos téléphones reçoivent une nouvelle clé et doivent être associés de nouveau.",
+	"picode.mobile.page.relayState": "Relais",
+	"picode.mobile.page.relayOff": "Désactivé",
+	"picode.mobile.page.relayConnected": "Connecté",
+	"picode.mobile.page.relayTaken": "Cette adresse appartient à un autre ordinateur",
+	"picode.mobile.page.relayOffline": "Impossible de joindre le relais. Nouvelle tentative…",
+	"picode.mobile.page.relayConnecting": "Connexion…",
+	"picode.mobile.relayRequireFreshKey": "N'accepter que les téléphones qui utilisent une nouvelle clé à chaque connexion. Activez-le quand tous vos téléphones associés sont à jour.",
+	"picode.mobile.page.relayFresh": "Uniquement les téléphones avec une nouvelle clé à chaque fois",
+	"picode.mobile.page.relayFreshDesc": "Ainsi, une clé volée ne peut pas ouvrir les discussions passées. Activez-le quand tous vos téléphones associés sont à jour ; les plus anciens ne pourront plus se connecter via le relais."
 }

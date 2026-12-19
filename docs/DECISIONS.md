@@ -2647,17 +2647,16 @@ Detalle: [`MOBILE.md`](MOBILE.md) y el plan completo en [`mobile-remote-control.
 
 ## ADR-059 — Remote Mobile away from home: a blind relay with end-to-end encryption
 
-**Fecha:** 2026-12-19 · **Estado:** propuesta (diseño; nada construido)
+**Fecha:** 2026-12-19 · **Estado:** aceptada; lado del PC construido, falta la app Android y desplegar el relé
 
-**Contexto:** Remote Mobile (ADR-058) only reaches the computer through its own address, the local network or Tailscale. `PiCode-mobile/relay` is a Cloudflare relay that forwards frames it cannot read, but PiCode has no client for it and neither side encrypts end to end, which the relay assumes.
+**Contexto:** Remote Mobile (ADR-058) only reached the computer through its own address, the local network or Tailscale. `PiCode-mobile/relay` is a Cloudflare relay that forwards frames it cannot read.
 
-**Qué se propone.**
-- **A second way to the same server.** PiCode connects out to the relay as host; each phone becomes a virtual connection in `server.ts`. Messages, pairing, folders and revoke do not change.
-- **Noise `NK`:** the phone already knows the computer's public key from the QR; each connection uses fresh keys (X25519, HKDF-SHA256, ChaCha20-Poly1305), so pairing codes and tokens never reach the relay and a stolen key does not open past chats.
-- **Rooms:** a random 128-bit room, claimed by a host secret kept in the system's secure store; revoking all or turning it off rotates room and key.
-- **Large messages are chunked** inside the channel (the relay caps a frame at 1 MiB).
-- **Off by default,** with its own switch. Who hosts the relay, and whether the hosted one is Pro, is the owner's decision: recommended is self-hosting for free plus a hosted service in Pro, after measuring the real cost.
+**Qué se decide.**
+- **A second road to the same server.** PiCode connects out to the relay as host; each phone becomes a virtual connection (`server.accept`). Messages, pairing, folders and revoking do not change.
+- **The format is the phone project's** (`PiCode-mobile/docs/RELAY-E2E.md`: shared key `K` in the QR, AES-GCM, counters). PiCode adds, compatibly: an optional fresh X25519 key per connection (v2, forward secrecy), chunking of messages over 256 KiB, a pairing-attempt limit **per room**, a 10-second handshake, and keeping room, secret and key encrypted in the system's secure store (the relay stays off if it is not available).
+- **Off by default,** own switch and own address; turning it off forgets the keys, so the next time starts with a new room.
+- **Who hosts the relay** (free self-hosting plus a hosted one in Pro, or only self-hosting) is the owner's decision, after measuring the cost.
 
-**Consecuencias.** No new dependency on the PC (`node:crypto`); Android needs one (Tink or BouncyCastle), picked after a shared-vector test. A release carrying it is a full release.
+**Consecuencias.** No new dependency on the PC (`node:crypto`, `ws`). Android needs X25519 for v2 (Tink or BouncyCastle). A release carrying it is a full release.
 
-Detalle y trabajo por cortes: [`MOBILE-RELE.md`](MOBILE-RELE.md).
+Detalle: [`MOBILE-RELE.md`](MOBILE-RELE.md).

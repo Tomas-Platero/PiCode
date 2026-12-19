@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { type BridgeChildConfig, startConfigProblem } from './childProtocol.js';
 import { checkFolders, type FolderRules } from './folders.js';
 import { addressProblem, type OfferedAddress } from './network.js';
+import { relayHostProblem, type RelayIdentity } from './relayIdentity.js';
 
 /** The user's choices, as the settings hold them. */
 export interface MobileSettings {
@@ -14,6 +15,12 @@ export interface MobileSettings {
 	readonly host: string;
 	readonly port: number;
 	readonly folders: readonly string[];
+	/** Also reach this computer through the relay, away from home. Off by default. */
+	readonly relayEnabled: boolean;
+	/** The relay's address, like `picode-relay.example.workers.dev`. */
+	readonly relayHost: string;
+	/** Refuse phones that cannot use a fresh key per connection. Off until every paired phone can. */
+	readonly relayRequireFreshKey: boolean;
 }
 
 /** Where things are on this computer. */
@@ -32,6 +39,9 @@ export const MOBILE_SETTING_ENABLED = 'picode.mobile.enabled';
 export const MOBILE_SETTING_HOST = 'picode.mobile.host';
 export const MOBILE_SETTING_PORT = 'picode.mobile.port';
 export const MOBILE_SETTING_FOLDERS = 'picode.mobile.folders';
+export const MOBILE_SETTING_RELAY_ENABLED = 'picode.mobile.relayEnabled';
+export const MOBILE_SETTING_RELAY_HOST = 'picode.mobile.relayHost';
+export const MOBILE_SETTING_RELAY_REQUIRE_FRESH = 'picode.mobile.relayRequireFreshKey';
 
 export const DEFAULT_MOBILE_HOST = '127.0.0.1';
 export const DEFAULT_MOBILE_PORT = 8787;
@@ -51,7 +61,11 @@ export interface MobileEnvironment {
 }
 
 /** What to start the bridge with, or why it cannot start. Feature off is not an error: it is `undefined`. */
-export function childConfigFor(settings: MobileSettings, paths: MobilePaths, environment: MobileEnvironment): BridgeChildConfig | { readonly problem: string } | undefined {
+/**
+ * What to start the bridge with, or why it cannot start. `relay` is this computer's room at the relay,
+ * read from the secure store; it is needed only when the relay is on.
+ */
+export function childConfigFor(settings: MobileSettings, paths: MobilePaths, environment: MobileEnvironment, relay?: RelayIdentity): BridgeChildConfig | { readonly problem: string } | undefined {
 	if (!settings.enabled) {
 		return undefined;
 	}
@@ -67,6 +81,17 @@ export function childConfigFor(settings: MobileSettings, paths: MobilePaths, env
 	if (folders.rejected.length > 0) {
 		return { problem: `${folders.rejected[0].path}: ${folders.rejected[0].reason}` };
 	}
+	let relayConfig: BridgeChildConfig['relay'];
+	if (settings.relayEnabled) {
+		const hostIssue = relayHostProblem(settings.relayHost);
+		if (hostIssue !== undefined) {
+			return { problem: hostIssue };
+		}
+		if (relay === undefined) {
+			return { problem: 'PiCode could not keep the relay keys safe on this computer, so the relay stays off.' };
+		}
+		relayConfig = { host: settings.relayHost.trim().toLowerCase(), room: relay.room, hostSecret: relay.hostSecret, key: relay.key, ...(settings.relayRequireFreshKey ? { requireFreshKey: true } : {}) };
+	}
 	const config: BridgeChildConfig = {
 		host: settings.host,
 		port: settings.port,
@@ -75,6 +100,7 @@ export function childConfigFor(settings: MobileSettings, paths: MobilePaths, env
 		execPath: paths.execPath,
 		cliPath: piCliPath(paths.distributionRoot),
 		profileDir: paths.profileDir,
+		...(relayConfig !== undefined ? { relay: relayConfig } : {}),
 	};
 	const problem = startConfigProblem(config);
 	return problem === undefined ? config : { problem };
