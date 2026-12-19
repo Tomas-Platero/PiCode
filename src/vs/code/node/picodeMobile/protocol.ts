@@ -5,6 +5,7 @@
 
 import type { MemoryDetail, MemoryItem, MemoryOverview } from './memory.js';
 import type { PerformanceSnapshot } from './performance.js';
+import type { ProcessList } from './processes.js';
 import type { ArtifactItem, ProjectItem } from './workspace.js';
 
 /**
@@ -94,6 +95,7 @@ export type ClientMessage =
 	| { type: 'list_artifacts'; project?: string }
 	| { type: 'get_artifact'; id: string }
 	| { type: 'get_performance' }
+	| { type: 'get_processes' }
 	| { type: 'get_memory' }
 	| { type: 'list_memories'; project?: string; query?: string }
 	| { type: 'get_memory_item'; id: number }
@@ -123,6 +125,7 @@ export type ServerMessage =
 	| { type: 'artifacts'; project: string | null; items: ArtifactItem[] }
 	| { type: 'artifact'; id: string; name: string; mime: string; size: number; data: string }
 	| ({ type: 'performance' } & PerformanceSnapshot)
+	| ({ type: 'processes' } & ProcessList)
 	| ({ type: 'memory' } & MemoryOverview)
 	| { type: 'memories'; project: string | null; query: string | null; available: boolean; items: MemoryItem[] }
 	| ({ type: 'memory_item' } & MemoryDetail)
@@ -184,6 +187,8 @@ export function parseClientMessage(value: unknown): ClientMessage | string {
 		}
 		case 'get_performance':
 			return { type: 'get_performance' };
+		case 'get_processes':
+			return { type: 'get_processes' };
 		case 'get_memory':
 			return { type: 'get_memory' };
 		case 'list_memories': {

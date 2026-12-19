@@ -24,6 +24,7 @@ import { unref } from './unref.js';
 import type { Session } from './session.js';
 import { httpGetJson, listMemories, memoryOverview, readMemory, type GetJson } from './memory.js';
 import { PerformanceMonitor } from './performance.js';
+import { ProcessMonitor } from './processes.js';
 import { homeView, listArtifacts, listProjects, readArtifact } from './workspace.js';
 
 /** What the bridge needs from a phone's connection: a real WebSocket, or one that arrives through the relay. */
@@ -42,6 +43,8 @@ export interface BridgeServerOptions {
 	manager: SessionManager;
 	/** Where processor and memory readings come from; tests pass a fake one. */
 	performance?: PerformanceMonitor;
+	/** Where the list of running programs comes from; tests pass a fake one. */
+	processes?: ProcessMonitor;
 	/** Where the memory engine answers from; tests pass a fake one. */
 	memory?: GetJson;
 	/** Required: there is no unauthenticated mode. */
@@ -79,6 +82,7 @@ const CLOSE_GOING_AWAY = 1001;
 export function startBridgeServer(options: BridgeServerOptions): Promise<BridgeServer> {
 	const { manager, auth } = options;
 	const performance = options.performance ?? new PerformanceMonitor();
+	const processes = options.processes ?? new ProcessMonitor();
 	const memory = options.memory ?? httpGetJson();
 
 	const onHttpRequest: Parameters<typeof createHttpServer>[1] = (_req, res) => {
@@ -194,6 +198,9 @@ export function startBridgeServer(options: BridgeServerOptions): Promise<BridgeS
 					break;
 				case 'get_performance':
 					send({ type: 'performance', ...(await performance.sample()) });
+					break;
+				case 'get_processes':
+					send({ type: 'processes', ...(await processes.list()) });
 					break;
 				case 'get_memory':
 					send({ type: 'memory', ...(await memoryOverview(memory)) });

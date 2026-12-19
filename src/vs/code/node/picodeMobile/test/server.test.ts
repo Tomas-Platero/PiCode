@@ -531,6 +531,10 @@ test('get_home and list_projects answer a paired phone with its folders and noth
 	assert.ok(perf.memory.total > 0 && perf.memory.used > 0 && perf.memory.used <= perf.memory.total);
 	assert.ok(perf.picode === undefined || (perf.picode.memory > 0 && perf.picode.processes > 0));
 	assert.deepEqual(Object.keys(perf).filter((k) => !['type', 'at', 'cpuPercent', 'cores', 'memory', 'picode', 'uptimeSec'].includes(k)), [], 'only plain numbers leave the computer');
+	c.send({ type: 'get_processes' });
+	const programs = await c.waitFor((m) => m.type === 'processes');
+	assert.ok(Array.isArray(programs.items) && typeof programs.available === 'boolean');
+	assert.ok(programs.items.every((p: Msg) => typeof p.pid === 'number' && typeof p.label === 'string' && !('commandLine' in p)));
 	c.send({ type: 'get_memory' });
 	const memory = await c.waitFor((m) => m.type === 'memory');
 	assert.ok(memory.state === 'ready' || memory.state === 'stopped');
@@ -545,9 +549,10 @@ test('an unauthenticated client gets no home, projects or artifacts', async () =
 	c.send({ type: 'get_home' });
 	c.send({ type: 'get_performance' });
 	c.send({ type: 'get_memory' });
+	c.send({ type: 'get_processes' });
 	const closed = await c.closed;
 	assert.ok(closed.code >= 4000 || closed.code === 1008, `closed with ${closed.code}`);
-	assert.ok(!c.messages.some((m) => m.type === 'home' || m.type === 'performance' || m.type === 'memory'));
+	assert.ok(!c.messages.some((m) => m.type === 'home' || m.type === 'performance' || m.type === 'memory' || m.type === 'processes'));
 });
 
 test('one writer per conversation: one open in PiCode or already running on a phone cannot be resumed', async () => {
