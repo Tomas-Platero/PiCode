@@ -45,6 +45,7 @@ import { editorTools, toolSetSignature, type EditorToolInfo } from './mcpTools';
 import { toolInputText, toolOutputText, toolProgress } from './progress';
 import { appendDelta, commandEnded, commandStarted, extractCommandText, extractStreamText, forgetCommand, isStreamedCommand } from './command-output';
 import { firstCacheMiss, piNotice, type PiNotices } from './pi-notices';
+import { computerLabels } from './computer-labels';
 import { COMPUTER_ACTION_TOOL, COMPUTER_SCREENSHOT_TOOL, COMPUTER_SETTING, COMPUTER_TOOLS, computerControlExtension } from './computer-control';
 import { createComputerHelper, type ComputerHelper } from './computer-helper';
 import { isMemoryTool, isMemoryWriteCall, memoryCard, memoryCardData, memoryToolCard, type MemoryCard, type MemoryCardState } from './memory-cards';
@@ -554,14 +555,7 @@ function computerExtension(turn: TurnHolder, log: (line: string) => void): PiInl
 		enabled: () => vscode.workspace.getConfiguration().get<boolean>(COMPUTER_SETTING, false),
 		helper: computerHelper,
 		ask: async (title, options) => selectAnswerText(await askExtensionInChat(turn, 'select', title, undefined, options, log)),
-		labels: {
-			allow: vscode.l10n.t('Allow'),
-			deny: vscode.l10n.t('Don\'t allow'),
-			askUse: app => vscode.l10n.t('Let PiCode see {0} and use the mouse and keyboard in it?', app),
-			askView: app => vscode.l10n.t('Let PiCode look at {0}? It will not click or type there.', app),
-			using: app => vscode.l10n.t('PiCode is using {0}', app),
-			looking: app => vscode.l10n.t('PiCode is looking at {0}', app),
-		},
+		labels: computerLabels(),
 	}) as unknown as PiInlineExtension;
 }
 
