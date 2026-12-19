@@ -5,7 +5,7 @@
 
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import WebSocket from 'ws';
@@ -46,7 +46,7 @@ before(async () => {
 	seed('a.jsonl', '11111111-aaaa', join(root, 'proj'), 'old question');
 	storedA = join(sessionsDir, 'x', 'a.jsonl');
 	seed('b.jsonl', '22222222-bbbb', outside, 'secret question');
-	manager = new SessionManager({ allowedRoots: [root], launch, logLimit: 100, sessionsDir });
+	manager = new SessionManager({ allowedRoots: [root], launch, logLimit: 100, sessionsDir, mirrorPollMs: 25 });
 	auth = new AuthService({
 		store: new DeviceStore(join(base, 'devices.json')),
 		// generous: every test client connects from 127.0.0.1
@@ -555,29 +555,82 @@ test('an unauthenticated client gets no home, projects or artifacts', async () =
 	assert.ok(!c.messages.some((m) => m.type === 'home' || m.type === 'performance' || m.type === 'memory' || m.type === 'processes'));
 });
 
-test('one writer per conversation: one open in PiCode or already running on a phone cannot be resumed', async () => {
-	manager.closeAll(); // earlier tests leave chats running, and a bridge only runs a few at once
-	const stored = storedA;
-	const resume = async (expected: 'created' | RegExp) => {
-		const c = await connect();
-		c.send({ type: 'create_session', resumeId: '11111111-aaaa', cwd: root });
-		if (expected === 'created') {
-			const { session } = await c.waitFor((m) => m.type === 'session_created');
-			c.ws.close();
-			return session.sessionId as string;
-		}
-		const refused = await c.waitFor((m) => m.type === 'error');
-		assert.match(refused.message, expected);
-		c.ws.close();
-		return undefined;
-	};
-	manager.setHeld([stored.toUpperCase().replace(/\\/g, '/')]); // another spelling of the same file
-	await resume(/open in PiCode on your computer/);
+test('a conversation open in PiCode is mirrored read-only on the phone', async () => {
+	manager.closeAll();
+	manager.setHeld([storedA.toUpperCase().replace(/\\/g, '/')]); // another spelling of the same file
+	const c = await connect();
+	lastLaunch = undefined;
+	c.send({ type: 'create_session', resumeId: '11111111-aaaa', cwd: root });
+	const { session } = await c.waitFor((m) => m.type === 'session_created');
+	assert.equal(session.name, 'old question');
+	assert.equal(session.running, false);
+	assert.equal(lastLaunch, undefined, 'a mirror never starts pi');
+	const attached = await c.waitFor((m) => m.type === 'attached');
+	assert.equal(attached.gap, false);
+
+	c.send({ type: 'command', sessionId: session.sessionId, id: 'h1', command: { type: 'get_messages' } });
+	const history = await c.waitFor((m) => m.type === 'response' && m.id === 'h1');
+	assert.equal(history.response.success, true);
+	assert.deepEqual(history.response.data.messages.map((m: Msg) => m.role), ['user']);
+	assert.equal(history.response.data.messages[0].content, 'old question');
+
+	c.send({ type: 'command', sessionId: session.sessionId, id: 'p1', command: { type: 'prompt', message: 'hello' } });
+	const refused = await c.waitFor((m) => m.type === 'response' && m.id === 'p1');
+	assert.equal(refused.response.success, false);
+	assert.match(refused.response.error, /open in PiCode on your computer/);
+	const notice = await c.waitFor((m) => m.type === 'event' && m.event.type === 'message_end' && m.event.message?.stopReason === 'error');
+	assert.match(notice.event.message.errorMessage, /open in PiCode on your computer/);
+
+	// The editor's chat keeps writing: new messages and a rename arrive live.
+	appendFileSync(storedA, JSON.stringify({ type: 'message', message: { role: 'assistant', content: [{ type: 'text', text: 'from the editor' }], stopReason: 'stop' } }) + '\n');
+	const started = await c.waitFor((m) => m.type === 'event' && m.event.type === 'message_start' && m.event.message?.role === 'assistant');
+	const ended = await c.waitFor((m) => m.type === 'event' && m.event.type === 'message_end' && m.event.message?.stopReason === 'stop');
+	assert.equal(started.event.message.content[0].text, 'from the editor');
+	assert.equal(ended.event.message.content[0].text, 'from the editor');
+	assert.ok(ended.seq > started.seq);
+	appendFileSync(storedA, JSON.stringify({ type: 'session_info', name: 'Renamed in PiCode' }) + '\n');
+	await c.waitFor((m) => m.type === 'session_updated' && m.session.sessionId === session.sessionId && m.session.name === 'Renamed in PiCode');
+
+	// Asking again for the same held conversation returns the same mirror, not a second one.
+	c.messages.length = 0;
+	c.send({ type: 'create_session', resumeId: '11111111-aaaa' });
+	const again = await c.waitFor((m) => m.type === 'session_created');
+	assert.equal(again.session.sessionId, session.sessionId);
+
+	c.send({ type: 'close_session', sessionId: session.sessionId });
+	await c.waitFor((m) => m.type === 'session_closed' && m.sessionId === session.sessionId);
+	c.ws.close();
 	manager.setHeld([]);
-	const running = await resume('created');
-	await resume(/already running/);
-	manager.close(running!);
-	assert.ok(await resume('created'), 'once the first one is closed the conversation can be resumed again');
+});
+
+test('one writer per conversation: a running conversation cannot be resumed twice, and a released mirror gives way to a normal session', async () => {
+	manager.closeAll(); // earlier tests leave chats running, and a bridge only runs a few at once
+	manager.setHeld([storedA.toUpperCase().replace(/\\/g, '/')]);
+	const watcher = await connect();
+	watcher.send({ type: 'create_session', resumeId: '11111111-aaaa', cwd: root });
+	const { session: mirror } = await watcher.waitFor((m) => m.type === 'session_created');
+
+	manager.setHeld([]); // the editor closes the chat
+	const c = await connect();
+	lastLaunch = undefined;
+	c.send({ type: 'create_session', resumeId: '11111111-aaaa', cwd: root });
+	await watcher.waitFor((m) => m.type === 'session_closed' && m.sessionId === mirror.sessionId);
+	const { session: running } = await c.waitFor((m) => m.type === 'session_created');
+	assert.notEqual(running.sessionId, mirror.sessionId);
+	assert.equal((lastLaunch as { resumeId?: string } | undefined)?.resumeId, '11111111-aaaa', 'the released conversation opens with a real pi process');
+
+	c.messages.length = 0;
+	c.send({ type: 'create_session', resumeId: '11111111-aaaa', cwd: root });
+	assert.match((await c.waitFor((m) => m.type === 'error')).message, /already running/);
+	manager.close(running.sessionId);
+
+	c.messages.length = 0;
+	c.send({ type: 'create_session', resumeId: '11111111-aaaa', cwd: root });
+	const { session: reopened } = await c.waitFor((m) => m.type === 'session_created');
+	assert.ok(reopened.sessionId, 'once the first one is closed the conversation can be resumed again');
+	manager.close(reopened.sessionId);
+	watcher.ws.close();
+	c.ws.close();
 });
 
 test('a chat the phone starts is named after its first message, with a phone in front', async () => {

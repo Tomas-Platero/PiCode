@@ -100,7 +100,7 @@ function summarize(path: string, modified: number, isAllowedCwd: (cwd: string) =
 		}
 	}
 	if (!id || !cwd || !isSessionId(id) || !isAllowedCwd(cwd)) return undefined;
-	const title = shorten(named ?? firstAsk ?? '');
+	const title = shortenTitle(named ?? firstAsk ?? '');
 	if (!title) return undefined;
 	return { id, cwd, title, modified: Math.round(modified), file: path };
 }
@@ -116,7 +116,7 @@ function readHead(path: string): string {
 	}
 }
 
-function textOf(content: unknown): string | undefined {
+export function textOf(content: unknown): string | undefined {
 	if (typeof content === 'string') return content;
 	if (Array.isArray(content)) {
 		const parts = content.flatMap((part) => (part?.type === 'text' && typeof part.text === 'string' ? [part.text] : []));
@@ -125,7 +125,7 @@ function textOf(content: unknown): string | undefined {
 	return undefined;
 }
 
-function shorten(text: string): string {
+export function shortenTitle(text: string): string {
 	const clean = text.replace(/\s+/g, ' ').trim();
 	return clean.length <= MAX_TITLE ? clean : `${clean.slice(0, MAX_TITLE - 1)}…`;
 }

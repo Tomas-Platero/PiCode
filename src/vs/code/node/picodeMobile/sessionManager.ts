@@ -7,9 +7,10 @@ import { randomUUID } from 'node:crypto';
 import { readdirSync, realpathSync, statSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { isSessionId, listHistory, listTranscripts, type HistoryItem, type StoredTranscript } from './history.js';
+import { MirrorSession } from './mirrorSession.js';
 import type { PiLaunchSpec } from './piProcess.js';
 import type { SessionInfo } from './protocol.js';
-import { Session } from './session.js';
+import { Session, type BridgeSession } from './session.js';
 import type { WorkspaceOptions } from './workspace.js';
 
 export type SessionUpdate = { type: 'updated'; session: SessionInfo } | { type: 'closed'; sessionId: string };
@@ -23,6 +24,8 @@ export interface SessionManagerOptions {
 	sessionsDir: string;
 	maxSessions?: number;
 	logLimit?: number;
+	/** How often a read-only mirror checks its transcript for new messages. Tests use a small value. */
+	mirrorPollMs?: number;
 	onStderr?(sessionId: string, text: string): void;
 }
 
@@ -30,7 +33,7 @@ const MAX_RESUME_LOOKUP = 400;
 
 export class SessionManager {
 	private readonly roots: string[];
-	private readonly sessions = new Map<string, Session>();
+	private readonly sessions = new Map<string, BridgeSession>();
 	private readonly options: SessionManagerOptions;
 	private readonly watchers = new Set<(update: SessionUpdate) => void>();
 	/** The transcript each live session writes to, for sessions that resumed a stored conversation. */
@@ -118,8 +121,8 @@ export class SessionManager {
 		return { path: real, parent: this.roots.includes(real) ? null : dirname(real), folders };
 	}
 
-	async create(request: { cwd?: string; name?: string; resumeId?: string }): Promise<Session> {
-		const live = [...this.sessions.values()].filter((s) => !s.exited).length;
+	async create(request: { cwd?: string; name?: string; resumeId?: string }): Promise<BridgeSession> {
+		const live = [...this.sessions.values()].filter((s) => !s.exited && !(s instanceof MirrorSession)).length;
 		if (live >= (this.options.maxSessions ?? 8)) throw new Error('too many active sessions');
 
 		let requestedCwd = request.cwd;
@@ -132,10 +135,31 @@ export class SessionManager {
 			if (!stored) throw new Error('that conversation is not available');
 			// One writer per conversation: pi appends to the file without locking it.
 			if (this.held.has(transcriptKey(stored.file))) {
-				throw new Error('That conversation is open in PiCode on your computer. Close it there, or start a new chat.');
+				// A PiCode chat owns the file. The phone gets a read-only mirror instead of a second writer.
+				const existing = this.mirrorFor(stored.file);
+				if (existing) return existing;
+				const id = randomUUID();
+				const mirror = new MirrorSession({
+					id,
+					cwd: this.resolveCwd(stored.cwd),
+					file: stored.file,
+					logLimit: this.options.logLimit,
+					pollMs: this.options.mirrorPollMs,
+					onInfoChange: (changed) => {
+						if (this.sessions.get(id) === changed) this.notify({ type: 'updated', session: changed.info() });
+					},
+				});
+				mirror.start();
+				this.sessions.set(id, mirror);
+				this.transcripts.set(id, stored.file);
+				return mirror;
 			}
-			if ([...this.transcripts].some(([sessionId, file]) => file === stored.file && this.sessions.get(sessionId)?.exited === false)) {
+			if ([...this.transcripts].some(([sessionId, file]) => file === stored.file && !(this.sessions.get(sessionId) instanceof MirrorSession) && this.sessions.get(sessionId)?.exited === false)) {
 				throw new Error('That conversation is already running. Open it from your running chats.');
+			}
+			// The editor let go of the file. A normal session owns it now, so any old mirror of it stops.
+			for (const [sessionId, file] of [...this.transcripts]) {
+				if (file === stored.file && this.sessions.get(sessionId) instanceof MirrorSession) this.close(sessionId);
 			}
 			requestedCwd = stored.cwd;
 			resumedFile = stored.file;
@@ -157,7 +181,7 @@ export class SessionManager {
 		if (resumedFile !== undefined) this.transcripts.set(id, resumedFile);
 		else this.fresh.add(id);
 
-		if (request.name) {
+		if (request.name && !(session instanceof MirrorSession)) {
 			// Sent as an RPC command, never as argv: client text must not reach a shell.
 			try {
 				const response = await session.proc.request({ type: 'set_session_name', name: request.name }, 10_000);
@@ -169,12 +193,21 @@ export class SessionManager {
 		return session;
 	}
 
+	private mirrorFor(file: string): MirrorSession | undefined {
+		for (const [sessionId, transcript] of this.transcripts) {
+			if (transcript !== file) continue;
+			const session = this.sessions.get(sessionId);
+			if (session instanceof MirrorSession) return session;
+		}
+		return undefined;
+	}
+
 	/**
 	 * A chat the phone starts is named after its first message, with a phone in front, so the list of
 	 * conversations in PiCode shows where it came from. A chat that already has a name, or that
 	 * resumed an older conversation, keeps what it has. Never stops the message from going through.
 	 */
-	async nameFromFirstPrompt(session: Session, text: unknown): Promise<void> {
+	async nameFromFirstPrompt(session: BridgeSession, text: unknown): Promise<void> {
 		if (!this.fresh.delete(session.id) || session.name || typeof text !== 'string') return;
 		const clean = text.replace(/\s+/g, ' ').trim();
 		if (!clean) return;
@@ -187,7 +220,7 @@ export class SessionManager {
 		}
 	}
 
-	get(id: string): Session | undefined {
+	get(id: string): BridgeSession | undefined {
 		return this.sessions.get(id);
 	}
 

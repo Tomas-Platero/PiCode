@@ -21,13 +21,13 @@ import {
 } from './protocol.js';
 import type { SessionManager } from './sessionManager.js';
 import { unref } from './unref.js';
-import type { Session } from './session.js';
+import type { BridgeSession } from './session.js';
 import { httpGetJson, listMemories, memoryOverview, readMemory, type GetJson } from './memory.js';
 import { PerformanceMonitor } from './performance.js';
 import { ProcessMonitor } from './processes.js';
 import { homeView, listArtifacts, listProjects, readArtifact } from './workspace.js';
 
-/** What the bridge needs from a phone's connection: a real WebSocket, or one that arrives through the relay. */
+/** What the bridge needs from a phone's connection: a real WebSocket, or one that arrives through the away-from-home tunnel. */
 export interface BridgeSocket {
 	readonly readyState: number;
 	readonly OPEN: number;
@@ -65,7 +65,7 @@ export interface BridgeServerOptions {
 
 export interface BridgeServer {
 	port: number;
-	/** Serve a phone that arrived by another road (the relay). `throttleKey` groups its failed pairing attempts. */
+	/** Serve a phone that arrived by another road (the away-from-home tunnel). `throttleKey` groups its failed pairing attempts. */
 	accept(socket: BridgeSocket, throttleKey: string): void;
 	/** Check live connections against the device store now, closing those of revoked devices. */
 	revalidate(): void;
@@ -137,7 +137,7 @@ export function startBridgeServer(options: BridgeServerOptions): Promise<BridgeS
 			if (!authenticated.has(ws)) ws.close(CLOSE_UNAUTHENTICATED, 'authentication timeout');
 		}, options.authDeadlineMs ?? 10_000);
 
-		const attach = (session: Session, since: number) => {
+		const attach = (session: BridgeSession, since: number) => {
 			unsubscribers.get(session.id)?.();
 			const subscription = session.subscribe(
 				(entry) => send({ type: 'event', sessionId: session.id, seq: entry.seq, event: entry.event }),
@@ -156,7 +156,7 @@ export function startBridgeServer(options: BridgeServerOptions): Promise<BridgeS
 			}
 		};
 
-		const requireSession = (sessionId: string): Session => {
+		const requireSession = (sessionId: string): BridgeSession => {
 			const session = manager.get(sessionId);
 			if (!session) throw new Error('unknown session');
 			return session;

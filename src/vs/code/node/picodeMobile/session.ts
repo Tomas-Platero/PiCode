@@ -21,6 +21,30 @@ export interface Subscription {
 	unsubscribe(): void;
 }
 
+/** What the server needs from a pi process or a stand-in: commands and fire-and-forget writes. */
+export interface SessionProcess {
+	request(command: JsonObject, timeoutMs?: number): Promise<JsonObject>;
+	write(record: JsonObject): void;
+	stop(graceMs?: number): void;
+}
+
+/** A bridge session: one pi process, or a read-only mirror of a transcript open in PiCode. */
+export interface BridgeSession {
+	readonly id: string;
+	readonly cwd: string;
+	readonly createdAt: number;
+	proc: SessionProcess;
+	running: boolean;
+	lastActivity: number;
+	exited: boolean;
+	name: string | null;
+	start(): void;
+	restartIfIdle(minGapMs?: number): boolean;
+	info(): SessionInfo;
+	subscribe(listener: (entry: LoggedEvent) => void, since?: number): Subscription;
+	announceApprovalResolved(id: string): void;
+}
+
 export interface SessionOptions {
 	id: string;
 	cwd: string;
@@ -29,7 +53,7 @@ export interface SessionOptions {
 	logLimit?: number;
 	onStderr?(text: string): void;
 	/** Called when running / exited / name changes, so devices that are not attached still hear about it. */
-	onInfoChange?(session: Session): void;
+	onInfoChange?(session: BridgeSession): void;
 }
 
 /**
@@ -37,7 +61,7 @@ export interface SessionOptions {
 * (except command responses) gets a monotonically increasing `seq`, so a
 * client that reconnects can resume with `since` and receive what it missed.
 */
-export class Session {
+export class Session implements BridgeSession {
 	readonly id: string;
 	readonly cwd: string;
 	readonly createdAt = Date.now();
@@ -50,7 +74,7 @@ export class Session {
 	lastActivity = Date.now();
 	exited = false;
 	private _name: string | null = null;
-	private readonly onInfoChange?: (session: Session) => void;
+	private readonly onInfoChange?: (session: BridgeSession) => void;
 
 	get name(): string | null {
 		return this._name;
