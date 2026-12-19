@@ -47,3 +47,48 @@ export function onMobileState(listener: (state: MobileBridgeState) => void): IDi
 export function onMobileDevicesChanged(listener: () => void): IDisposable {
 	return listen('vscode:picodeMobileDevicesChanged', () => listener());
 }
+
+/** Transcripts the phone's own sessions are writing right now. */
+export async function mobilePhoneFiles(): Promise<string[]> {
+	try {
+		const reply = await ipcRenderer.invoke('vscode:picodeMobilePhoneFiles') as unknown;
+		return Array.isArray(reply) ? reply.filter((file): file is string => typeof file === 'string' && file.length > 0) : [];
+	} catch {
+		return [];
+	}
+}
+
+/** Sends a message typed in PiCode to the phone session that owns that conversation. */
+export async function mobilePromptPhoneSession(file: string, message: string): Promise<{ accepted: boolean; error?: string }> {
+	try {
+		const reply = await ipcRenderer.invoke('vscode:picodeMobilePhonePrompt', file, message) as { accepted?: unknown; error?: unknown } | undefined;
+		return {
+			accepted: reply?.accepted === true,
+			...(typeof reply?.error === 'string' ? { error: reply.error } : {}),
+		};
+	} catch (error) {
+		return { accepted: false, error: error instanceof Error ? error.message : String(error) };
+	}
+}
+
+/** A message written on the phone for a conversation a PiCode chat owns. */
+export function onMobileEditorPrompt(listener: (request: { readonly id: string; readonly file: string; readonly message: string }) => void): IDisposable {
+	return listen('vscode:picodeMobileEditorPrompt', request => {
+		if (typeof request !== 'object' || request === null) {
+			return;
+		}
+		const value = request as { id?: unknown; file?: unknown; message?: unknown };
+		if (typeof value.id === 'string' && typeof value.file === 'string' && typeof value.message === 'string') {
+			listener({ id: value.id, file: value.file, message: value.message });
+		}
+	});
+}
+
+/** Tells the bridge whether an open chat took the phone's message. */
+export async function mobileEditorPromptResult(id: string, ok: boolean): Promise<void> {
+	try {
+		await ipcRenderer.invoke('vscode:picodeMobileEditorPromptResult', id, ok);
+	} catch {
+		// the bridge went away; nothing left to answer
+	}
+}

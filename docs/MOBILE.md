@@ -14,7 +14,7 @@ Use PiCode from your phone: start a chat, continue one from the computer, answer
 ## What the phone can do
 
 - See the home screen: your projects, recent chats and what PiCode made lately.
-- Start a chat in an allowed folder, or continue a conversation from the computer's Sessions list. A conversation open in a chat on the computer shows up read-only and follows along as that chat grows.
+- Start a chat in an allowed folder, or continue a conversation from the computer's Sessions list. A conversation open in a chat on the computer follows along live on the phone, and messages typed on either side appear in the same conversation (the phone marks those chats in its list; there is still one writer per conversation).
 - Follow the answer live, send follow-ups, stop it, and answer approvals.
 - Open files PiCode created (up to 4 MB) from the allowed folders.
 - Check how the computer is doing: processor load, memory, how much of it PiCode uses and how long it has been on. The phone asks with `get_performance` and gets `performance` (plain numbers, no process names or paths); a few seconds between asks is plenty, and phones asking together share one reading.
@@ -27,7 +27,7 @@ A chat started on the phone appears in the Sessions list with a 📱 in front, n
 
 - Work outside the ticked folders, or ask for a file by path.
 - Change how much PiCode asks before acting (`/gentle:mode`, `/gentle:yolo`, `/gentle:customize` are refused). It follows the mode PiCode is in.
-- Write to a conversation that is open in a chat on the computer (you can only follow it read-only there), or that another phone is running. Close it there, or start a new chat.
+- Open a second writer on a conversation that another phone is already running as a chat of its own. Close it there, or start a new chat. (Conversations open in PiCode follow the single-writer rule automatically: the phone asks PiCode to write.)
 - Connect without a one-time code, or after being revoked.
 
 ## Safety, in short
@@ -57,7 +57,7 @@ node build/checks.mjs test-workbench-pure
 
 ## Not done yet
 
-- **Full chat sync (steps 2–4):** writing from the phone into a conversation open in PiCode, a mirror or warning in the editor for a conversation the phone already runs, and hand-off tests. Step 1 (read-only mirror) is done and the app side of the owner field arrived too; steps are in [`MOBILE-SYNC.md`](MOBILE-SYNC.md).
+- **Full chat sync:** done on both sides — writing from the phone into a conversation open in PiCode, following a phone-owned conversation in the editor and sending it messages, and the Android app marking and writing editor-owned chats (`owner: 'editor' | 'phone'`). Steps and files are in [`MOBILE-SYNC.md`](MOBILE-SYNC.md).
 - Rows for phone chats in *Status* and *Tasks*.
 - A *What's New* page for Remote Mobile.
 - macOS and Linux.

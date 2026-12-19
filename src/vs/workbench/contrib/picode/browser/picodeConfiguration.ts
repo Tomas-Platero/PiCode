@@ -21,6 +21,7 @@ import './account/picodeAccount.contribution.js';
 import './account/issues/picodeIssues.contribution.js';
 import './account/picodePlanRefresh.js';
 import './picodeChatLateTurn.js';
+import './picodeChatRemote.js';
 import './picodeChatAgentCards.js';
 import './picodeNewSessionOffer.js';
 import './picodeWellbeing.js';

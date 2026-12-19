@@ -93,6 +93,7 @@ import { classifyRecoveryResponse, confirmEngineRecovery, confirmNpmRecovery, co
 import { activeMemoryVersion, awaitMemoryReady, restoreMemoryEngine } from './engram-activation';
 import { locateNpmCli } from './npm-run';
 import { areaFamilySlugs, listProjectSessionFiles, piProjectSlug } from './sessions-provider';
+import { forwardPromptToPhone, isPhoneOwned, transcriptKeyOf } from './phone-chat-sync';
 import { findTaskSession, TASK_ENTRY_TYPE, taskStatus, type SessionEntryLike, type TaskMark } from './agent-bridge-task';
 import { chatSlashCommandsOf, piArgumentCompletionsOf, piCommandsOfRunner, type PiCommand } from './command-registry';
 import { modelRefOf } from './providerIds';
@@ -2732,6 +2733,28 @@ export function registerPiAgent(context: vscode.ExtensionContext, deps: AgentDep
 	context.subscriptions.push(vscode.commands.registerCommand('picode.agent.heldTranscripts', (): string[] => [...chats.values()]
 		.map(chat => chat.sessionManager?.getSessionFile())
 		.filter((file): file is string => typeof file === 'string' && file.length > 0)));
+	// A message the phone typed into a conversation a chat of this window owns: it goes into that
+	// chat as if the person had typed it, and the phone sees the answer through its transcript mirror.
+	context.subscriptions.push(vscode.commands.registerCommand('picode.agent.sendToChatByTranscript', async (file: unknown, message: unknown): Promise<boolean> => {
+		if (typeof file !== 'string' || file.length === 0 || typeof message !== 'string' || message.trim().length === 0) {
+			return false;
+		}
+		const wanted = transcriptKeyOf(file);
+		for (const chat of chats.values()) {
+			const bound = chat.sessionManager?.getSessionFile() ?? transcriptOf(chat.key);
+			if (bound === undefined || transcriptKeyOf(bound) !== wanted) {
+				continue;
+			}
+			try {
+				if (await vscode.commands.executeCommand<boolean>('picode.chat.sendMessage', chat.key, message) === true) {
+					return true;
+				}
+			} catch {
+				// that chat could not take it; another window may
+			}
+		}
+		return false;
+	}));
 	context.subscriptions.push(vscode.commands.registerCommand('picode.agent.findTaskSession', (_folder: unknown, taskId: unknown, promptHash: unknown) => {
 		const agentDir = chatAgentDir(deps.distributionRoot);
 		if (agentDir === undefined || typeof taskId !== 'string' || typeof promptHash !== 'string') {
@@ -3311,6 +3334,21 @@ const handler: vscode.ChatRequestHandler = async (request, _context, stream, tok
 				stream.markdown(vscode.l10n.t('> PiCode: the turn could not finish — {0}', String(error)));
 				return {};
 			}
+		}
+		// A conversation the phone's own agent is writing: the message goes to that session and its
+		// answer comes back through the same transcript, so the editor never opens a second writer.
+		const phoneFile = transcriptOf(chat.key) ?? chat.sessionManager?.getSessionFile();
+		if (phoneFile !== undefined && await isPhoneOwned(phoneFile)) {
+			try {
+				const answer = await forwardPromptToPhone(phoneFile, chat.key, request.prompt, deps.log, token);
+				if (answer.trim().length > 0) {
+					stream.markdown(answer);
+				}
+			} catch (error) {
+				const message = error instanceof Error ? error.message : String(error);
+				stream.markdown(`\n\n> ${vscode.l10n.t('PiCode: the conversation could not continue — {0}', message)}\n`);
+			}
+			return {};
 		}
 		// This chat's session may be half built: the message goes on with it, not beside it.
 		await chat.preparing;

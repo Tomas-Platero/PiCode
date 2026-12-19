@@ -9,7 +9,7 @@ import { ipcRenderer } from '../../../../base/parts/sandbox/electron-browser/glo
 import { CommandsRegistry, ICommandService } from '../../../../platform/commands/common/commands.js';
 import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase } from '../../../common/contributions.js';
 import { MobileBridgeState, sameFiles } from '../common/picodeMobileState.js';
-import { mobileState, onMobileState } from './picodeMobileIpc.js';
+import { mobileEditorPromptResult, mobilePhoneFiles, mobilePromptPhoneSession, mobileState, onMobileEditorPrompt, onMobileState } from './picodeMobileIpc.js';
 
 /**
  * Keeps the phone bridge and the chats of this window from writing to the same conversation.
@@ -46,6 +46,20 @@ class PicodeMobileSync extends Disposable implements IWorkbenchContribution {
 		this._register({ dispose: () => ipcRenderer.removeListener('vscode:picodeMobileOpenProviders', openProviders) });
 		this._register({ dispose: () => this.stop() });
 		mobileState().then(state => this.follow(state), onUnexpectedError);
+		// The connector asks these to keep the editor and the phone's pi sessions in step.
+		this._register(CommandsRegistry.registerCommand('picode.mobile.phoneFiles', () => mobilePhoneFiles()));
+		this._register(CommandsRegistry.registerCommand('picode.mobile.promptPhoneSession', (_accessor, file: unknown, message: unknown) => {
+			if (typeof file !== 'string' || file.length === 0 || typeof message !== 'string' || message.trim().length === 0) {
+				return Promise.resolve({ accepted: false, error: 'The message is empty.' });
+			}
+			return mobilePromptPhoneSession(file, message);
+		}));
+		// A message typed on the phone for a conversation a PiCode chat owns goes into that chat.
+		this._register(onMobileEditorPrompt(request => {
+			this.commandService.executeCommand<boolean>('picode.agent.sendToChatByTranscript', request.file, request.message).then(sent => {
+				return mobileEditorPromptResult(request.id, sent === true);
+			}, () => mobileEditorPromptResult(request.id, false));
+		}));
 	}
 
 	private follow(state: MobileBridgeState): void {

@@ -10,6 +10,7 @@ import { piResumeRequestHandler, transcriptAfterLostFolderQuestion } from './ses
 import { defaultBranchNow, githubRepoNow, onSessionGitChanged, readSessionGitStore, rowGitFor } from './session-git';
 import { restoreListingCache, serializeListingCache, takeListingCacheChange, areaConversationsReport, areaFamilySlugs, conversationsReport, listProjectSessionFiles, listingForPanel, reuseRows, sessionHeader, replayWithNotice, sessionReplay, type PiToolResult } from './sessions-provider';
 import { generatedImagesOf } from './generated-images';
+import { isPhoneOwned, phoneRequestHandler, startPhoneChatSync } from './phone-chat-sync';
 
 /** The generated-image cards of one replayed answer: local files and images inside the results only. */
 async function replayedImages(results: readonly PiToolResult[] | undefined): Promise<string> {
@@ -221,8 +222,10 @@ export function registerPiSessionsProvider(options: PiSessionsOptions): { fireCh
 				return empty;
 			}
 			const history: Array<vscode.ChatRequestTurn2 | vscode.ChatResponseTurn2> = [];
+			// A conversation the phone's own pi process is writing is live: it follows it from here on.
+			const phoneOwned = await isPhoneOwned(file.file);
 			// One still busy with work of its own has not been cut off.
-			const replay = options.busy?.().has(id!) ? sessionReplay(text) : replayWithNotice(text, vscode.l10n.t('⏹️ This answer was cut off before it finished. Send another message to carry on.'));
+			const replay = phoneOwned || options.busy?.().has(id!) ? sessionReplay(text) : replayWithNotice(text, vscode.l10n.t('⏹️ This answer was cut off before it finished. Send another message to carry on.'));
 			for (const turn of replay) {
 				if (turn.role === 'user') {
 					history.push(new vscode.ChatRequestTurn2(turn.text, undefined, [], PI_SESSION_SCHEME, [], undefined, undefined, undefined, undefined));
@@ -252,7 +255,15 @@ export function registerPiSessionsProvider(options: PiSessionsOptions): { fireCh
 			// sends that prompt to the connector's chat, not to `requestHandler`, so the chat is told
 			// which transcript this row writes before it answers.
 			options.bindTranscript?.(resource, transcript);
-			return { history, requestHandler: piResumeRequestHandler(transcript, options.deps) };
+			if (phoneOwned) {
+				startPhoneChatSync(file.file, resource.toString(), options.deps.log, token, sessionReplay(text).length);
+			}
+			return {
+				history,
+				requestHandler: phoneOwned
+					? phoneRequestHandler(file.file, resource.toString(), options.deps.log)
+					: piResumeRequestHandler(transcript, options.deps),
+			};
 		},
 	};
 

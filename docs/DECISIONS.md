@@ -2663,7 +2663,7 @@ Detalle: [`MOBILE-RELE.md`](MOBILE-RELE.md).
 
 ## ADR-060 — Remote Mobile: full chat sync with one writer per conversation
 
-**Fecha:** 2026-12-19 · **Estado:** aceptada; paso 1 construido (espejo de solo lectura), pasos 2 a 5 pendientes
+**Fecha:** 2026-12-19 · **Estado:** aceptada; pasos 1 a 5 construidos (espejo, reenvío en los dos sentidos y app Android)
 
 **Contexto:** Remote Mobile could start chats and resume stored conversations, but a conversation open in a PiCode chat could only be refused ("open in PiCode on your computer"). The owner chose **full chat sync** between the phone and the editor.
 
@@ -2671,9 +2671,10 @@ Detalle: [`MOBILE-RELE.md`](MOBILE-RELE.md).
 - **One writer per conversation.** The process that writes the transcript (`.jsonl`) is the single owner: the editor's chat when the conversation is open there, or the bridge's pi child when the phone owns it. The other side only mirrors (reads) or asks the owner to write; it never opens a second pi writer on the same file.
 - **Five steps:** (1) read-only mirror of a held transcript in the bridge, no pi process; (2) phone input delivered to the editor chat through a main → workbench → extension channel (`picode.agent.sendToChat`), and the reverse for editor input into a phone-owned session; (3) the editor mirrors or warns when opening a conversation the phone already runs; (4) tests with two clients writing in turn, ownership hand-off, no double writers; (5) Android app protocol/UI changes (`owner` field, read-only notice).
 - **Step 1:** `SessionManager.create({ resumeId })` returns a mirror session instead of throwing when the transcript is held. It answers `get_messages` from the transcript's `message` records, tails the file every ~700 ms (ignoring a half-written last line) and emits `message_start`/`message_end` events like pi, updates the name from `session_info`, rejects prompts and other writing commands with a failed response plus a chat notice, and keeps tailing after the editor releases the file; a later normal resume closes the old mirror. It needs no app change.
-- **Pending (steps 2–5):** routing prompts/aborts to the editor chat, editor mirror for phone-owned sessions, hand-off tests and the app-side protocol.
+- **Bridge -> editor prompt (steps 2):** `MirrorSession` forwards `prompt`/`steer`/`follow_up` through `SessionManager.options.forwardPrompt` to the child (`editor_prompt`), the main controller asks every window (`vscode:picodeMobileEditorPrompt`), the workbench (picodeMobileSync) runs `picode.agent.sendToChatByTranscript` which calls `picode.chat.sendMessage` on the open chat for that transcript (`widget.acceptInput`), and the boolean result returns as `editor_prompt_result`. No chat taking it gives the old refusal notice.
+- **Editor -> phone prompt (step 3):** the bridge learns each phone session's `sessionFile` from `get_state` after a prompt (`learnTranscript`, also on any `get_state`) and exposes `phone_files` (owned transcripts) and `phone_prompt` over the child protocol and IPC (`vscode:picodeMobilePhoneFiles`, `vscode:picodeMobilePhonePrompt`). `phone-chat-sync.ts` tails a phone-owned transcript for an open chat and appends turns with `picode.chat.phoneUser` / `picode.chat.phoneAssistant`; a prompt typed in the editor for a phone-owned conversation returns to the phone's pi process instead of opening a local session. `SessionInfo` and `attached` carry `owner: 'editor' | 'phone'` (`protocol.ts`, `session.ts`, `mirrorSession.ts`, `server.ts`).
 
-**Consecuencias.** No new dependency; the bridge only reads transcripts. `docs/MOBILE.md` stops saying the phone can never look at a conversation open in PiCode; saying prompts still have to be typed in the editor until step 2.
+**Consecuencias.** No new dependency; `docs/MOBILE.md` stops saying the phone can never look at a conversation open in PiCode, and conversations can be written from either side by asking the owner (editor chat or bridge pi child), never by opening a second writer. The Android app marks editor-owned conversations in the list, keeps them writable, and shows model/reasoning controls above the composer.
 
 Detalle: [`MOBILE-SYNC.md`](MOBILE-SYNC.md).
 
