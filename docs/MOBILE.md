@@ -67,6 +67,8 @@ Remote Mobile does not need a hand-kept folder list. The window sends the worksp
 
 On the phone, **New session** asks for `list_workspaces` and shows that open workspace/project. Choosing it creates the session with the workspace's first folder as its working directory; “Choose a folder…” still opens the browser inside the allowed roots. The snapshot is kept in `<user data>/mobile/workspaces.json`.
 
+The phone's **Sessions** list mirrors the workspace open in PiCode right now: both the running chats and *Earlier on your PC* history are scoped to its folders. Switching folders or projects in the editor updates the snapshot at once without restarting the bridge, and the bridge pushes the new workspace, sessions and history to every connected phone. Extra manual folders stay allowed for starting sessions and the folder browser; when no workspace is open, everything allowed is listed.
+
 ## Voice to text
 
 The phone records a 16 kHz mono WAV (up to 60 s) and sends a `transcribe` frame; the bridge runs the model and answers `transcript { id, text, language? }`. Nothing secret lives on the phone.
@@ -87,5 +89,4 @@ The bridge delivers them as `mobile_settings` after pair/auth and pushes changes
 
 - **Full chat sync:** done on both sides — writing from the phone into a conversation open in PiCode, following a phone-owned conversation in the editor and sending it messages, and the Android app marking and writing editor-owned chats (`owner: 'editor' | 'phone'`). Steps and files are in [`MOBILE-SYNC.md`](MOBILE-SYNC.md).
 - Rows for phone chats in *Status* and *Tasks*.
-- A *What's New* page for Remote Mobile.
 - macOS and Linux.

@@ -153,6 +153,134 @@
 	margin-bottom: 4px;
 }
 
+/* A short message the page shows apart, for what the person needs before trying it. */
+.picode-whatsnew-note {
+	display: flex;
+	gap: 8px;
+	align-items: flex-start;
+	margin: 0 0 12px;
+	padding: 8px 12px;
+	border: 1px solid color-mix(in srgb, var(--vscode-charts-blue) 35%, transparent);
+	border-radius: 8px;
+	background: color-mix(in srgb, var(--vscode-charts-blue) 9%, transparent);
+	font-size: 13px;
+	line-height: 1.45;
+}
+
+.picode-whatsnew-note-icon {
+	flex: none;
+	margin-top: 1px;
+	color: var(--vscode-charts-blue);
+}
+
+.picode-whatsnew-note-text {
+	min-width: 0;
+}
+
+.picode-whatsnew-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-top: 4px;
+}
+
+/* 5.0 demos: the phone, search, the chat's tray, dictation and memory tools. */
+.picode-whatsnew-mobile-app {
+	display: flex;
+	gap: 14px;
+	align-items: center;
+	margin-bottom: 14px;
+}
+
+.picode-whatsnew-qr-box {
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	width: 118px;
+	height: 118px;
+	padding: 8px;
+	border-radius: 10px;
+	background: #fff;
+}
+
+.picode-whatsnew-qr-box svg {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+
+.picode-whatsnew-qr-box path {
+	fill: #111;
+}
+
+.picode-whatsnew-qr-info {
+	display: flex;
+	flex-direction: column;
+	gap: 3px;
+	min-width: 0;
+	font-size: 13px;
+	line-height: 1.4;
+}
+
+.picode-whatsnew-qr-name {
+	font-size: 14px;
+}
+
+.picode-whatsnew-qr-caption {
+	color: var(--vscode-foreground);
+}
+
+.picode-whatsnew-qr-limit {
+	color: var(--vscode-descriptionForeground);
+	font-size: 12px;
+}
+
+.picode-whatsnew-searchbar {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin-bottom: 10px;
+	padding: 7px 10px;
+	border: 1px solid color-mix(in srgb, var(--vscode-foreground) 18%, transparent);
+	border-radius: 6px;
+	font-size: 13px;
+}
+
+.picode-whatsnew-search-preview {
+	margin-top: 10px;
+	padding: 10px 12px;
+	border-radius: 8px;
+	background: color-mix(in srgb, var(--vscode-foreground) 5%, transparent);
+}
+
+.picode-whatsnew-search-preview-title {
+	font-size: 13px;
+	font-weight: 600;
+}
+
+.picode-whatsnew-search-preview-body {
+	margin-top: 4px;
+	color: var(--vscode-descriptionForeground);
+	font-family: var(--vscode-editor-font-family, monospace);
+	font-size: 12px;
+	white-space: pre-wrap;
+}
+
+.picode-whatsnew-tray {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+.picode-whatsnew-tray-chevron {
+	margin-left: auto;
+}
+
+.picode-whatsnew-list > .picode-whatsnew-chips {
+	margin: 2px 0 10px;
+}
+
 .picode-whatsnew-changes {
 	line-height: 1.5;
 }
@@ -221,8 +349,8 @@
 	.picode-whatsnew-page.highlight {
 		display: grid;
 		grid-template-columns: minmax(250px, 4fr) minmax(0, 7fr);
-		/* Five text rows, then the rest: the demo spans them all and fills the page's height. */
-		grid-template-rows: repeat(5, min-content) 1fr;
+		/* Tags, title, summary, note, points and buttons, then the rest: the demo spans them all. */
+		grid-template-rows: repeat(6, min-content) 1fr;
 		column-gap: 36px;
 		min-height: 100%;
 		box-sizing: border-box;

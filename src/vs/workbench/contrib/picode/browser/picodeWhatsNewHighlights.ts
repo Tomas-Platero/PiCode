@@ -8,10 +8,10 @@ import { ThemeIcon } from '../../../../base/common/themables.js';
 import { localize } from '../../../../nls.js';
 
 /** The little working demo beside a highlight's explanation. */
-export type WhatsNewPreview = 'mobile' | 'layout' | 'issues' | 'plan' | 'job' | 'plans' | 'sync' | 'import' | 'changedFiles' | 'exclude' | 'terminalDialogs' | 'problems' | 'statusSections' | 'context' | 'providers' | 'projects' | 'usage' | 'browser' | 'usageAlerts' | 'sessionBranches' | 'parallelSessions' | 'setup' | 'agentProfiles' | 'syncParts' | 'settings' | 'themes' | 'chatPreferences' | 'imageMarkup' | 'schedule' | 'inbox' | 'chatVisual' | 'browserSignIn' | 'askPassword' | 'controlled' | 'artifacts' | 'shareLink' | 'planMode' | 'imageGen' | 'wellbeing' | 'newSessionOffer' | 'askPermission' | 'enhance' | 'instructions' | 'pdf' | 'setupGuide' | 'cloudRestore' | 'aboutYou' | 'agentFreedom' | 'modelTable' | 'addOns' | 'chatReady' | 'syncOnce' | 'timeMachine' | 'unread' | 'checks' | 'pulse' | 'viewers' | 'safeCopies' | 'clientComments' | 'computer' | 'changes' | 'pulls' | 'debug' | 'instant' | 'packages' | 'controlPanel' | 'colorIcons';
+export type WhatsNewPreview = 'mobile' | 'layout' | 'issues' | 'plan' | 'job' | 'plans' | 'sync' | 'import' | 'changedFiles' | 'exclude' | 'terminalDialogs' | 'problems' | 'statusSections' | 'context' | 'providers' | 'projects' | 'usage' | 'browser' | 'usageAlerts' | 'sessionBranches' | 'parallelSessions' | 'setup' | 'agentProfiles' | 'syncParts' | 'settings' | 'themes' | 'chatPreferences' | 'imageMarkup' | 'schedule' | 'inbox' | 'chatVisual' | 'browserSignIn' | 'askPassword' | 'controlled' | 'artifacts' | 'shareLink' | 'planMode' | 'imageGen' | 'wellbeing' | 'newSessionOffer' | 'askPermission' | 'enhance' | 'instructions' | 'pdf' | 'setupGuide' | 'cloudRestore' | 'aboutYou' | 'agentFreedom' | 'modelTable' | 'addOns' | 'chatReady' | 'syncOnce' | 'timeMachine' | 'unread' | 'checks' | 'pulse' | 'viewers' | 'safeCopies' | 'clientComments' | 'computer' | 'changes' | 'pulls' | 'debug' | 'instant' | 'packages' | 'controlPanel' | 'colorIcons' | 'search' | 'tasks' | 'voice' | 'memoryTools';
 
 /** What a highlight's button does for real in the editor (see `picodeWhatsNewWindow.ts`). */
-export type WhatsNewAction = 'pairPhone' | 'switchLayout' | 'connect' | 'openAccount' | 'showTasks' | 'openImport' | 'fileList' | 'excludeSetting' | 'newTerminal' | 'browseExtensions' | 'chooseSections' | 'showStatus' | 'openProviders' | 'addProject' | 'showUsageLimits' | 'openBrowser' | 'newIsolatedSession' | 'openSetup' | 'openAgentProfiles' | 'openCloudSync' | 'openSettings' | 'openThemes' | 'openChat' | 'openScheduled' | 'tryAgentLayout' | 'openChatSettings' | 'openArtifacts' | 'openWellbeing' | 'openInstructions' | 'openChanges' | 'openDebug' | 'openControlPanel' | 'openIconTheme';
+export type WhatsNewAction = 'pairPhone' | 'switchLayout' | 'connect' | 'openAccount' | 'showTasks' | 'openImport' | 'fileList' | 'excludeSetting' | 'newTerminal' | 'browseExtensions' | 'chooseSections' | 'showStatus' | 'openProviders' | 'addProject' | 'showUsageLimits' | 'openBrowser' | 'newIsolatedSession' | 'openSetup' | 'openAgentProfiles' | 'openCloudSync' | 'openSettings' | 'openThemes' | 'openChat' | 'openScheduled' | 'tryAgentLayout' | 'openChatSettings' | 'openArtifacts' | 'openWellbeing' | 'openInstructions' | 'openChanges' | 'openDebug' | 'openControlPanel' | 'openIconTheme' | 'getMobileApp' | 'openSearch' | 'openMemory';
 
 /**
  * One thing worth telling about a version, written for the person using PiCode: what it is, why it
@@ -30,8 +30,12 @@ export interface IWhatsNewHighlight {
 	readonly title: string;
 	readonly summary: string;
 	readonly points: readonly string[];
+	/** A short message the page shows apart, for what the person needs before trying it. */
+	readonly note?: string;
 	readonly preview: WhatsNewPreview;
 	readonly action?: WhatsNewAction;
+	/** A second button beside the first one, for a different task (opening the app's page, for instance). */
+	readonly secondaryAction?: WhatsNewAction;
 }
 
 export function whatsNewHighlights(): readonly IWhatsNewHighlight[] {
@@ -42,14 +46,18 @@ export function whatsNewHighlights(): readonly IWhatsNewHighlight[] {
 			plan: 'free',
 			icon: Codicon.deviceMobile,
 			title: localize('picodeWhatsNew.mobile.title', "PiCode on your phone"),
-			summary: localize('picodeWhatsNew.mobile.summary', "Start a chat from your phone and pick it up again on your computer. The PiCode Mobile app for Android talks to PiCode on your Windows computer, only in the folders you choose."),
+			summary: localize('picodeWhatsNew.mobile.summary', "Start a chat from your phone and pick it up again on your computer. The PiCode Mobile app for Android talks to PiCode on your Windows computer, only in the folders you choose, and both sides stay on the same conversation."),
+			note: localize('picodeWhatsNew.mobile.note', "**The app is not on Google Play yet.** Download the APK by scanning the QR code, then press *Pair a phone* to connect it."),
 			points: [
 				localize('picodeWhatsNew.mobile.point1', "Turn it on in *Settings › Remote Mobile*. It stays off until you do, and each phone pairs with a QR and a code that works once."),
-				localize('picodeWhatsNew.mobile.point2', "Away from home, PiCode opens a private tunnel from your computer, so your phone works on mobile data too. The tunnel ends on your computer, and only phones you paired can get in."),
-				localize('picodeWhatsNew.mobile.point3', "Chats from your phone show up in *Sessions* with a phone icon, so you can continue them on the computer."),
+				localize('picodeWhatsNew.mobile.point2', "Chats stay in step both ways: what you write on the phone reaches the chat open in PiCode, and a conversation from your phone follows along on the computer."),
+				localize('picodeWhatsNew.mobile.point3', "On the phone you can also dictate, turn on Plan mode, pick the model and reasoning level, attach pictures and documents, schedule messages and read what PiCode remembers."),
+				localize('picodeWhatsNew.mobile.point4', "Away from home, PiCode opens a private tunnel from your computer, so your phone works on mobile data too. The tunnel ends on your computer, and only phones you paired can get in."),
+				localize('picodeWhatsNew.mobile.point5', "PiCode Mobile is for Android 8 and later. The computer side is Windows only for now."),
 			],
 			preview: 'mobile',
 			action: 'pairPhone',
+			secondaryAction: 'getMobileApp',
 		},
 		{
 			id: 'controlPanel',
@@ -167,6 +175,67 @@ export function whatsNewHighlights(): readonly IWhatsNewHighlight[] {
 			],
 			preview: 'computer',
 			action: 'openChatSettings',
+		},
+		{
+			id: 'search',
+			since: '5.0.0',
+			plan: 'free',
+			icon: Codicon.search,
+			title: localize('picodeWhatsNew.search.title', "One search for everything"),
+			summary: localize('picodeWhatsNew.search.summary', "The magnifier now opens one window for everything PiCode knows: sessions that need you, your project's files, the text in them, commands, settings and what PiCode remembers."),
+			points: [
+				localize('picodeWhatsNew.search.point1', "Filter by type with *Tab* or the buttons at the top: *All*, *Waiting*, *Sessions*, *Files*, *In files*, *Commands*, *Settings* and *Memory*."),
+				localize('picodeWhatsNew.search.point2', "Pick a result to see it on the right before opening it: the matching lines of a file or the text of a memory."),
+				localize('picodeWhatsNew.search.point3', "Open it with the magnifier, or press F1 and type *Search Everything*. In Editor the search icon on the left opens this window too; Ctrl+Shift+F still searches the text of your project."),
+			],
+			preview: 'search',
+			action: 'openSearch',
+		},
+		{
+			id: 'tasksTray',
+			since: '5.0.0',
+			plan: 'free',
+			icon: Codicon.checklist,
+			title: localize('picodeWhatsNew.tasksTray.title', "What your chat is running, above the box"),
+			summary: localize('picodeWhatsNew.tasksTray.summary', "While a chat works, a line just above the message box says what is going on: the step of the plan it is on, the agents it started and the commands still running."),
+			points: [
+				localize('picodeWhatsNew.tasksTray.point1', "Open it to see each job, agent or chat that is working, with what it is doing right now and how long it has been running."),
+				localize('picodeWhatsNew.tasksTray.point2', "Click an agent to open its steps, or a command to read its output. A chat that failed stays there while the work it started is still going."),
+				localize('picodeWhatsNew.tasksTray.point3', "When two chats answer at once, both appear there with their names and their branches."),
+			],
+			preview: 'tasks',
+			action: 'openChat',
+		},
+		{
+			id: 'voice',
+			since: '5.0.0',
+			plan: 'free',
+			icon: Codicon.mic,
+			title: localize('picodeWhatsNew.voice.title', "Dictation your way"),
+			summary: localize('picodeWhatsNew.voice.summary', "Talk to the chat instead of typing. You can keep PiCode's own model or use a Whisper model you already have in a folder, and choose the keys that start it."),
+			points: [
+				localize('picodeWhatsNew.voice.point1', "In *Settings › Chat and agent › Voice*, set *Dictation model* to *PiCode's own* or *My own Whisper model*. With your own, choose its folder and, if you want, its language: leave the language empty and Whisper works it out."),
+				localize('picodeWhatsNew.voice.point2', "With your own model only the engine is downloaded, about 16 MB, instead of PiCode's 670 MB model. Changing the model reloads it on your next dictation."),
+				localize('picodeWhatsNew.voice.point3', "The same section shows *Dictation shortcut*: hold the keys while you talk, Ctrl+I by default, and press *Change* to pick others."),
+				localize('picodeWhatsNew.voice.point4', "Dictation runs on your computer, needs no account and never sends what you say anywhere. Windows only for now."),
+			],
+			preview: 'voice',
+			action: 'openChatSettings',
+		},
+		{
+			id: 'memoryTools',
+			since: '5.0.0',
+			plan: 'free',
+			icon: Codicon.database,
+			title: localize('picodeWhatsNew.memoryTools.title', "Tools for your memory"),
+			summary: localize('picodeWhatsNew.memoryTools.summary', "The Memory page has a Tools tab for what you need around what PiCode remembers: a copy of everything, the memories saved before and after one, and project names written two ways."),
+			points: [
+				localize('picodeWhatsNew.memoryTools.point1', "*Backup copy* saves every memory to a file, and *Restore* adds the memories from a copy. Restoring never deletes what you already have, and doing it twice does not duplicate anything."),
+				localize('picodeWhatsNew.memoryTools.point2', "Open a memory to see what was saved before and after it in the same project."),
+				localize('picodeWhatsNew.memoryTools.point3', "When the same project appears with two names that only differ in case or punctuation, the page shows them and merges them only after you confirm."),
+			],
+			preview: 'memoryTools',
+			action: 'openMemory',
 		},
 		{
 			id: 'memory',

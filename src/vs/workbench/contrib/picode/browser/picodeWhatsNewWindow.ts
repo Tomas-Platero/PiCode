@@ -27,6 +27,7 @@ import { IWorkbenchLayoutService } from '../../../services/layout/browser/layout
 import { IPaneCompositePartService } from '../../../services/panecomposite/browser/panecomposite.js';
 import { getProFeatures, IPicodeProEntitlement } from './account/picodeProEntitlement.js';
 import { PICODE_LAYOUT_SETTING, picodeLayoutOf } from './picodeLayoutStyle.js';
+import { encodeQr, qrToSvg } from '../common/picodeQr.js';
 import { compareVersions } from './picodeWhatsNewData.js';
 import { IWhatsNewHighlight, WhatsNewAction, WhatsNewPreview } from './picodeWhatsNewHighlights.js';
 
@@ -256,6 +257,11 @@ function renderHighlight(page: HTMLElement, highlight: IWhatsNewHighlight, lates
 			: localize('picodeWhatsNew.group.pro', "With PiCode Pro");
 	append(page, $('h2.picode-whatsnew-page-title')).textContent = highlight.title;
 	append(page, $('p.picode-whatsnew-summary')).textContent = plainText(highlight.summary);
+	if (highlight.note) {
+		const note = append(page, $('.picode-whatsnew-note'));
+		append(note, $(`span.picode-whatsnew-note-icon${ThemeIcon.asCSSSelector(Codicon.info)}`));
+		append(note, $('span.picode-whatsnew-note-text')).textContent = plainText(highlight.note);
+	}
 	const demo = append(page, $('.picode-whatsnew-demo'));
 	if (RECORDINGS.has(highlight.preview)) {
 		renderRecording(demo, highlight.preview, highlight.title);
@@ -266,13 +272,21 @@ function renderHighlight(page: HTMLElement, highlight: IWhatsNewHighlight, lates
 	for (const point of highlight.points) {
 		append(list, $('li')).textContent = plainText(point);
 	}
-	if (highlight.action) {
-		const button = append(page, $('button.picode-whatsnew-button.try', { type: 'button' }));
-		const action = highlight.action;
-		// A Pro novelty can be read and played with by anyone; using it for real takes the plan.
-		const locked = highlight.plan === 'pro' && !services.entitlement.isPro;
-		button.textContent = locked ? localize('picodeUpgradeToPro', "Upgrade to Pro") : actionLabel(action, services);
-		store.add(addDisposableListener(button, EventType.CLICK, () => locked ? openPlans(services, close) : runAction(action, services, close, rerender)));
+	if (highlight.action || highlight.secondaryAction) {
+		const actions = append(page, $('.picode-whatsnew-actions'));
+		const addButton = (action: WhatsNewAction, secondary: boolean) => {
+			const button = append(actions, $(secondary ? 'button.picode-whatsnew-button.try.secondary' : 'button.picode-whatsnew-button.try', { type: 'button' }));
+			// A Pro novelty can be read and played with by anyone; using it for real takes the plan.
+			const locked = !secondary && highlight.plan === 'pro' && !services.entitlement.isPro;
+			button.textContent = locked ? localize('picodeUpgradeToPro', "Upgrade to Pro") : actionLabel(action, services);
+			store.add(addDisposableListener(button, EventType.CLICK, () => locked ? openPlans(services, close) : runAction(action, services, close, rerender)));
+		};
+		if (highlight.secondaryAction) {
+			addButton(highlight.secondaryAction, true);
+		}
+		if (highlight.action) {
+			addButton(highlight.action, false);
+		}
 	}
 }
 
@@ -345,6 +359,12 @@ function actionLabel(action: WhatsNewAction, services: IWhatsNewWindowServices):
 			return localize('picodeWhatsNew.openDebug', "Open Debug");
 		case 'pairPhone':
 			return localize('picodeWhatsNew.pairPhone', "Pair a phone");
+		case 'getMobileApp':
+			return localize('picodeWhatsNew.getMobileApp', "Get the app");
+		case 'openSearch':
+			return localize('picodeWhatsNew.openSearch', "Search everything");
+		case 'openMemory':
+			return localize('picodeWhatsNew.openMemory', "Open Memory");
 		case 'openControlPanel':
 			return localize('picodeWhatsNew.openControlPanel', "Open Control panel");
 		case 'openIconTheme':
@@ -454,6 +474,20 @@ function runAction(action: WhatsNewAction, services: IWhatsNewWindowServices, cl
 		case 'pairPhone':
 			close();
 			void services.commandService.executeCommand('picode.mobile.pair');
+			return;
+		case 'getMobileApp': {
+			close();
+			const origin = services.productService.picode?.webOrigin ?? 'https://www.getpicode.app';
+			void services.openerService.open(URI.parse(`${origin}/mobile`));
+			return;
+		}
+		case 'openSearch':
+			close();
+			void services.commandService.executeCommand('picode.agent.search');
+			return;
+		case 'openMemory':
+			close();
+			void services.commandService.executeCommand('picode.memory.show');
 			return;
 		case 'openControlPanel':
 			close();
@@ -589,6 +623,10 @@ const PREVIEWS: Record<WhatsNewPreview, (parent: HTMLElement, store: DisposableS
 	controlPanel: () => { },
 	mobile: mobilePreview,
 	colorIcons: () => { },
+	search: searchPreview,
+	tasks: tasksPreview,
+	voice: voicePreview,
+	memoryTools: memoryToolsPreview,
 };
 
 // The demos of the 4.0 pages show real examples: the requests, files, checks, figures and comments
@@ -2289,9 +2327,28 @@ function imageMarkupPreview(parent: HTMLElement, store: DisposableStore): void {
 	store.add(addDisposableListener(clear, EventType.CLICK, () => clearNode(marks)));
 }
 
-function mobilePreview(parent: HTMLElement, store: DisposableStore): void {
+function drawQr(container: HTMLElement, text: string): void {
+	const qr = qrToSvg(encodeQr(text));
+	const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+	svg.setAttribute('viewBox', `0 0 ${qr.size} ${qr.size}`);
+	svg.setAttribute('shape-rendering', 'crispEdges');
+	const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+	path.setAttribute('d', qr.path);
+	svg.appendChild(path);
+	container.appendChild(svg);
+}
+
+function mobilePreview(parent: HTMLElement, store: DisposableStore, services: IWhatsNewWindowServices): void {
+	const origin = services.productService.picode?.webOrigin ?? 'https://www.getpicode.app';
+	demoBar(parent, localize('picodeWhatsNew.mobile.demo', "Scan the QR code to get the app, then pick up your chats here."), store);
+	const top = append(parent, $('.picode-whatsnew-mobile-app'));
+	const qr = append(top, $('.picode-whatsnew-qr-box', { role: 'img', 'aria-label': localize('picodeWhatsNew.mobile.qrLabel', "QR code to download PiCode Mobile") }));
+	drawQr(qr, `${origin}/mobile/download`);
+	const info = append(top, $('.picode-whatsnew-qr-info'));
+	append(info, $('strong.picode-whatsnew-qr-name')).textContent = localize('picodeWhatsNew.mobile.appName', "PiCode Mobile");
+	append(info, $('span.picode-whatsnew-qr-caption')).textContent = localize('picodeWhatsNew.mobile.qrCaption', "Scan with your Android phone to download the APK.");
+	append(info, $('span.picode-whatsnew-qr-limit')).textContent = localize('picodeWhatsNew.mobile.qrLimit', "Android 8 or later. Not on Google Play yet.");
 	// Two chats started from a phone, as the Sessions list shows them (made-up titles).
-	demoBar(parent, localize('picodeWhatsNew.mobile.demo', "Chats from your phone appear next to the rest."), store);
 	const list = append(parent, $('.picode-whatsnew-list'));
 	const head = append(list, $('.picode-whatsnew-row.head'));
 	append(head, $(`span${ThemeIcon.asCSSSelector(Codicon.deviceMobile)}`));
@@ -2304,6 +2361,149 @@ function mobilePreview(parent: HTMLElement, store: DisposableStore): void {
 		const row = append(list, $('.picode-whatsnew-row.step.picode-whatsnew-pop'));
 		append(row, $('span.picode-whatsnew-row-label')).textContent = item.label;
 		append(row, $('span.picode-whatsnew-row-detail')).textContent = item.detail;
+	}
+}
+
+function searchPreview(parent: HTMLElement, store: DisposableStore): void {
+	demoBar(parent, localize('picodeWhatsNew.search.demo', "One window finds everything."), store);
+	const query = append(parent, $('.picode-whatsnew-searchbar'));
+	append(query, $(`span${ThemeIcon.asCSSSelector(Codicon.search)}`));
+	append(query, $('span')).textContent = localize('picodeWhatsNew.search.demoQuery', "login");
+	const tabs = [
+		{ id: 'all', label: localize('picodeWhatsNew.search.demoAll', "All") },
+		{ id: 'files', label: localize('picodeWhatsNew.search.demoFiles', "Files") },
+		{ id: 'memory', label: localize('picodeWhatsNew.search.demoMemory', "Memory") },
+	];
+	const results = [
+		{ kind: 'files', icon: Codicon.file, label: 'login.ts', detail: 'src/auth', preview: localize('picodeWhatsNew.search.demoFilePreview', "export async function login(email, password) { ... }") },
+		{ kind: 'memory', icon: Codicon.database, label: localize('picodeWhatsNew.search.demoMemoryLabel', "Login keeps one session cookie"), detail: localize('picodeWhatsNew.search.demoMemoryDetail', "Decision · my-app"), preview: localize('picodeWhatsNew.search.demoMemoryPreview', "The login form keeps a single session cookie so the editor and the site stay in step.") },
+	];
+	let active = 'all';
+	const chips = append(parent, $('.picode-whatsnew-chips'));
+	const list = append(parent, $('.picode-whatsnew-list'));
+	const preview = append(parent, $('.picode-whatsnew-search-preview'));
+	const draw = () => {
+		clearNode(list);
+		clearNode(preview);
+		const shown = results.filter(item => active === 'all' || item.kind === active);
+		for (const item of shown) {
+			const row = append(list, $('.picode-whatsnew-row.step'));
+			append(row, $(`span.picode-whatsnew-row-icon${ThemeIcon.asCSSSelector(item.icon)}`));
+			append(row, $('span.picode-whatsnew-row-label')).textContent = item.label;
+			append(row, $('span.picode-whatsnew-row-detail')).textContent = item.detail;
+		}
+		const first = shown[0];
+		if (first) {
+			append(preview, $('.picode-whatsnew-search-preview-title')).textContent = first.label;
+			append(preview, $('.picode-whatsnew-search-preview-body')).textContent = first.preview;
+		}
+	};
+	const buttons = tabs.map(tab => {
+		const chip = append(chips, $('button.picode-whatsnew-chip', { type: 'button' }));
+		append(chip, $('span')).textContent = tab.label;
+		store.add(addDisposableListener(chip, EventType.CLICK, () => {
+			active = tab.id;
+			buttons.forEach((button, index) => button.classList.toggle('active', tabs[index].id === active));
+			draw();
+		}));
+		return chip;
+	});
+	buttons[0].classList.add('active');
+	draw();
+}
+
+function tasksPreview(parent: HTMLElement, store: DisposableStore): void {
+	demoBar(parent, localize('picodeWhatsNew.tasksTray.demo', "Everything the chat is running, in one line above the box."), store);
+	const tray = append(parent, $('.picode-whatsnew-tray'));
+	const header = append(tray, $('button.picode-whatsnew-row.step.head', { type: 'button' }));
+	append(header, $(`span${ThemeIcon.asCSSSelector(Codicon.loading)}`));
+	append(header, $('span.picode-whatsnew-row-label')).textContent = localize('picodeWhatsNew.tasksTray.demoHeader', "Plan 2 of 4 · 1 agent · 1 command");
+	append(header, $(`span.picode-whatsnew-tray-chevron${ThemeIcon.asCSSSelector(Codicon.chevronDown)}`));
+	const body = append(tray, $('.picode-whatsnew-list.picode-whatsnew-tray-rows'));
+	const items = [
+		{ icon: Codicon.checklist, label: localize('picodeWhatsNew.tasksTray.demoStep', "Update the login tests"), detail: '2 of 4' },
+		{ icon: Codicon.loading, label: localize('picodeWhatsNew.tasksTray.demoAgent', "Reviewer"), detail: localize('picodeWhatsNew.tasksTray.demoAgentDetail', "Reading the diff · 1 min") },
+		{ icon: Codicon.terminal, label: 'npm test', detail: localize('picodeWhatsNew.tasksTray.demoJobDetail', "Running · 24 s") },
+	];
+	let open = true;
+	const draw = () => {
+		header.classList.toggle('active', open);
+		clearNode(body);
+		if (!open) {
+			return;
+		}
+		for (const item of items) {
+			const row = append(body, $('.picode-whatsnew-row.step'));
+			append(row, $(`span.picode-whatsnew-row-icon${ThemeIcon.asCSSSelector(item.icon)}`));
+			append(row, $('span.picode-whatsnew-row-label')).textContent = item.label;
+			append(row, $('span.picode-whatsnew-row-detail')).textContent = item.detail;
+		}
+	};
+	store.add(addDisposableListener(header, EventType.CLICK, () => { open = !open; draw(); }));
+	draw();
+}
+
+function voicePreview(parent: HTMLElement, store: DisposableStore): void {
+	demoBar(parent, localize('picodeWhatsNew.voice.demo', "Pick the dictation model, its folder and the keys."), store);
+	const list = append(parent, $('.picode-whatsnew-list'));
+	const modelRow = append(list, $('.picode-whatsnew-row.step'));
+	append(modelRow, $(`span${ThemeIcon.asCSSSelector(Codicon.mic)}`));
+	append(modelRow, $('span.picode-whatsnew-row-label')).textContent = localize('picodeWhatsNew.voice.demoModel', "Dictation model");
+	const choices = [
+		{ id: 'own', label: localize('picodeWhatsNew.voice.demoOwn', "PiCode's own") },
+		{ id: 'mine', label: localize('picodeWhatsNew.voice.demoMine', "My own Whisper model") },
+	];
+	let picked = 'own';
+	const chips = append(parent, $('.picode-whatsnew-chips'));
+	const detail = append(parent, $('.picode-whatsnew-qr-info'));
+	const draw = () => {
+		buttons.forEach((button, index) => button.classList.toggle('active', choices[index].id === picked));
+		clearNode(detail);
+		append(detail, $('span')).textContent = picked === 'mine'
+			? localize('picodeWhatsNew.voice.demoFolder', "Folder: whisper-small · Language: empty · Engine: 16 MB")
+			: localize('picodeWhatsNew.voice.demoDefault', "Downloaded once, about 700 MB.");
+	};
+	const buttons = choices.map(choice => {
+		const chip = append(chips, $('button.picode-whatsnew-chip', { type: 'button' }));
+		append(chip, $('span')).textContent = choice.label;
+		store.add(addDisposableListener(chip, EventType.CLICK, () => { picked = choice.id; draw(); }));
+		return chip;
+	});
+	draw();
+	const keyRow = append(list, $('.picode-whatsnew-row.step'));
+	append(keyRow, $(`span${ThemeIcon.asCSSSelector(Codicon.keyboard)}`));
+	append(keyRow, $('span.picode-whatsnew-row-label')).textContent = localize('picodeWhatsNew.voice.demoShortcut', "Dictation shortcut");
+	append(keyRow, $('span.picode-whatsnew-row-detail')).textContent = localize('picodeWhatsNew.voice.demoShortcutDetail', "Hold Ctrl+I");
+}
+
+function memoryToolsPreview(parent: HTMLElement, store: DisposableStore): void {
+	demoBar(parent, localize('picodeWhatsNew.memoryTools.demo', "Back up your memory and tidy the project names."), store);
+	const tabs = append(parent, $('.picode-whatsnew-tabs'));
+	for (const tab of [
+		{ label: localize('picodeWhatsNew.memoryTools.demoTabMemories', "Memories"), active: false },
+		{ label: localize('picodeWhatsNew.memoryTools.demoTabStatus', "Status"), active: false },
+		{ label: localize('picodeWhatsNew.memoryTools.demoTabTools', "Tools"), active: true },
+	]) {
+		append(tabs, $(tab.active ? 'button.picode-whatsnew-tab.active' : 'button.picode-whatsnew-tab', { type: 'button' })).textContent = tab.label;
+	}
+	const list = append(parent, $('.picode-whatsnew-list'));
+	const rows = [
+		{ icon: Codicon.save, label: localize('picodeWhatsNew.memoryTools.demoBackup', "Backup copy"), action: localize('picodeWhatsNew.memoryTools.demoSave', "Save copy"), done: localize('picodeWhatsNew.memoryTools.demoSaved', "A copy of your memory was saved.") },
+		{ icon: Codicon.history, label: localize('picodeWhatsNew.memoryTools.demoAround', "Around this memory"), action: localize('picodeWhatsNew.memoryTools.demoOpen', "Open"), done: localize('picodeWhatsNew.memoryTools.demoAroundDone', "Before and after, in the same project.") },
+		{ icon: Codicon.merge, label: localize('picodeWhatsNew.memoryTools.demoMerge', "my-app and My App"), action: localize('picodeWhatsNew.memoryTools.demoMergeAction', "Merge"), done: localize('picodeWhatsNew.memoryTools.demoMerged', "The projects were merged.") },
+	];
+	for (const item of rows) {
+		const row = append(list, $('.picode-whatsnew-row.step'));
+		append(row, $(`span.picode-whatsnew-row-icon${ThemeIcon.asCSSSelector(item.icon)}`));
+		append(row, $('span.picode-whatsnew-row-label')).textContent = item.label;
+		const result = append(row, $('span.picode-whatsnew-row-detail'));
+		const chips = append(list, $('.picode-whatsnew-chips'));
+		const button = append(chips, $('button.picode-whatsnew-chip', { type: 'button' }));
+		append(button, $('span')).textContent = item.action;
+		store.add(addDisposableListener(button, EventType.CLICK, () => {
+			result.textContent = item.done;
+			button.classList.add('active');
+		}));
 	}
 }
 
