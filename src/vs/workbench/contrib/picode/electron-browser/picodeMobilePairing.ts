@@ -14,7 +14,6 @@ import { ThemeIcon } from '../../../../base/common/themables.js';
 import { ipcRenderer } from '../../../../base/parts/sandbox/electron-browser/globals.js';
 import { localize, localize2 } from '../../../../nls.js';
 import { Action2, registerAction2 } from '../../../../platform/actions/common/actions.js';
-import { IClipboardService } from '../../../../platform/clipboard/common/clipboardService.js';
 import { ICommandService } from '../../../../platform/commands/common/commands.js';
 import { ServicesAccessor } from '../../../../platform/instantiation/common/instantiation.js';
 import { IWorkbenchLayoutService } from '../../../services/layout/browser/layoutService.js';
@@ -43,7 +42,6 @@ let openWindow: { close(): void } | undefined;
 function showPairing(accessor: ServicesAccessor): void {
 	openWindow?.close();
 	const layoutService = accessor.get(IWorkbenchLayoutService);
-	const clipboardService = accessor.get(IClipboardService);
 	const commandService = accessor.get(ICommandService);
 
 	const disposables = new DisposableStore();
@@ -110,15 +108,6 @@ function showPairing(accessor: ServicesAccessor): void {
 
 		const side = append(layout, $('.picode-mobile-side'));
 		append(side, $('p.picode-mobile-lead')).textContent = localize('picode.mobile.pair.lead', "Open PiCode Mobile on your phone and scan this code.");
-		const linkRow = append(side, $('.picode-mobile-link'));
-		const link = append(linkRow, $('input.picode-mobile-link-input', { type: 'text', readonly: 'true', 'aria-label': localize('picode.mobile.pair.link', "Pairing link") })) as HTMLInputElement;
-		link.value = pair.uri;
-		const copy = append(linkRow, $('button.picode-mobile-button', { type: 'button' }));
-		copy.textContent = localize('picode.mobile.pair.copy', "Copy link");
-		codeLife.add(addDisposableListener(copy, EventType.CLICK, async () => {
-			await clipboardService.writeText(pair.uri);
-			copy.textContent = localize('picode.mobile.pair.copied', "Link copied");
-		}));
 		const typed = append(side, $('.picode-mobile-code'));
 		append(typed, $('span.picode-mobile-code-label')).textContent = localize('picode.mobile.pair.code', "Code to type");
 		append(typed, $('span.picode-mobile-code-value')).textContent = `${pair.code.slice(0, 5)} ${pair.code.slice(5)}`;
@@ -132,7 +121,7 @@ function showPairing(accessor: ServicesAccessor): void {
 		append(details, $('summary')).textContent = localize('picode.mobile.pair.fingerprint', "Certificate fingerprint {0}…", shortFingerprint(pair.fingerprint));
 		append(details, $('p')).textContent = groupedFingerprint(pair.fingerprint);
 
-		// The code is good for two minutes: after that the picture and the link go, not just dim.
+		// The code is good for two minutes: after that the picture goes, not just dim.
 		const tick = () => {
 			const left = pair.expiresAt - Date.now();
 			if (left > 0) {

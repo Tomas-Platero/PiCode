@@ -110,23 +110,6 @@
 	color: var(--vscode-testing-iconPassed, #22c55e);
 }
 
-.picode-mobile-link {
-	display: flex;
-	gap: 8px;
-}
-
-.picode-mobile-link-input {
-	flex: 1;
-	min-width: 0;
-	padding: 5px 8px;
-	border: 1px solid var(--vscode-input-border, transparent);
-	border-radius: 6px;
-	background: var(--vscode-input-background);
-	color: var(--vscode-input-foreground);
-	font-family: var(--monaco-monospace-font);
-	font-size: 11px;
-}
-
 .picode-mobile-button {
 	flex: none;
 	padding: 5px 12px;
