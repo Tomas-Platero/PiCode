@@ -4,22 +4,34 @@
  *--------------------------------------------------------------------------------------------*/
 
 import { randomUUID } from 'node:crypto';
-import { readdirSync, realpathSync, statSync } from 'node:fs';
+import { mkdirSync, readdirSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { isSessionId, listHistory, listTranscripts, type HistoryItem, type StoredTranscript } from './history.js';
 import { MirrorSession } from './mirrorSession.js';
 import type { PiLaunchSpec } from './piProcess.js';
 import { isObject, type JsonObject, type SessionInfo } from './protocol.js';
 import { Session, type BridgeSession } from './session.js';
+import { unref } from './unref.js';
 import type { WorkspaceOptions } from './workspace.js';
 
 export type SessionUpdate = { type: 'updated'; session: SessionInfo } | { type: 'closed'; sessionId: string };
+
+/** One message the phone asked PiCode to send later in this session. */
+export interface ScheduledMessage {
+	readonly id: string;
+	readonly prompt: string;
+	readonly at: number;
+}
+
+interface ScheduledEntry extends ScheduledMessage {
+	timer?: ReturnType<typeof setTimeout>;
+}
 
 export interface SessionManagerOptions {
 	/** Folders a phone may start sessions in (the folder allowlist). The first one is the default. */
 	allowedRoots: string[];
 	/** `resumeId` is set when reopening a stored conversation; it has already been validated as a plain id. */
-	launch(context: { cwd: string; resumeId?: string }): PiLaunchSpec;
+	launch(context: { cwd: string; resumeId?: string; sessionId?: string }): PiLaunchSpec;
 	/** Where PiCode's pi keeps its transcripts (for the history list). Required: there is no default, so the pi on the PATH is never read. */
 	sessionsDir: string;
 	maxSessions?: number;
@@ -28,6 +40,10 @@ export interface SessionManagerOptions {
 	mirrorPollMs?: number;
 	/** Hands a message typed on the phone to the PiCode chat that holds the transcript. False when no chat took it. */
 	forwardPrompt?(file: string, text: string): Promise<boolean>;
+	/** Toggles plan mode on a PiCode chat the phone mirrors. False when no chat took it. */
+	forwardPlanMode?(file: string, on: boolean): Promise<boolean>;
+	/** Where each phone-owned session's plan-mode flag file is written (`on` / `off`). */
+	planFlagDir?: string;
 	onStderr?(sessionId: string, text: string): void;
 }
 
@@ -44,6 +60,8 @@ export class SessionManager {
 	private held = new Set<string>();
 	/** Sessions the phone started from nothing that have not been given their phone name yet. */
 	private readonly fresh = new Set<string>();
+	/** Messages waiting for their time, per session. Kept in the bridge process while PiCode runs. */
+	private readonly scheduled = new Map<string, ScheduledEntry[]>();
 
 	constructor(options: SessionManagerOptions) {
 		if (options.allowedRoots.length === 0) throw new Error('at least one allowed root is required');
@@ -172,7 +190,7 @@ export class SessionManager {
 		const session = new Session({
 			id,
 			cwd,
-			spec: { ...this.options.launch({ cwd, resumeId: request.resumeId }), cwd },
+			spec: { ...this.options.launch({ cwd, resumeId: request.resumeId, sessionId: id }), cwd },
 			logLimit: this.options.logLimit,
 			onStderr: (text) => this.options.onStderr?.(id, text),
 			onInfoChange: (changed) => {
@@ -272,6 +290,95 @@ export class SessionManager {
 		}
 	}
 
+	/** Turns plan mode on or off for one session; false when that conversation cannot use it. */
+	async setPlanMode(id: string, on: boolean): Promise<boolean> {
+		const session = this.sessions.get(id);
+		if (session === undefined) return false;
+		if (session instanceof MirrorSession) {
+			const file = this.transcripts.get(id);
+			if (file === undefined || this.options.forwardPlanMode === undefined) return false;
+			const handled = await this.options.forwardPlanMode(file, on).catch(() => false);
+			if (!handled) return false;
+			session.planMode = on;
+			this.notify({ type: 'updated', session: session.info() });
+			return true;
+		}
+		if (this.options.planFlagDir !== undefined) {
+			try {
+				mkdirSync(this.options.planFlagDir, { recursive: true });
+				writeFileSync(join(this.options.planFlagDir, `${id}.flag`), on ? 'on' : 'off', 'utf8');
+			} catch {
+				return false;
+			}
+		}
+		session.planMode = on;
+		this.notify({ type: 'updated', session: session.info() });
+		return true;
+	}
+
+	/** Stores a message for later; returns the stored view or a plain reason why it cannot be scheduled. */
+	scheduleMessage(id: string, prompt: string, at: number): ScheduledMessage | string {
+		const session = this.sessions.get(id);
+		if (session === undefined) return 'that session is not open';
+		const text = prompt.trim();
+		if (text.length === 0 || text.length > 20_000) return 'the message must have between 1 and 20000 characters';
+		const now = Date.now();
+		if (!Number.isFinite(at) || at <= now || at - now > 366 * 24 * 60 * 60 * 1000) return 'the time must be in the future and within a year';
+		const list = this.scheduled.get(id) ?? [];
+		if (list.length >= 50) return 'there are too many scheduled messages in this chat';
+		const entry: ScheduledEntry = { id: randomUUID(), prompt: text, at: Math.round(at) };
+		list.push(entry);
+		this.scheduled.set(id, list);
+		this.armScheduled(id, entry);
+		return { id: entry.id, prompt: entry.prompt, at: entry.at };
+	}
+
+	listScheduled(id: string): ScheduledMessage[] {
+		return (this.scheduled.get(id) ?? []).map(({ id: entryId, prompt, at }) => ({ id: entryId, prompt, at })).sort((a, b) => a.at - b.at);
+	}
+
+	cancelScheduled(id: string, entryId: string): boolean {
+		const list = this.scheduled.get(id);
+		if (list === undefined) return false;
+		const index = list.findIndex(entry => entry.id === entryId);
+		if (index < 0) return false;
+		const [entry] = list.splice(index, 1);
+		if (entry.timer !== undefined) clearTimeout(entry.timer);
+		if (list.length === 0) this.scheduled.delete(id);
+		return true;
+	}
+
+	private armScheduled(sessionId: string, entry: ScheduledEntry): void {
+		if (entry.timer !== undefined) clearTimeout(entry.timer);
+		const wait = Math.max(0, entry.at - Date.now());
+		const MAX_TIMER = 2_147_000_000;
+		entry.timer = setTimeout(() => {
+			if (wait > MAX_TIMER) {
+				this.armScheduled(sessionId, entry);
+			} else {
+				void this.fireScheduled(sessionId, entry.id);
+			}
+		}, Math.min(wait, MAX_TIMER));
+		unref(entry.timer);
+	}
+
+	private async fireScheduled(sessionId: string, entryId: string): Promise<void> {
+		const list = this.scheduled.get(sessionId);
+		if (list === undefined) return;
+		const index = list.findIndex(entry => entry.id === entryId);
+		if (index < 0) return;
+		const [entry] = list.splice(index, 1);
+		if (list.length === 0) this.scheduled.delete(sessionId);
+		const session = this.sessions.get(sessionId);
+		if (session === undefined || session.exited) return;
+		try {
+			const command: JsonObject = { type: 'prompt', message: entry.prompt, ...(session.running ? { streamingBehavior: 'followUp' } : {}) };
+			await session.proc.request(command, 30_000);
+		} catch {
+			// The timed message could not be sent; the session's own events say why if pi answered.
+		}
+	}
+
 	list(): SessionInfo[] {
 		return [...this.sessions.values()].map((s) => s.info());
 	}
@@ -279,6 +386,10 @@ export class SessionManager {
 	close(id: string): boolean {
 		const session = this.sessions.get(id);
 		if (!session) return false;
+		for (const entry of this.scheduled.get(id) ?? []) {
+			if (entry.timer !== undefined) clearTimeout(entry.timer);
+		}
+		this.scheduled.delete(id);
 		session.proc.stop();
 		this.sessions.delete(id);
 		this.notify({ type: 'closed', sessionId: id });

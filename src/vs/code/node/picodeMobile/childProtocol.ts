@@ -64,7 +64,9 @@ export type ControllerMessage =
 	/** The answer to a `host_action` the phone asked for. */
 	| { readonly type: 'host_action_result'; readonly id: string; readonly handled: boolean }
 	/** The answer to an `editor_prompt`: whether the open PiCode chat took the phone's message. */
-	| { readonly type: 'editor_prompt_result'; readonly id: string; readonly ok: boolean };
+	| { readonly type: 'editor_prompt_result'; readonly id: string; readonly ok: boolean }
+	/** The answer to an `editor_plan`: whether an open PiCode chat toggled plan mode. */
+	| { readonly type: 'editor_plan_result'; readonly id: string; readonly ok: boolean };
 
 export type ChildMessage =
 	| { readonly type: 'listening'; readonly port: number; readonly fingerprint: string }
@@ -79,6 +81,8 @@ export type ChildMessage =
 	| { readonly type: 'host_action'; readonly id: string; readonly action: 'open_providers' }
 	/** A message written from the phone to a conversation a PiCode chat owns: the window puts it in that chat. */
 	| { readonly type: 'editor_prompt'; readonly id: string; readonly file: string; readonly message: string }
+	/** The phone toggled plan mode on a conversation a PiCode chat owns: the window updates that chat. */
+	| { readonly type: 'editor_plan'; readonly id: string; readonly file: string; readonly on: boolean }
 	| { readonly type: 'reply'; readonly id: string; readonly ok: true; readonly result: ChildResult }
 	| { readonly type: 'reply'; readonly id: string; readonly ok: false; readonly error: string };
 
@@ -130,6 +134,9 @@ export function parseControllerMessage(value: unknown): ControllerMessage | unde
 	}
 	if (m['type'] === 'editor_prompt_result' && typeof m['id'] === 'string' && m['id'].length > 0 && m['id'].length <= 64 && typeof m['ok'] === 'boolean') {
 		return { type: 'editor_prompt_result', id: m['id'], ok: m['ok'] };
+	}
+	if (m['type'] === 'editor_plan_result' && typeof m['id'] === 'string' && m['id'].length > 0 && m['id'].length <= 64 && typeof m['ok'] === 'boolean') {
+		return { type: 'editor_plan_result', id: m['id'], ok: m['ok'] };
 	}
 	if (m['type'] === 'request' && typeof m['id'] === 'string' && m['id'].length > 0 && m['id'].length <= 64 && typeof m['call'] === 'object' && m['call'] !== null) {
 		const call = m['call'] as Record<string, unknown>;

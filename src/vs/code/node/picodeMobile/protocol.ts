@@ -72,6 +72,8 @@ export interface SessionInfo {
 	/** Epoch ms of the last event from pi. */
 	lastActivity: number;
 	owner: SessionOwner;
+	/** Plan mode: the agent explores read-only and answers with a plan. */
+	planMode: boolean;
 }
 
 /** True when pi's `get_state` answer carries its placeholder model, which it reports while no provider is connected. */

@@ -84,6 +84,19 @@ export function onMobileEditorPrompt(listener: (request: { readonly id: string; 
 	});
 }
 
+/** The phone toggled plan mode on a conversation a PiCode chat owns. */
+export function onMobileEditorPlan(listener: (request: { readonly id: string; readonly file: string; readonly on: boolean }) => void): IDisposable {
+	return listen('vscode:picodeMobileEditorPlan', request => {
+		if (typeof request !== 'object' || request === null) {
+			return;
+		}
+		const value = request as { id?: unknown; file?: unknown; on?: unknown };
+		if (typeof value.id === 'string' && typeof value.file === 'string' && typeof value.on === 'boolean') {
+			listener({ id: value.id, file: value.file, on: value.on });
+		}
+	});
+}
+
 /** Tells the bridge whether an open chat took the phone's message. */
 export async function mobileEditorPromptResult(id: string, ok: boolean): Promise<void> {
 	try {

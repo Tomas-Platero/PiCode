@@ -38,6 +38,8 @@ export class MirrorSession implements BridgeSession {
 	readonly createdAt: number;
 	/** The transcript belongs to a PiCode chat; this side only reads it. */
 	readonly owner = 'editor' as const;
+	/** Plan mode of the PiCode chat this mirror follows. */
+	planMode = false;
 	proc: SessionProcess;
 	running = false;
 	lastActivity: number;
@@ -139,6 +141,7 @@ export class MirrorSession implements BridgeSession {
 			running: this.running,
 			lastActivity: this.lastActivity,
 			owner: this.owner,
+			planMode: this.planMode,
 		};
 	}
 

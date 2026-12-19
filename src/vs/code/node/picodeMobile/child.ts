@@ -7,9 +7,12 @@ import { join } from 'node:path';
 import { AuthService, DeviceStore } from './auth.js';
 import { type BridgeChildConfig, type ChildCall, type ChildMessage, type ChildResult, type ControllerMessage, parseControllerMessage, startConfigProblem } from './childProtocol.js';
 import { DeviceActivity } from './deviceActivity.js';
+import { enhanceDraft } from './enhance.js';
 import { piLaunchSpec, sessionsDirOf } from './launch.js';
 import { buildPairingUri, buildTunnelPairingUri } from './pairingUri.js';
+import { planModeFlagDir, writePlanModeExtension } from './planModeExtension.js';
 import { startBridgeServer, type BridgeServer } from './server.js';
+import type { BridgeSession } from './session.js';
 import { SessionManager } from './sessionManager.js';
 import { loadOrCreateTlsIdentity, type TlsIdentity } from './tls.js';
 import { startAwayTunnel, type AwayTunnel } from './tunnel.js';
@@ -49,6 +52,8 @@ export function runBridgeChild(channel: ChildChannel, exit: () => void, deps: Br
 	let nextHostAction = 1;
 	const editorPrompts = new Map<string, (ok: boolean) => void>();
 	let nextEditorPrompt = 1;
+	const editorPlans = new Map<string, (ok: boolean) => void>();
+	let nextEditorPlan = 1;
 	let stopWatchingSessions: (() => void) | undefined;
 	let starting = false;
 	let stopping = false;
@@ -89,16 +94,26 @@ export function runBridgeChild(channel: ChildChannel, exit: () => void, deps: Br
 			const watched = activity;
 			flusher = setInterval(() => watched.flush(), 30_000);
 			unref(flusher);
+			const planExtensionPath = writePlanModeExtension(config.stateDir);
+			const flagDir = planModeFlagDir(config.stateDir);
 			manager = new SessionManager({
 				allowedRoots: [...config.roots],
 				sessionsDir: sessionsDirOf(config.profileDir),
-				launch: context => piLaunchSpec({ execPath: config.execPath, cliPath: config.cliPath, profileDir: config.profileDir }, context),
+				launch: context => piLaunchSpec({ execPath: config.execPath, cliPath: config.cliPath, profileDir: config.profileDir, planExtensionPath, planFlagDir: flagDir }, context),
+				planFlagDir: flagDir,
 				forwardPrompt: (file, text) => new Promise<boolean>(resolve => {
 					const id = `e${nextEditorPrompt++}`;
 					const timer = setTimeout(() => { editorPrompts.delete(id); resolve(false); }, 15_000);
 					unref(timer);
 					editorPrompts.set(id, ok => { clearTimeout(timer); resolve(ok); });
 					channel.send({ type: 'editor_prompt', id, file, message: text });
+				}),
+				forwardPlanMode: (file, on) => new Promise<boolean>(resolve => {
+					const id = `p${nextEditorPlan++}`;
+					const timer = setTimeout(() => { editorPlans.delete(id); resolve(false); }, 8_000);
+					unref(timer);
+					editorPlans.set(id, ok => { clearTimeout(timer); resolve(ok); });
+					channel.send({ type: 'editor_plan', id, file, on });
 				}),
 			});
 			manager.setHeld(heldFiles);
@@ -130,6 +145,9 @@ export function runBridgeChild(channel: ChildChannel, exit: () => void, deps: Br
 				}
 				channel.send({ type: 'devices_changed' });
 			};
+			const uploadsDir = join(config.stateDir, 'uploads');
+			const onEnhance = (session: BridgeSession, draft: string) =>
+				enhanceDraft({ execPath: config.execPath, cliPath: config.cliPath, profileDir: config.profileDir }, session, draft);
 			server = await startBridgeServer({
 				host: config.host,
 				port: config.port,
@@ -138,6 +156,8 @@ export function runBridgeChild(channel: ChildChannel, exit: () => void, deps: Br
 				tls: { key: identity.key, cert: identity.cert },
 				onHostAction,
 				onDeviceEvent,
+				onEnhance,
+				uploadsDir,
 			});
 			tunnelOn = config.tunnel === true;
 			if (tunnelOn) {
@@ -149,6 +169,8 @@ export function runBridgeChild(channel: ChildChannel, exit: () => void, deps: Br
 					auth: runningAuth,
 					onHostAction,
 					onDeviceEvent,
+					onEnhance,
+					uploadsDir,
 				});
 				const tunnelPort = plainServer.port;
 				tunnel = (deps.startTunnel ?? startAwayTunnel)({
@@ -231,6 +253,10 @@ export function runBridgeChild(channel: ChildChannel, exit: () => void, deps: Br
 		} else if (message?.type === 'editor_prompt_result') {
 			const settle = editorPrompts.get(message.id);
 			editorPrompts.delete(message.id);
+			settle?.(message.ok);
+		} else if (message?.type === 'editor_plan_result') {
+			const settle = editorPlans.get(message.id);
+			editorPlans.delete(message.id);
 			settle?.(message.ok);
 		} else if (message?.type === 'stop') {
 			void shutdown();

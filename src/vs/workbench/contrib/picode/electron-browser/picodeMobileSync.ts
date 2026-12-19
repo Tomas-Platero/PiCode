@@ -9,7 +9,7 @@ import { ipcRenderer } from '../../../../base/parts/sandbox/electron-browser/glo
 import { CommandsRegistry, ICommandService } from '../../../../platform/commands/common/commands.js';
 import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase } from '../../../common/contributions.js';
 import { MobileBridgeState, sameFiles } from '../common/picodeMobileState.js';
-import { mobileEditorPromptResult, mobilePhoneFiles, mobilePromptPhoneSession, mobileState, onMobileEditorPrompt, onMobileState } from './picodeMobileIpc.js';
+import { mobileEditorPromptResult, mobilePhoneFiles, mobilePromptPhoneSession, mobileState, onMobileEditorPlan, onMobileEditorPrompt, onMobileState } from './picodeMobileIpc.js';
 
 /**
  * Keeps the phone bridge and the chats of this window from writing to the same conversation.
@@ -58,6 +58,12 @@ class PicodeMobileSync extends Disposable implements IWorkbenchContribution {
 		this._register(onMobileEditorPrompt(request => {
 			this.commandService.executeCommand<boolean>('picode.agent.sendToChatByTranscript', request.file, request.message).then(sent => {
 				return mobileEditorPromptResult(request.id, sent === true);
+			}, () => mobileEditorPromptResult(request.id, false));
+		}));
+		// Plan mode toggled from the phone on a conversation a PiCode chat owns.
+		this._register(onMobileEditorPlan(request => {
+			this.commandService.executeCommand<boolean>('picode.agent.setPlanModeByTranscript', request.file, request.on).then(done => {
+				return mobileEditorPromptResult(request.id, done === true);
 			}, () => mobileEditorPromptResult(request.id, false));
 		}));
 	}

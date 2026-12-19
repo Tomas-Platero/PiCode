@@ -13,6 +13,10 @@ export interface PiLauncherPaths {
 	cliPath: string;
 	/** PiCode's own pi profile (`<data>/pi-agent`). Every session the phone starts lives there, never in `~/.pi`. */
 	profileDir: string;
+	/** The bridge's plan-mode extension file, loaded with `--extension`. */
+	planExtensionPath?: string;
+	/** Where each session's plan-mode flag file lives (passed to the extension as an env var). */
+	planFlagDir?: string;
 }
 
 /** Where PiCode's pi keeps its transcripts. The same folder the editor's session list reads. */
@@ -26,11 +30,13 @@ export function sessionsDirOf(profileDir: string): string {
  * from the pi on the PATH. `resumeId` was validated by the session manager as letters, digits and
  * dashes before it gets here.
  */
-export function piLaunchSpec(paths: PiLauncherPaths, context: { resumeId?: string } = {}): PiLaunchSpec {
+export function piLaunchSpec(paths: PiLauncherPaths, context: { resumeId?: string; sessionId?: string } = {}): PiLaunchSpec {
 	const resume = context.resumeId ? ['--session', context.resumeId] : [];
+	const planExtension = paths.planExtensionPath ? ['--extension', paths.planExtensionPath] : [];
+	const planFlag = paths.planFlagDir !== undefined && context.sessionId !== undefined ? join(paths.planFlagDir, `${context.sessionId}.flag`) : undefined;
 	return {
 		command: paths.execPath,
-		args: [paths.cliPath, '--mode', 'rpc', ...resume],
-		env: { ELECTRON_RUN_AS_NODE: '1', PI_CODING_AGENT_DIR: paths.profileDir },
+		args: [paths.cliPath, '--mode', 'rpc', ...resume, ...planExtension],
+		env: { ELECTRON_RUN_AS_NODE: '1', PI_CODING_AGENT_DIR: paths.profileDir, ...(planFlag === undefined ? {} : { PICODE_MOBILE_PLAN_FILE: planFlag }) },
 	};
 }

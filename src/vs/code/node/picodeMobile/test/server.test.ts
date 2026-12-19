@@ -5,7 +5,7 @@
 
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { appendFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import WebSocket from 'ws';
@@ -32,6 +32,11 @@ const launch = (context: { cwd: string; resumeId?: string }) => {
 };
 const forwardedPrompts: { file: string; message: string }[] = [];
 let acceptForwarded = false;
+const forwardedPlans: { file: string; on: boolean }[] = [];
+let acceptPlanForward = false;
+const enhancedDrafts: string[] = [];
+let planFlagDir = '';
+let uploadsDir = '';
 
 before(async () => {
 	base = mkdtempSync(join(tmpdir(), 'bridge-test-'));
@@ -50,15 +55,22 @@ before(async () => {
 	seed('a.jsonl', '11111111-aaaa', join(root, 'proj'), 'old question');
 	storedA = join(sessionsDir, 'x', 'a.jsonl');
 	seed('b.jsonl', '22222222-bbbb', outside, 'secret question');
+	planFlagDir = join(base, 'plan-flags');
+	uploadsDir = join(base, 'uploads');
 	manager = new SessionManager({
 		allowedRoots: [root],
 		launch,
 		logLimit: 100,
 		sessionsDir,
 		mirrorPollMs: 25,
+		planFlagDir,
 		forwardPrompt: async (file, message) => {
 			forwardedPrompts.push({ file, message });
 			return acceptForwarded;
+		},
+		forwardPlanMode: async (file, on) => {
+			forwardedPlans.push({ file, on });
+			return acceptPlanForward;
 		},
 	});
 	auth = new AuthService({
@@ -71,6 +83,11 @@ before(async () => {
 		port: 0,
 		manager,
 		auth,
+		uploadsDir,
+		onEnhance: async (_session, draft) => {
+			enhancedDrafts.push(draft);
+			return draft === 'nothing' ? '' : `Clear: ${draft}`;
+		},
 		authDeadlineMs: 400,
 		revalidateMs: 50,
 	});
@@ -784,4 +801,117 @@ test('a chat that already ran a prompt is never restarted to look for a provider
 	c.ws.close();
 	busy.closeAll();
 	await srv.close();
+});
+
+function validPng(): string {
+	return Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0x0d, 0x49, 0x48, 0x44, 0x52, 0, 0, 0, 0x49, 0x45, 0x4e, 0x44, 0, 0, 0, 0]).toString('base64');
+}
+
+test('prompts carry images to pi and save attached files with their computer path', async () => {
+	manager.closeAll();
+	const c = await connect();
+	c.send({ type: 'create_session', cwd: join(root, 'proj') });
+	const { session } = await c.waitFor((m) => m.type === 'session_created');
+	c.send({ type: 'command', sessionId: session.sessionId, id: 'i1', command: { type: 'prompt', message: 'look', images: [{ type: 'image', data: validPng(), mimeType: 'image/png' }] } });
+	assert.equal((await c.waitFor((m) => m.type === 'response' && m.id === 'i1')).response.success, true);
+	c.messages.length = 0;
+	c.send({ type: 'command', sessionId: session.sessionId, id: 'i2', command: { type: 'prompt', message: 'look', images: [{ type: 'image', data: 'bad', mimeType: 'image/png' }] } });
+	assert.match((await c.waitFor((m) => m.type === 'error' && m.id === 'i2')).message, /base64/);
+
+	c.messages.length = 0;
+	c.send({ type: 'command', sessionId: session.sessionId, id: 'f1', command: { type: 'prompt', message: 'read it', attachments: [{ name: 'notes.txt', mime: 'text/plain', data: Buffer.from('hola').toString('base64') }] } });
+	assert.equal((await c.waitFor((m) => m.type === 'response' && m.id === 'f1')).response.success, true);
+	const confirm = await c.waitFor((m) => m.type === 'event' && m.event.method === 'confirm' && String(m.event.message).includes('[File attached: notes.txt]'));
+	assert.match(String(confirm.event.message), /Path on this computer: .*notes\.txt/);
+	const folders = readdirSync(uploadsDir);
+	const saved = join(uploadsDir, folders[folders.length - 1], 'notes.txt');
+	assert.equal(readFileSync(saved, 'utf8'), 'hola');
+	c.ws.close();
+});
+
+test('plan mode toggles on a phone chat, writes its flag and is announced to the phone', async () => {
+	manager.closeAll();
+	const c = await connect();
+	c.send({ type: 'create_session', cwd: join(root, 'proj') });
+	const { session } = await c.waitFor((m) => m.type === 'session_created');
+	c.send({ type: 'command', sessionId: session.sessionId, id: 'pl1', command: { type: 'plan_mode', on: true } });
+	const response = await c.waitFor((m) => m.type === 'response' && m.id === 'pl1');
+	assert.equal(response.response.success, true);
+	assert.equal(response.response.data.on, true);
+	const flag = join(planFlagDir, `${session.sessionId}.flag`);
+	assert.equal(readFileSync(flag, 'utf8'), 'on');
+	const updated = await c.waitFor((m) => m.type === 'session_updated' && m.session.sessionId === session.sessionId && m.session.planMode === true);
+	assert.equal(updated.session.planMode, true);
+	c.send({ type: 'command', sessionId: session.sessionId, id: 'pl2', command: { type: 'plan_mode', on: false } });
+	assert.equal((await c.waitFor((m) => m.type === 'response' && m.id === 'pl2')).response.success, true);
+	assert.equal(readFileSync(flag, 'utf8'), 'off');
+	c.ws.close();
+});
+
+test('plan mode on a chat the editor owns goes to that chat and updates the mirror', async () => {
+	manager.closeAll();
+	manager.setHeld([storedA]);
+	forwardedPlans.length = 0;
+	acceptPlanForward = true;
+	const c = await connect();
+	c.send({ type: 'create_session', resumeId: '11111111-aaaa', cwd: root });
+	const { session } = await c.waitFor((m) => m.type === 'session_created');
+	c.send({ type: 'command', sessionId: session.sessionId, id: 'mp1', command: { type: 'plan_mode', on: true } });
+	const response = await c.waitFor((m) => m.type === 'response' && m.id === 'mp1');
+	assert.equal(response.response.success, true);
+	assert.deepEqual(forwardedPlans, [{ file: storedA, on: true }]);
+	await c.waitFor((m) => m.type === 'session_updated' && m.session.sessionId === session.sessionId && m.session.planMode === true);
+	acceptPlanForward = false;
+	c.messages.length = 0;
+	c.send({ type: 'command', sessionId: session.sessionId, id: 'mp2', command: { type: 'plan_mode', on: false } });
+	assert.equal((await c.waitFor((m) => m.type === 'response' && m.id === 'mp2')).response.success, false);
+	c.ws.close();
+	manager.setHeld([]);
+});
+
+test('enhance rewrites a draft through the bridge hook and refuses an empty one', async () => {
+	manager.closeAll();
+	enhancedDrafts.length = 0;
+	const c = await connect();
+	c.send({ type: 'create_session', cwd: join(root, 'proj') });
+	const { session } = await c.waitFor((m) => m.type === 'session_created');
+	c.send({ type: 'command', sessionId: session.sessionId, id: 'e1', command: { type: 'enhance', draft: 'hola' } });
+	const answered = await c.waitFor((m) => m.type === 'response' && m.id === 'e1');
+	assert.equal(answered.response.success, true);
+	assert.equal(answered.response.data.text, 'Clear: hola');
+	assert.deepEqual(enhancedDrafts, ['hola']);
+	c.send({ type: 'command', sessionId: session.sessionId, id: 'e2', command: { type: 'enhance', draft: '   ' } });
+	const refused = await c.waitFor((m) => m.type === 'response' && m.id === 'e2');
+	assert.equal(refused.response.success, false);
+	assert.match(refused.response.error, /Draft/);
+	c.ws.close();
+});
+
+test('a scheduled message is listed, can be cancelled and fires into the session when its time comes', async () => {
+	manager.closeAll();
+	const c = await connect();
+	c.send({ type: 'create_session', cwd: join(root, 'proj') });
+	const { session } = await c.waitFor((m) => m.type === 'session_created');
+	const at = Date.now() + 60_000;
+	c.send({ type: 'command', sessionId: session.sessionId, id: 'sc1', command: { type: 'schedule_message', message: 'later', at } });
+	const added = await c.waitFor((m) => m.type === 'response' && m.id === 'sc1');
+	assert.equal(added.response.success, true);
+	const item = added.response.data.item;
+	assert.equal(item.message, 'later');
+	assert.equal(item.at, at);
+	c.send({ type: 'command', sessionId: session.sessionId, id: 'sl1', command: { type: 'list_scheduled' } });
+	const listed = await c.waitFor((m) => m.type === 'response' && m.id === 'sl1');
+	assert.equal(listed.response.data.items.length, 1);
+	c.send({ type: 'command', sessionId: session.sessionId, id: 'sx1', command: { type: 'cancel_scheduled', id: item.id } });
+	assert.equal((await c.waitFor((m) => m.type === 'response' && m.id === 'sx1')).response.data.cancelled, true);
+	c.send({ type: 'command', sessionId: session.sessionId, id: 'sl2', command: { type: 'list_scheduled' } });
+	assert.equal((await c.waitFor((m) => m.type === 'response' && m.id === 'sl2')).response.data.items.length, 0);
+	c.send({ type: 'command', sessionId: session.sessionId, id: 'sc2', command: { type: 'schedule_message', message: 'too early', at: Date.now() - 1000 } });
+	assert.equal((await c.waitFor((m) => m.type === 'response' && m.id === 'sc2')).response.success, false);
+
+	c.messages.length = 0;
+	c.send({ type: 'command', sessionId: session.sessionId, id: 'sc3', command: { type: 'schedule_message', message: 'scheduled hello', at: Date.now() + 60 } });
+	assert.equal((await c.waitFor((m) => m.type === 'response' && m.id === 'sc3')).response.success, true);
+	await c.waitFor((m) => m.type === 'event' && m.event.method === 'confirm' && String(m.event.message).includes('scheduled hello'), 4000);
+	c.ws.close();
 });

@@ -52,6 +52,7 @@ const SESSIONS_CHANGED_CHANNEL = 'vscode:picodeMobileSessionsChanged';
 const OPEN_PROVIDERS_CHANNEL = 'vscode:picodeMobileOpenProviders';
 /** A message written on the phone for a conversation a PiCode chat owns: windows put it in the open chat. */
 const EDITOR_PROMPT_CHANNEL = 'vscode:picodeMobileEditorPrompt';
+const EDITOR_PLAN_CHANNEL = 'vscode:picodeMobileEditorPlan';
 const EDITOR_PROMPT_RESULT_CHANNEL = 'vscode:picodeMobileEditorPromptResult';
 /** Transcripts the phone's own sessions are writing right now, so the editor shows them in step without writing them. */
 const PHONE_FILES_CHANNEL = 'vscode:picodeMobilePhoneFiles';
@@ -77,6 +78,7 @@ export class PicodeMobileController extends Disposable {
 		this.supervisor.onDidChange(state => this.publish(state));
 		this.supervisor.onHostAction(async () => this.openProviders());
 		this.supervisor.onEditorPrompt((file, message) => this.forwardEditorPrompt(file, message));
+		this.supervisor.onEditorPlan((file, on) => this.forwardEditorPlan(file, on));
 		validatedIpcMain.handle(PHONE_FILES_CHANNEL, async () => {
 			try {
 				if (this.supervisor.state.kind !== 'running') return [];
@@ -170,6 +172,23 @@ export class PicodeMobileController extends Disposable {
 			this.editorPrompts.set(id, { resolve, timer, waiting: windows.length });
 			for (const window of windows) {
 				window.send(EDITOR_PROMPT_CHANNEL, { id, file, message });
+			}
+		});
+	}
+
+	/** Ask every window to toggle plan mode in the chat that holds the transcript; one that has it answers yes. */
+	private forwardEditorPlan(file: string, on: boolean): Promise<boolean> {
+		const windows = this.windowsMainService.getWindows();
+		if (windows.length === 0) {
+			return Promise.resolve(false);
+		}
+		const id = `p${this.nextEditorPrompt++}`;
+		return new Promise<boolean>(resolve => {
+			const timer = setTimeout(() => { this.editorPrompts.delete(id); resolve(false); }, 8_000);
+			unref(timer);
+			this.editorPrompts.set(id, { resolve, timer, waiting: windows.length });
+			for (const window of windows) {
+				window.send(EDITOR_PLAN_CHANNEL, { id, file, on });
 			}
 		});
 	}

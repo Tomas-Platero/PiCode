@@ -95,11 +95,22 @@ proceso pi sobre una conversación que ya tiene dueño.
   puente si lo tomó. Con varias ventanas abiertas, el puente espera a que la que tiene el chat
   diga que sí (o a que todas digan que no).
 
+## 🧩 Adjuntos, Modo plan, Enhance y mensajes programados (2026-12-19)
+
+Todo viaja por los sobres `command` / `response` que la app ya usa (`command` con `id`, respuesta con el mismo `id`):
+
+- **Imágenes en un prompt:** `command { type: 'prompt' | 'steer' | 'follow_up', message, images: [{ type: 'image', data, mimeType }] }`. El puente valida tamaño (8 MB cada una, 8 como mucho, 10 MB en total entre imágenes y archivos para que el marco WebSocket quepa en el límite de 16 MiB de OkHttp), tipos (solo PNG, JPEG, WebP o GIF enteros, comprobados por su firma) y se las pasa a pi como bloques `image`. La app pinta esos bloques en la burbuja del usuario y al recargar la historia. Si la conversación es del editor (espejo), las imágenes se guardan como archivo en `<datos>/mobile/uploads/...` y se le pasa su ruta en el texto.
+- **Archivos:** `command { type: ..., message, attachments: [{ name, mime, data }] }` (4 como mucho, 10 MB cada uno, 10 MB en total junto con las imágenes). El puente los guarda en `<datos>/mobile/uploads/<id>/<nombre>` y añade al texto del mensaje, por archivo, `[File attached: NOMBRE]` y `Path on this computer: RUTA`, para que pi los lea con sus herramientas. La app quita esas líneas al mostrarlas y enseña una ficha del archivo.
+- **Modo plan:** `command { type: 'plan_mode', on: true | false }`. En una conversación del móvil escribe `on`/`off` en el fichero de la sesión que lee la extensión `plan-mode-extension.mjs` cargada en pi (`--extension`, ruta en `PICODE_MOBILE_PLAN_FILE`): bloquea herramientas de escritura y shell que no sea de solo lectura, e inyecta la instrucción oculta de plan mode. En una conversación que lleva el editor, el mismo comando llega a la ventana (`vscode:picodeMobileEditorPlan` → `picode.agent.setPlanModeByTranscript`) y activa el plan mode de ese chat. El estado viaja en `SessionInfo.planMode` y en `session_updated`.
+- **Mejorar el borrador:** `command { type: 'enhance', draft }` → `data.text`. El puente lanza un proceso pi efímero sin herramientas, extensiones, MCP ni contexto de carpeta (`--no-session --no-tools --no-extensions --no-mcp --no-skills --no-context-files`), con el mismo system prompt que el botón del editor, sobre el modelo que usa la sesión, y devuelve el texto limpio (vacío si no cambia nada).
+- **Programar mensaje:** `command { type: 'schedule_message', message, at }` (epoch ms), `list_scheduled` (`data.items: [{ id, message, at }]`) y `cancel_scheduled` (`id` → `data.cancelled`). El `SessionManager` guarda la lista por sesión en memoria mientras PiCode está abierto, con un temporizador; al vencer manda el prompt a la sesión (o al chat de PiCode si es un espejo). Si la sesión está respondiendo, lo encola como `followUp`. Al cerrar sesión se borran sus programados.
+
 ## 🗺️ Dónde está
 
 | Pieza | Fichero |
 | --- | --- |
 | Espejo y lectura del `.jsonl` en vivo | `src/vs/code/node/picodeMobile/mirrorSession.ts` |
+| Adjuntos, Enhance y extensión de Modo plan | `src/vs/code/node/picodeMobile/attachments.ts`, `enhance.ts`, `planModeExtension.ts` |
 | Dueño único, transcripciones y sesiones | `src/vs/code/node/picodeMobile/sessionManager.ts` |
 | Sesión con proceso pi (`owner: 'phone'`) | `src/vs/code/node/picodeMobile/session.ts` |
 | Servidor, protocolo (`owner`, `attached`) | `src/vs/code/node/picodeMobile/server.ts`, `protocol.ts` |

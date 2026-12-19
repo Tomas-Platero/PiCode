@@ -35,6 +35,8 @@ export interface BridgeSession {
 	readonly createdAt: number;
 	/** The phone's own pi process writes the conversation; the editor follows it. */
 	readonly owner: SessionOwner;
+	/** Plan mode: the agent explores read-only and answers with a plan. */
+	planMode: boolean;
 	proc: SessionProcess;
 	running: boolean;
 	lastActivity: number;
@@ -68,6 +70,7 @@ export class Session implements BridgeSession {
 	readonly cwd: string;
 	readonly createdAt = Date.now();
 	readonly owner: SessionOwner = 'phone';
+	planMode = false;
 	/** The pi process. A chat that has not run anything yet may get a new one (see `restartIfIdle`). */
 	proc: PiProcess;
 	private readonly options: SessionOptions;
@@ -159,6 +162,7 @@ export class Session implements BridgeSession {
 			running: this.running,
 			lastActivity: this.lastActivity,
 			owner: this.owner,
+			planMode: this.planMode,
 		};
 	}
 

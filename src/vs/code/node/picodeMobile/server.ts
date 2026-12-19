@@ -7,6 +7,7 @@ import { createServer as createHttpServer, type Server as HttpServer } from 'nod
 import { createServer as createHttpsServer } from 'node:https';
 import type { AddressInfo } from 'node:net';
 import { WebSocketServer, type WebSocket } from 'ws';
+import { preparePromptCommand } from './attachments.js';
 import type { AuthService } from './auth.js';
 import {
 	ALLOWED_PI_COMMANDS,
@@ -17,6 +18,7 @@ import {
 	reportsNoProvider,
 	type ClientMessage,
 	type HostAction,
+	type JsonObject,
 	type ServerMessage,
 } from './protocol.js';
 import type { SessionManager } from './sessionManager.js';
@@ -60,6 +62,10 @@ export interface BridgeServerOptions {
 	/** A device signed in or its last connection ended, or a new one paired. Carries no secrets. */
 	/** The phone asked for one of the allowed actions. Answer `true` once it was done, `false` if nothing could do it. */
 	onHostAction?(action: HostAction): boolean | Promise<boolean>;
+	/** Rewrites a draft into a clearer message on the session's model. */
+	onEnhance?(session: BridgeSession, draft: string): Promise<string>;
+	/** Where files the phone attaches are saved on this computer. */
+	uploadsDir?: string;
 	onDeviceEvent?(event: { type: 'connected' | 'disconnected' | 'paired'; deviceId: string }): void;
 }
 
@@ -72,7 +78,7 @@ export interface BridgeServer {
 	close(): Promise<void>;
 }
 
-const MAX_PAYLOAD_BYTES = 8 * 1024 * 1024;
+const MAX_PAYLOAD_BYTES = 32 * 1024 * 1024;
 
 // WebSocket close codes in the application range.
 const CLOSE_UNAUTHENTICATED = 4401;
@@ -236,14 +242,88 @@ export function startBridgeServer(options: BridgeServerOptions): Promise<BridgeS
 				case 'command': {
 					const session = requireSession(message.sessionId);
 					const type = String(message.command.type);
+					const reply = (command: string, success: boolean, data?: JsonObject, error?: string) => {
+						send({
+							type: 'response',
+							sessionId: session.id,
+							id: message.id,
+							response: {
+								type: 'response',
+								command,
+								success,
+								...(success && data !== undefined ? { data } : {}),
+								...(success ? {} : { error: error ?? 'The command did not work.' }),
+							},
+						});
+					};
+					if (type === 'plan_mode') {
+						const on = message.command.on;
+						if (typeof on !== 'boolean') {
+							reply(type, false, undefined, 'on must be true or false.');
+							break;
+						}
+						const changed = await manager.setPlanMode(session.id, on);
+						reply(type, changed, changed ? { on } : undefined, changed ? undefined : 'Plan mode is not available in this chat.');
+						break;
+					}
+					if (type === 'enhance') {
+						const draft = message.command.draft;
+						if (typeof draft !== 'string' || draft.trim().length === 0 || draft.length > 50_000) {
+							reply(type, false, undefined, 'Draft the message first.');
+							break;
+						}
+						if (options.onEnhance === undefined) {
+							reply(type, false, undefined, 'Improving messages is not available right now.');
+							break;
+						}
+						try {
+							const text = await options.onEnhance(session, draft);
+							reply(type, true, { text });
+						} catch (error) {
+							reply(type, false, undefined, error instanceof Error ? error.message : String(error));
+						}
+						break;
+					}
+					if (type === 'schedule_message') {
+						const prompt = message.command.message;
+						const at = message.command.at;
+						if (typeof prompt !== 'string' || typeof at !== 'number') {
+							reply(type, false, undefined, 'message and at are required.');
+							break;
+						}
+						const guard = promptGuardProblem({ type: 'prompt', message: prompt });
+						if (guard !== undefined) {
+							reply(type, false, undefined, guard);
+							break;
+						}
+						const result = manager.scheduleMessage(session.id, prompt, at);
+						if (typeof result === 'string') reply(type, false, undefined, result);
+						else reply(type, true, { item: { id: result.id, message: result.prompt, at: result.at } });
+						break;
+					}
+					if (type === 'list_scheduled') {
+						reply(type, true, { items: manager.listScheduled(session.id).map(item => ({ id: item.id, message: item.prompt, at: item.at })) });
+						break;
+					}
+					if (type === 'cancel_scheduled') {
+						const id = message.command.id;
+						if (typeof id !== 'string' || id.length === 0) {
+							reply(type, false, undefined, 'id is required.');
+							break;
+						}
+						reply(type, true, { cancelled: manager.cancelScheduled(session.id, id) });
+						break;
+					}
 					if (!ALLOWED_PI_COMMANDS.has(type)) throw new Error(`command not allowed: ${type}`);
 					const guard = promptGuardProblem(message.command);
 					if (guard !== undefined) throw new Error(guard);
-					if (type === 'prompt') await manager.nameFromFirstPrompt(session, message.command.message);
-					let response = await session.proc.request(message.command);
+					const prepared = preparePromptCommand(message.command, options.uploadsDir, session.owner === 'editor');
+					if (typeof prepared === 'string') throw new Error(prepared);
+					if (type === 'prompt') await manager.nameFromFirstPrompt(session, prepared.originalMessage);
+					let response = await session.proc.request(prepared.command);
 					// A chat opened before a provider was connected keeps pi's placeholder model: start pi again so the phone sees the real one.
 					if (type === 'get_state' && reportsNoProvider(response) && session.restartIfIdle()) {
-						response = await session.proc.request(message.command);
+						response = await session.proc.request(prepared.command);
 					}
 					manager.noteSessionFile(session, response);
 					if (type === 'prompt') {

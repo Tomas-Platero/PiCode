@@ -26,3 +26,10 @@ test('resuming passes the id as its own argument', () => {
 test('the sessions folder is inside the PiCode profile', () => {
 	assert.equal(sessionsDirOf(paths.profileDir), join(paths.profileDir, 'sessions'));
 });
+
+test('plan mode loads the bridge extension and gives each session its own flag file', () => {
+	const withPlan = { ...paths, planExtensionPath: 'C:\\PiCode\\data\\extension.mjs', planFlagDir: 'C:\\PiCode\\data\\plan-flags' };
+	const spec = piLaunchSpec(withPlan, { sessionId: 's-1' });
+	assert.deepEqual(spec.args.slice(-2), ['--extension', withPlan.planExtensionPath]);
+	assert.equal(spec.env?.['PICODE_MOBILE_PLAN_FILE'], join(withPlan.planFlagDir, 's-1.flag'));
+});

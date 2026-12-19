@@ -2733,6 +2733,23 @@ export function registerPiAgent(context: vscode.ExtensionContext, deps: AgentDep
 	context.subscriptions.push(vscode.commands.registerCommand('picode.agent.heldTranscripts', (): string[] => [...chats.values()]
 		.map(chat => chat.sessionManager?.getSessionFile())
 		.filter((file): file is string => typeof file === 'string' && file.length > 0)));
+	// Plan mode toggled from the phone on a conversation a chat of this window owns: the editor's
+	// plan-mode extension reads this chat's state on the next turn and tool call.
+	context.subscriptions.push(vscode.commands.registerCommand('picode.agent.setPlanModeByTranscript', (file: unknown, on: unknown): boolean => {
+		if (typeof file !== 'string' || file.length === 0 || typeof on !== 'boolean') {
+			return false;
+		}
+		const wanted = transcriptKeyOf(file);
+		for (const chat of chats.values()) {
+			const bound = chat.sessionManager?.getSessionFile() ?? transcriptOf(chat.key);
+			if (bound === undefined || transcriptKeyOf(bound) !== wanted) {
+				continue;
+			}
+			setPlanning(chat.key, on);
+			return true;
+		}
+		return false;
+	}));
 	// A message the phone typed into a conversation a chat of this window owns: it goes into that
 	// chat as if the person had typed it, and the phone sees the answer through its transcript mirror.
 	context.subscriptions.push(vscode.commands.registerCommand('picode.agent.sendToChatByTranscript', async (file: unknown, message: unknown): Promise<boolean> => {
