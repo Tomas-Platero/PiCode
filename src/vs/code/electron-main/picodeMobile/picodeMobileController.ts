@@ -17,7 +17,7 @@ import { FocusMode } from '../../../platform/native/common/native.js';
 import { IWindowsMainService } from '../../../platform/windows/electron-main/windows.js';
 import type { ChildMessage, ChildResult, ControllerMessage } from '../../node/picodeMobile/childProtocol.js';
 import { offeredAddresses } from '../../node/picodeMobile/network.js';
-import { childConfigFor, DEFAULT_MOBILE_HOST, DEFAULT_MOBILE_PORT, MOBILE_SETTING_ENABLED, MOBILE_SETTING_FOLDERS, MOBILE_SETTING_HOST, MOBILE_SETTING_PORT, MOBILE_SETTING_TUNNEL_ENABLED, MobileSettings } from '../../node/picodeMobile/settings.js';
+import { childConfigFor, DEFAULT_MOBILE_HOST, DEFAULT_MOBILE_PORT, MOBILE_SETTING_ENABLED, MOBILE_SETTING_FOLDERS, MOBILE_SETTING_HOST, MOBILE_SETTING_PORT, MobileSettings } from '../../node/picodeMobile/settings.js';
 import { BridgeSupervisor, BridgeState } from '../../node/picodeMobile/supervisor.js';
 import { distributionRootOf } from '../picodeOnboarding.js';
 
@@ -91,7 +91,7 @@ export class PicodeMobileController extends Disposable {
 		const watcher = setInterval(() => { if (this.supervisor.state.kind === 'running') { this.apply(); } }, ADDRESS_WATCH_MS);
 		this._register(toDisposable(() => clearInterval(watcher)));
 		this._register(configurationService.onDidChangeConfiguration(e => {
-			if ([MOBILE_SETTING_ENABLED, MOBILE_SETTING_HOST, MOBILE_SETTING_PORT, MOBILE_SETTING_FOLDERS, MOBILE_SETTING_TUNNEL_ENABLED].some(key => e.affectsConfiguration(key))) {
+			if ([MOBILE_SETTING_ENABLED, MOBILE_SETTING_HOST, MOBILE_SETTING_PORT, MOBILE_SETTING_FOLDERS].some(key => e.affectsConfiguration(key))) {
 				this.apply();
 			}
 		}));
@@ -121,7 +121,6 @@ export class PicodeMobileController extends Disposable {
 			host: get<string>(MOBILE_SETTING_HOST, DEFAULT_MOBILE_HOST),
 			port: get<number>(MOBILE_SETTING_PORT, DEFAULT_MOBILE_PORT),
 			folders: get<string[]>(MOBILE_SETTING_FOLDERS, []),
-			tunnelEnabled: get<boolean>(MOBILE_SETTING_TUNNEL_ENABLED, true) !== false,
 		};
 	}
 

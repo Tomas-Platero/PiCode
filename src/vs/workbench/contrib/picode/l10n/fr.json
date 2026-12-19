@@ -4087,7 +4087,6 @@
 	"picodeVoiceFolderSetting": "Le dossier de votre propre modèle Whisper.",
 	"picodeVoiceLanguageSetting": "La langue de votre modèle, par exemple en ou es. Laissez vide et Whisper la détecte.",
 	"picodeVoiceModelSetting": "Le modèle utilisé par la dictée.",
-	"picode.mobile.page.away": "Hors de chez vous",
 	"picodeWhatsNew.mobile.title": "PiCode sur votre téléphone",
 	"picodeWhatsNew.mobile.summary": "Lancez une discussion depuis votre téléphone et reprenez-la ensuite sur votre ordinateur. L'application PiCode Mobile pour Android parle à PiCode sur votre ordinateur Windows, uniquement dans les dossiers que vous choisissez.",
 	"picodeWhatsNew.mobile.point1": "Activez-le dans *Paramètres › Remote Mobile*. Il reste désactivé tant que vous ne l'activez pas, et chaque téléphone s'associe avec un QR code et un code à usage unique.",
@@ -4099,12 +4098,5 @@
 	"picodeWhatsNew.mobile.demoRow1": "Vérifie pourquoi la compilation d'hier soir a échoué",
 	"picodeWhatsNew.mobile.demoRunning": "En cours…",
 	"picodeWhatsNew.mobile.demoRow2": "Résume les changements d'aujourd'hui",
-	"picodeWhatsNew.mobile.demoDone": "Terminé",
-	"picode.mobile.page.tunnelState": "Tunnel",
-	"picode.mobile.page.tunnelStarting": "Préparation de votre adresse…",
-	"picode.mobile.page.tunnelReady": "Prêt · {0}",
-	"picode.mobile.page.tunnelOffline": "Impossible de joindre le service de tunnel. Nouvel essai…",
-	"picode.mobile.page.tunnelFailed": "Impossible de préparer l’adresse hors de chez vous.",
-	"picode.mobile.tunnelEnabled": "Accéder à cet ordinateur depuis votre téléphone hors de chez vous, grâce à un tunnel chiffré ouvert depuis cet ordinateur. Seuls les téléphones que vous avez associés peuvent entrer.",
-	"picode.mobile.page.tunnelOff": "Désactivé"
+	"picodeWhatsNew.mobile.demoDone": "Terminé"
 }

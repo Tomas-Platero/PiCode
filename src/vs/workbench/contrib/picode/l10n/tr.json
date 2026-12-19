@@ -4087,7 +4087,6 @@
 	"picodeVoiceFolderSetting": "Kendi Whisper modelinizin bulunduğu klasör.",
 	"picodeVoiceLanguageSetting": "Modelinizin dili, örneğin en veya es. Boş bırakırsanız Whisper kendisi anlar.",
 	"picodeVoiceModelSetting": "Dikte hangi modeli kullanıyor.",
-	"picode.mobile.page.away": "Evden uzakta",
 	"picodeWhatsNew.mobile.title": "PiCode telefonunuzda",
 	"picodeWhatsNew.mobile.summary": "Sohbeti telefonunuzda başlatın, bilgisayarınızda devam edin. Android için PiCode Mobile uygulaması, Windows bilgisayarınızdaki PiCode ile yalnızca seçtiğiniz klasörlerde konuşur.",
 	"picodeWhatsNew.mobile.point1": "*Ayarlar › Remote Mobile* bölümünden açın. Siz açana kadar kapalı kalır ve her telefon bir QR kodu ile yalnızca bir kez geçerli bir kodla eşleştirilir.",
@@ -4099,12 +4098,5 @@
 	"picodeWhatsNew.mobile.demoRow1": "Dün geceki derlemenin neden başarısız olduğunu kontrol et",
 	"picodeWhatsNew.mobile.demoRunning": "Çalışıyor…",
 	"picodeWhatsNew.mobile.demoRow2": "Bugünkü değişiklikleri özetle",
-	"picodeWhatsNew.mobile.demoDone": "Bitti",
-	"picode.mobile.page.tunnelState": "Tünel",
-	"picode.mobile.page.tunnelStarting": "Adresiniz hazırlanıyor…",
-	"picode.mobile.page.tunnelReady": "Hazır · {0}",
-	"picode.mobile.page.tunnelOffline": "Tünel hizmetine ulaşılamıyor. Yeniden deniyor…",
-	"picode.mobile.page.tunnelFailed": "Evden uzakta kullanılacak adres hazırlanamadı.",
-	"picode.mobile.tunnelEnabled": "Evden uzaktayken telefonunuzdan bu bilgisayara bu bilgisayardan açılan şifreli bir tünelle erişin. İçeri yalnızca eşleştirdiğiniz telefonlar girebilir.",
-	"picode.mobile.page.tunnelOff": "Kapalı"
+	"picodeWhatsNew.mobile.demoDone": "Bitti"
 }

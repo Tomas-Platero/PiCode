@@ -14,8 +14,6 @@ export interface MobileSettings {
 	readonly host: string;
 	readonly port: number;
 	readonly folders: readonly string[];
-	/** Also reach this computer away from home through an OpenTunnel address. Off by default. */
-	readonly tunnelEnabled: boolean;
 }
 
 /** Where things are on this computer. */
@@ -34,7 +32,6 @@ export const MOBILE_SETTING_ENABLED = 'picode.mobile.enabled';
 export const MOBILE_SETTING_HOST = 'picode.mobile.host';
 export const MOBILE_SETTING_PORT = 'picode.mobile.port';
 export const MOBILE_SETTING_FOLDERS = 'picode.mobile.folders';
-export const MOBILE_SETTING_TUNNEL_ENABLED = 'picode.mobile.tunnelEnabled';
 
 /** Empty means "choose the best address available now" (see `chooseAddress`). */
 export const DEFAULT_MOBILE_HOST = '';
@@ -85,7 +82,8 @@ export function childConfigFor(settings: MobileSettings, paths: MobilePaths, env
 		execPath: paths.execPath,
 		cliPath: piCliPath(paths.distributionRoot),
 		profileDir: paths.profileDir,
-		...(settings.tunnelEnabled ? { tunnel: true } : {}),
+		// The away-from-home tunnel always starts with Remote Mobile: one switch, no second step.
+		tunnel: true,
 	};
 	const problem = startConfigProblem(config);
 	return problem === undefined ? config : { problem };

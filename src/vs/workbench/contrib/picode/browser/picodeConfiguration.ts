@@ -160,12 +160,6 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration).regis
 			scope: ConfigurationScope.MACHINE,
 			description: localize('picode.mobile.folders', "Folders your phone may start chats in. Nothing outside them is reachable."),
 		},
-		'picode.mobile.tunnelEnabled': {
-			type: 'boolean',
-			default: true,
-			scope: ConfigurationScope.MACHINE,
-			description: localize('picode.mobile.tunnelEnabled', "Reach this computer from your phone when you are away from home, through an encrypted tunnel started from this computer. Only phones you paired can get in."),
-		},
 		'picode.sessions.autoName': {
 			type: 'boolean',
 			default: true,

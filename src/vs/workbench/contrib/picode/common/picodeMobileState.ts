@@ -32,7 +32,6 @@ export const MOBILE_SETTING_ENABLED = 'picode.mobile.enabled';
 export const MOBILE_SETTING_HOST = 'picode.mobile.host';
 export const MOBILE_SETTING_PORT = 'picode.mobile.port';
 export const MOBILE_SETTING_FOLDERS = 'picode.mobile.folders';
-export const MOBILE_SETTING_TUNNEL_ENABLED = 'picode.mobile.tunnelEnabled';
 export const MOBILE_SEEN_EXPLAINER_KEY = 'picode.mobile.seenExplainer';
 
 /** What the status bar shows: nothing while the feature is off, otherwise one of three looks. */

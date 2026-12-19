@@ -9,9 +9,9 @@
 
 El móvil habla con PiCode desde cualquier red, sin abrir puertos, sin Tailscale y sin desplegar ningún
 servidor propio. **Es otro camino hasta el mismo servidor**: los mensajes (`protocol.ts`), el emparejado,
-las carpetas permitidas y «revocar» no cambian. Se enciende a la vez que *Remote Mobile*: la persona no
-elige entre red local, Tailscale o fuera de casa (`picode.mobile.tunnelEnabled` es `true` por defecto, y
-la dirección de red se elige sola).
+las carpetas permitidas y «revocar» no cambian. Arranca y se para con *Remote Mobile*: un solo
+interruptor, sin ajuste ni paso aparte; la persona no elige entre red local, Tailscale o fuera de casa y
+la dirección de red se elige sola.
 
 ```
 móvil ──wss (TLS normal)──▶ OpenTunnel (solo enruta) ──▶ cliente del túnel en PiCode ──ws──▶ escucha local (127.0.0.1)
@@ -44,18 +44,18 @@ móvil ──wss (TLS normal)──▶ OpenTunnel (solo enruta) ──▶ client
 | Acceso | Mismo código de un solo uso y token por dispositivo; «Revocar» corta al momento. El túnel solo cambia el camino, no la autenticación |
 | TLS | Termina en el PC con un certificado público; la clave privada no sale de este equipo. La app confía en la CA del sistema para ese nombre aleatorio |
 | Nombre | El subdominio es aleatorio y no aparece en registros públicos, pero **no es autenticación**: cualquiera con el nombre llega al puente y necesita código y token |
+| Dónde se ve | La dirección pública no se enseña en Ajustes ni en la página; solo viaja dentro del QR al emparejar |
 | Intentos fallidos | Al llegar todo desde 127.0.0.1, el límite de intentos de emparejado es **uno para todo el túnel** (5 fallos en un minuto bloquean ese minuto). Pendiente: separar con `PROXY protocol` |
 | Cifrado de la app | En este modo no hay cifrado extra de la app (a diferencia del relé anterior): va sobre TLS público. El emparejado directo mantiene su huella fijada |
-| Estado | Va encendido por defecto con *Remote Mobile* (se puede apagar con `picode.mobile.tunnelEnabled` en los ajustes JSON); un fallo deja el puente local funcionando y se ve en la página (*Preparing your address…*, *Ready · host*, *Can't reach the tunnel service. Trying again…*, *Couldn't prepare the away-from-home address.*) |
+| Estado | Arranca y se para con *Remote Mobile*, sin ajuste propio ni fila en la página; si falla, se reintenta solo y mientras tanto el QR usa la dirección local |
 | Servicio | `opentunnel.xyz` es un servicio público de terceros (el que usa OpenCode); no hay SLA. El SDK admite un servidor propio con `OPENTUNNEL_API` |
 
 ## 🖥️ Lo que ve la persona
 
-*Settings › Remote Mobile*: el interruptor *Let my phone connect*, *Status*, *Port*, las carpetas,
-*Away from home* con la fila *Tunnel* y su estado (cuando está listo enseña la dirección pública) y los
-teléfonos emparejados. Ya no hay desplegable de dirección de red ni interruptor de fuera de casa: todo
-va encendido y automático. *Pair a phone* muestra el QR del túnel cuando está listo; si aún se prepara,
-el de la dirección local.
+*Settings › Remote Mobile*: el interruptor *Let my phone connect*, *Status*, *Port*, las carpetas y los
+teléfonos emparejados. El túnel arranca solo con ese interruptor y no se enseña en la página: ni
+interruptor propio ni dirección pública (la URL solo viaja dentro del QR al emparejar). *Pair a phone*
+muestra el QR del túnel cuando está listo; si aún se prepara, el de la dirección local.
 
 ## 🗂️ Dónde está
 
@@ -72,5 +72,5 @@ el de la dirección local.
    teléfono.
 2. Probarlo en un móvil real desde 5G o desde otra wifi (el móvil y el PC ya lo soportan; falta la
    prueba fuera de casa).
-3. Decidir si algún día hace falta volver a mostrar el interruptor de fuera de casa o el desplegable de
-   dirección: hoy todo es automático y esos ajustes quedan solo en los ajustes JSON.
+3. Si algún día hace falta apagar el túnel sin apagar Remote Mobile, añadir un ajuste oculto en JSON,
+   nunca en la página y sin enseñar la dirección pública.

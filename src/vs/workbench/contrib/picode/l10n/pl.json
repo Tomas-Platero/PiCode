@@ -4087,7 +4087,6 @@
 	"picodeVoiceFolderSetting": "Folder z Twoim własnym modelem Whisper.",
 	"picodeVoiceLanguageSetting": "Język Twojego modelu, np. en lub es. Zostaw puste, a Whisper rozpozna go sam.",
 	"picodeVoiceModelSetting": "Którego modelu używa dyktowanie.",
-	"picode.mobile.page.away": "Poza domem",
 	"picodeWhatsNew.mobile.title": "PiCode na telefonie",
 	"picodeWhatsNew.mobile.summary": "Zacznij czat na telefonie i dokończ go na komputerze. Aplikacja PiCode Mobile na Androida łączy się z PiCode na Twoim komputerze z Windows, tylko w folderach, które wybierzesz.",
 	"picodeWhatsNew.mobile.point1": "Włącz w *Ustawienia › Remote Mobile*. Jest wyłączone, dopóki go nie włączysz, a każdy telefon paruje się kodem QR i kodem jednorazowym.",
@@ -4099,12 +4098,5 @@
 	"picodeWhatsNew.mobile.demoRow1": "Sprawdź, dlaczego wczorajszy build się nie powiódł",
 	"picodeWhatsNew.mobile.demoRunning": "Pracuje…",
 	"picodeWhatsNew.mobile.demoRow2": "Podsumuj dzisiejsze zmiany",
-	"picodeWhatsNew.mobile.demoDone": "Gotowe",
-	"picode.mobile.page.tunnelState": "Tunel",
-	"picode.mobile.page.tunnelStarting": "Przygotowuję adres…",
-	"picode.mobile.page.tunnelReady": "Gotowe · {0}",
-	"picode.mobile.page.tunnelOffline": "Nie można połączyć się z usługą tuneli. Ponawiam…",
-	"picode.mobile.page.tunnelFailed": "Nie udało się przygotować adresu do używania poza domem.",
-	"picode.mobile.tunnelEnabled": "Używaj tego komputera z telefonu poza domem przez szyfrowany tunel otwierany z tego komputera. Wchodzą do niego tylko sparowane telefony.",
-	"picode.mobile.page.tunnelOff": "Wyłączone"
+	"picodeWhatsNew.mobile.demoDone": "Gotowe"
 }

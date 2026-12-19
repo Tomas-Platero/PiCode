@@ -10,7 +10,7 @@ import { childConfigFor, mobileStateDir, piCliPath } from '../settings.js';
 import { startConfigProblem } from '../childProtocol.js';
 
 const paths = { distributionRoot: 'C:\\PiCode', execPath: 'C:\\PiCode\\PiCode.exe', profileDir: 'C:\\PiCode\\data\\pi-agent', userDataPath: 'C:\\Users\\a\\AppData\\Roaming\\PiCode' };
-const on = { enabled: true, host: '', port: 8787, folders: ['C:\\work'], tunnelEnabled: false };
+const on = { enabled: true, host: '', port: 8787, folders: ['C:\\work'] };
 const environment = {
 	addresses: [{ address: '127.0.0.1', kind: 'this-computer' as const, label: 'This computer only', exposed: false, interfaceName: 'lo' }],
 	folderRules: { homeDir: 'C:\\Users\\a', systemDirs: ['C:\\Windows'], privateDirs: ['C:\\Users\\a\\AppData'], isDirectory: () => true },
@@ -66,12 +66,10 @@ test('one folder that may not be shared stops the start and is named', () => {
 	assert.match(result.problem, /C:\\Windows/);
 });
 
-test('the away-from-home tunnel is only in the config when it is on', () => {
-	const off = childConfigFor(on, paths, environment);
-	assert.ok(off && !('problem' in off) && off.tunnel === undefined);
-	const withTunnel = childConfigFor({ ...on, tunnelEnabled: true }, paths, environment);
-	assert.ok(withTunnel && !('problem' in withTunnel));
-	assert.equal(withTunnel.tunnel, true);
-	assert.equal(startConfigProblem(withTunnel), undefined);
-	assert.ok(startConfigProblem({ ...withTunnel, tunnel: 'yes' }));
+test('the away-from-home tunnel always starts with Remote Mobile', () => {
+	const result = childConfigFor(on, paths, environment);
+	assert.ok(result && !('problem' in result));
+	assert.equal(result.tunnel, true);
+	assert.equal(startConfigProblem(result), undefined);
+	assert.ok(startConfigProblem({ ...result, tunnel: 'yes' }));
 });

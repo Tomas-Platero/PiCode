@@ -4087,7 +4087,6 @@
 	"picodeVoiceFolderSetting": "직접 가진 Whisper 모델이 있는 폴더입니다.",
 	"picodeVoiceLanguageSetting": "모델의 언어입니다(예: en, es). 비워 두면 Whisper가 알아서 판단합니다.",
 	"picodeVoiceModelSetting": "받아쓰기에 사용할 모델입니다.",
-	"picode.mobile.page.away": "집 밖에서",
 	"picodeWhatsNew.mobile.title": "내 휴대폰에서 PiCode",
 	"picodeWhatsNew.mobile.summary": "휴대폰에서 채팅을 시작하고 나중에 컴퓨터에서 이어서 하세요. Android용 PiCode Mobile 앱은 Windows 컴퓨터의 PiCode와 선택한 폴더 안에서만 대화합니다.",
 	"picodeWhatsNew.mobile.point1": "*설정 › Remote Mobile*에서 켜세요. 켜기 전에는 꺼져 있고, 휴대폰마다 QR 코드와 한 번만 쓸 수 있는 코드로 페어링합니다.",
@@ -4099,12 +4098,5 @@
 	"picodeWhatsNew.mobile.demoRow1": "어젯밤 빌드가 왜 실패했는지 확인해 줘",
 	"picodeWhatsNew.mobile.demoRunning": "작업 중…",
 	"picodeWhatsNew.mobile.demoRow2": "오늘 변경 사항을 요약해 줘",
-	"picodeWhatsNew.mobile.demoDone": "완료",
-	"picode.mobile.page.tunnelState": "터널",
-	"picode.mobile.page.tunnelStarting": "주소를 준비하는 중…",
-	"picode.mobile.page.tunnelReady": "준비됨 · {0}",
-	"picode.mobile.page.tunnelOffline": "터널 서비스에 연결할 수 없어요. 다시 시도하는 중…",
-	"picode.mobile.page.tunnelFailed": "집 밖에서 쓸 주소를 준비하지 못했어요.",
-	"picode.mobile.tunnelEnabled": "집 밖에 있을 때 휴대폰으로 이 컴퓨터를 써요. 이 컴퓨터에서 여는 암호화된 터널을 쓰고, 페어링한 휴대폰만 들어올 수 있어요.",
-	"picode.mobile.page.tunnelOff": "꺼짐"
+	"picodeWhatsNew.mobile.demoDone": "완료"
 }

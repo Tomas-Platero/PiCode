@@ -4087,7 +4087,6 @@
 	"picodeVoiceFolderSetting": "Der Ordner mit deinem eigenen Whisper-Modell.",
 	"picodeVoiceLanguageSetting": "Die Sprache deines Modells, z. B. en oder es. Leer lassen, dann erkennt Whisper sie selbst.",
 	"picodeVoiceModelSetting": "Welches Modell das Diktieren verwendet.",
-	"picode.mobile.page.away": "Unterwegs",
 	"picodeWhatsNew.mobile.title": "PiCode auf deinem Handy",
 	"picodeWhatsNew.mobile.summary": "Starte einen Chat auf dem Handy und mach am Computer weiter. Die App PiCode Mobile für Android spricht mit PiCode auf deinem Windows-Computer, nur in den Ordnern, die du auswählst.",
 	"picodeWhatsNew.mobile.point1": "Schalte es unter *Einstellungen › Remote Mobile* ein. Es bleibt aus, bis du es einschaltest, und jedes Handy wird mit einem QR-Code und einem Code gekoppelt, der nur einmal gilt.",
@@ -4099,12 +4098,5 @@
 	"picodeWhatsNew.mobile.demoRow1": "Prüfe, warum der Build von gestern Abend fehlgeschlagen ist",
 	"picodeWhatsNew.mobile.demoRunning": "Arbeitet…",
 	"picodeWhatsNew.mobile.demoRow2": "Fasse die heutigen Änderungen zusammen",
-	"picodeWhatsNew.mobile.demoDone": "Fertig",
-	"picode.mobile.page.tunnelState": "Tunnel",
-	"picode.mobile.page.tunnelStarting": "Adresse wird vorbereitet…",
-	"picode.mobile.page.tunnelReady": "Bereit · {0}",
-	"picode.mobile.page.tunnelOffline": "Der Tunneldienst ist nicht erreichbar. Neuer Versuch…",
-	"picode.mobile.page.tunnelFailed": "Die Adresse für unterwegs konnte nicht vorbereitet werden.",
-	"picode.mobile.tunnelEnabled": "Erreiche diesen Computer mit deinem Handy, wenn du unterwegs bist, über einen verschlüsselten Tunnel, der von diesem Computer aus geöffnet wird. Nur Handys, die du gepaart hast, kommen hinein.",
-	"picode.mobile.page.tunnelOff": "Aus"
+	"picodeWhatsNew.mobile.demoDone": "Fertig"
 }

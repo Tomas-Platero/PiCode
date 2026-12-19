@@ -4087,7 +4087,6 @@
 	"picodeVoiceFolderSetting": "The folder with your own Whisper model.",
 	"picodeVoiceLanguageSetting": "The language of your own model, such as en or es. Empty lets Whisper work it out.",
 	"picodeVoiceModelSetting": "Which model dictation uses.",
-	"picode.mobile.page.away": "Away from home",
 	"picodeWhatsNew.mobile.demo": "Chats from your phone appear next to the rest.",
 	"picodeWhatsNew.mobile.demoDone": "Done",
 	"picodeWhatsNew.mobile.demoList": "Sessions",
@@ -4099,12 +4098,5 @@
 	"picodeWhatsNew.mobile.point3": "Chats from your phone show up in *Sessions* with a phone icon, so you can continue them on the computer.",
 	"picodeWhatsNew.mobile.summary": "Start a chat from your phone and pick it up again on your computer. The PiCode Mobile app for Android talks to PiCode on your Windows computer, only in the folders you choose.",
 	"picodeWhatsNew.mobile.title": "PiCode on your phone",
-	"picodeWhatsNew.pairPhone": "Pair a phone",
-	"picode.mobile.page.tunnelState": "Tunnel",
-	"picode.mobile.page.tunnelStarting": "Preparing your address…",
-	"picode.mobile.page.tunnelReady": "Ready · {0}",
-	"picode.mobile.page.tunnelOffline": "Can't reach the tunnel service. Trying again…",
-	"picode.mobile.page.tunnelFailed": "Couldn't prepare the away-from-home address.",
-	"picode.mobile.tunnelEnabled": "Reach this computer from your phone when you are away from home, through an encrypted tunnel started from this computer. Only phones you paired can get in.",
-	"picode.mobile.page.tunnelOff": "Off"
+	"picodeWhatsNew.pairPhone": "Pair a phone"
 }

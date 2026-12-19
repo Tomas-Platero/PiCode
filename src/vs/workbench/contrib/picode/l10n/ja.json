@@ -4087,7 +4087,6 @@
 	"picodeVoiceFolderSetting": "お持ちの Whisper モデルが入っているフォルダです。",
 	"picodeVoiceLanguageSetting": "モデルの言語です（例: en、es）。空のままにすると Whisper が自動で判断します。",
 	"picodeVoiceModelSetting": "音声入力に使うモデルです。",
-	"picode.mobile.page.away": "外出先",
 	"picodeWhatsNew.mobile.title": "スマートフォンで PiCode",
 	"picodeWhatsNew.mobile.summary": "スマートフォンでチャットを始めて、あとでコンピューターで続けられます。Android 用の PiCode Mobile アプリは、Windows のコンピューター上の PiCode と、選んだフォルダー内だけでやり取りします。",
 	"picodeWhatsNew.mobile.point1": "*設定 › Remote Mobile* でオンにします。オンにするまではオフのままで、スマートフォンごとに QR コードと一度だけ使えるコードでペアリングします。",
@@ -4099,12 +4098,5 @@
 	"picodeWhatsNew.mobile.demoRow1": "昨夜のビルドが失敗した理由を調べて",
 	"picodeWhatsNew.mobile.demoRunning": "作業中…",
 	"picodeWhatsNew.mobile.demoRow2": "今日の変更を要約して",
-	"picodeWhatsNew.mobile.demoDone": "完了",
-	"picode.mobile.page.tunnelState": "トンネル",
-	"picode.mobile.page.tunnelStarting": "アドレスを準備しています…",
-	"picode.mobile.page.tunnelReady": "準備完了 · {0}",
-	"picode.mobile.page.tunnelOffline": "トンネルサービスに接続できません。再試行しています…",
-	"picode.mobile.page.tunnelFailed": "外出先用のアドレスを準備できませんでした。",
-	"picode.mobile.tunnelEnabled": "外出先からスマートフォンでこのコンピューターを使えます。このコンピューターから開く暗号化されたトンネルを使い、ペアリングしたスマートフォンだけが入れます。",
-	"picode.mobile.page.tunnelOff": "オフ"
+	"picodeWhatsNew.mobile.demoDone": "完了"
 }

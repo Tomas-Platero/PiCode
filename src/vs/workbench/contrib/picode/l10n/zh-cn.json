@@ -4087,7 +4087,6 @@
 	"picodeVoiceFolderSetting": "存放你自己的 Whisper 模型的文件夹。",
 	"picodeVoiceLanguageSetting": "模型的语言，例如 en 或 es。留空则由 Whisper 自动判断。",
 	"picodeVoiceModelSetting": "听写所用的模型。",
-	"picode.mobile.page.away": "在外面",
 	"picodeWhatsNew.mobile.title": "手机上的 PiCode",
 	"picodeWhatsNew.mobile.summary": "在手机上开始一段聊天，之后在电脑上继续。Android 版 PiCode Mobile 应用只在你选定的文件夹里，与你 Windows 电脑上的 PiCode 通信。",
 	"picodeWhatsNew.mobile.point1": "在 *设置 › Remote Mobile* 中打开。打开之前它一直是关闭的，每部手机用二维码和只能用一次的代码配对。",
@@ -4099,12 +4098,5 @@
 	"picodeWhatsNew.mobile.demoRow1": "查一下昨晚的构建为什么失败",
 	"picodeWhatsNew.mobile.demoRunning": "处理中…",
 	"picodeWhatsNew.mobile.demoRow2": "总结今天的改动",
-	"picodeWhatsNew.mobile.demoDone": "完成",
-	"picode.mobile.page.tunnelState": "隧道",
-	"picode.mobile.page.tunnelStarting": "正在准备你的地址…",
-	"picode.mobile.page.tunnelReady": "已就绪 · {0}",
-	"picode.mobile.page.tunnelOffline": "连不上隧道服务，正在重试…",
-	"picode.mobile.page.tunnelFailed": "没能准备好外出时用的地址。",
-	"picode.mobile.tunnelEnabled": "出门在外时，用手机连到这台电脑。隧道从这台电脑打开并加密，只有你配对过的手机才能连进来。",
-	"picode.mobile.page.tunnelOff": "已关闭"
+	"picodeWhatsNew.mobile.demoDone": "完成"
 }

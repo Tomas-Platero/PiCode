@@ -4087,7 +4087,6 @@
 	"picodeVoiceFolderSetting": "La carpeta con tu propio modelo Whisper.",
 	"picodeVoiceLanguageSetting": "El idioma de tu modelo, como en o es. Vacío, Whisper lo averigua.",
 	"picodeVoiceModelSetting": "Qué modelo usa el dictado.",
-	"picode.mobile.page.away": "Fuera de casa",
 	"picodeWhatsNew.mobile.title": "PiCode en tu móvil",
 	"picodeWhatsNew.mobile.summary": "Empieza un chat desde el móvil y retómalo después en tu ordenador. La app PiCode Mobile para Android habla con PiCode en tu ordenador con Windows, solo en las carpetas que elijas.",
 	"picodeWhatsNew.mobile.point1": "Actívalo en *Ajustes › Remote Mobile*. Está apagado hasta que lo enciendas, y cada móvil se empareja con un QR y un código que sirve una sola vez.",
@@ -4099,12 +4098,5 @@
 	"picodeWhatsNew.mobile.demoRow1": "Revisa por qué falló la compilación de anoche",
 	"picodeWhatsNew.mobile.demoRunning": "Trabajando…",
 	"picodeWhatsNew.mobile.demoRow2": "Resume los cambios de hoy",
-	"picodeWhatsNew.mobile.demoDone": "Listo",
-	"picode.mobile.page.tunnelState": "Túnel",
-	"picode.mobile.page.tunnelStarting": "Preparando tu dirección…",
-	"picode.mobile.page.tunnelReady": "Listo · {0}",
-	"picode.mobile.page.tunnelOffline": "No se puede conectar con el servicio de túnel. Reintentando…",
-	"picode.mobile.page.tunnelFailed": "No se pudo preparar la dirección para fuera de casa.",
-	"picode.mobile.tunnelEnabled": "Usar este ordenador desde tu móvil cuando estás fuera de casa, a través de un túnel cifrado que se abre desde este ordenador. Solo entran los móviles que has emparejado.",
-	"picode.mobile.page.tunnelOff": "Desactivado"
+	"picodeWhatsNew.mobile.demoDone": "Listo"
 }

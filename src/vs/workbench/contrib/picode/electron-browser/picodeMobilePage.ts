@@ -19,7 +19,7 @@ import { aiCustomizationManagementSectionRegistry } from '../../chat/browser/aiC
 import { AICustomizationManagementSection } from '../../chat/common/aiCustomizationWorkspaceService.js';
 import { PicodeSettingsPage } from '../browser/settings/picodeSettingsRows.js';
 import {
-	foldersToOffer, lastSeenSince, MOBILE_SETTING_ENABLED, MOBILE_SETTING_FOLDERS, MOBILE_SETTING_PORT, MOBILE_SETTING_TUNNEL_ENABLED,
+	foldersToOffer, lastSeenSince, MOBILE_SETTING_ENABLED, MOBILE_SETTING_FOLDERS, MOBILE_SETTING_PORT,
 	MobileBridgeState, withFolder, withoutFolder,
 } from '../common/picodeMobileState.js';
 import { setMobileEnabled } from './picodeMobileExplainer.js';
@@ -91,14 +91,6 @@ aiCustomizationManagementSectionRegistry.register({
 		page.group(localize('picode.mobile.page.folders', "Folders your phone can use"));
 		const foldersBox = page.block('picode-mobile-folders');
 
-		// ---- Away from home ----
-		page.group(localize('picode.mobile.page.away', "Away from home"));
-		const tunnelTag = page.infoRow({
-			icon: Codicon.pulse,
-			name: localize('picode.mobile.page.tunnelState', "Tunnel"),
-			keywords: 'tunnel away remote internet mobile data outside status connected',
-		}, '');
-
 		// ---- Phones ----
 		page.group(localize('picode.mobile.page.phones', "Paired phones"));
 		page.buttonRow({
@@ -112,30 +104,7 @@ aiCustomizationManagementSectionRegistry.register({
 		// ---- Painting ----
 		const currentFolders = () => (configurationService.getValue<string[]>(MOBILE_SETTING_FOLDERS) ?? []).filter(folder => typeof folder === 'string');
 
-		const paintTunnel = () => {
-			const tunnelOn = configurationService.getValue<boolean>(MOBILE_SETTING_TUNNEL_ENABLED) === true;
-			tunnelTag.classList.remove('ok', 'warn');
-			tunnelTag.removeAttribute('title');
-			const status = state.kind === 'running' ? state.tunnel : undefined;
-			if (!tunnelOn) {
-				tunnelTag.textContent = localize('picode.mobile.page.tunnelOff', "Off");
-			} else if (status?.state === 'ready') {
-				tunnelTag.textContent = localize('picode.mobile.page.tunnelReady', "Ready · {0}", status.host);
-				tunnelTag.classList.add('ok');
-			} else if (status?.state === 'failed') {
-				tunnelTag.textContent = localize('picode.mobile.page.tunnelFailed', "Couldn't prepare the away-from-home address.");
-				tunnelTag.classList.add('warn');
-				tunnelTag.title = status.reason;
-			} else if (status?.state === 'offline') {
-				tunnelTag.textContent = localize('picode.mobile.page.tunnelOffline', "Can't reach the tunnel service. Trying again…");
-				tunnelTag.classList.add('warn');
-			} else {
-				tunnelTag.textContent = localize('picode.mobile.page.tunnelStarting', "Preparing your address…");
-			}
-		};
-
 		const paintState = () => {
-			paintTunnel();
 			const enabled = configurationService.getValue<boolean>(MOBILE_SETTING_ENABLED) === true;
 			stateTag.classList.remove('ok', 'warn');
 			problem.replaceChildren();
@@ -227,7 +196,6 @@ aiCustomizationManagementSectionRegistry.register({
 
 		page.onSettingChange(MOBILE_SETTING_FOLDERS, paintFolders);
 		page.onSettingChange(MOBILE_SETTING_ENABLED, paintState);
-		page.onSettingChange(MOBILE_SETTING_TUNNEL_ENABLED, paintTunnel);
 		page.register(onMobileState(next => { state = next; paintState(); refreshDevices().catch(onUnexpectedError); }));
 		page.register(onMobileDevicesChanged(() => { refreshDevices().catch(onUnexpectedError); }));
 		// "Seen 5 min ago" drifts on its own, so look again now and then.
