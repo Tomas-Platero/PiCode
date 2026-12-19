@@ -22,7 +22,10 @@ import {
 	type ServerMessage,
 } from './protocol.js';
 import type { SessionManager } from './sessionManager.js';
+import { DEFAULT_SHARED_SETTINGS, newSessionDefaults, sharedSettingsWire, type MobileSharedSettings } from './sharedSettings.js';
+import type { Transcribe } from './transcribe.js';
 import { unref } from './unref.js';
+import { emptyWorkspaces, type MobileWorkspacesSnapshot } from './workspaces.js';
 import type { BridgeSession } from './session.js';
 import { httpGetJson, listMemories, memoryOverview, readMemory, type GetJson } from './memory.js';
 import { PerformanceMonitor } from './performance.js';
@@ -64,6 +67,12 @@ export interface BridgeServerOptions {
 	onHostAction?(action: HostAction): boolean | Promise<boolean>;
 	/** Rewrites a draft into a clearer message on the session's model. */
 	onEnhance?(session: BridgeSession, draft: string): Promise<string>;
+	/** Turns recorded audio from the phone into text (the model runs on this computer). */
+	transcribe?: Transcribe;
+	/** Current and recent PiCode workspaces/projects the phone may start sessions in. */
+	listWorkspaces?: () => MobileWorkspacesSnapshot;
+	/** Shared settings owned by PiCode's Remote Mobile panel (defaults and voice). */
+	sharedSettings?: () => MobileSharedSettings;
 	/** Where files the phone attaches are saved on this computer. */
 	uploadsDir?: string;
 	onDeviceEvent?(event: { type: 'connected' | 'disconnected' | 'paired'; deviceId: string }): void;
@@ -75,6 +84,8 @@ export interface BridgeServer {
 	accept(socket: BridgeSocket, throttleKey: string): void;
 	/** Check live connections against the device store now, closing those of revoked devices. */
 	revalidate(): void;
+	/** Send the current shared settings to every authenticated phone (PiCode settings changed). */
+	pushSharedSettings(): void;
 	close(): Promise<void>;
 }
 
@@ -109,6 +120,8 @@ export function startBridgeServer(options: BridgeServerOptions): Promise<BridgeS
 		const frame = JSON.stringify(message);
 		for (const ws of authenticated.keys()) if (ws.readyState === ws.OPEN) ws.send(frame);
 	};
+	const shared = (): MobileSharedSettings => options.sharedSettings?.() ?? DEFAULT_SHARED_SETTINGS;
+	const sharedMessage = (): ServerMessage => ({ type: 'mobile_settings', settings: sharedSettingsWire(shared()) });
 	// Every authenticated device hears about sessions changing, attached or not.
 	const stopWatching = manager.watch((update) => {
 		if (update.type === 'updated') broadcast({ type: 'session_updated', session: update.session });
@@ -192,6 +205,26 @@ export function startBridgeServer(options: BridgeServerOptions): Promise<BridgeS
 				case 'list_history':
 					send({ type: 'history', items: manager.history() });
 					break;
+				case 'get_mobile_settings':
+					send(sharedMessage());
+					break;
+				case 'list_workspaces': {
+					const snapshot = options.listWorkspaces?.() ?? emptyWorkspaces();
+					const allowed = snapshot.workspaces.filter(workspace => workspace.folders.every(folder => manager.isAllowedCwd(folder)));
+					send({
+						type: 'workspaces',
+						current: allowed.some(workspace => workspace.current) ? snapshot.current : null,
+						workspaces: allowed.map(workspace => ({
+							id: workspace.id,
+							name: workspace.name,
+							kind: workspace.kind,
+							folders: [...workspace.folders],
+							cwd: workspace.cwd,
+							current: workspace.current,
+						})),
+					});
+					break;
+				}
 				case 'get_home': {
 					const home = homeView(manager.workspace());
 					send({ type: 'home', ...home, running: manager.list().length });
@@ -227,7 +260,20 @@ export function startBridgeServer(options: BridgeServerOptions): Promise<BridgeS
 					send({ type: 'artifact', ...readArtifact(manager.workspace(), message.id) });
 					break;
 				case 'create_session': {
-					const session = await manager.create({ cwd: message.cwd, name: message.name, resumeId: message.resumeId });
+					let cwd = message.cwd;
+					if (message.workspaceId !== undefined) {
+						const snapshot = options.listWorkspaces?.() ?? emptyWorkspaces();
+						const workspace = snapshot.workspaces.find(candidate => candidate.id === message.workspaceId);
+						if (workspace === undefined) throw new Error('unknown workspace');
+						cwd = workspace.cwd;
+					}
+					const defaults = message.resumeId === undefined ? newSessionDefaults(shared()) : undefined;
+					const session = await manager.create({
+						cwd,
+						name: message.name,
+						resumeId: message.resumeId,
+						...(defaults === undefined ? {} : { defaults }),
+					});
 					send({ type: 'session_created', session: session.info() });
 					attach(session, 0);
 					break;
@@ -355,6 +401,22 @@ export function startBridgeServer(options: BridgeServerOptions): Promise<BridgeS
 					send({ type: 'host_action_result', action: message.action, handled });
 					break;
 				}
+				case 'transcribe': {
+					if (!options.transcribe) throw new Error('transcription is not available on this computer');
+					const voice = shared().voice;
+					if (!voice.enabled) throw new Error('Voice input is turned off on your PC.');
+					const audio = Buffer.from(message.audio, 'base64');
+					const language = voice.language ?? message.language;
+					const interim = message.interim === true && voice.interim;
+					const result = await options.transcribe(audio, message.mime, language, interim);
+					send({
+						type: 'transcript',
+						id: message.id,
+						text: result.text,
+						...(result.language ? { language: result.language } : {}),
+					});
+					break;
+				}
 				case 'close_session':
 					requireSession(message.sessionId);
 					manager.close(message.sessionId); // announces session_closed to every device
@@ -390,7 +452,9 @@ export function startBridgeServer(options: BridgeServerOptions): Promise<BridgeS
 					clearTimeout(deadline);
 					options.onDeviceEvent?.({ type: 'paired', deviceId: result.value.deviceId });
 					options.onDeviceEvent?.({ type: 'connected', deviceId: result.value.deviceId });
-					return send({ type: 'paired', deviceId: result.value.deviceId, token: result.value.token });
+					send({ type: 'paired', deviceId: result.value.deviceId, token: result.value.token });
+					send(sharedMessage());
+					return;
 				}
 				if (parsed.type === 'auth') {
 					const result = auth.authenticate(parsed.deviceId, parsed.token, ip);
@@ -398,13 +462,15 @@ export function startBridgeServer(options: BridgeServerOptions): Promise<BridgeS
 					authenticated.set(ws, result.value.deviceId);
 					clearTimeout(deadline);
 					options.onDeviceEvent?.({ type: 'connected', deviceId: result.value.deviceId });
-					return send({ type: 'authed', deviceId: result.value.deviceId });
+					send({ type: 'authed', deviceId: result.value.deviceId });
+					send(sharedMessage());
+					return;
 				}
 				return;
 			}
 
 			handle(parsed).catch((error: unknown) => {
-				const id = parsed.type === 'command' ? parsed.id : undefined;
+				const id = parsed.type === 'command' || parsed.type === 'transcribe' ? parsed.id : undefined;
 				send({ type: 'error', id, message: error instanceof Error ? error.message : String(error) });
 			});
 		});
@@ -440,6 +506,7 @@ export function startBridgeServer(options: BridgeServerOptions): Promise<BridgeS
 				port: (httpServer.address() as AddressInfo).port,
 				accept: onConnection,
 				revalidate,
+				pushSharedSettings: () => broadcast(sharedMessage()),
 				close: () =>
 					new Promise<void>((done) => {
 						clearInterval(sweep);

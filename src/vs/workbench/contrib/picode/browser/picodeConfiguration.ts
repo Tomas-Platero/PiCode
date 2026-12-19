@@ -161,6 +161,43 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration).regis
 			scope: ConfigurationScope.MACHINE,
 			description: localize('picode.mobile.folders', "Folders your phone may start chats in. Nothing outside them is reachable."),
 		},
+		'picode.mobile.defaultModel': {
+			type: 'string',
+			default: '',
+			scope: ConfigurationScope.MACHINE,
+			description: localize('picode.mobile.defaultModel', "Model new phone sessions start with, as provider/model (for example omni/deepseek/deepseek-v4-flash). Leave it empty to use PiCode's default."),
+		},
+		'picode.mobile.defaultThinking': {
+			type: 'string',
+			enum: ['default', 'off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'],
+			default: 'default',
+			scope: ConfigurationScope.MACHINE,
+			description: localize('picode.mobile.defaultThinking', "Reasoning effort new phone sessions start with. Leave it at Default to use PiCode's default."),
+		},
+		'picode.mobile.defaultPlan': {
+			type: 'boolean',
+			default: false,
+			scope: ConfigurationScope.MACHINE,
+			description: localize('picode.mobile.defaultPlan', "Start new phone sessions in plan mode: the agent explores and proposes a plan without changing files."),
+		},
+		'picode.mobile.voiceEnabled': {
+			type: 'boolean',
+			default: true,
+			scope: ConfigurationScope.MACHINE,
+			description: localize('picode.mobile.voiceEnabled', "Allow the phone to dictate messages with the microphone. Turn it off to hide and disable voice input on the phone."),
+		},
+		'picode.mobile.voiceLanguage': {
+			type: 'string',
+			default: '',
+			scope: ConfigurationScope.MACHINE,
+			description: localize('picode.mobile.voiceLanguage', "Dictation language for the phone, for example es or en. Leave it empty to follow the phone's language."),
+		},
+		'picode.mobile.voiceInterim': {
+			type: 'boolean',
+			default: true,
+			scope: ConfigurationScope.MACHINE,
+			description: localize('picode.mobile.voiceInterim', "Show live interim transcriptions while the person is still speaking on the phone."),
+		},
 		'picode.sessions.autoName': {
 			type: 'boolean',
 			default: true,

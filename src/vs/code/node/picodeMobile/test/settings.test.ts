@@ -66,6 +66,30 @@ test('one folder that may not be shared stops the start and is named', () => {
 	assert.match(result.problem, /C:\\Windows/);
 });
 
+test('shared phone settings travel normalized in the child config', () => {
+	const result = childConfigFor({
+		...on,
+		defaultModel: ' omni/deepseek/deepseek-v4-flash ',
+		defaultThinking: 'High',
+		defaultPlan: true,
+		voiceEnabled: false,
+		voiceLanguage: 'es',
+		voiceInterim: false,
+	}, paths, environment);
+	assert.ok(result && !('problem' in result));
+	assert.deepEqual(result.shared, {
+		defaultModel: 'omni/deepseek/deepseek-v4-flash',
+		defaultThinking: 'high',
+		defaultPlan: true,
+		voice: { enabled: false, language: 'es', interim: false },
+	});
+	assert.equal(startConfigProblem(result), undefined);
+	const defaults = childConfigFor(on, paths, environment);
+	assert.ok(defaults && !('problem' in defaults));
+	assert.deepEqual(defaults.shared, { defaultPlan: false, voice: { enabled: true, interim: true } });
+	assert.ok(startConfigProblem({ ...result, shared: 'bad' }));
+});
+
 test('the away-from-home tunnel always starts with Remote Mobile', () => {
 	const result = childConfigFor(on, paths, environment);
 	assert.ok(result && !('problem' in result));

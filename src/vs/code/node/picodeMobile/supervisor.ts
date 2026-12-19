@@ -5,6 +5,7 @@
 
 import { unref } from './unref.js';
 import type { BridgeChildConfig, ChildCall, ChildMessage, ChildResult, ControllerMessage } from './childProtocol.js';
+import type { MobileSharedSettings } from './sharedSettings.js';
 import type { TunnelStatus } from './tunnel.js';
 
 export type BridgeState =
@@ -103,6 +104,14 @@ export class BridgeSupervisor {
 	setHeld(files: readonly string[]): void {
 		this.held = [...files];
 		this.current?.handle.send({ type: 'held', files: this.held });
+	}
+
+	/** Shared Remote Mobile settings changed: keep them for the next start and update the running child without a restart. */
+	updateSharedSettings(settings: MobileSharedSettings): void {
+		if (this.config !== undefined) {
+			this.config = { ...this.config, shared: settings };
+		}
+		this.current?.handle.send({ type: 'shared_settings', settings });
 	}
 
 	onDevicesChanged(listener: () => void): () => void {

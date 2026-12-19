@@ -61,6 +61,28 @@ node build/checks.mjs test-mobile-bridge
 node build/checks.mjs test-workbench-pure
 ```
 
+## Workspaces and projects
+
+Remote Mobile does not need a hand-kept folder list. The window sends the workspace open in PiCode right now to the bridge: one folder appears as a **project**, several folders as a **workspace** (the same projects the Projects column shows). Its folders become allowed roots automatically (still refused: drive roots, the user folder, system folders and PiCode's own data), and the settings page shows it marked “In use now”; manual extra folders stay under the same list. Older recently-opened folders are not sent.
+
+On the phone, **New session** asks for `list_workspaces` and shows that open workspace/project. Choosing it creates the session with the workspace's first folder as its working directory; “Choose a folder…” still opens the browser inside the allowed roots. The snapshot is kept in `<user data>/mobile/workspaces.json`.
+
+## Voice to text
+
+The phone records a 16 kHz mono WAV (up to 60 s) and sends a `transcribe` frame; the bridge runs the model and answers `transcript { id, text, language? }`. Nothing secret lives on the phone.
+
+- The model is chosen on the computer with `PICODE_TRANSCRIBE_PROVIDER=whisper|openai|deepgram` (or `provider` in `<user data>/mobile/transcription.json`); otherwise auto: OpenAI when `OPENAI_API_KEY` is set, then Deepgram with `DEEPGRAM_API_KEY`, else local whisper.
+- Local whisper.cpp needs `whisperModel` in `mobile/transcription.json` (a `ggml-*.bin` file) and `whisperBin` (default `whisper-cli` on PATH); `ffmpeg` converts non-WAV clips. Language is auto-detected and punctuation (including `?`) comes from the model.
+
+## Shared settings
+
+The Remote Mobile page owns a few settings the phone only reflects, stored under `picode.mobile.*` (machine scope):
+
+- **New phone sessions:** `defaultModel` (`provider/model`, empty means the pi profile default), `defaultThinking` (`default` or off/minimal/low/medium/high/xhigh/max) and `defaultPlan` (start in plan mode). The bridge passes them to pi as `--model` / `--thinking` and writes the plan flag before a fresh session starts; resumed conversations keep their own settings.
+- **Voice from the phone:** `voiceEnabled` (master switch; when off the server refuses `transcribe` and the phone hides the microphone), `voiceLanguage` (for example `es`; empty follows the phone's language) and `voiceInterim` (live interim sketches). The page also shows the read-only transcription backend status (Whisper/OpenAI/Deepgram, model and readiness); API keys stay on the computer.
+
+The bridge delivers them as `mobile_settings` after pair/auth and pushes changes with a `shared_settings` message to the running child, so changing them never restarts the bridge or closes phone sessions.
+
 ## Not done yet
 
 - **Full chat sync:** done on both sides — writing from the phone into a conversation open in PiCode, following a phone-owned conversation in the editor and sending it messages, and the Android app marking and writing editor-owned chats (`owner: 'editor' | 'phone'`). Steps and files are in [`MOBILE-SYNC.md`](MOBILE-SYNC.md).

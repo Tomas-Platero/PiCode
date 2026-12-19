@@ -4,19 +4,130 @@
  *--------------------------------------------------------------------------------------------*/
 
 /* Settings › Remote Mobile: the folders, the address note and the list of paired phones. */
-.picode-mobile-problem:not(:empty),
+/* ---- Status card ------------------------------------------------------------------------- */
+.picode-mobile-hero {
+	display: grid;
+	grid-template-columns: auto 1fr;
+	column-gap: 12px;
+	row-gap: 10px;
+	align-items: center;
+	margin: 10px 0 4px;
+	padding: 14px 16px;
+	border-radius: 12px;
+	border: 1px solid color-mix(in srgb, var(--vscode-foreground) 10%, transparent);
+	background:
+		radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--vscode-focusBorder, #3b82f6) 14%, transparent), transparent 55%),
+		color-mix(in srgb, var(--vscode-foreground) 4%, transparent);
+}
+
+.picode-mobile-hero-icon {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 38px;
+	height: 38px;
+	border-radius: 12px;
+	color: var(--vscode-focusBorder, #3b82f6);
+	background: color-mix(in srgb, var(--vscode-focusBorder, #3b82f6) 16%, transparent);
+	font-size: 20px;
+}
+
+.picode-mobile-hero-icon .codicon {
+	font-size: 20px;
+}
+
+.picode-mobile-hero.ok .picode-mobile-hero-icon {
+	color: var(--vscode-testing-iconPassed, #22c55e);
+	background: color-mix(in srgb, var(--vscode-testing-iconPassed, #22c55e) 16%, transparent);
+}
+
+.picode-mobile-hero.warn .picode-mobile-hero-icon {
+	color: var(--vscode-editorWarning-foreground);
+	background: color-mix(in srgb, var(--vscode-editorWarning-foreground) 16%, transparent);
+}
+
+.picode-mobile-hero.idle .picode-mobile-hero-icon {
+	color: var(--vscode-descriptionForeground);
+	background: color-mix(in srgb, var(--vscode-foreground) 8%, transparent);
+}
+
+.picode-mobile-hero-text {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+}
+
+.picode-mobile-hero-title {
+	font-size: 14px;
+	font-weight: 600;
+}
+
+.picode-mobile-hero.ok .picode-mobile-hero-title {
+	color: var(--vscode-testing-iconPassed, #22c55e);
+}
+
+.picode-mobile-hero.warn .picode-mobile-hero-title {
+	color: var(--vscode-editorWarning-foreground);
+}
+
+.picode-mobile-hero-desc {
+	font-size: 12px;
+	line-height: 1.45;
+	color: var(--vscode-descriptionForeground);
+}
+
+.picode-mobile-hero-chips {
+	grid-column: 1 / -1;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+
+.picode-mobile-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	padding: 3px 9px;
+	border-radius: 999px;
+	border: 1px solid color-mix(in srgb, var(--vscode-foreground) 12%, transparent);
+	font-size: 11px;
+	color: var(--vscode-descriptionForeground);
+	background: color-mix(in srgb, var(--vscode-foreground) 4%, transparent);
+}
+
+.picode-mobile-chip .codicon {
+	font-size: 12px;
+}
+
+.picode-mobile-chip.ok {
+	color: var(--vscode-testing-iconPassed, #22c55e);
+	border-color: color-mix(in srgb, var(--vscode-testing-iconPassed, #22c55e) 35%, transparent);
+	background: color-mix(in srgb, var(--vscode-testing-iconPassed, #22c55e) 8%, transparent);
+}
+
+.picode-mobile-chip.wait {
+	color: var(--vscode-descriptionForeground);
+}
+
+.picode-mobile-chip.muted .codicon {
+	opacity: 0.6;
+}
+
+.picode-mobile-chip.muted {
+	opacity: 0.75;
+}
+
 .picode-mobile-note:not(:empty) {
 	padding: 8px 14px;
 }
 
-.picode-mobile-problem p,
 .picode-mobile-note p {
 	margin: 0;
 	line-height: 1.5;
 	color: var(--vscode-descriptionForeground);
 }
 
-.picode-mobile-problem p,
 .picode-mobile-note p.warn {
 	color: var(--vscode-editorWarning-foreground);
 }
@@ -46,6 +157,51 @@
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
+}
+
+.picode-mobile-folder-text {
+	display: flex;
+	flex-direction: column;
+	flex: 1;
+	min-width: 0;
+}
+
+.picode-mobile-folder-name-line {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+}
+
+.picode-mobile-folder-name {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-weight: 500;
+}
+
+.picode-mobile-current {
+	flex: none;
+	padding: 1px 7px;
+	border-radius: 999px;
+	font-size: 10px;
+	font-weight: 600;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+	color: var(--vscode-testing-iconPassed, #22c55e);
+	background: color-mix(in srgb, var(--vscode-testing-iconPassed, #22c55e) 14%, transparent);
+}
+
+.picode-mobile-folder-meta {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	color: var(--vscode-descriptionForeground);
+	font-size: 12px;
+}
+
+.picode-mobile-folder.current {
+	box-shadow: inset 3px 0 0 var(--vscode-focusBorder, #3b82f6);
 }
 
 .picode-mobile-device-text {

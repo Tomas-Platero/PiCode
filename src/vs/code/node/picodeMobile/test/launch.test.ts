@@ -23,6 +23,17 @@ test('resuming passes the id as its own argument', () => {
 	assert.deepEqual(piLaunchSpec(paths, { resumeId: 'abc-1234567' }).args.slice(-2), ['--session', 'abc-1234567']);
 });
 
+test('new session defaults pass the model and thinking level as arguments', () => {
+	const spec = piLaunchSpec(paths, {
+		model: { provider: 'omni', modelId: 'deepseek/deepseek-v4-flash' },
+		thinking: 'high',
+	});
+	assert.deepEqual(spec.args.slice(-4), ['--model', 'omni/deepseek/deepseek-v4-flash', '--thinking', 'high']);
+	const plain = piLaunchSpec(paths, {});
+	assert.ok(!plain.args.includes('--model'));
+	assert.ok(!plain.args.includes('--thinking'));
+});
+
 test('the sessions folder is inside the PiCode profile', () => {
 	assert.equal(sessionsDirOf(paths.profileDir), join(paths.profileDir, 'sessions'));
 });

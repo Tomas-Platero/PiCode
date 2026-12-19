@@ -30,13 +30,24 @@ export function sessionsDirOf(profileDir: string): string {
  * from the pi on the PATH. `resumeId` was validated by the session manager as letters, digits and
  * dashes before it gets here.
  */
-export function piLaunchSpec(paths: PiLauncherPaths, context: { resumeId?: string; sessionId?: string } = {}): PiLaunchSpec {
+export function piLaunchSpec(
+	paths: PiLauncherPaths,
+	context: {
+		resumeId?: string;
+		sessionId?: string;
+		/** Defaults chosen in PiCode's Remote Mobile panel for new phone sessions. */
+		model?: { readonly provider: string; readonly modelId: string };
+		thinking?: string;
+	} = {},
+): PiLaunchSpec {
 	const resume = context.resumeId ? ['--session', context.resumeId] : [];
 	const planExtension = paths.planExtensionPath ? ['--extension', paths.planExtensionPath] : [];
+	const model = context.model ? ['--model', `${context.model.provider}/${context.model.modelId}`] : [];
+	const thinking = context.thinking ? ['--thinking', context.thinking] : [];
 	const planFlag = paths.planFlagDir !== undefined && context.sessionId !== undefined ? join(paths.planFlagDir, `${context.sessionId}.flag`) : undefined;
 	return {
 		command: paths.execPath,
-		args: [paths.cliPath, '--mode', 'rpc', ...resume, ...planExtension],
+		args: [paths.cliPath, '--mode', 'rpc', ...resume, ...planExtension, ...model, ...thinking],
 		env: { ELECTRON_RUN_AS_NODE: '1', PI_CODING_AGENT_DIR: paths.profileDir, ...(planFlag === undefined ? {} : { PICODE_MOBILE_PLAN_FILE: planFlag }) },
 	};
 }

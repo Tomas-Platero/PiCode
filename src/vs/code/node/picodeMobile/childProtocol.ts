@@ -9,6 +9,7 @@
  * them and the window gets them only through a later, explicit message.
  */
 
+import { normalizeSharedSettings, type MobileSharedSettings } from './sharedSettings.js';
 import type { TunnelStatus } from './tunnel.js';
 
 export interface BridgeChildConfig {
@@ -27,6 +28,8 @@ export interface BridgeChildConfig {
 	readonly profileDir: string;
 	/** Also reach phones through an OpenTunnel address, away from home. Off when absent. */
 	readonly tunnel?: boolean;
+	/** Shared settings owned by the Remote Mobile panel: new-session defaults and voice switches. */
+	readonly shared?: MobileSharedSettings;
 }
 
 /** A paired phone, as the windows show it. No token, no hash. */
@@ -58,6 +61,8 @@ export type ChildResult =
 export type ControllerMessage =
 	| { readonly type: 'start'; readonly config: BridgeChildConfig }
 	| { readonly type: 'stop' }
+	/** Settings changed that do not need a restart: the child updates what it reports and enforces. */
+	| { readonly type: 'shared_settings'; readonly settings: MobileSharedSettings }
 	| { readonly type: 'request'; readonly id: string; readonly call: ChildCall }
 	/** Transcript files that a chat open in PiCode holds right now: the phone may not write to them. */
 	| { readonly type: 'held'; readonly files: readonly string[] }
@@ -111,6 +116,9 @@ export function startConfigProblem(value: unknown): string | undefined {
 	if (c['tunnel'] !== undefined && typeof c['tunnel'] !== 'boolean') {
 		return 'The tunnel setting is not valid.';
 	}
+	if (c['shared'] !== undefined && (typeof c['shared'] !== 'object' || c['shared'] === null)) {
+		return 'The shared mobile settings are not valid.';
+	}
 	return undefined;
 }
 
@@ -137,6 +145,9 @@ export function parseControllerMessage(value: unknown): ControllerMessage | unde
 	}
 	if (m['type'] === 'editor_plan_result' && typeof m['id'] === 'string' && m['id'].length > 0 && m['id'].length <= 64 && typeof m['ok'] === 'boolean') {
 		return { type: 'editor_plan_result', id: m['id'], ok: m['ok'] };
+	}
+	if (m['type'] === 'shared_settings' && typeof m['settings'] === 'object' && m['settings'] !== null) {
+		return { type: 'shared_settings', settings: normalizeSharedSettings(m['settings']) };
 	}
 	if (m['type'] === 'request' && typeof m['id'] === 'string' && m['id'].length > 0 && m['id'].length <= 64 && typeof m['call'] === 'object' && m['call'] !== null) {
 		const call = m['call'] as Record<string, unknown>;

@@ -6,6 +6,7 @@
 import type { MemoryDetail, MemoryItem, MemoryOverview } from './memory.js';
 import type { PerformanceSnapshot } from './performance.js';
 import type { ProcessList } from './processes.js';
+import type { MobileSharedSettingsWire } from './sharedSettings.js';
 import type { ArtifactItem, ProjectItem } from './workspace.js';
 
 /**
@@ -96,6 +97,8 @@ export type ClientMessage =
 	| { type: 'list_sessions' }
 	| { type: 'list_folders'; path?: string }
 	| { type: 'list_history' }
+	| { type: 'list_workspaces' }
+	| { type: 'get_mobile_settings' }
 	| { type: 'get_home' }
 	| { type: 'list_projects' }
 	| { type: 'list_artifacts'; project?: string }
@@ -106,7 +109,8 @@ export type ClientMessage =
 	| { type: 'list_memories'; project?: string; query?: string }
 	| { type: 'get_memory_item'; id: number }
 	| { type: 'host_action'; action: HostAction }
-	| { type: 'create_session'; cwd?: string; name?: string; resumeId?: string }
+	| { type: 'transcribe'; id: string; mime: string; audio: string; language?: string; interim?: boolean }
+	| { type: 'create_session'; cwd?: string; name?: string; resumeId?: string; workspaceId?: string }
 	| { type: 'attach'; sessionId: string; since?: number }
 	| { type: 'detach'; sessionId: string }
 	| { type: 'command'; sessionId: string; id?: string; command: JsonObject }
@@ -126,6 +130,10 @@ export type ServerMessage =
 	/** `path` null = the allowed roots; `parent` null = go back to the roots. */
 	| { type: 'folders'; path: string | null; parent: string | null; folders: { path: string; name: string }[] }
 	| { type: 'history'; items: { id: string; cwd: string; title: string; modified: number }[] }
+	/** Current and recent workspaces (several folders) or projects (one folder) of PiCode. */
+	| { type: 'workspaces'; current: string | null; workspaces: { id: string; name: string; kind: 'workspace' | 'project'; folders: string[]; cwd: string; current: boolean }[] }
+	/** Shared settings owned by PiCode's Remote Mobile panel: new-session defaults and voice switches. */
+	| { type: 'mobile_settings'; settings: MobileSharedSettingsWire }
 	| { type: 'home'; projects: ProjectItem[]; recent: { id: string; cwd: string; title: string; modified: number }[]; artifacts: ArtifactItem[]; running: number }
 	| { type: 'projects'; projects: ProjectItem[] }
 	| { type: 'artifacts'; project: string | null; items: ArtifactItem[] }
@@ -145,7 +153,24 @@ export type ServerMessage =
 	| { type: 'session_updated'; session: SessionInfo }
 	/** The bridge is shutting down on purpose; the socket closes right after with code 1001. */
 	| { type: 'server_closing' }
+	/** Answer to a `transcribe` frame: the model's text, punctuation included. */
+	| { type: 'transcript'; id: string; text: string; language?: string }
 	| { type: 'error'; id?: string; message: string };
+
+/** Audio types the phone may send for transcription. */
+export const TRANSCRIBE_MIME_TYPES: ReadonlySet<string> = new Set([
+	'audio/wav',
+	'audio/x-wav',
+	'audio/mp4',
+	'audio/m4a',
+	'audio/x-m4a',
+	'audio/webm',
+	'audio/ogg',
+	'audio/mpeg',
+]);
+
+/** Base64 budget for one voice clip (~4 MB, about 90 s of 16 kHz mono PCM in WAV). */
+export const MAX_TRANSCRIBE_AUDIO_BASE64 = 4_000_000;
 
 export function isObject(value: unknown): value is JsonObject {
 	return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -175,6 +200,30 @@ export function parseClientMessage(value: unknown): ClientMessage | string {
 			const action = HOST_ACTIONS.find(candidate => candidate === value.action);
 			return action ? { type: 'host_action', action } : 'unknown host action';
 		}
+		case 'transcribe': {
+			const id = str('id');
+			const mime = str('mime');
+			const audio = typeof value.audio === 'string' ? value.audio : undefined;
+			if (!id) return 'id required';
+			if (!mime || !TRANSCRIBE_MIME_TYPES.has(mime)) return 'unsupported audio type';
+			if (!audio) return 'audio required';
+			if (audio.length > MAX_TRANSCRIBE_AUDIO_BASE64) return 'audio too large';
+			if (!/^[A-Za-z0-9+/]+={0,2}$/.test(audio)) return 'audio must be base64';
+			if (value.language !== undefined && (typeof value.language !== 'string' || !/^[a-zA-Z]{2,3}(-[A-Za-z0-9]+)?$/.test(value.language))) {
+				return 'invalid language';
+			}
+			if (value.interim !== undefined && typeof value.interim !== 'boolean') {
+				return 'interim must be a boolean';
+			}
+			return {
+				type: 'transcribe',
+				id,
+				mime,
+				audio,
+				language: value.language as string | undefined,
+				interim: value.interim as boolean | undefined,
+			};
+		}
 		case 'list_sessions':
 			return { type: 'list_sessions' };
 		case 'list_folders': {
@@ -183,6 +232,10 @@ export function parseClientMessage(value: unknown): ClientMessage | string {
 		}
 		case 'list_history':
 			return { type: 'list_history' };
+		case 'list_workspaces':
+			return { type: 'list_workspaces' };
+		case 'get_mobile_settings':
+			return { type: 'get_mobile_settings' };
 		case 'get_home':
 			return { type: 'get_home' };
 		case 'list_projects':
@@ -214,7 +267,16 @@ export function parseClientMessage(value: unknown): ClientMessage | string {
 			if (value.name !== undefined && (typeof value.name !== 'string' || value.name.length > 200)) {
 				return 'name must be a string of at most 200 characters';
 			}
-			return { type: 'create_session', cwd: str('cwd'), name: value.name as string | undefined, resumeId: str('resumeId') };
+			if (value.workspaceId !== undefined && (typeof value.workspaceId !== 'string' || value.workspaceId.length === 0 || value.workspaceId.length > 1000)) {
+				return 'workspaceId must be a non-empty string';
+			}
+			return {
+				type: 'create_session',
+				cwd: str('cwd'),
+				name: value.name as string | undefined,
+				resumeId: str('resumeId'),
+				workspaceId: value.workspaceId as string | undefined,
+			};
 		}
 		case 'attach': {
 			const sessionId = str('sessionId');

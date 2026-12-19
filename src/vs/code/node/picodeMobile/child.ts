@@ -14,7 +14,10 @@ import { planModeFlagDir, writePlanModeExtension } from './planModeExtension.js'
 import { startBridgeServer, type BridgeServer } from './server.js';
 import type { BridgeSession } from './session.js';
 import { SessionManager } from './sessionManager.js';
+import { DEFAULT_SHARED_SETTINGS, normalizeSharedSettings, type MobileSharedSettings } from './sharedSettings.js';
 import { loadOrCreateTlsIdentity, type TlsIdentity } from './tls.js';
+import { createTranscriber } from './transcribe.js';
+import { readMobileWorkspaces } from './workspaces.js';
 import { startAwayTunnel, type AwayTunnel } from './tunnel.js';
 import { unref } from './unref.js';
 
@@ -48,6 +51,7 @@ export function runBridgeChild(channel: ChildChannel, exit: () => void, deps: Br
 	let host = '';
 	let flusher: ReturnType<typeof setInterval> | undefined;
 	let heldFiles: readonly string[] = [];
+	let sharedSettings: MobileSharedSettings = DEFAULT_SHARED_SETTINGS;
 	const hostActions = new Map<string, (handled: boolean) => void>();
 	let nextHostAction = 1;
 	const editorPrompts = new Map<string, (ok: boolean) => void>();
@@ -88,6 +92,7 @@ export function runBridgeChild(channel: ChildChannel, exit: () => void, deps: Br
 				throw new Error(problem);
 			}
 			const store = new DeviceStore(join(config.stateDir, 'devices.json'));
+			sharedSettings = normalizeSharedSettings(config.shared ?? DEFAULT_SHARED_SETTINGS);
 			identity = await loadOrCreateTlsIdentity(config.stateDir);
 			host = config.host;
 			activity = new DeviceActivity(join(config.stateDir, 'lastseen.json'));
@@ -148,6 +153,8 @@ export function runBridgeChild(channel: ChildChannel, exit: () => void, deps: Br
 			const uploadsDir = join(config.stateDir, 'uploads');
 			const onEnhance = (session: BridgeSession, draft: string) =>
 				enhanceDraft({ execPath: config.execPath, cliPath: config.cliPath, profileDir: config.profileDir }, session, draft);
+			const transcribe = createTranscriber({ stateDir: config.stateDir });
+			const listWorkspaces = () => readMobileWorkspaces(config.stateDir);
 			server = await startBridgeServer({
 				host: config.host,
 				port: config.port,
@@ -157,6 +164,9 @@ export function runBridgeChild(channel: ChildChannel, exit: () => void, deps: Br
 				onHostAction,
 				onDeviceEvent,
 				onEnhance,
+				transcribe,
+				listWorkspaces,
+				sharedSettings: () => sharedSettings,
 				uploadsDir,
 			});
 			tunnelOn = config.tunnel === true;
@@ -170,6 +180,9 @@ export function runBridgeChild(channel: ChildChannel, exit: () => void, deps: Br
 					onHostAction,
 					onDeviceEvent,
 					onEnhance,
+					transcribe,
+					listWorkspaces,
+					sharedSettings: () => sharedSettings,
 					uploadsDir,
 				});
 				const tunnelPort = plainServer.port;
@@ -258,6 +271,10 @@ export function runBridgeChild(channel: ChildChannel, exit: () => void, deps: Br
 			const settle = editorPlans.get(message.id);
 			editorPlans.delete(message.id);
 			settle?.(message.ok);
+		} else if (message?.type === 'shared_settings') {
+			sharedSettings = normalizeSharedSettings(message.settings);
+			server?.pushSharedSettings();
+			plainServer?.pushSharedSettings();
 		} else if (message?.type === 'stop') {
 			void shutdown();
 		} else if (message?.type === 'request') {

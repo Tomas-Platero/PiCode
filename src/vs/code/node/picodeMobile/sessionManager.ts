@@ -11,6 +11,7 @@ import { MirrorSession } from './mirrorSession.js';
 import type { PiLaunchSpec } from './piProcess.js';
 import { isObject, type JsonObject, type SessionInfo } from './protocol.js';
 import { Session, type BridgeSession } from './session.js';
+import type { ModelRef } from './sharedSettings.js';
 import { unref } from './unref.js';
 import type { WorkspaceOptions } from './workspace.js';
 
@@ -31,7 +32,7 @@ export interface SessionManagerOptions {
 	/** Folders a phone may start sessions in (the folder allowlist). The first one is the default. */
 	allowedRoots: string[];
 	/** `resumeId` is set when reopening a stored conversation; it has already been validated as a plain id. */
-	launch(context: { cwd: string; resumeId?: string; sessionId?: string }): PiLaunchSpec;
+	launch(context: { cwd: string; resumeId?: string; sessionId?: string; model?: ModelRef; thinking?: string }): PiLaunchSpec;
 	/** Where PiCode's pi keeps its transcripts (for the history list). Required: there is no default, so the pi on the PATH is never read. */
 	sessionsDir: string;
 	maxSessions?: number;
@@ -141,7 +142,13 @@ export class SessionManager {
 		return { path: real, parent: this.roots.includes(real) ? null : dirname(real), folders };
 	}
 
-	async create(request: { cwd?: string; name?: string; resumeId?: string }): Promise<BridgeSession> {
+	async create(request: {
+		cwd?: string;
+		name?: string;
+		resumeId?: string;
+		/** Defaults from PiCode's Remote Mobile panel; applied only to fresh sessions. */
+		defaults?: { model?: ModelRef; thinking?: string; plan?: boolean };
+	}): Promise<BridgeSession> {
 		const live = [...this.sessions.values()].filter((s) => !s.exited && !(s instanceof MirrorSession)).length;
 		if (live >= (this.options.maxSessions ?? 8)) throw new Error('too many active sessions');
 
@@ -187,16 +194,40 @@ export class SessionManager {
 		}
 		const cwd = this.resolveCwd(requestedCwd);
 		const id = randomUUID();
+		const fresh = resumedFile === undefined;
+		const defaults = fresh ? request.defaults : undefined;
+		let planStarted = false;
+		if (defaults?.plan === true && this.options.planFlagDir !== undefined) {
+			try {
+				mkdirSync(this.options.planFlagDir, { recursive: true });
+				writeFileSync(join(this.options.planFlagDir, `${id}.flag`), 'on', 'utf8');
+				planStarted = true;
+			} catch {
+				// plan mode cannot be written: the session still starts, just not in plan mode
+			}
+		}
 		const session = new Session({
 			id,
 			cwd,
-			spec: { ...this.options.launch({ cwd, resumeId: request.resumeId, sessionId: id }), cwd },
+			spec: {
+				...this.options.launch({
+					cwd,
+					resumeId: request.resumeId,
+					sessionId: id,
+					...(defaults?.model !== undefined ? { model: defaults.model } : {}),
+					...(defaults?.thinking !== undefined ? { thinking: defaults.thinking } : {}),
+				}),
+				cwd,
+			},
 			logLimit: this.options.logLimit,
 			onStderr: (text) => this.options.onStderr?.(id, text),
 			onInfoChange: (changed) => {
 				if (this.sessions.get(id) === changed) this.notify({ type: 'updated', session: changed.info() });
 			},
 		});
+		if (planStarted) {
+			session.planMode = true;
+		}
 		session.start();
 		this.sessions.set(id, session);
 		if (resumedFile !== undefined) this.transcripts.set(id, resumedFile);

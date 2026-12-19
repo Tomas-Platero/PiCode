@@ -19,11 +19,13 @@ import { aiCustomizationManagementSectionRegistry } from '../../chat/browser/aiC
 import { AICustomizationManagementSection } from '../../chat/common/aiCustomizationWorkspaceService.js';
 import { PicodeSettingsPage } from '../browser/settings/picodeSettingsRows.js';
 import {
-	foldersToOffer, lastSeenSince, MOBILE_SETTING_ENABLED, MOBILE_SETTING_FOLDERS, MOBILE_SETTING_PORT,
-	MobileBridgeState, withFolder, withoutFolder,
+	lastSeenSince, MOBILE_SETTING_DEFAULT_MODEL, MOBILE_SETTING_DEFAULT_PLAN, MOBILE_SETTING_DEFAULT_THINKING,
+	MOBILE_SETTING_ENABLED, MOBILE_SETTING_FOLDERS, MOBILE_SETTING_VOICE_ENABLED, MOBILE_SETTING_VOICE_INTERIM,
+	MOBILE_SETTING_VOICE_LANGUAGE, MobileBridgeState, withFolder, withoutFolder,
 } from '../common/picodeMobileState.js';
+import { collectMobileWorkspaces } from './picodeMobileWorkspaces.js';
 import { setMobileEnabled } from './picodeMobileExplainer.js';
-import { MobileDevice, mobileDevices, mobileState, onMobileDevicesChanged, onMobileState, revokeMobileDevice } from './picodeMobileIpc.js';
+import { MobileDevice, mobileDevices, mobileState, mobileTranscriptionStatus, onMobileDevicesChanged, onMobileState, revokeMobileDevice } from './picodeMobileIpc.js';
 import { PICODE_MOBILE_PAIR_COMMAND_ID } from './picodeMobilePairing.js';
 
 const $ = DOM.$;
@@ -71,24 +73,102 @@ aiCustomizationManagementSectionRegistry.register({
 		}, () => configurationService.getValue<boolean>(MOBILE_SETTING_ENABLED) === true, (on, saved) => {
 			instantiationService.invokeFunction(current => setMobileEnabled(current, on)).then(() => { paintSwitch(); page.markSaved(saved); }, onUnexpectedError);
 		}, [MOBILE_SETTING_ENABLED]);
-		const stateTag = page.infoRow({
-			icon: Codicon.pulse,
-			name: localize('picode.mobile.page.state', "Status"),
-			keywords: 'status running error',
-		}, '');
-		const problem = page.block('picode-mobile-problem');
-		page.numberRow({
-			key: MOBILE_SETTING_PORT,
-			icon: Codicon.symbolNumeric,
-			name: localize('picode.mobile.page.port', "Port"),
-			description: localize('picode.mobile.page.portDesc', "If another program already uses it, PiCode says so instead of picking a different one."),
-			keywords: 'port',
-			min: 1,
-			max: 65535,
+
+		const hero = page.block('picode-mobile-hero');
+		const heroIcon = DOM.append(hero, $('.picode-mobile-hero-icon'));
+		heroIcon.appendChild(renderIcon(Codicon.deviceMobile));
+		const heroText = DOM.append(hero, $('.picode-mobile-hero-text'));
+		const heroTitle = DOM.append(heroText, $('strong.picode-mobile-hero-title'));
+		const heroDesc = DOM.append(heroText, $('span.picode-mobile-hero-desc'));
+		const heroChips = DOM.append(hero, $('.picode-mobile-hero-chips'));
+		const wifiChip = DOM.append(heroChips, $('span.picode-mobile-chip'));
+		const awayChip = DOM.append(heroChips, $('span.picode-mobile-chip'));
+
+		// ---- Phone chats ----
+		page.group(localize('picode.mobile.page.phoneChats', "New sessions on your phone"));
+		page.textRow({
+			key: MOBILE_SETTING_DEFAULT_MODEL,
+			name: localize('picode.mobile.page.defaultModel', "Model"),
+			description: localize('picode.mobile.defaultModel', "Model new phone sessions start with, as provider/model (for example omni/deepseek/deepseek-v4-flash). Leave it empty to use PiCode's default."),
+			placeholder: 'provider/model',
+			keywords: 'model default phone session',
+		});
+		page.selectRow<string>({
+			key: MOBILE_SETTING_DEFAULT_THINKING,
+			name: localize('picode.mobile.page.defaultThinking', "Reasoning effort"),
+			description: localize('picode.mobile.defaultThinking', "Reasoning effort new phone sessions start with. Leave it at Default to use PiCode's default."),
+			keywords: 'thinking reasoning effort phone session',
+			choices: [
+				{ value: 'default', label: localize('picode.mobile.page.thinkingDefault', "Default") },
+				{ value: 'off', label: localize('picodePrefThinkingOff', "Off") },
+				{ value: 'minimal', label: localize('picodePrefThinkingMinimal', "Minimal") },
+				{ value: 'low', label: localize('picodePrefThinkingLow', "Low") },
+				{ value: 'medium', label: localize('picodePrefThinkingMedium', "Medium") },
+				{ value: 'high', label: localize('picodePrefThinkingHigh', "High") },
+				{ value: 'xhigh', label: localize('picodeSetThinkingXhigh', "Extra high") },
+				{ value: 'max', label: localize('picodeSetThinkingMax', "Max") },
+			],
+		});
+		page.switchRow({
+			key: MOBILE_SETTING_DEFAULT_PLAN,
+			name: localize('picode.mobile.page.defaultPlan', "Start in plan mode"),
+			description: localize('picode.mobile.defaultPlan', "Start new phone sessions in plan mode: the agent explores and proposes a plan without changing files."),
+			keywords: 'plan mode default phone session',
 		});
 
+		// ---- Voice from the phone ----
+		page.group(localize('picode.mobile.page.voiceGroup', "Voice from your phone"));
+		page.switchRow({
+			key: MOBILE_SETTING_VOICE_ENABLED,
+			name: localize('picode.mobile.page.voiceEnabled', "Allow voice dictation"),
+			description: localize('picode.mobile.voiceEnabled', "Allow the phone to dictate messages with the microphone. Turn it off to hide and disable voice input on the phone."),
+			keywords: 'voice dictation microphone speech phone',
+		});
+		page.textRow({
+			key: MOBILE_SETTING_VOICE_LANGUAGE,
+			name: localize('picode.mobile.page.voiceLanguage', "Language"),
+			description: localize('picode.mobile.voiceLanguage', "Dictation language for the phone, for example es or en. Leave it empty to follow the phone's language."),
+			placeholder: localize('picode.mobile.page.voiceLanguagePlaceholder', "Phone's language"),
+			keywords: 'voice language dictation speech phone',
+		});
+		page.switchRow({
+			key: MOBILE_SETTING_VOICE_INTERIM,
+			name: localize('picode.mobile.page.voiceInterim', "Live transcription while speaking"),
+			description: localize('picode.mobile.voiceInterim', "Show live interim transcriptions while the person is still speaking on the phone."),
+			keywords: 'voice interim live streaming phone',
+		});
+		const voiceStatusRow = page.row({
+			name: localize('picode.mobile.page.voiceStatus', "Transcription on this computer"),
+			description: localize('picode.mobile.page.voiceStatusChecking', "Checking."),
+			keywords: 'voice transcription whisper openai deepgram model',
+		});
+		const voiceStatusTag = DOM.append(voiceStatusRow, $('span.picode-set-tag'));
+		const voiceStatusDescription = voiceStatusRow.parentElement?.querySelector<HTMLElement>('.picode-set-row-desc');
+		const paintTranscription = () => {
+			mobileTranscriptionStatus().then(status => {
+				if (!voiceStatusDescription) {
+					return;
+				}
+				voiceStatusTag.classList.remove('ok', 'warn');
+				const providerName = status.provider === 'whisper' ? 'Whisper' : status.provider === 'openai' ? 'OpenAI' : status.provider === 'deepgram' ? 'Deepgram' : undefined;
+				if (providerName === undefined) {
+					voiceStatusTag.textContent = localize('picode.mobile.page.voiceSetup', "Needs setup");
+					voiceStatusTag.classList.add('warn');
+					voiceStatusDescription.textContent = status.detail ?? localize('picode.mobile.page.voiceStatusUnknown', "No transcription backend is available.");
+					return;
+				}
+				voiceStatusDescription.textContent = localize('picode.mobile.page.voiceStatusBackend', "{0} with {1}.", providerName, status.model ?? 'default');
+				voiceStatusTag.textContent = status.ready ? localize('picode.mobile.page.voiceReady', "Ready") : localize('picode.mobile.page.voiceSetup', "Needs setup");
+				voiceStatusTag.classList.add(status.ready ? 'ok' : 'warn');
+				if (!status.ready && status.detail) {
+					voiceStatusDescription.textContent = `${voiceStatusDescription.textContent} ${status.detail}`;
+				}
+			}).catch(onUnexpectedError);
+		};
+		paintTranscription();
+
 		// ---- Folders ----
-		page.group(localize('picode.mobile.page.folders', "Folders your phone can use"));
+		page.group(localize('picode.mobile.page.workspaces', "Workspaces and projects your phone can use"));
 		const foldersBox = page.block('picode-mobile-folders');
 
 		// ---- Phones ----
@@ -104,35 +184,82 @@ aiCustomizationManagementSectionRegistry.register({
 		// ---- Painting ----
 		const currentFolders = () => (configurationService.getValue<string[]>(MOBILE_SETTING_FOLDERS) ?? []).filter(folder => typeof folder === 'string');
 
+		const paintChip = (chip: HTMLElement, label: string, tone: 'ok' | 'wait' | 'muted') => {
+			chip.className = `picode-mobile-chip ${tone}`;
+			chip.replaceChildren();
+			chip.appendChild(renderIcon(tone === 'ok' ? Codicon.check : tone === 'wait' ? Codicon.loading : Codicon.close));
+			DOM.append(chip, $('span')).textContent = label;
+		};
+
 		const paintState = () => {
 			const enabled = configurationService.getValue<boolean>(MOBILE_SETTING_ENABLED) === true;
-			stateTag.classList.remove('ok', 'warn');
-			problem.replaceChildren();
+			hero.classList.remove('ok', 'warn', 'idle');
+			const running = state.kind === 'running';
+			const tunnel = running ? state.tunnel : undefined;
+			const awayReady = tunnel?.state === 'ready';
+			const awayPending = tunnel === undefined || tunnel.state === 'starting';
+			const showChips = running || awayPending;
+			heroChips.style.display = showChips ? '' : 'none';
+			paintChip(wifiChip, localize('picode.mobile.page.sameWifi', "Same Wi-Fi"), running ? 'ok' : 'wait');
+			paintChip(
+				awayChip,
+				awayReady
+					? localize('picode.mobile.page.away', "Away from home")
+					: awayPending
+						? localize('picode.mobile.page.awayPreparing', "Away from home · preparing")
+						: localize('picode.mobile.page.awayUnavailable', "Away from home · not available"),
+				awayReady ? 'ok' : awayPending ? 'wait' : 'muted',
+			);
 			switch (state.kind) {
 				case 'running':
-					stateTag.textContent = localize('picode.mobile.page.running', "On · port {0}", state.port);
-					stateTag.classList.add('ok');
+					hero.classList.add('ok');
+					heroTitle.textContent = localize('picode.mobile.page.readyTitle', "Ready for your phone");
+					heroDesc.textContent = localize('picode.mobile.page.readyDesc', "Open PiCode on your phone to start or continue a chat.");
 					break;
 				case 'starting':
-					stateTag.textContent = localize('picode.mobile.page.starting', "Starting…");
+					heroTitle.textContent = localize('picode.mobile.page.starting', "Starting…");
+					heroDesc.textContent = localize('picode.mobile.page.startingDesc', "Getting your phone connection ready…");
 					break;
 				case 'error':
-					stateTag.textContent = localize('picode.mobile.page.problem', "Needs attention");
-					stateTag.classList.add('warn');
-					DOM.append(problem, $('p')).textContent = state.reason;
+					hero.classList.add('warn');
+					heroTitle.textContent = localize('picode.mobile.page.problem', "Needs attention");
+					heroDesc.textContent = state.reason;
+					heroChips.style.display = 'none';
 					break;
 				default:
-					stateTag.textContent = enabled ? localize('picode.mobile.page.starting', "Starting…") : localize('picode.mobile.page.off', "Off");
+					hero.classList.add('idle');
+					heroTitle.textContent = localize('picode.mobile.page.off', "Off");
+					heroDesc.textContent = localize('picode.mobile.page.offDesc', "Turn it on to start and continue chats from your phone.");
+					heroChips.style.display = 'none';
+					break;
 			}
 		};
 
-		const paintFolders = () => {
-			const list = currentFolders();
+		const folderKey = (path: string) => path.replace(/[\\/]+$/, '').toLowerCase();
+		const paintFolders = async () => {
+			const manual = currentFolders();
+			const snapshot = collectMobileWorkspaces(workspaceService);
+			const automaticKeys = new Set(snapshot.workspaces.flatMap(workspace => workspace.folders).map(folderKey));
+			const extras = manual.filter(folder => !automaticKeys.has(folderKey(folder)));
 			foldersBox.replaceChildren();
-			if (list.length === 0) {
+			if (snapshot.workspaces.length === 0 && extras.length === 0) {
 				DOM.append(foldersBox, $('p.picode-mobile-empty')).textContent = localize('picode.mobile.page.noFolders', "No folders yet. Your phone can't start anything until you add one.");
 			}
-			for (const folder of list) {
+			for (const workspace of snapshot.workspaces) {
+				const row = DOM.append(foldersBox, $(`.picode-mobile-folder${workspace.current ? '.current' : ''}`));
+				row.appendChild(renderIcon(workspace.kind === 'workspace' ? Codicon.folderOpened : Codicon.folder));
+				const text = DOM.append(row, $('.picode-mobile-folder-text'));
+				const nameLine = DOM.append(text, $('.picode-mobile-folder-name-line'));
+				DOM.append(nameLine, $('span.picode-mobile-folder-name')).textContent = workspace.name;
+				const kindLabel = workspace.kind === 'workspace'
+					? localize('picode.mobile.page.workspace', "Workspace")
+					: localize('picode.mobile.page.project', "Project");
+				DOM.append(text, $('span.picode-mobile-folder-meta')).textContent = `${kindLabel} · ${workspace.folders.join(' · ')}`;
+				if (workspace.current) {
+					DOM.append(nameLine, $('span.picode-mobile-current')).textContent = localize('picode.mobile.page.current', "In use now");
+				}
+			}
+			for (const folder of extras) {
 				const row = DOM.append(foldersBox, $('.picode-mobile-folder'));
 				row.appendChild(renderIcon(Codicon.folder));
 				DOM.append(row, $('span.picode-mobile-folder-path')).textContent = folder;
@@ -141,12 +268,6 @@ aiCustomizationManagementSectionRegistry.register({
 				page.register(DOM.addDisposableListener(remove, DOM.EventType.CLICK, () => { save(MOBILE_SETTING_FOLDERS, withoutFolder(currentFolders(), folder)); }));
 			}
 			const actions = DOM.append(foldersBox, $('.picode-mobile-folder-actions'));
-			for (const folder of foldersToOffer(workspaceService.getWorkspace().folders.map(f => f.uri.fsPath), list)) {
-				const add = DOM.append(actions, $('button.picode-set-button', { type: 'button' })) as HTMLButtonElement;
-				add.appendChild(renderIcon(Codicon.add));
-				DOM.append(add, $('span')).textContent = folder;
-				page.register(DOM.addDisposableListener(add, DOM.EventType.CLICK, () => { save(MOBILE_SETTING_FOLDERS, withFolder(currentFolders(), folder)); }));
-			}
 			const other = DOM.append(actions, $('button.picode-set-button', { type: 'button' })) as HTMLButtonElement;
 			other.appendChild(renderIcon(Codicon.folderOpened));
 			DOM.append(other, $('span')).textContent = localize('picode.mobile.page.addFolder', "Add a folder…");
@@ -194,8 +315,10 @@ aiCustomizationManagementSectionRegistry.register({
 			paintDevices();
 		};
 
-		page.onSettingChange(MOBILE_SETTING_FOLDERS, paintFolders);
+		page.onSettingChange(MOBILE_SETTING_FOLDERS, () => { paintFolders().catch(onUnexpectedError); });
 		page.onSettingChange(MOBILE_SETTING_ENABLED, paintState);
+		page.register(workspaceService.onDidChangeWorkspaceFolders(() => { paintFolders().catch(onUnexpectedError); }));
+		page.register(workspaceService.onDidChangeWorkbenchState(() => { paintFolders().catch(onUnexpectedError); }));
 		page.register(onMobileState(next => { state = next; paintState(); refreshDevices().catch(onUnexpectedError); }));
 		page.register(onMobileDevicesChanged(() => { refreshDevices().catch(onUnexpectedError); }));
 		// "Seen 5 min ago" drifts on its own, so look again now and then.
@@ -203,7 +326,7 @@ aiCustomizationManagementSectionRegistry.register({
 		page.register(toDisposable(() => clearInterval(timer)));
 
 		paintState();
-		paintFolders();
+		paintFolders().catch(onUnexpectedError);
 		paintDevices();
 		mobileState().then(next => { state = next; paintState(); return refreshDevices(); }).catch(onUnexpectedError);
 		return page;

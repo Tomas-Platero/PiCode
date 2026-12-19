@@ -32,7 +32,21 @@ export const MOBILE_SETTING_ENABLED = 'picode.mobile.enabled';
 export const MOBILE_SETTING_HOST = 'picode.mobile.host';
 export const MOBILE_SETTING_PORT = 'picode.mobile.port';
 export const MOBILE_SETTING_FOLDERS = 'picode.mobile.folders';
+export const MOBILE_SETTING_DEFAULT_MODEL = 'picode.mobile.defaultModel';
+export const MOBILE_SETTING_DEFAULT_THINKING = 'picode.mobile.defaultThinking';
+export const MOBILE_SETTING_DEFAULT_PLAN = 'picode.mobile.defaultPlan';
+export const MOBILE_SETTING_VOICE_ENABLED = 'picode.mobile.voiceEnabled';
+export const MOBILE_SETTING_VOICE_LANGUAGE = 'picode.mobile.voiceLanguage';
+export const MOBILE_SETTING_VOICE_INTERIM = 'picode.mobile.voiceInterim';
 export const MOBILE_SEEN_EXPLAINER_KEY = 'picode.mobile.seenExplainer';
+
+/** What the panel shows about dictation; computed on this computer, never editable from the phone. */
+export interface MobileTranscriptionStatus {
+	readonly provider: 'whisper' | 'openai' | 'deepgram' | 'unknown';
+	readonly model?: string;
+	readonly ready: boolean;
+	readonly detail?: string;
+}
 
 /** What the status bar shows: nothing while the feature is off, otherwise one of three looks. */
 export type MobileStatusLook = 'hidden' | 'working' | 'ready' | 'problem';

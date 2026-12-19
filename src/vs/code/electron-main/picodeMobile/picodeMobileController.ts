@@ -17,7 +17,13 @@ import { FocusMode } from '../../../platform/native/common/native.js';
 import { IWindowsMainService } from '../../../platform/windows/electron-main/windows.js';
 import type { ChildMessage, ChildResult, ControllerMessage } from '../../node/picodeMobile/childProtocol.js';
 import { offeredAddresses } from '../../node/picodeMobile/network.js';
-import { childConfigFor, DEFAULT_MOBILE_HOST, DEFAULT_MOBILE_PORT, MOBILE_SETTING_ENABLED, MOBILE_SETTING_FOLDERS, MOBILE_SETTING_HOST, MOBILE_SETTING_PORT, MobileSettings } from '../../node/picodeMobile/settings.js';
+import {
+	childConfigFor, DEFAULT_MOBILE_HOST, DEFAULT_MOBILE_PORT, MOBILE_SETTING_DEFAULT_MODEL, MOBILE_SETTING_DEFAULT_PLAN, MOBILE_SETTING_DEFAULT_THINKING,
+	MOBILE_SETTING_ENABLED, MOBILE_SETTING_FOLDERS, MOBILE_SETTING_HOST, MOBILE_SETTING_PORT, MOBILE_SETTING_VOICE_ENABLED, MOBILE_SETTING_VOICE_INTERIM,
+	MOBILE_SETTING_VOICE_LANGUAGE, MOBILE_SHARED_SETTING_KEYS, MobileSettings, mobileStateDir, sharedSettingsOf,
+} from '../../node/picodeMobile/settings.js';
+import { describeTranscription } from '../../node/picodeMobile/transcribe.js';
+import { emptyWorkspaces, parseWorkspacesSnapshot, readMobileWorkspaces, sameWorkspaces, writeMobileWorkspaces, type MobileWorkspacesSnapshot } from '../../node/picodeMobile/workspaces.js';
 import { BridgeSupervisor, BridgeState } from '../../node/picodeMobile/supervisor.js';
 import { unref } from '../../node/picodeMobile/unref.js';
 import { distributionRootOf } from '../picodeOnboarding.js';
@@ -54,8 +60,11 @@ const OPEN_PROVIDERS_CHANNEL = 'vscode:picodeMobileOpenProviders';
 const EDITOR_PROMPT_CHANNEL = 'vscode:picodeMobileEditorPrompt';
 const EDITOR_PLAN_CHANNEL = 'vscode:picodeMobileEditorPlan';
 const EDITOR_PROMPT_RESULT_CHANNEL = 'vscode:picodeMobileEditorPromptResult';
+const SET_WORKSPACES_CHANNEL = 'vscode:picodeMobileSetWorkspaces';
 /** Transcripts the phone's own sessions are writing right now, so the editor shows them in step without writing them. */
 const PHONE_FILES_CHANNEL = 'vscode:picodeMobilePhoneFiles';
+/** Read-only view of which transcription backend the mobile bridge will use (never any API key). */
+const TRANSCRIPTION_STATUS_CHANNEL = 'vscode:picodeMobileTranscriptionStatus';
 /** A message typed in the PiCode editor for a conversation the phone owns. */
 const PHONE_PROMPT_CHANNEL = 'vscode:picodeMobilePhonePrompt';
 /** How often a running bridge is checked against the addresses this computer has now. */
@@ -136,6 +145,11 @@ export class PicodeMobileController extends Disposable {
 			this.publishHeld();
 		});
 		this._register(toDisposable(() => validatedIpcMain.removeHandler(HELD_CHANNEL)));
+		validatedIpcMain.handle(TRANSCRIPTION_STATUS_CHANNEL, async () => describeTranscription({
+			stateDir: mobileStateDir(this.environmentMainService.userDataPath),
+			env: process.env,
+		}));
+		this._register(toDisposable(() => validatedIpcMain.removeHandler(TRANSCRIPTION_STATUS_CHANNEL)));
 		this._register(toDisposable(this.supervisor.onSessionsChanged(() => this.windowsMainService.getWindows().forEach(window => window.send(SESSIONS_CHANGED_CHANNEL)))));
 		this._register(toDisposable(this.supervisor.onDevicesChanged(() => this.windowsMainService.getWindows().forEach(window => window.send(DEVICES_CHANGED_CHANNEL)))));
 		// A VPN going down or a new network can take the chosen address away: stop and say so, never switch to another one.
@@ -144,11 +158,31 @@ export class PicodeMobileController extends Disposable {
 		this._register(configurationService.onDidChangeConfiguration(e => {
 			if ([MOBILE_SETTING_ENABLED, MOBILE_SETTING_HOST, MOBILE_SETTING_PORT, MOBILE_SETTING_FOLDERS].some(key => e.affectsConfiguration(key))) {
 				this.apply();
+			} else if (MOBILE_SHARED_SETTING_KEYS.some(key => e.affectsConfiguration(key))) {
+				// Defaults and voice switches reach the running child and its phones without restarting it.
+				this.supervisor.updateSharedSettings(sharedSettingsOf(this.readSettings()));
 			}
 		}));
 		this._register(toDisposable(() => this.supervisor.stop()));
+		this.workspaces = readMobileWorkspaces(mobileStateDir(this.environmentMainService.userDataPath), this.folderRules());
+		validatedIpcMain.handle(SET_WORKSPACES_CHANNEL, async (_event, snapshot: unknown) => {
+			const next = parseWorkspacesSnapshot(snapshot, this.folderRules());
+			if (!sameWorkspaces(next, this.workspaces)) {
+				this.workspaces = next;
+				try {
+					writeMobileWorkspaces(mobileStateDir(this.environmentMainService.userDataPath), next);
+				} catch (error) {
+					this.logService.error(`picode: could not save the phone workspaces: ${error instanceof Error ? error.message : String(error)}`);
+				}
+				this.apply();
+			}
+			return next;
+		});
+		this._register(toDisposable(() => validatedIpcMain.removeHandler(SET_WORKSPACES_CHANNEL)));
 		this.apply();
 	}
+
+	private workspaces: MobileWorkspacesSnapshot = emptyWorkspaces();
 
 	private readonly heldByWindow = new Map<number, string[]>();
 	private readonly editorPrompts = new Map<string, { readonly resolve: (ok: boolean) => void; readonly timer: ReturnType<typeof setTimeout>; waiting: number }>();
@@ -203,11 +237,20 @@ export class PicodeMobileController extends Disposable {
 
 	private readSettings(): MobileSettings {
 		const get = <T>(key: string, fallback: T): T => this.configurationService.getValue<T>(key) ?? fallback;
+		const manual = get<string[]>(MOBILE_SETTING_FOLDERS, []);
+		const automatic = this.workspaces.workspaces.flatMap(workspace => [...workspace.folders]);
+		const folders = [...new Set([...manual, ...automatic])];
 		return {
 			enabled: get<boolean>(MOBILE_SETTING_ENABLED, false) === true,
 			host: get<string>(MOBILE_SETTING_HOST, DEFAULT_MOBILE_HOST),
 			port: get<number>(MOBILE_SETTING_PORT, DEFAULT_MOBILE_PORT),
-			folders: get<string[]>(MOBILE_SETTING_FOLDERS, []),
+			folders,
+			defaultModel: get<string>(MOBILE_SETTING_DEFAULT_MODEL, ''),
+			defaultThinking: get<string>(MOBILE_SETTING_DEFAULT_THINKING, 'default'),
+			defaultPlan: get<boolean>(MOBILE_SETTING_DEFAULT_PLAN, false) === true,
+			voiceEnabled: get<boolean>(MOBILE_SETTING_VOICE_ENABLED, true) !== false,
+			voiceLanguage: get<string>(MOBILE_SETTING_VOICE_LANGUAGE, ''),
+			voiceInterim: get<boolean>(MOBILE_SETTING_VOICE_INTERIM, true) !== false,
 		};
 	}
 

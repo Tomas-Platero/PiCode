@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { type BridgeChildConfig, startConfigProblem } from './childProtocol.js';
 import { checkFolders, type FolderRules } from './folders.js';
 import { addressProblem, chooseAddress, classifyAddress, type OfferedAddress } from './network.js';
+import { normalizeSharedSettings, type MobileSharedSettings } from './sharedSettings.js';
 
 /** The user's choices, as the settings hold them. */
 export interface MobileSettings {
@@ -14,6 +15,13 @@ export interface MobileSettings {
 	readonly host: string;
 	readonly port: number;
 	readonly folders: readonly string[];
+	/** Shared options edited in Remote Mobile's panel; absent fields mean PiCode's defaults. */
+	readonly defaultModel?: string;
+	readonly defaultThinking?: string;
+	readonly defaultPlan?: boolean;
+	readonly voiceEnabled?: boolean;
+	readonly voiceLanguage?: string;
+	readonly voiceInterim?: boolean;
 }
 
 /** Where things are on this computer. */
@@ -32,6 +40,34 @@ export const MOBILE_SETTING_ENABLED = 'picode.mobile.enabled';
 export const MOBILE_SETTING_HOST = 'picode.mobile.host';
 export const MOBILE_SETTING_PORT = 'picode.mobile.port';
 export const MOBILE_SETTING_FOLDERS = 'picode.mobile.folders';
+export const MOBILE_SETTING_DEFAULT_MODEL = 'picode.mobile.defaultModel';
+export const MOBILE_SETTING_DEFAULT_THINKING = 'picode.mobile.defaultThinking';
+export const MOBILE_SETTING_DEFAULT_PLAN = 'picode.mobile.defaultPlan';
+export const MOBILE_SETTING_VOICE_ENABLED = 'picode.mobile.voiceEnabled';
+export const MOBILE_SETTING_VOICE_LANGUAGE = 'picode.mobile.voiceLanguage';
+export const MOBILE_SETTING_VOICE_INTERIM = 'picode.mobile.voiceInterim';
+
+/** Keys that only change shared behaviour and reach the running child without restarting it. */
+export const MOBILE_SHARED_SETTING_KEYS = [
+	MOBILE_SETTING_DEFAULT_MODEL,
+	MOBILE_SETTING_DEFAULT_THINKING,
+	MOBILE_SETTING_DEFAULT_PLAN,
+	MOBILE_SETTING_VOICE_ENABLED,
+	MOBILE_SETTING_VOICE_LANGUAGE,
+	MOBILE_SETTING_VOICE_INTERIM,
+] as const;
+
+/** The shared part of the settings, normalized for the bridge child and the phone. */
+export function sharedSettingsOf(settings: MobileSettings): MobileSharedSettings {
+	return normalizeSharedSettings({
+		defaultModel: settings.defaultModel,
+		defaultThinking: settings.defaultThinking,
+		defaultPlan: settings.defaultPlan,
+		voiceEnabled: settings.voiceEnabled,
+		voiceLanguage: settings.voiceLanguage,
+		voiceInterim: settings.voiceInterim,
+	});
+}
 
 /** Empty means "choose the best address available now" (see `chooseAddress`). */
 export const DEFAULT_MOBILE_HOST = '';
@@ -84,6 +120,7 @@ export function childConfigFor(settings: MobileSettings, paths: MobilePaths, env
 		profileDir: paths.profileDir,
 		// The away-from-home tunnel always starts with Remote Mobile: one switch, no second step.
 		tunnel: true,
+		shared: sharedSettingsOf(settings),
 	};
 	const problem = startConfigProblem(config);
 	return problem === undefined ? config : { problem };

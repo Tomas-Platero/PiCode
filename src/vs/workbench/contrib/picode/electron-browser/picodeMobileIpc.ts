@@ -5,7 +5,7 @@
 
 import { IDisposable, toDisposable } from '../../../../base/common/lifecycle.js';
 import { ipcRenderer } from '../../../../base/parts/sandbox/electron-browser/globals.js';
-import { MobileAddress, MobileBridgeState } from '../common/picodeMobileState.js';
+import { MobileAddress, MobileBridgeState, MobileTranscriptionStatus } from '../common/picodeMobileState.js';
 
 /** The window's side of the phone bridge's channels (`code/electron-main/picodeMobile/`). */
 export interface MobileDevice {
@@ -46,6 +46,31 @@ export function onMobileState(listener: (state: MobileBridgeState) => void): IDi
 
 export function onMobileDevicesChanged(listener: () => void): IDisposable {
 	return listen('vscode:picodeMobileDevicesChanged', () => listener());
+}
+
+/** Which transcription backend the bridge will use; read-only and never includes API keys. */
+export async function mobileTranscriptionStatus(): Promise<MobileTranscriptionStatus> {
+	try {
+		const reply = await ipcRenderer.invoke('vscode:picodeMobileTranscriptionStatus') as Partial<MobileTranscriptionStatus> | undefined;
+		const provider = reply?.provider === 'whisper' || reply?.provider === 'openai' || reply?.provider === 'deepgram' ? reply.provider : 'unknown';
+		return {
+			provider,
+			ready: reply?.ready === true,
+			...(typeof reply?.model === 'string' && reply.model.length > 0 ? { model: reply.model } : {}),
+			...(typeof reply?.detail === 'string' && reply.detail.length > 0 ? { detail: reply.detail } : {}),
+		};
+	} catch {
+		return { provider: 'unknown', ready: false };
+	}
+}
+
+/** Sends the current and recent workspaces/projects so the phone can show them and start chats there. */
+export async function setMobileWorkspaces(snapshot: unknown): Promise<void> {
+	try {
+		await ipcRenderer.invoke('vscode:picodeMobileSetWorkspaces', snapshot);
+	} catch {
+		// controller not up yet; the next workspace change sends it again
+	}
 }
 
 /** Transcripts the phone's own sessions are writing right now. */

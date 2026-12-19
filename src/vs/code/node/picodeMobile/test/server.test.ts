@@ -12,6 +12,7 @@ import WebSocket from 'ws';
 import { AuthService, DeviceStore, FailureThrottle } from '../auth.js';
 import { startBridgeServer, type BridgeServer } from '../server.js';
 import { SessionManager } from '../sessionManager.js';
+import type { MobileSharedSettings } from '../sharedSettings.js';
 import { loadOrCreateTlsIdentity } from '../tls.js';
 import { fakePiSpec } from './fakePiSpec.js';
 
@@ -24,9 +25,9 @@ let manager: SessionManager;
 let auth: AuthService;
 let server: BridgeServer;
 
-let lastLaunch: { cwd: string; resumeId?: string } | undefined;
+let lastLaunch: { cwd: string; resumeId?: string; model?: { provider: string; modelId: string }; thinking?: string } | undefined;
 let fakeSessionFile = '';
-const launch = (context: { cwd: string; resumeId?: string }) => {
+const launch = (context: { cwd: string; resumeId?: string; model?: { provider: string; modelId: string }; thinking?: string }) => {
 	lastLaunch = context;
 	return fakePiSpec(fakeSessionFile.length > 0 ? ['--session-file', fakeSessionFile] : []);
 };
@@ -762,6 +763,148 @@ test('any other host action is refused and never reaches the hook; unauthenticat
 	assert.equal((await raw.closed).code, 4401);
 	assert.deepEqual(seen, []);
 	await hooked.close();
+});
+
+test('lists PiCode workspaces and starts a session in the chosen workspace primary folder', async () => {
+	const proj = join(root, 'proj');
+	const own = await startBridgeServer({
+		host: '127.0.0.1', port: 0, manager, auth, authDeadlineMs: 400, revalidateMs: 50,
+		listWorkspaces: () => ({
+			current: 'w1',
+			workspaces: [{ id: 'w1', name: 'Área', kind: 'workspace', folders: [proj, root], cwd: proj, current: true }],
+		}),
+	});
+	const c = await connect({ port: own.port });
+	c.send({ type: 'list_workspaces' });
+	assert.deepEqual(await c.waitFor((m) => m.type === 'workspaces'), {
+		type: 'workspaces',
+		current: 'w1',
+		workspaces: [{ id: 'w1', name: 'Área', kind: 'workspace', folders: [proj, root], cwd: proj, current: true }],
+	});
+	c.send({ type: 'create_session', workspaceId: 'w1' });
+	const created = await c.waitFor((m) => m.type === 'session_created');
+	assert.equal(created.session.cwd, proj);
+	c.messages.length = 0;
+	c.send({ type: 'create_session', workspaceId: 'missing' });
+	assert.match((await c.waitFor((m) => m.type === 'error')).message, /unknown workspace/);
+	c.ws.close();
+	await own.close();
+});
+
+test('transcribes voice audio on the computer and answers with the same id', async () => {
+	const heard: { audio: string; mime: string; language?: string }[] = [];
+	const own = await startBridgeServer({
+		host: '127.0.0.1', port: 0, manager, auth, authDeadlineMs: 400, revalidateMs: 50,
+		transcribe: async (audio, mime, language) => { heard.push({ audio: audio.toString('utf8'), mime, language }); return { text: '¿Qué tal está el proyecto?', language: 'es' }; },
+	});
+	const c = await connect({ port: own.port });
+	c.send({ type: 'transcribe', id: 'transcribe:1', mime: 'audio/wav', audio: Buffer.from('hola').toString('base64') });
+	assert.deepEqual(await c.waitFor((m) => m.type === 'transcript' && m.id === 'transcribe:1'), { type: 'transcript', id: 'transcribe:1', text: '¿Qué tal está el proyecto?', language: 'es' });
+	assert.deepEqual(heard, [{ audio: 'hola', mime: 'audio/wav', language: undefined }]);
+	c.messages.length = 0;
+	c.send({ type: 'transcribe', id: 'transcribe:2', mime: 'audio/wav', audio: 'not base64!' });
+	assert.equal((await c.waitFor((m) => m.type === 'error' && m.id === 'transcribe:2')).message, 'audio must be base64');
+	c.ws.close();
+	await own.close();
+});
+
+test('delivers shared settings and pushes changes to connected phones', async () => {
+	let shared: MobileSharedSettings = { defaultPlan: false, voice: { enabled: true, interim: true } };
+	const own = await startBridgeServer({
+		host: '127.0.0.1', port: 0, manager, auth, authDeadlineMs: 400, revalidateMs: 50,
+		sharedSettings: () => shared,
+	});
+	const c = await connect({ port: own.port });
+	c.send({ type: 'get_mobile_settings' });
+	assert.deepEqual((await c.waitFor((m) => m.type === 'mobile_settings')).settings, {
+		defaultPlan: false,
+		voiceEnabled: true,
+		voiceInterim: true,
+	});
+	shared = {
+		defaultModel: 'omni/deepseek/deepseek-v4-flash',
+		defaultThinking: 'high',
+		defaultPlan: true,
+		voice: { enabled: false, language: 'es', interim: false },
+	};
+	c.messages.length = 0;
+	own.pushSharedSettings();
+	assert.deepEqual((await c.waitFor((m) => m.type === 'mobile_settings')).settings, {
+		defaultModel: 'omni/deepseek/deepseek-v4-flash',
+		defaultThinking: 'high',
+		defaultPlan: true,
+		voiceEnabled: false,
+		voiceLanguage: 'es',
+		voiceInterim: false,
+	});
+	c.ws.close();
+	await own.close();
+});
+
+test('new phone sessions use PiCode defaults for model, thinking and plan mode; resumed ones ignore them', async () => {
+	const proj = join(root, 'proj');
+	const own = await startBridgeServer({
+		host: '127.0.0.1', port: 0, manager, auth, authDeadlineMs: 400, revalidateMs: 50,
+		sharedSettings: () => ({
+			defaultModel: 'omni/deepseek/deepseek-v4-flash',
+			defaultThinking: 'high',
+			defaultPlan: true,
+			voice: { enabled: true, interim: true },
+		}),
+	});
+	const c = await connect({ port: own.port });
+	lastLaunch = undefined;
+	c.send({ type: 'create_session', cwd: proj });
+	const created = await c.waitFor((m) => m.type === 'session_created');
+	assert.deepEqual(lastLaunch?.model, { provider: 'omni', modelId: 'deepseek/deepseek-v4-flash' });
+	assert.equal(lastLaunch?.thinking, 'high');
+	assert.equal(created.session.planMode, true);
+	assert.equal(readFileSync(join(planFlagDir, `${created.session.sessionId}.flag`), 'utf8'), 'on');
+
+	c.messages.length = 0;
+	lastLaunch = undefined;
+	c.send({ type: 'create_session', resumeId: '11111111-aaaa' });
+	const resumed = await c.waitFor((m) => m.type === 'session_created');
+	assert.equal(lastLaunch?.resumeId, '11111111-aaaa');
+	assert.equal(lastLaunch?.model, undefined);
+	assert.equal(lastLaunch?.thinking, undefined);
+	assert.equal(resumed.session.planMode, false);
+	c.ws.close();
+	await own.close();
+});
+
+test('voice switches from PiCode turn dictation off and override language and live transcription', async () => {
+	const heard: { language?: string; interim?: boolean }[] = [];
+	let shared: MobileSharedSettings = { defaultPlan: false, voice: { enabled: false, interim: true } };
+	const own = await startBridgeServer({
+		host: '127.0.0.1', port: 0, manager, auth, authDeadlineMs: 400, revalidateMs: 50,
+		sharedSettings: () => shared,
+		transcribe: async (_audio, _mime, language, interim) => {
+			heard.push({ language, interim });
+			return { text: 'ok' };
+		},
+	});
+	const c = await connect({ port: own.port });
+	c.send({ type: 'transcribe', id: 't1', mime: 'audio/wav', audio: Buffer.from('x').toString('base64') });
+	const error = await c.waitFor((m) => m.type === 'error' && m.id === 't1');
+	assert.match(error.message, /turned off/i);
+	assert.deepEqual(heard, []);
+
+	shared = { defaultPlan: false, voice: { enabled: true, language: 'es', interim: false } };
+	c.messages.length = 0;
+	c.send({ type: 'transcribe', id: 't2', mime: 'audio/wav', audio: Buffer.from('x').toString('base64'), language: 'en', interim: true });
+	await c.waitFor((m) => m.type === 'transcript' && m.id === 't2');
+	assert.deepEqual(heard, [{ language: 'es', interim: false }]);
+	c.ws.close();
+	await own.close();
+});
+
+test('a bridge without a transcription model explains it instead of failing silently', async () => {
+	const c = await connect();
+	c.send({ type: 'transcribe', id: 'transcribe:4', mime: 'audio/wav', audio: Buffer.from('x').toString('base64') });
+	const error = await c.waitFor((m) => m.type === 'error' && m.id === 'transcribe:4');
+	assert.match(error.message, /not available/);
+	c.ws.close();
 });
 
 test('a new chat that found no provider asks pi again once one is connected, without the phone doing anything', async () => {
