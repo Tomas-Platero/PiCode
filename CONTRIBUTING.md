@@ -30,7 +30,7 @@ build/build.sh -o       # check the source only: seconds, nothing installed or c
 build/build.sh -i       # install the dependencies even when the recorded state still matches
 ```
 
-the tree is PiCode's own source, not a download: it already carries the VSCodium
+The tree is PiCode's own source, not a download: it already carries the VSCodium
 changes, PiCode's own work and the PiCode product identity, and it is committed **in this
 repository** — a plain tracked folder, no submodule and no nested repository. Building is
 therefore local work on the tree: there is no fetch and no patch step to wait for, and the
@@ -46,9 +46,9 @@ written by node.
 Prefer buttons? `build/build-window.cmd` opens a small window that drives the same pipeline
 (nothing to install beyond PowerShell and WPF).
 
-the tree is **not** a build output any more: it is the source, and it is versioned in
+The tree is **not** a build output any more: it is the source, and it is versioned in
 this repository (decided by the owner on 2026-09-27: one clone carries everything). `PiCode-*`
-still is a build output and is ignored. Because Microsoft's MIT-licensed source now lives in
+is still a build output and is ignored. Because Microsoft's MIT-licensed source now lives in
 this tree, the upstream licence and attribution notices travel with it and must never be
 removed (see [`docs/DISTRIBUTION.md`](docs/DISTRIBUTION.md)). This repository is **public**,
 and that is the owner's decision alone; a collaborator or an agent never publishes it, pushes
@@ -90,7 +90,8 @@ do not translate sources in place.
 - One reviewable unit per commit and per PR. The project's rule: a human should be able to
   hold the change in their head.
 - Branches do not accept direct pushes (Admin excepted): open a pull request. See [docs/CI.md](docs/CI.md).
-- Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/) with
+- Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/) with a
+  short scope, for example `fix(picode): ...`.
 - Do not mark something as done because it compiles. Say how it was **observed working** —
   the log line, the command output, the screen. The list of decisions against shortcuts
   is `docs/DECISIONS.md`.
