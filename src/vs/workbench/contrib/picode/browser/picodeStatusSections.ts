@@ -20,7 +20,7 @@ import { IStorageService, StorageScope, StorageTarget } from '../../../../platfo
  * tab (they are one component) and kept with the profile. Hidden sections come back from the
  * right-click menu of any section title, the Status tab's menu or the Command Palette.
  */
-export type PicodeStatusSectionId = 'environment' | 'context' | 'connectors' | 'changes' | 'github' | 'jira' | 'memory';
+export type PicodeStatusSectionId = 'environment' | 'context' | 'connectors' | 'changes' | 'tasks' | 'github' | 'jira' | 'memory';
 
 const SECTIONS_KEY = 'picode.status.sections';
 
@@ -30,12 +30,13 @@ const FOLDED_BY_DEFAULT: ReadonlySet<PicodeStatusSectionId> = new Set(['connecto
 /** The one section with no arrow: where the agent works is always one or two lines. */
 const NOT_FOLDABLE: ReadonlySet<PicodeStatusSectionId> = new Set(['environment']);
 
-function sectionLabels(): readonly (readonly [PicodeStatusSectionId, string])[] {
+export function sectionLabels(): readonly (readonly [PicodeStatusSectionId, string])[] {
 	return [
 		['environment', localize('picode.overview.environment', "Environment")],
 		['context', localize('picode.overview.context', "Context")],
 		['connectors', localize('picode.overview.connectors', "MCP servers")],
 		['changes', localize('picode.overview.changes', "Changes")],
+		['tasks', localize('picode.overview.tasks', "Tasks")],
 		['github', localize('picodeIssuesGithubTitle', "GitHub issues")],
 		['jira', localize('picodeIssuesJiraTitle', "Jira issues")],
 		['memory', localize('picode.overview.memory', "Memory")],

@@ -11,6 +11,8 @@ import { Disposable, DisposableStore, MutableDisposable, toDisposable } from '..
 import { ThemeIcon } from '../../../../base/common/themables.js';
 import { CommandsRegistry } from '../../../../platform/commands/common/commands.js';
 import { ICommandService } from '../../../../platform/commands/common/commands.js';
+import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
+import { IStorageService } from '../../../../platform/storage/common/storage.js';
 import { localize } from '../../../../nls.js';
 import { registerWorkbenchContribution2, WorkbenchPhase } from '../../../common/contributions.js';
 import { ChatInputStackSlot, setChatInputStackSlot } from '../../chat/browser/widget/input/chatInputStack.js';
@@ -18,6 +20,7 @@ import type { IChatWidget } from '../../chat/browser/chat.js';
 import { IChatWidgetService } from '../../chat/browser/chat.js';
 import { URI } from '../../../../base/common/uri.js';
 import { agentStatusOf, trayOf, type PillStatus, type Tray, type TrayBoard, type TrayRow } from './picodeAgentStatusData.js';
+import { revealStatusSection } from './picodeStatusSections.js';
 
 /**
  * The tray above the chat input, as PiCode owns it: the work going on right now, where the owner is
@@ -31,6 +34,13 @@ import { agentStatusOf, trayOf, type PillStatus, type Tray, type TrayBoard, type
 
 /** The internal command the connector calls with its status. */
 const PUSH_COMMAND_ID = 'picode.picodeAgentStatusChanged';
+
+/** Where tasks and agents show: on, above the chat input; off, in the Status panel. */
+export const TASKS_ABOVE_CHAT_SETTING = 'picode.chat.tasksAboveChat';
+
+export function tasksAboveChat(configurationService: IConfigurationService): boolean {
+	return configurationService.getValue<boolean>(TASKS_ABOVE_CHAT_SETTING) === true;
+}
 
 /** The connector's command that returns without running every turn waiting for its slot. */
 const CANCEL_QUEUED_COMMAND = 'picode.cancelQueuedTurns';
@@ -91,6 +101,7 @@ class PicodeAgentStatusPill extends Disposable {
 		private readonly commandService: ICommandService,
 		/** The chat this tray sits in: it shows that chat's work only. */
 		private readonly chat: () => string | undefined,
+		private readonly configurationService: IConfigurationService,
 	) {
 		super();
 
@@ -98,6 +109,12 @@ class PicodeAgentStatusPill extends Disposable {
 		this.turnRow = append(this.element, $('div.picode-agent-status-turn'));
 		this.trayElement = append(this.element, $('div.picode-tray'));
 
+		this._register(configurationService.onDidChangeConfiguration(e => {
+			if (e.affectsConfiguration(TASKS_ABOVE_CHAT_SETTING)) {
+				this.render();
+				void this.refresh();
+			}
+		}));
 		this._register(onStatusChanged.event(() => { this.render(); void this.refresh(); }));
 		this._register(onExpandedChanged.event(() => this.render()));
 		this.render();
@@ -120,6 +137,10 @@ class PicodeAgentStatusPill extends Disposable {
 	}
 
 	private async refresh(): Promise<void> {
+		// In Status the tray is not drawn, so there is nothing to read for it.
+		if (!tasksAboveChat(this.configurationService)) {
+			return;
+		}
 		// Never wake a connector that has pushed nothing and shows nothing.
 		if (this.reading || !CommandsRegistry.getCommand(TASKS_DATA_COMMAND)) {
 			return;
@@ -143,18 +164,22 @@ class PicodeAgentStatusPill extends Disposable {
 	private render(): void {
 		this.drawn.clear();
 		const status = latestStatus;
-		const tray = trayOf(this.board, status?.running === true);
-
 		this.tick.clear();
-		if (tray !== undefined) {
-			const handle = setTimeout(() => void this.refresh(), TICK_MS);
-			this.tick.value = toDisposable(() => clearTimeout(handle));
-		}
-
 		clearNode(this.turnRow);
 		clearNode(this.trayElement);
 		hide(this.turnRow);
 		hide(this.trayElement);
+		// Tasks and agents live in Status unless the person asked for them above the chat box.
+		if (!tasksAboveChat(this.configurationService)) {
+			setChatInputStackSlot(this.element.parentElement, ChatInputStackSlot.Empty);
+			hide(this.element);
+			return;
+		}
+		const tray = trayOf(this.board, status?.running === true);
+		if (tray !== undefined) {
+			const handle = setTimeout(() => void this.refresh(), TICK_MS);
+			this.tick.value = toDisposable(() => clearTimeout(handle));
+		}
 		if (status !== undefined) {
 			this.renderTurnRow(status);
 		}
@@ -295,8 +320,18 @@ export class PicodeAgentStatusPillContribution extends Disposable {
 	constructor(
 		@IChatWidgetService private readonly chatWidgetService: IChatWidgetService,
 		@ICommandService private readonly commandService: ICommandService,
+		@IConfigurationService private readonly configurationService: IConfigurationService,
+		@IStorageService private readonly storageService: IStorageService,
 	) {
 		super();
+
+		// Turning the switch off brings the Tasks section back, so the work does not vanish from
+		// Status because it had been hidden there once.
+		this._register(this.configurationService.onDidChangeConfiguration(e => {
+			if (e.affectsConfiguration(TASKS_ABOVE_CHAT_SETTING) && !tasksAboveChat(this.configurationService)) {
+				revealStatusSection(this.storageService, 'tasks');
+			}
+		}));
 
 		// The chat restored with the window is there before this runs, and announces nothing.
 		this.chatWidgetService.getAllWidgets().forEach(widget => this.attach(widget));
@@ -316,7 +351,7 @@ export class PicodeAgentStatusPillContribution extends Disposable {
 		if (container === undefined) {
 			return;
 		}
-		const pill = this._register(new PicodeAgentStatusPill(container, this.commandService, () => widget.viewModel?.sessionResource.toString()));
+		const pill = this._register(new PicodeAgentStatusPill(container, this.commandService, () => widget.viewModel?.sessionResource.toString(), this.configurationService));
 		this.pills.set(widget, pill);
 		this._register(widget.onDidChangeViewModel(() => pill.switchedChat()));
 	}

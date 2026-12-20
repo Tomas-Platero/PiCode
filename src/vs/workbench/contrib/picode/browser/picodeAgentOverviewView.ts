@@ -34,7 +34,8 @@ import { ISCMService } from '../../scm/common/scm.js';
 import { createServiceLogo, displayNameOf } from './picodeServiceLogo.js';
 import { PicodeStatusIssues } from './account/issues/picodeStatusIssues.js';
 import { IContextMenuService } from '../../../../platform/contextview/browser/contextView.js';
-import { areAllStatusSectionsHidden, decorateStatusSectionTitle, isStatusSectionFolded, isStatusSectionHidden, onDidChangePicodeStatusSections, PicodeStatusSectionId, showAllStatusSections } from './picodeStatusSections.js';
+import { decorateStatusSectionTitle, isStatusSectionFolded, isStatusSectionHidden, onDidChangePicodeStatusSections, PicodeStatusSectionId, revealStatusSection, sectionLabels, showAllStatusSections } from './picodeStatusSections.js';
+import { onDidChangePicodeAgentStatus, tasksAboveChat, TASKS_ABOVE_CHAT_SETTING } from './picodeAgentStatusPill.js';
 import { skeletonLine, skeletonRows } from './picodeSkeleton.js';
 
 /**
@@ -61,6 +62,9 @@ function isLoading(kind: string): boolean {
 const MCP_SERVERS_COMMAND = 'picode.setup.mcpServers';
 const DIFF_STAT_COMMAND = 'picode.git.diffStat';
 /** Opens the agent's latest step list in full (`extensions/picode/src/plan-mode-ui.ts`). */
+const OPEN_PLAN_STEPS_COMMAND = 'picode.plan.openSteps';
+const TASKS_DATA_COMMAND = 'picode.tasks.data';
+const TASKS_TRANSCRIPT_COMMAND = 'picode.tasks.openTranscript';
 
 /** How often the panel re-reads what has no event of its own (context use, pi's connectors). */
 const REFRESH_MS = 4000;
@@ -83,6 +87,44 @@ interface IConnector {
  * until pi first answers the section is left out rather than shown as empty.
  */
 let knownConnectors: readonly IConnector[] | undefined;
+
+/** One fact under an open row of the Tasks block. */
+interface ITaskFact {
+	readonly label: string;
+	readonly detail: string;
+	readonly icon: string;
+	readonly tooltip?: string;
+	readonly openFile?: string;
+}
+
+/** One row of the connector's task board (`picode.tasks.data`). */
+interface ITaskRow {
+	readonly title: string;
+	readonly detail: string;
+	readonly icon: string;
+	readonly agentId?: string;
+	readonly outputFile?: string;
+	readonly tooltip?: string;
+	readonly facts?: readonly ITaskFact[];
+}
+
+/** The agent's own task list: `progress` is `2/5`, each row is one step of its plan. */
+interface ITaskTodos {
+	readonly progress: string;
+	readonly rows: readonly { readonly title: string; readonly status: string; readonly icon: string; readonly detail?: string; readonly working?: boolean }[];
+}
+
+interface ITaskBoard {
+	/** `Nothing running` or `2 running`. */
+	readonly summary?: string;
+	readonly running: readonly ITaskRow[];
+	readonly finished: readonly ITaskRow[];
+	readonly todos?: ITaskTodos;
+}
+
+/** The task board as last read, and the chat it was read for (`undefined` until the first answer). */
+let knownTasks: ITaskBoard | undefined;
+let knownTasksChat: string | undefined;
 
 /** What the connector's Memory block shows (`picode.memory.summary`). */
 interface IMemorySummary {
@@ -176,6 +218,11 @@ export class PicodeAgentOverview extends Disposable {
 	private readonly renderDisposables = this._register(new DisposableStore());
 	/** Whether the changed files under Changes are listed. */
 	private showChangedFiles = false;
+	/** Whether the finished tasks are unfolded. */
+	private showRunning = true;
+	private showFinished = false;
+	/** The task rows opened to their facts: they stay open while the board repaints. */
+	private readonly openTasks = new Set<string>();
 	private timer: ReturnType<typeof setInterval> | undefined;
 	/** The readings still waiting for an answer: a slow one is not asked again on top of itself. */
 	private readonly reading = new Set<string>();
@@ -212,6 +259,14 @@ export class PicodeAgentOverview extends Disposable {
 			if (e.affectsConfiguration('picode.appearance.layout')) {
 				this.publish();
 			}
+			if (e.affectsConfiguration(TASKS_ABOVE_CHAT_SETTING)) {
+				// Back in Status: make sure the section is not hidden from when it was drawn elsewhere.
+				if (!tasksAboveChat(this.configurationService)) {
+					revealStatusSection(this.storageService, 'tasks');
+				}
+				this.paint();
+				void this.readTasks();
+			}
 		}));
 		if (knownConnectors === undefined) {
 			try {
@@ -243,9 +298,17 @@ export class PicodeAgentOverview extends Disposable {
 		this._register(this.scmService.onDidRemoveRepository(() => this.paint()));
 		this._register(this.chatWidgetService.onDidChangeFocusedSession(() => {
 			this.paint();
-			// Another chat in front: its context and its branch, not the previous one's.
+			// Another chat in front: its context, its branch and its tasks, not the previous one's.
 			void this.read('context', () => this.readContext());
 			void this.read('worktree', () => this.readWorktree());
+			void this.readTasks();
+		}));
+		// What the agent is doing changed: the plan and the tasks say so without waiting for the next reading.
+		this._register(onDidChangePicodeAgentStatus(() => {
+			if (this.tasksInStatus()) {
+				this.paint();
+				void this.readTasks();
+			}
 		}));
 		// A section hidden, shown, folded or unfolded, here or in the other Status of the window.
 		this._register(onDidChangePicodeStatusSections(() => this.paint()));
@@ -289,6 +352,9 @@ export class PicodeAgentOverview extends Disposable {
 			knownConnectors = Array.isArray(servers) ? servers : [];
 		});
 		void this.read('memory', () => this.readMemory());
+		if (this.tasksInStatus() && !isStatusSectionHidden(this.storageService, 'tasks')) {
+			void this.readTasks();
+		}
 		if (!isStatusSectionHidden(this.storageService, 'context')) {
 			void this.read('context', () => this.readContext());
 		}
@@ -304,6 +370,30 @@ export class PicodeAgentOverview extends Disposable {
 		}
 		// Nothing to read for these, but the tick is what notices them.
 		this.publish();
+	}
+
+	/** Whether the plan, the agents and the commands are drawn here (Status) instead of above the chat box. */
+	private tasksInStatus(): boolean {
+		return !tasksAboveChat(this.configurationService);
+	}
+
+	/** The focused chat's task board, when the reading belongs to that same chat. */
+	private tasksBoard(): ITaskBoard | undefined {
+		return knownTasksChat === this.focusedChatKey() ? knownTasks : undefined;
+	}
+
+	private readTasks(): Promise<void> {
+		if (this.only || !this.tasksInStatus()) {
+			return Promise.resolve();
+		}
+		const chat = this.focusedChatKey();
+		return this.read('tasks', async () => {
+			const board = await this.commandService.executeCommand<ITaskBoard>(TASKS_DATA_COMMAND, chat);
+			if (chat === this.focusedChatKey()) {
+				knownTasks = board;
+				knownTasksChat = chat;
+			}
+		});
 	}
 
 	/** One reading at a time per kind. pi not answering yet is no fault: what it said last stands. */
@@ -348,10 +438,11 @@ export class PicodeAgentOverview extends Disposable {
 	/** Everything `paint` draws from, apart from the folds, which repaint by themselves. */
 	private fingerprint(): string {
 		return JSON.stringify([
-			knownConnectors, knownDiff, knownWorktree, knownMemory, knownContext, answered.size,
+			knownConnectors, knownDiff, knownWorktree, knownTasks, knownTasksChat, knownMemory, knownContext, answered.size,
 			this.changedFiles(), this.currentBranch(), this.contextUsage(),
 			this.workspaceService.getWorkspace().folders[0]?.uri.toString(),
 			this.contextKeyService.getContextKeyValue<boolean>(MEMORY_ENABLED_CONTEXT),
+			this.tasksInStatus(),
 		]);
 	}
 
@@ -370,7 +461,8 @@ export class PicodeAgentOverview extends Disposable {
 			}
 			return;
 		}
-		if (areAllStatusSectionsHidden(this.storageService)) {
+		const shownSections = sectionLabels().filter(([id]) => id !== 'tasks' || this.tasksInStatus());
+		if (shownSections.every(([id]) => isStatusSectionHidden(this.storageService, id))) {
 			const row = this.row(this.section(this.root, undefined), Codicon.eyeClosed, localize('picode.overview.allHidden', "All sections are hidden"));
 			this.action(row, localize('picode.overview.showSections', "Show"), () => showAllStatusSections(this.storageService));
 			return;
@@ -379,6 +471,7 @@ export class PicodeAgentOverview extends Disposable {
 		this.renderContext(this.root);
 		this.renderConnectors(this.root);
 		this.renderChanges(this.root);
+		this.renderTasks(this.root);
 		this.root.appendChild(this.issuesHost);
 		this.renderMemory(this.root);
 	}
@@ -828,6 +921,123 @@ export class PicodeAgentOverview extends Disposable {
 					open();
 				}
 			}));
+		}
+	}
+
+	/** The same block as the connector's Tasks view: the plan, what is running, and what finished. */
+	private renderTasks(parent: HTMLElement): void {
+		if (!this.tasksInStatus()) {
+			return;
+		}
+		const titled = this.titledSection(parent, 'tasks', localize('picode.overview.tasks', "Tasks"));
+		if (!titled) {
+			return;
+		}
+		const section = titled.section;
+		const board = this.tasksBoard();
+		const running = board?.running ?? [];
+		if (!titled.open) {
+			// Folded, the title still says whether something runs.
+			if (running.length > 0) {
+				append(titled.heading, $('span.picode-overview-value')).textContent = String(running.length);
+			}
+			return;
+		}
+		const finished = board?.finished ?? [];
+		const todos = board?.todos;
+		if (board === undefined && (isLoading('tasks') || this.reading.has('tasks'))) {
+			// pi has not answered yet: "Nothing running" would be a guess.
+			this.skeleton(section, 1);
+			return;
+		}
+		if (running.length === 0 && finished.length === 0 && todos === undefined) {
+			// Nothing running, nothing finished and no plan: a quiet empty block, not a dark row.
+			this.empty(section, Codicon.dashboard, board?.summary ?? localize('picode.overview.idle', "Nothing running"));
+			return;
+		}
+		if (running.length > 0) {
+			this.row(section, Codicon.dashboard, board?.summary ?? localize('picode.overview.running', "Running"));
+		}
+		if (todos) {
+			const plan = this.row(section, Codicon.checklist, localize('picode.overview.plan', "Plan"));
+			append(plan, $('span.picode-overview-value')).textContent = localize('picode.overview.planSteps', "{0} steps", todos.progress);
+			// The plan opens as a document, and the step in hand says what is happening right now: the
+			// whole list of steps would be the column's tallest block on every turn.
+			const openPlan = () => void this.commandService.executeCommand(OPEN_PLAN_STEPS_COMMAND);
+			plan.title = localize('picode.overview.planOpen', "Read the whole plan");
+			this.clickable(plan, openPlan);
+			const current = todos.rows.find(step => step.working)
+				?? todos.rows.find(step => step.status === 'in_progress')
+				?? todos.rows.find(step => step.status === 'blocked')
+				?? todos.rows.find(step => step.status !== 'done' && step.status !== 'dropped');
+			if (current) {
+				const row = this.row(section, ThemeIcon.fromId(current.icon), current.title, current.detail);
+				row.classList.add('nested', `todo-${current.status}`);
+				row.title = current.detail ? `${current.title}\n${current.detail}` : current.title;
+				this.clickable(row, openPlan);
+				if (current.working) {
+					row.classList.add('running');
+				}
+			}
+		}
+		this.taskGroup(section, localize('picode.overview.running', "Running"), Codicon.sync, running, this.showRunning, () => this.showRunning = !this.showRunning);
+		this.taskGroup(section, localize('picode.overview.finished', "Finished"), Codicon.history, finished, this.showFinished, () => this.showFinished = !this.showFinished);
+	}
+
+	private taskGroup(section: HTMLElement, label: string, icon: ThemeIcon, tasks: readonly ITaskRow[], open: boolean, toggle: () => void): void {
+		if (tasks.length === 0) {
+			return;
+		}
+		const row = this.foldRow(section, open, icon, label, toggle);
+		append(row, $('span.picode-overview-value')).textContent = String(tasks.length);
+		if (open) {
+			for (const task of tasks) {
+				this.taskRow(section, task);
+			}
+		}
+	}
+
+	/** A row with the arrow that opens and closes what is under it. */
+	private foldRow(parent: HTMLElement, open: boolean, icon: ThemeIcon, label: string, toggle: () => void): HTMLElement {
+		const row = this.row(parent, icon, label);
+		row.prepend($(`span.picode-overview-twistie${ThemeIcon.asCSSSelector(open ? Codicon.chevronDown : Codicon.chevronRight)}`));
+		this.clickable(row, () => {
+			toggle();
+			this.paint();
+		});
+		return row;
+	}
+
+	private taskRow(parent: HTMLElement, task: ITaskRow): void {
+		const key = task.agentId ?? task.outputFile ?? task.title;
+		const open = this.openTasks.has(key);
+		const row = this.foldRow(parent, open, ThemeIcon.fromId(task.icon), task.title, () => {
+			if (!this.openTasks.delete(key)) {
+				this.openTasks.add(key);
+			}
+		});
+		row.classList.add('nested');
+		append(row, $('span.picode-overview-value')).textContent = task.detail;
+		if (task.tooltip) {
+			row.title = task.tooltip;
+		}
+		if (task.agentId) {
+			const agentId = task.agentId;
+			const follow = append(row, $(`button.picode-overview-icon-action${ThemeIcon.asCSSSelector(Codicon.book)}`, { type: 'button', title: localize('picode.overview.openAgent', "Follow what this agent does") }));
+			this.renderDisposables.add(addDisposableListener(follow, EventType.CLICK, () => void this.commandService.executeCommand(TASKS_TRANSCRIPT_COMMAND, agentId)));
+		}
+		if (open) {
+			for (const fact of task.facts ?? []) {
+				const line = this.row(parent, ThemeIcon.fromId(fact.icon), fact.label, fact.detail);
+				line.classList.add('nested-deep');
+				if (fact.tooltip) {
+					line.title = fact.tooltip;
+				}
+				if (fact.openFile) {
+					const output = URI.file(fact.openFile);
+					this.clickable(line, () => void this.commandService.executeCommand('vscode.open', output), fact.tooltip);
+				}
+			}
 		}
 	}
 

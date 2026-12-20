@@ -24,6 +24,14 @@ export interface IWhatsNewFix {
 export function whatsNewFixes(): readonly IWhatsNewFix[] {
 	return [
 		{
+			since: '5.0.2',
+			text: localize('picodeWhatsNew.fix.planSwitchNarrow', "**The Plan switch stays in sight in a narrow chat.** In the Editor layout the chat box can be quite narrow and Plan ended up under the «…» button. The chat bar now fits its controls in one row, with Plan always there."),
+		},
+		{
+			since: '5.0.2',
+			text: localize('picodeWhatsNew.fix.tasksInStatus', "**Tasks are back in Status.** The plan, the agents and the commands a chat is running show again next to Context and Memory, in both layouts. If you prefer them above the chat box as before, turn on *Show tasks and agents above the chat* in *Settings › Chat and agent*."),
+		},
+		{
 			since: '5.0.0',
 			text: localize('picodeWhatsNew.fix.debuggerUpdate', "**A few improvements in the debugger.** The JavaScript debugger is updated, *Clear Condition* removes a breakpoint's condition in one step, and the editor's menu no longer offers *Run to Cursor* in files that can't have breakpoints."),
 		},

@@ -467,6 +467,7 @@ registerPage({
 		] });
 
 		page.group(localize('picodeSetWhileWorking', "While PiCode works"));
+		page.switchRow({ key: 'picode.chat.tasksAboveChat', name: localize('picodeTasksAboveChatSetting', "Show tasks and agents above the chat"), description: localize('picodeTasksAboveChatDesc', "Show the plan, the agents and the commands a chat is running above the chat box. When off, they appear in Status, next to Context and Memory.") });
 		page.selectRow<string>({ key: 'picode.chat.keepAwake', name: localize('picodeKeepAwakeSetting', "Keep the computer awake while PiCode works"), description: localize('picodeKeepAwakeSettingDesc', "Long tasks keep going when you step away. The screen can still turn off."), choices: [
 			{ value: 'whenPluggedIn', label: localize('picodeKeepAwakePlugged', "When plugged in") },
 			{ value: 'always', label: localize('picodeKeepAwakeAlways', "Always") },

@@ -272,6 +272,13 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration).regis
 			default: true,
 			description: localize('picodeSuggestInstructionsDesc', "When you tell PiCode how you like things done from now on, it offers to save that to your instructions. Nothing is saved unless you say so."),
 		},
+		// Read by the Status panel and the tray over the chat input (`picodeAgentOverviewView.ts`,
+		// `picodeAgentStatusPill.ts`). Off by default: the tasks sit in Status with Context and Memory.
+		'picode.chat.tasksAboveChat': {
+			type: 'boolean',
+			default: false,
+			description: localize('picodeTasksAboveChatDesc', "Show the plan, the agents and the commands a chat is running above the chat box. When off, they appear in Status, next to Context and Memory."),
+		},
 		// Both read by the connector (`extensions/picode/src/cloud-copies.ts`). Off until asked for:
 		// they send things to PiCode Cloud.
 		'picode.cloud.safeCopies': {
