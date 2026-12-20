@@ -1,7 +1,8 @@
 {
 	"picode cloud sync menu": "클라우드 동기화...",
 	"picode cloud sync menu on": "클라우드 동기화...",
-	"picode.account.adopted": "PiCode{0}에 로그인했어요 — 설정에서 완료한 로그인이에요.",
+	"picode.account.adopted": "PiCode에 로그인했어요{0} — 설정에서 완료한 로그인이에요.",
+	"picode.account.signedInAs": " ({0} 계정으로)",
 	"picode.account.browserOpenFailed": "로그인을 위해 브라우저를 열 수 없어요. 다시 시도해 주세요.",
 	"picode.account.codeExchangeFailed": "로그인을 완료할 수 없어요. 로그인 요청이 만료되었거나 이미 사용되었을 수 있어요. 다시 로그인해 주세요.",
 	"picode.account.finishing": "PiCode 설정에서 시작한 로그인을 마무리하는 중…",

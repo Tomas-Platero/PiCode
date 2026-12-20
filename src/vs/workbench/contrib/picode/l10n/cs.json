@@ -2,6 +2,7 @@
 	"picode cloud sync menu": "Synchronizace v cloudu...",
 	"picode cloud sync menu on": "Synchronizace v cloudu...",
 	"picode.account.adopted": "Přihlášeni k PiCode{0} — přihlášení, které jste dokončili v nastavení.",
+	"picode.account.signedInAs": " jako {0}",
 	"picode.account.browserOpenFailed": "Nepodařilo se otevřít prohlížeč pro přihlášení. Zkuste to prosím znovu.",
 	"picode.account.codeExchangeFailed": "Přihlášení se nepodařilo dokončit. Požadavek mohl vypršet nebo už byl použit — zkuste se prosím přihlásit znovu.",
 	"picode.account.finishing": "Dokončujeme přihlášení, které jste začali v nastavení PiCode…",

@@ -2,6 +2,7 @@
 	"picode cloud sync menu": "雲端同步...",
 	"picode cloud sync menu on": "雲端同步...",
 	"picode.account.adopted": "已登入 PiCode{0} — 你在設定中完成的登入。",
+	"picode.account.signedInAs": "（{0}）",
 	"picode.account.browserOpenFailed": "無法開啟瀏覽器進行登入。請再試一次。",
 	"picode.account.codeExchangeFailed": "無法完成登入。登入要求可能已過期或已被使用，請重新登入。",
 	"picode.account.finishing": "正在完成你在 PiCode 設定中開始的登入…",

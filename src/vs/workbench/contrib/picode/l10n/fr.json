@@ -2,6 +2,7 @@
 	"picode cloud sync menu": "Synchronisation cloud...",
 	"picode cloud sync menu on": "Synchronisation cloud...",
 	"picode.account.adopted": "Connecté à PiCode{0} — la connexion que vous avez terminée dans la configuration.",
+	"picode.account.signedInAs": " en tant que {0}",
 	"picode.account.browserOpenFailed": "Impossible d'ouvrir votre navigateur pour vous connecter. Réessayez.",
 	"picode.account.codeExchangeFailed": "La connexion n'a pas pu aboutir. La demande a peut-être expiré ou a déjà servi — reconnectez-vous.",
 	"picode.account.finishing": "Fin de la connexion que vous avez commencée dans la configuration de PiCode…",

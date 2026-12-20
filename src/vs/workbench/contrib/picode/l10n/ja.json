@@ -2,6 +2,7 @@
 	"picode cloud sync menu": "クラウド同期...",
 	"picode cloud sync menu on": "クラウド同期...",
 	"picode.account.adopted": "PiCode{0}にサインインしました — セットアップで完了したサインインです。",
+	"picode.account.signedInAs": "（{0} として）",
 	"picode.account.browserOpenFailed": "サインインのためにブラウザを開けませんでした。もう一度お試しください。",
 	"picode.account.codeExchangeFailed": "サインインを完了できませんでした。サインインのリクエストが期限切れか、すでに使われている可能性があります。もう一度サインインしてください。",
 	"picode.account.finishing": "PiCodeのセットアップで開始したサインインを完了しています…",

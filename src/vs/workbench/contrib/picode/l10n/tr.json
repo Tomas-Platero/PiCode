@@ -2,6 +2,7 @@
 	"picode cloud sync menu": "Bulut eşitleme...",
 	"picode cloud sync menu on": "Bulut eşitleme...",
 	"picode.account.adopted": "PiCode{0} oturumu açıldı — kurulumda tamamladığınız oturum açma.",
+	"picode.account.signedInAs": " ({0} olarak)",
 	"picode.account.browserOpenFailed": "Oturum açmak için tarayıcınız açılamadı. Lütfen yeniden deneyin.",
 	"picode.account.codeExchangeFailed": "Oturum açma tamamlanamadı. İstek zaman aşımına uğramış veya daha önce kullanılmış olabilir — lütfen yeniden oturum açın.",
 	"picode.account.finishing": "PiCode kurulumunda başlattığınız oturum açma tamamlanıyor…",

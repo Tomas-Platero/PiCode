@@ -2,6 +2,7 @@
 	"picode cloud sync menu": "Синхронизация в облаке...",
 	"picode cloud sync menu on": "Синхронизация в облаке...",
 	"picode.account.adopted": "Выполнен вход в PiCode{0} — вход, который вы завершили при настройке.",
+	"picode.account.signedInAs": " как {0}",
 	"picode.account.browserOpenFailed": "Не удалось открыть браузер для входа. Повторите попытку.",
 	"picode.account.codeExchangeFailed": "Не удалось завершить вход. Возможно, запрос на вход устарел или уже был использован — попробуйте войти снова.",
 	"picode.account.finishing": "Завершение входа, начатого в настройке PiCode…",

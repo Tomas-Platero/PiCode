@@ -2,6 +2,7 @@
 	"picode cloud sync menu": "Sincronizzazione nel cloud...",
 	"picode cloud sync menu on": "Sincronizzazione nel cloud...",
 	"picode.account.adopted": "Accesso a PiCode completato{0}: l'accesso che hai fatto nella configurazione.",
+	"picode.account.signedInAs": " come {0}",
 	"picode.account.browserOpenFailed": "Non è stato possibile aprire il browser per l'accesso. Riprova.",
 	"picode.account.codeExchangeFailed": "Non è stato possibile completare l'accesso. La richiesta potrebbe essere scaduta o già usata: prova ad accedere di nuovo.",
 	"picode.account.finishing": "Sto completando l'accesso iniziato nella configurazione di PiCode…",

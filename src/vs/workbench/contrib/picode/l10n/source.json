@@ -2,6 +2,7 @@
 	"picode cloud sync menu": "Cloud Sync...",
 	"picode cloud sync menu on": "Cloud Sync...",
 	"picode.account.adopted": "Signed in to PiCode{0}. You completed this sign-in in the setup.",
+	"picode.account.signedInAs": " as {0}",
 	"picode.account.browserOpenFailed": "Could not open your browser to sign in. Please try again.",
 	"picode.account.codeExchangeFailed": "Sign-in could not be completed. The sign-in request may have expired or was already used. Please try signing in again.",
 	"picode.account.finishing": "Finishing the sign-in you started in PiCode's setup…",

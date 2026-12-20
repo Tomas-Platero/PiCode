@@ -103,7 +103,7 @@ export class PiCodeAccountContribution extends Disposable implements IWorkbenchC
 				await clearHandover();
 				logService.info('[picode.account] adopted the session the setup signed in with.');
 				await publishSession(email);
-				notificationService.info(localize('picode.account.adopted', "Signed in to PiCode{0}. You completed this sign-in in the setup.", email.length > 0 ? ` as ${email}` : ''));
+				notificationService.info(localize('picode.account.adopted', "Signed in to PiCode{0}. You completed this sign-in in the setup.", email.length > 0 ? localize('picode.account.signedInAs', " as {0}", email) : ''));
 			} catch (error) {
 				logService.warn('[picode.account] the setup session could not be adopted', error);
 			} finally {

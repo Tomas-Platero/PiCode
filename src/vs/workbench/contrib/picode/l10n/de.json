@@ -2,6 +2,7 @@
 	"picode cloud sync menu": "Cloud-Synchronisierung...",
 	"picode cloud sync menu on": "Cloud-Synchronisierung...",
 	"picode.account.adopted": "Bei PiCode angemeldet{0} – die Anmeldung, die du in der Einrichtung abgeschlossen hast.",
+	"picode.account.signedInAs": " als {0}",
 	"picode.account.browserOpenFailed": "Dein Browser konnte nicht zum Anmelden geöffnet werden. Versuch es bitte noch einmal.",
 	"picode.account.codeExchangeFailed": "Die Anmeldung konnte nicht abgeschlossen werden. Die Anfrage ist vielleicht abgelaufen oder wurde schon benutzt – bitte melde dich erneut an.",
 	"picode.account.finishing": "Die Anmeldung aus der PiCode-Einrichtung wird abgeschlossen…",

@@ -2,6 +2,7 @@
 	"picode cloud sync menu": "Synchronizacja w chmurze...",
 	"picode cloud sync menu on": "Synchronizacja w chmurze...",
 	"picode.account.adopted": "Zalogowano do PiCode{0} — logowanie ukończone w konfiguracji wstępnej.",
+	"picode.account.signedInAs": " jako {0}",
 	"picode.account.browserOpenFailed": "Nie udało się otworzyć przeglądarki do logowania. Spróbuj ponownie.",
 	"picode.account.codeExchangeFailed": "Nie udało się dokończyć logowania. Żądanie logowania mogło wygasnąć albo zostało już użyte — zaloguj się ponownie.",
 	"picode.account.finishing": "Kończenie logowania rozpoczętego w konfiguracji wstępnej PiCode…",
