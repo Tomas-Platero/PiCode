@@ -242,7 +242,14 @@ export class PicodeMobileController extends Disposable {
 		const get = <T>(key: string, fallback: T): T => this.configurationService.getValue<T>(key) ?? fallback;
 		const manual = get<string[]>(MOBILE_SETTING_FOLDERS, []);
 		const automatic = this.workspaces.workspaces.flatMap(workspace => [...workspace.folders]);
-		const folders = [...new Set([...manual, ...automatic])];
+		// The same folder can arrive from both lists with a different drive-letter case; keep one.
+		const seen = new Set<string>();
+		const folders = [...manual, ...automatic].filter(folder => {
+			const key = folder.replace(/[\\/]+$/, '').toLowerCase();
+			if (seen.has(key)) return false;
+			seen.add(key);
+			return true;
+		});
 		return {
 			enabled: get<boolean>(MOBILE_SETTING_ENABLED, false) === true,
 			host: get<string>(MOBILE_SETTING_HOST, DEFAULT_MOBILE_HOST),
