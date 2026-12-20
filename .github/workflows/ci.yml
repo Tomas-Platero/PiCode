@@ -204,6 +204,10 @@ jobs:
       - name: Connector tests
         shell: bash
         working-directory: extensions/picode
+        env:
+          # The hosted runner is elevated, and PiCode blocks elevated windows on purpose
+          # (computer-policy.ts), so the live desktop fixtures cannot pass there.
+          PICODE_SKIP_LIVE: '1'
         # Node isolates each file in its own process; limit concurrency to avoid
         # exhausting the shared Windows runner while allowing independent suites to overlap.
         run: node --experimental-strip-types --test --test-concurrency=2 test/*.test.ts

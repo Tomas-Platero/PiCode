@@ -12,6 +12,9 @@ import { createComputerHelper } from '../src/computer-helper.ts';
  * End to end, on Windows, with a window of our own (test/fixtures/computer-test-window.cs): the real
  * helper, the real tools, a window covered by another one, and a check that the person's own desktop
  * (the window in front and the mouse) is not touched. Nothing else on the screen is used.
+ *
+ * These need a non-elevated interactive desktop: PiCode blocks elevated windows by design, so the
+ * hosted runner sets PICODE_SKIP_LIVE=1 and skips them.
  */
 const here = path.dirname(fileURLToPath(import.meta.url));
 const live = process.platform === 'win32' && process.env.PICODE_SKIP_LIVE !== '1';
