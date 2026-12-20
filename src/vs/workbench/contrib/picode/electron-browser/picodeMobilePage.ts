@@ -127,7 +127,7 @@ aiCustomizationManagementSectionRegistry.register({
 		page.textRow({
 			key: MOBILE_SETTING_VOICE_LANGUAGE,
 			name: localize('picode.mobile.page.voiceLanguage', "Language"),
-			description: localize('picode.mobile.voiceLanguage', "Dictation language for the phone, for example es or en. Leave it empty to follow the phone's language."),
+			description: localize('picode.mobile.voiceLanguage', "Dictation language for the phone, for example es or en. Leave it empty to use the phone's language."),
 			placeholder: localize('picode.mobile.page.voiceLanguagePlaceholder', "Phone's language"),
 			keywords: 'voice language dictation speech phone',
 		});

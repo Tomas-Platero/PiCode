@@ -55,7 +55,7 @@ class PicodeAccountOverviewSection extends Disposable {
 			icon.appendChild(renderIcon(Codicon.account));
 			const body = DOM.append(access, $('.picode-account-access-body'));
 			body.appendChild(heading);
-			DOM.append(body, $('p.picode-account-lead')).textContent = localize('picodeAccountSignedOut', "Sign in to keep your setup in the cloud and unlock Pro features.");
+			DOM.append(body, $('p.picode-account-lead')).textContent = localize('picodeAccountSignedOut', "Sign in to keep your setup in the cloud and use Pro features.");
 			const signIn = this.button(DOM.append(body, $('.picode-account-access-action')), localize('picodeAccountSignIn', "Sign in or sign up"), false);
 			this.renderStore.add(signIn.onDidClick(() => { void this.authenticationService.createSession(PICODE_AUTH_PROVIDER_ID, [], { activateImmediate: true }); }));
 			return;
