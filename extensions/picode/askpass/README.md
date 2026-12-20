@@ -1,3 +1,3 @@
 # askpass
 
-El ayudante al que `git`, `ssh` y `sudo -A` piden la contraseña cuando un comando de pi la necesita: se la pregunta a la ventana de PiCode, que la pide en un cuadro enmascarado, y se la entrega solo a ese programa (`src/askpass.ts`). `picode-askpass.cmd` y `picode-askpass.sh` lo arrancan con el propio binario del editor haciendo de Node.
+The helper `git`, `ssh` and `sudo -A` ask for a password when a pi command needs one: it asks the PiCode window, which prompts for it in a masked box, and gives it only to that program (`src/askpass.ts`). `picode-askpass.cmd` and `picode-askpass.sh` start it using the editor's own binary as Node.

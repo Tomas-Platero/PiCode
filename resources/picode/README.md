@@ -1,13 +1,13 @@
-# resources/picode/ — 🎨 La marca del repositorio
+# resources/picode/ — 🎨 The repository's brand
 
-**Las imágenes del propio repositorio** (no las del producto): lo que se ve en el README público y en la cabecera de GitHub.
+**Images for the repository itself** (not for the product): what you see in the public README and in the GitHub header.
 
-| Fichero | Qué hace |
+| File | What it does |
 | --- | --- |
-| `picode-banner.png` | La cabecera del README (en inglés). Es una imagen hecha a mano: para cambiarla, se sustituye el fichero. |
-| `pi.svg` | La marca de pi, cuando hay que citarla. |
-| `vscodium.svg` | La marca de VSCodium, de la que procede el árbol. |
+| `picode-banner.png` | The README header (in English). It is a hand-made image: to change it, replace the file. |
+| `pi.svg` | The pi mark, for when it needs to be credited. |
+| `vscodium.svg` | The VSCodium mark, where the tree comes from. |
 
-⚠️ **Los iconos del producto no viven aquí**: están en [`build/distribution/`](../../build/distribution/README.md) (`picode.ico`, `picode.svg`, `picode-icon.svg`) y en `extensions/picode/media/` (marca de la barra de actividad, con su pareja claro/oscuro).
+ℹ️ **The product icons do not live here**: they are in [`build/distribution/`](../../build/distribution/README.md) (`picode.ico`, `picode.svg`, `picode-icon.svg`) and in `extensions/picode/media/` (the activity bar mark, with its light/dark pair).
 
-**Cuándo se toca:** al cambiar la imagen del README o añadir una cuenta la marca. Nada de esto entra en la build.
+**When to edit it:** when changing the README image or adding a credit for the mark. None of this goes into the build.

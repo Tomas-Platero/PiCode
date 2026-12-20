@@ -2,6 +2,8 @@
 
 Objetivo: PiCode se publica solo en el canal estable; beta y experimental se retiran y su gente pasa a estable con sus datos. Se prueba con builds locales (*PiCode Dev*). Rama: `feat/single-channel`. Entrega: `ask-on-risk`. Pruebas: `node --test` sobre `build/*.test.mjs` y los tests del editor.
 
+> Nota (2026-12-20): *PiCode Dev* se quitó el 2026-11-30. `npm run build` saca PiCode portable, el mismo producto que se publica (ADR-048, adenda 1). Este documento se conserva como registro de la decisión.
+
 ## Specs
 
 - **S1** — Un solo canal público. L1: *"sería posible crear solo un canal (estable) y quitar beta y exp? y pasar los que eran beta o experimental a estable?"*

@@ -1,37 +1,37 @@
-# extensions/picode/l10n/ — 🌍 Las palabras del conector
+# extensions/picode/l10n/ — 🌍 The connector's words
 
-**Todo lo que el conector dice al usuario, en los 13 idiomas de PiCode.** El código pide la frase
-con `vscode.l10n.t('<frase en inglés>')`; el editor busca esa frase en el fichero de su idioma y,
-si no la encuentra, deja la inglesa. Nunca se queda en blanco y nunca hay una frase sin traducir
-de la que nadie se entere, porque `check` las cuenta.
+**Everything the connector says to the user, in all 13 PiCode languages.** The code asks for the sentence
+with `vscode.l10n.t('<English sentence>')`; the editor looks that sentence up in its language file and,
+if it does not find it, keeps the English one. It never goes blank, and no untranslated sentence
+goes unnoticed, because `check` counts them.
 
-## 🗂️ Dentro
+## 🗂️ Inside
 
-| Fichero | Qué es |
+| File | What it is |
 | --- | --- |
-| `bundle.l10n.json` | Las frases del código en inglés (`"<frase>": "<frase>"`, el formato que lee el editor). **Se genera**, no se escribe a mano. |
-| `bundle.l10n.<idioma>.json` | Las mismas frases traducidas. |
+| `bundle.l10n.json` | The sentences from the code in English (`"<sentence>": "<sentence>"`, the format the editor reads). **Generated**, not written by hand. |
+| `bundle.l10n.<language>.json` | The same sentences translated. |
 
-Los títulos del `package.json` (comandos, vistas, descripciones de los ajustes del proveedor) no
-viajan aquí: van en `package.nls.json` y `package.nls.<idioma>.json`, en la carpeta del conector,
-porque el editor los resuelve antes de cargar el código.
+The `package.json` titles (commands, views, provider setting descriptions) do not travel here: they
+go in `package.nls.json` and `package.nls.<language>.json`, in the connector folder, because the
+editor resolves them before loading the code.
 
-## 📜 Cómo se mantiene
+## 📜 How it is maintained
 
 ```bash
-node build/l10n.mjs extract --surface extension     # reescribe bundle.l10n.json desde el código
-node build/l10n.mjs split de --surface extension    # saca por trozos lo que a un idioma le falta
-node build/l10n.mjs merge de --surface extension    # mete los trozos ya traducidos
-node build/l10n.mjs check                           # los 13 idiomas y las cuatro superficies
+node build/l10n.mjs extract --surface extension     # rewrites bundle.l10n.json from the code
+node build/l10n.mjs split de --surface extension    # extracts in chunks what a language is missing
+node build/l10n.mjs merge de --surface extension    # merges the translated chunks
+node build/l10n.mjs check                           # all 13 languages and all four surfaces
 ```
 
-`check` se queja de tres cosas: el bundle tiene una frase que ya nadie pide, falta una que el
-código sí pide, o a un idioma le falta una traducción o le ha cambiado un `{0}` de sitio.
+`check` complains about three things: the bundle has a sentence nobody asks for anymore, a sentence
+the code does ask for is missing, or a language is missing a translation or has a `{0}` in a different place.
 
-## ✍️ Al escribir una frase nueva
+## ✍️ When writing a new sentence
 
-- Se escribe en inglés y para el usuario: qué hay, qué puede hacer, qué cambió. Sin nombres de
-  código, rutas ni banderas.
-- Los datos variables van como `{0}`, `{1}`… nunca dentro de la frase.
-- Los nombres de producto y lo que parece un identificador (`PiCode`, `pi`, `MCP`, `bash`, `$NAME`,
-  un modelo, una ruta) no se traducen nunca.
+- Write it in English and for the user: what there is, what they can do, what changed. No code
+  names, paths or flags.
+- Variable data goes as `{0}`, `{1}`… never inside the sentence text.
+- Product names and anything that looks like an identifier (`PiCode`, `pi`, `MCP`, `bash`, `$NAME`,
+  a model, a path) are never translated.

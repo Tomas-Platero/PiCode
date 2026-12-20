@@ -1,21 +1,21 @@
-# src/ — ⬆️ El motor de VS Code (zona upstream)
+# src/ — ⚙️ The VS Code engine (upstream zone)
 
-**Carpeta upstream: aquí no se documenta fichero a fichero.** Son los ~9.400 ficheros del editor de VS Code tal como descienden de `host/upstream/stable.json` (VS Code `1.135.0`), con los cambios de VSCodium y los nuestros aplicados encima y commiteados.
+**Upstream folder: files are not documented one by one here.** These are the ~9,400 files of the VS Code editor as they descend from `host/upstream/stable.json` (VS Code `1.135.0`), with the VSCodium changes and ours applied and committed on top.
 
-## 📌 La regla
+## 📏 The rule
 
-- **Lo nuestro** se vive en `extensions/picode/` y en `build/distribution/` (identidad). Este motor se toca solo cuando algo del editor en sí tiene que cambiar.
-- **Quien toque aquí** documenta el porqué en el commit, no en un README: el fichero no es nuestro, la decisión sí.
-- El «quién llama a quién» de esta zona está en el grafo de código (`.codegraph/`), no en ficheros.
+- **What is ours** lives in `extensions/picode/` and `build/distribution/` (identity). This engine is touched only when something in the editor itself has to change.
+- **Whoever touches it** documents the reason in the commit, not in a README: the file is not ours, the decision is.
+- The «who calls whom» map of this zone is in the code graph (`.codegraph/`), not in files.
 
-## 🗂️ Por dentro (orientación)
+## 🧭 Inside (orientation)
 
-| Ruta | Qué es |
+| Path | What it is |
 | --- | --- |
-| `src/vs/` | El editor: trabajo, ventanas, servicios de plataforma, APIs. |
-| `src/vs/code/` | Los puntos de entrada de la app de escritorio y de servidor. |
-| `src/main.ts`, `src/server-main.ts` | Arranque del proceso principal (escritorio / servidor). |
-| `src/*.ts` (raíz) | Arranques y utilidades de arranque (bootstrap-*). |
-| `typings/`, `vscode-dts/` | Definiciones de tipos que el editor expone a las extensiones. |
+| `src/vs/` | The editor: workbench, windows, platform services, APIs. |
+| `src/vs/code/` | Entry points for the desktop and server apps. |
+| `src/main.ts`, `src/server-main.ts` | Main process startup (desktop / server). |
+| `src/*.ts` (root) | Bootstrap entry points and utilities (bootstrap-*). |
+| `typings/`, `vscode-dts/` | Type definitions the editor exposes to extensions. |
 
-Para encontrar algo concreto: `codegraph_explore`, o `rg "texto"` dentro de `src/vs/`.
+To find something specific: `codegraph_explore`, or `rg "text"` inside `src/vs/`.

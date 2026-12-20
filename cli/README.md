@@ -1,20 +1,20 @@
-# cli/ — ⬆️ El CLI `code`, en Rust (zona upstream)
+# cli/ — 🦀 The `code` CLI, in Rust (upstream zone)
 
-**Carpeta upstream: aquí no se documenta fichero a fichero.** Es el código fuente del comando `code` (VS Code CLI) tal como desciende de `host/upstream/stable.json`. PiCode lo compila como parte de la build y no lo modifica.
+**Upstream folder: files are not documented one by one here.** It is the source of the `code` command (the VS Code CLI) as it descends from `host/upstream/stable.json`. PiCode compiles it as part of the build and does not change it.
 
-## 📌 La regla
+## 📏 The rule
 
-Si hay que cambiar algo aquí (casi nunca), el porqué va en el commit. Este README solo dice que la carpeta no es nuestra, para que nadie la documente ni la refactore por accidente.
+If something here has to change (almost never), the reason goes in the commit. This README only says the folder is not ours, so nobody documents or refactors it by accident.
 
-## 🗂️ Por dentro (orientación)
+## 🧭 Inside (orientation)
 
-| Ruta | Qué es |
+| Path | What it is |
 | --- | --- |
-| `src/bin/` | Los ejecutables (`code`, `code-server`…): el punto de entrada. |
-| `src/commands/` | Subcomandos (`serve`, `tunnel`, `status`…). |
-| `src/desktop.rs` | Habla con la app de escritorio. |
-| `src/tunnels/` | Túneles remotos. |
-| `src/update_service.rs`, `self_update.rs` | Auto-actualización del CLI. |
-| `build.rs` | Compilación (`cargo`), generación de versiones. |
+| `src/bin/` | The executables (`code`, `code-server`…): the entry point. |
+| `src/commands/` | Subcommands (`serve`, `tunnel`, `status`…). |
+| `src/desktop.rs` | Talks to the desktop app. |
+| `src/tunnels/` | Remote tunnels. |
+| `src/update_service.rs`, `self_update.rs` | CLI self-update. |
+| `build.rs` | Compilation (`cargo`) and version generation. |
 
-El binario compilado aparece en el empaquetado; no se versiona (está en `.gitignore`).
+The compiled binary ends up in the pack; it is not versioned (it is in `.gitignore`).

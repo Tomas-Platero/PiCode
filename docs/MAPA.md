@@ -6,7 +6,7 @@
 
 ## 📊 Status
 
-- **23** folders documented · **22** without a README.
+- **25** folders documented · **22** without a README.
 - Root files described: 13.
 
 ## 🌳 Tree
@@ -259,7 +259,7 @@
 │   │   ├── update-all-grammars.ts
 │   │   ├── update-distro.ts
 │   │   └── update-localization-extension.ts
-│   ├── release-notes/ — La descripción que va encima del changelog en cada página de release. El resumen agrupado por tipo de cambio (novedades, arreglos, rendimiento…) lo…
+│   ├── release-notes/ — The description that sits above the changelog on each release page. The summary grouped by kind of change (new features, fixes, performance…) is…
 │   │   ├── README.md
 │   │   └── stable.md
 │   ├── rspack/ — ⚠️ no README
@@ -366,9 +366,9 @@
 │   ├── tsconfig.json
 │   └── verify-gentle-runtime.mjs
 │   └── … 60 files in total
-├── cli/ — Carpeta upstream: aquí no se documenta fichero a fichero. Es el código fuente del comando code (VS Code CLI) tal como desciende de… · ⬆️ upstream, no breakdown
-├── docs/ — Los papeles que deciden cómo se junta todo. Las palabras del dueño viven en AGENTS.md; la cara pública (README, wiki) se escribe desde aquí, no al…
-│   ├── examples/ — Ejemplos que se pueden ejecutar tal cual para probar funciones de PiCode desde fuera del editor.
+├── cli/ — Upstream folder: files are not documented one by one here. It is the source of the code command (the VS Code CLI) as it descends from… · ⬆️ upstream, no breakdown
+├── docs/ — The papers that decide how everything fits together. The owner's own words live in AGENTS.md; the public face (README, wiki) is written from these,…
+│   ├── examples/ — Examples you can run as they are to try PiCode features from outside the editor.
 │   │   ├── README.md
 │   │   └── start-pi-session.ps1
 │   ├── AGENT-PROFILES.md
@@ -379,6 +379,7 @@
 │   ├── BIENESTAR.md
 │   ├── CAMBIOS.md
 │   ├── CI.md
+│   ├── CONTROL-DEL-PC.md
 │   ├── CUENTA.md
 │   ├── DECISIONS.md
 │   ├── DISENO.md
@@ -397,13 +398,18 @@
 │   ├── INSTRUCCIONES.md
 │   ├── MAPA.md
 │   ├── MAQUINA-DEL-TIEMPO.md
+│   ├── MOBILE-RELE.md
 │   ├── mobile-remote-control.md
+│   ├── MOBILE-SYNC.md
+│   ├── MOBILE.md
 │   ├── NOVEDADES-MOTOR.md
+│   ├── PANEL-DE-CONTROL.md
 │   ├── PERMISOS.md
 │   ├── PICODE-4.md
 │   ├── PINS.md
 │   ├── PRO-NUBE.md
 │   ├── README.md
+│   ├── relay-test-vectors-v2.json
 │   ├── RELEASE-4.0.0.md
 │   ├── RELEASES.md
 │   ├── RENDIMIENTO.md
@@ -414,15 +420,19 @@
 │   ├── VISION.md
 │   ├── VOZ.md
 │   └── VSCODE-1148.md
-│   └── … 43 files in total
-├── extensions/ — Casi todo lo que hay aquí es upstream: las extensiones que VS Code trae de serie (git, json, markdown, typescript-language-features…), tal como…
-│   ├── picode/ — La pieza que hace que el chat exista. Es el puente entre el editor y pi: registra al agente en el chat, descubre proveedores y modelos, entrega MCP,…
-│   │   ├── askpass/ — El ayudante al que git, ssh y sudo -A piden la contraseña cuando un comando de pi la necesita: se la pregunta a la ventana de PiCode, que la pide en…
+│   └── … 49 files in total
+├── extensions/ — Almost everything here is upstream: the extensions VS Code ships with (git, json, markdown, typescript-language-features…), as they descend from…
+│   ├── picode/ — The piece that makes the chat exist. It is the bridge between the editor and pi: it registers the agent in the chat, discovers providers and models,…
+│   │   ├── askpass/ — The helper git, ssh and sudo -A ask for a password when a pi command needs one: it asks the PiCode window, which prompts for it in a masked box, and…
 │   │   │   ├── picode-askpass.cmd
 │   │   │   ├── picode-askpass.js
 │   │   │   ├── picode-askpass.sh
 │   │   │   └── README.md
-│   │   ├── l10n/ — Todo lo que el conector dice al usuario, en los 13 idiomas de PiCode. El código pide la frase con vscode.l10n.t(''); el editor busca esa frase en el…
+│   │   ├── computer/ — The Windows helper PiCode uses to look at and drive a window (docs/CONTROL-DEL-PC.md).
+│   │   │   ├── helper.cs
+│   │   │   ├── helper.ps1
+│   │   │   └── README.md
+│   │   ├── l10n/ — Everything the connector says to the user, in all 13 PiCode languages. The code asks for the sentence with vscode.l10n.t(''); the editor looks that…
 │   │   │   ├── bundle.l10n.cs.json
 │   │   │   ├── bundle.l10n.de.json
 │   │   │   ├── bundle.l10n.es.json
@@ -443,7 +453,7 @@
 │   │   │   ├── picode-light.svg
 │   │   │   ├── picode-status.svg
 │   │   │   └── picode.svg
-│   │   ├── schemas/ — Los esquemas JSON que pi publica para sus ficheros (mcp.json, models.json, settings.json), copiados tal cual del paquete de pi fijado en…
+│   │   ├── schemas/ — The JSON schemas pi publishes for its files (mcp.json, models.json, settings.json), copied as they are from the pi package pinned in…
 │   │   │   ├── mcp.schema.json
 │   │   │   ├── models.schema.json
 │   │   │   ├── README.md
@@ -491,8 +501,13 @@
 │   │   │   ├── command-registry.ts
 │   │   │   ├── commands.ts
 │   │   │   ├── compare-models.ts
+│   │   │   ├── computer-control.ts
+│   │   │   ├── computer-helper.ts
+│   │   │   ├── computer-labels.ts
+│   │   │   ├── computer-policy.ts
 │   │   │   ├── context-breakdown.ts
 │   │   │   ├── context.ts
+│   │   │   ├── control-panel.ts
 │   │   │   ├── customizations.ts
 │   │   │   ├── declarations.ts
 │   │   │   ├── diff-stat.ts
@@ -552,6 +567,7 @@
 │   │   │   ├── onboarding-settings.ts
 │   │   │   ├── onboarding.ts
 │   │   │   ├── outside-path.ts
+│   │   │   ├── package-warnings.ts
 │   │   │   ├── packages-data.ts
 │   │   │   ├── packages-install.ts
 │   │   │   ├── packages-manage.ts
@@ -561,6 +577,7 @@
 │   │   │   ├── past-conversations.ts
 │   │   │   ├── perf-timings.ts
 │   │   │   ├── permissions.ts
+│   │   │   ├── phone-chat-sync.ts
 │   │   │   ├── pi-notices.ts
 │   │   │   ├── piConfig.ts
 │   │   │   ├── piLocate.ts
@@ -590,6 +607,7 @@
 │   │   │   ├── review-git.ts
 │   │   │   ├── review-mode.ts
 │   │   │   ├── review-repo.ts
+│   │   │   ├── reviewed-packages.ts
 │   │   │   ├── runtime.ts
 │   │   │   ├── schedule-tool.ts
 │   │   │   ├── session-actions.ts
@@ -634,13 +652,17 @@
 │   │   │   ├── voice-engine.ts
 │   │   │   ├── voice-fork.ts
 │   │   │   ├── voice-install.ts
+│   │   │   ├── voice-model.ts
 │   │   │   ├── voice-session.ts
 │   │   │   ├── voice-worker.ts
 │   │   │   ├── wellbeing-report.ts
 │   │   │   ├── wizard-models.ts
 │   │   │   └── workspace-area.ts
-│   │   │   └── … 178 files in total
+│   │   │   └── … 187 files in total
 │   │   ├── test/
+│   │   │   ├── fixtures/ — Test programs the tests compile and open themselves: computer-test-window.cs is the dedicated window used to test computer control without touching…
+│   │   │   │   ├── computer-test-window.cs
+│   │   │   │   └── README.md
 │   │   │   ├── account-access.test.ts
 │   │   │   ├── agent-bridge-task.test.ts
 │   │   │   ├── agent-cards.test.ts
@@ -668,8 +690,11 @@
 │   │   │   ├── command-output.test.ts
 │   │   │   ├── command-registry.test.ts
 │   │   │   ├── compare-models.test.ts
+│   │   │   ├── computer-control-live.test.ts
+│   │   │   ├── computer-control.test.ts
 │   │   │   ├── context-breakdown.test.ts
 │   │   │   ├── context.test.ts
+│   │   │   ├── control-panel.test.ts
 │   │   │   ├── customizations.test.ts
 │   │   │   ├── declarations.test.ts
 │   │   │   ├── diff-stat.test.ts
@@ -719,6 +744,7 @@
 │   │   │   ├── onboarding-sync-session.test.ts
 │   │   │   ├── onboarding-sync-window.test.ts
 │   │   │   ├── outside-path.test.ts
+│   │   │   ├── package-warnings.test.ts
 │   │   │   ├── packages-data.test.ts
 │   │   │   ├── packages-install.test.ts
 │   │   │   ├── packages-manage.test.ts
@@ -791,10 +817,11 @@
 │   │   │   ├── voice-controller.test.ts
 │   │   │   ├── voice-engine.test.ts
 │   │   │   ├── voice-install.test.ts
+│   │   │   ├── voice-model.test.ts
 │   │   │   ├── voice-session.test.ts
 │   │   │   ├── wellbeing-report.test.ts
 │   │   │   └── workspace-area.test.ts
-│   │   │   └── … 153 files in total
+│   │   │   └── … 158 files in total
 │   │   ├── package.json
 │   │   ├── package.nls.cs.json
 │   │   ├── package.nls.de.json
@@ -825,7 +852,7 @@
 │   ├── tsconfig.base.json
 │   └── … and 87 upstream built-in extensions (only picode/ is ours)
 ├── host/ — PiCode's own code, grouped so the repository root is not a pile of unrelated folders. VS Code's build system needs src/, extensions/, resources/ and…
-│   ├── cloud/ — Todo lo que vive en la nube: la única parte de pago del producto. El editor es gratis y completo; esto es la sincronización y el respaldo de la…
+│   ├── cloud/ — Everything that lives in the cloud: the only paid part of the product. The editor is free and complete; this is the sync and backup of settings,…
 │   │   ├── sync-api/ — The backend of PiCode's sync service: it implements the REST contract the editor's Settings Sync engine expects, authenticates against Firebase Auth,…
 │   │   │   ├── src/
 │   │   │   │   ├── app/
@@ -883,13 +910,13 @@
 │   │   │   ├── README.md
 │   │   │   └── tsconfig.json
 │   │   └── README.md
-│   ├── upstream/ — Un único fichero que dice de dónde viene el árbol: la versión y el commit exacto de VS Code del que desciende el árbol.
+│   ├── upstream/ — A single file that says where the tree comes from: the exact VS Code version and commit the tree descends from.
 │   │   ├── README.md
 │   │   └── stable.json
 │   └── README.md
 ├── remote/ · ⬆️ upstream, no breakdown
 ├── resources/
-│   ├── picode/ — Las imágenes del propio repositorio (no las del producto): lo que se ve en el README público y en la cabecera de GitHub.
+│   ├── picode/ — Images for the repository itself (not for the product): what you see in the public README and in the GitHub header.
 │   │   ├── screenshots/ — Product images shown in the root README.md, taken from PiCode 3.2.0. Demo data only: the northwind-shop project, with no account signed in.
 │   │   │   ├── chat-settings.png
 │   │   │   ├── chat.png
@@ -907,9 +934,9 @@
 │   │   └── vscodium.svg
 │   └── … and 4 upstream built-in extensions (only picode/ is ours)
 ├── scripts/ · ⬆️ upstream, no breakdown
-├── src/ — Carpeta upstream: aquí no se documenta fichero a fichero. Son los 9.400 ficheros del editor de VS Code tal como descienden de… · ⬆️ upstream, no breakdown
+├── src/ — Upstream folder: files are not documented one by one here. These are the 9,400 files of the VS Code editor as they descend from… · ⬆️ upstream, no breakdown
 ├── updates/ — The static documents the editor's updater reads. They are served from this directory by raw.githubusercontent.com; the editor reaches them through…
-│   ├── beta/ — Los documentos que lee el actualizador de una instalación PiCode Beta. Su última versión es el puente que instala PiCode y se lleva los datos…
+│   ├── beta/ — The documents read by the updater of a PiCode Beta installation. Its latest version is the bridge that installs stable PiCode and brings the user's…
 │   │   ├── win32/
 │   │   │   └── x64/
 │   │   │       ├── archive/
@@ -918,7 +945,7 @@
 │   │   │           └── latest.json
 │   │   ├── README.md
 │   │   └── whats-new.json
-│   ├── experimental/ — Los documentos que lee el actualizador de una instalación PiCode Experimental. Su última versión es el puente que instala PiCode y se lleva los datos…
+│   ├── experimental/ — The documents read by the updater of a PiCode Experimental installation. Its latest version is the bridge that installs stable PiCode and brings the…
 │   │   ├── win32/
 │   │   │   └── x64/
 │   │   │       ├── archive/

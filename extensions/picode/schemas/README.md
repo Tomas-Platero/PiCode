@@ -1,5 +1,5 @@
 # schemas
 
-Los esquemas JSON que pi publica para sus ficheros (`mcp.json`, `models.json`, `settings.json`), copiados tal cual del paquete de pi fijado en `build/distribution/runtime.json`. El conector los registra en `package.json` (`jsonValidation`) para que el editor valide y complete esos ficheros del perfil y de los proyectos, sin red.
+The JSON schemas pi publishes for its files (`mcp.json`, `models.json`, `settings.json`), copied as they are from the pi package pinned in `build/distribution/runtime.json`. The connector registers them in `package.json` (`jsonValidation`) so the editor validates and completes those files in the profile and in projects, without a network connection.
 
-Al subir pi, se vuelven a copiar desde `node_modules/@earendil-works/pi-coding-agent/schemas/`; `test/pi-schemas.test.ts` avisa si se quedan atrás.
+When pi is upgraded, they are copied again from `node_modules/@earendil-works/pi-coding-agent/schemas/`; `test/pi-schemas.test.ts` warns if they fall behind.

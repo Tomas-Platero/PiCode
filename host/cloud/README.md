@@ -1,19 +1,19 @@
-# cloud/ — ☁️ La nube de PiCode
+# cloud/ — ☁️ The PiCode cloud
 
-**Todo lo que vive en la nube**: la única parte de pago del producto. El editor es gratis y completo; esto es la sincronización y el respaldo de la configuración, que es lo que se vende.
+**Everything that lives in the cloud**: the only paid part of the product. The editor is free and complete; this is the sync and backup of settings, which is what we sell.
 
-## 🗂️ Dentro
+## 🗂️ Inside
 
-| Carpeta | Qué hace |
+| Folder | What it does |
 | --- | --- |
-| [`sync-api/`](sync-api/README.md) | **La API de sincronización**: el backend REST que el motor de *Settings Sync* del editor espera, con autenticación de Firebase y almacenamiento en Firestore. Allí misma está su ficha fichero a fichero (`lib/` y rutas `app/api/`). |
+| [`sync-api/`](sync-api/README.md) | **The sync API**: the REST backend the editor's *Settings Sync* engine expects, with Firebase authentication and Firestore storage. Its file-by-file sheet is there too (`lib/` and `app/api/` routes). |
 
-## 🧱 Cómo se relaciona con el editor
+## 🧱 How it relates to the editor
 
-- El editor apunta a la API con `configurationSync.store` (el valor sale de `product.json`).
-- Todo el contenido se cifra en el servidor (AES-256-GCM) antes de tocar Firestore; el editor sube y baja texto plano y no se entera.
-- La sincronización es **Pro**: cualquier ruta responde `402` si la cuenta no es `pro`.
+- The editor points at the API with `configurationSync.store` (the value comes from `product.json`).
+- All content is encrypted on the server (AES-256-GCM) before touching Firestore; the editor uploads and downloads plain text and does not see it.
+- Sync is **Pro**: every route answers `402` if the account is not `pro`.
 
-📖 La estrategia completa (qué se sube, qué se cifra, consentimiento) está en [`docs/ARCHITECTURE.md`](../../docs/ARCHITECTURE.md) y en el ADR-017 de [`docs/DECISIONS.md`](../../docs/DECISIONS.md).
+📖 The full strategy (what is uploaded, what is encrypted, consent) is in [`docs/ARCHITECTURE.md`](../../docs/ARCHITECTURE.md) and ADR-017 in [`docs/DECISIONS.md`](../../docs/DECISIONS.md).
 
-**Cuándo se toca:** al cambiar el contrato de sincronización, las cuotas, los planes o el despliegue. El despliegue es Vercel (`vercel deploy --prod` dentro de `sync-api/`).
+**When to edit it:** when the sync contract, quotas, plans or deployment change. Deployment is Vercel (`vercel deploy --prod` inside `sync-api/`).

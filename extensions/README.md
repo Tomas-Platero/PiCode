@@ -1,22 +1,22 @@
-# extensions/ — 🧩 Extensiones built-in (upstream) + la nuestra
+# extensions/ — 🧩 Built-in extensions (upstream) + ours
 
-**Casi todo lo que hay aquí es upstream**: las extensiones que VS Code trae de serie (`git`, `json`, `markdown`, `typescript-language-features`…), tal como descienden de `host/upstream/stable.json`. El empaquetador las recoge tal cual.
+**Almost everything here is upstream**: the extensions VS Code ships with (`git`, `json`, `markdown`, `typescript-language-features`…), as they descend from `host/upstream/stable.json`. The packer collects them as they are.
 
-## ✅ La única nuestra
+## 📌 The only one that is ours
 
-| Carpeta | Qué es |
+| Folder | What it is |
 | --- | --- |
-| [`picode/`](picode/README.md) | **El conector de PiCode**: habla con pi (proveedores, modelos, MCP, agentes, sesiones) y es la mitad de código que hace que el chat exista. Aquí sí hay ficha por fichero. |
+| [`picode/`](picode/README.md) | **The PiCode connector**: it talks to pi (providers, models, MCP, agents, sessions) and it is half of the code that makes the chat exist. This one does have a file-by-file sheet. |
 
-## 📌 Regla para el resto
+## 📏 Rule for the rest
 
-No se documenta ni se refactoriza lo upstream. Si algo de una built-in tiene que cambiar, el porqué va en el commit y se anota en `docs/DECISIONS.md` si es una decisión.
+Upstream code is not documented or refactored. If something in a built-in has to change, the reason goes in the commit and is recorded in `docs/DECISIONS.md` when it is a decision.
 
-## 📄 Ficheros de la raíz
+## 🗂️ Root files
 
-| Fichero | Qué hace |
+| File | What it does |
 | --- | --- |
-| `package.json` / `package-lock.json` | Dependencias y lista de extensiones del monorepo. |
-| `esbuild-*.mts` | La configuración de esbuild que todas las built-in comparten. |
-| `postinstall.mjs` | Pasos tras `npm ci` (enlaces y ajustes de las built-in). |
-| `CONTRIBUTING.md`, `cgmanifest.json` | Reglas upstream de contribución e inventario de terceros. |
+| `package.json` / `package-lock.json` | Dependencies and extension list for the monorepo. |
+| `esbuild-*.mts` | The esbuild configuration shared by all built-ins. |
+| `postinstall.mjs` | Steps after `npm ci` (symlinks and built-in settings). |
+| `CONTRIBUTING.md`, `cgmanifest.json` | Upstream contribution rules and third-party inventory. |

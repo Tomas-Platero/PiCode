@@ -1,9 +1,9 @@
 # Settings
 
-Las páginas propias de la ventana **Settings** de PiCode: las de *Preferences* y la de *Tools*. La ventana es la de `chat/browser/aiCustomization/` (menú agrupado en `picodeSettingsNav.ts`); cada página se registra en su registro de páginas.
+PiCode's own pages for the **Settings** window: the *Preferences* pages and the *Tools* page. The window belongs to `chat/browser/aiCustomization/` (grouped menu in `picodeSettingsNav.ts`); each page registers in its page registry.
 
-- `picodeSettingsRows.ts`: el constructor de páginas por filas (interruptor, desplegable, segmentado, número, texto, botón). Cada fila lee y guarda su ajuste del usuario y se repinta si cambia en otro sitio.
-- `picodePreferencesPages.ts`: General, Editor, Chat and agent, Terminal, Memory, Updates, Accessibility y Keyboard.
-- `picodeWellbeingPage.ts`: *Wellbeing*: recordatorios de descanso, horas de silencio y el informe de uso (detalle en `docs/BIENESTAR.md`).
-- `picodeToolsPage.ts`: las herramientas de pi, con un interruptor cada una (`picode.pi.disabledTools`).
-- `picodeSettingsData.ts`: las reglas sin pantalla (búsqueda, herramientas, enlaces antiguos de la cuenta), con sus pruebas en `../test/`.
+- `picodeSettingsRows.ts`: the row-based page builder (switch, dropdown, segmented, number, text, button). Each row reads and saves its user setting and repaints if it changes elsewhere.
+- `picodePreferencesPages.ts`: General, Editor, Chat and agent, Terminal, Memory, Updates, Accessibility and Keyboard.
+- `picodeWellbeingPage.ts`: *Wellbeing*: break reminders, quiet hours and the usage report (details in `docs/BIENESTAR.md`).
+- `picodeToolsPage.ts`: pi's tools, each with its own switch (`picode.pi.disabledTools`).
+- `picodeSettingsData.ts`: the rules without a screen (search, tools, old account links), with its tests in `../test/`.

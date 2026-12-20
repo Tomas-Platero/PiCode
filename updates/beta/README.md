@@ -1,5 +1,5 @@
-# updates/beta/ — El feed de las instalaciones beta
+# updates/beta/ — The update feed for beta installs
 
-**Los documentos que lee el actualizador de una instalación PiCode Beta.** Su última versión es el puente que instala PiCode y se lleva los datos ([`docs/UN-CANAL.md`](../../docs/UN-CANAL.md)). El servidor de actualizaciones lo sirve desde `master`.
+**The documents read by the updater of a PiCode Beta installation.** Its latest version is the bridge that installs stable PiCode and brings the user's data along ([`docs/UN-CANAL.md`](../../docs/UN-CANAL.md)). The update server serves it from `master`.
 
-**Cuándo se toca:** nunca a mano. Lo escribe `build/release.mjs update-feed` desde el pipeline de release.
+**When to edit it:** never by hand. It is written by `build/release.mjs update-feed` from the release pipeline.

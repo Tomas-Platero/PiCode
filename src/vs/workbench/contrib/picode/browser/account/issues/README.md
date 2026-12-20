@@ -1,14 +1,14 @@
 # Issues
 
-Las issues de GitHub y los tickets de Jira (solo Pro): conectar desde *Connections*, verlos en un panel de *Status* y pasar uno al chat con *Fix with pi*.
+GitHub issues and Jira tickets (Pro only): connect from *Connections*, see them in a *Status* panel and hand one to the chat with *Fix with pi*.
 
-- `picodeConnectorService.ts`: el servicio `IPicodeConnectorService`. Conecta (código de un solo uso en GitHub; navegador en Jira) y lee y edita las issues **a través del servidor de PiCode**: no guarda ningún token y no habla directamente con GitHub ni Jira. Sin red enseña la última lista.
-- `picodeStatusIssues.ts`: un panel por servicio en la columna *Status* (lista, *Show N more*, *Refresh*, *Fix with pi*).
-- `picodeIssuesView.ts`: el mismo panel como una vista más del contenedor de PiCode en el diseño *Editor*, solo para cuentas Pro (clave de contexto `picode.account.isPro`).
-- `picodeIssueActions.ts`: qué hace *Fix with pi*, cuándo sale apagado y las frases de los fallos.
-- `picodeConnectorAuth.ts`, `picodeIssueSources.ts`, `picodeIssuePrompt.ts`: la lógica pura (lectura de las respuestas, callback con `state`, limpieza del texto de la issue). Sin imports del editor para poder probarla con `node --test` (`extensions/picode/test/picode-issue-*.test.ts`, `picode-connector-auth.test.ts`).
-- `picodeIssuesEditor.ts`, `picodeIssuesEditorInput.ts`, `picodeIssues.contribution.ts`: el visor, una pestaña del editor por proyecto de Jira o repositorio de GitHub (tablero o listado, con la issue pulsada a la derecha). Se abre con el comando `picode.issues.open`.
-- `picodeIssueBoard.ts`: la lógica pura del visor (estados del proyecto, columnas, filtros, iniciales). `extensions/picode/test/picode-issue-board.test.ts`.
-- `picodeIssues.css`: estilos del código de conexión, de las filas de *Status* y del visor.
+- `picodeConnectorService.ts`: the `IPicodeConnectorService` service. It connects (one-time code on GitHub; browser on Jira) and reads and edits issues **through the PiCode server**: it stores no tokens and does not talk to GitHub or Jira directly. Without a network it shows the last list.
+- `picodeStatusIssues.ts`: one panel per service in the *Status* column (list, *Show N more*, *Refresh*, *Fix with pi*).
+- `picodeIssuesView.ts`: the same panel as one more view in PiCode's container in the *Editor* layout, for Pro accounts only (context key `picode.account.isPro`).
+- `picodeIssueActions.ts`: what *Fix with pi* does, when it is disabled and the failure messages.
+- `picodeConnectorAuth.ts`, `picodeIssueSources.ts`, `picodeIssuePrompt.ts`: the pure logic (reading responses, callback with `state`, cleaning issue text). No editor imports, so it can be tested with `node --test` (`extensions/picode/test/picode-issue-*.test.ts`, `picode-connector-auth.test.ts`).
+- `picodeIssuesEditor.ts`, `picodeIssuesEditorInput.ts`, `picodeIssues.contribution.ts`: the viewer, one editor tab per Jira project or GitHub repository (board or list, with the selected issue on the right). Opened with the `picode.issues.open` command.
+- `picodeIssueBoard.ts`: the pure logic of the viewer (project statuses, columns, filters, initials). `extensions/picode/test/picode-issue-board.test.ts`.
+- `picodeIssues.css`: styles for the connection code, the *Status* rows and the viewer.
 
-Detalle y límites: [`docs/CUENTA.md`](../../../../../../../docs/CUENTA.md) · decisión: ADR-042.
+Details and limits: [`docs/CUENTA.md`](../../../../../../../docs/CUENTA.md) · decision: ADR-042.

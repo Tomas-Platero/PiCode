@@ -40,53 +40,53 @@ src/
 test/                     # pure rules: plans, retention
 ```
 
-### `src/lib/` — las reglas compartidas
+### `src/lib/` — shared rules
 
-| Fichero | Qué hace |
+| File | What it does |
 | --- | --- |
-| `firebase-admin.ts` | La única inicialización del SDK de Firebase Admin (una app, no una por request). |
-| `auth.ts` | Verifica el token de Firebase de cada petición (cabeceras de sincronización). |
-| `contract.ts` | Los tipos del contrato REST que el cliente de sincronización espera (extraídos del editor). |
-| `errors.ts` | El error que las rutas convierten en respuesta (sin Next.js, para poder probarlo solo). |
-| `http.ts` | Helpers de respuesta: el `x-operation-id` (UUID) que lleva toda respuesta. |
-| `store.ts` | El modelo de datos en Firestore (rutas alternando colección/documento) y sus transacciones. |
-| `crypto.ts` | Cifrado en reposo: brotli + AES-256-GCM en binario antes de escribir (lee también los formatos viejos). |
-| `plans.ts` | Qué plan declara el perfil (lo no reconocido es `free`). Sin Firestore. |
-| `quota.ts` | Lee el plan del usuario y lo memoriza un momento (la política vive en `plans.ts`). |
-| `retention.ts` | Cuántas revisiones por recurso se conservan (20) y qué historial se suelta si la cuota se llena. |
-| `usage.ts` | 📊 Las reglas del uso anónimo: qué ruta del feed es válida, qué contadores suma cada comprobación y el resumen público. Sin Firestore. |
-| `usage-store.ts` | Los contadores diarios en Firestore (`usage/{día}`) y su lectura para el resumen. |
-| `connect.ts` | 🔌 Conectar GitHub y Jira: qué se le pide al proveedor (con el secreto del servidor) y la dirección `picode://` de vuelta. Los tokens nunca vuelven al editor. Sin red ni Next.js. |
-| `connect-proxy.ts` | 🔌 La lista cerrada de llamadas a GitHub y Jira que el editor puede pedir. Sin red ni Next.js. |
-| `connect-attempts.ts` | 🔌 Cada intento de conectar Jira: la cuenta que lo abrió, cómo va y quién puede preguntarlo. Sin Firestore ni red. |
-| `connect-seal.ts` | 🔐 Cifrado de los tokens, con clave propia y ligados a su dueño y servicio. Sin clave no se guarda nada. |
-| `connect-store.ts` | 🔌 Las conexiones en `/users/{uid}/connectors/{service}`, los intentos en `/connectAttempts` y el canje del código de Jira. |
-| `connect-renewal.ts` | 🔌 La renovación de los tokens, una a la vez, sin perder una conexión por un fallo pasajero. Sin Firestore ni red. |
-| `stats-auth.ts` | Quién puede leer `/api/stats`: solo quien lleve `STATS_TOKEN`; sin token configurado, nadie. |
-| `downloads.ts` | Las descargas de la release actual de cada canal, leídas de GitHub. |
+| `firebase-admin.ts` | The single initialization of the Firebase Admin SDK (one app, not one per request). |
+| `auth.ts` | Verifies each request's Firebase token (sync headers). |
+| `contract.ts` | The REST contract types the sync client expects (extracted from the editor). |
+| `errors.ts` | The error routes turn into a response (no Next.js, so it can be tested on its own). |
+| `http.ts` | Response helpers: the `x-operation-id` (UUID) carried by every response. |
+| `store.ts` | The Firestore data model (paths alternating collection/document) and its transactions. |
+| `crypto.ts` | Encryption at rest: brotli + AES-256-GCM in binary before writing (also reads the old formats). |
+| `plans.ts` | What plan the profile declares (anything unrecognized is `free`). No Firestore. |
+| `quota.ts` | Reads the user's plan and caches it briefly (the policy lives in `plans.ts`). |
+| `retention.ts` | How many revisions per resource are kept (20) and what history is dropped when the quota fills. |
+| `usage.ts` | 📊 The anonymous usage rules: which feed path is valid, which counters each check adds and the public summary. No Firestore. |
+| `usage-store.ts` | The daily counters in Firestore (`usage/{day}`) and how they are read for the summary. |
+| `connect.ts` | 🔌 Connecting GitHub and Jira: what is asked of the provider (with the server secret) and the `picode://` address back. Tokens never return to the editor. No network or Next.js. |
+| `connect-proxy.ts` | 🔌 The closed list of GitHub and Jira calls the editor may request. No network or Next.js. |
+| `connect-attempts.ts` | 🔌 Each Jira connection attempt: the account that opened it, how it is going and who may ask. No Firestore or network. |
+| `connect-seal.ts` | 🔐 Token encryption, with its own key and bound to their owner and service. Without a key nothing is stored. |
+| `connect-store.ts` | 🔌 Connections in `/users/{uid}/connectors/{service}`, attempts in `/connectAttempts` and redeeming the Jira code. |
+| `connect-renewal.ts` | 🔌 Token renewal, one at a time, without losing a connection to a transient failure. No Firestore or network. |
+| `stats-auth.ts` | Who may read `/api/stats`: only a caller carrying `STATS_TOKEN`; with no token configured, nobody. |
+| `downloads.ts` | Downloads of each channel's current release, read from GitHub. |
 
-### `src/app/api/` — las rutas
+### `src/app/api/` — routes
 
-| Ruta | Qué hace |
+| Route | What it does |
 | --- | --- |
-| `health/route.ts` | Liveness: no toca Firebase, sirve para validar el despliegue. |
-| `feed/[...path]/route.ts` | 🔄 La comprobación de actualizaciones del editor: cuenta y redirige al feed en GitHub. |
-| `stats/route.ts` | 📊 El resumen de uso del panel privado de la web (solo con `STATS_TOKEN`). |
-| `v1/manifest/route.ts` | Devuelve el manifiesto con `ETag` y responde `304` si no cambió. |
-| `v1/resource/[r]/route.ts` | Lista las revisiones de un recurso / añade una / las borra. |
-| `v1/resource/[r]/latest/route.ts` | La última revisión de un recurso (`ETag`, `304`). |
-| `v1/resource/[r]/[ref]/route.ts` | Una revisión concreta por su ref. |
-| `v1/resource/route.ts` | Borra todos los datos del usuario + manifiesto. |
-| `v1/collection/` · `v1/collection/[id]/` | Lista, crea y borra colecciones (idempotente). |
-| `v1/account/route.ts` | La cuenta, con CORS (la llama el renderer del editor). |
-| `v1/connect/atlassian/route.ts` | 🔌 Abre un intento de conectar Jira y dice cómo va. Solo Pro (`402`). |
-| `v1/connect/token/route.ts` | 🔌 Para versiones anteriores a los intentos: cambia un código de Atlassian por la conexión y la guarda. Solo Pro (`402`); no devuelve tokens. |
-| `v1/connect/proxy/route.ts` | 🔌 Hace una llamada a GitHub o Jira con la conexión guardada. Solo Pro (`402`), en cada llamada; sin Pro, borra las conexiones. |
-| `v1/connect/disconnect/route.ts` | 🔌 Borra una conexión. Para cualquier plan. |
-| `v1/connect/atlassian/callback/route.ts` | 🔌 A donde vuelve el navegador tras Atlassian: pide confirmar la cuenta y canjea el código. Sin intento abierto (versiones anteriores), lo reenvía al editor por `picode://connect/callback`. |
-| `v1/download/` · `v1/download/latest/` | `404` en v1 (no se usa), pero autenticado y con control de plan. |
+| `health/route.ts` | Liveness: does not touch Firebase, useful to validate the deployment. |
+| `feed/[...path]/route.ts` | 🔄 The editor's update check: counts and redirects to the GitHub feed. |
+| `stats/route.ts` | 📊 Usage summary for the website's private dashboard (only with `STATS_TOKEN`). |
+| `v1/manifest/route.ts` | Returns the manifest with `ETag` and answers `304` if unchanged. |
+| `v1/resource/[r]/route.ts` | Lists a resource's revisions / adds one / deletes them. |
+| `v1/resource/[r]/latest/route.ts` | The latest revision of a resource (`ETag`, `304`). |
+| `v1/resource/[r]/[ref]/route.ts` | One specific revision by its ref. |
+| `v1/resource/route.ts` | Deletes all the user's data + manifest. |
+| `v1/collection/` · `v1/collection/[id]/` | Lists, creates and deletes collections (idempotent). |
+| `v1/account/route.ts` | The account, with CORS (called by the editor renderer). |
+| `v1/connect/atlassian/route.ts` | 🔌 Opens a Jira connection attempt and reports how it is going. Pro only (`402`). |
+| `v1/connect/token/route.ts` | 🔌 For versions before attempts: exchanges an Atlassian code for the connection and stores it. Pro only (`402`); returns no tokens. |
+| `v1/connect/proxy/route.ts` | 🔌 Makes a GitHub or Jira call with the stored connection. Pro only (`402`), on every call; without Pro, deletes the connections. |
+| `v1/connect/disconnect/route.ts` | 🔌 Deletes a connection. Any plan. |
+| `v1/connect/atlassian/callback/route.ts` | 🔌 Where the browser returns from Atlassian: asks to confirm the account and redeems the code. Without an open attempt (older versions), it sends it back to the editor through `picode://connect/callback`. |
+| `v1/download/` · `v1/download/latest/` | `404` in v1 (unused), but authenticated and with plan checks. |
 
-La tabla completa de métodos y códigos de respuesta está más abajo, en *API endpoints*.
+The full table of methods and response codes is below, under *API endpoints*.
 
 ## 🔌 API endpoints
 

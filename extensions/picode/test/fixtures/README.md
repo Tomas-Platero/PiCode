@@ -1,1 +1,1 @@
-Programas de prueba que las pruebas compilan y abren ellas mismas: `computer-test-window.cs` es la ventana propia con la que se prueba el control del PC sin tocar nada más del escritorio.
+Test programs the tests compile and open themselves: `computer-test-window.cs` is the dedicated window used to test computer control without touching anything else on the desktop.

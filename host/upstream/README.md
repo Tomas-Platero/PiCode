@@ -1,11 +1,11 @@
-# upstream/ — 📌 El pin de procedencia
+# upstream/ — 📍 The provenance pin
 
-**Un único fichero que dice de dónde viene el árbol**: la versión y el commit exacto de VS Code del que desciende el árbol.
+**A single file that says where the tree comes from**: the exact VS Code version and commit the tree descends from.
 
-| Fichero | Qué hace |
+| File | What it does |
 | --- | --- |
-| `stable.json` | `{ tag, commit, repository }` — hoy VS Code `1.135.0`. Lo leen la build y los ADR cuando hay que justificar de qué parte somos fork. |
+| `stable.json` | `{ tag, commit, repository }` — today VS Code `1.135.0`. Read by the build and by the ADRs when justifying which part of the fork is ours. |
 
-**Cuándo se toca:** solo al traer una versión nueva de upstream. Ese trabajo es un *merge* contra el árbol y nada más cambia (la identidad vive en `product.json`, así que no se toca).
+**When to edit it:** only when bringing in a new upstream version. That work is a *merge* against the tree and nothing else changes (the identity lives in `product.json`, so it is not touched).
 
-El porqué de cada salto de versión está en [`docs/DECISIONS.md`](../../docs/DECISIONS.md) y el estado de la migración en [`docs/TAREAS.md`](../../docs/TAREAS.md).
+The reason behind each version jump is in [`docs/DECISIONS.md`](../../docs/DECISIONS.md) and the migration status is in [`docs/TAREAS.md`](../../docs/TAREAS.md).

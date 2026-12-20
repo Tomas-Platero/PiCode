@@ -61,4 +61,4 @@ los avisos son los del editor.
 - El tiempo con pi se cuenta por ventana; la marca compartida solo evita el aviso doble.
 - El informe no distingue el tiempo leyendo una respuesta del tiempo esperando: cuenta lo que hay
   entre entradas de la conversación.
-- La web (*What's New* en `PiCode-Website`) no tiene todavía la página de esta novedad.
+- La web (`PiCode-Website`) tiene la página de esta novedad en *What's New*.
