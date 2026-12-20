@@ -95,7 +95,7 @@ export function whatsNewHighlights(): readonly IWhatsNewHighlight[] {
 			plan: 'free',
 			icon: Codicon.sourceControl,
 			title: localize('picodeWhatsNew.changes.title', "Review and save your changes"),
-			summary: localize('picodeWhatsNew.changes.summary', "Changes is a page of its own now: what changed in your project, the difference line by line, and a commit with a message PiCode can write for you."),
+			summary: localize('picodeWhatsNew.changes.summary', "Changes is a page of its own now: what changed in your project, the differences line by line, and a commit with a message PiCode can write for you."),
 			points: [
 				localize('picodeWhatsNew.changes.point1', "Open it from the Changes icon, or from *Changes* in the sessions column in Agent."),
 				localize('picodeWhatsNew.changes.point2', "Double-click a file to move it between *Unstaged* and *Staged*. *Discard Changes* asks first."),
@@ -140,7 +140,7 @@ export function whatsNewHighlights(): readonly IWhatsNewHighlight[] {
 			plan: 'free',
 			icon: Codicon.zap,
 			title: localize('picodeWhatsNew.instant.title', "Chats that start right away"),
-			summary: localize('picodeWhatsNew.instant.summary', "PiCode now gets a new chat ready as soon as you open it, so your first message goes out at once instead of waiting for it."),
+			summary: localize('picodeWhatsNew.instant.summary', "PiCode now gets a new chat ready as soon as you open it, so your first message goes out right away, without waiting."),
 			points: [
 				localize('picodeWhatsNew.instant.point1', "There's nothing to turn on: every new chat is prepared this way."),
 				localize('picodeWhatsNew.instant.point2', "In our tests, a prepared chat sent the first message in under a second."),
@@ -196,7 +196,7 @@ export function whatsNewHighlights(): readonly IWhatsNewHighlight[] {
 			since: '5.0.0',
 			plan: 'free',
 			icon: Codicon.checklist,
-			title: localize('picodeWhatsNew.tasksTray.title', "What your chat is running, above the box"),
+			title: localize('picodeWhatsNew.tasksTray.title', "What your chat is running, above the message box"),
 			summary: localize('picodeWhatsNew.tasksTray.summary', "While a chat works, a line just above the message box says what is going on: the step of the plan it is on, the agents it started and the commands still running."),
 			points: [
 				localize('picodeWhatsNew.tasksTray.point1', "Open it to see each job, agent or chat that is working, with what it is doing right now and how long it has been running."),
@@ -228,7 +228,7 @@ export function whatsNewHighlights(): readonly IWhatsNewHighlight[] {
 			plan: 'free',
 			icon: Codicon.database,
 			title: localize('picodeWhatsNew.memoryTools.title', "Tools for your memory"),
-			summary: localize('picodeWhatsNew.memoryTools.summary', "The Memory page has a Tools tab for what you need around what PiCode remembers: a copy of everything, the memories saved before and after one, and project names written two ways."),
+			summary: localize('picodeWhatsNew.memoryTools.summary', "The Memory page has a Tools tab with extras for what PiCode remembers: a backup of everything, the memories saved before and after one, and project names written two ways."),
 			points: [
 				localize('picodeWhatsNew.memoryTools.point1', "*Backup copy* saves every memory to a file, and *Restore* adds the memories from a copy. Restoring never deletes what you already have, and doing it twice does not duplicate anything."),
 				localize('picodeWhatsNew.memoryTools.point2', "Open a memory to see what was saved before and after it in the same project."),
@@ -243,7 +243,7 @@ export function whatsNewHighlights(): readonly IWhatsNewHighlight[] {
 			plan: 'free',
 			icon: Codicon.database,
 			title: localize('picodeWhatsNew.memory.title', "Your memory, all in one place"),
-			summary: localize('picodeWhatsNew.memory.summary', "What PiCode remembers about your projects now has its own page, where you can read it, search it and check it's healthy — like Artifacts, beside the chat."),
+			summary: localize('picodeWhatsNew.memory.summary', "What PiCode remembers about your projects now has its own page beside the chat, like Artifacts. You can read it, search it and check that everything is in good shape."),
 			points: [
 				localize('picodeWhatsNew.memory.point1', "Search the memories of your project and narrow them down by type, scope and date."),
 				localize('picodeWhatsNew.memory.point2', "The Status tab checks that the memory is working and tells you straight away if it isn't answering."),
@@ -662,7 +662,7 @@ export function whatsNewHighlights(): readonly IWhatsNewHighlight[] {
 			title: localize('picodeWhatsNew.chatVisuals.title', "Answers you can take in at a glance"),
 			summary: localize('picodeWhatsNew.chatVisuals.summary', "When numbers tell the story better, PiCode draws them right in the chat: key figures, bars and tables, in your theme's colours."),
 			points: [
-				localize('picodeWhatsNew.chatVisuals.point1', "Good news shows in green and problems in red, so what matters stands out."),
+				localize('picodeWhatsNew.chatVisuals.point1', "Green marks what went well and red marks problems, so what matters stands out."),
 				localize('picodeWhatsNew.chatVisuals.point2', "Curious what's behind a chart? Show source has the data."),
 			],
 			preview: 'chatVisual',
@@ -1038,7 +1038,7 @@ export function whatsNewHighlights(): readonly IWhatsNewHighlight[] {
 			points: [
 				localize('picodeWhatsNew.changedFiles.point1', "Each file shows how many lines were added and removed."),
 				localize('picodeWhatsNew.changedFiles.point2', "Click a file and its changes come into view."),
-				localize('picodeWhatsNew.changedFiles.point3', "It is new, so it starts off: the button below turns it on."),
+				localize('picodeWhatsNew.changedFiles.point3', "It starts off because it's new. The button below turns it on."),
 			],
 			preview: 'changedFiles',
 			action: 'fileList',
@@ -1111,7 +1111,7 @@ export function whatsNewHighlights(): readonly IWhatsNewHighlight[] {
 			title: localize('picodeWhatsNew.issues.title', "GitHub and Jira issues"),
 			summary: localize('picodeWhatsNew.issues.summary', "What was reported on your project, right beside your code and ready to hand to the agent."),
 			points: [
-				localize('picodeWhatsNew.issues.point1', "Only what matters here: each folder shows its own repository or Jira space."),
+				localize('picodeWhatsNew.issues.point1', "Each folder shows its own repository or Jira space."),
 				localize('picodeWhatsNew.issues.point2', "A real Jira board: drag cards between columns, or open an issue to edit it."),
 				localize('picodeWhatsNew.issues.point3', "\"Fix with PiCode\" prepares the issue in a new chat. You send it when you are ready."),
 			],
@@ -1143,7 +1143,7 @@ export function whatsNewHighlights(): readonly IWhatsNewHighlight[] {
 			points: [
 				localize('picodeWhatsNew.account.point1', "Sign up free with email, Google or GitHub."),
 				localize('picodeWhatsNew.account.point2', "Your plan, sync and connections, all in one window."),
-				localize('picodeWhatsNew.account.point3', "Pro only adds: nothing you use today goes away."),
+				localize('picodeWhatsNew.account.point3', "Pro adds features and takes nothing away from what you use today."),
 			],
 			preview: 'plans',
 			action: 'openAccount',

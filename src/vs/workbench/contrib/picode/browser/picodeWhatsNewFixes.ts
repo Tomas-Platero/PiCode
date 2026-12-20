@@ -165,7 +165,7 @@ export function whatsNewFixes(): readonly IWhatsNewFix[] {
 		},
 		{
 			since: '3.1.26',
-			text: localize('picodeWhatsNew.fix.gentleUpdateSafety', "**Updates that can't break PiCode.** PiCode now offers only the versions it has already tested, and if a new one still doesn't work, it quietly goes back to the previous one on its own — so your answers keep working, also with NaN models."),
+			text: localize('picodeWhatsNew.fix.gentleUpdateSafety', "**Updates that can't break PiCode.** PiCode now offers only the versions it has already tested, and if a new one still doesn't work, it goes back to the previous one on its own, so your answers keep working, also with NaN models."),
 		},
 		{
 			since: '3.1.25',
@@ -421,7 +421,7 @@ export function whatsNewFixes(): readonly IWhatsNewFix[] {
 		},
 		{
 			since: '2.4.4',
-			text: localize('picodeWhatsNew.fix.autoEverything', "**Automatic really means everything.** PiCode, its agent, packages and your extensions now update on their own, quietly, without a single console window popping up. And never in the middle of an answer."),
+			text: localize('picodeWhatsNew.fix.autoEverything', "**Automatic covers everything.** PiCode, its agent, packages and your extensions now update on their own, without opening a console window, and never in the middle of an answer."),
 		},
 		{
 			since: '2.4.4',
