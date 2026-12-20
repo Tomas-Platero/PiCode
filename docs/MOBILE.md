@@ -4,9 +4,9 @@ Use PiCode from your phone: start a chat, continue one from the computer, answer
 
 ## What the owner sees
 
-- **Where:** *Settings › Preferences › Remote Mobile*. It is off until you turn it on. The first time, a short window explains what it does.
+- **Where:** *Settings › Remote Mobile*. It is off until you turn it on. The first time, a short window explains what it does.
 - **Turn on:** the switch, or the commands *Turn On Remote Mobile* and *Turn Off Remote Mobile*. A phone icon in the status bar shows how many phones are connected, and turns to a warning when something needs attention. Click it to open the page.
-- **Address and away from home:** you do not choose. PiCode picks one network address by itself (a real local network address first, then Tailscale, then this computer alone) and opens the away-from-home tunnel on by default, so the phone also works on mobile data or another Wi-Fi. Public addresses and "every network" are never used. The first time on a local network, Windows may ask to allow PiCode.
+- **Address and away from home:** you do not choose. PiCode picks one network address by itself (a real local network address first, and this computer alone as a last resort) and opens the away-from-home tunnel by default, so the phone also works on mobile data or another Wi-Fi. Public addresses and "every network" are never used. The first time on a local network, Windows may ask to allow PiCode.
 - **Folders:** tick the folders the phone may work in, from the ones open in PiCode, or add one. Drive roots, your user folder, Windows folders and PiCode's own data are refused. With none ticked, the phone can start nothing.
 - **Pair a phone:** *Pair a Phone…* opens a window with a QR and a code to type, which works once for 2 minutes. When the away-from-home tunnel is ready the QR carries that public address and the app connects with normal TLS; while it is still getting ready, the QR falls back to the local address and shows the certificate fingerprint. Scan it in the app; there is no link to copy. The window says when the phone is in.
 - **Phones:** the list shows each phone, when it was last seen and whether it is connected now. *Revoke* disconnects it at once.
@@ -80,7 +80,7 @@ The phone records a 16 kHz mono WAV (up to 60 s) and sends a `transcribe` frame;
 
 The Remote Mobile page owns a few settings the phone only reflects, stored under `picode.mobile.*` (machine scope):
 
-- **New phone sessions:** `defaultModel` (`provider/model`, empty means the pi profile default), `defaultThinking` (`default` or off/minimal/low/medium/high/xhigh/max) and `defaultPlan` (start in plan mode). The bridge passes them to pi as `--model` / `--thinking` and writes the plan flag before a fresh session starts; resumed conversations keep their own settings.
+- **New phone sessions:** `defaultModel` (`provider/model`, chosen from the list of available models in the page; empty means the profile default), `defaultThinking` (`default` or off/minimal/low/medium/high/xhigh/max) and `defaultPlan` (start in plan mode). The bridge passes them to pi as `--model` / `--thinking` and writes the plan flag before a fresh session starts; resumed conversations keep their own settings.
 - **Voice from the phone:** `voiceEnabled` (master switch; when off the server refuses `transcribe` and the phone hides the microphone), `voiceLanguage` (for example `es`; empty follows the phone's language) and `voiceInterim` (live interim sketches). The page also shows the read-only transcription backend status (Whisper/OpenAI/Deepgram, model and readiness); API keys stay on the computer.
 
 The bridge delivers them as `mobile_settings` after pair/auth and pushes changes with a `shared_settings` message to the running child, so changing them never restarts the bridge or closes phone sessions.

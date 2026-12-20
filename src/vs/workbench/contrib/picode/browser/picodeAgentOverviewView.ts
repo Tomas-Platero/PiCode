@@ -756,7 +756,7 @@ export class PicodeAgentOverview extends Disposable {
 			const label = append(row, $('span.picode-overview-label'));
 			append(label, $('span.picode-overview-added')).textContent = `+${knownDiff.added.toLocaleString()}`;
 			append(label, $('span.picode-overview-removed')).textContent = `−${knownDiff.removed.toLocaleString()}`;
-			row.title = localize('picode.overview.openChanges', "{0} — open the changes", filesLabel);
+			row.title = localize('picode.overview.openChanges', "{0}: open the changes", filesLabel);
 			row.classList.add('clickable');
 			this.renderDisposables.add(addDisposableListener(row, EventType.CLICK, e => {
 				if (!(e.target instanceof HTMLElement && e.target.closest('button'))) {

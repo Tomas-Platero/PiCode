@@ -1789,7 +1789,7 @@ export class ProviderListSettingWidget extends AbstractListSettingWidget<IProvid
 			profileSeparatorLabel: localize('picode.profileProviders', "From your profile"),
 			profileModels: localize('picode.profileProviderModels', "models"),
 			profileCredential: localize('picode.profileProviderCredential', "sign-in"),
-			profileRowTooltip: localize('picode.profileProviderTooltip', "PiCode knows this provider from its own profile — a package, a subscription. It has no row in this form to edit; the status view shows it in full."),
+			profileRowTooltip: localize('picode.profileProviderTooltip', "PiCode knows this provider from its own profile (a package or a subscription). There is no row to edit here; the status view shows it in full."),
 		};
 	}
 }

@@ -183,7 +183,7 @@ export class PicodeStatusSection extends Disposable implements IAICustomizationM
 		this.hero = DOM.append(this.root, $('.picode-status-hero'));
 		this.cardsContainer = DOM.append(this.root, $('.picode-status-cards'));
 		this.emptyContainer = DOM.append(this.root, $('.picode-status-empty'));
-		this.emptyContainer.textContent = localize('picodeStatusSectionEmpty', "The status is not available yet — it will appear in a moment.");
+		this.emptyContainer.textContent = localize('picodeStatusSectionEmpty', "The status is not available yet. It will appear in a moment.");
 		this.noMatch = DOM.append(this.root, $('.picode-status-empty.picode-status-nomatch'));
 
 		this.interval = setInterval(() => {
@@ -296,7 +296,7 @@ export class PicodeStatusSection extends Disposable implements IAICustomizationM
 		this.cards = [];
 
 		if (data === undefined) {
-			this.emptyContainer.textContent = localize('picodeStatusSectionEmpty', "The status is not available yet — it will appear in a moment.");
+			this.emptyContainer.textContent = localize('picodeStatusSectionEmpty', "The status is not available yet. It will appear in a moment.");
 			this.noMatch.textContent = '';
 			return;
 		}

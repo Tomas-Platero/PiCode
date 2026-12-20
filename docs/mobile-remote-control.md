@@ -1,6 +1,6 @@
 # Phone remote control inside PiCode (plan)
 
-> Status: plan only, no code yet. Written from a read of `PiCode-mobile` (`PLAN.md`, `docs/PARITY-AND-DESIGN.md`, `CLAUDE.md`, `bridge/src/*`) and of this repo. Items marked **verify** are assumptions to measure in slice 0.
+> Status: implemented; this page is the original design plan, kept for history. Current behavior is in [`MOBILE.md`](MOBILE.md) and [`MOBILE-RELE.md`](MOBILE-RELE.md). Parts of this plan were later replaced: there is no address picker, no Tailscale mention in the UI, and the page is under *Settings › Remote Mobile*. Written from a read of `PiCode-mobile` (`PLAN.md`, `docs/PARITY-AND-DESIGN.md`, `CLAUDE.md`, `bridge/src/*`) and of this repo. Items marked **verify** are assumptions to measure in slice 0.
 
 ## 1. Context
 

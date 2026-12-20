@@ -103,7 +103,7 @@ export class PiCodeAccountContribution extends Disposable implements IWorkbenchC
 				await clearHandover();
 				logService.info('[picode.account] adopted the session the setup signed in with.');
 				await publishSession(email);
-				notificationService.info(localize('picode.account.adopted', "Signed in to PiCode{0} — the sign-in you completed in the setup.", email.length > 0 ? ` as ${email}` : ''));
+				notificationService.info(localize('picode.account.adopted', "Signed in to PiCode{0}. You completed this sign-in in the setup.", email.length > 0 ? ` as ${email}` : ''));
 			} catch (error) {
 				logService.warn('[picode.account] the setup session could not be adopted', error);
 			} finally {
@@ -252,7 +252,7 @@ export class PiCodeAccountContribution extends Disposable implements IWorkbenchC
 			void clearHandover();
 			// Said on screen, not only in a log: the setup promised a browser, and a promise nobody
 			// can see the outcome of is the thing that made this look broken.
-			notificationService.info(localize('picode.account.starting', "Signing you in to PiCode — your browser should open in a moment."));
+			notificationService.info(localize('picode.account.starting', "Signing you in to PiCode. Your browser should open in a moment."));
 			authenticationService.createSession(PICODE_AUTH_PROVIDER_ID, [], { activateImmediate: true }).then(
 				session => {
 					logService.info('[picode.account] signed in from the setup request.');

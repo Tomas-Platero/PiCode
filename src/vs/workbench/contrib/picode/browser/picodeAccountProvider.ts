@@ -429,7 +429,7 @@ export class PiCodeAccountProvider extends Disposable implements IAuthentication
 		const response = await this._postJson<{ customToken?: string; plan?: string }>(`${this._config.webOrigin}/api/auth/editor-exchange`, { code }, 'finishing the sign-in');
 		if (response.statusCode !== 200 || !response.json?.customToken) {
 			// The most common failure is a code that expired or was already used.
-			throw new Error(localize('picode.account.codeExchangeFailed', "Sign-in could not be completed. The sign-in request may have expired or was already used — please try signing in again."));
+			throw new Error(localize('picode.account.codeExchangeFailed', "Sign-in could not be completed. The sign-in request may have expired or was already used. Please try signing in again."));
 		}
 		// Kept only to say it beside the account (Free / Pro); nothing is decided with it.
 		const plan = typeof response.json.plan === 'string' ? response.json.plan.trim().toLowerCase() : '';

@@ -356,7 +356,7 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration).regis
 					},
 					key: {
 						type: 'string',
-						description: localize('picode.providers.key', "The provider's key. Leave it empty when the endpoint needs none. To keep the key out of your settings, write `$NAME` instead — PiCode then reads it from an environment variable called NAME when it runs."),
+						description: localize('picode.providers.key', "The provider's key. Leave it empty when the endpoint needs none. To keep the key out of your settings, write `$NAME` instead. PiCode then reads it from an environment variable called NAME when it runs."),
 					},
 				},
 			},

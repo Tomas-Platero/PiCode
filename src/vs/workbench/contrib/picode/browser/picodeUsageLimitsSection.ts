@@ -311,7 +311,7 @@ export class PicodeUsageLimitsSection extends Disposable implements IAICustomiza
 			if (this.fingerprint === undefined) {
 				DOM.clearNode(this.body);
 		this.body.removeAttribute('aria-busy');
-				DOM.append(this.body, $('.picode-limits-empty')).textContent = localize('picodeUsageLimitsUnavailable', "Your limits are not available yet — they will appear in a moment.");
+				DOM.append(this.body, $('.picode-limits-empty')).textContent = localize('picodeUsageLimitsUnavailable', "Your limits are not available yet. They will appear in a moment.");
 			}
 			return;
 		}
@@ -389,7 +389,7 @@ export class PicodeUsageLimitsSection extends Disposable implements IAICustomiza
 		const empty = DOM.append(this.body, $('.picode-limits-none'));
 		DOM.append(empty, $('.picode-limits-none-icon')).appendChild(renderIcon(Codicon.graph));
 		DOM.append(empty, $('.picode-limits-none-title')).textContent = localize('picodeUsageLimitsNoneTitle', "No plan limits to show");
-		DOM.append(empty, $('.picode-limits-none-text')).textContent = localize('picodeUsageLimitsNoneText', "Sign in to a provider with a plan — NaN, ChatGPT or Claude — and its limits appear here.");
+		DOM.append(empty, $('.picode-limits-none-text')).textContent = localize('picodeUsageLimitsNoneText', "Sign in to a provider with a plan, such as NaN, ChatGPT or Claude, and its limits appear here.");
 		const button = this.renderDisposables.add(new Button(empty, { ...defaultButtonStyles, supportIcons: true }));
 		button.label = `$(${Codicon.plug.id}) ${localize('picodeUsageLimitsOpenProviders', "Open providers")}`;
 		button.element.classList.add('picode-limits-btn');
@@ -506,8 +506,8 @@ export class PicodeUsageLimitsSection extends Disposable implements IAICustomiza
 				DOM.append(toggle, $('span.picode-limits-alert-percent')).textContent = `${alert.percent}%`;
 				DOM.append(toggle, $('span.picode-limits-alert-switch'));
 				toggle.title = alert.enabled
-					? localize('picodeUsageAlertsTurnOff', "On — click to switch off")
-					: localize('picodeUsageAlertsTurnOn', "Off — click to switch on");
+					? localize('picodeUsageAlertsTurnOff', "On. Click to switch off")
+					: localize('picodeUsageAlertsTurnOn', "Off. Click to switch on");
 				toggle.setAttribute('aria-label', localize('picodeUsageAlertsAria', "Alert at {0}%", alert.percent));
 				onClick(toggle, () => toggleUsageAlert(this.storageService, alert.id));
 				const remove = DOM.append(chip, $('button.picode-limits-alert-remove', { type: 'button' }));

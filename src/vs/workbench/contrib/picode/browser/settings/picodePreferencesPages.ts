@@ -749,7 +749,7 @@ registerPage({
 		page.switchRow({
 			key: 'extensions.autoUpdate',
 			name: localize('picodeSetExtensionAutoUpdate', "Update extensions automatically"),
-			description: localize('picodeSetExtensionAutoUpdateDesc', "New versions install quietly in the background."),
+			description: localize('picodeSetExtensionAutoUpdateDesc', "New versions install in the background."),
 			read: stored => stored !== false,
 			write: on => on,
 		});

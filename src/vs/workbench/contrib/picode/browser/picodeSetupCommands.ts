@@ -49,7 +49,7 @@ CommandsRegistry.registerCommand({
 	handler: async (accessor: ServicesAccessor): Promise<void> => {
 		const authenticationService = accessor.get(IAuthenticationService);
 		const notificationService = accessor.get(INotificationService);
-		notificationService.info(localize('picode.account.starting', "Signing you in to PiCode — your browser should open in a moment."));
+		notificationService.info(localize('picode.account.starting', "Signing you in to PiCode. Your browser should open in a moment."));
 		try {
 			const session = await authenticationService.createSession(PICODE_AUTH_PROVIDER_ID, [], { activateImmediate: true });
 			notificationService.info(localize('picode.account.signedIn', "Signed in to PiCode as {0}.", session.account.label));

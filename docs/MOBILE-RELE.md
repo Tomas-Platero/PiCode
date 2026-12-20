@@ -10,7 +10,7 @@
 El móvil habla con PiCode desde cualquier red, sin abrir puertos, sin Tailscale y sin desplegar ningún
 servidor propio. **Es otro camino hasta el mismo servidor**: los mensajes (`protocol.ts`), el emparejado,
 las carpetas permitidas y «revocar» no cambian. Arranca y se para con *Remote Mobile*: un solo
-interruptor, sin ajuste ni paso aparte; la persona no elige entre red local, Tailscale o fuera de casa y
+interruptor, sin ajuste ni paso aparte; la persona no elige red ni interruptor de fuera de casa y
 la dirección de red se elige sola.
 
 ```
@@ -31,8 +31,8 @@ móvil ──wss (TLS normal)──▶ OpenTunnel (solo enruta) ──▶ client
   en casa funciona al momento.
 - **Dirección de red automática:** la persona ya no elige interfaz. `chooseAddress` usa la dirección
   local real primero (`192.168.x.x`, luego `10.x.x.x`, luego el resto, y las tarjetas virtuales
-  WSL/Hyper-V/Docker al final), después Tailscale y, si no hay otra, este equipo. Una dirección elegida
-  a mano se respeta mientras exista; si desaparece al cambiar de red, se usa sola la mejor disponible.
+  WSL/Hyper-V/Docker al final) y, si no hay otra, este equipo. Una dirección elegida a mano se respeta
+  mientras exista; si desaparece al cambiar de red, se usa sola la mejor disponible.
 - La identidad del túnel (dirección, token y clave privada) la guarda el SDK bajo
   `<datos de usuario>/mobile/opentunnel/default/`, fuera del perfil de pi que viaja en la nube. Se
   conserva entre arranques (misma dirección); no hay que emparejar de nuevo.
