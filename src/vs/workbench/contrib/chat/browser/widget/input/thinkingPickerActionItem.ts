@@ -217,8 +217,10 @@ export class ThinkingPickerActionItem extends ChatInputPickerActionViewItem {
 		const display = level ? capitalize(level) : localize('thinkingLevel.default', "Default");
 
 		const parts: (HTMLElement | string)[] = [...renderLabelWithIcons(`$(${Codicon.sparkle.id})`)];
-		// In the compact layout only the icon is shown, like the other input chips.
-		if (!this.pickerOptions.compact.get()) {
+		// Only the icon in a compact layout, and in a narrow chat (the Editor layout's side panel),
+		// so the chips that toggle something - Plan above all - keep their room in the bar.
+		const collapsed = this.pickerOptions.compact.get() || this.pickerOptions.narrow?.get() === true;
+		if (!collapsed) {
 			parts.push(dom.$('span.chat-input-picker-label', undefined, display));
 		}
 		dom.reset(element, ...parts);

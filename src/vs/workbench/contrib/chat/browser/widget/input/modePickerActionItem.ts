@@ -309,7 +309,7 @@ export class ModePickerActionItem extends ChatInputPickerActionViewItem {
 		}
 
 		const labelElements = [];
-		const collapsed = this.pickerOptions.compact.get();
+		const collapsed = this.pickerOptions.compact.get() || this.pickerOptions.narrow?.get() === true;
 		if (icon) {
 			labelElements.push(...renderLabelWithIcons(`$(${icon.id})`));
 		}

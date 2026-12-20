@@ -163,8 +163,8 @@
 
 .monaco-workbench .interactive-session .interactive-input-part:not(.compact) .chat-input-toolbars .action-item > .action-label.picode-worktree-box {
 	box-sizing: border-box;
-	min-height: 22px !important;
-	height: 22px;
+	min-height: 26px !important;
+	height: 26px;
 }
 
 /* The branch of the chat in front, in the chat input. */

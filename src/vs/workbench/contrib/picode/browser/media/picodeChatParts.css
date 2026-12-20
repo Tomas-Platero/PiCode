@@ -212,25 +212,193 @@
 	padding-bottom: 10px;
 }
 
-/* The toolbar's icons at the size of the rest of the editor (they were drawn at 11-12px). */
-.monaco-workbench .interactive-session .interactive-input-part:not(.compact) .chat-input-toolbars .action-item .action-label.codicon {
+/* -- the chat bar: one row of quiet pills ---------------------------------------------------- */
+
+/* The controls over the chat box (attach, model, effort, plan, profile, usage, branch, tools,
+   overflow) come from several components, and each one brought its own height, padding and
+   hover. Here they all share one measure: a 26px control, a rounded square for icons and a pill
+   for the chips with a word in them. In the narrow Editor layout the words beside the model give
+   way first, so the Plan switch stays in sight instead of moving to the overflow menu. */
+
+.monaco-workbench .interactive-session .interactive-input-part:not(.compact) .chat-input-toolbars {
+	align-items: center;
+	gap: 6px;
+}
+
+/* The bar is its own size query: when the chat is narrow (the Editor layout's side panel) the
+   model's name gets a tighter cut, so the model, the Plan switch and the effort icon still fit
+   on the row without sending any of them to the overflow menu. */
+.monaco-workbench .interactive-session .interactive-input-part:not(.compact) .chat-input-toolbar {
+	container-type: inline-size;
+	container-name: picode-chat-bar;
+}
+
+@container picode-chat-bar (max-width: 460px) {
+	.chat-input-toolbar .chat-input-picker-item .model-picker-name .chat-input-picker-label {
+		max-width: 64px;
+	}
+}
+
+.monaco-workbench .interactive-session .interactive-input-part:not(.compact) .chat-input-toolbar .actions-container {
+	gap: 2px;
+}
+
+/* The slot around a control draws nothing; the pill is the whole surface. */
+.monaco-workbench .interactive-session .interactive-input-part:not(.compact) .chat-input-toolbar .action-item,
+.monaco-workbench .interactive-session .interactive-input-part:not(.compact) .chat-input-toolbar .action-item:hover,
+.monaco-workbench .interactive-session .interactive-input-part:not(.compact) .chat-input-toolbar .action-item:focus-within {
+	display: flex;
+	align-items: center;
+	min-height: 0;
+	padding: 0;
+	border: none;
+	outline: none;
+	background: none;
+	box-shadow: none;
+}
+
+.monaco-workbench .interactive-session .interactive-input-part:not(.compact) .chat-input-toolbar .action-item .action-label:not(.model-picker-split) {
 	box-sizing: border-box;
-	width: 28px;
-	height: 28px;
-	padding: 6px;
-	font-size: 16px !important;
-	line-height: 16px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 5px;
+	height: 26px;
+	min-height: 26px;
+	max-width: 100%;
+	padding: 0 9px;
+	border: 1px solid transparent;
+	border-radius: 999px;
+	background: transparent;
+	color: var(--vscode-descriptionForeground);
+	font-size: 12px;
+	font-weight: 500;
+	line-height: 1;
+	white-space: nowrap;
+	overflow: hidden;
+	transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+
+/* The model choice is two buttons side by side (the model's name and its settings); each one is
+   a small pill inside the slot, on the same line as everything else. */
+.monaco-workbench .interactive-session .interactive-input-part:not(.compact) .chat-input-toolbar .action-item > .action-label.model-picker-split {
+	padding: 0;
+	border: 0;
+	background: transparent;
+}
+
+.monaco-workbench .interactive-session .interactive-input-part:not(.compact) .chat-input-toolbar .action-item > .action-label.model-picker-split .model-picker-section {
+	display: flex;
+	align-items: center;
+	gap: 5px;
+	height: 24px;
+	padding: 0 6px;
+	border-radius: 8px;
+	font-size: 12px;
+	font-weight: 500;
+	color: var(--vscode-foreground);
+}
+
+.monaco-workbench .interactive-session .interactive-input-part:not(.compact) .chat-input-toolbar .action-item .action-label .codicon {
+	font-size: 14px;
+}
+
+/* Icons: a rounded square of the same height, centred on the bar. A picker that lost its word
+   (compact or narrow chat) reads as one of them. */
+.monaco-workbench .interactive-session .interactive-input-part:not(.compact) .chat-input-toolbar .action-item .action-label.codicon[class*='codicon-'],
+.monaco-workbench .interactive-session .interactive-input-part:not(.compact) .chat-input-toolbar .chat-input-picker-item .action-label.compact:not(:has(.chat-input-picker-label)) {
+	width: 26px;
+	min-width: 26px;
+	height: 26px;
+	padding: 0;
+	border-color: transparent;
+	border-radius: 8px;
+	justify-content: center;
+}
+
+.monaco-workbench .interactive-session .interactive-input-part:not(.compact) .chat-input-toolbar .chat-input-picker-item .action-label.model-picker-split.compact .model-picker-section {
+	height: 26px;
+	padding: 0 5px;
 	border-radius: 8px;
 }
 
-/* And the chips beside them (model, reasoning, plan, profile) a touch larger. */
-.monaco-workbench .interactive-session .interactive-input-part:not(.compact) .chat-input-toolbars .action-item .action-label:not(.codicon) {
-	font-size: 12.5px;
-	min-height: 28px;
+.monaco-workbench .interactive-session .interactive-input-part:not(.compact) .chat-input-toolbar .action-item .action-label.codicon[class*='codicon-'] {
+	font-size: 15px;
 }
 
-.monaco-workbench .interactive-session .interactive-input-part:not(.compact) .chat-input-toolbars .action-item .action-label:not(.codicon) .codicon {
-	font-size: 14px !important;
+/* A picker and the Plan switch are choices: a hairline tells them from the bare icons. */
+.monaco-workbench .interactive-session .interactive-input-part:not(.compact) .chat-input-toolbar .chat-input-picker-item .action-label:has(.chat-input-picker-label),
+.monaco-workbench .interactive-session .interactive-input-part:not(.compact) .chat-input-toolbar .action-item > .action-label.picode-plan-chip {
+	border-color: color-mix(in srgb, var(--vscode-foreground) 12%, transparent);
+	color: var(--vscode-foreground);
+}
+
+/* One hover everywhere: a soft wash, never a box. */
+.monaco-workbench .interactive-session .interactive-input-part:not(.compact) .chat-input-toolbar .action-item .action-label:hover,
+.monaco-workbench .interactive-session .interactive-input-part:not(.compact) .chat-input-toolbar .action-item .action-label[aria-expanded="true"] {
+	background: var(--vscode-toolbar-hoverBackground);
+	color: var(--vscode-foreground);
+	border-color: color-mix(in srgb, var(--vscode-foreground) 22%, transparent);
+}
+
+/* Plan, on: filled like the primary button, so a glance says the chat is planning. */
+.monaco-workbench .interactive-session .interactive-input-part:not(.compact) .chat-input-toolbar .action-item > .action-label.picode-plan-chip.on,
+.monaco-workbench .interactive-session .interactive-input-part:not(.compact) .chat-input-toolbar .action-item > .action-label.picode-plan-chip.on:hover {
+	background: var(--vscode-button-background);
+	border-color: var(--vscode-button-background);
+	color: var(--vscode-button-foreground);
+}
+
+.monaco-workbench .interactive-session .interactive-input-part:not(.compact) .chat-input-toolbar .action-item > .action-label.picode-plan-chip.on .codicon {
+	color: var(--vscode-button-foreground) !important;
+}
+
+/* The usage ring is a dial with its own colours; it keeps the slot, not the hairline. */
+.monaco-workbench .interactive-session .interactive-input-part:not(.compact) .chat-input-toolbar .action-item > .action-label.picode-usage-meter {
+	width: 26px;
+	min-width: 26px;
+	padding: 0;
+	border-color: transparent;
+	border-radius: 8px;
+}
+
+/* "Separate branch" keeps its own on and unavailable states inside the pill. */
+.monaco-workbench .interactive-session .interactive-input-part:not(.compact) .chat-input-toolbar .action-item > .action-label.picode-worktree-box.on,
+.monaco-workbench .interactive-session .interactive-input-part:not(.compact) .chat-input-toolbar .action-item > .action-label.picode-worktree-box.on:hover {
+	border-color: color-mix(in srgb, var(--vscode-focusBorder) 60%, transparent);
+	background: color-mix(in srgb, var(--vscode-focusBorder) 18%, transparent);
+	color: var(--vscode-foreground);
+}
+
+.monaco-workbench .interactive-session .interactive-input-part:not(.compact) .chat-input-toolbar .action-item > .action-label.picode-worktree-box.unavailable,
+.monaco-workbench .interactive-session .interactive-input-part:not(.compact) .chat-input-toolbar .action-item > .action-label.picode-worktree-box.unavailable:hover {
+	border-color: transparent;
+	background: transparent;
+	color: var(--vscode-disabledForeground);
+	cursor: default;
+}
+
+.monaco-workbench .interactive-session .interactive-input-part:not(.compact) .chat-input-toolbar .action-item > .action-label.picode-branch-chip {
+	color: var(--vscode-descriptionForeground);
+}
+
+.monaco-workbench .interactive-session .interactive-input-part:not(.compact) .chat-input-toolbar .action-item > .action-label.picode-branch-chip .picode-branch-chip-name {
+	min-width: 0;
+}
+
+/* The controls on the right (send, stop, mic) match the bar's height. */
+.monaco-workbench .interactive-session .interactive-input-part:not(.compact) .chat-input-toolbars > .chat-execute-toolbar .action-item .action-label.codicon {
+	box-sizing: border-box;
+	width: 26px;
+	height: 26px;
+	padding: 0;
+	font-size: 15px !important;
+	line-height: 16px;
+}
+
+.monaco-workbench .interactive-session .interactive-input-part:not(.compact) .chat-input-toolbars > .chat-execute-toolbar .action-item > .action-label:not(.codicon) {
+	font-size: 12px;
+	min-height: 26px;
 }
 
 /* -- What you wrote: always a bubble of your own, on the right, with your name ------------------ */

@@ -173,7 +173,6 @@ import { SessionTypePickerActionItem } from './sessionTargetPickerActionItem.js'
 import { WorkspacePickerActionItem } from './workspacePickerActionItem.js';
 import { ChatContextUsageWidget } from '../../widgetHosts/viewPane/chatContextUsageWidget.js';
 import { Target } from '../../../common/promptSyntax/promptTypes.js';
-import { ConfigureToolsAction } from '../../actions/chatToolActions.js';
 import { InlineCompletionsController } from '../../../../../../editor/contrib/inlineCompletions/browser/controller/inlineCompletionsController.js';
 import { PlaceholderTextContribution } from '../../../../../../editor/contrib/placeholderText/browser/placeholderTextContribution.js';
 
@@ -183,7 +182,13 @@ const INPUT_EDITOR_MAX_HEIGHT = 250;
 const INPUT_EDITOR_LINE_HEIGHT = 20;
 const INPUT_EDITOR_PADDING = { compact: { top: 2, bottom: 2 }, default: { top: 12, bottom: 12 } };
 const CachedLanguageModelsKey = 'chat.cachedLanguageModels.v2';
-const CHAT_INPUT_PICKER_COLLAPSE_WIDTH = 280;
+const CHAT_INPUT_PICKER_COLLAPSE_WIDTH = 360;
+/**
+ * Below this width the bar drops the words off the pickers beside the model (the effort level and
+ * any other picker with a word), so the model keeps readable room and the Plan switch is never
+ * pushed into the overflow menu of a narrow chat - the Editor layout's side panel.
+ */
+const CHAT_INPUT_NARROW_WIDTH = 520;
 /**
  * Room the thinking chip needs to show its icon and its word ("Default" or a level's name) without
  * being squeezed to an ellipsis. Below the collapse width the chip is icon-only, so it goes back to
@@ -191,6 +196,17 @@ const CHAT_INPUT_PICKER_COLLAPSE_WIDTH = 280;
  */
 const THINKING_PICKER_MIN_WIDTH = 132;
 const MODE_PICKER_MIN_WIDTH = 96;
+/** Room the model chip keeps for its name before the bar sends other chips to the overflow menu. */
+const MODEL_PICKER_MIN_WIDTH = 112;
+/** The least room each text chip keeps before the responsive bar moves it to the overflow menu. */
+const TEXT_CHIP_MIN_WIDTHS = new Map<string, number>([
+	['picode.chat.planChip', 68],
+	['picode.chat.profileChip', 84],
+	['picode.chat.branchChip', 84],
+	['picode.chat.worktreeBox', 128],
+]);
+/** Every control in the bar, icon or word, sits in a 26px slot before it may shrink. */
+const CHAT_INPUT_CHIP_MIN_WIDTH = 26;
 const PERMISSION_LEVEL_OPTION_ID = 'permissionLevel';
 
 export interface IChatInputStyles {
@@ -3390,28 +3406,27 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
 			return !hasDraftTarget && (!target || (!!resource && isEqual(target, resource)));
 		});
 
+		const narrowChips = derived(reader => this._stableInputPartWidth.read(reader) < CHAT_INPUT_NARROW_WIDTH);
 		const pickerOptions: IChatInputPickerOptions = {
 			getOverflowAnchor: () => this.inputActionsToolbar.getElement(),
 			actionContext: { widget },
 			compact: derived(reader => this._stableInputPartWidth.read(reader) < CHAT_INPUT_PICKER_COLLAPSE_WIDTH),
+			narrow: narrowChips,
 		};
 		const primarySessionPickerOptions: IChatInputPickerOptions = {
 			...pickerOptions,
 			compact: constObservable(true),
+			narrow: constObservable(false),
 		};
 		const secondaryPickerOptions: IChatInputPickerOptions = {
 			...pickerOptions,
 			getOverflowAnchor: () => this.secondaryToolbar.getElement(),
 			compact: constObservable(true),
+			narrow: constObservable(false),
 		};
 
 		this._register(dom.addStandardDisposableListener(toolbarsContainer, dom.EventType.CLICK, e => this.inputEditor.focus()));
 		this._register(dom.addStandardDisposableListener(this.attachmentsContainer, dom.EventType.CLICK, e => this.inputEditor.focus()));
-		const shorterChatInputActionIds = new Set<string>([
-			OpenModePickerAction.ID,
-			OpenThinkingPickerAction.ID,
-			ConfigureToolsAction.ID,
-		]);
 		this.inputActionsToolbar = this._register(this.instantiationService.createInstance(MenuWorkbenchToolBar, this.options.renderInputToolbarBelowInput ? this.attachmentsContainer : toolbarsContainer, MenuId.ChatInput, {
 			telemetrySource: this.options.menus.telemetrySource,
 			menuOptions: { shouldForwardArgs: true },
@@ -3421,17 +3436,26 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
 				enabled: true,
 				kind: 'last',
 				minItems: 1,
-				actionMinWidth: 48,
+				actionMinWidth: CHAT_INPUT_CHIP_MIN_WIDTH,
 				getActionMinWidth: action => {
-					if (action.id === OpenModePickerAction.ID && !pickerOptions.compact.get()) {
-						return MODE_PICKER_MIN_WIDTH;
+					const compact = pickerOptions.compact.get();
+					const narrow = narrowChips.get();
+					if (action.id === OpenModelPickerAction.ID) {
+						return compact ? CHAT_INPUT_CHIP_MIN_WIDTH : MODEL_PICKER_MIN_WIDTH;
 					}
-					if (action.id === OpenThinkingPickerAction.ID && !pickerOptions.compact.get()) {
+					if (action.id === OpenModePickerAction.ID) {
+						return compact || narrow ? CHAT_INPUT_CHIP_MIN_WIDTH : MODE_PICKER_MIN_WIDTH;
+					}
+					if (action.id === OpenThinkingPickerAction.ID) {
+						if (compact || narrow) {
+							// The word is off, so the chip takes the glyph's room only.
+							return CHAT_INPUT_CHIP_MIN_WIDTH;
+						}
 						// With its label on screen the chip keeps room for the word; the responsive bar
 						// moves it to the overflow menu instead of squashing it to an ellipsis.
 						return THINKING_PICKER_MIN_WIDTH;
 					}
-					return shorterChatInputActionIds.has(action.id) ? 22 : undefined;
+					return TEXT_CHIP_MIN_WIDTHS.get(action.id) ?? CHAT_INPUT_CHIP_MIN_WIDTH;
 				},
 			},
 			actionViewItemProvider: (action, options) => {
@@ -3519,6 +3543,7 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
 		// items' own autoruns have a chance to re-render their labels first.
 		this._register(autorun(reader => {
 			pickerOptions.compact.read(reader);
+			narrowChips.read(reader);
 			queueMicrotask(() => this.inputActionsToolbar.relayout());
 		}));
 

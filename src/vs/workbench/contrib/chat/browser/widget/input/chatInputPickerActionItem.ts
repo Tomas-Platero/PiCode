@@ -27,6 +27,12 @@ export interface IChatInputPickerOptions {
 
 	readonly compact: IObservable<boolean>;
 
+	/**
+	 * True in a narrow chat (the Editor layout's side panel). The picker drops the word beside its
+	 * icon there, like in `compact`, so the chips that toggle something keep their room in the bar.
+	 */
+	readonly narrow?: IObservable<boolean>;
+
 	readonly listOptions?: IActionListOptions;
 }
 
@@ -68,8 +74,9 @@ export abstract class ChatInputPickerActionViewItem extends ActionWidgetDropdown
 
 		this._register(autorun(reader => {
 			const compact = this.pickerOptions.compact.read(reader);
+			const narrow = this.pickerOptions.narrow?.read(reader) === true;
 			if (this.element) {
-				this.element.classList.toggle('compact', compact);
+				this.element.classList.toggle('compact', compact || narrow);
 				this.renderLabel(this.element);
 			}
 		}));
@@ -91,7 +98,7 @@ export abstract class ChatInputPickerActionViewItem extends ActionWidgetDropdown
 		container.classList.add('chat-input-picker-item');
 
 		// Apply initial collapsed state now that this.element exists
-		const compact = this.pickerOptions.compact.get();
+		const compact = this.pickerOptions.compact.get() || this.pickerOptions.narrow?.get() === true;
 		if (this.element) {
 			this.element.classList.toggle('compact', compact);
 			this.renderLabel(this.element);
