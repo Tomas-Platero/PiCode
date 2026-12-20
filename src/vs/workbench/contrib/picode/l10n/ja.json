@@ -1545,7 +1545,7 @@
 	"picodeSetTabSizeDesc": "タブあたりのスペースの数。",
 	"picodeSetTerminalDesc": "シェル、フォント、カーソル。",
 	"picodeSetThemeDesc": "システムに合わせるか、常にライトまたはダークを使用します。",
-	"picodeSetThinking": "推論の度合い",
+	"picodeSetThinking": "推論レベル",
 	"picodeSetThinkingDefault": "既定",
 	"picodeSetThinkingDesc": "回答する前にモデルが考える量。",
 	"picodeSetThinkingMax": "最大",

@@ -7,7 +7,7 @@
 	"command.clientComments": "Paylaşılan Dosyalardaki Yorumlar",
 	"command.compareModels": "Modelleri karşılaştır",
 	"command.connectProvider": "Bir abonelik bağla",
-	"command.importExternalSessions": "Sohbetleri bilgisayarındaki ajandan içe aktar",
+	"command.importExternalSessions": "Sohbetleri bilgisayarınızdaki ajandan içe aktar",
 	"command.memory.check": "Hafızayı kontrol et",
 	"command.memory.clearSearch": "Hafıza aramasını temizle",
 	"command.memory.copy": "Bir hafıza kaydını kopyala",

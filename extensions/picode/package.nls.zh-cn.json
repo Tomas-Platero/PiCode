@@ -1,5 +1,5 @@
 {
-	"chatParticipant.description": "PiCode 的 Agent: 使用您自己的模型读取并编辑您的代码。",
+	"chatParticipant.description": "PiCode 的 Agent: 使用你自己的模型读取并编辑你的代码。",
 	"command.agents": "显示已启动的 Agent",
 	"command.agents.chooseModels": "选择 Agent 的模型",
 	"command.backupSessions": "将对话备份到云端",
