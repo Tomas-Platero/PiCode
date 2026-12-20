@@ -48,3 +48,20 @@ test('the shipped web-preview skill is found and names itself like its folder', 
 	const text = fs.readFileSync(path.join(webPreview, 'SKILL.md'), 'utf8');
 	assert.match(text, /^---\r?\nname: web-preview\r?\ndescription: .+\r?\n---/);
 });
+
+test('the shipped humanizer skill is found, names itself like its folder and brings its licence', () => {
+	const paths = bundledSkillPaths(connectorRoot);
+	const humanizer = path.join(connectorRoot, 'skills', 'humanizer');
+	assert.ok(paths.includes(humanizer));
+	const text = fs.readFileSync(path.join(humanizer, 'SKILL.md'), 'utf8');
+	assert.match(text, /^---\r?\nname: humanizer\r?\ndescription:/);
+	assert.ok(fs.existsSync(path.join(humanizer, 'LICENSE')));
+});
+
+test('the shipped castilian-humanizer skill is found and names itself like its folder', () => {
+	const paths = bundledSkillPaths(connectorRoot);
+	const castilian = path.join(connectorRoot, 'skills', 'castilian-humanizer');
+	assert.ok(paths.includes(castilian));
+	const text = fs.readFileSync(path.join(castilian, 'SKILL.md'), 'utf8');
+	assert.match(text, /^---\r?\nname: castilian-humanizer\r?\ndescription:/);
+});
