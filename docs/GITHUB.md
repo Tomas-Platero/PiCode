@@ -1,18 +1,18 @@
-# .github/ — 🤖 La vida del repositorio en GitHub
+# .github/ — 🤖 Repository life on GitHub
 
-**Plantillas y automatismos**: lo que se ve cuando alguien abre una issue, un PR o lanza una build.
+**Templates and automations**: what is seen when someone opens an issue, a PR or starts a build.
 
-> ⚠️ Este fichero NO vive en `.github/README.md` a propósito: GitHub muestra ese fichero antes que el `README.md` de la raíz y se convertiría en la portada pública. La portada es el README de la raíz.
+> ⚠️ This file deliberately does NOT live in `.github/README.md`: GitHub shows that file before the root `README.md` and it would become the public front page. The front page is the root README.
 
-## 🗂️ Dentro
+## 🗂️ Inside
 
-| Ruta | Qué hace |
+| Path | What it does |
 | --- | --- |
-| [`workflows/ci.yml`](../.github/workflows/ci.yml) | **Build continua**: compila el árbol, ejecuta los tests del conector, valida las entradas MCP y sube el editor empaquetado. |
-| [`workflows/release.yml`](../.github/workflows/release.yml) | **Pipeline de release**: etiqueta → build → release en GitHub → feed de actualizaciones → borrado de la release anterior del mismo canal. |
-| `ISSUE_TEMPLATE/` | Los formularios: 🐛 bug, 🔧 fallo de build, ✨ idea, ❓ pregunta. |
-| `PULL_REQUEST_TEMPLATE.md` | La checklist que acompaña a cada PR. |
+| [`workflows/ci.yml`](../.github/workflows/ci.yml) | **Continuous build**: compiles the tree, runs the connector tests, validates MCP entries and uploads the packaged editor. |
+| [`workflows/release.yml`](../.github/workflows/release.yml) | **Release pipeline**: tag → build → GitHub release → updates feed → deletion of the previous release on the same channel. |
+| `ISSUE_TEMPLATE/` | The forms: 🐛 bug, 🔧 build failure, ✨ idea, ❓ question. |
+| `PULL_REQUEST_TEMPLATE.md` | The checklist that accompanies every PR. |
 
-📖 El detalle de cada pipeline está en [`docs/CI.md`](CI.md); las reglas duras de la release (versión, feed, una release por canal) están en [`docs/DISTRIBUTION.md`](DISTRIBUTION.md).
+📖 Details of each pipeline are in [`docs/CI.md`](CI.md); the hard release rules (version, feed, one release per channel) are in [`docs/DISTRIBUTION.md`](DISTRIBUTION.md).
 
-**Cuándo se toca:** al añadir un workflow, cambiar una plantilla o tocar esa checklist. Los cambios que solo tocan `.md` ni siquiera disparan la CI.
+**When to touch it:** when adding a workflow, changing a template or touching that checklist. Changes that only touch `.md` files do not even trigger CI.

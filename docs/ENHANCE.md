@@ -1,67 +1,67 @@
-# ✨ Mejorar el mensaje (Enhance)
+# ✨ Improve the message (Enhance)
 
-> *"Sobre lo primero, mola, podríamos integrarlo."* — 2026-12-04, sobre [pi-prompt-enhancer](https://github.com/tercumantanumut/pi-prompt-enhancer)
+> *"Sobre lo primero, mola, podríamos integrarlo."* — 2026-12-04, about [pi-prompt-enhancer](https://github.com/tercumantanumut/pi-prompt-enhancer)
 >
 > *"Esto siempre se vería, es normall?; piensa en el usuario."*
 
-Escribes una nota rápida en el chat, pulsas ✨ y PiCode la convierte en un encargo claro, con lo que ya sabe de esa conversación y del proyecto. El resultado queda en la caja para revisarlo: **nunca se envía solo**. Decisión: ADR-053 en [`DECISIONS.md`](DECISIONS.md).
+You type a quick note in the chat, press ✨ and PiCode turns it into a clear request, using what it already knows about that conversation and the project. The result stays in the box for you to review: **it is never sent on its own**. Decision: ADR-053 in [`DECISIONS.md`](DECISIONS.md).
 
-## Qué ve el usuario
+## What the user sees
 
-1. Con la caja vacía no hay nada nuevo. Al escribir algo, aparece ✨ junto a *Send* (tooltip *Improve This Message*).
-2. Al pulsarlo (o con **Ctrl+Alt+E** en la caja), el ✨ se queda en su sitio, en color, y se balancea y centellea en dorado mientras trabaja (2026-12-05: antes se cambiaba por el círculo de carga del editor, que no se parecía en nada). Al pasar el ratón por encima da una vuelta y suelta unos destellos. Son dibujos propios (`enhance` y `enhanceWorking` en `picodeIcons.ts`): con *Playful animations* apagado solo late suavemente mientras trabaja, y con *Reduce motion* se queda quieto. **Esc** o un clic en él lo para y deja el texto como estaba.
-3. Llega la versión mejorada y sustituye al borrador en la caja. **Ctrl+Z** devuelve el borrador original.
-4. Si mientras tanto has seguido escribiendo, tu texto gana: la mejora no se pone encima y un aviso lo dice.
-5. Si algo falla (sin modelo, sin red), un aviso dice qué pasó y el borrador no cambia.
+1. With an empty box there is nothing new. Once you type something, a ✨ appears next to *Send* (tooltip *Improve This Message*).
+2. Pressing it (or **Ctrl+Alt+E** in the box) leaves the ✨ in place, in colour, swaying and twinkling in gold while it works (2026-12-05: it used to turn into the editor's loading circle, which looked nothing like it). Hovering over it spins it once and sheds a few sparkles. They are our own drawings (`enhance` and `enhanceWorking` in `picodeIcons.ts`): with *Playful animations* off it only pulses softly while working, and with *Reduce motion* it stays still. **Esc** or a click on it stops it and leaves the text as it was.
+3. The improved version arrives and replaces the draft in the box. **Ctrl+Z** brings back the original draft.
+4. If you kept typing in the meantime, your text wins: the improvement is not placed on top and a notice says so.
+5. If something fails (no model, no network), a notice says what happened and the draft does not change.
 
-**Para ocultarlo:** *Settings › Chat and agent › Show the Enhance button* (`picode.chat.enhanceButton`, encendido de serie). El atajo sigue funcionando con el botón oculto.
+**To hide it:** *Settings › Chat and agent › Show the Enhance button* (`picode.chat.enhanceButton`, on by default). The shortcut still works when the button is hidden.
 
-## Qué lee
+## What it reads
 
-| Fuente | Límite |
+| Source | Limit |
 |---|---|
-| Lo último de **esa** conversación (usuario y agente, sin razonamiento ni herramientas), lo más nuevo primero | 12.000 caracteres, 2.000 por mensaje |
-| Lo que el agente hizo en el chat: ficheros leídos y cambiados, comandos, errores | 24 de cada |
-| `AGENTS.md` y `CLAUDE.md` de la carpeta del chat | 8.000 caracteres |
-| Rama de git y ficheros con cambios sin guardar | 40 ficheros |
-| Los recuerdos de engram que encajan con el borrador, en los proyectos abiertos | 8, 600 caracteres cada uno; si engram no responde en 4 s, sigue sin ellos |
-| Los ficheros elegidos en la lista de `@` y los que el borrador nombra con `@ruta` | 4, 6.000 caracteres |
+| The latest from **that** conversation (user and agent, no reasoning or tools), newest first | 12,000 characters, 2,000 per message |
+| What the agent did in the chat: files read and changed, commands, errors | 24 of each |
+| `AGENTS.md` and `CLAUDE.md` from the chat's folder | 8,000 characters |
+| Git branch and files with unsaved changes | 40 files |
+| Engram memories that match the draft, in the open projects | 8, 600 characters each; if engram does not answer in 4 s, it carries on without them |
+| The files picked in the `@` list and the ones the draft names with `@path` | 4, 6,000 characters |
 
-## Con qué modelo y cuánto cuesta
+## Which model it uses and what it costs
 
-- El **modelo elegido en ese chat**; si el selector no da uno, el del chat en marcha.
-- **Una petición directa al modelo** (`modelRuntime.completeSimple`) con un *system prompt* corto propio. No es una sesión de pi: una sesión manda el *system prompt* entero de pi (skills, extensiones y el AGENTS.md completo) en cada pulsación.
-  - Medido el 2026-12-04 en este repositorio: **≈ 9 céntimos** con sesión frente a **≈ 0,05 céntimos** con la petición directa (2.300 tokens de entrada, 2,3 s).
-- El coste se apunta en la sesión del chat como gasto fuera de la conversación (`appendUsage('enhance', …)`), así que sale en el coste de *Status*.
-- Responde en el idioma del borrador.
+- The **model chosen in that chat**; if the picker gives none, the one the running chat uses.
+- **One direct request to the model** (`modelRuntime.completeSimple`) with a short system prompt of its own. It is not a pi session: a session sends pi's whole system prompt (skills, extensions and the full AGENTS.md) on every press.
+  - Measured on 2026-12-04 in this repository: **≈ 9 cents** with a session versus **≈ 0.05 cents** with the direct request (2,300 input tokens, 2.3 s).
+- The cost is recorded on the chat session as spending outside the conversation (`appendUsage('enhance', …)`), so it shows up in *Status* cost.
+- It answers in the draft's language.
 
-## Por dentro
+## Inside
 
-| Pieza | Dónde |
+| Piece | Where |
 |---|---|
-| Botón ✨, parar, atajo, sustitución con deshacer | `src/vs/workbench/contrib/picode/browser/picodeChatEnhance.ts` |
-| Ajuste `picode.chat.enhanceButton` y su fila | `picodeConfiguration.ts`, `settings/picodePreferencesPages.ts` |
-| Comandos `picode.chat.enhance` / `picode.chat.enhanceCancel` | `extensions/picode/src/agent.ts` |
-| Qué se lee y cómo se escribe la petición (sin `vscode`, con pruebas) | `extensions/picode/src/prompt-enhance.ts`, `test/prompt-enhance.test.ts` |
-| Ficheros con cambios | `changedFiles()` en `extensions/picode/src/session-git.ts` |
-| Página de *What's New* con demo | `picodeWhatsNewHighlights.ts` (`enhance`, 3.1.15), `picodeWhatsNewWindow.ts` |
+| ✨ button, stop, shortcut, replacement with undo | `src/vs/workbench/contrib/picode/browser/picodeChatEnhance.ts` |
+| Setting `picode.chat.enhanceButton` and its row | `picodeConfiguration.ts`, `settings/picodePreferencesPages.ts` |
+| Commands `picode.chat.enhance` / `picode.chat.enhanceCancel` | `extensions/picode/src/agent.ts` |
+| What is read and how the request is written (no `vscode`, with tests) | `extensions/picode/src/prompt-enhance.ts`, `test/prompt-enhance.test.ts` |
+| Changed files | `changedFiles()` in `extensions/picode/src/session-git.ts` |
+| *What's New* page with demo | `picodeWhatsNewHighlights.ts` (`enhance`, 3.1.15), `picodeWhatsNewWindow.ts` |
 
-- El editor manda `(chatKey, borrador, {vendor, id} del modelo elegido)` y recibe el texto nuevo o `undefined`.
-- La sustitución usa `executeEdits` entre dos `pushUndoStop`, no `setInput`: `setInput` borra el historial de deshacer.
+- The editor sends `(chatKey, draft, {vendor, id} of the chosen model)` and receives the new text or `undefined`.
+- The replacement uses `executeEdits` between two `pushUndoStop` calls, not `setInput`: `setInput` wipes the undo history.
 
-## Qué se dejó fuera del paquete original
+## What was left out of the original package
 
-- **Claude Code CLI:** el original reescribe con `claude -p` sobre la cuenta de Claude. Aquí, el modelo del chat.
-- **Selene Retrieval:** su búsqueda por carpetas la hace engram con lo que ya recuerda del proyecto.
-- **`~/.pi`:** nada se instala ni se guarda ahí.
-- **El terminal (Alt+E) y `/enhance`:** el chat del editor es la superficie. `/enhance` puede llegar después si se echa de menos.
+- **Claude Code CLI:** the original rewrites with `claude -p` on the Claude account. Here, the chat's model.
+- **Selene Retrieval:** folder search is done by engram with what it already remembers about the project.
+- **`~/.pi`:** nothing is installed or stored there.
+- **The terminal (Alt+E) and `/enhance`:** the editor chat is the surface. `/enhance` can arrive later if it is missed.
 
-## Probado
+## Tested
 
-- En la build local (2026-12-05): la animación del ✨ al pasar el ratón y mientras trabaja, fotograma a fotograma; la mejora tardó unos 2 s.
-- En la build local (2026-12-04): el ✨ sale solo con texto, gira mientras trabaja, Esc lo para y deja el borrador, Ctrl+Alt+E hace lo mismo y un Ctrl+Z devuelve el borrador.
-- Sin probar a mano: ocultar el botón desde *Settings*.
+- In the local build (2026-12-05): the ✨ animation on hover and while working, frame by frame; the improvement took about 2 s.
+- In the local build (2026-12-04): the ✨ appears only with text, spins while working, Esc stops it and keeps the draft, Ctrl+Alt+E does the same and a Ctrl+Z brings the draft back.
+- Not tested by hand: hiding the button from *Settings*.
 
-## Pendiente
+## Pending
 
-- Una mejora sobre otra no recuerda la anterior: cada pulsación parte de lo que hay en la caja.
+- Improving an improvement does not remember the previous one: each press starts from what is in the box.

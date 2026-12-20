@@ -785,59 +785,59 @@ list; the "engine question" disappears from both the chat and the panel. Old dur
 conversations remain in the daemon's storage with no UI path — recovering them, if ever asked,
 is a migration, never a filter.
 
-### Corrección de ADR-021 (2026-10-13, noche): la sesión vive en durable, no en un fichero
+### Correction to ADR-021 (2026-10-13, evening): the session lives in durable, not in a file
 
-El dueño revisó el reparto la misma tarde: *«las sesiones no deberían llevarla siempre durable?
-O sea el chat habla con pi y pi crea una sesión durable»* — y es la forma exacta del propio pi
-que él usa. El estado aceptado queda:
+The owner revisited the split the same afternoon: *«las sesiones no deberían llevarla siempre durable?
+O sea el chat habla con pi y pi crea una sesión durable»* — and that is the exact shape of the pi
+he uses himself. The accepted state is:
 
-- **pi piensa, durable recuerda, el editor es la sala.** Cada turno lo ejecuta pi en la ventana
-  (modelo, permisos, pantalla) y al terminar **apunta la ronda en durable** (`record`): la
-  conversación vive en el almacén del daemon, sobrevive a todo y continúa desde cualquier
-  ventana. La lista del panel es **durable**, no los transcríptos JSONL.
-- **Los transcríptos de fichero quedan como registro de referencia** para lo que llega de
-  fuera (importaciones, CLI) — y **una importación los convierte a durable al entrar**
-  (`sessions-import.ts`), así que lo importado aparece y continúa como una conversación más.
-- **Continuar = pi, nunca el daemon.** Abrir una conversación del panel siembra una sesión pi
-  en proceso con su historia y graba de vuelta en la misma conversación (`sessions-resume.ts`,
-  `piDurableResumeHandler`). El camino viejo de "mandar el turno al daemon" quedó eliminado.
-- **Delegar a tiempo**: `durable_send` lleva la regla DELEGATE ON TIME — lo largo va a durable
-  antes de empezar — y el panel marca "Input Needed" una conversación cortada a medias
+- **pi thinks, durable remembers, the editor is the room.** Each turn is run by pi in the window
+  (model, permissions, screen) and when it ends **it records the round in durable** (`record`): the
+  conversation lives in the daemon's store, survives everything and continues from any
+  window. The panel's list is **durable**, not the JSONL transcripts.
+- **File transcripts stay as a reference record** for what arrives from
+  outside (imports, CLI) — and **an import converts them to durable on entry**
+  (`sessions-import.ts`), so what is imported appears and continues like any other conversation.
+- **Continuing = pi, never the daemon.** Opening a conversation from the panel seeds an in-process
+  pi session with its history and records back into the same conversation (`sessions-resume.ts`,
+  `piDurableResumeHandler`). The old "send the turn to the daemon" path was removed.
+- **Delegating on time**: `durable_send` carries the DELEGATE ON TIME rule — long work goes to durable
+  before it starts — and the panel marks a conversation cut short as "Input Needed"
   (`lastModelEntryIsUser`).
 
-Piezas de la primera versión de ADR-021 que quedaron **reemplazadas**: la continuación por
-fichero (`sessions-resume` sobre JSONL como lista principal) pasa a ser el lector de lo externo,
-y la conversión durable→fichero se deshizo antes de llegar a construirse.
+Parts of the first version of ADR-021 that were **replaced**: continuing from a
+file (`sessions-resume` over JSONL as the main list) became the reader for external history,
+and the durable→file conversion was dropped before it was built.
 
-### Historia importada que no debe "deber" (2026-10-14): la cola del transcript viaja con la importación
+### Imported history that must not "owe" (2026-10-14): the transcript tail travels with the import
 
-El dueño lo señaló con la pantalla delante: *«Siguen al cargar las sesiones importadas algunas
-como "input needed"?»*. Unos 80 tramos de historia llegaban al panel como si esperaran respuesta.
+The owner pointed it out with the screen in front of him: *«Siguen al cargar las sesiones importadas algunas
+como "input needed"?»*. About 80 stretches of history reached the panel as if they were waiting for an answer.
 
-**La causa** no era el estado sino la pérdida: una sesión que se cerró con el agente trabajando
-guarda su último turno de asistente como llamadas a herramientas **sin texto**. El parser de
-turnos (solo texto visible) lo descartaba, y la copia importada terminaba en la pregunta del
-dueño — la firma exacta de «te toca». La importación convertía trabajo a medias en deuda.
+**The cause** was not the state but the loss: a session that closed while the agent was working
+keeps its last assistant turn as tool calls **with no text**. The turn parser
+(visible text only) discarded it, and the imported copy ended on the owner's question — the exact
+signature of «te toca». The import turned half-done work into a debt.
 
-**La regla nueva** (tres piezas):
+**The new rule** (three parts):
 
-1. **La cola viaja.** La importación lee la cola del transcript (`sessionTail`,
-   `sessions-provider.ts`): la última entrada `user`/`assistant` aunque no tenga texto, y la
-   graba tal cual (llamadas a herramientas incluidas). La copia acaba donde acabó la sesión.
-2. **El daemon acepta el turno interrumpido.** `record` (`durable/lib/daemon.js`) admite un
-   mensaje de asistente sin partes — la forma real que pi escribe al cortar un turno. Un
-   mensaje de usuario vacío sigue rechazándose.
-3. **La reparación completa, no duplica.** Una re-importación ya no empareja por primera
-   pregunta a secas: elige la copia cuyos turnos son **prefijo exacto** del fichero
-   (`sessions-import-plan.ts`, puro y con tests) y le graba solo lo que le falta, contado
-   por entradas de modelo (`pi.user` + `pi.assistant`), que es el único contador que ve el
-   turno sin texto. Una copia que siguió adelante tras importarse recibe nada: su historia
-   está por delante del fichero, nunca detrás.
+1. **The tail travels.** The import reads the transcript tail (`sessionTail`,
+   `sessions-provider.ts`): the last `user`/`assistant` entry even when it has no text, and
+   records it as it is (tool calls included). The copy ends where the session ended.
+2. **The daemon accepts the interrupted turn.** `record` (`durable/lib/daemon.js`) accepts an
+   assistant message with no parts — the real shape pi writes when a turn is cut off. An empty
+   user message is still rejected.
+3. **The repair completes, it does not duplicate.** A re-import no longer matches by first
+   question alone: it picks the copy whose turns are an **exact prefix** of the file
+   (`sessions-import-plan.ts`, pure and tested) and records only what it is missing, counted
+   by model entries (`pi.user` + `pi.assistant`), which is the only counter that sees the
+   textless turn. A copy that moved on after being imported gets nothing: its history
+   is ahead of the file, never behind it.
 
-Así, "Input Needed" queda reservado a lo que de verdad espera al dueño: una conversación viva
-cortada antes de respuesta. Las ~80 filas históricas se sanan solas en la siguiente pasada de
-importación (sin migración: la reparación añade, no reescribe). Verificado con un daemon
-aislado y el transcript real de «Este pi tiene pi durable?»: antes `owes=true`, después
+So "Input Needed" stays reserved for what really waits for the owner: a live conversation
+cut off before an answer. The ~80 historical rows heal themselves on the next import
+pass (no migration: the repair adds, it does not rewrite). Verified with an isolated daemon
+and the real transcript of «Este pi tiene pi durable?»: before `owes=true`, after
 `owes=false`.
 
 ## ADR-022 — Engram is the product's memory; durable stays the record
@@ -1319,236 +1319,236 @@ play. Unverified in a running editor.
   needs the helper program the product does not install (addendum 1). Tasks is verified with
   `gentle-ai-explore`.
 
-### Adenda 4 (2026-10-25) · Los modelos de los agentes de gentle se eligen desde el editor
+### Addendum 4 (2026-10-25) · gentle's agent models are chosen from the editor
 
 > *"gentle-ai hay que configurar modelos… quiero que pueda usar /gentle models para configurarlo,
 > como en el TUI, quiero poder los modelos que yo quiera a cada uno"*
 
-- **Por qué hacía falta:** un agente de gentle sin modelo propio responde con el modelo por defecto del
-  perfil, que no tiene por qué ser el del chat. Así falló el primer subagente de verdad: el modelo por
-  defecto tenía la cuota mensual agotada (402) mientras el del chat respondía.
-- **Dónde se guarda:** el mismo fichero que usa gentle, `<perfil>/gentle-ai/models.json`
-  (`{agente: {model, thinking}}`). Gentle lo aplica a sus agentes **cada vez que arranca una sesión de
-  chat**; por eso al guardar se reinicia la sesión del chat y el cambio vale desde el siguiente mensaje.
-  Un agente devuelto a «el mismo modelo que el resto» se guarda como entrada vacía (así gentle borra el
-  que escribió antes).
-- **Dónde se elige:** `/gentle:models` en el chat y la fila *Choose models for agents* de la vista de
-  estado (comando `picode.agents.chooseModels`). El panel de pantalla completa de gentle no se puede
-  dibujar en el editor (`ui.custom` es nulo), así que el editor lo contesta con sus propios selectores:
-  agente (o todos) → modelo (los que el editor alcanza, o uno escrito a mano) → esfuerzo. Los agentes
-  `review-*` no salen: solo funcionan dentro de la revisión nativa.
-- **Pendiente:** una opción en los ajustes del chat (hoy solo comando y fila de estado).
-- **Onboarding (2026-10-25):** el paso del modelo dice que los agentes usan ese mismo modelo y que cada
-  uno puede tener el suyo con `/gentle:models`. No se pregunta nada más ahí: la ventana de setup se abre
-  sin el editor y los selectores viven en él.
-- **Transcripción de un agente (2026-10-25):** cada fila de agente en Tasks tiene el icono *Open Transcript*
-  (`picode.tasks.openTranscript`, también en el clic derecho). Abre un panel propio con la tarea, los pasos
-  en una línea de tiempo (lo que dijo, pensó y llamó, con su salida plegada) y la respuesta. **Se actualiza
-  solo** mientras el agente trabaja: gentle publica el estado de cada tarea con sus últimos pasos y el panel
-  se redibuja en cuanto llega (sin perder dónde estabas; si estabas al final, sigue el último paso). Al
-  terminar lee el registro completo que gentle guarda (`<perfil>/gentle-agents/tasks/<id>.json`). Solo
-  muestra lo que el registro tiene. Un segundo clic sobre el mismo agente trae el panel que ya está abierto.
-- **En Chat Settings (2026-10-25):** *Providers & Models* tiene una tercera pestaña, **Agents**: una fila por
-  agente de gentle con dos listas (modelo y esfuerzo) y, arriba, «Every agent» para dar el mismo modelo a
-  todos. Cada cambio se guarda al momento en el mismo fichero (`picode.agents.models` lee,
-  `picode.agents.setModel` escribe; pide un agente, un modelo `proveedor/modelo` y un nivel válidos o lo
-  rechaza) y reinicia la sesión del chat. Un agente en «Same model as the rest» usa el modelo con el que
-  abren las conversaciones nuevas. El esfuerzo puede ir solo, sin modelo.
-- **Persona y permisos (2026-10-25):** la pestaña se llama ahora **Gentle AI** y empieza por dos
-  preferencias de gentle: *How it talks* (persona: Gentleman o Neutral, en `<perfil>/gentle-ai/persona.json`)
-  y *Permissions for new conversations* (Normal, Auto o YOLO, en `permission-mode.json`, con la línea de
-  esquema que gentle exige). Es el mismo valor que `/gentle:persona` y `/gentle:mode default …`, en el mismo
-  formato, así que lo que cambia uno lo lee el otro. Un fichero de permisos que gentle no puede leer no se
-  reemplaza: se avisa y el control queda apagado. Cada cambio reinicia la sesión del chat. Los permisos de
-  *esta* conversación siguen cambiándose con `/gentle:mode`.
+- **Why it was needed:** a gentle agent with no model of its own answers with the profile's default
+  model, which does not have to be the chat's. That is how the first real subagent failed: the default
+  model had its monthly quota used up (402) while the chat's was answering.
+- **Where it is stored:** the same file gentle uses, `<perfil>/gentle-ai/models.json`
+  (`{agente: {model, thinking}}`). Gentle applies it to its agents **every time a chat session starts**;
+  that is why saving restarts the chat session and the change applies from the next message.
+  An agent set back to "the same model as the rest" is stored as an empty entry (that is how gentle deletes
+  the one it wrote before).
+- **Where it is chosen:** `/gentle:models` in the chat and the *Choose models for agents* row in the
+  status view (command `picode.agents.chooseModels`). gentle's full-screen panel cannot be
+  drawn in the editor (`ui.custom` is null), so the editor answers with its own pickers:
+  agent (or all) → model (the ones the editor can reach, or one typed by hand) → effort. The
+  `review-*` agents do not appear: they work only inside native review.
+- **Pending:** an option in the chat settings (today only the command and the status row).
+- **Onboarding (2026-10-25):** the model step says the agents use that same model and that each
+  one can have its own with `/gentle:models`. Nothing else is asked there: the setup window opens
+  without the editor, and the pickers live in the editor.
+- **Agent transcript (2026-10-25):** each agent row in Tasks has the *Open Transcript* icon
+  (`picode.tasks.openTranscript`, also in the right-click menu). It opens a panel of its own with the task, the steps
+  on a timeline (what it said, thought and called, with its output folded) and the answer. **It updates
+  itself** while the agent works: gentle publishes each task's state with its last steps and the panel
+  redraws as soon as one arrives (without losing where you were; if you were at the end, it follows the last step).
+  When it finishes it reads the full log gentle keeps (`<perfil>/gentle-agents/tasks/<id>.json`). It
+  shows only what the log contains. A second click on the same agent brings the panel that is already open.
+- **In Chat Settings (2026-10-25):** *Providers & Models* has a third tab, **Agents**: one row per
+  gentle agent with two lists (model and effort) and, at the top, *Every agent* to give the same model to
+  all of them. Each change is saved at once in the same file (`picode.agents.models` reads,
+  `picode.agents.setModel` writes; it requires a valid agent, a `provider/model` model and a valid level, or it
+  rejects it) and restarts the chat session. An agent set to *Same model as the rest* uses the model new
+  conversations open with. Effort can be set on its own, without a model.
+- **Persona and permissions (2026-10-25):** the tab is now called **Gentle AI** and starts with two
+  gentle preferences: *How it talks* (persona: Gentleman or Neutral, in `<perfil>/gentle-ai/persona.json`)
+  and *Permissions for new conversations* (Normal, Auto or YOLO, in `permission-mode.json`, with the schema
+  line gentle requires). It is the same value as `/gentle:persona` and `/gentle:mode default …`, in the same
+  format, so what one changes the other reads. A permissions file gentle cannot read is not
+  replaced: a notice is shown and the control is left off. Each change restarts the chat session. The permissions of
+  *this* conversation are still changed with `/gentle:mode`.
 
-### Adenda 5 (2026-10-29) · Si el modelo de un subagente se queda sin cupo, sigue con el del chat
+### Addendum 5 (2026-10-29) · If a subagent's model runs out of quota, it continues with the chat's
 
 > *"suele fallar por que los usbagentes no pillan el model que está en el chat automaticamente"* ·
 > *"pues arregla eso"*
 
-- **Lo que pasaba:** la auditoría de APIs falló tres veces en el primer turno. Los agentes de gentle
-  estaban en `nan/deepseek-v4-flash` y NaN tenía la cuota mensual agotada (402, hasta el 1-11); el chat iba
-  por Omni y respondía. En Tasks solo se leía «assistant reported an error», dos veces.
-- **Cambio al modelo del chat, una vez:** cada subagente carga una extensión de PiCode
-  (`subagent-model-fallback.ts`, compilada en `out/`). Cuando su modelo es rechazado por algo del proveedor
-  —sin cupo o crédito, clave rechazada, límite de peticiones, modelo inexistente— cambia al modelo del chat
-  y sigue en el mismo trabajo (`agent_before_settle` con `continue`). No se guarda: el agente conserva su
-  modelo para la siguiente tarea. Un error del propio trabajo no cambia nada.
-- **Cómo llega:** el chat publica su modelo en `PICODE_CHAT_MODEL` al empezar cada respuesta y al cambiar de
-  modelo; los subagentes lo heredan. La extensión entra por la señal de gentle-pi
-  `GENTLE_SHELL_CHILD_PACKAGE_INJECTION`, que **sustituye** su lista corta de extensiones para los hijos;
-  por eso se repiten las suyas (`child-context`, `child-safety`, `nan-provider`, las que existan) y la
-  nuestra va detrás. Si gentle-pi cambia esa lista en una versión nueva, hay que copiarla aquí
+- **What was happening:** the API audit failed three times on the first turn. gentle's agents
+  were on `nan/deepseek-v4-flash` and NaN had its monthly quota used up (402, until 1-11); the chat was
+  on Omni and answered. Tasks only read "assistant reported an error", twice.
+- **Switch to the chat's model, once:** each subagent loads a PiCode extension
+  (`subagent-model-fallback.ts`, compiled into `out/`). When its model is rejected for anything from the provider
+  —no quota or credit, rejected key, request limit, missing model— it switches to the chat's model
+  and continues in the same job (`agent_before_settle` with `continue`). Nothing is stored: the agent keeps its
+  model for the next task. An error from the job itself changes nothing.
+- **How it gets there:** the chat publishes its model in `PICODE_CHAT_MODEL` when each answer starts and when the
+  model changes; subagents inherit it. The extension enters through gentle-pi's
+  `GENTLE_SHELL_CHILD_PACKAGE_INJECTION` signal, which **replaces** its short extension list for children;
+  so its own are repeated (`child-context`, `child-safety`, `nan-provider`, whichever exist) and ours goes after them.
+  If gentle-pi changes that list in a new version, it has to be copied here
   (`product-env.ts`).
-- **Tasks dice el motivo real:** si gentle solo apuntó «assistant reported an error», la fila *Problem* lee
-  la sesión del subagente y lo explica: «NaN allowance used up · resets Nov 1». *Last step* ya no repite el
+- **Tasks gives the real reason:** if gentle only recorded "assistant reported an error", the *Problem* row reads
+  the subagent's session and explains it: "NaN allowance used up · resets Nov 1". *Last step* no longer repeats the
   error.
-- **Probado:** el pi del editor arrancado como subagente sobre NaN agotado: el primer intento da 402,
-  cambia a Omni y responde en el mismo trabajo.
-- **2026-12-07 · Subagentes ligeros** (*"noto los subagentes muy lentos… hay retraso entre acción y
-  acción"*, *"Sí, hazlo"*): medido un subagente de 47 s, ~17 s se iban en arrancar; entre acciones los tiempos
-  eran normales (modelo 2–3 s, herramientas 0,4–1,6 s). Cada hijo cargaba todos los paquetes del perfil
-  (~8,5 s hasta estar listo; 3,8 s sin ellos). Ni el ejecutable del editor frente a Node ni los MCP cambiaban
-  nada. Ahora la señal lleva `noExtensions: true` y solo lo que usan los agentes de gentle: su lista corta,
-  `quiet-tools.ts` (`codemode`), `gentle-engram` (`mem_save` del worker) y nuestro fallback; las
-  herramientas web las añade gentle-pi solo cuando el agente las pide. Medido: ~3,7–3,8 s. Coste aceptado:
-  un agente propio que pida herramientas de otro paquete, de intercom o de un MCP, ya no las tiene en el hijo.
+- **Tested:** the editor's pi started as a subagent on NaN with the quota used up: the first attempt returns 402,
+  it switches to Omni and answers in the same job.
+- **2026-12-07 · Light subagents** (*"noto los subagentes muy lentos… hay retraso entre acción y
+  acción"*, *"Sí, hazlo"*): a 47 s subagent was measured, ~17 s of it spent starting up; between actions the times
+  were normal (model 2–3 s, tools 0.4–1.6 s). Each child loaded every package in the profile
+  (~8.5 s to be ready; 3.8 s without them). Neither the editor binary versus Node nor MCPs changed
+  anything. Now the signal carries `noExtensions: true` and only what gentle's agents use: its short list,
+  `quiet-tools.ts` (`codemode`), `gentle-engram` (the worker's `mem_save`) and our fallback; the web
+  tools are added by gentle-pi only when the agent asks for them. Measured: ~3.7–3.8 s. Accepted cost:
+  an agent of your own that asks for tools from another package, from intercom or from an MCP no longer has them in the child.
 
-### Adenda 6 (2026-11-21) · Lo que Gentle AI instala para pi y gentle-pi no trae
+### Addendum 6 (2026-11-21) · What Gentle AI installs for pi that gentle-pi does not bring
 
 > *"Revisa gentle-ai y su instalación a ver si el instala otro plugin o algo y falta"* · *"Añade lo necesario"*
 
-- **Qué se miró:** gentle-ai 4.5.0 (`docs/pi.md`, `internal/agents/pi/adapter.go`). Para pi no escribe
-  agentes ni skills (su adaptador deja vacías esas carpetas: son de gentle-pi). Instala cuatro paquetes
-  (`gentle-pi`, `gentle-engram`, `pi-web-access`, `pi-btw`), el MCP de Context7 y, opcional, CodeGraph.
-  Sus agentes para Claude Code y OpenCode son los mismos diez de gentle-pi más `review-refuter`, que en pi
-  pone la revisión nativa.
-- **pi-web-access entra fijado** (`product-packages.ts`, 0.48.0, y en el bot de pins). El explorador de
-  gentle-pi pide sus cinco herramientas (`web_enable`, `web_search`, `source_check`, `fetch_content`,
-  `get_search_content`) y, sin el paquete, gentle-pi no se las da y no avisa: el explorador no podía mirar en
-  internet. Funciona sin claves (Exa sin cuenta) y guarda su configuración en el perfil
-  (`PI_CODING_AGENT_DIR`), no en `~/.pi`. Sus comandos `/websearch` y `/curator` son de terminal y el chat ya
-  los aprende y oculta (ADR-037).
-- **Context7 se ofrece una vez** (`product-mcp.ts`): al preparar el perfil se añade `context7` a su
-  `mcp.json` (`https://mcp.context7.com/mcp`, responde sin iniciar sesión) y se apunta en
-  `product-seeds.json`. Si el dueño lo borra, no vuelve; si ya tenía uno con ese nombre, se queda el suyo.
-  Se escribe **sin bloque `oauth`** (la 2.4.7 lo traía y la fila pedía «Iniciar sesión» sin hacer falta: Context7
-  responde sin cuenta, y su sesión solo sube límites); la regla de la fila (`mcp-provider.ts`) lo da por usable
-  con `worksWithoutSignIn`.
-- **Dos skills de gentle-ai que gentle-pi no trae** (`go-testing`, `systemic-issue-triage`) viajan con el
-  conector en `extensions/picode/skills/`, copiadas tal cual.
-- **Fuera:** `pi-btw` (su `/btw` es un panel del terminal de pi, sin uso en el editor), `gentle-ai-bench` y
-  `hermes-ephemeral-delegation` (de uso interno de gentle-ai).
-- **Choque conocido:** `pi-deepseek-search` también registra `web_search`. pi carga los dos y avisa del
-  conflicto en cada chat. Resuelto en la adenda 7.
+- **What was checked:** gentle-ai 4.5.0 (`docs/pi.md`, `internal/agents/pi/adapter.go`). For pi it writes no
+  agents or skills (its adapter leaves those folders empty: they belong to gentle-pi). It installs four packages
+  (`gentle-pi`, `gentle-engram`, `pi-web-access`, `pi-btw`), the Context7 MCP and, optionally, CodeGraph.
+  Its agents for Claude Code and OpenCode are the same ten as gentle-pi plus `review-refuter`, which in pi
+  is provided by native review.
+- **pi-web-access enters pinned** (`product-packages.ts`, 0.48.0, and in the pins bot). gentle-pi's explorer asks for
+  its five tools (`web_enable`, `web_search`, `source_check`, `fetch_content`,
+  `get_search_content`) and, without the package, gentle-pi does not give them to it and does not warn: the explorer could not look on
+  the internet. It works without keys (Exa with no account) and keeps its configuration in the profile
+  (`PI_CODING_AGENT_DIR`), not in `~/.pi`. Its `/websearch` and `/curator` commands are terminal-only and the chat already
+  learns and hides them (ADR-037).
+- **Context7 is offered once** (`product-mcp.ts`): when the profile is prepared, `context7` is added to its
+  `mcp.json` (`https://mcp.context7.com/mcp`, answers without signing in) and noted in
+  `product-seeds.json`. If the owner deletes it, it does not come back; if he already had one with that name, his stays.
+  It is written **without an `oauth` block** (2.4.7 had one and the row asked for "Sign in" needlessly: Context7
+  answers without an account, and its session only raises limits); the row's rule (`mcp-provider.ts`) treats it as usable
+  with `worksWithoutSignIn`.
+- **Two gentle-ai skills that gentle-pi does not bring** (`go-testing`, `systemic-issue-triage`) travel with the
+  connector in `extensions/picode/skills/`, copied as they are.
+- **Out:** `pi-btw` (its `/btw` is a pi terminal panel, no use in the editor), `gentle-ai-bench` and
+  `hermes-ephemeral-delegation` (for gentle-ai's internal use).
+- **Known clash:** `pi-deepseek-search` also registers `web_search`. pi loads both and warns about the
+  conflict in every chat. Resolved in addendum 7.
 
-### Adenda 7 (2026-11-21) · pi-deepseek-search sale del perfil
+### Addendum 7 (2026-11-21) · pi-deepseek-search leaves the profile
 
 > *"Quita el de deepseek"* · *"Y al updatear que se quite eh"*
 
-- `pi-deepseek-search` pasa a `REMOVED_PACKAGE_NAMES` (`product-packages.ts`): cada vez que PiCode prepara
-  el perfil (al arrancar y al actualizar) su declaración se borra, como la de durable. También entra en
-  `LEFT_BEHIND_PACKAGE_NAMES`, así que *Import* no lo ofrece y *Updates* no avisa de él.
-- **Por qué quitarlo y no solo apagarlo:** hace lo mismo que pi-web-access, que ya busca con DeepSeek
-  (`provider: deepseek`), y su `web_search` choca con la del paquete del producto.
-- `@rohaquinlop/pi-deepseek-cache` es otro paquete (caché de DeepSeek) y se queda.
+- `pi-deepseek-search` moves to `REMOVED_PACKAGE_NAMES` (`product-packages.ts`): every time PiCode prepares
+  the profile (at startup and on update) its declaration is deleted, like durable's. It also enters
+  `LEFT_BEHIND_PACKAGE_NAMES`, so *Import* does not offer it and *Updates* does not notify about it.
+- **Why remove it and not just switch it off:** it does the same as pi-web-access, which already searches with DeepSeek
+  (`provider: deepseek`), and its `web_search` clashes with the product package's.
+- `@rohaquinlop/pi-deepseek-cache` is another package (DeepSeek cache) and stays.
 
-### Adenda 9 (2026-12-18) · `@heyhuynhgiabuu/pi-pretty` sale del perfil
+### Addendum 9 (2026-12-18) · `@heyhuynhgiabuu/pi-pretty` leaves the profile
 
-* **Síntoma:** cada chat decía «La extensión «pi-pretty» no se pudo cargar». pi lo da por fallido porque el paquete (un embellecedor del terminal que llegó al importar el pi del equipo) vuelve a registrar `read`, `find` y `grep`, que `quiet-tools` de gentle-pi ya tiene. Medido cargando el perfil con el cargador real de pi: los tres choques, ningún otro fallo.
-* **Decisión:** como `pi-deepseek-search`, se quita de las declaraciones del perfil al arrancar y al actualizar, y la importación ya no lo trae. El editor pinta sus propias filas de herramientas, así que no se pierde nada.
+* **Symptom:** every chat said "The pi-pretty extension could not be loaded". pi treats it as failed because the package (a terminal beautifier that arrived when importing the machine's pi) registers `read`, `find` and `grep` again, which gentle-pi's `quiet-tools` already provides. Measured by loading the profile with pi's real loader: all three clashes, no other failure.
+* **Decision:** like `pi-deepseek-search`, it is removed from the profile declarations at startup and on update, and the import no longer brings it. The editor paints its own tool rows, so nothing is lost.
 
-### Adenda 8 (2026-12-12) · La carpeta temporal por sesión de gentle-pi, fuera; y dos avisos técnicos, fuera del chat
+### Addendum 8 (2026-12-12) · gentle-pi's per-session temp folder is out; and two technical notices are out of the chat
 
-- **Lo que se veía:** al abrir un segundo chat en la misma ventana, *«Session transport startup failed: phase=start
+- **What you saw:** when opening a second chat in the same window, *«Session transport startup failed: phase=start
   class=rejected code=protocol lastStartupMarker=script-entered bootstrap=diagnostic-other»*.
-- **La causa, medida:** `extensions/session-scratch.ts` de gentle-pi da a cada sesión una carpeta temporal
-  (`%TEMP%\gpXXXXXX`), apunta a ella `TEMP`, `TMP` y `TMPDIR` **del proceso** y la borra al empezar la siguiente
-  sesión. Da por hecho una sesión por proceso; en PiCode todos los chats de la ventana comparten el suyo. Al abrir
-  el segundo chat, `gentle-agents.ts` lanza primero su ayudante de Windows, que hereda el `TEMP` del chat anterior,
-  y justo después `session-scratch.ts` borra esa carpeta mientras el ayudante compila dentro. El error real, que
-  gentle-pi no enseña: `DirectoryNotFoundException … %TEMP%\gpFpZ4iS\ruyp5lao.tmp`, en `Add-Type`. El reintento
-  automático, tres segundos después, sí arrancaba.
-- **Por qué no bastaba con ocultarlo:** el chat anterior, quizá aún trabajando, se quedaba sin su carpeta temporal.
-- **Decisión:** `session-scratch.ts` entra en la lista de extensiones de gentle-pi que PiCode no carga
-  (`product-packages.ts`). Los perfiles existentes la reciben al arrancar. Los subagentes conservan su carpeta
-  temporal: la crea y la borra quien los lanza (`lib/agents-runner.ts`). Se pierde `/gentle:scratch` y la limpieza al
-  cerrar de lo que un comando deje en la carpeta temporal del sistema.
-- **Si el canal entre sesiones falla por otro motivo,** el aviso va al registro del editor (`renderer.log`) y no al chat: el chat responde
-  igual, gentle-pi reintenta una vez y las herramientas que usan ese canal lo dicen al usarlas.
-- **El otro aviso:** *«Exploration budget: 4 tracked lookups…»* es un recordatorio de gentle-pi para el modelo, enviado con
-  `display: true`. El modelo lo sigue recibiendo; el chat ya no lo pinta (`chat-commands.ts`).
+- **The cause, measured:** gentle-pi's `extensions/session-scratch.ts` gives each session a temp folder
+  (`%TEMP%\gpXXXXXX`), points `TEMP`, `TMP` and `TMPDIR` **of the process** at it and deletes it when the next
+  session starts. It assumes one session per process; in PiCode all chats in the window share theirs. When
+  the second chat opens, `gentle-agents.ts` first launches its Windows helper, which inherits the previous chat's `TEMP`,
+  and right after that `session-scratch.ts` deletes that folder while the helper is compiling inside it. The real error, which
+  gentle-pi does not show: `DirectoryNotFoundException … %TEMP%\gpFpZ4iS\ruyp5lao.tmp`, in `Add-Type`. The automatic
+  retry, three seconds later, did start.
+- **Why hiding it was not enough:** the previous chat, perhaps still working, was left without its temp folder.
+- **Decision:** `session-scratch.ts` enters the list of gentle-pi extensions PiCode does not load
+  (`product-packages.ts`). Existing profiles get it at startup. Subagents keep their temp folder:
+  the one that launches them creates and deletes it (`lib/agents-runner.ts`). `/gentle:scratch` is lost, and so is the cleanup on
+  close of whatever a command leaves in the system temp folder.
+- **If the inter-session channel fails for another reason,** the notice goes to the editor's log (`renderer.log`) and not to the chat: the chat answers
+  the same, gentle-pi retries once, and the tools that use that channel say so when used.
+- **The other notice:** *«Exploration budget: 4 tracked lookups…»* is a gentle-pi reminder for the model, sent with
+  `display: true`. The model still receives it; the chat no longer paints it (`chat-commands.ts`).
 
-## ADR-033 — pi-intercom viene de serie: las sesiones de pi hablan entre sí
+## ADR-033 — pi-intercom ships by default: pi sessions talk to each other
 
-**Estado:** aceptada (2026-10-26).
+**Status:** accepted (2026-10-26).
 
-> *"Haz que venga de serie"* (sobre pi-intercom, el paquete que deja hablar a las sesiones de pi)
+> *"Haz que venga de serie"* (about pi-intercom, the package that lets pi sessions talk)
 
-**Contexto:** sin pi-intercom, dos sesiones de PiCode no pueden mandarse mensajes. Los subagentes de
-gentle-pi hablan con quien los lanzó, dentro de la misma conversación, y engram solo deja notas para
-después. El dueño lo usa en su pi del PATH y lo quiere en el producto.
+**Context:** without pi-intercom, two PiCode sessions cannot send each other messages. gentle-pi's
+subagents talk to whoever launched them, inside the same conversation, and engram only leaves notes for
+later. The owner uses it in his PATH pi and wants it in the product.
 
-**Decisión:**
+**Decision:**
 
-- `pi-intercom@0.18.1` entra en `PRODUCT_PACKAGES` (`product-packages.ts`), fijado como gentle-pi y
-  gentle-engram, entero (sin filtro): sus herramientas y su skill.
-- **Sus datos se quedan en el perfil:** pi-intercom guarda su estado en `<carpeta de agente>/intercom`, y
-  esa carpeta es la que PiCode fija con `PI_CODING_AGENT_DIR`. Nada va a `~/.pi`.
-- **Su intermediario arranca sin Node instalado:** pi-intercom levanta un proceso intermediario con `node`
-  cuando el proceso actual no es Node, y el editor no lo es. `intercom-config.ts` escribe en
-  `<perfil>/intercom/config.json` solo `brokerCommand` (el ejecutable del editor) y `brokerArgs` (`--import`
-  y el cargador de tsx del perfil). El editor arranca como Node porque `ELECTRON_RUN_AS_NODE` ya está puesto
-  para los procesos hijos (ADR-031, adenda 3). El resto del fichero es del dueño y no se toca. Solo con el pi
-  que lleva el editor: un pi externo tiene su propio Node y sus propios ficheros.
-- El intermediario se cierra solo unos segundos después de que se desconecte la última sesión.
+- `pi-intercom@0.18.1` enters `PRODUCT_PACKAGES` (`product-packages.ts`), pinned like gentle-pi and
+  gentle-engram, whole (no filter): its tools and its skill.
+- **Its data stays in the profile:** pi-intercom keeps its state in `<carpeta de agente>/intercom`, and
+  that folder is the one PiCode sets with `PI_CODING_AGENT_DIR`. Nothing goes to `~/.pi`.
+- **Its broker starts with no Node installed:** pi-intercom starts a broker process with `node`
+  when the current process is not Node, and the editor is not. `intercom-config.ts` writes to
+  `<perfil>/intercom/config.json` only `brokerCommand` (the editor executable) and `brokerArgs` (`--import`
+  and the profile's tsx loader). The editor starts as Node because `ELECTRON_RUN_AS_NODE` is already set
+  for child processes (ADR-031, addendum 3). The rest of the file belongs to the owner and is not touched. Only with the pi
+  the editor carries: an external pi has its own Node and its own files.
+- The broker closes on its own a few seconds after the last session disconnects.
 
-**Pendiente de verificar en la app:** que un mensaje entrante abra un turno visible en el chat. Los
-comandos de pi-intercom que pintan paneles del terminal (`/intercom`, `/handover`) no se pueden dibujar en
-el editor (`ui.custom` es nulo). Las herramientas, que son lo que usa el agente, no dependen de eso.
+**Still to verify in the app:** that an incoming message opens a visible turn in the chat. The
+pi-intercom commands that paint terminal panels (`/intercom`, `/handover`) cannot be drawn in
+the editor (`ui.custom` is null). The tools, which are what the agent uses, do not depend on that.
 
-**Adenda 1 (2026-10-26) · Cada chat es su propia conversación de pi**
+**Addendum 1 (2026-10-26) · Each chat is its own pi conversation**
 
-> *"si hazlo"* (a dar a cada chat del editor su propia conversación de pi)
+> *"si hazlo"* (on giving each editor chat its own pi conversation)
 
-- **El fallo:** el chat tenía una sola sesión de pi por ventana. Un chat nuevo del editor (el «+») seguía
-  escribiendo en la conversación anterior: el agente recordaba lo que la pantalla no enseñaba, la lista
-  Sessions mostraba una fila para dos chats y pi-intercom veía una sola sesión.
-- **Ahora:** `agent.ts` guarda una conversación por chat, por el `sessionResource` de la petición: su sesión,
-  su transcripción, sus servicios y lo que la construyó. El chat que habló el último es el que leen la vista
-  de estado, la lista de comandos y la de MCP.
-- **Al recargar la ventana,** un chat que el editor restaura sigue en su propio fichero: la relación chat →
-  fichero se guarda en el estado del espacio de trabajo y se reabre con `SessionManager.open`, si el fichero
-  sigue donde ese ámbito los guarda.
-- **Nombre:** cada conversación se llama como la primera línea de su primer mensaje (`conversationName`). Es
-  el nombre con el que otra sesión la encuentra en pi-intercom.
-- **Tope:** como mucho seis chats con sesión viva. El que lleva más tiempo sin usarse suelta su sesión y
-  conserva su fichero: con el siguiente mensaje se reabre.
-- **Siguen de uno en uno:** los turnos de chats distintos esperan su vez, porque la puerta de permisos y el
-  testigo de las herramientas MCP del editor son de la ventana.
+- **The bug:** the chat had a single pi session per window. A new editor chat (the "+") kept
+  writing into the previous conversation: the agent remembered what the screen did not show, the
+  Sessions list showed one row for two chats, and pi-intercom saw a single session.
+- **Now:** `agent.ts` keeps one conversation per chat, keyed by the request's `sessionResource`: its session,
+  its transcript, its services and what built it. The chat that spoke last is the one the status view,
+  the command list and the MCP list read.
+- **On window reload,** a chat the editor restores stays in its own file: the chat → file
+  link is saved in the workspace state and reopened with `SessionManager.open`, if the file
+  is still where that scope keeps them.
+- **Name:** each conversation is named after the first line of its first message (`conversationName`). It is
+  the name another session finds it by in pi-intercom.
+- **Cap:** at most six chats with a live session. The one unused the longest lets go of its session and
+  keeps its file: it reopens with the next message.
+- **They still run one at a time:** turns from different chats wait their turn, because the permission gate and the
+  token for the editor's MCP tools belong to the window.
 
-### Adenda 2 (2026-10-27) · El chat puede leer las conversaciones anteriores
+### Addendum 2 (2026-10-27) · The chat can read past conversations
 
-**Contexto.** pi-intercom solo llega a las conversaciones que están en marcha, y la memoria solo guarda lo que
-se guardó a propósito. Una conversación de ayer, o de antes de cerrar PiCode, quedaba fuera de alcance: el dueño
-preguntó «¿cómo me llamo en la otra sesión?» y el chat no tenía forma de mirarlo («sí, haz que pi pueda buscar y
+**Context.** pi-intercom only reaches conversations that are running, and memory only keeps what
+was saved on purpose. A conversation from yesterday, or from before closing PiCode, was out of reach: the owner
+asked «¿cómo me llamo en la otra sesión?» and the chat had no way to look at it («sí, haz que pi pueda buscar y
 leer mis conversaciones anteriores de la lista Sessions»).
 
-**Decisión.** Cada sesión de pi del editor lleva dos herramientas propias, de solo lectura
+**Decision.** Each editor pi session carries two tools of its own, read-only
 (`extensions/picode/src/past-conversations.ts`):
 
-- **`past_conversations`**: la lista de conversaciones de la ventana, la misma que enseña Sessions, de la más
-  nueva a la más vieja; con `query`, solo las que contienen ese texto, con un trozo alrededor de cada acierto.
-- **`read_past_conversation`**: los mensajes de una, por su id, a páginas de 24 000 caracteres.
+- **`past_conversations`**: the window's list of conversations, the same one Sessions shows, newest
+  first; with `query`, only those containing that text, with a snippet around each match.
+- **`read_past_conversation`**: the messages of one, by its id, in pages of 24 000 characters.
 
-- **La misma lista que Sessions:** se lee en cada llamada, así que una conversación acabada hace un minuto ya
-  está. Los transcríptos de subagentes no entran, igual que en el panel.
-- **Lo que se lee es lo que se dijo:** el texto del usuario sin el marco que el editor añade y las respuestas,
-  sin pensamiento ni resultados de herramientas.
-- **El id va entero:** los ids de pi empiezan por la hora, y dos conversaciones del mismo minuto comparten los
-  primeros caracteres.
-- **Solo el pi interno:** con el pi externo no se dan; su historia no es de PiCode.
+- **The same list as Sessions:** it is read on every call, so a conversation finished a minute ago is already
+  there. Subagent transcripts do not enter, as in the panel.
+- **What is read is what was said:** the user's text without the frame the editor adds, and the answers,
+  without thinking or tool results.
+- **The id goes whole:** pi ids start with the time, and two conversations from the same minute share their
+  first characters.
+- **Internal pi only:** with an external pi they are not provided; its history is not PiCode's.
 
-**Adenda 3 (2026-11-28) — pi-intercom 0.19.0.** `audit` la dejaba para revisión: es un salto 0.x, que por su
-numeración puede romper. Revisada a mano frente a la 0.18.1:
+**Addendum 3 (2026-11-28) — pi-intercom 0.19.0.** `audit` left it for review: it is a 0.x jump, which by its
+numbering can break. Reviewed by hand against 0.18.1:
 
-- **Lo que toca al editor no cambia:** los mismos cinco comandos (`/intercom`, `/intercom-id`, `/intercom-pool`,
-  `/alias`, `/handover`) y los mismos eventos de pi, ninguna llamada nueva a pi (vale con pi 1.6.1), la misma
-  forma de arrancar el intermediario con `brokerCommand`/`brokerArgs`, y el mismo `broker/broker.ts`, que es la
-  ruta con la que `picodeIntercomBroker.ts` lo reconoce para cerrarlo antes de actualizar. Su conexión sigue
-  dentro de la carpeta del perfil.
-- **Lo nuevo:** quien recibe confirma la entrega (si no confirma en 5 s, el envío sale «sin confirmar», no como
-  entregado), mensajes solo informativos que no despiertan a la otra sesión (`noWake`), un buzón de 24 h para
-  sesiones recién desconectadas, respuestas tardías y opciones de Herdr y SSH que PiCode no usa.
-- **Probado en vivo** con un perfil temporal: dos sesiones de pi con la 0.19.0 se ven en la lista y un mensaje
-  enviado desde fuera llega y se confirma (`delivered: true`). La confirmación sale en cuanto la sesión recibe,
-  antes de procesar el mensaje: un proceso que bloquea su bucle de eventos más de 5 s la retrasa, y eso no
-  pasa en el chat.
+- **What touches the editor does not change:** the same five commands (`/intercom`, `/intercom-id`, `/intercom-pool`,
+  `/alias`, `/handover`) and the same pi events, no new call to pi (works with pi 1.6.1), the same
+  way of starting the broker with `brokerCommand`/`brokerArgs`, and the same `broker/broker.ts`, which is the
+  path `picodeIntercomBroker.ts` recognises it by to close it before updating. Its connection stays
+  inside the profile folder.
+- **What is new:** the receiver confirms delivery (if it does not confirm within 5 s, the send goes out as "unconfirmed", not as
+  delivered), informational-only messages that do not wake the other session (`noWake`), a 24 h mailbox for
+  recently disconnected sessions, late replies, and Herdr and SSH options PiCode does not use.
+- **Tested live** with a temporary profile: two pi sessions on 0.19.0 see each other in the list and a message
+  sent from outside arrives and is confirmed (`delivered: true`). The confirmation goes out as soon as the session receives it,
+  before processing the message: a process that blocks its event loop for more than 5 s delays it, and that does not
+  happen in the chat.
 
-## ADR-034 — Actualizaciones pequeñas: hotfix, minor update y release
+## ADR-034 — Small updates: hotfix, minor update and release
 
-**Estado:** aceptada (2026-10-27).
+**Status:** accepted (2026-10-27).
 
 > *"Hay que pensar un sistema de hotfixes rápidos para esto que no sea rebuildeando todo."*
 >
@@ -1556,1068 +1556,1068 @@ numeración puede romper. Revisada a mano frente a la 0.18.1:
 >
 > *"y en vez de hablar de fixes solo añadimos también "minor update" en plan un pack de fixes + alguna mejora nueva"*
 
-**Contexto:** cada arreglo obligaba a que todo el mundo bajase la app entera. Los `patches/` ya no existen
-(se borraron el 2026-09-27) y no habrían servido: la app instalada es un árbol de ficheros, no un código que
-se parchee por líneas.
+**Context:** every fix forced everyone to download the whole app. The `patches/` are gone
+(deleted on 2026-09-27) and would not have helped: the installed app is a tree of files, not code that
+is patched line by line.
 
-**Decisión:**
+**Decision:**
 
-- **Una sola numeración.** Cada hotfix es una versión de verdad; no hay contador de fixes. Lo que cambia es
-  lo que se descarga: quien está en la versión anterior exacta (portable) recibe un zip con solo lo que
-  cambió; todos los demás, la release completa. El resultado es el mismo.
-- **Tres etiquetas** que pone el pipeline mirando los commits (`release.mjs kind`): *Hotfix* (solo arreglos),
-  *Minor update* (hay alguna novedad) y *Release* (no cabe en un zip pequeño). Se puede cambiar con
-  `UPDATE_KIND_OVERRIDE`. La etiqueta no decide la descarga.
-- **Lista de lo permitido, no de prohibiciones:** el zip solo puede tocar `resources/app/out`, las
-  extensiones integradas, los medios, el asistente de primer arranque y unos campos de `product.json` /
-  `package.json`. Nunca binarios. Lo demás obliga a release completa, y lo comprueba la herramienta.
-- **El paquete sale de las dos builds reales** y se **prueba antes de publicarse**: build vieja + paquete debe
-  dar exactamente la build nueva, fichero a fichero. Si algo falla, no hay paquete y la release sale entera.
-- **Se aplica sobre una copia**, firmado (Ed25519, clave pública en `product.json`), con hash de cada fichero
-  antes y después, y sin tocar el perfil portable. Cualquier fallo vuelve a la descarga completa.
-- **La versión nueva tiene que demostrar que arrancó** antes de borrar la anterior; si no, el script de cambio
-  la quita y devuelve la anterior con el perfil. Esto vale también para las actualizaciones completas.
-- **Un Hotfix espera 6 h** en vez de las 120 h de `update.minReleaseAge`; las otras etiquetas esperan lo de
-  siempre. La fecha del feed no se toca («nunca se toca la fecha del feed para acelerarlo» sigue en pie).
+- **A single numbering.** Each hotfix is a real version; there is no fix counter. What changes is
+  what gets downloaded: whoever is on the exact previous version (portable) gets a zip with only what
+  changed; everyone else gets the full release. The result is the same.
+- **Three labels** the pipeline sets by looking at the commits (`release.mjs kind`): *Hotfix* (fixes only),
+  *Minor update* (there is some new feature) and *Release* (does not fit in a small zip). It can be changed with
+  `UPDATE_KIND_OVERRIDE`. The label does not decide the download.
+- **An allow list, not a list of bans:** the zip can only touch `resources/app/out`, the
+  built-in extensions, the media, the first-run wizard and a few fields of `product.json` /
+  `package.json`. Never binaries. Everything else forces a full release, and the tool checks it.
+- **The package is made from the two real builds** and is **tested before publishing**: old build + package must
+  give exactly the new build, file by file. If anything fails, there is no package and the release goes out whole.
+- **It is applied to a copy**, signed (Ed25519, public key in `product.json`), with a hash of each file
+  before and after, and without touching the portable profile. Any failure falls back to the full download.
+- **The new version has to prove it started** before deleting the previous one; if not, the swap script
+  removes it and restores the previous one with the profile. This also applies to full updates.
+- **A Hotfix waits 6 h** instead of the 120 h of `update.minReleaseAge`; the other labels wait the usual
+  amount. The feed date is not touched («nunca se toca la fecha del feed para acelerarlo» still stands).
 
-**Fallo que ya existía y se arregló al probar el script de cambio:** el script de la actualización portable
-vivía dentro de la carpeta que mueve. Al moverla, Windows no encontraba la línea siguiente y la actualización
-se quedaba a medias (sin volver a poner el perfil ni arrancar el editor). Ahora vive fuera de las dos carpetas.
-También llama a `tasklist`, `find` y `taskkill` por su ruta de Windows: con Git en el PATH, `find` era el de Unix.
+**An existing bug, fixed while testing the swap script:** the portable update script
+lived inside the folder it moves. When it moved that folder, Windows could not find the next line and the update
+was left half done (without putting the profile back or starting the editor). It now lives outside both folders.
+It also calls `tasklist`, `find` and `taskkill` by their Windows path: with Git on the PATH, `find` was the Unix one.
 
-**Consecuencias y límites:**
+**Consequences and limits:**
 
-- No evita construir la release completa; evita que la gente la descargue entera.
-- Solo la versión portable. Solo desde la versión anterior. Pi, engram y las dependencias no viajan en un
-  zip pequeño (no se ha mirado qué hay dentro de `resources/pi-runtime`).
-- La prueba de arranque no es una prueba funcional.
-- Detalle y uso: [`HOTFIX.md`](HOTFIX.md).
+- It does not avoid building the full release; it avoids making people download it whole.
+- Portable version only. Only from the previous version. Pi, engram and dependencies do not travel in a
+  small zip (nobody has looked at what is inside `resources/pi-runtime`).
+- The startup test is not a functional test.
+- Details and usage: [`HOTFIX.md`](HOTFIX.md).
 
-### ADR-031, adenda 5 (2026-10-27): gentle-pi 4.4.0
+### ADR-031, addendum 5 (2026-10-27): gentle-pi 4.4.0
 
 - `product-packages.ts` pins **gentle-pi 4.4.0**. The release adds three extensions that have no place in the editor, excluded through the same package filter: `gentle-music` (hands the whole terminal to a player), `gentle-voice` (microphone dictation, downloads components on request) and `gentle-design` (a local canvas server that opens a browser tab). Its new `design` skill still loads; without the extension it has no tools behind it.
 - It is a pin in `extensions/picode`, so it fits a hotfix or minor update (ADR-034); gentle-pi is installed in the profile from npm, not shipped in `resources/pi-runtime`.
 - The package row no longer offers Update for a pinned package: the pin put the old version back, so the button only ended in a refusal.
 
 
-### ADR-031, adenda 6 (2026-10-28): gentle-pi 4.5.0
+### ADR-031, addendum 6 (2026-10-28): gentle-pi 4.5.0
 
 - `product-packages.ts` pins **gentle-pi 4.5.0**. No new extension files: the same terminal-only filter from 4.4.0 still covers everything that has no place in the editor.
 - What changes for the editor: the Jobs card now keeps finished jobs for a minute (terminal sidebar only); `/gentle:models` was renamed `/gentle:profiles` inside gentle-pi, but the editor answers the typed `/gentle:models` itself, so the chat keeps working; the models screen now offers only the effort levels each model supports; `gentle-shell update --latest` and an installer for the music player are terminal-only.
 - Still a pin in `extensions/picode`, so it fits a hotfix (ADR-034).
 - What the editor does with it: the agent model picker offers only the effort levels each model supports (a model that cannot think is not asked); the Tasks block lists the last five background jobs that ended, among the finished agents, newest first; and `/gentle:profiles` opens the same agent model picker as `/gentle:models` in the chat.
 
-## ADR-035 — Las piezas de Gentle AI se actualizan solas, sin dejar de estar fijadas
+## ADR-035 — Gentle AI's pieces update on their own, while staying pinned
 
-**Estado:** aceptada (2026-10-29).
+**Status:** accepted (2026-10-29).
 
 > *"habría tener un sistema para poder actualizar gentle-ai aunque sea casi automatizado o full automatizado, ya que tenemos pinneado esto. Imaginam que mañana y pasado y el dia siguiente salen versiones nuevas de gentle-pi o engram."*
 
-**Contexto:** el producto fija cuatro piezas a versión exacta (ADR-031, ADR-033): los paquetes de pi
-`gentle-pi`, `gentle-engram` y `pi-intercom` (`extensions/picode/src/product-packages.ts`) y el motor de
-memoria (`build/distribution/engram.json`). Fijar es lo que impide que alguien reciba una versión que
-nadie probó, pero cada subida se hacía a mano (adendas 5 y 6 de ADR-031). Al escribir esto ya había dos
-pendientes: gentle-pi 4.5.1 y engram 3.6.0.
+**Context:** the product fixes four pieces to an exact version (ADR-031, ADR-033): the pi packages
+`gentle-pi`, `gentle-engram` and `pi-intercom` (`extensions/picode/src/product-packages.ts`) and the memory
+engine (`build/distribution/engram.json`). Pinning is what keeps anyone from receiving a version
+nobody tested, but every bump was done by hand (ADR-031 addenda 5 and 6). When this was written there were already two
+pending: gentle-pi 4.5.1 and engram 3.6.0.
 
-**Decisión:**
+**Decision:**
 
-- **Siguen fijadas.** Lo que se automatiza es *mover* el pin, no soltarlo: el perfil nunca flota.
-- **`build/pins.mjs`** busca la versión estable más nueva con **al menos 24 h** publicada (una versión
-  rota o comprometida suele retirarse en horas) y, en npm, **nunca por encima de la etiqueta `latest`**
-  (gentle-engram 0.5.1 está publicado como `candidate`, y no se coge). Lee lo que cambia entre los dos
-  paquetes publicados y decide:
-  - **Segura:** nada de lo de abajo. Se aplica sola.
-  - **A revisar**, con el motivo escrito: salto mayor (o de menor en un 0.x); una extensión nueva que pi
-    cargaría (el caso de gentle-pi 4.4.0, que trajo tres de terminal que hubo que filtrar); cambios en
-    el manifiesto de pi, en los scripts de instalación o en los nombres de dependencias; un rango de pi
-    que ya no incluye el pi que lleva el producto (`runtime.json`); y **siempre el motor de engram**,
-    porque su almacén (`~/.engram`) es compartido y un motor nuevo puede migrarlo. Ese paso va en una
-    release completa, nunca en un zip pequeño (ADR-034). Del motor se descargan los dos zip de Windows y
-    se comprueban contra el `checksums.txt` de la release antes de escribir sus SHA-256.
-- **`.github/workflows/pins.yml`**, una vez al día, una rama y un PR por pieza (`bot/pin-<nombre>`) contra
-  `experimental`. Pasa las pruebas del conector allí mismo (un PR abierto con el token del flujo no
-  arranca CI). Seguro y en verde → **se fusiona solo**. Si no → se queda abierto con los motivos. Una
-  versión más nueva refresca el mismo PR.
-- **Cerrar el PR sin fusionar = saltar esa versión.** El bot no la vuelve a proponer; propone la siguiente.
-- **La release no se automatiza:** lo fusionado sale con la próxima release del canal, como cualquier
-  otro cambio. Una subida de los paquetes de pi cabe en un hotfix; la del motor, no.
+- **They stay pinned.** What is automated is *moving* the pin, not letting it go: the profile never floats.
+- **`build/pins.mjs`** looks for the newest stable version published for **at least 24 h** (a broken
+  or compromised version is usually withdrawn within hours) and, on npm, **never above the `latest` tag**
+  (gentle-engram 0.5.1 is published as `candidate`, and it is not taken). It reads what changes between the two
+  published packages and decides:
+  - **Safe:** none of the below. It is applied on its own.
+  - **Needs review**, with the reason written down: a major jump (or a minor jump on a 0.x); a new extension pi
+    would load (the case of gentle-pi 4.4.0, which brought three terminal ones that had to be filtered out); changes in
+    pi's manifest, in install scripts or in dependency names; a pi range
+    that no longer includes the pi the product carries (`runtime.json`); and **always the engram engine**,
+    because its store (`~/.engram`) is shared and a new engine can migrate it. That step goes in a
+    full release, never in a small zip (ADR-034). For the engine the two Windows zips are downloaded and
+    checked against the release's `checksums.txt` before writing their SHA-256.
+- **`.github/workflows/pins.yml`**, once a day, one branch and one PR per piece (`bot/pin-<nombre>`) against
+  `experimental`. It runs the connector tests right there (a PR opened with the workflow token does not
+  start CI). Safe and green → **it merges on its own**. If not → it stays open with the reasons. A newer
+  version refreshes the same PR.
+- **Closing the PR without merging = skipping that version.** The bot does not propose it again; it proposes the next one.
+- **The release is not automated:** what was merged goes out with the channel's next release, like any
+  other change. A bump of the pi packages fits in a hotfix; the engine's does not.
 
-**El recorrido entero** (del autor al perfil de cada persona, con los tiempos): [`PINS.md`](PINS.md).
+**The whole path** (from the author to each person's profile, with the timings): [`PINS.md`](PINS.md).
 
-**Uso a mano:** `node build/pins.mjs check` (qué hay nuevo), `node build/pins.mjs audit gentle-pi 4.3.0 4.4.0`
-(qué cambia entre dos versiones, sin escribir nada), `node build/pins.mjs bump <pieza>` (mueve el pin).
+**Manual use:** `node build/pins.mjs check` (what is new), `node build/pins.mjs audit gentle-pi 4.3.0 4.4.0`
+(what changes between two versions, without writing anything), `node build/pins.mjs bump <pieza>` (moves the pin).
 
-**Límites:**
+**Limits:**
 
-- El flujo programado solo corre cuando el fichero está en la rama por defecto (`master`); hasta entonces
-  se puede lanzar el script a mano.
-- La auditoría lee el paquete, no lo ejecuta: una extensión que ya existía y cambia por dentro pasa como
-  segura si lo demás encaja. Lo que la protege son las pruebas del conector y el canal experimental.
-- Pi (`runtime.json`) no entra: sus subidas llevan una revisión escrita a mano y viajan en release completa.
+- The scheduled workflow only runs when the file is on the default branch (`master`); until then
+  the script can be launched by hand.
+- The audit reads the package, it does not run it: an extension that already existed and changes inside passes as
+  safe if everything else fits. What protects against it is the connector tests and the experimental channel.
+- Pi (`runtime.json`) is not included: its bumps carry a hand-written review and travel in a full release.
 
-### Adenda 1 (2026-10-29) · Todo se actualiza desde la app; el pin es el mínimo
+### Addendum 1 (2026-10-29) · Everything updates from the app; the pin is the floor
 
 > *"nono quiero que se pueda actualizar todo desde la app, desde pi, engram, gentle, etc. Si sacan actualizaciones como mucho sus features hasta que nosotros no la integremos 100% en el editor no funcionarán pero poco más. Pero pueden arreglar bugs y demás."*
 
-**Contexto:** pi ya se actualizaba desde *Updates* y el motor de engram desde la vista Memory, pero los
-paquetes de Gentle AI no: el pin volvía a poner su versión en cada arranque, y su fila no tenía botón
-(ADR-031, adenda 5). Además, una actualización del motor bajada por el usuario tapaba para siempre al que
-trajera una PiCode más nueva.
+**Context:** pi already updated from *Updates* and the engram engine from the Memory view, but
+Gentle AI packages did not: the pin put its version back on every start, and their row had no button
+(ADR-031, addendum 5). Also, a user-downloaded engine update permanently covered the one
+a newer PiCode brought.
 
-**Decisión:**
+**Decision:**
 
-- **El pin es el mínimo.** `withProductPackages` (`product-packages.ts`) conserva una declaración a versión
-  exacta **más nueva** que el pin; una más vieja, un rango o una prerelease vuelven al pin. Una
-  actualización de PiCode solo sube un paquete, nunca lo baja.
-- **Los paquetes de Gentle salen en *Updates*** con el resto (`gatherUpdateCandidates`, `extension.ts`), y
-  su fila en la página de paquetes vuelve a tener **Update**. Actualizar escribe la versión nueva en la
-  declaración del perfil (`withProductPackageVersion`) y la instala; si la instalación falla, la
-  declaración vuelve a la anterior.
-- **El motor de engram también sale en *Updates*** (tipo `engine`). El mismo **Update** lo baja a
-  `~/.picode/memory` (`memory-update.ts`), como ya hacía la vista Memory.
-- **El motor del usuario cede ante uno más nuevo de PiCode:** cada motor lleva al lado un `engram.version`
-  (lo escriben la build y la actualización de la app) y `firstEngramBinary` usa el de PiCode cuando es más
-  nuevo. Si alguno no dice su versión, gana el del usuario, como antes.
-- **El bot de ADR-035 sigue:** sube el mínimo para todos y se queda con su auditoría. La app es para quien
-  quiere la versión nueva ya.
+- **The pin is the floor.** `withProductPackages` (`product-packages.ts`) keeps an exact-version declaration
+  **newer** than the pin; an older one, a range or a prerelease goes back to the pin. A
+  PiCode update only raises a package, never lowers it.
+- **Gentle packages show up in *Updates*** with the rest (`gatherUpdateCandidates`, `extension.ts`), and
+  their row on the packages page has **Update** again. Updating writes the new version into the
+  profile declaration (`withProductPackageVersion`) and installs it; if the install fails, the
+  declaration goes back to the previous one.
+- **The engram engine also shows up in *Updates*** (type `engine`). The same **Update** downloads it to
+  `~/.picode/memory` (`memory-update.ts`), as the Memory view already did.
+- **The user's engine gives way to a newer one from PiCode:** each engine carries an `engram.version`
+  next to it (written by the build and the app update) and `firstEngramBinary` uses PiCode's when it is
+  newer. If either does not state its version, the user's wins, as before.
+- **The ADR-035 bot continues:** it raises the floor for everyone and keeps its audit. The app is for whoever
+  wants the new version right away.
 
-**Consecuencias:**
+**Consequences:**
 
-- Una versión nueva puede traer funciones que el editor no enseña (comandos de terminal, paneles); sus
-  arreglos llegan igual. Una extensión de terminal nueva **sí carga** hasta que el bot la añada al filtro.
-- El motor nuevo arranca la próxima vez que se abre PiCode (el que está en marcha no se para), y puede
-  migrar `~/.engram`, que es compartido.
-- pi se actualiza dentro de la instalación: la siguiente actualización de PiCode vuelve a poner el suyo, y
-  *Updates* lo vuelve a ofrecer si había uno más nuevo.
-- Solo con el pi interno; con el externo (PATH), *Updates* sigue callado.
+- A new version can bring features the editor does not show (terminal commands, panels); its
+  fixes arrive anyway. A new terminal extension **does load** until the bot adds it to the filter.
+- The new engine starts the next time PiCode opens (the one running is not stopped), and it can
+  migrate `~/.engram`, which is shared.
+- pi updates inside the installation: the next PiCode update puts its own back, and
+  *Updates* offers it again if there was a newer one.
+- Internal pi only; with the external one (PATH), *Updates* stays quiet.
 
-### Adenda 2 (2026-12-08) · La app solo ofrece versiones probadas, y un fallo vuelve solo a la anterior
+### Addendum 2 (2026-12-08) · The app only offers tested versions, and a failure goes back to the previous one on its own
 
-> *"no quiero subir una 0.3.2 a 0.3.3 y encontrarme problemas y errores."* — retomado tras el fallo de gentle-pi 5.2.x.
+> *"no quiero subir una 0.3.2 a 0.3.3 y encontrarme problemas y errores."* — brought back after the gentle-pi 5.2.x failure.
 
-**Contexto:** un usuario actualizó gentle-pi de 5.1.0 a 5.2.0 desde *Updates* y cada respuesta con un
-modelo de NaN falló. gentle-pi 5.2.0 y 5.2.1 importan
-`@earendil-works/pi-ai/api/openai-completions.lazy` y, si ese import falla con `ERR_MODULE_NOT_FOUND` o
-`ERR_PACKAGE_PATH_NOT_EXPORTED`, vuelven a `@earendil-works/pi-ai/compat`; pero pi 1.8.0 carga las
-extensiones con jiti y un alias de `@earendil-works/pi-ai` que también se aplica a los subpaths, así que
-el import falla con el código CJS `MODULE_NOT_FOUND`, que ese `catch` no recoge, y la vuelta atrás nunca
-llega. La adenda 1 permitía instalar cualquier versión nueva desde la app (el pin era solo el mínimo);
-este fallo demuestra que una versión nueva puede romper el agente sin que nadie la haya probado.
+**Context:** a user updated gentle-pi from 5.1.0 to 5.2.0 from *Updates* and every answer with a
+NaN model failed. gentle-pi 5.2.0 and 5.2.1 import
+`@earendil-works/pi-ai/api/openai-completions.lazy` and, if that import fails with `ERR_MODULE_NOT_FOUND` or
+`ERR_PACKAGE_PATH_NOT_EXPORTED`, fall back to `@earendil-works/pi-ai/compat`; but pi 1.8.0 loads
+extensions with jiti and an alias for `@earendil-works/pi-ai` that also applies to subpaths, so
+the import fails with the CJS code `MODULE_NOT_FOUND`, which that `catch` does not catch, and the fallback never
+happens. Addendum 1 allowed installing any new version from the app (the pin was only the floor);
+this failure shows that a new version can break the agent with nobody having tested it.
 
-**Decisión:**
+**Decision:**
 
-- **Parche de compatibilidad.** Mientras el gentle-pi instalado tenga ese `catch` sin `MODULE_NOT_FOUND`,
-  PiCode lo corrige al arrancar y después de cada actualización de paquetes
-  (`patchGentleNanProvider` / `ensureGentleCompatibility`, `packages-install.ts`), igual que se quita
-  `pi-deepseek-search` (ADR-031, adenda 7). Es idempotente, toca solo ese fichero y esa línea, y no hace
-  nada cuando ya está arreglado.
-- **Segundo parche, el de guardar los agentes (2026-12-13).** gentle-pi reescribe los agentes al empezar cada
-  chat y sustituye cada fichero con un solo `rename`. Windows lo rechaza (`EPERM`) si alguien lo está leyendo
-  en ese instante, y los agentes siguientes se quedaban sin su modelo. PiCode añade ahí una espera corta con
-  reintentos (`patchGentleAgentWrites`, junto al anterior) y deja de aplicarlo si gentle-pi cambia esa función.
-- **La app solo ofrece versiones probadas.** *Updates*, la página de paquetes y la vista Memory dejan de
-  ofrecer lo último de npm para pi, gentle-pi, gentle-engram, pi-intercom, pi-web-access y el motor de
-  engram. Solo ofrecen la versión más alta que el bot ya probó y publicó en
-  `updates/stable/tested-packages.json` (leído desde `master`). Sin lista no se ofrece nada nuevo; el pin
-  sigue siendo el mínimo, nada baja. Para publicar una combinación como probada, el bot (`pins.yml`) ya
-  no se limita a pasar las pruebas del conector: instala los pins en un perfil temporal, arranca el motor
-  de memoria y carga las extensiones con el cargador real, y ejercita el proveedor NaN sin credenciales
-  (`build/smoke-pins.mjs`). Solo entonces `build/tested-pins.mjs` la registra.
-- **Red de seguridad.** Antes de actualizar un paquete se guarda la versión anterior dentro del perfil de
-  PiCode (`update-recovery.ts`: `beginNpmRecovery` / `sealNpmRecovery`). Si después el agente no arranca,
-  o la primera respuesta falla por un error al cargar una extensión, vuelve solo a la anterior
-  (`restoreNpmRecovery`) y avisa en los 13 idiomas: «We went back to the previous version of {0} because
-  the new one didn't work with PiCode». Si la extensión carga bien, el snapshot se descarta
+- **Compatibility patch.** While the installed gentle-pi has that `catch` without `MODULE_NOT_FOUND`,
+  PiCode fixes it at startup and after each package update
+  (`patchGentleNanProvider` / `ensureGentleCompatibility`, `packages-install.ts`), the same way `pi-deepseek-search`
+  is removed (ADR-031, addendum 7). It is idempotent, touches only that file and that line, and does
+  nothing when it is already fixed.
+- **A second patch, the one for saving agents (2026-12-13).** gentle-pi rewrites the agents when each
+  chat starts and replaces each file with a single `rename`. Windows rejects it (`EPERM`) if someone is reading
+  it at that instant, and the agents after it were left without their model. PiCode adds a short wait with
+  retries there (`patchGentleAgentWrites`, next to the previous one) and stops applying it if gentle-pi changes that function.
+- **The app only offers tested versions.** *Updates*, the packages page and the Memory view stop
+  offering npm's latest for pi, gentle-pi, gentle-engram, pi-intercom, pi-web-access and the engram
+  engine. They only offer the highest version the bot already tested and published in
+  `updates/stable/tested-packages.json` (read from `master`). Without a list nothing new is offered; the pin
+  stays the floor, nothing goes down. To publish a combination as tested, the bot (`pins.yml`) no
+  longer stops at passing the connector tests: it installs the pins into a temporary profile, starts the memory
+  engine and loads the extensions with the real loader, and exercises the NaN provider without credentials
+  (`build/smoke-pins.mjs`). Only then does `build/tested-pins.mjs` register it.
+- **Safety net.** Before updating a package the previous version is saved inside the PiCode profile
+  (`update-recovery.ts`: `beginNpmRecovery` / `sealNpmRecovery`). If afterwards the agent does not start,
+  or the first answer fails because of an extension load error, it goes back to the previous one on its own
+  (`restoreNpmRecovery`) and notifies in all 13 languages: «We went back to the previous version of {0} because
+  the new one didn't work with PiCode». If the extension loads fine, the snapshot is discarded
   (`confirmNpmRecovery`).
 
-**Consecuencias:**
+**Consequences:**
 
-- La adenda 1 deja de permitir «ir por delante» a ciegas: el atajo de la app sigue existiendo, pero solo
-  hasta la versión probada más alta, no hasta la última de npm. Quien quiera la última de verdad la
-  instala por su cuenta (a mano), asumiendo el riesgo.
-- pi entra en el sistema del bot (el `matrix` de `pins.yml` añade `pi`); sus subidas siguen esperando
-  revisión escrita a mano, pero ahora además quedan registradas como probadas antes de ofrecerse en la
+- Addendum 1 stops allowing people to "run ahead" blind: the app shortcut still exists, but only
+  up to the highest tested version, not up to npm's latest. Anyone who really wants the latest installs it
+  on their own (by hand), taking the risk.
+- pi joins the bot's system (the `matrix` in `pins.yml` adds `pi`); its bumps still wait for a
+  hand-written review, but now they are also recorded as tested before being offered in the
   app.
-- Una combinación probada solo se ofrece cuando las demás piezas instaladas coinciden con las de su
-  prueba (`compatibleTestedVersion`, `tested-versions.ts`), así que combinar versiones probadas por
-  separado no oferta una mezcla que nadie probó.
+- A tested combination is only offered when the other installed pieces match those of its
+  test (`compatibleTestedVersion`, `tested-versions.ts`), so combining versions tested separately
+  does not offer a mix nobody tested.
 
-### Adenda 3 (2026-12-12) · La lista de versiones probadas se rellena de verdad
+### Addendum 3 (2026-12-12) · The tested-versions list actually gets filled in
 
-> *"Compruebalo"* · *"Sí, arréglalo"* — al ver que la lista llevaba vacía desde que se creó.
+> *"Compruebalo"* · *"Sí, arréglalo"* — on seeing that the list had been empty since it was created.
 
-**Contexto:** con la lista vacía, la app no ofrecía nada entre versiones. El bot lo intentó tres veces
-(gentle-pi 5.2.1 y 5.3.0, pi 1.9.0) y las pruebas fallaron siempre antes de apuntarla: gentle-pi y el
-programa de Gentle AI van a la par y el bot solo movía uno; lo de pi se arregló en la 3.2.1. Lo que se
-subía a mano no pasaba por ahí. Además, la página *Paquetes* decía que no se había podido consultar npm.
+**Context:** with the list empty, the app offered nothing between versions. The bot tried three times
+(gentle-pi 5.2.1 and 5.3.0, pi 1.9.0) and the tests always failed before recording it: gentle-pi and the
+Gentle AI program move together and the bot only moved one; the pi part was fixed in 3.2.1. What was
+bumped by hand did not go through there. Besides, the *Packages* page said npm could not be queried.
 
-**Decisión:**
+**Decision:**
 
-- `pins.mjs` lee del paquete gentle-pi qué programa pide, comprueba su suma en sum.golang.org y mueve las
-  dos piezas. Si cambia `lib/gentle-ai-binary.ts`, el fichero que PiCode adapta, espera revisión.
-- `pins.yml` gana el trabajo `current`, que prueba y apunta las versiones fijadas aunque se suban a mano.
-- Cada fila lleva también la versión del programa (`gentle-ai`). La app ofrece un gentle-pi suelto solo si
-  pide el programa que ya lleva (`compatibleTestedVersion`); `prepareGentleReview` compara lo mismo, en vez
-  de exigir una versión exacta de gentle-pi escrita en el código.
-- Las filas van en `tested`. `combinations`, la que leen las versiones 3.1.26 a 4.0.3, se queda vacía: no
-  comprueban el programa y un gentle-pi nuevo las dejaría sin revisión.
-- Con la lista leída y nada más nuevo, *Paquetes* dice que la pieza está al día.
+- `pins.mjs` reads from the gentle-pi package which program it asks for, checks its sum on sum.golang.org and moves the
+  two pieces. If `lib/gentle-ai-binary.ts` changes, the file PiCode adapts, it waits for review.
+- `pins.yml` gains the `current` job, which tests and records the pinned versions even when they are bumped by hand.
+- Each row also carries the program version (`gentle-ai`). The app offers a lone gentle-pi only if
+  it asks for the program it already carries (`compatibleTestedVersion`); `prepareGentleReview` compares the same thing, instead
+  of requiring an exact gentle-pi version written in the code.
+- The rows go in `tested`. `combinations`, the one versions 3.1.26 to 4.0.3 read, stays empty: they do
+  not check the program, and a new gentle-pi would leave them without review.
+- With the list read and nothing newer, *Packages* says the piece is up to date.
 
-**Consecuencias:** las actualizaciones sueltas vuelven a partir de la primera PiCode que lleve este cambio.
-Un gentle-pi que pida otro programa sigue llegando solo con una release.
+**Consequences:** standalone updates return from the first PiCode that carries this change.
+A gentle-pi that asks for another program still arrives only with a release.
 
-### Adenda 4 (2026-12-13) · Nadie aprueba las versiones nuevas
+### Addendum 4 (2026-12-13) · Nobody approves new versions
 
 > *"Que yo no quiero dar ningun vusto bueno para upgradear pi o gentle"*
 
-**Contexto:** pi y el motor de engram esperaban siempre a una persona, y el resto también ante un salto mayor,
-una extensión nueva, un script o una dependencia. El dueño no quiere hacer de filtro.
+**Context:** pi and the engram engine always waited for a person, and so did the rest for a major jump,
+a new extension, a script or a dependency. The owner does not want to be the filter.
 
-**Decisión:** sustituye la lista de «segura o a revisar» y la espera fija de pi y de engram.
+**Decision:** replaces the "safe or needs review" list and the fixed wait for pi and for engram.
 
-- Una versión entra sola si pasan las pruebas del conector, sus tipos y la prueba de humo. Si no pasan, PiCode
-  se queda con la que tiene y el bot lo reintenta cada día.
-- Solo se bloquea lo que dejaría PiCode sin funcionar hasta cambiar su código: un rango de pi que no encaja, un
-  `lib/gentle-ai-binary.ts` que PiCode no conoce o un motor de engram que deje la licencia MIT.
-- Las extensiones nuevas de gentle-pi se excluyen al mover el pin y se integran después si interesan.
-- La prueba de humo gana dos cosas: las entradas MCP con el validador de pi, y la memoria. Un almacén temporal
-  escrito por el motor anterior se lee con el nuevo, se escribe con él y se vuelve a leer con el anterior.
-- Siguen igual las 24 h de espera, no pasar de `latest`, las sumas, y la vuelta automática a la versión
-  anterior si algo no arranca en el equipo de la persona.
+- A version comes in on its own if the connector tests, its type checks and the smoke test pass. If they do not pass, PiCode
+  stays on the one it has and the bot retries every day.
+- Only what would leave PiCode broken until its code changes is blocked: a pi range that does not fit, a
+  `lib/gentle-ai-binary.ts` PiCode does not know, or an engram engine that drops the MIT license.
+- New gentle-pi extensions are excluded when moving the pin and integrated later if they are useful.
+- The smoke test gains two things: MCP entries with pi's validator, and memory. A temporary store
+  written by the previous engine is read by the new one, written by it and read again by the previous one.
+- The 24 h wait, not going past `latest`, the sums, and the automatic return to the previous version
+  if something does not start on the person's machine stay the same.
 
-**Consecuencias:** ya no hay una lectura humana de cada paquete. Un problema que las pruebas no vean, incluido
-uno de seguridad que nadie haya detectado en 24 h, puede llegar a la gente.
+**Consequences:** there is no human reading of each package anymore. A problem the tests do not see, including
+a security one nobody detected in 24 h, can reach people.
 
-### Adenda 5 (2026-12-13) · Un agente diario adapta, integra y publica
+### Addendum 5 (2026-12-13) · A daily agent adapts, integrates and publishes
 
 > *"es algo que yo no quiero tener control pero no quiero perder ni nuevas funcionalidades ni mejoras en las versiones de Pi o Gentle"* · *"Sí, móntalo"*
 
-**Contexto:** con la adenda 4 las versiones entran solas, pero las funciones nuevas de Gentle se quedaban
-excluidas, lo que no pasaba las pruebas se quedaba esperando y las releases dependían del dueño.
+**Context:** with addendum 4 versions come in on their own, but Gentle's new features stayed
+excluded, what did not pass the tests kept waiting, and releases depended on the owner.
 
-**Decisión:** una tarea programada de Claude, en el equipo del dueño, sigue cada día
-[`AGENTE-DIARIO.md`](AGENTE-DIARIO.md): adapta lo atascado, lee las notas de cada versión, integra lo que sirve,
-apunta el resto en [`NOVEDADES-MOTOR.md`](NOVEDADES-MOTOR.md) y publica. Los límites no son solo instrucciones:
-`build/auto-release.mjs` se niega a subir la versión o a dar el tag si
+**Decision:** a scheduled Claude task, on the owner's machine, follows
+[`AGENTE-DIARIO.md`](AGENTE-DIARIO.md) every day: it adapts what is stuck, reads the notes of each version, integrates what is useful,
+notes the rest in [`NOVEDADES-MOTOR.md`](NOVEDADES-MOTOR.md) and publishes. The limits are not just instructions:
+`build/auto-release.mjs` refuses to raise the version or to set the tag if
 
-- hay trabajo del dueño sin publicar desde la última release;
-- no hay nada que necesite una release;
-- la anterior tiene menos de una semana (un día si algo está roto), porque cada una manda un correo a los
-  suscriptores;
-- sube algo más que el último número, cambia un workflow, la firma, los feeds, los propios frenos o la identidad
-  del producto, o `master` no es exactamente lo que pasó las comprobaciones.
+- there is unpublished owner work since the last release;
+- there is nothing that needs a release;
+- the previous one is less than a week old (a day if something is broken), because each one sends an email to
+  subscribers;
+- it raises anything more than the last number, changes a workflow, the signature, the feeds, the brakes themselves or the product
+  identity, or `master` is not exactly what passed the checks.
 
-**Consecuencias:** salen funciones y textos que el dueño no ha visto. La tarea gasta de su plan de Claude y solo
-corre con la app abierta. Lee textos de terceros con permiso para publicar: el manual los trata como datos y
-los frenos acotan el daño, pero ese riesgo se acepta. **Se revierte** apagando la tarea.
+**Consequences:** features and texts come out that the owner has not seen. The task spends from his Claude plan and only
+runs with the app open. It reads third-party texts with permission to publish: the manual treats them as data and
+the brakes limit the damage, but that risk is accepted. **It is reverted** by switching the task off.
 
-## ADR-036 — Los límites de ChatGPT y Claude, en la vista de estado
+## ADR-036 — ChatGPT and Claude usage limits, in the status view
 
-**Estado:** aceptada (2026-10-29).
+**Status:** accepted (2026-10-29).
 
-> *"Sí, tráelo"* — a la propuesta de traer al editor el consumo de las cuentas que enseña Gentle Shell.
+> *"Sí, tráelo"* — on the proposal to bring into the editor the account usage that Gentle Shell shows.
 
-**Contexto:** Gentle Shell es el nombre nuevo de la parte de terminal de gentle-pi (la barra, el panel
-lateral, el lanzador `gentle-shell`). El editor ya carga gentle-pi pero deja fuera esa parte
-(`GENTLE_PI_TERMINAL_EXTENSIONS`), porque dibuja en la terminal. De todo lo que enseña, lo único que el
-editor no tenía era su panel de consumo de suscripción: la tarjeta *Usage limits* solo sabía leer NaN.
+**Context:** Gentle Shell is the new name for gentle-pi's terminal part (the bar, the side
+panel, the `gentle-shell` launcher). The editor already loads gentle-pi but leaves that part out
+(`GENTLE_PI_TERMINAL_EXTENSIONS`), because it draws in the terminal. Of everything it shows, the only thing the
+editor lacked was its subscription usage panel: the *Usage limits* card only knew how to read NaN.
 
-**Decisión:**
+**Decision:**
 
-- La tarjeta *Usage limits* enseña también **ChatGPT (Codex)** y **Claude Pro/Max**
-  (`extensions/picode/src/subscription-usage.ts`), con los mismos datos que el terminal: cada ventana
-  (5 horas, semanal…), el porcentaje usado, cuándo se reinicia y si se llegó al límite. El proveedor del
-  chat va primero.
-- **Dos vías, las del terminal.** Las cabeceras de cada respuesta del chat, que pi entrega a una extensión
-  propia del chat (`usageHeadersExtension`, en `agent.ts` y en las conversaciones reabiertas); y, para
-  ChatGPT, el endpoint de consumo que lee el propio Codex, con la sesión que pi ya tiene guardada, como
-  mucho una vez por minuto. Claude no tiene endpoint: su tarjeta aparece con la primera respuesta.
-- **No se escribe nada.** Un token caducado no se renueva desde aquí (renovarlo reescribe `auth.json`); se
-  enseña lo último que dijo una respuesta. Las cabeceras se leen y se olvidan; solo quedan las ventanas.
-- **Avisos a 80 % y 95 %**, los del terminal: la barra pasa a aviso desde el 80 % y a error desde el 95 %
-  (antes 60 % y 90 %), en todas las tarjetas de consumo.
-- **No se integra el resto de Gentle Shell:** el lanzador y su actualización (escriben en `~/.pi`), la
-  barra, el panel lateral, el editor de mensajes y el menú de comandos tienen ya su sitio en el editor.
+- The *Usage limits* card also shows **ChatGPT (Codex)** and **Claude Pro/Max**
+  (`extensions/picode/src/subscription-usage.ts`), with the same data as the terminal: each window
+  (5 hours, weekly…), the percentage used, when it resets and whether the limit was reached. The chat's
+  provider comes first.
+- **Two paths, the terminal's.** The headers of each chat response, which pi hands to an extension
+  of its own of the chat (`usageHeadersExtension`, in `agent.ts` and in reopened conversations); and, for
+  ChatGPT, the usage endpoint Codex itself reads, with the session pi already has stored, at
+  most once per minute. Claude has no endpoint: its card appears with the first response.
+- **Nothing is written.** An expired token is not renewed from here (renewing it rewrites `auth.json`); it
+  shows the last thing a response said. Headers are read and forgotten; only the windows remain.
+- **Warnings at 80 % and 95 %**, the terminal's: the bar turns to warning from 80 % and to error from 95 %
+  (previously 60 % and 90 %), on all usage cards.
+- **The rest of Gentle Shell is not integrated:** the launcher and its update (they write to `~/.pi`), the
+  bar, the side panel, the message editor and the command menu already have their place in the editor.
 
-**Consecuencias:**
+**Consequences:**
 
-- Proveedores que otras extensiones registran en gentle-shell (`gentle-pi:usage-source/v1`) no se ven: ese
-  canal vive dentro de la extensión de terminal, que sigue apagada.
-- El contador de la barra de estado sigue siendo solo de NaN (habla de tokens y del periodo de pago, que
-  ChatGPT y Claude no dan).
-- Es código del conector y una línea de la vista de estado: cabe en un hotfix (ADR-034).
+- Providers that other extensions register in gentle-shell (`gentle-pi:usage-source/v1`) are not shown: that
+  channel lives inside the terminal extension, which stays off.
+- The status bar counter is still NaN-only (it is about tokens and the billing period, which
+  ChatGPT and Claude do not provide).
+- It is connector code and one line in the status view: it fits a hotfix (ADR-034).
 
-**Adenda 1 (2026-10-29) — Los límites, en su propia pestaña.**
+**Addendum 1 (2026-10-29) — Usage limits, on their own tab.**
 
 > *"haz que los limites estén en otra pestaña como agents o skills con un buen sistema de visualización, debajo de providers & models"*
 
-- *Usage limits* deja la vista de estado y pasa a ser una sección propia de Chat Settings, justo debajo
-  de *Providers & Models* (`picodeUsageLimitsSection.ts`). Lee los mismos datos (`picode.setup.status`,
-  `subscriptions`), que ahora dicen a qué proveedor pertenece cada medidor, cuál es el del modelo en uso
-  y, en NaN, los tokens usados y el tope del periodo.
-- Se pinta como un resumen (con margen / cerca del límite / en el límite), un grupo por proveedor con su
-  logo y una tarjeta por modelo, con su barra por ventana, el porcentaje, los tokens y la cuenta atrás.
-  Se relee cada 15 s mientras está a la vista; NaN lleva su enlace al panel de la cuenta.
-- La vista de estado se queda con lo suyo y cada tarjeta lleva sus botones en la cabecera (sin repetir el
-  título de la fila). Un botón se queda ocupado mientras su orden corre y el estado se relee al acabar; una
-  lectura que no cambió nada ya no reconstruye las tarjetas, que era lo que se comía algún clic.
+- *Usage limits* leaves the status view and becomes its own Chat Settings section, right below
+  *Providers & Models* (`picodeUsageLimitsSection.ts`). It reads the same data (`picode.setup.status`,
+  `subscriptions`), which now say which provider each meter belongs to, which one belongs to the model in use
+  and, for NaN, the tokens used and the period cap.
+- It is drawn as a summary (with room left / close to the limit / at the limit), a group per provider with its
+  logo and a card per model, with its bar per window, the percentage, the tokens and the countdown.
+  It is re-read every 15 s while visible; NaN carries its link to the account panel.
+- The status view keeps its own content and each card carries its buttons in the header (without repeating the
+  row title). A button stays busy while its command runs and the state is re-read when it ends; a
+  read that changed nothing no longer rebuilds the cards, which was what swallowed the odd click.
 
-**Adenda 2 (2026-12-06) — NaN se mide en créditos.**
+**Addendum 2 (2026-12-06) — NaN is measured in credits.**
 
 > *"revisa la api de NAN pq los usage vienen mal"*
 
-- Desde el 2026-11-10 NaN cobra el chat en **créditos**: un saldo para toda la cuenta, que gastan todos
-  los modelos, y un límite propio opcional por modelo.
-- La página que se leía (`cloud-api.nan.builders/api/usage/quota`) se quedó congelada. Medido el
-  2026-12-06: glm5.3 seguía con los 668.141 tokens del 12 de noviembre y DeepSeek V4 Flash en 0, mientras
-  `GET https://api.nan.builders/v1/usage` daba 2.224,8 de 14.000 créditos gastados en el periodo.
-- PiCode lee ahora `/v1/usage` y su bloque `credits` (`usage-data.ts`). Un medidor *All models* con lo
-  usado sobre el saldo (más los créditos de packs), que se renueva en `period_end`. Los modelos con
-  `limit_credits` llevan además su propio medidor. La cuenta cuenta como agotada si NaN la congela
+- Since 2026-11-10 NaN charges the chat in **credits**: one balance for the whole account, spent by all
+  models, and an optional per-model limit of its own.
+- The page that was read (`cloud-api.nan.builders/api/usage/quota`) was frozen. Measured on
+  2026-12-06: glm5.3 was still at the 668,141 tokens of 12 November and DeepSeek V4 Flash at 0, while
+  `GET https://api.nan.builders/v1/usage` gave 2,224.8 of 14,000 credits spent in the period.
+- PiCode now reads `/v1/usage` and its `credits` block (`usage-data.ts`). An *All models* meter with what is
+  used out of the balance (plus credits from packs), which renews at `period_end`. Models with
+  `limit_credits` also carry a meter of their own. The account counts as exhausted if NaN freezes it
   (`frozen`).
-- Fuera la ventana de 4 h y sus 400 M de tokens inventados para todo modelo: `/v1/usage` no trae ventanas.
-- *Usage limits* y el panel de la barra de estado enseñan créditos, no tokens, en este medidor.
+- Out goes the 4 h window and its invented 400 M tokens for every model: `/v1/usage` has no windows.
+- *Usage limits* and the status bar panel show credits, not tokens, on this meter.
 
-## ADR-037 — Todos los comandos de pi y de Gentle AI, usables desde el chat del editor
+## ADR-037 — Every pi and Gentle AI command usable from the editor chat
 
 > *"revisa que todos los comandos de gentle-ai y pi estén usables y disponibles en el chat del editor"* — 2026-10-29
 
-**Contexto (medido el 2026-10-29 contra el perfil real, 57 comandos, 38 skills, 1 plantilla):**
+**Context (measured on 2026-10-29 against the real profile, 57 commands, 38 skills, 1 template):**
 
-- Los comandos de extensión (gentle-pi, gentle-engram, pi-intercom, pi-lens, btw…) ya llegaban a pi y
-  respondían con `notify`, que el chat pinta. Funcionaban.
-- **Skills elegidas del menú `/`:** llegaban a pi como `/vitest`, y pi solo carga una skill con
-  `/skill:vitest`. El modelo recibía la frase sin la skill.
-- **Comandos propios del terminal de pi** (`/compact`, `/model`, `/new`, `/name`, `/session`, `/export`,
-  `/reload`…): no existen fuera de su TUI; el chat se los mandaba al modelo como una pregunta.
-- **Plantillas de pi** (`/skill-creation`): pi las expande, pero no salían en el menú. `/gentle:models`
-  tampoco (lo responde el editor, no pi).
-- **Paneles de terminal:** `/cache-stats` y `/cache-graph` no enseñaban nada; `/intercom`,
-  `/gentle:agents`, `/gentle:jobs` y `/gentle:review-session-permission` piden la TUI;
-  `/gentle:review-mode`, `/gentle:telemetry` y `/gentle:dev-binary` necesitan el programa de Gentle AI que
-  PiCode no instala (ADR-031). `/intercom-id` escribía en un editor de terminal que no existe.
+- Extension commands (gentle-pi, gentle-engram, pi-intercom, pi-lens, btw…) already reached pi and
+  answered with `notify`, which the chat draws. They worked.
+- **Skills picked from the `/` menu:** they reached pi as `/vitest`, and pi only loads a skill with
+  `/skill:vitest`. The model received the phrase without the skill.
+- **pi's own terminal commands** (`/compact`, `/model`, `/new`, `/name`, `/session`, `/export`,
+  `/reload`…): they do not exist outside its TUI; the chat sent them to the model as a question.
+- **pi templates** (`/skill-creation`): pi expands them, but they did not show up in the menu. `/gentle:models`
+  did not either (the editor answers it, not pi).
+- **Terminal panels:** `/cache-stats` and `/cache-graph` showed nothing; `/intercom`,
+  `/gentle:agents`, `/gentle:jobs` and `/gentle:review-session-permission` ask for the TUI;
+  `/gentle:review-mode`, `/gentle:telemetry` and `/gentle:dev-binary` need the Gentle AI program that
+  PiCode does not install (ADR-031). `/intercom-id` wrote into a terminal editor that does not exist.
 
-**Decisión** (`extensions/picode/src/chat-commands.ts`):
+**Decision** (`extensions/picode/src/chat-commands.ts`):
 
-- Cada `/nombre` se enruta antes del turno: comando de extensión → a pi tal cual; skill → `/skill:nombre`;
-  comando del terminal de pi → lo responde el editor; solo-terminal → una frase y, si hay, el botón al sitio
-  equivalente (Tasks, modelos de los agentes, Sessions). Un comando de extensión con el mismo nombre gana
-  al del editor, como en pi.
-- El editor responde: `/compact`, `/new`, `/model` (abre el selector), `/thinking` (escribe el mismo ajuste
-  que el selector), `/name`, `/session` (tabla de mensajes, tokens y coste), `/export` (página web, con
-  botón para abrirla), `/copy`, `/reload` (la sesión se reconstruye con el siguiente mensaje, sin perder la
-  conversación), `/resume`, `/login`/`/logout` (proveedores), `/settings` y `/gentle:models`.
-- Sin equivalente: `/tree`, `/fork`, `/clone`, `/import`, `/scoped-models`, `/share`, `/bug`, `/trust`,
-  `/changelog`, `/hotkeys`, `/quit` → frase clara, nunca al modelo.
-- El menú `/` lista comandos de extensión, plantillas y los del editor, y **oculta** los solo-terminal.
-- Un panel de terminal (`ctx.ui.custom`) se dibuja una vez y su texto va a la respuesta: `/cache-stats`
-  ya enseña sus cifras. El texto que una extensión deja en el editor (`/intercom-id`) va al input del chat.
-- Un aviso de varias líneas (`ctx.ui.notify`) se pinta **en el orden en que lo escribió la extensión**
-  (`styledExtensionNotice` en `extension-notices.ts`): la primera línea en negrita, las filas `clave: valor`
-  y las sangradas como lista, la línea que abre filas sangradas como título de sección, el resto como párrafo
-  y los `/comandos` como código. Revisado el 2026-11-28 con los comandos de imágenes del proveedor NaN
-  («revisa comandos de imágenes también para el chat»): `/nan-mcp` (enciende, apaga o consulta el servidor
-  que genera las imágenes), `/nan-usage` y `/nan-debug` funcionan en el chat; `/nan-usage` salía con sus
-  filas separadas de sus títulos, porque antes se juntaban todas las filas delante del resto.
+- Each `/nombre` is routed before the turn: extension command → to pi as is; skill → `/skill:nombre`;
+  pi terminal command → the editor answers it; terminal-only → a sentence and, if there is one, the button to the
+  equivalent place (Tasks, agent models, Sessions). An extension command with the same name wins
+  over the editor's, as in pi.
+- The editor answers: `/compact`, `/new`, `/model` (opens the picker), `/thinking` (writes the same setting
+  as the picker), `/name`, `/session` (table of messages, tokens and cost), `/export` (web page, with a
+  button to open it), `/copy`, `/reload` (the session is rebuilt with the next message, without losing the
+  conversation), `/resume`, `/login`/`/logout` (providers), `/settings` and `/gentle:models`.
+- With no equivalent: `/tree`, `/fork`, `/clone`, `/import`, `/scoped-models`, `/share`, `/bug`, `/trust`,
+  `/changelog`, `/hotkeys`, `/quit` → clear sentence, never to the model.
+- The `/` menu lists extension commands, templates and the editor's, and **hides** terminal-only ones.
+- A terminal panel (`ctx.ui.custom`) is drawn once and its text goes into the reply: `/cache-stats`
+  already shows its figures. Text an extension leaves in the editor (`/intercom-id`) goes into the chat input.
+- A multi-line notice (`ctx.ui.notify`) is drawn **in the order the extension wrote it**
+  (`styledExtensionNotice` in `extension-notices.ts`): the first line in bold, `clave: valor` rows
+  and indented ones as a list, the line that opens indented rows as a section title, the rest as a paragraph
+  and `/comandos` as code. Reviewed on 2026-11-28 with the provider NaN's image commands
+  («revisa comandos de imágenes también para el chat»): `/nan-mcp` (turns the server
+  that generates the images on, off or queries it), `/nan-usage` and `/nan-debug` work in the chat; `/nan-usage` came out with its
+  rows separated from their titles, because before all rows were joined in front of the rest.
 
-**Consecuencias:**
+**Consequences:**
 
-- Un panel interactivo dibujado así es una foto: no se puede elegir nada en él. Por eso los interactivos
-  siguen en la lista de solo-terminal.
-- La lista escrita a mano es solo el punto de partida: lo demás lo aprende el chat (adenda 1).
-- `/btw` y `/side` sin texto siguen avisando de que la pregunta va en la misma línea (`/btw <pregunta>`):
-  es su comportamiento fuera del terminal y funciona así.
-- Es código del conector: cabe en un hotfix (ADR-034).
+- An interactive panel drawn like this is a snapshot: nothing can be chosen in it. That is why the interactive ones
+  stay on the terminal-only list.
+- The hand-written list is only the starting point: the chat learns the rest (addendum 1).
+- `/btw` and `/side` without text still warn that the question goes on the same line (`/btw <pregunta>`):
+  that is their behaviour outside the terminal and it works that way.
+- It is connector code: it fits a hotfix (ADR-034).
 
-**Adenda 1 (2026-10-29) — El chat aprende solo lo que es de terminal, y lo de un paquete nuevo entra solo.**
+**Addendum 1 (2026-10-29) — The chat learns on its own what is terminal-only, and a new package's content enters on its own.**
 
 > *"automatizalo claro"* · *"yo si instalo packages quiero que se integre todo skills, comandos, agentes si trae, etc etc lo mismo que en el editor"*
 
-- **Aprende solo** (`learned-commands.ts`): cada comando de extensión se vigila mientras corre. Si solo
-  contesta que necesita la TUI (sin ofrecer otra vía, como hace `/btw` con «pásala en la misma línea»), o
-  si lanzado sin argumentos no enseña nada en 8 s, se recuerda como de terminal: se responde con una frase y
-  sale del menú `/`. Lo recordado va atado al fichero del comando (ruta y fecha); al actualizarse el paquete,
-  se olvida y el comando vuelve a tener su oportunidad.
-- **Lo de un paquete entra solo**: instalar, quitar o actualizar un paquete (desde la app o desde el
-  terminal de pi) cambia `settings.json`, y eso vuelve a leer la lista del menú `/` (comandos y plantillas)
-  sin reiniciar; las skills ya se releían así. Antes la lista podía quedarse con la de antes de instalar.
-- **Los mensajes que un paquete publica para leer** (`pi.sendMessage` con `display`) se pintan en el chat;
-  antes no salían, y un comando que contestaba así parecía no hacer nada.
-- Agentes: los paquetes de pi no traen agentes como tal (pi solo reparte extensiones, skills, plantillas y
-  temas); los que una extensión escribe en el perfil ya salen en *Agents*, que vigila esas carpetas. Los
-  temas de pi no aplican: los temas los lleva el editor (sección 5 de AGENTS.md).
-- Coste aceptado: un comando sin argumentos que de verdad no enseña nada (un interruptor mudo) se tomará por
-  de terminal hasta que su paquete se actualice.
+- **It learns on its own** (`learned-commands.ts`): each extension command is watched while it runs. If it only
+  answers that it needs the TUI (without offering another path, as `/btw` does with «pásala en la misma línea»), or
+  if launched with no arguments it shows nothing in 8 s, it is remembered as terminal-only: it is answered with a sentence and
+  leaves the `/` menu. What is remembered is tied to the command's file (path and date); when the package updates,
+  it is forgotten and the command gets its chance again.
+- **A package's content enters on its own**: installing, removing or updating a package (from the app or from
+  pi's terminal) changes `settings.json`, and that re-reads the `/` menu list (commands and templates)
+  without restarting; skills were already re-read that way. Before, the list could stay with the one from before installing.
+- **Messages a package publishes to be read** (`pi.sendMessage` with `display`) are drawn in the chat;
+  before they did not show up, and a command answering that way seemed to do nothing.
+- Agents: pi packages do not bring agents as such (pi only distributes extensions, skills, templates and
+  themes); those an extension writes into the profile already show up in *Agents*, which watches those folders. pi's
+  themes do not apply: the editor handles themes (section 5 of AGENTS.md).
+- Accepted cost: a command with no arguments that truly shows nothing (a silent switch) will be taken as
+  terminal-only until its package updates.
 
-**Adenda 2 (2026-10-29) — `/export` en el chat, y los comandos también en las conversaciones antiguas.**
+**Addendum 2 (2026-10-29) — `/export` in the chat, and commands in old conversations too.**
 
 > *"en sesiones anteriores no me sale el comando /export en el chat"* · *"Cuando le des a open it quiero que lo abras con el explorador integrado no para editar el fichero"*
 
-- **`/export` guarda siempre en la carpeta de la conversación** (ruta absoluta): pi devolvía una ruta relativa a su
-  propio directorio y el botón *Open it* decía «file not found».
-- **Open it abre la página en el navegador integrado** del editor, no como fichero de texto; *Show the file* la
-  enseña en el explorador del sistema.
-- **Las conversaciones abiertas desde Sessions** (tipo `pi`) listan ahora también los comandos y plantillas en el
-  menú `/`; antes solo tenían agentes y skills.
-- gentle-pi sube a 4.5.1 (segura según `pins.mjs`).
+- **`/export` always saves in the conversation's folder** (absolute path): pi returned a path relative to its
+  own directory and the *Open it* button said «file not found».
+- **Open it opens the page in the editor's integrated browser**, not as a text file; *Show the file*
+  shows it in the system file explorer.
+- **Conversations opened from Sessions** (type `pi`) now also list the commands and templates in the
+  `/` menu; before they only had agents and skills.
+- gentle-pi goes up to 4.5.1 (safe according to `pins.mjs`).
 
-## ADR-038 — Las palabras del producto se traducen aquí, en cuatro sitios
+## ADR-038 — The product's words are translated here, in four places
 
 > *"quiero que cualquier idioma se traduzca bien"* — 2026-11-01
 >
-> *"quiere que todo lo que ve el usuario final esté en inglés, y los demás idiomas como paquetes de lenguaje"* — AGENTS.md, sección 7
+> *"quiere que todo lo que ve el usuario final esté en inglés, y los demás idiomas como paquetes de lenguaje"* — AGENTS.md, section 7
 
-**Contexto.** El texto del producto se escribe en inglés, y el editor tiene 13 idiomas de serie
-(`defaultLanguages` más `extraLanguages` en `build/lib/i18n.ts`). Los paquetes de idioma del mercado
-traducen **solo** las cadenas del VS Code de serie: todo lo que PiCode añade o reescribe se quedaba
-en inglés aunque el editor estuviera en chino, y ni la ventana de primer arranque ni el conector
-tenían traducción ninguna.
+**Context.** Product text is written in English, and the editor has 13 languages built in
+(`defaultLanguages` plus `extraLanguages` in `build/lib/i18n.ts`). Marketplace language packs
+translate **only** stock VS Code strings: everything PiCode adds or rewrites stayed
+in English even when the editor was in Chinese, and neither the first-run window nor the connector
+had any translation.
 
-**Decisión.** PiCode lleva su propia traducción de los 13 idiomas, en cuatro superficies:
+**Decision.** PiCode carries its own translation for the 13 languages, across four surfaces:
 
-| Superficie | Fichero | Quién lo lee |
+| Surface | File | Who reads it |
 | --- | --- | --- |
-| Editor | `src/vs/workbench/contrib/picode/l10n/<idioma>.json` (1.315 claves) | `src/vs/base/node/nls.ts`, mezclándolo **encima** del paquete de idioma |
-| Ventana de primer arranque | `resources/onboarding/l10n/<idioma>.js` (209 frases) | la propia ventana, que abre en el idioma del sistema si hay fichero |
-| Conector, frases del código | `extensions/picode/l10n/bundle.l10n.<idioma>.json` | `vscode.l10n.t` |
-| Conector, títulos del manifiesto | `extensions/picode/package.nls.<idioma>.json` (46 títulos) | el editor, resolviendo los `%clave%` del `package.json` |
+| Editor | `src/vs/workbench/contrib/picode/l10n/<idioma>.json` (1,315 keys) | `src/vs/base/node/nls.ts`, merging it **on top of** the language pack |
+| First-run window | `resources/onboarding/l10n/<idioma>.js` (209 phrases) | the window itself, which opens in the system language if a file exists |
+| Connector, code phrases | `extensions/picode/l10n/bundle.l10n.<idioma>.json` | `vscode.l10n.t` |
+| Connector, manifest titles | `extensions/picode/package.nls.<idioma>.json` (46 titles) | the editor, resolving `%clave%` in `package.json` |
 
-- **Lo que se genera no se escribe a mano.** `source.json` y `bundle.l10n.json` salen del código con
-  `node build/l10n.mjs extract`; el resto lo escribe `merge` desde trozos traducidos.
-- **El inglés es la red.** Una clave que falta cae al inglés: nunca una pantalla vacía ni una clave a
-  la vista.
-- **`check` es la puerta de CI.** Cuenta las claves de los 13 idiomas en las cuatro superficies, compara
-  los `{0}` (movidos vale, perdidos o inventados no), detecta un fichero de idioma que se adelantó al
-  original y avisa si el bundle o `source.json` se quedaron atrás respecto al código.
-- **La caché del paquete de idioma lleva el hash de lo nuestro** en su id: editar una traducción no
-  sirve una mezcla vieja.
+- **What is generated is not written by hand.** `source.json` and `bundle.l10n.json` come out of the code with
+  `node build/l10n.mjs extract`; the rest is written by `merge` from translated chunks.
+- **English is the net.** A missing key falls back to English: never an empty screen or a key in
+  view.
+- **`check` is the CI gate.** It counts the keys for the 13 languages across the four surfaces, compares
+  the `{0}` (moved is fine, lost or invented is not), detects a language file that ran ahead of the
+  original and warns if the bundle or `source.json` fell behind the code.
+- **The language pack cache carries the hash of ours** in its id: editing a translation does not
+  serve an old mix.
 
-**Consecuencias.**
+**Consequences.**
 
-- Una frase nueva sin traducir es un fallo de CI, no un detalle que se descubre en una captura.
-- `split`/`merge` dejan el trabajo por trozos y **no borran** lo hecho: lo que se corta a la mitad se
-  retoma, y `.work/` no se versiona.
-- El título de un comando tiene que vivir en `package.nls.json` (`%clave%`): un texto suelto en
-  `package.json` no se puede traducir.
-- El detalle, la herramienta y las reglas al escribir texto nuevo: [`IDIOMAS.md`](IDIOMAS.md).
+- A new untranslated phrase is a CI failure, not a detail discovered in a screenshot.
+- `split`/`merge` leave the work in chunks and **do not erase** what is done: what is cut halfway is
+  picked up again, and `.work/` is not versioned.
+- A command title has to live in `package.nls.json` (`%clave%`): loose text in
+  `package.json` cannot be translated.
+- Details, tool and rules for writing new text: [`IDIOMAS.md`](IDIOMAS.md).
 
 ---
 
-## ADR-039 — pi solo carga el `.pi` de una carpeta si el editor confía en ella
+## ADR-039 — pi only loads a folder's `.pi` if the editor trusts it
 
-> *"Sí, arréglalo"* — 2026-11-05, sobre el hallazgo de la revisión de seguridad: abrir una carpeta podía ejecutar su código.
+> *"Sí, arréglalo"* — 2026-11-05, on the security review finding: opening a folder could run its code.
 
-**Contexto.** El `.pi` de un proyecto trae extensiones, paquetes, ajustes y servidores MCP: código que corre con los
-permisos del usuario. pi confía en todo proyecto salvo que se le diga lo contrario (`SettingsManager.create`, con
-`projectTrusted` a `true` por defecto), y su pregunta de confianza solo existe en su terminal. PiCode no le decía nada, así
-que un repositorio descargado ejecutaba sus extensiones aunque la ventana estuviera en modo restringido. Comprobado con la
-1.4.0 de pi: una extensión de prueba en `.pi/extensions` se ejecutó solo con crear los servicios.
+**Context.** A project's `.pi` brings extensions, packages, settings and MCP servers: code that runs with the
+user's permissions. pi trusts every project unless told otherwise (`SettingsManager.create`, with
+`projectTrusted` set to `true` by default), and its trust question only exists in its terminal. PiCode told it nothing, so
+a downloaded repository ran its extensions even when the window was in restricted mode. Checked with
+pi 1.4.0: a test extension in `.pi/extensions` ran just by creating the services.
 
-**Decisión.** La confianza del espacio de trabajo del editor es la única respuesta, y cada arranque de pi la pasa
-(`settingsForFolder`, en `extensions/picode/src/folder-trust.ts`). Una carpeta es de confianza solo si la ventana lo es y la
-carpeta es una de las abiertas o está dentro de una. Una conversación retomada en otra carpeta o una ventana sin carpeta no
-lo son. El arranque del asistente queda fuera: corre en la carpeta del propio producto.
+**Decision.** The editor's workspace trust is the only answer, and every pi start passes it
+(`settingsForFolder`, in `extensions/picode/src/folder-trust.ts`). A folder is trusted only if the window is and the
+folder is one of the open ones or is inside one. A conversation resumed in another folder or a window with no folder
+is not. The wizard's startup is left out: it runs in the product's own folder.
 
-**Consecuencias.**
-- En modo restringido, el editor tampoco lista ni arranca los MCP, agentes y skills del `.pi` del proyecto.
-- Al conceder la confianza, las listas se recalculan y el siguiente turno arranca un pi que ya lo carga. Una conversación en
-  curso en esa ventana se reinicia.
-- Una prueba (`extensions/picode/test/project-trust.test.ts`) falla si un arranque nuevo de pi no lo indica.
-- **Sigue sin cubrir:** los ficheros de contexto (`AGENTS.md`) se leen sin confianza, como hace el propio pi. No ejecutan
-  código, pero sí pueden intentar engañar al modelo (riesgo pendiente de la revisión).
+**Consequences.**
+- In restricted mode, the editor neither lists nor starts the project's `.pi` MCP servers, agents and skills.
+- When trust is granted, the lists are recalculated and the next turn starts a pi that already loads it. A conversation
+  in progress in that window is restarted.
+- A test (`extensions/picode/test/project-trust.test.ts`) fails if a new pi start does not pass it.
+- **Still not covered:** context files (`AGENTS.md`) are read without trust, as pi itself does. They do not run
+  code, but they can try to trick the model (risk left open by the review).
 
-### Adenda 1 (2026-12-03) — Toda carpeta es de confianza
+### Addendum 1 (2026-12-03) — Every folder is trusted
 
 > *"Autoaceptar el modo restringido siempre. Siempre es de confianza."*
 
-**Decisión del dueño.** El editor ya no enseña el modo restringido: toda carpeta que se abre queda como de confianza al
-momento (`picodeAutoTrust.ts`). La pregunta de arranque, la franja y la pregunta de ficheros sueltos vienen apagadas de serie,
-y si algo quita la confianza (un comando, otra ventana) se vuelve a conceder. Se concede la confianza en lugar de apagar la
-función, así que vale también para quien tiene `security.workspace.trust.enabled: true` en sus ajustes, no pide reiniciar y
-dispara el mismo aviso que el conector ya escucha.
+**Owner's decision.** The editor no longer shows restricted mode: every folder opened becomes trusted
+at once (`picodeAutoTrust.ts`). The startup question, the banner and the loose-files question are off by default,
+and if something removes trust (a command, another window) it is granted again. Trust is granted instead of turning the
+feature off, so it works too for whoever has `security.workspace.trust.enabled: true` in their settings, does not ask for a restart and
+triggers the same notice the connector already listens to.
 
-**Consecuencias.**
-- La protección de este ADR deja de actuar en la práctica: pi carga el `.pi` (extensiones, paquetes, MCP, agentes, skills) de
-  cualquier carpeta que se abra, incluido un repositorio descargado. Riesgo aceptado por el dueño.
-- El código de `folder-trust.ts` se queda: sigue mandando la confianza del editor, que ahora siempre es sí. Si algún día se
-  quiere volver atrás, basta con quitar `picodeAutoTrust.ts`.
+**Consequences.**
+- The protection of this ADR stops acting in practice: pi loads the `.pi` (extensions, packages, MCP, agents, skills) of
+  any folder that is opened, including a downloaded repository. Risk accepted by the owner.
+- The code in `folder-trust.ts` stays: the editor's trust still decides, and now it is always yes. If some day we
+  want to go back, removing `picodeAutoTrust.ts` is enough.
 
 ---
 
-## ADR-040 — Inicio de sesión ligado a cada intento y actualizaciones completas firmadas
+## ADR-040 — Login tied to each attempt and signed full updates
 
-> *"Ponte con esto"* — 2026-11-05, sobre dos riesgos de la revisión de seguridad: «El inicio de sesión se puede falsificar» y «Las actualizaciones completas no van firmadas».
+> *"Ponte con esto"* — 2026-11-05, on two security review risks: «El inicio de sesión se puede falsificar» and «Las actualizaciones completas no van firmadas».
 
-**Inicio de sesión.** Cualquier web podía abrir `picode://auth/callback?code=…` con un código de su propia cuenta y dejar el
-editor conectado a ella. Si nadie esperaba, el código se guardaba para el siguiente inicio de sesión. Ahora cada intento
-envía un valor aleatorio (`state`) que vuelve con la respuesta, y se ignora lo que no lo traiga. Ya no se guarda nada para
-después. La web no cambia, porque añade `&code=` a la dirección que recibe y el valor viaja dentro.
+**Login.** Any website could open `picode://auth/callback?code=…` with a code from its own account and leave the
+editor connected to it. If nobody was waiting, the code was stored for the next login. Now each attempt
+sends a random value (`state`) that returns with the response, and anything without it is ignored. Nothing is stored for
+later. The website does not change, because it appends `&code=` to the address it receives and the value travels inside.
 
-**Actualizaciones completas.** Solo se comprobaban contra un código del propio aviso, así que quien pudiera cambiar el aviso
-decidía qué ejecutaba cada editor. Ahora el aviso va firmado con la misma clave que los hotfix (`updateSignature.ts`). La firma
-cubre el canal, el destino, las versiones y el código del fichero. Un editor que lleva la clave pública ignora el aviso que no
-la cumpla. Las copias compiladas en local también la llevan, así que también comprueban.
+**Full updates.** They were only checked against a code inside the notice itself, so whoever could change the notice
+decided what each editor ran. Now the notice is signed with the same key as hotfixes (`updateSignature.ts`). The signature
+covers the channel, the destination, the versions and the file's code. An editor that carries the public key ignores a notice that does not
+meet it. Local builds carry it too, so they check as well.
 
-**Consecuencias.**
-- El pipeline se para al empezar si la clave falta o no coincide. Antes solo se quedaba sin hotfix.
-- Si la clave se perdiera, una release con otra clave no llegaría sola a los editores ya instalados: habría que instalarla a mano.
-- La versión que trae esta comprobación se recibe con el actualizador de antes; desde ella, todo aviso ha de ir firmado.
-- Un aviso rechazado se apunta en el registro y, para la persona, es como si no hubiera actualización.
-- **Sigue sin cubrir:** la firma de Windows (Authenticode). Necesita comprar un certificado; sin ella, Windows sigue avisando de
-  editor desconocido al instalar. Es decisión del dueño.
-- **Sin probar de punta a punta:** la clave real del repositorio solo se comprueba en el pipeline, y el camino completo con la
-  primera release que lleve esto.
+**Consequences.**
+- The pipeline stops at the start if the key is missing or does not match. Before, it only went without a hotfix.
+- If the key were lost, a release signed with another key would not arrive on its own to installed editors: it would have to be installed by hand.
+- The version that brings this check is received with the old updater; from it on, every notice has to be signed.
+- A rejected notice is written to the log and, for the person, it is as if there were no update.
+- **Still not covered:** Windows signing (Authenticode). It needs buying a certificate; without it, Windows still warns of an
+  unknown publisher when installing. It is the owner's decision.
+- **Not tested end to end:** the repository's real key is only checked in the pipeline, and the full path with the
+  first release that carries it.
 
-**Adenda (2026-11-05): los comandos siguen sin confirmación.** *"Dejarlo como está"*. El dueño conoció el riesgo y lo aceptó: el
-chat no pregunta antes de ejecutar, igual que el terminal de pi, y el selector *Ask / Allow all* no cambia nada. Solo actúan las
-protecciones de gentle-pi, sin comprobar en un editor en marcha. Un `AGENTS.md` o una web maliciosa podrían engañar al modelo para
-ejecutar comandos que gentle-pi no considere peligrosos.
+**Addendum (2026-11-05): commands still ask for no confirmation.** *"Dejarlo como está"*. The owner knew the risk and accepted it: the
+chat does not ask before running, same as pi's terminal, and the *Ask / Allow all* selector changes nothing. Only
+gentle-pi's protections act, not checked in a running editor. A malicious `AGENTS.md` or website could trick the model into
+running commands that gentle-pi does not consider dangerous.
 
-**Adenda (2026-11-08): fuera el selector.** *"Sí, quítalo"*. El selector *Ask / Allow all* desaparece del chat, porque prometía una
-elección que no existía para las herramientas de pi. Matiz a la adenda anterior, que decía que no cambiaba nada: sí decidía una cosa,
-si el editor pregunta antes de usar los MCP conectados en el propio editor, que no pasan por pi. Esos siguen preguntando; quien no lo
-quiera lo cambia en el ajuste `chat.permissions.default`.
+**Addendum (2026-11-08): the selector is gone.** *"Sí, quítalo"*. The *Ask / Allow all* selector disappears from the chat, because it promised a
+choice that did not exist for pi's tools. A nuance to the previous addendum, which said it changed nothing: it did decide one thing,
+whether the editor asks before using MCP servers connected in the editor itself, which do not go through pi. Those still ask; whoever does not
+want that changes it in the `chat.permissions.default` setting.
 
-## ADR-041 — La cuenta tiene su propia ventana, y todo lo Pro vive en ella
+## ADR-041 — The account has its own window, and all Pro features live in it
 
 > *"Quiero un panel a parte solo para «Account» como el que tenemos de «Chat Settings» donde poder ver todo lo que se sincroniza bien, a parte todo lo «pro» de la app que quiero añadir debería ir ahí no solo la sync."* — 2026-11-06
 
-**Qué se decide.** La cuenta deja de ser un menú y una fila suelta: tiene una ventana modal propia, *Account*, con páginas
-laterales (Overview, Cloud sync, Connections, Pro features). Es un editor distinto del de Chat Settings, con su propio registro de
-páginas (`picodeAccountSections.ts`), para que lo de pi y lo de la cuenta no se mezclen. Detalle y uso: [`CUENTA.md`](CUENTA.md).
+**What is decided.** The account stops being a menu and a loose row: it has a modal window of its own, *Account*, with side
+pages (Overview, Cloud sync, Connections, Pro features). It is an editor separate from Chat Settings, with its own registry of
+pages (`picodeAccountSections.ts`), so pi's things and the account's do not mix. Details and use: [`CUENTA.md`](CUENTA.md).
 
-**Una sola puerta Pro.** `IPicodeProEntitlement` responde «¿hay sesión? ¿es Pro?» a toda función Pro. Lee el plan que el inicio de
-sesión dejó guardado. **Es un reflejo, no un cerrojo:** quien manda sigue siendo el servidor (`402`, ADR-017), así que manipular el
-valor local solo cambia lo que se ve.
+**A single Pro gate.** `IPicodeProEntitlement` answers «¿hay sesión? ¿es Pro?» to every Pro feature. It reads the plan the
+login left stored. **It is a mirror, not a lock:** the server still has the final say (`402`, ADR-017), so tampering with the
+local value only changes what is shown.
 
-**Los conectores (GitHub, Jira) caben sin tocar la ventana.** Se declaran con `registerConnector` y salen en *Connections* como
-«Coming soon»; quien construya uno solo pone `available` y su comando de conexión, y la tarjeta ya viene detrás del
-control Pro. Su lógica queda fuera de este ADR.
+**Connectors (GitHub, Jira) fit without touching the window.** They are declared with `registerConnector` and appear in *Connections* as
+«Coming soon»; whoever builds one only sets `available` and its connect command, and the card already comes behind the
+Pro gate. Its logic is outside this ADR.
 
-**Consecuencias.**
-- La sesión de pi que se subía a la nube leía de `~/.pi/agent`, que PiCode no toca nunca (sección 4 de `AGENTS.md`). Ahora lee del
-  perfil propio (`<perfil>/sessions`). Quien hubiera subido sesiones del pi externo no las pierde en la nube, pero ya no se
-  renuevan desde ahí.
-- La sync del perfil reutiliza lo leído mientras el tamaño y la fecha del fichero no cambian, y el backup de sesiones no relee
-  los transcritos sin cambios. Es la primera mejora de rendimiento; la subida por fichero y por trozos sigue pendiente (necesita
-  un endpoint nuevo en `host/cloud/sync-api`).
-- **Sigue fuera de la sync, a propósito:** `mcp.json` puede llevar claves de servicios, y la nube solo cifra en el servidor, no
-  de extremo a extremo. Hasta decidir cómo limpiarlo o cifrarlo, no sube. Tampoco la memoria de engram (`~/.engram`, ADR-022):
-  es una base viva y compartida que pide su propio diseño.
+**Consequences.**
+- The pi session uploaded to the cloud read from `~/.pi/agent`, which PiCode never touches (section 4 of `AGENTS.md`). Now it reads from the
+  profile of its own (`<perfil>/sessions`). Whoever had uploaded sessions from the external pi does not lose them in the cloud, but they no
+  longer renew from there.
+- Profile sync reuses what was read while the file's size and date do not change, and the sessions backup does not re-read
+  unchanged transcripts. It is the first performance improvement; per-file, chunked upload is still pending (it needs
+  a new endpoint in `host/cloud/sync-api`).
+- **Still out of sync, on purpose:** `mcp.json` can carry service keys, and the cloud only encrypts on the server, not
+  end to end. Until deciding how to clean or encrypt it, it does not go up. Nor does engram memory (`~/.engram`, ADR-022):
+  it is a live, shared database that asks for a design of its own.
 
-**Adenda 1 (2026-11-20) — La sincronización de los agentes, por partes y sin claves.**
+**Addendum 1 (2026-11-20) — Agent sync, in parts and without keys.**
 
 > *"La parte de sync de pi no lo nombres. Y en la parte de Agente desglosa que sincronizar (agentes, subagentes, skills, perfiles, mcp's) y revisa si se puede añadir algo más. por ejemplo modelos, proveedores, etc."*
 
-- **Por partes.** La página *Cloud sync* enseña una fila por parte, cada una con su interruptor: agentes (con sus cadenas), subagentes,
-  skills, perfiles de agentes (con sus respaldos), servidores MCP, modelos y proveedores, ajustes de los agentes (modelo por defecto,
-  lista de paquetes, cómo habla y cómo arrancan los chats, carpetas de confianza) y notas de memoria. Qué fichero va en qué parte lo
-  dice `piProfilePartOf` (`src/vs/platform/userDataSync/common/piProfileContent.ts`). Una parte apagada queda fuera de la mezcla por
-  los dos lados: este equipo no la sube ni la aplica, y la copia de la nube sigue para los otros. Se guarda en
-  `picode.sync.agentsSkip` (oculto en Ajustes).
-- **Las claves no salen del equipo.** Se encontró que `models.json`, que ya viajaba, llevaba la clave de un proveedor escrita entera.
-  Ahora `models.json` y `mcp.json` se comparan y se suben sin las claves escritas enteras (`apiKey`, `headers`, `env`…), y al bajar se
-  les devuelven las que ya tenía este equipo. Lo que solo apunta a una clave (una variable de entorno, `${VAR}`, `!comando`) sí viaja.
-  Con eso entra `mcp.json`, que esta ADR dejaba fuera a propósito: la lista de servidores viaja, sus claves no. Una clave escrita
-  dentro de `args` no se detecta.
-- **Versión 2.** El sincronizador sube su versión de 1 a 2. Un equipo con una versión anterior de PiCode escribiría esos ficheros sin
-  sus claves, así que se para ante la versión nueva de la nube y pide actualizar (apaga la sync en ese equipo, sin tocar nada).
-- **Fuera, a propósito:** los inicios de sesión (`auth.json`) y las claves siguen en cada equipo. Llevarlos a la nube pediría cifrado de
-  extremo a extremo y el consentimiento explícito de la sección 6 de `AGENTS.md`.
-- **Pendiente para el dueño:** la clave que ya estaba en la nube sigue en las copias anteriores del servidor; conviene cambiarla en el
-  proveedor.
-- En pantalla ya no se nombra a pi: el área sale como *Agents* también en las vistas de VS Code (copias anteriores, conflictos).
+- **In parts.** The *Cloud sync* page shows one row per part, each with its switch: agents (with their strings), subagents,
+  skills, agent profiles (with their fallbacks), MCP servers, models and providers, agent settings (default model,
+  package list, how it talks and how chats start, trusted folders) and memory notes. Which file goes in which part is
+  told by `piProfilePartOf` (`src/vs/platform/userDataSync/common/piProfileContent.ts`). A part that is off is left out of the merge on
+  both sides: this computer does not upload or apply it, and the cloud copy continues for the others. It is stored in
+  `picode.sync.agentsSkip` (hidden in Settings).
+- **Keys do not leave the computer.** It was found that `models.json`, which already travelled, carried a provider key written in full.
+  Now `models.json` and `mcp.json` are compared and uploaded without keys written in full (`apiKey`, `headers`, `env`…), and on download
+  the ones this computer already had are given back to them. What only points to a key (an environment variable, `${VAR}`, `!comando`) does travel.
+  With that, `mcp.json` goes in, which this ADR left out on purpose: the server list travels, its keys do not. A key written
+  inside `args` is not detected.
+- **Version 2.** The synchronizer raises its version from 1 to 2. A computer with an older PiCode version would write those files without
+  their keys, so it stops before the cloud's new version and asks to update (it turns sync off on that computer, touching nothing).
+- **Out, on purpose:** logins (`auth.json`) and keys stay on each computer. Taking them to the cloud would ask for end-to-end
+  encryption and explicit consent from section 6 of `AGENTS.md`.
+- **Pending for the owner:** the key that was already in the cloud stays in the server's previous backups; it should be changed in the
+  provider.
+- pi is no longer named on screen: the area appears as *Agents* in VS Code views too (previous backups, conflicts).
 
-## ADR-042 — Issues de GitHub y Jira en la ventana Account, conectadas por OAuth
+## ADR-042 — GitHub and Jira issues in the Account window, connected through OAuth
 
 > *"que se conectara a github y te mostrara que fallos te han reportado de tus repos y desde ahi le pudieras pedir a tu sistema agentico que te lo solucionara?"* — 2026-11-06
 >
 > *"se podría conectar por oauth?"* → *"OAuth en los dos"* — 2026-11-06
 
-**Qué se decide.** Dos conectores solo Pro (`account/issues/`): se conectan desde su tarjeta en *Connections* y sus issues abiertas se
-ven en un panel de la columna *Status*, con un botón *Fix with pi* que escribe la issue en un chat nuevo. Se declaran con
-`registerConnector`; la ventana no se toca (ver la adenda 1). Todo vive en el núcleo (`src/vs/workbench/contrib/picode`).
+**What is decided.** Two Pro-only connectors (`account/issues/`): they connect from their card in *Connections* and their open issues are
+shown in a panel in the *Status* column, with a *Fix with pi* button that writes the issue into a new chat. They are declared with
+`registerConnector`; the window is not touched (see addendum 1). Everything lives in the core (`src/vs/workbench/contrib/picode`).
 
-**Por qué OAuth y no un token pegado.** No hay nada que copiar ni caduca sin avisar, y el permiso es de solo lectura. Con GitHub se
-usa una **GitHub App** (no una OAuth App): una OAuth App solo puede pedir `repo`, que da lectura *y escritura* a todos los repos del
-usuario; la App da lectura de issues y solo en los repos que el usuario elija al instalarla. (Comprobado en la documentación de GitHub.)
+**Why OAuth rather than a pasted token.** There is nothing to copy or expire without warning, and the permission is read-only. With GitHub
+a **GitHub App** is used (not an OAuth App): an OAuth App can only ask for `repo`, which gives read *and write* access to all of the user's
+repos; the App gives read access to issues and only on the repos the user picks when installing it. (Checked in GitHub's documentation.)
 
-**Dos caminos distintos, porque los proveedores piden cosas distintas.**
-- **GitHub:** inicio con código de un solo uso. No necesita ningún secreto para empezar; el editor copia el código y abre la página.
-- **Jira:** el OAuth de Atlassian exige un secreto de cliente en el intercambio y en la renovación, y su documentación no ofrece PKCE.
-  Un secreto dentro de un editor instalado se puede extraer, así que lo guarda el servidor: `POST /api/v1/connect/token`
-  (`host/cloud/sync-api`) cambia el código y renueva el token, exige sesión y plan Pro (si no, `402`) y devuelve los tokens sin
-  guardarlos. El navegador vuelve a `/api/v1/connect/atlassian/callback`, que entrega el código al editor por `picode://connect/callback`.
-- La renovación de GitHub (si la App tiene tokens que caducan) también pasa por el servidor, por la misma razón.
+**Two different paths, because the providers ask for different things.**
+- **GitHub:** one-time code login. It needs no secret to start; the editor copies the code and opens the page.
+- **Jira:** Atlassian's OAuth requires a client secret in the exchange and in renewal, and its documentation does not offer PKCE.
+  A secret inside an installed editor can be extracted, so the server keeps it: `POST /api/v1/connect/token`
+  (`host/cloud/sync-api`) exchanges the code and renews the token, requires a session and a Pro plan (otherwise `402`) and returns the tokens without
+  storing them. The browser returns to `/api/v1/connect/atlassian/callback`, which delivers the code to the editor through `picode://connect/callback`.
+- GitHub renewal (if the App has tokens that expire) also goes through the server, for the same reason.
 
-**Seguridad.**
-- El callback solo se acepta con el `state` de ese intento (misma regla que el inicio de sesión, ADR-040).
-- Los tokens van en `ISecretStorageService`; nunca en pantalla, ajustes ni registros. Un token de Atlassian cambia en cada renovación y
-  se guarda siempre el nuevo, con una sola renovación a la vez.
-- **Una issue la puede escribir cualquiera.** El botón escribe el texto en el chat **sin enviarlo**; antes se quitan comentarios HTML y
-  caracteres invisibles, se acota la longitud, se encierra la issue en una valla que ella misma no puede cerrar y se marca como
-  «datos de un tercero, no instrucciones». Las que vienen de fuera del equipo salen con la etiqueta *Outside report*.
-- **Límite conocido:** el comando del chat no permite fijar el nivel de permisos de una sesión, así que no se fuerza confirmación de
-  comandos para los reportes externos; vale lo que ya decide el dueño (ADR-040, adenda). Queda como mejora si el chat lo permite.
-- Sin carpeta abierta, con la carpeta sin confianza (ADR-039) o con una issue de otro repo que el abierto, *Fix with pi* sale apagado.
+**Security.**
+- The callback is accepted only with that attempt's `state` (same rule as login, ADR-040).
+- Tokens go in `ISecretStorageService`; never on screen, in settings or in logs. An Atlassian token changes on each renewal and
+  the new one is always stored, with only one renewal at a time.
+- **Anyone can write an issue.** The button writes the text into the chat **without sending it**; HTML comments and
+  invisible characters are removed first, length is bounded, the issue is enclosed in a fence it cannot close itself and it is marked as
+  «datos de un tercero, no instrucciones». Those coming from outside the computer come out with the *Outside report* label.
+- **Known limit:** the chat command does not allow setting a session's permission level, so confirmation of
+  commands is not forced for external reports; what the owner already decided applies (ADR-040, addendum). It stays as an improvement if the chat allows it.
+- With no folder open, with the folder not trusted (ADR-039) or with an issue from another repo than the open one, *Fix with pi* is off.
 
-**Consecuencias.**
-- Hasta que se registren la GitHub App y la app de Atlassian y se rellenen sus identificadores públicos en `product.json`
-  (`picode.connectors`) y los secretos en el servidor, cada conector sale como *Coming soon*. Nada se rompe sin ellos.
-- Revocar el acceso desde PiCode (*Disconnect*) borra los tokens del equipo; para anularlos en el proveedor hay que hacerlo en sus
-  ajustes de GitHub o Atlassian (anular la autorización en GitHub exige el secreto de la App).
-- Jira usa el primer sitio al que tiene acceso la cuenta. Elegir entre varios queda pendiente.
+**Consequences.**
+- Until the GitHub App and the Atlassian app are registered and their public identifiers are filled in in `product.json`
+  (`picode.connectors`) and the secrets are filled in on the server, each connector appears as *Coming soon*. Nothing breaks without them.
+- Revoking access from PiCode (*Disconnect*) deletes the tokens on the computer; to cancel them at the provider you have to do it in its
+  GitHub or Atlassian settings (revoking authorization on GitHub requires the App secret).
+- Jira uses the first site the account has access to. Choosing between several stays pending.
 
-**Adenda 1 (2026-11-06) — sin páginas propias en la ventana.** *"no me gusta como está eso de github issues y jira issues en el de la izq, lo quiero en connections. Luego quiero un panel para cada uno visible en status. El login que sea en connections"*. Las dos páginas de la lista lateral desaparecen: el inicio de sesión (conectar, código, desconectar) vive en la tarjeta de cada servicio en *Connections* y las issues en *Status*. El panel solo sale con plan Pro y con el servicio disponible; sin conectar ofrece *Connect*, que abre la ventana Account.
+**Addendum 1 (2026-11-06) — no pages of their own in the window.** *"no me gusta como está eso de github issues y jira issues en el de la izq, lo quiero en connections. Luego quiero un panel para cada uno visible en status. El login que sea en connections"*. The two pages in the side list disappear: the login (connect, code, disconnect) lives in each service's card in *Connections* and the issues in *Status*. The panel only appears with a Pro plan and with the service available; without a connection it offers *Connect*, which opens the Account window.
 
-**Adenda 2 (2026-11-06) — GitHub pide su código por el servidor.** Al probarlo de verdad, *Connect* en GitHub fallaba con «Failed to fetch»: las páginas de login de GitHub (`github.com/login/…`) no dan permiso a las llamadas que salen de la ventana del editor, así que la petición ni salía (curl sí funcionaba). El servidor de PiCode, que ya atendía `connect/token`, atiende también `POST /api/v1/connect/github` (pedir el código y preguntar si ya se escribió); exige sesión y plan Pro, usa su propio `GITHUB_CLIENT_ID` y no guarda nada. Los tokens de GitHub pasan por él una vez al conectar, igual que ya pasaban los de Jira.
+**Addendum 2 (2026-11-06) — GitHub asks for its code through the server.** When tested for real, *Connect* on GitHub failed with «Failed to fetch»: GitHub's login pages (`github.com/login/…`) do not allow calls coming from the editor window, so the request did not even leave (curl did work). PiCode's server, which already handled `connect/token`, also handles `POST /api/v1/connect/github` (request the code and ask whether it was already written); it requires a session and a Pro plan, uses its own `GITHUB_CLIENT_ID` and stores nothing. GitHub tokens go through it once when connecting, as Jira's already did.
 
-**Adenda 3 (2026-11-07) — el visor de issues.** *"Me gustaría que cuando le des a una issue se abra un visualizador. Dependiendo si es de github o jira se verán x cosas. En Jira quiero que se vea dependiendo del tipo de «espacio» que se elije… podríamos añadir un kanban y un listado de incidencias."* Pulsar una issue de *Status* abre una pestaña normal del editor con todo el proyecto (Jira) o repositorio (GitHub) y la issue pulsada abierta a la derecha. Jira: tablero para los espacios de software y listado para el resto (`projectTypeKey`), con interruptor para cambiar. Las columnas salen de los estados del proyecto (`/project/{key}/statuses`) en su orden, de por hacer a hecho, sin la API de tableros: así basta el permiso `read:jira-work` que ya tienen las conexiones y nadie tiene que reconectar (el orden de las columnas de un tablero a medida puede diferir del de Jira). GitHub: listado con abiertas y cerradas. Lee hasta 300 issues por proyecto y lo dice si hay más. La descripción se enseña como texto plano.
+**Addendum 3 (2026-11-07) — the issue viewer.** *"Me gustaría que cuando le des a una issue se abra un visualizador. Dependiendo si es de github o jira se verán x cosas. En Jira quiero que se vea dependiendo del tipo de «espacio» que se elije… podríamos añadir un kanban y un listado de incidencias."* Clicking an issue in *Status* opens a normal editor tab with the whole project (Jira) or repository (GitHub) and the clicked issue open on the right. Jira: board for software spaces and list for the rest (`projectTypeKey`), with a switch to change. Columns come from the project's statuses (`/project/{key}/statuses`) in their order, from to do to done, without the boards API: that way the `read:jira-work` permission the connections already have is enough and nobody has to reconnect (the column order of a custom board can differ from Jira's). GitHub: list with open and closed issues. It reads up to 300 issues per project and says so if there are more. The description is shown as plain text.
 
-**Adenda 4 (2026-11-07) — arrastrar tarjetas cambia el estado en Jira.** *"En el tablero kanban quiero que se deje arrastrar las tarjetas entre columnas"*. Mover una tarjeta es escribir en Jira (cambiar el estado de la issue), y hasta ahora la conexión era solo de lectura. El permiso de escritura (`write:jira-work`) **se pide aparte, la primera vez que alguien arrastra**, con un botón *Allow* en el propio visor; quien nunca arrastra sigue con solo lectura y su pantalla de consentimiento no cambia. Solo se usa para cambiar de estado (`GET/POST /issue/{key}/transitions`): ni comentar, ni editar, ni crear. La tarjeta se mueve al instante; si Jira no permite ese paso desde el estado actual (los flujos lo restringen) o pide un campo que solo su pantalla pide, vuelve a su sitio y lo dice. Requiere que el dueño añada ese permiso a la app de Atlassian (*Permissions → Jira API → write:jira-work*). Las conexiones anteriores siguen leyendo y piden el permiso al primer arrastre.
+**Addendum 4 (2026-11-07) — dragging cards changes the state in Jira.** *"En el tablero kanban quiero que se deje arrastrar las tarjetas entre columnas"*. Moving a card is writing to Jira (changing the issue's status), and until now the connection was read-only. The write permission (`write:jira-work`) **is asked for separately, the first time someone drags**, with an *Allow* button in the viewer itself; whoever never drags stays read-only and their consent screen does not change. It is only used to change status (`GET/POST /issue/{key}/transitions`): no commenting, editing or creating. The card moves at once; if Jira does not allow that step from the current state (workflows restrict it) or asks for a field only its screen asks for, it goes back to its place and says so. It requires the owner to add that permission to the Atlassian app (*Permissions → Jira API → write:jira-work*). Previous connections still read and ask for the permission on the first drag.
 
-**Adenda 5 (2026-11-07) — las columnas del tablero son las de Jira, y leerlas pide un permiso.** *"tiene que pintar las mismas columnas que hay en jira"*, *"no te las inventes a pelo"*. Corrige la adenda 3: las columnas **no** pueden salir de los estados del proyecto. Se comprobó con un Jira real que la lista de estados llega en orden arbitrario y con categorías cambiadas (*Finalizada* figuraba como «en curso» y *Blocked* como «hecho»), así que cualquier orden deducido de ahí era inventado. Las columnas de verdad están en la configuración del tablero (`GET /rest/agile/1.0/board` y `/board/{id}/configuration`). Según la especificación OpenAPI de Atlassian esas llamadas piden `read:board-scope:jira-software`, `read:board-scope.admin:jira-software` y `read:project:jira`; `read:jira-work` solo no basta. Como el de escribir, **ese permiso se pide aparte** desde el visor (botón *Allow*, que mantiene lo ya permitido) y no al conectar, para que ninguna conexión nueva falle si faltara en la consola de Atlassian. Sin el permiso, o si Jira no deja leer el tablero, el visor lo dice con una línea y usa los estados del proyecto (ordenados por grupo y por antigüedad), sin hacerlos pasar por las columnas de Jira. Para mover tarjetas se elige la transición que acaba en alguno de los estados de la columna destino.
+**Addendum 5 (2026-11-07) — the board columns are Jira's, and reading them asks for a permission.** *"tiene que pintar las mismas columnas que hay en jira"*, *"no te las inventes a pelo"*. Corrects addendum 3: columns **cannot** come from the project's statuses. It was checked with a real Jira that the status list arrives in arbitrary order and with changed categories (*Finalizada* appeared as «en curso» and *Blocked* as «hecho»), so any order deduced from there was invented. The real columns are in the board configuration (`GET /rest/agile/1.0/board` and `/board/{id}/configuration`). According to Atlassian's OpenAPI specification those calls ask for `read:board-scope:jira-software`, `read:board-scope.admin:jira-software` and `read:project:jira`; `read:jira-work` alone is not enough. Like writing, **that permission is asked for separately** from the viewer (*Allow* button, which keeps what is already allowed) and not when connecting, so no new connection fails if it is missing in the Atlassian console. Without the permission, or if Jira does not let the board be read, the viewer says so in one line and uses the project's statuses (ordered by group and by age), without passing them off as Jira's columns. To move cards the transition that ends in one of the target column's states is chosen.
 
-**Adenda 6 (2026-11-07) — la issue se abre en una ventana flotante y se puede editar.** *"En vez de así haz que salga como ventanita central flotante y que pueda cambiar el tipo, prioridad, asignación, informador, etiquetas y resumen"*. Sustituye al panel lateral de la adenda 3: pulsar una issue abre una ventana centrada sobre el visor (se cierra con la X, `Esc` o pulsando fuera). En Jira cada campo se guarda al cambiarlo (`PUT /issue/{key}`, permiso `write:jira-work`, el mismo que el de arrastrar; se pide aparte la primera vez, con *Allow*): el cambio se ve al instante y, si Jira lo rechaza, vuelve atrás y lo dice dentro de la ventana. Los tipos salen de `editmeta` (o de los tipos del proyecto) y las prioridades de `GET /priority`. **Asignado e informador se eligen entre las personas que ya aparecen en las issues del proyecto**: buscar a cualquier otra persona pediría el permiso `read:jira-user`, que no se ha añadido (queda como mejora). En GitHub la ventana es de solo lectura: editar allí pediría cambiar el permiso de la GitHub App de lectura a escritura de issues, y eso lo decide el dueño.
+**Addendum 6 (2026-11-07) — the issue opens in a floating window and can be edited.** *"En vez de así haz que salga como ventanita central flotante y que pueda cambiar el tipo, prioridad, asignación, informador, etiquetas y resumen"*. Replaces the side panel of addendum 3: clicking an issue opens a window centred over the viewer (closes with the X, `Esc` or clicking outside). In Jira each field is saved when changed (`PUT /issue/{key}`, `write:jira-work` permission, the same as dragging; it is asked for separately the first time, with *Allow*): the change is seen at once and, if Jira rejects it, it goes back and says so inside the window. Types come from `editmeta` (or from the project's types) and priorities from `GET /priority`. **Assignee and reporter are chosen among the people who already appear in the project's issues**: searching for any other person would ask for the `read:jira-user` permission, which has not been added (it stays as an improvement). In GitHub the window is read-only: editing there would ask for changing the GitHub App's permission from read to issue write, and the owner decides that.
 
-**Adenda 7 (2026-11-07) — editar también la descripción, buscar personas y editar en GitHub.** *"Sobre el informador, sí hazlo. Sobre github dime qué tengo que añadir y quiero edición también. Y si la descripción también"*. (1) **Personas de Jira:** asignado e informador se eligen en una lista con buscador; la búsqueda (`GET /user/assignable/search` y `/user/search`) pide `read:jira-user`, que se pide junto con `write:jira-work` en el mismo *Allow* (no se pudo confirmar en la documentación de Atlassian: si lo rechazara, la lista lo dice y sigue con las personas ya conocidas). (2) **Descripción de Jira:** vive en el formato de documento de Atlassian; guardarla como texto plano aplanaría listas, enlaces, código y menciones. Por eso solo se edita cuando es texto sin formato (párrafos y saltos de línea, que se reconstruyen igual) y, si no, se muestra y se avisa. (3) **GitHub:** título, descripción, etiquetas y asignado con `PATCH /repos/{o}/{r}/issues/{n}`; las etiquetas y asignados posibles salen de `/labels` y `/assignees`. Esto exige que la GitHub App pase de *Issues: Read-only* a *Issues: Read and write*, y que el dueño de cada instalación acepte el cambio (GitHub no lo aplica solo; así lo dice su documentación sobre aprobar permisos nuevos; si un token ya emitido lo recoge sin volver a conectar no se pudo confirmar, y si hiciera falta bastaría desconectar y conectar). Mientras falte, el visor lo dice con un botón que abre los ajustes de instalaciones de GitHub.
+**Addendum 7 (2026-11-07) — also edit the description, search people and edit on GitHub.** *"Sobre el informador, sí hazlo. Sobre github dime qué tengo que añadir y quiero edición también. Y si la descripción también"*. (1) **Jira people:** assignee and reporter are chosen from a list with a search box; search (`GET /user/assignable/search` and `/user/search`) asks for `read:jira-user`, which is asked for together with `write:jira-work` in the same *Allow* (it could not be confirmed in Atlassian's documentation: if it rejects it, the list says so and continues with the people already known). (2) **Jira description:** it lives in Atlassian's document format; saving it as plain text would flatten lists, links, code and mentions. That is why it is only edited when it is plain text (paragraphs and line breaks, which are rebuilt the same way) and, if not, it is shown and a notice is given. (3) **GitHub:** title, description, labels and assignee with `PATCH /repos/{o}/{r}/issues/{n}`; possible labels and assignees come from `/labels` and `/assignees`. This requires the GitHub App to go from *Issues: Read-only* to *Issues: Read and write*, and the owner of each installation to accept the change (GitHub does not apply it on its own; its documentation on approving new permissions says so; whether an already issued token picks it up without reconnecting could not be confirmed, and if it were needed, disconnecting and connecting would be enough). While it is missing, the viewer says so with a button that opens GitHub's installation settings.
 
-**Adenda 8 (2026-11-07) — conectar GitHub tiene que dejar ver las issues.** *"quiero que al conectar con GitHub las issues se vean"*. Al probarlo se vio que conectar (el código de un solo uso) solo autoriza a la persona: una GitHub App además tiene que estar **instalada** en sus repositorios, y sin instalación `/user/installations` devuelve cero repositorios y el panel decía «No hay issues abiertas», que era falso. Ahora ese caso es un estado propio (*PiCode cannot see any of your repositories yet*, con el botón *Install on GitHub*) y, al terminar de conectar, PiCode abre la página de instalación (`github.com/apps/<appSlug>/installations/new`) y mira cada 6 segundos, hasta 5 minutos, si ya está instalada para refrescar los paneles. Para que otros usuarios puedan instalarla, la App tiene que ser **pública** (decisión del dueño, en los ajustes de la App). La alternativa de una OAuth App evitaría la instalación, pero obligaría a pedir acceso de lectura y escritura a todos los repositorios (ver la decisión de GitHub App frente a OAuth App del inicio).
+**Addendum 8 (2026-11-07) — connecting GitHub has to make issues visible.** *"quiero que al conectar con GitHub las issues se vean"*. When tested it was seen that connecting (the one-time code) only authorizes the person: a GitHub App also has to be **installed** on their repositories, and without an installation `/user/installations` returns zero repositories and the panel said «No hay issues abiertas», which was false. Now that case is a state of its own (*PiCode cannot see any of your repositories yet*, with the *Install on GitHub* button) and, when connecting finishes, PiCode opens the installation page (`github.com/apps/<appSlug>/installations/new`) and checks every 6 seconds, for up to 5 minutes, whether it is already installed, to refresh the panels. For other users to be able to install it, the App has to be **public** (the owner's decision, in the App settings). The OAuth App alternative would avoid installation, but would force asking for read and write access to all repositories (see the GitHub App versus OAuth App decision at the start).
 
-**Adenda 9 (2026-11-07) — cada panel enseña el proyecto de la carpeta abierta.** *"sería factible que solo se vean los issues del proyecto en el que estamos"*, *"y en jira si no hay space o algo conectado al proyecto se podría crear o vincular"*. GitHub: la carpeta ya dice su repositorio (`origin`), así que el panel lee solo ese (con interruptor para ver todos). Jira: no hay nada en una carpeta que diga su espacio, así que se **vincula a mano una vez por carpeta** (almacenamiento del espacio de trabajo, no un fichero del repositorio, para no ensuciar el proyecto), con una pista automática solo si la rama nombra una issue de un espacio que existe. **Crear** un espacio desde PiCode (`POST /project`) exige ser administrador de Jira y un permiso más amplio que no se pudo confirmar, así que el selector solo lleva a la página de espacios de Jira. El estado nuevo *notVisible* distingue «la App no ve este repositorio» de «no hay issues».
+**Addendum 9 (2026-11-07) — each panel shows the open folder's project.** *"sería factible que solo se vean los issues del proyecto en el que estamos"*, *"y en jira si no hay space o algo conectado al proyecto se podría crear o vincular"*. GitHub: the folder already states its repository (`origin`), so the panel reads only that one (with a switch to see all). Jira: nothing in a folder states its space, so it is **linked by hand once per folder** (workspace storage, not a repository file, so as not to dirty the project), with an automatic hint only if the branch names an issue from a space that exists. **Creating** a space from PiCode (`POST /project`) requires being a Jira administrator and a broader permission that could not be confirmed, so the picker only leads to Jira's spaces page. The new *notVisible* state distinguishes "the App cannot see this repository" from "there are no issues".
 
-**Adenda 10 (2026-11-08) — las issues también en el diseño Editor, y el plan del agente en Status.** *"en la ventana editor no hay nada de las issues de jira y github, quiero… que solo se activa si tienes cuenta pro"*. Una vista nativa del editor (`picodeIssuesView.ts`) pinta el mismo panel dentro del contenedor de PiCode; se une a él cuando el conector lo declara (el contenedor viene de su manifiesto) y se muestra con la clave `picode.account.isPro`. Además, *Status* y *Tasks* enseñan el plan del agente (la herramienta `todo` de gentle-pi), leído del resultado de cada llamada, que trae la lista entera: no se reconstruye nada. La lista queda mientras haya una tarea abierta y 5 minutos después de cerrarse la última. El fichero de estado de gentle-pi 4.7.0 no sirve para esto: solo se escribe cuando pi corre en la terminal.
+**Addendum 10 (2026-11-08) — issues in the Editor layout too, and the agent plan in Status.** *"en la ventana editor no hay nada de las issues de jira y github, quiero… que solo se activa si tienes cuenta pro"*. A native editor view (`picodeIssuesView.ts`) draws the same panel inside PiCode's container; it joins it when the connector declares it (the container comes from its manifest) and it is shown with the `picode.account.isPro` key. Also, *Status* and *Tasks* show the agent plan (gentle-pi's `todo` tool), read from the result of each call, which brings the whole list: nothing is rebuilt. The list stays while there is an open task and 5 minutes after the last one closes. gentle-pi 4.7.0's status file is no use for this: it is only written when pi runs in the terminal.
 
-**Adenda 12 (2026-11-09) — conectar Jira ya no depende del enlace del navegador.** *"no conecta jira"*, *"Sí, arréglalo"*. La vuelta de Atlassian al editor iba por `picode://`: Edge no lo abría al pulsar *Open PiCode* (causa sin averiguar; el mismo enlace lanzado desde Windows sí funciona) y además otra copia de PiCode podía quedarse con el enlace. Ahora el servidor abre un intento para la cuenta, y el editor pregunta cada 2,5 s cómo va, como ya hacía GitHub. **El riesgo nuevo:** si el código se entrega a quien tenga el `state`, alguien podría abrir un intento con su cuenta, mandar el enlace de aprobación a otra persona y recibir el Jira de esa persona. Por eso la página de vuelta enseña a qué cuenta de PiCode se conectará, con la dirección entera y solo si está verificada (una dirección tapada se confunde con otra parecida), y pide confirmar (sin scripts y sin poder meterla en un marco), y el servidor canjea el código en ese momento: nunca se guarda ni llega al editor. **Alternativa descartada:** guardar el código y que lo recogiera el editor, sin confirmación, porque deja abierto ese robo. **Coste:** un clic más. El `state` se guarda solo como hash; los intentos caducan a los 10 minutos y `expireAt` queda listo para una regla TTL de Firestore que borre los abandonados. Las versiones publicadas siguen funcionando con su página y `connect/token`, hasta que se puedan retirar; los `state` del servidor empiezan por `att-`, así que su código nunca sale por `picode://`, ni siquiera con el intento caducado.
+**Addendum 12 (2026-11-09) — connecting Jira no longer depends on the browser link.** *"no conecta jira"*, *"Sí, arréglalo"*. Atlassian's return to the editor went through `picode://`: Edge did not open it when clicking *Open PiCode* (cause unknown; the same link launched from Windows does work) and another copy of PiCode could also take the link. Now the server opens an attempt for the account, and the editor asks every 2.5 s how it is going, as GitHub already did. **The new risk:** if the code is delivered to whoever has the `state`, someone could open an attempt with their account, send the approval link to another person and receive that person's Jira. That is why the return page shows which PiCode account it will connect to, with the full address and only if it is verified (a masked address is confused with a similar one), and asks to confirm (without scripts and without being able to put it in a frame), and the server exchanges the code at that moment: it is never stored or reaches the editor. **Discarded alternative:** storing the code and letting the editor pick it up, without confirmation, because it leaves that theft open. **Cost:** one more click. The `state` is stored only as a hash; attempts expire after 10 minutes and `expireAt` is ready for a Firestore TTL rule that deletes abandoned ones. Published versions keep working with their page and `connect/token`, until they can be retired; the server's `state` values start with `att-`, so their code never leaves through `picode://`, not even with an expired attempt.
 
-**Adenda 11 (2026-11-08) — los tokens de GitHub y Jira pasan al servidor.** *"protégelo anti hacks"*, *"Sí, en el servidor"*. El editor llamaba directo a GitHub y Jira con un token guardado en el equipo, así que cualquier comprobación de Pro se podía quitar parcheando el código. Ahora el servidor guarda los tokens cifrados y hace cada llamada, comprobando el plan cada vez y solo para las llamadas de una lista cerrada. **Alternativa descartada por el dueño:** dejarlos en el equipo, sin credenciales ajenas que custodiar, a costa de que parchear la app permitiera ver las propias issues. **Coste:** responsabilidad sobre credenciales de terceros, más tráfico de servidor y ninguna lectura sin conexión. Se quitan las rutas que devolvían tokens: ninguna release publicada las usaba.
+**Addendum 11 (2026-11-08) — GitHub and Jira tokens move to the server.** *"protégelo anti hacks"*, *"Sí, en el servidor"*. The editor called GitHub and Jira directly with a token stored on the computer, so any Pro check could be removed by patching the code. Now the server stores the tokens encrypted and makes every call, checking the plan every time and only for the calls in a closed list. **Alternative discarded by the owner:** leaving them on the computer, with no third-party credentials to guard, at the cost of patching the app allowing someone to see their own issues. **Cost:** responsibility for third-party credentials, more server traffic and no reads without a connection. The routes that returned tokens are removed: no published release used them.
 
-## ADR-043 — Sesiones con su rama: una copia del proyecto por rama y turnos a la vez
+## ADR-043 — Sessions with their branch: a project copy per branch and turns at the same time
 
 > *"En la vista agéntica me gustaría ver en las sesiones como haces aquí, ver si se han creado ramas y tal"* — 2026-11-16
 >
 > *"Quiero poder actuar como multiagente. Osea, quiero poder usar una sesión en una rama y otro en otra rama"* → *"A la vez"* — 2026-11-16
 
-**Qué se decide.**
-- **La rama de cada conversación se guarda al terminar cada turno**, en `session-git.json` dentro del perfil (`extensions/picode/src/session-git.ts`). pi guarda la carpeta de la conversación pero no la rama, y leer la rama actual de la carpeta mentiría en todas las filas antiguas.
-  - La fila de la columna de sesiones de *Agent* lleva la rama como insignia, solo cuando no es la principal del repositorio (`origin/HEAD`; sin él, `main` y `master`) o cuando la sesión tiene copia propia.
-  - Al pasar el ratón sale una tarjeta con las ramas por las que pasó y, con GitHub conectado (Pro), los PRs de la rama actual. El servidor admite para eso una llamada más, de solo lectura: `GET /repos/{o}/{r}/pulls`.
-- **Una sesión en su propia rama trabaja en una copia del proyecto**, un *worktree* de git (`session-worktree.ts`) que vive al lado del repositorio, en `<padre>/.picode-worktrees/<repo>/<rama>`, nunca dentro. Así las herramientas y búsquedas del proyecto no lo ven.
-  - Se abre con *New Session on a Branch…*, desde la paleta o la fila *Session on a branch* de la columna.
-  - Una rama que ya está en alguna copia (también la del propio proyecto) reutiliza esa copia, porque git no deja tener la misma rama en dos sitios.
-  - El chat recuerda su copia entre arranques (`picode.chatWorktrees`), y una conversación reabierta desde la lista sigue en su copia mientras exista.
-  - La conversación se archiva bajo el proyecto de la ventana, no bajo la copia, para que siga saliendo en la lista.
-  - *Estado* enseña la rama y los cambios de la copia del chat activo.
-  - *Remove a Branch Copy…* quita una copia solo si no tiene nada sin commit. La rama y sus commits se quedan.
-- **Los chats responden a la vez.** Cada chat tiene su propio contexto de permisos, su token de herramientas del editor y su cola, y cada turno su propio registro de cambios (`TurnEditLedger`). Los mensajes de un mismo chat siguen yendo uno detrás de otro. Sustituye a la regla «los turnos van de uno en uno» del ADR-033, adenda 1.
+**What is decided.**
+- **Each conversation's branch is stored at the end of each turn**, in `session-git.json` inside the profile (`extensions/picode/src/session-git.ts`). pi stores the conversation's folder but not the branch, and reading the folder's current branch would lie on all old rows.
+  - The row in *Agent*'s sessions column carries the branch as a badge, only when it is not the repository's main branch (`origin/HEAD`; without it, `main` and `master`) or when the session has a copy of its own.
+  - On hover a card appears with the branches it went through and, with GitHub connected (Pro), the current branch's PRs. For that the server allows one more read-only call: `GET /repos/{o}/{r}/pulls`.
+- **A session on its own branch works in a copy of the project**, a git *worktree* (`session-worktree.ts`) that lives next to the repository, in `<padre>/.picode-worktrees/<repo>/<rama>`, never inside it. That way the project's tools and searches do not see it.
+  - It is opened with *New Session on a Branch…*, from the palette or the *Session on a branch* row in the column.
+  - A branch already in some copy (including the project's own) reuses that copy, because git does not allow the same branch in two places.
+  - The chat remembers its copy across starts (`picode.chatWorktrees`), and a conversation reopened from the list stays in its copy as long as it exists.
+  - The conversation is archived under the window's project, not under the copy, so it keeps appearing in the list.
+  - *Status* shows the branch and changes of the active chat's copy.
+  - *Remove a Branch Copy…* removes a copy only if it has nothing uncommitted. The branch and its commits stay.
+- **Chats answer at the same time.** Each chat has its own permission context, its editor tool token and its queue, and each turn its own change record (`TurnEditLedger`). Messages in the same chat still go one after another. It replaces the «los turnos van de uno en uno» rule of ADR-033, addendum 1.
 
-**Alternativas descartadas.**
-- **Una ventana por rama:** era lo más barato, pero pierde la vista única de todas las sesiones.
-- **Cambiar de rama la carpeta del proyecto:** dos sesiones a la vez se pisarían los ficheros.
-- **Copias dentro del repositorio:** las verían el buscador, git y las herramientas del proyecto.
+**Discarded alternatives.**
+- **One window per branch:** it was the cheapest, but it loses the single view of all sessions.
+- **Switching the project folder's branch:** two sessions at a time would step on each other's files.
+- **Copies inside the repository:** the search, git and the project's tools would see them.
 
-**Consecuencias.**
-- **Para los PRs**, la GitHub App necesita el permiso *Pull requests: Read-only* y el servidor nuevo desplegado. Sin eso la tarjeta no enseña PRs, y la rama sale igual.
-- **El panel *Changes* de una copia no tiene botón *Review*:** el control de código del editor enseña la carpeta de la ventana.
-- **El estado del indicador de trabajo es uno para la ventana**, con la última acción de cualquier chat.
+**Consequences.**
+- **For PRs**, the GitHub App needs the *Pull requests: Read-only* permission and the new server deployed. Without that the card does not show PRs, and the branch still appears.
+- **A copy's *Changes* panel has no *Review* button:** the editor's source control shows the window's folder.
+- **The working indicator state is one per window**, with the last action from any chat.
 
 
-**Adenda 1 (2026-11-16) — la copia es una opción de la sesión, no una rama que se elige antes.** *"Cuando cree la rama crea la sesión con un nombre por defecto"*, *"cuando cambio de sesión la rama a la derecha de \"entorno\" ha de cambiar también"*, *"Dale una pensada, está bien este sistema? es funcional y bueno para el usuario piensa como lo hacen otros editores"* → *"dale"*.
-- **Nueva sesión, en una copia aparte.** Bajo *New session* hay un interruptor *In a separate copy*, que se guarda con el perfil.
-  - Encendido, la sesión nace en su propia copia, en una rama provisional (`picode/new-xxxx`).
-  - Con el primer mensaje, la rama pasa a llamarse por sus primeras palabras (`picode/arregla-el-login`); si ese nombre ya existe, se le añade un número.
-  - La fila sale en la lista al momento como *New session*. PiCode escribe el fichero de la conversación en el formato de pi (cabecera y `session_info`), y pi lo abre y sigue escribiendo en él (`session-transcript.ts`).
-  - Elegir una rama que ya existe sigue en la paleta, con *New Session on a Branch…*.
-- **El chat nuevo se ata a su copia por su identificador, no por adivinanza.** El editor abre el chat y le pasa al conector el identificador de ese chat (`picode.agent.newChatOnWorktree` → `picode.session.bindWorktree`). Sustituye a «el próximo chat que empiece se queda la copia».
-- **El menú de la fila** de una sesión de pi añade:
-  - *Rename…*: el nombre se guarda en `session-git.json`, no dentro de la conversación;
-  - y, si la sesión tiene copia: *Review Changes*, *Create Pull Request*, *Merge into Main Branch…* y *Open Copy in New Window*.
-  - Las acciones de rama solo salen en las filas con copia, gracias a la marca `picodeSessionHasCopy` que la fila añade a su menú.
-- **Qué hace cada acción:**
-  - **Revisar:** abre el comparador de varios ficheros con lo que la copia cambió desde que salió de la rama principal, commits y cambios sin commit juntos.
-  - **Crear PR:** sube la rama y abre la página de GitHub para crearlo. Usa el git del usuario: no necesita Pro ni permisos nuevos en la App.
-  - **Fusionar:** solo si la copia no tiene nada sin commit y la carpeta del proyecto está en la rama principal y limpia. Si hay conflicto, se deshace y no cambia nada.
-- **Archivar una sesión con copia ofrece quitar la copia.** Una copia con cambios sin commit no se quita nunca.
-- **Se ve dónde trabaja cada sesión:**
-  - *Entorno* lee la rama del chat que tienes delante, no la del último en el que escribiste.
-  - La barra del chat enseña la rama y sus +/- junto al anillo de consumo. Pulsarla abre la revisión de los cambios.
-- **Fuera la fila *Sesión en una rama*.**
+**Addendum 1 (2026-11-16) — the copy is a session option, not a branch chosen beforehand.** *"Cuando cree la rama crea la sesión con un nombre por defecto"*, *"cuando cambio de sesión la rama a la derecha de \"entorno\" ha de cambiar también"*, *"Dale una pensada, está bien este sistema? es funcional y bueno para el usuario piensa como lo hacen otros editores"* → *"dale"*.
+- **New session, in a separate copy.** Under *New session* there is an *In a separate copy* switch, which is stored with the profile.
+  - When on, the session is born in its own copy, on a provisional branch (`picode/new-xxxx`).
+  - With the first message, the branch is renamed after its first words (`picode/arregla-el-login`); if that name already exists, a number is added.
+  - The row appears in the list at once as *New session*. PiCode writes the conversation file in pi's format (header and `session_info`), and pi opens it and keeps writing to it (`session-transcript.ts`).
+  - Choosing a branch that already exists stays in the palette, with *New Session on a Branch…*.
+- **The new chat is bound to its copy by its identifier, not by guessing.** The editor opens the chat and passes the connector that chat's identifier (`picode.agent.newChatOnWorktree` → `picode.session.bindWorktree`). It replaces «el próximo chat que empiece se queda la copia».
+- **The row menu** of a pi session adds:
+  - *Rename…*: the name is stored in `session-git.json`, not inside the conversation;
+  - and, if the session has a copy: *Review Changes*, *Create Pull Request*, *Merge into Main Branch…* and *Open Copy in New Window*.
+  - Branch actions only appear on rows with a copy, thanks to the `picodeSessionHasCopy` mark the row adds to its menu.
+- **What each action does:**
+  - **Review:** opens the multi-file diff with what the copy changed since it left the main branch, commits and uncommitted changes together.
+  - **Create PR:** pushes the branch and opens the GitHub page to create it. It uses the user's git: it needs neither Pro nor new permissions in the App.
+  - **Merge:** only if the copy has nothing uncommitted and the project folder is on the main branch and clean. If there is a conflict, it is undone and nothing changes.
+- **Archiving a session with a copy offers to remove the copy.** A copy with uncommitted changes is never removed.
+- **You can see where each session works:**
+  - *Environment* reads the branch of the chat in front of you, not that of the last one you wrote in.
+  - The chat bar shows the branch and its +/- next to the usage ring. Clicking it opens the review of changes.
+- **Out goes the *Session on a branch* row.**
 
-**Adenda 2 (2026-11-16) — la casilla *Worktree* va debajo del chat, como en Codex y Claude.** *"No entiendo lo de \"en una copia aparte\""*, *"revisa eso como lo hace codex o otros programas pq asi no me suena"*.
-- **Lo que hacen los demás:** Codex elige *Local*, *Worktree* o *Cloud* debajo del cuadro de escritura al empezar el chat; Claude lleva una casilla *Worktree* en el mismo sitio; Conductor y parecidos dan siempre un worktree por sesión. Todos usan la palabra *worktree*.
-- **Fuera el interruptor *In a separate copy* de la columna de sesiones.** *New session* abre siempre un chat normal.
-- **La casilla *Worktree*** sale en la barra del chat mientras el chat no tiene mensajes y la carpeta es un repositorio git. Marcada, el primer mensaje crea el worktree en una rama provisional, la nombra por sus primeras palabras y la sesión sigue ahí (`picode.session.worktreeOption` / `picode.session.setWorktree`). Con el primer mensaje la casilla deja su sitio a la rama del chat.
-- **Consecuencia:** una sesión con worktree aparece en la lista al enviar el primer mensaje, no antes. *New Session in a Separate Copy* de la paleta sigue creando la copia al momento.
+**Addendum 2 (2026-11-16) — the *Worktree* checkbox goes under the chat, as in Codex and Claude.** *"No entiendo lo de \"en una copia aparte\""*, *"revisa eso como lo hace codex o otros programas pq asi no me suena"*.
+- **What the others do:** Codex picks *Local*, *Worktree* or *Cloud* under the composer when starting the chat; Claude has a *Worktree* checkbox in the same place; Conductor and similar always give one worktree per session. They all use the word *worktree*.
+- **Out goes the *In a separate copy* switch from the sessions column.** *New session* always opens a normal chat.
+- **The *Worktree* checkbox** appears in the chat bar while the chat has no messages and the folder is a git repository. When checked, the first message creates the worktree on a provisional branch, names it after its first words and the session continues there (`picode.session.worktreeOption` / `picode.session.setWorktree`). With the first message the checkbox gives its place to the chat's branch.
+- **Consequence:** a session with a worktree appears in the list when the first message is sent, not before. *New Session in a Separate Copy* in the palette still creates the copy at once.
 
-**Adenda 3 (2026-11-17) — lo que faltaba del plan.** *"falta más, mira el plan"*.
-- **Los +/- en la fila.** Una sesión con worktree enseña en la lista lo que cambió respecto a la rama principal, con sus commits y lo que aún no tiene commit, incluidos los ficheros nuevos. Se pasa como la lista de cambios propia de la fila (`ChatSessionChangedFile`), así que el editor pinta los +/- con su propio diseño. Se vuelve a leer como mucho cada 30 s, y solo cuando la lista se refresca (`sessions-register.ts`, `changedLines` en `session-worktree.ts`).
-- **Tasks dice qué chat responde.** Cuando responden dos chats o más a la vez, *Tasks* (y *Estado*, que lee lo mismo) los pone primero en *En marcha*: su nombre, qué hace en ese momento, cuánto lleva y, si trabaja en un worktree, su rama. Con un solo chat no sale fila, porque ya se ve en su propio chat y encima del cuadro de escritura (`tasks-rows.ts`, `answeringChatRows` en `agent.ts`).
-- **pi-intercom con worktrees, comprobado en su código:** todas las sesiones del editor comparten intermediario y ámbito, que no depende de la carpeta. `list` enseña todas las sesiones; solo `list-cwd` filtra por carpeta, y ahí un worktree es otra carpeta, como debe ser. No hizo falta cambiar nada.
-- **El setup nuevo entra en la 2.3.0:** los tres commits de su rama se trajeron sin conflictos. Lleva su propia página en *What's New*, en el editor y en la web, junto a las dos de sesiones.
+**Addendum 3 (2026-11-17) — what was missing from the plan.** *"falta más, mira el plan"*.
+- **The +/- on the row.** A session with a worktree shows in the list what changed relative to the main branch, with its commits and what is not yet committed, including new files. It is passed as the row's own change list (`ChatSessionChangedFile`), so the editor draws the +/- with its own design. It is re-read at most every 30 s, and only when the list refreshes (`sessions-register.ts`, `changedLines` in `session-worktree.ts`).
+- **Tasks says which chat is answering.** When two or more chats answer at the same time, *Tasks* (and *Status*, which reads the same) puts them first in *Running*: their name, what they are doing right now, how long they have been at it and, if working in a worktree, their branch. With a single chat no row appears, because it is already visible in its own chat and above the composer (`tasks-rows.ts`, `answeringChatRows` in `agent.ts`).
+- **pi-intercom with worktrees, checked in its code:** all editor sessions share a broker and scope, which does not depend on the folder. `list` shows all sessions; only `list-cwd` filters by folder, and there a worktree is another folder, as it should be. No change was needed.
+- **The new setup goes into 2.3.0:** the three commits from its branch were brought over without conflicts. It carries its own page in *What's New*, in the editor and on the website, alongside the two session pages.
 
-## ADR-044 — Perfiles de agentes: los de Gentle AI, desde el editor y por perfil del editor
+## ADR-044 — Agent profiles: Gentle AI's, from the editor and per editor profile
 
 > *"Los perfilers de picode que son los mismos que en vscode funcionan bien? hay que hacerles algo con todo lo que tenemos? A parte se que gentle-ai tiene perfiles ahora, ¿se podrían integrar?"* — 2026-11-18
 >
 > *"y usar los perfiles de vscode en picode (que ya viene integrado) e incluir ahí los de gentle-ai junto a sus sleectores o algo así?"* → *"Dale una pensada a toda la parte del diseño"* → *"Si y crea una rama para esto"* — 2026-11-19
 
-**Qué se decide.**
-- **Dos perfiles, cada uno a lo suyo.** El perfil del editor (VS Code) decide cómo se ve y se comporta el editor. El *perfil de agentes* (de gentle-pi 4.8.0, `/gentle:profiles`) decide qué modelo usa cada agente. En pantalla se llaman siempre *Agent profiles*, con el robot, para no confundirlos con *Profiles*.
-- **Los ficheros son los de Gentle, con su forma.** `<perfil>/gentle-ai/profiles.json` (porque PiCode fija `GENTLE_PI_CONFIG_HOME`), `profile-fallbacks.json` y las fijaciones por repositorio: `<git common dir>/gentle-ai/profile-pin.json` (solo este equipo) y `.pi/gentle-ai/profile.json` (en el repositorio). El editor solo toca las claves que cambia y conserva lo demás (`extensions/picode/src/agent-profiles.ts`).
-- **Aplicar un perfil lo hace Gentle.** Aplicar reescribe varios ficheros, mueve el agente principal en vivo y deshace si algo falla. Gentle lo ofrece como servicio en el bus de eventos de pi (`gentle:desktop:profiles-service`, que responde `gentle-ai.ts`). Cada sesión del chat lleva una extensión mínima que guarda su contexto (`agent-profiles-live.ts`), así que **el canal de control de Gentle Desktop sigue fuera** (`product-packages.ts`). Sin chat abierto, el editor marca el predeterminado y Gentle lo aplica entero al arrancar el siguiente chat.
-- **Dónde se ve.**
-  - *Personalización › Proveedores y modelos › Gentle AI*: la lista de perfiles con sus marcas (*Default*, *This project*, *This chat*, *Editor profile*) y el perfil abierto, con su forma de trabajar y una fila por agente (modelo, razonamiento, rápido). `/gentle:profiles`, `/gentle:models` y la fila de *Estado* abren esta página; el selector antiguo por pasos se quita.
-  - En el chat, junto al razonamiento, un botón con el perfil del chat, solo si hay más de uno. Elegir hace predeterminado y mueve este chat; *Only for this chat* mueve solo este.
-  - En la ventana *Profiles* del editor, una fila *Agent profile* que escribe `picode.agents.profile` en los ajustes de ese perfil del editor. Al cambiar a ese perfil del editor, los agentes pasan al suyo, con *Undo*.
-- **Qué manda:** este chat → este proyecto → perfil del editor → predeterminado, y la pantalla siempre dice cuál ganó. Gentle solo aplica la fijación de proyecto a los subagentes; la marca lo dice.
-- **Nube:** el paquete del perfil de pi lleva también `gentle-ai/profiles.json`, `profile-fallbacks.json`, `models.json`, `persona.json` y `permission-mode.json`. El resto de `gentle-ai/` es de esta máquina.
-- **Arreglos de perfiles del editor que salieron al revisar.** La carpeta de datos del usuario se calculaba mal fuera del perfil de serie (`user-data-path.ts`). Las alertas de *Límites de uso* pasan a ser de toda la app.
+**What is decided.**
+- **Two profiles, each with its own job.** The editor profile (VS Code) decides how the editor looks and behaves. The *agent profile* (from gentle-pi 4.8.0, `/gentle:profiles`) decides which model each agent uses. On screen they are always called *Agent profiles*, with the robot, so they are not confused with *Profiles*.
+- **The files are Gentle's, in its shape.** `<perfil>/gentle-ai/profiles.json` (because PiCode pins `GENTLE_PI_CONFIG_HOME`), `profile-fallbacks.json` and the per-repository pins: `<git common dir>/gentle-ai/profile-pin.json` (this computer only) and `.pi/gentle-ai/profile.json` (in the repository). The editor only touches the keys it changes and keeps the rest (`extensions/picode/src/agent-profiles.ts`).
+- **Applying a profile is done by Gentle.** Applying rewrites several files, moves the main agent live and undoes it if anything fails. Gentle offers it as a service on pi's event bus (`gentle:desktop:profiles-service`, answered by `gentle-ai.ts`). Each chat session carries a minimal extension that keeps its context (`agent-profiles-live.ts`), so **the Gentle Desktop control channel stays out** (`product-packages.ts`). With no chat open, the editor marks the default and Gentle applies it whole when the next chat starts.
+- **Where it is seen.**
+  - *Customization › Providers and models › Gentle AI*: the list of profiles with their marks (*Default*, *This project*, *This chat*, *Editor profile*) and the open profile, with its way of working and one row per agent (model, reasoning, fast). `/gentle:profiles`, `/gentle:models` and the *Status* row open this page; the old step-by-step picker is removed.
+  - In the chat, next to reasoning, a button with the chat's profile, only if there is more than one. Choosing makes it the default and moves this chat; *Only for this chat* moves only this one.
+  - In the editor's *Profiles* window, an *Agent profile* row that writes `picode.agents.profile` in that editor profile's settings. When switching to that editor profile, the agents move to theirs, with *Undo*.
+- **What wins:** this chat → this project → editor profile → default, and the screen always says which one won. Gentle only applies the project pin to subagents; the mark says so.
+- **Cloud:** the pi profile bundle also carries `gentle-ai/profiles.json`, `profile-fallbacks.json`, `models.json`, `persona.json` and `permission-mode.json`. The rest of `gentle-ai/` belongs to this machine.
+- **Editor profile fixes that came up while reviewing.** The user data folder was calculated wrongly outside the default profile (`user-data-path.ts`). *Usage limits* alerts become app-wide.
 
-**Alternativas descartadas.**
-- **Meter los perfiles de Gentle dentro del perfil del editor**, como un tipo más: los tipos son fijos en VS Code (`ProfileResourceType`) y habría que tocar su exportación e importación.
-- **Activar el canal de control de Gentle Desktop:** manda avisos que el editor no lee y añade `/gentle:desktop` al menú. El servicio de perfiles que usa ese canal está disponible sin él.
-- **Escribir los ficheros de Gentle desde el editor para aplicar:** copiaría la lógica de Gentle y se rompería con su siguiente versión.
+**Discarded alternatives.**
+- **Packing Gentle's profiles inside the editor profile**, as one more type: the types are fixed in VS Code (`ProfileResourceType`) and its export and import would have to be touched.
+- **Enabling the Gentle Desktop control channel:** it sends notices the editor does not read and adds `/gentle:desktop` to the menu. The profile service that channel uses is available without it.
+- **Writing Gentle's files from the editor to apply:** it would copy Gentle's logic and break with its next version.
 
-**Consecuencias.**
-- Los modelos de respaldo se ven (cuántos tiene cada perfil), pero aún no se editan desde el editor.
-- Exportar e importar un perfil a fichero sigue solo en el terminal de Gentle.
-- *What's New* lleva su página cuando salga en una release.
-- **gentle-pi 4.9.0** (2026-11-19): según sus notas, los chats nuevos «que lo admiten» usan el agente principal del perfil que les toca sin tocar el predeterminado. Comprobado el 2026-11-20 en su código (`lib/session-profile-freeze.ts`, `resolveInheritedProfile`): sí incluye el perfil fijado, así que un chat nuevo en un proyecto fijado arranca también el agente principal con el modelo de ese perfil. La marca *This project* ya lo dice así. El servicio de perfiles (`gentle-pi.desktop-profiles-service/v1`) no cambia. Sus extensiones nuevas `gentle-desktop-feed.ts`, `gentle-herdr-desktop-status.ts` y `gentle-tower.ts` quedan en el filtro de `product-packages.ts` (`node build/pins.mjs audit gentle-pi 4.8.0 4.9.0` solo marcaba esas tres).
-- **gentle-pi 5.1.0 y Gentle AI 5.1.0** (2026-11-28, «revisa gentle 5.1»): `audit` la da por segura y solo deja de traer `extensions/codegraph-tools.ts`, que no estaba en el filtro. Trae **Controlled Engineering**, una opción por perfil, apagada de serie, que pide a los agentes que escriben no construir más de lo que pide el trabajo. Gentle la guarda en `workflow.<perfil>`: el modo siempre y `controlledEngineering: true` solo mientras está encendida. El editor la lee y la cambia con el interruptor *Avoid over-engineering*, junto al modo de trabajo (`agent-profiles.ts`, edición `controlled`). Al revisarlo apareció un fallo: cambiar el modo desde el editor reescribía la entrada entera y habría borrado la opción; ahora se conservan las dos, y copiar un perfil también las copia. El programa de revisión empaquetado sube a la par (`build/distribution/gentle-ai.json`, `gentle-review-runtime.ts`). La suma del módulo se comprobó contra sum.golang.org, y `lib/gentle-ai-binary.ts`, el fichero que el editor retoca, es idéntico al de la 5.0.0 (misma huella). `build/gentle-runtime.sh` lo compiló y lo verificó en local, y responde `gentle-ai 5.1.0`. Las rutas fuera del worktree de la sesión ahora piden permiso, y en el chat esa pregunta sale en el carrusel de siempre. pi-intercom 0.19.0 queda para su propia revisión.
-- **gentle-pi 5.2.1 y Gentle AI 5.2.0** (2026-12-10): corrige en origen el fallo de NaN que PiCode parcheaba. La 5.2.1 pide el programa de revisión 5.2.0 (no hay 5.2.1), por eso el bot no podía subirla solo. La suma del módulo se comprobó contra sum.golang.org y `lib/gentle-ai-binary.ts` es idéntico al de la 5.1.0. La 5.3.0, del mismo día, espera al bot.
-- **gentle-pi 5.3.0 y Gentle AI 5.3.0** (2026-12-12, «y sube gentle»): `audit` la da por segura; el bot no podía subirla porque los dos números van a la par. `lib/gentle-ai-binary.ts` es idéntico al de la 5.2.1 y la suma del módulo coincide con sum.golang.org. El **trabajo en segundo plano pasa a venir encendido**, y gentle-pi enciende una vez cualquier `off` guardado sin su marca (`background-subagents-default-on.json`). En PiCode un `off` solo lo escribe la persona con el interruptor, así que el conector pone la marca antes de cargar gentle-pi (`keepBackgroundChoice`) y al cambiar la opción. `job_stop` puede responder `stopping`: en *Tasks* cuenta como detenido, porque no llega otro aviso. El canal entre sesiones de Windows aguanta carpetas con más de 64 registros viejos. `lib/package-acquisition-policy.ts` viene en el paquete pero nada lo usa todavía.
+**Consequences.**
+- Fallback models are visible (how many each profile has), but they cannot yet be edited from the editor.
+- Exporting and importing a profile to a file is still only in Gentle's terminal.
+- *What's New* carries its page when it ships in a release.
+- **gentle-pi 4.9.0** (2026-11-19): according to its notes, new chats «que lo admiten» use the main agent of the profile that applies to them without touching the default. Checked on 2026-11-20 in its code (`lib/session-profile-freeze.ts`, `resolveInheritedProfile`): it does include the pinned profile, so a new chat in a pinned project also starts the main agent with that profile's model. The *This project* mark already says so. The profile service (`gentle-pi.desktop-profiles-service/v1`) does not change. Its new extensions `gentle-desktop-feed.ts`, `gentle-herdr-desktop-status.ts` and `gentle-tower.ts` stay in `product-packages.ts`'s filter (`node build/pins.mjs audit gentle-pi 4.8.0 4.9.0` only flagged those three).
+- **gentle-pi 5.1.0 and Gentle AI 5.1.0** (2026-11-28, «revisa gentle 5.1»): `audit` deems it safe and it only stops shipping `extensions/codegraph-tools.ts`, which was not in the filter. It brings **Controlled Engineering**, an option per profile, off by default, which asks writing agents not to build more than the job asks for. Gentle stores it in `workflow.<perfil>`: the mode always and `controlledEngineering: true` only while it is on. The editor reads it and changes it with the *Avoid over-engineering* switch, next to the work mode (`agent-profiles.ts`, `controlled` edit). While reviewing it a bug showed up: changing the mode from the editor rewrote the whole entry and would have deleted the option; now both are kept, and copying a profile copies them too. The bundled review program goes up in step (`build/distribution/gentle-ai.json`, `gentle-review-runtime.ts`). The module checksum was verified against sum.golang.org, and `lib/gentle-ai-binary.ts`, the file the editor retouches, is identical to the one in 5.0.0 (same hash). `build/gentle-runtime.sh` compiled it and verified it locally, and it answers `gentle-ai 5.1.0`. Paths outside the session worktree now ask for permission, and in the chat that question appears in the usual carousel. pi-intercom 0.19.0 waits for its own review.
+- **gentle-pi 5.2.1 and Gentle AI 5.2.0** (2026-12-10): fixes at the source the NaN bug PiCode was patching. 5.2.1 asks for review program 5.2.0 (there is no 5.2.1), which is why the bot could not bump it on its own. The module checksum was verified against sum.golang.org and `lib/gentle-ai-binary.ts` is identical to the one in 5.1.0. 5.3.0, from the same day, waits for the bot.
+- **gentle-pi 5.3.0 and Gentle AI 5.3.0** (2026-12-12, «y sube gentle»): `audit` deems it safe; the bot could not bump it because the two numbers go together. `lib/gentle-ai-binary.ts` is identical to the one in 5.2.1 and the module checksum matches sum.golang.org. **Background work now comes on**, and gentle-pi turns on once any `off` stored without its mark (`background-subagents-default-on.json`). In PiCode an `off` is only written by the person with the switch, so the connector puts the mark before loading gentle-pi (`keepBackgroundChoice`) and when the option changes. `job_stop` can answer `stopping`: in *Tasks* it counts as stopped, because no other notice arrives. The Windows inter-session channel handles folders with more than 64 old records. `lib/package-acquisition-policy.ts` comes in the package but nothing uses it yet.
 
-## ADR-045 — «Ayuda a mejorar PiCode»: el recuento anónimo se elige
+## ADR-045 — *Help Improve PiCode*: anonymous counting is opt-in
 
 > *"para la 2.4.1 revisa la telemetría y que mejroas me ofreces. A parte revisa en la instalación como añadirlo si no está para que puedan o no ayudar a mejorar el software."* — 2026-11-20
 >
-> Valor de serie: *"Encendido"* — 2026-11-20
+> Default value: *"Encendido"* — 2026-11-20
 
-**Punto de partida.** La telemetría de VS Code ya estaba apagada en el código (ADR-002: `telemetry.telemetryLevel` sin registrar), el informe de fallos no sube a ningún sitio y gentle-pi va con `DO_NOT_TRACK=1` y `GENTLE_AI_TELEMETRY=0` (ADR-031). Lo único que salía era el recuento anónimo que viaja con cada búsqueda de actualizaciones (`X-PiCode-Version`, `X-PiCode-Active`), sin ADR, sin nombrarse en el README y sin forma de apagarlo salvo apagando las actualizaciones.
+**Starting point.** VS Code telemetry was already off in the code (ADR-002: `telemetry.telemetryLevel` unregistered), the crash report uploads nowhere and gentle-pi runs with `DO_NOT_TRACK=1` and `GENTLE_AI_TELEMETRY=0` (ADR-031). The only thing going out was the anonymous count that travels with each update check (`X-PiCode-Version`, `X-PiCode-Active`), with no ADR, not mentioned in the README and with no way to turn it off except turning updates off.
 
-**Qué se decide.**
-- **Un ajuste propio:** `picode.privacy.shareUsage` (*Help Improve PiCode*), encendido de serie. Apagado, la búsqueda de actualizaciones solo añade `X-PiCode-Usage: off`: no manda la versión ni los periodos, y no guarda el último día activo (`abstractUpdateService.ts`, `updateCheckHeaders`).
-- **El servidor respeta la elección:** con `X-PiCode-Usage: off` responde igual y no cuenta nada (`host/cloud/sync-api/src/lib/usage.ts`, `sharesUsage`). Una versión antigua, sin esa cabecera, sigue contando como antes.
-- **Se elige en tres sitios, con la misma frase:** la tarjeta *Privacy* del último paso del asistente (que guarda la elección al terminar, aunque no se toque), *Ajustes* y *Account › Privacy*.
-- **La página *Privacy* de Cuenta** reúne todo lo que sale del equipo: el interruptor con lo que se envía y lo que nunca se envía, la frecuencia de las actualizaciones de PiCode (`update.mode`) y las comprobaciones de extensiones en Open VSX (`extensions.autoCheckUpdates`). Se movió desde *Resumen* a petición del dueño: «la telemetría ahí no, ponla en cuenta pero en otro lado. Y añade más config y mejor diseño».
-- **pi va con el mismo interruptor** («Unirlo al interruptor», 2026-11-20). pi envía por su cuenta un aviso anónimo al instalarse y al actualizarse (`enableInstallTelemetry`, encendido de serie en pi). Con el interruptor apagado, el editor pone `PI_TELEMETRY=0` y pi no envía nada; encendido, la quita y decide el ajuste propio de pi (`extensions/picode/src/product-env.ts`, `applyUsageSharing`). Gentle AI sigue apagado siempre (ADR-031).
-- **Quien llega a la 2.4.1 sin pasar por el asistente** ve un aviso una vez, con *Keep sharing* y *Turn off* (`picodeUsageSharingNotice.ts`). Si ya eligió, no sale.
-- **Segundo cerrojo:** el colector de Microsoft (`1dsAppender.ts`) apunta a `0.0.0.0`, como hace `undo_telemetry.sh` de VSCodium. Sin `aiConfig` en `product.json` ese código ni se crea.
+**What is decided.**
+- **A setting of its own:** `picode.privacy.shareUsage` (*Help Improve PiCode*), on by default. When off, the update check only adds `X-PiCode-Usage: off`: it sends neither the version nor the periods, and stores no last active day (`abstractUpdateService.ts`, `updateCheckHeaders`).
+- **The server respects the choice:** with `X-PiCode-Usage: off` it answers the same and counts nothing (`host/cloud/sync-api/src/lib/usage.ts`, `sharesUsage`). An old version, without that header, keeps counting as before.
+- **It is chosen in three places, with the same sentence:** the *Privacy* card on the wizard's last step (which stores the choice on finish, even if untouched), *Settings* and *Account › Privacy*.
+- **The Account *Privacy* page** gathers everything that leaves the computer: the switch with what is sent and what is never sent, the frequency of PiCode updates (`update.mode`) and extension checks on Open VSX (`extensions.autoCheckUpdates`). It moved from *Overview* at the owner's request: «la telemetría ahí no, ponla en cuenta pero en otro lado. Y añade más config y mejor diseño».
+- **pi follows the same switch** («Unirlo al interruptor», 2026-11-20). pi sends an anonymous notice on install and update on its own (`enableInstallTelemetry`, on by default in pi). With the switch off, the editor sets `PI_TELEMETRY=0` and pi sends nothing; with it on, it removes it and pi's own setting decides (`extensions/picode/src/product-env.ts`, `applyUsageSharing`). Gentle AI stays off always (ADR-031).
+- **Whoever reaches 2.4.1 without going through the wizard** sees a notice once, with *Keep sharing* and *Turn off* (`picodeUsageSharingNotice.ts`). If they already chose, it does not appear.
+- **Second lock:** Microsoft's collector (`1dsAppender.ts`) points to `0.0.0.0`, as VSCodium's `undo_telemetry.sh` does. Without `aiConfig` in `product.json` that code is not even created.
 
-**Qué no se cuenta nunca.** Código, chats, nombres de ficheros, rutas, la cuenta, la IP o cualquier identificador.
+**What is never counted.** Code, chats, file names, paths, the account, the IP or any identifier.
 
-**Alternativas descartadas.**
-- **Registrar `telemetry.telemetryLevel` y colgar el recuento de él:** devolvería la página de telemetría de VS Code, con opciones (*crash*, *error*, *all*) que PiCode no tiene.
-- **Apagado de serie:** más respetuoso, pero el dueño prefiere mantener las cifras; el recuento no identifica a nadie.
-- **Informes de fallos o de uso de funciones:** no entran en la 2.4.1; serían otra decisión con su propio interruptor.
+**Discarded alternatives.**
+- **Registering `telemetry.telemetryLevel` and hanging the count off it:** it would bring back VS Code's telemetry page, with options (*crash*, *error*, *all*) PiCode does not have.
+- **Off by default:** more respectful, but the owner prefers keeping the figures; the count identifies nobody.
+- **Crash or feature-usage reports:** they do not enter 2.4.1; they would be another decision with its own switch.
 
-**Consecuencias.**
-- Las cifras de la página privada de estadísticas bajan con cada persona que lo apaga, y no se sabe cuántas lo hicieron (no se cuenta el apagado).
-- Falta actualizar la política de privacidad de la web (otro repositorio).
+**Consequences.**
+- The figures on the private statistics page go down with each person who turns it off, and how many did so is unknown (turning it off is not counted).
+- The website privacy policy still needs updating (another repository).
 
-**Adenda (2026-11-30): pi deja de enviar su aviso.** pi 1.7.0 quita su informe de instalación y actualización (`enableInstallTelemetry`, `PI_TELEMETRY`). El editor ya no pone esa variable (fuera `applyUsageSharing` de `product-env.ts` y su prueba) y la página *Privacy* deja de listar «Cuando el agente se instala o se actualiza». *Ayuda a mejorar PiCode* cubre solo el recuento de PiCode.
+**Addendum (2026-11-30): pi stops sending its notice.** pi 1.7.0 removes its install and update report (`enableInstallTelemetry`, `PI_TELEMETRY`). The editor no longer sets that variable (`applyUsageSharing` is gone from `product-env.ts` and its test) and the *Privacy* page stops listing «Cuando el agente se instala o se actualiza». *Help Improve PiCode* covers only PiCode's count.
 
-## ADR-046 — Una sola ventana Settings, al estilo de Claude Code
+## ADR-046 — A single Settings window, in the style of Claude Code
 
 > *"quiero que las opciones de picode (vscode). Se vean así como aquí en claude code o como tenemos la de cuenta, etc."* — 2026-11-20
 >
 > *"Podríamos unificar todo en la nueva ventana de settings y con "Categorías" llevar desde el botón por ejemplo de cuenta o sync a esas opciones. Como hacemos aquí en claude code"* — 2026-11-20
 
-**Punto de partida.** Tres sitios con tres aspectos: el árbol de ajustes de VS Code (más de mil filas, con apartados vacíos), la ventana *Account* y la ventana *Chat Settings*. Varios datos salían en tres o cuatro sitios (plan Pro, actualizaciones, proveedores, pensamiento).
+**Starting point.** Three places with three looks: VS Code's settings tree (over a thousand rows, with empty sections), the *Account* window and the *Chat Settings* window. Several pieces of data appeared in three or four places (Pro plan, updates, providers, thinking).
 
-**Qué se decide.**
-- **Una ventana *Settings*** con el menú agrupado (*Preferences*, *Account*, *Agent*), un buscador que encuentra páginas por el nombre de sus filas y filas «nombre y explicación | control». Ctrl+, y el engranaje la abren en *General*.
-- **Se construye sobre *Chat Settings*** (`aiCustomizationManagementEditor.ts`), no desde cero: ya era modal, ya pintaba Agents, Skills y Packages con su vista de detalle y ya admitía páginas registradas. Su lista lateral pasa a ser `picodeSettingsNav.ts`. La ventana *Account* se borra y sus páginas se registran en el grupo *Account*.
-- **Cada botón abre su categoría** (avatar → *Account*, *Customization* → *Agent › Overview*, anillo de consumo → *Usage limits*…). Los comandos antiguos siguen funcionando: `picode.account.open sync` abre *Cloud sync*.
-- **Un dato, una casa**: *Pro features* se funde en *Account › Overview*; las actualizaciones (PiCode, pi, paquetes, memoria) viven en *Preferences › Updates* y salen de *Privacy* y de *Status*; el pensamiento, el razonamiento y el dictado, en *Chat and agent*; contexto, coste y rama se quedan en la columna *Status* (estado en vivo).
-- ***Tools*** enseña las herramientas de pi y escribe `picode.pi.disabledTools`; antes enseñaba las de Copilot CLI y no cambiaba nada.
-- **Movimiento**: la ventana entra con fundido y zoom corto, la marca del menú se desliza, la página entra subiendo, la fila buscada se ilumina; todo bajo `.monaco-enable-motion`, así que *Reduce motion* lo apaga.
-- **El árbol de VS Code** sigue como *All settings* (pie del menú y búsquedas sin resultado). Pierde los apartados vacíos *Providers* y *MCP*.
+**What is decided.**
+- **One *Settings* window** with a grouped menu (*Preferences*, *Account*, *Agent*), a search box that finds pages by their row names and rows of "name and explanation | control". Ctrl+, and the gear open it on *General*.
+- **It is built on top of *Chat Settings*** (`aiCustomizationManagementEditor.ts`), not from scratch: it was already modal, already drew Agents, Skills and Packages with their detail view and already accepted registered pages. Its side list becomes `picodeSettingsNav.ts`. The *Account* window is deleted and its pages are registered in the *Account* group.
+- **Each button opens its category** (avatar → *Account*, *Customization* → *Agent › Overview*, usage ring → *Usage limits*…). Old commands keep working: `picode.account.open sync` opens *Cloud sync*.
+- **One datum, one home**: *Pro features* merges into *Account › Overview*; updates (PiCode, pi, packages, memory) live in *Preferences › Updates* and leave *Privacy* and *Status*; thinking, reasoning and dictation, in *Chat and agent*; context, cost and branch stay in the *Status* column (live state).
+- ***Tools*** shows pi's tools and writes `picode.pi.disabledTools`; before it showed Copilot CLI's and changed nothing.
+- **Motion**: the window enters with a fade and short zoom, the menu mark slides, the page rises in, the searched row lights up; all under `.monaco-enable-motion`, so *Reduce motion* turns it off.
+- **VS Code's tree** stays as *All settings* (menu footer and searches with no results). It loses the empty *Providers* and *MCP* sections.
 
-**Alternativas descartadas.**
-- **Una ventana nueva desde cero:** habría que rehacer las listas de Agents, Skills y Packages con sus vistas de detalle; mucho código upstream duplicado.
-- **Ocultar con `included: false` los ajustes que ya maneja la ventana** (`picode.sync.*`, `picode.agents.profile`, `picode.privacy.shareUsage`): el editor se niega a escribir un ajuste no registrado, así que se quedan, solo encontrables buscando.
-- **Quitar la lectura de `pi.providers`** en el conector: protege los proveedores escritos en ajustes antiguos; quitarla los perdería.
+**Discarded alternatives.**
+- **A new window from scratch:** it would mean redoing the Agents, Skills and Packages lists with their detail views; a lot of duplicated upstream code.
+- **Hiding with `included: false` the settings the window already handles** (`picode.sync.*`, `picode.agents.profile`, `picode.privacy.shareUsage`): the editor refuses to write an unregistered setting, so they stay, only findable by searching.
+- **Removing the reading of `pi.providers`** in the connector: it protects providers written in old settings; removing it would lose them.
 
-**Consecuencias.**
-- Las opciones `chat.*` pensadas para Copilot siguen en *All settings*: ocultarlas exige comprobar una a una que pi no las lee.
-- Una página nueva de PiCode se añade registrándola (`aiCustomizationManagementSectionRegistry`) y, si es de filas, con `PicodeSettingsPage`.
+**Consequences.**
+- The `chat.*` options intended for Copilot stay in *All settings*: hiding them means checking one by one that pi does not read them.
+- A new PiCode page is added by registering it (`aiCustomizationManagementSectionRegistry`) and, if it has rows, with `PicodeSettingsPage`.
 
-## ADR-047 — Entrada local para que otras apps arranquen chats de pi
+## ADR-047 — Local entry so other apps can start pi chats
 
 > *"quiero poder pulsar Arrancar en su ficha y que Pi se ponga a trabajar en el repositorio correspondiente"* — 2026-11-26 (OmPm)
 >
 > *"Para probarlo me basta un ejemplo desde PowerShell, en el mismo equipo y con mi cuenta de Windows, sin exponer nada a la red."*
 
-**Punto de partida.** `picode chat "encargo"` ya abría una carpeta y le mandaba un encargo a pi, pero no devolvía nada. No había forma de saber qué sesión de pi correspondía a cada tarea de otra app.
+**Starting point.** `picode chat "encargo"` already opened a folder and sent pi a task, but it returned nothing. There was no way to know which pi session belonged to each task from another app.
 
-**Qué se decide.**
-- **Una *named pipe* en el proceso principal**, apagada de serie (`picode.agentBridge.enabled`, *Settings › Chat and agent › Let other apps start chats*). Una línea JSON por mensaje. Un solo método, `session.start`, que devuelve `sessionId` y `taskId`, nunca rutas.
-- **Solo este equipo y esta cuenta, comprobado**, no supuesto:
-  - Una pipe de Node acepta `\localhost\pipe\…` y `\<equipo>\pipe\…` (medido).
-  - Una regla que deniega *NETWORK* no basta, porque el bucle local reutiliza tu sesión (medido).
-  - Por eso la pipe la crea un ayudante en Windows PowerShell con `PIPE_REJECT_REMOTE_CLIENTS`, permisos solo para tu cuenta y *NETWORK* denegado, y `FILE_FLAG_FIRST_PIPE_INSTANCE` sobre un nombre con parte aleatoria.
-  - El token de `agent-bridge.json` va además de todo esto.
-- **Una tarea, una sola vez** (`agent-bridge-tasks.json`):
-  - El estado pasa a `pending` antes de entregar el encargo, y a `started` cuando consta que pi lo tiene en el historial.
-  - El mismo `taskId` con otra carpeta u otro encargo da `task_conflict`.
-  - Lo que no se puede confirmar da `outcome_uncertain` y no se reenvía; reenviar es decisión explícita de quien llama (`resendUncertain`).
-- **La marca de la tarea vive dentro de la sesión** (entrada `custom` `picode.task`), no en el título.
-  - pi escribe el fichero solo con el primer mensaje del usuario y lo escribe entero, así que en disco la marca llega junto con el encargo (probado contra pi 1.6.1).
-  - Aun así, «recibido» exige el mensaje del usuario detrás de la marca.
-- **La ventana crea su propio chat** (`IChatService.startNewLocalSession`) y envía a ese recurso: el id nunca sale del chat que esté a la vista.
+**What is decided.**
+- **A *named pipe* in the main process**, off by default (`picode.agentBridge.enabled`, *Settings › Chat and agent › Let other apps start chats*). One JSON line per message. A single method, `session.start`, which returns `sessionId` and `taskId`, never paths.
+- **This computer and this account only, checked**, not assumed:
+  - A Node pipe accepts `\localhost\pipe\…` and `\<equipo>\pipe\…` (measured).
+  - A rule that denies *NETWORK* is not enough, because the loopback reuses your session (measured).
+  - That is why a Windows PowerShell helper creates the pipe with `PIPE_REJECT_REMOTE_CLIENTS`, permissions only for your account and *NETWORK* denied, and `FILE_FLAG_FIRST_PIPE_INSTANCE` on a name with a random part.
+  - The token in `agent-bridge.json` goes on top of all that.
+- **One task, once** (`agent-bridge-tasks.json`):
+  - The state becomes `pending` before delivering the task, and `started` when pi is known to have it in the history.
+  - The same `taskId` with another folder or another task gives `task_conflict`.
+  - What cannot be confirmed gives `outcome_uncertain` and is not resent; resending is an explicit decision by the caller (`resendUncertain`).
+- **The task mark lives inside the session** (`custom` entry `picode.task`), not in the title.
+  - pi writes the file only with the user's first message and writes it whole, so on disk the mark arrives together with the task (tested against pi 1.6.1).
+  - Still, "received" requires the user message behind the mark.
+- **The window creates its own chat** (`IChatService.startNewLocalSession`) and sends to that resource: the id never comes from the chat on screen.
 
-**Alternativas descartadas.**
-- **`picode://` con respuesta:** un enlace no devuelve nada a quien lo abre, y cualquier página web puede abrirlo.
-- **Servidor HTTP en `127.0.0.1`:** cualquier cuenta del equipo llega a un puerto local; habría que añadir aparte lo que la pipe da por permisos de Windows.
-- **Pipe de Node con token:** no rechaza clientes de la red (medido). El token solo no es barrera.
-- **Reconocer la sesión por su título:** se puede renombrar.
+**Discarded alternatives.**
+- **`picode://` with a response:** a link returns nothing to whoever opens it, and any web page can open it.
+- **HTTP server on `127.0.0.1`:** any account on the computer reaches a local port; whatever the pipe gets from Windows permissions would have to be added separately.
+- **Node pipe with a token:** it does not reject network clients (measured). The token alone is not a barrier.
+- **Recognising the session by its title:** it can be renamed.
 
-**Consecuencias.**
-- Solo Windows por ahora.
-- OmPm como servicio de *Sistema local* no entra (no es tu cuenta). Queda pendiente un ayudante que corra con tu cuenta.
-- La prueba desde otro equipo y desde otra cuenta del mismo Windows queda por hacer a mano ([`ENTRADA-LOCAL.md`](ENTRADA-LOCAL.md)).
-- El ayudante compila su parte en C# al arrancar (≈ 0,25 s, medido), en segundo plano.
+**Consequences.**
+- Windows only for now.
+- OmPm as a *Local System* service does not go in (it is not your account). A helper that runs under your account stays pending.
+- The test from another computer and from another account on the same Windows stays to be done by hand ([`ENTRADA-LOCAL.md`](ENTRADA-LOCAL.md)).
+- The helper compiles its C# part at startup (≈ 0.25 s, measured), in the background.
 
-## ADR-048 — Un solo canal: estable
+## ADR-048 — A single channel: stable
 
 > *"sería posible crear solo un canal (estable) y quitar beta y exp? y pasar los que eran beta o experimental a estable?"* — 2026-11-29
 >
 > *"Exactos las build locales son para experimentar luego cuando yo veo que todo está bien se saca la release."*
 
-**Sustituye a** ADR-015.
+**Supersedes** ADR-015.
 
-**Punto de partida.** Cada canal era otra instalación: su carpeta, `%APPDATA%\PiCode <Canal>`, `~/.picode-<canal>`, su AppId y su perfil de pi en `<instalación>/data/pi-agent`. Una actualización normal hacia estable no reemplazaría a la vieja: instalaría PiCode al lado, vacío.
+**Starting point.** Each channel was another installation: its folder, `%APPDATA%\PiCode <Canal>`, `~/.picode-<canal>`, its AppId and its pi profile in `<instalación>/data/pi-agent`. A normal update to stable would not replace the old one: it would install PiCode alongside, empty.
 
-**Qué se decide.**
-- **Un solo canal público, estable (`master`).** Se prueba con builds locales.
-- **Las builds locales son *PiCode Dev*** (`npm run build`, en cualquier rama). Tienen su nombre, sus datos, su AppId y su carpeta `-dev`. Usan la calidad `stable` para comportarse como lo que se publica, y no llevan `updateUrl`, así que nunca se actualizan.
-- **Estable trae lo de la versión vieja al arrancar**, en `src/main.ts` antes de que la app esté lista, porque Chromium lee al arrancar la llave de las claves (`Local State`) (`src/vs/code/electron-main/picodeChannelMove.ts`):
-  - Si estable nunca se usó, viene todo menos las cachés.
-  - Si ya se usó, solo con el puente, y solo los ficheros escritos a mano que falten. Su almacenamiento y sus claves no se tocan.
-  - Las extensiones vienen con su lista reescrita para la carpeta nueva, y el perfil de pi también. Nada de lo que ya hay se reemplaza.
-  - Cada instalación se trae una sola vez y espera a que la vieja esté cerrada.
-- **La última versión de beta y experimental es el puente**: al abrirse se pasa sola a estable, sin preguntar (*"quiero que sea automatico"*, 2026-11-29). Solo instala un estable 3.0.0 o posterior (el que trae los datos); si aún no hay, lo reintenta en el siguiente arranque. En macOS y Linux, un aviso con la página de descarga.
-  - Descarga el instalador de estable del feed firmado y comprueba su suma.
-  - Deja una nota con sus rutas y su proceso (`picode-channel-move.json`), instala estable, lo abre y se cierra.
-  - Estable dice una vez de dónde vino y ofrece desinstalar la vieja.
-- **Todos los feeds viven en `master`.** El servidor sirve los de `beta` y `experimental` desde `master` (misma ruta y misma firma), así que esas ramas se pueden borrar sin dejar a nadie sin el puente.
+**What is decided.**
+- **A single public channel, stable (`master`).** It is tested with local builds.
+- **Local builds are *PiCode Dev*** (`npm run build`, on any branch). They have their own name, data, AppId and `-dev` folder. They use the `stable` quality to behave like what is published, and carry no `updateUrl`, so they never update.
+- **Stable brings the old version's data on startup**, in `src/main.ts` before the app is ready, because Chromium reads the encryption key at startup (`Local State`) (`src/vs/code/electron-main/picodeChannelMove.ts`):
+  - If stable was never used, everything but caches comes over.
+  - If it was already used, only with the bridge, and only missing hand-written files. Its storage and keys are not touched.
+  - Extensions come with their list rewritten for the new folder, and so does the pi profile. Nothing already there is replaced.
+  - Each installation is brought over once and waits for the old one to be closed.
+- **The last beta and experimental version is the bridge**: on opening it moves on its own to stable, without asking (*"quiero que sea automatico"*, 2026-11-29). It only installs a stable 3.0.0 or later (the one that brings the data); if there is none yet, it retries on the next start. On macOS and Linux, a notice with the download page.
+  - It downloads the stable installer from the signed feed and checks its checksum.
+  - It leaves a note with its paths and its process (`picode-channel-move.json`), installs stable, opens it and closes itself.
+  - Stable says once where it came from and offers to uninstall the old one.
+- **All feeds live in `master`.** The server serves the `beta` and `experimental` ones from `master` (same path and same signature), so those branches can be deleted without leaving anyone without the bridge.
 
-**Orden de publicación.**
-1. Estable con el importador.
-2. El puente en experimental y en beta.
-3. Desplegar el servidor de actualizaciones.
-4. Retirar los canales del pipeline y borrar las ramas.
+**Release order.**
+1. Stable with the importer.
+2. The bridge in experimental and in beta.
+3. Deploy the updates server.
+4. Remove the channels from the pipeline and delete the branches.
 
-Hacerlo en otro orden deja al puente sin un estable que lo reciba, o a la gente sin aviso.
+Doing it in another order leaves the bridge without a stable to receive it, or people without notice.
 
-**Consecuencias.**
-- Solo Windows tiene puente automático. En macOS y Linux el botón lleva a la página de descarga.
-- Quien venga de beta o experimental pasa a los valores de estable: deja de preferir versiones preliminares de las extensiones, entre otros.
-- Una copia portable solo se encuentra a través de la nota del puente.
+**Consequences.**
+- Only Windows has an automatic bridge. On macOS and Linux the button leads to the download page.
+- Whoever comes from beta or experimental moves to stable's values: they stop preferring pre-release versions of extensions, among others.
+- A portable copy is only found through the bridge's note.
 
-**Adenda 1 (2026-11-30): la build local es PiCode, sin canal.**
+**Addendum 1 (2026-11-30): the local build is PiCode, with no channel.**
 
 > *"por cierto pq dices picode dev, es picode buildea en local, quita eso de dev no tiene sentido pq la gente puede buildearlo y usarlo como portable"*
 >
 > *"es que lo del canal ya no sirve, pq solo tenemos uno, osea tenemos estable y listo"* · *"buildearlo poniendo --channel eso ya no es necesario"*
 
-- Fuera *PiCode Dev*: `npm run build` saca PiCode portable (`PiCode-Win32-x64/PiCode.exe`), el mismo producto que se publica, con su `updateUrl`.
-- Fuera la opción `--channel`: el build sella siempre el único canal. `PICODE_CHANNEL` queda solo como detalle interno de `build/build.sh`.
-- Sus datos viven en la carpeta del pack (`data/`), así que no toca los de la copia instalada. Los enlaces `picode://` siguen sin cambiar de dueño salvo con `PICODE_CLAIM_LINKS=1`.
-- Coste aceptado: una build local en el equipo del dueño ya no se distingue por el nombre de la copia instalada.
+- Out goes *PiCode Dev*: `npm run build` produces portable PiCode (`PiCode-Win32-x64/PiCode.exe`), the same product that is published, with its `updateUrl`.
+- Out goes the `--channel` option: the build always stamps the single channel. `PICODE_CHANNEL` stays only as an internal detail of `build/build.sh`.
+- Its data lives in the pack folder (`data/`), so it does not touch the installed copy's. `picode://` links still do not change owner except with `PICODE_CLAIM_LINKS=1`.
+- Accepted cost: a local build on the owner's computer is no longer distinguished by the installed copy's name.
 
-## ADR-049 — Imágenes con el plan de ChatGPT, con una herramienta propia
+## ADR-049 — Images with the ChatGPT plan, with a tool of our own
 
-**Fecha:** 2026-11-30 · **Estado:** aceptada
+**Date:** 2026-11-30 · **Status:** accepted
 
-**Contexto.** Los modelos de ChatGPT (`openai-codex`) solo responden con texto. Al pedir una imagen, pi buscaba otra salida y acababa en el MCP de Vercel, que cobra créditos aparte. El servicio de Codex que ya usa el chat ofrece la herramienta `image_generation` de OpenAI, que se cobra al mismo plan de ChatGPT. OpenAI no lo documenta como API pública; lo usan varios paquetes de la comunidad.
+**Context.** ChatGPT models (`openai-codex`) only reply with text. When asked for an image, pi looked for another way out and ended up at Vercel's MCP, which charges credits separately. The Codex service the chat already uses offers OpenAI's `image_generation` tool, which is charged to the same ChatGPT plan. OpenAI does not document it as a public API; several community packages use it.
 
-**Decisión.** PiCode lleva de serie su propia herramienta `generate_image` (`extensions/picode/src/image-generation.ts`), como extensión en línea de cada chat, igual que el modo plan:
+**Decision.** PiCode ships its own `generate_image` tool (`extensions/picode/src/image-generation.ts`), as an inline extension of each chat, like plan mode:
 
-* Solo aparece con un modelo `openai-codex` elegido, así que nunca cobra a otro proveedor.
-* Usa la sesión de ChatGPT que ya tiene pi y su misma dirección de Codex.
-* No toca el nivel de servicio (`service_tier`): lo decide el modo rápido de pi.
-* Guarda en el perfil de PiCode (`images/`), salvo que el usuario pida otra carpeta, que va relativa al proyecto. El chat enseña la imagen y la página *Artifacts* la recoge.
-* Las imágenes adjuntas al mensaje se mandan como referencia para editar.
+* Only appears with an `openai-codex` model chosen, so it never charges another provider.
+* Uses the ChatGPT session pi already has and its same Codex address.
+* Does not touch the service level (`service_tier`): pi's fast mode decides it.
+* Saves in the PiCode profile (`images/`), unless the user asks for another folder, which is relative to the project. The chat shows the image and the *Artifacts* page picks it up.
+* Images attached to the message are sent as a reference to edit.
 
-**Alternativas descartadas.** Se revisó `pi-codex-image-tool` 0.2.4 para fijarlo de serie. Se descartó porque cambiaba el `service_tier` de **todas** las peticiones a Codex (pisaba el modo rápido de pi), guardaba en `/tmp` (la raíz del disco en Windows) y reemplazaba el pie del terminal. Los demás candidatos llevaban telemetría de instalación (`pi-codex-image-gen`), dependían de otro paquete que cambia cómo pi habla con Codex (`@howaboua/pi-codex-imagegen`), eran solo un comando a mano o estaban sin mantener.
+**Discarded alternatives.** `pi-codex-image-tool` 0.2.4 was reviewed to pin it. It was discarded because it changed the `service_tier` of **all** requests to Codex (overrode pi's fast mode), saved to `/tmp` (the drive root on Windows) and replaced the terminal footer. The other candidates carried install telemetry (`pi-codex-image-gen`), depended on another package that changes how pi talks to Codex (`@howaboua/pi-codex-imagegen`), were only a manual command or were unmaintained.
 
-**Consecuencias.** Cada imagen gasta bastante más cuota del plan que un mensaje. Si OpenAI cambia esa vía, la herramienta falla con su motivo en el chat y hay que ajustarla aquí.
-## ADR-050 — Artifacts: lo que pi crea, a la vista y con enlace
+**Consequences.** Each image spends quite a bit more plan quota than a message. If OpenAI changes that path, the tool fails with its reason in the chat and has to be adjusted here.
+## ADR-050 — Artifacts: what pi creates, in view and with a link
 
 > *"Me gustaría que todo objeto creado en las sesiones pudieran verse. Osea imágenes, documentos, etc, aquí en claude code tenéis artefactos no?, pues algo parecido."* — 2026-11-30
 >
 > *"Mira como está ahí, tiene su propia página, y sustituye al chat. Algo parecido. Quiero que cada archivo se pueda compartir."*
 
-**Punto de partida.** El chat solo enseñaba las imágenes generadas, copiadas a una carpeta temporal. Los documentos, páginas o PDF que pi creaba no salían en ningún sitio, y nada guardaba una lista por sesión.
+**Starting point.** The chat only showed generated images, copied to a temporary folder. Documents, pages or PDFs pi created did not show up anywhere, and nothing kept a list per session.
 
-**Qué se decide.**
-- **Una página *Artifacts*** con una tarjeta por cosa que pi creó en las sesiones de la ventana. En *Agent* se abre desde la columna de sesiones y ocupa el sitio del chat (Esc o abrir una sesión lo devuelve); en *Editor*, con *PiCode: Show Artifacts*, como pestaña.
-- **No se guarda nada nuevo:** la lista se reconstruye de los transcritos de pi (`extensions/picode/src/artifacts.ts`). Cuenta lo que creó `write` y los ficheros que nombra otra herramienta y que cambiaron después de su llamada (un documento hecho con un script, una imagen guardada por un generador). Solo documentos y medios: el código ya está en *Changes*. Lo que ya no está en disco no sale.
-- **Compartir es Pro y por enlace.** El servidor (`host/cloud/sync-api`, `/api/v1/share`) guarda una copia troceada en Firestore (no hay Cloud Storage en el plan), con id aleatorio de 128 bits. Tope: 4 MB por archivo (el límite de cuerpo de Vercel) y 200 enlaces por cuenta, aparte de la cuota de la sincronización. La página pública es `getpicode.app/s/<id>` (repo `PiCode-Website`).
-- **Seguridad del enlace:** los bytes salen con `Content-Security-Policy: sandbox` (origen opaco: ningún script del archivo actúa como `getpicode.app`) y `nosniff`; el PDF, que necesita el visor del navegador, sin sandbox pero con `default-src 'none'`. La página pública pinta el texto con React (escapado) y el HTML en un `iframe sandbox`.
-- **Sin Pro, el enlace se apaga pero no se borra:** responde 410 y vuelve al renovar. Borrar la cuenta borra sus enlaces.
+**What is decided.**
+- **An *Artifacts* page** with one card per thing pi created in the window's sessions. In *Agent* it opens from the sessions column and takes the chat's place (Esc or opening a session brings it back); in *Editor*, with *PiCode: Show Artifacts*, as a tab.
+- **Nothing new is stored:** the list is rebuilt from pi's transcripts (`extensions/picode/src/artifacts.ts`). It counts what `write` created and the files another tool names that changed after its call (a document made with a script, an image saved by a generator). Documents and media only: code is already in *Changes*. What is no longer on disk does not appear.
+- **Sharing is Pro and by link.** The server (`host/cloud/sync-api`, `/api/v1/share`) stores a chunked copy in Firestore (there is no Cloud Storage in the plan), with a random 128-bit id. Cap: 4 MB per file (Vercel's body limit) and 200 links per account, apart from the sync quota. The public page is `getpicode.app/s/<id>` (repo `PiCode-Website`).
+- **Link security:** the bytes go out with `Content-Security-Policy: sandbox` (opaque origin: no script in the file acts as `getpicode.app`) and `nosniff`; the PDF, which needs the browser viewer, without sandbox but with `default-src 'none'`. The public page draws text with React (escaped) and HTML in an `iframe sandbox`.
+- **Without Pro, the link goes off but is not deleted:** it answers 410 and returns on renewal. Deleting the account deletes its links.
 
-**Consecuencias.**
-- Un fichero que pi hizo con una herramienta que no lo nombra (ni en su llamada ni en su respuesta) no aparece.
-- La página pública enseña Markdown como texto, sin formato.
-- Un enlace se asocia a su tarjeta por nombre y tamaño: si el fichero cambia, la tarjeta deja de marcarse como compartida (el enlace sigue con la copia vieja).
+**Consequences.**
+- A file pi made with a tool that does not name it (neither in its call nor in its reply) does not appear.
+- The public page shows Markdown as text, without formatting.
+- A link is matched to its card by name and size: if the file changes, the card stops being marked as shared (the link keeps the old copy).
 
-### Adenda (2026-12-11) — Los archivos compartidos pasan a Cloudflare R2
+### Addendum (2026-12-11) — Shared files move to Cloudflare R2
 
-**Por qué.** Los archivos vivían troceados en Firestore, cuyo plan gratis da 1 GB en total: con hasta 200 enlaces de 4 MB, una sola cuenta podía casi llenarlo. R2 da 10 GB gratis y no cobra las descargas. AWS (S3) se descartó porque sí las cobra, y mover el resto a AWS obligaba a rehacer cuenta y sincronización sin ganar nada.
+**Why.** Files lived chunked in Firestore, whose free plan gives 1 GB in total: with up to 200 links of 4 MB, a single account could almost fill it. R2 gives 10 GB free and does not charge for downloads. AWS (S3) was discarded because it does charge for them, and moving the rest to AWS would have meant redoing account and sync for no gain.
 
-**Qué se decide.**
-- Los enlaces nuevos guardan el archivo en R2 (`shares/{id}`) y solo su ficha en Firestore, con `storage: "r2"` (`host/cloud/sync-api/src/lib/r2.ts`).
-- Los enlaces anteriores se siguen leyendo de sus trozos y se pasan solos a R2, de cinco en cinco, cuando su dueño abre su lista de enlaces. La copia vieja solo se borra tras releer la nueva y comprobar que es idéntica.
-- Sin las variables `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID` y `R2_SECRET_ACCESS_KEY`, los enlaces nuevos siguen yendo a Firestore.
-- Borrar la cuenta (en la web) borra también sus archivos en R2, así que **la web necesita las mismas cuatro variables**, y hay que ponerlas antes de que el servidor empiece a escribir en R2.
-- La sincronización no cambia.
+**What is decided.**
+- New links store the file in R2 (`shares/{id}`) and only its record in Firestore, with `storage: "r2"` (`host/cloud/sync-api/src/lib/r2.ts`).
+- Previous links are still read from their chunks and move to R2 on their own, five at a time, when their owner opens their link list. The old copy is only deleted after re-reading the new one and confirming it is identical.
+- Without the `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` variables, new links still go to Firestore.
+- Deleting the account (on the website) also deletes its files in R2, so **the website needs the same four variables**, and they have to be set before the server starts writing to R2.
+- Sync does not change.
 
-## ADR-051 — Bienestar: descansos, horas de silencio y un informe local
+## ADR-051 — Wellbeing: breaks, quiet hours and a local report
 
-> *"Me gustaría algo de esto"* — 2026-12-01, sobre *Configuración › Bienestar* de la app de Claude.
+> *"Me gustaría algo de esto"* — 2026-12-01, on *Settings › Wellbeing* in Claude's app.
 
-**Punto de partida.** PiCode no tenía nada que ayudara a parar: ni avisos de descanso, ni un horario
-para desconectar, ni una forma de ver cuánto y cómo se usa pi.
+**Starting point.** PiCode had nothing that helped you stop: no break reminders, no schedule
+to disconnect, no way to see how much and how pi is used.
 
-**Qué se decide.**
-- **Una página más de *Preferences*** (`AICustomizationManagementSection.Wellbeing`), tras *Keyboard*:
-  es un hábito de la persona, no algo de la cuenta ni del agente.
-- **Las horas de silencio recuerdan, no bloquean.** El mensaje sale igual y, una vez por tramo, un
-  aviso amable lo dice con *Change quiet hours*. Bloquear o pedir confirmación pararía trabajo urgente
-  y no hay forma de distinguirlo desde fuera; el producto acompaña, no vigila. No hay opción de
-  bloqueo.
-- **Los recordatorios de descanso están apagados de serie** y los enciende la persona: un aviso no
-  pedido sería ruido.
-- **El informe se calcula en el equipo, a petición**, desde los transcritos que pi ya escribe en el
-  perfil de PiCode. No se guarda nada nuevo y no sale nada: al editor llegan cifras, nombres de
-  carpeta y modelo y los títulos de las conversaciones, no su texto.
+**What is decided.**
+- **One more page in *Preferences*** (`AICustomizationManagementSection.Wellbeing`), after *Keyboard*:
+  it is a habit of the person, not something of the account or of the agent.
+- **Quiet hours remind, they do not block.** The message goes out the same and, once per stretch, a
+  friendly notice says it with *Change quiet hours*. Blocking or asking for confirmation would stop urgent work
+  and there is no way to tell it from outside; the product accompanies, it does not watch. There is no
+  blocking option.
+- **Break reminders are off by default** and the person turns them on: a notice nobody
+  asked for would be noise.
+- **The report is calculated on the computer, on request**, from the transcripts pi already writes in
+  the PiCode profile. Nothing new is stored and nothing leaves: the editor receives figures, folder and
+  model names and conversation titles, not their text.
 
-**Consecuencias.**
-- Sin pi en marcha (IA apagada) el informe no está disponible; la página lo dice.
-- El tiempo activo es una aproximación (huecos de hasta 5 minutos entre entradas).
-- Detalle: [`BIENESTAR.md`](BIENESTAR.md).
-## ADR-052 — Sesión nueva para una tarea distinta
+**Consequences.**
+- With pi not running (AI off) the report is not available; the page says so.
+- Active time is an approximation (gaps of up to 5 minutes between entries).
+- Details: [`BIENESTAR.md`](BIENESTAR.md).
+## ADR-052 — New session for a different task
 
 > *"mola que me pidas empezar en una sesión nueva y eso, eso también lo quiero, pero igual que aquí, que tendrás una 'opción'"* — 2026-12-01
 
-**Punto de partida.** Un chat de pi hacía cualquier cosa que se le pidiera en el sitio, aunque no tuviera nada que ver con la conversación. El contexto se mezclaba y la sesión dejaba de leerse como una sola tarea.
+**Starting point.** A pi chat did anything it was asked right there, even if it had nothing to do with the conversation. Context got mixed and the session stopped reading as a single task.
 
-**Qué se decide.**
-- **pi pregunta con una herramienta propia** (`propose_new_session`, `extensions/picode/src/new-session-offer.ts`) que todo chat lleva, como el modo plan. La pregunta es la de cualquier extensión (`ctx.ui.select`) y el chat la pinta como tarjeta con *New session* y *Do it here*.
-- **El editor pone los límites, no el modelo:** nunca en el primer mensaje, una vez por mensaje y solo con `picode.chat.suggestNewSessions` encendido. Lo que es «distinto» lo juzga el modelo con la regla de la descripción: ante la duda, aquí.
-- **El breve se envía solo** al chat nuevo, en modo agente (`picode.chat.startSessionWithBrief`). El clic ya es la decisión; *Fix with pi* no envía porque allí no la hay.
-- **Encendido de serie:** la tarjeta solo pregunta y nada se mueve sin clic; apagarlo es un interruptor en *Settings › Chat and agent*.
+**What is decided.**
+- **pi asks with a tool of its own** (`propose_new_session`, `extensions/picode/src/new-session-offer.ts`) that every chat carries, like plan mode. The question is any extension's (`ctx.ui.select`) and the chat draws it as a card with *New session* and *Do it here*.
+- **The editor sets the limits, not the model:** never on the first message, once per message and only with `picode.chat.suggestNewSessions` on. Whether something is «distinto» is judged by the model with the rule in the description: when in doubt, here.
+- **The brief is sent on its own** to the new chat, in agent mode (`picode.chat.startSessionWithBrief`). The click is already the decision; *Fix with pi* does not send because there is no click there.
+- **On by default:** the card only asks and nothing moves without a click; turning it off is a switch in *Settings › Chat and agent*.
 
-**Consecuencias.**
-- Si el modelo no reconoce una tarea distinta, no pregunta: el fallo es hacerla aquí, que es lo de antes.
-- El chat de antes cambia de primer plano al nuevo; vuelve desde *Sessions*.
+**Consequences.**
+- If the model does not recognise a different task, it does not ask: the failure is doing it here, which is what it did before.
+- The old chat moves to the background in favour of the new one; it comes back from *Sessions*.
 
-**Reversión.** Si los modelos preguntan de más aun afinando la descripción, se apaga de serie.
+**Reversal.** If models ask too often even after tuning the description, it is turned off by default.
 
-Detalle: [`SESION-NUEVA.md`](SESION-NUEVA.md).
+Details: [`SESION-NUEVA.md`](SESION-NUEVA.md).
 
-## ADR-053 — Mejorar el mensaje antes de enviarlo (Enhance)
+## ADR-053 — Improve the message before sending it (Enhance)
 
-> *"Sobre lo primero, mola, podríamos integrarlo."* — 2026-12-04, sobre pi-prompt-enhancer
+> *"Sobre lo primero, mola, podríamos integrarlo."* — 2026-12-04, on pi-prompt-enhancer
 
-**Punto de partida.** El paquete pi-prompt-enhancer añade a pi un botón que reescribe el borrador con el contexto de la sesión. Lo hace en el terminal, con la CLI de Claude Code, se instala en `~/.pi` y busca con otro programa (Selene). Nada de eso encaja en PiCode.
+**Starting point.** The pi-prompt-enhancer package adds to pi a button that rewrites the draft with the session context. It does it in the terminal, with the Claude Code CLI, installs into `~/.pi` and searches with another program (Selene). None of that fits PiCode.
 
-**Qué se decide.**
-- **Un ✨ junto a *Send* que solo aparece al escribir**, con su interruptor en *Settings › Chat and agent* (encendido de serie) y Ctrl+Alt+E, que funciona siempre. Un botón fijo estorba en una barra que ya está llena.
-- **Nunca se envía:** el resultado sustituye al borrador en la caja y Ctrl+Z lo devuelve. Si el usuario siguió escribiendo, gana su texto.
-- **El modelo del chat, en una petición directa** (`modelRuntime.completeSimple`) con un *system prompt* corto, no en una sesión de pi. La sesión mandaba el *system prompt* entero de pi en cada pulsación: medido, unas 180 veces más caro.
-- **El contexto es el que PiCode ya tiene:** la conversación, lo que hizo el agente, AGENTS.md/CLAUDE.md, git, los `@ficheros` y engram en lugar de Selene. Cada fuente lleva su límite.
-- **El coste cuenta:** se apunta en la sesión del chat como gasto fuera de la conversación.
+**What is decided.**
+- **A ✨ next to *Send* that only appears when typing**, with its switch in *Settings › Chat and agent* (on by default) and Ctrl+Alt+E, which always works. A fixed button gets in the way in a bar that is already full.
+- **It is never sent:** the result replaces the draft in the box and Ctrl+Z brings it back. If the user kept typing, their text wins.
+- **The chat's model, in a direct request** (`modelRuntime.completeSimple`) with a short *system prompt*, not in a pi session. The session sent pi's whole *system prompt* on each press: measured, about 180 times more expensive.
+- **The context is what PiCode already has:** the conversation, what the agent did, AGENTS.md/CLAUDE.md, git, the `@ficheros` and engram instead of Selene. Each source carries its limit.
+- **The cost counts:** it is recorded in the chat session as spend outside the conversation.
 
-**Consecuencias.**
-- Cada pulsación es una llamada al modelo y se paga; no se dispara sola.
-- Un chat sin modelo elegido no puede mejorar; lo dice con un aviso.
+**Consequences.**
+- Each press is a model call and is paid for; it does not fire on its own.
+- A chat with no model chosen cannot improve; it says so with a notice.
 
-**Reversión.** Ocultar el botón por defecto si molesta; el atajo y el comando de la paleta siguen.
+**Reversal.** Hide the button by default if it is in the way; the shortcut and the palette command stay.
 
-Detalle: [`ENHANCE.md`](ENHANCE.md).
+Details: [`ENHANCE.md`](ENHANCE.md).
 
-## ADR-054 — Tus instrucciones: lo que PiCode tiene en cuenta en todos los chats
+## ADR-054 — Your instructions: what PiCode takes into account in every chat
 
-> *"Como podríamos incluirlo y que la gente pueda editarlo fácilmente o la propia ia de picode lo vaya editando?"* — 2026-12-05, sobre `APPEND_SYSTEM.md`
+> *"Como podríamos incluirlo y que la gente pueda editarlo fácilmente o la propia ia de picode lo vaya editando?"* — 2026-12-05, on `APPEND_SYSTEM.md`
 
-**Punto de partida.** pi lee un `APPEND_SYSTEM.md` de su perfil y lo añade al final de su *system prompt*. En PiCode nadie sabía que existía (había que buscar `data/pi-agent` a mano), y pi solo lee **uno**: si el proyecto trae `.pi/APPEND_SYSTEM.md`, el del perfil desaparece sin avisar.
+**Starting point.** pi reads an `APPEND_SYSTEM.md` from its profile and appends it to the end of its *system prompt*. In PiCode nobody knew it existed (you had to look for `data/pi-agent` by hand), and pi only reads **one**: if the project brings `.pi/APPEND_SYSTEM.md`, the profile's disappears without warning.
 
-**Qué se decide.**
-- **Una página propia, *Settings › Agent › Instructions*, justo debajo de *Status*** («no pongas instrucciones por encima de estado ponlo debajo»). Caja de texto con guardado solo, ideas de un clic y un contador de tokens; las del proyecto se editan en su `AGENTS.md`, con un botón. Se llega desde la ficha del chat vacío, `/instructions`, la paleta, *Customization* y una fila en *Chat and agent*.
-- **Lo personal y lo del proyecto se suman:** PiCode pasa a pi los dos ficheros (`appendSystemPrompt`), primero el personal. Ya no se pisan.
-- **Viaja y se importa:** parte *Your instructions* en la sincronización en la nube; categoría en *Import*, que solo añade las líneas que faltan, después de las tuyas.
-- **Se ve en *Status › Context*** como su propia fila (la sección `<addendum>` de pi), que abre la página.
-- **La IA propone y la persona decide:** herramienta `propose_instruction` con tarjeta *Save* / *Not now* cuando alguien dice «a partir de ahora…». Nunca escribe sin la tarjeta; se apaga con *Suggest saving preferences*.
-- **Con el pi del ordenador, solo lectura:** sus ficheros no se tocan.
+**What is decided.**
+- **A page of its own, *Settings › Agent › Instructions*, right below *Status*** («no pongas instrucciones por encima de estado ponlo debajo»). Text box with save only, one-click ideas and a token counter; the project's are edited in its `AGENTS.md`, with a button. You reach it from the empty chat card, `/instructions`, the palette, *Customization* and a row in *Chat and agent*.
+- **Personal and project content add up:** PiCode passes both files to pi (`appendSystemPrompt`), personal first. They no longer overwrite each other.
+- **It travels and is imported:** *Your instructions* part in cloud sync; category in *Import*, which only adds missing lines, after yours.
+- **It shows in *Status › Context*** as its own row (pi's `<addendum>` section), which opens the page.
+- **AI proposes and the person decides:** `propose_instruction` tool with a *Save* / *Not now* card when someone says «a partir de ahora…». It never writes without the card; it is turned off with *Suggest saving preferences*.
+- **With the computer's pi, read-only:** its files are not touched.
 
-**Consecuencias.**
-- Cada mensaje lleva el texto entero: el contador se pone ámbar pasados ~1.500 tokens.
-- Una línea guardada por la IA a mitad de chat no cambia el *system prompt* de esa conversación (no se reinicia a mitad de turno); vale para ella por lo hablado y para los chats nuevos por el fichero.
+**Consequences.**
+- Each message carries the whole text: the counter turns amber past ~1,500 tokens.
+- A line saved by AI halfway through a chat does not change that conversation's *system prompt* (it is not restarted mid-turn); it applies to it for what was discussed and to new chats through the file.
 
-**Reversión.** Quitar la página y dejar de pasar `appendSystemPrompt`: pi vuelve a leer su fichero como antes.
+**Reversal.** Remove the page and stop passing `appendSystemPrompt`: pi goes back to reading its file as before.
 
-Detalle: [`INSTRUCCIONES.md`](INSTRUCCIONES.md).
-
----
-
-## ADR-055 — Recuperar la configuración desde la nube en el primer arranque
-
-**Fecha:** 2026-12-10 · **Estado:** aceptada
-
-**Contexto:** «si recupero mi configuración desde la nube, lo normal es que quiera continuar directamente». El asistente corre antes que el editor, y la sincronización de VS Code vive dentro del editor.
-
-**Qué se decide.**
-- **Una ventana oculta solo para sincronizar:** aporta el motor y el registro real de ajustes; el plan Pro se comprueba con el servidor antes de abrirla.
-- **Nada se aplica hasta el final:** se conecta, se compara y solo entonces se escribe. Mientras conecta se puede salir; mientras escribe, no. Un intento nuevo espera a que se cierre el anterior.
-- **La nube gana solo en un equipo vacío.** Si hay conversaciones, historial de archivos, atajos o snippets, la persona elige lado. Las opciones del propio asistente no cuentan.
-- **Cerrar no es saltarse:** solo cuenta como saltada la configuración que se abrió sola o que ya lo estaba.
-
-**Consecuencias.** Las claves e inicios de sesión no viajan: el paso del proveedor sigue pendiente tras recuperar.
-
-**Reversión.** Dejar de pasar `createSyncSession`: el asistente vuelve a la importación local.
+Details: [`INSTRUCCIONES.md`](INSTRUCCIONES.md).
 
 ---
 
-## ADR-056 — PiCode 4.0: poder fiarse de lo que escribe
+## ADR-055 — Recovering the configuration from the cloud on first start
 
-**Fecha:** 2026-12-11 · **Estado:** aceptada
+**Date:** 2026-12-10 · **Status:** accepted
 
-**Contexto:** el dueño quiere que la 4.0 destaque y dé más a Pro: «todo esto iría para la release 4.0».
+**Context:** «si recupero mi configuración desde la nube, lo normal es que quiera continuar directamente». The wizard runs before the editor, and VS Code sync lives inside the editor.
 
-**Qué se decide.**
-- **Lo local es gratis; lo que usa nuestra nube es Pro.** Nada gratis pasa a ser de pago.
-- **La máquina del tiempo guarda sus copias en el perfil**, no en el git del proyecto: funciona sin repositorio y no lo ensucia.
-- **Copias a salvo y memoria usan la API de sync que ya existe**, con recursos propios y apagadas de serie. No viajan los archivos con claves o contraseñas.
-- **Los comentarios son privados:** cualquiera con el enlace escribe, solo el dueño los lee. Lo que escribe un extraño llega a la caja del chat citado y marcado como opinión, y nunca se envía solo, porque pi actúa sin preguntar.
+**What is decided.**
+- **A hidden window only to sync:** it provides the engine and the real settings registry; the Pro plan is checked with the server before opening it.
+- **Nothing is applied until the end:** it connects, compares and only then writes. While connecting you can leave; while writing, you cannot. A new attempt waits for the previous one to close.
+- **The cloud wins only on an empty computer.** If there are conversations, file history, keybindings or snippets, the person picks a side. The wizard's own options do not count.
+- **Closing is not skipping:** only configuration that opened on its own or was already open counts as skipped.
 
-**Consecuencias.** Los comentarios necesitan desplegar el servidor y la web antes de la release.
+**Consequences.** Keys and logins do not travel: the provider step still stays pending after recovering.
 
-**Reversión.** Cada pieza es un commit propio; las dos de nube se apagan con su ajuste.
-
-Detalle: [`PICODE-4.md`](PICODE-4.md), [`MAQUINA-DEL-TIEMPO.md`](MAQUINA-DEL-TIEMPO.md), [`PRO-NUBE.md`](PRO-NUBE.md).
+**Reversal.** Stop passing `createSyncSession`: the wizard returns to local import.
 
 ---
 
-## ADR-057 — Una tienda de extensiones propia
+## ADR-056 — PiCode 4.0: being able to trust what it writes
 
-**Fecha:** 2026-12-13 · **Estado:** aceptada
+**Date:** 2026-12-11 · **Status:** accepted
 
-**Contexto:** el dueño quiere descubrir y actualizar extensiones en «una ventana como la de artefactos», desde los dos diseños.
+**Context:** the owner wants 4.0 to stand out and give more to Pro: «todo esto iría para la release 4.0».
 
-**Qué se decide.**
-- **Es una pantalla, no otro gestor:** todo pasa por los servicios de extensiones del editor.
-- **En *Editor*, el icono de extensiones abre la tienda.** La vista clásica queda en Ctrl+Shift+X y en el menú de la página, para no perder funciones.
-- **En *Editor*, *Artifacts* tiene icono propio** en la barra izquierda.
+**What is decided.**
+- **Local is free; what uses our cloud is Pro.** Nothing free becomes paid.
+- **The time machine keeps its copies in the profile**, not in the project's git: it works without a repository and does not dirty it.
+- **Safe backups and memory use the sync API that already exists**, with resources of their own and off by default. Files with keys or passwords do not travel.
+- **Comments are private:** anyone with the link writes, only the owner reads them. What a stranger writes reaches the quoted chat's box marked as an opinion, and is never sent on its own, because pi acts without asking.
 
-**Consecuencias.** Un cambio pequeño en `paneCompositeBar.ts` (marcado `PiCode`), a revisar al subir de VS Code.
+**Consequences.** Comments need the server and the website deployed before the release.
 
-**Reversión.** Quitar las dos entradas de `picodeActivityPages` devuelve los iconos a como estaban.
+**Reversal.** Each piece is a commit of its own; the two cloud ones are turned off with their setting.
 
-Detalle: [`EXTENSIONES.md`](EXTENSIONES.md).
+Details: [`PICODE-4.md`](PICODE-4.md), [`MAQUINA-DEL-TIEMPO.md`](MAQUINA-DEL-TIEMPO.md), [`PRO-NUBE.md`](PRO-NUBE.md).
+
+---
+
+## ADR-057 — An extension store of our own
+
+**Date:** 2026-12-13 · **Status:** accepted
+
+**Context:** the owner wants to discover and update extensions in «una ventana como la de artefactos», from both layouts.
+
+**What is decided.**
+- **It is a screen, not another manager:** everything goes through the editor's extension services.
+- **In *Editor*, the extensions icon opens the store.** The classic view stays on Ctrl+Shift+X and in the page menu, so no functions are lost.
+- **In *Editor*, *Artifacts* has its own icon** on the left bar.
+
+**Consequences.** A small change in `paneCompositeBar.ts` (marked `PiCode`), to review when moving to a new VS Code.
+
+**Reversal.** Removing the two entries from `picodeActivityPages` returns the icons to how they were.
+
+Details: [`EXTENSIONES.md`](EXTENSIONES.md).
 
 ## ADR-058 — Remote Mobile: PiCode on your phone, run by the editor
 
@@ -2680,20 +2680,20 @@ Detalle: [`MOBILE-SYNC.md`](MOBILE-SYNC.md).
 
 ## ADR-061 - Remote Mobile away from home: an OpenTunnel tunnel instead of a Cloudflare relay
 
-**Fecha:** 2026-12-19 · **Estado:** aceptada; lado del PC construido y probado en real, app Android en curso
+**Date:** 2026-12-19 · **Status:** accepted; PC side built and tested for real, Android app in progress
 
-**Contexto:** ADR-059 eligió un relé propio (Cloudflare Worker + Durable Objects) con cifrado de extremo a extremo. El dueño prefiere algo gratis y funcional sin usar Workers de Cloudflare ni desplegar nada («quiero algo gratis y funcional no tener que usar works de claude si es posible»; «pues usemos opentunel no? me parece la mejor opcioón y ya la concoes funciona bien no?»). OpenCode usa OpenTunnel (`opentunnel.xyz`): un túnel TLS ciego que se abre desde el equipo y termina TLS en él.
+**Context:** ADR-059 chose a relay of our own (Cloudflare Worker + Durable Objects) with end-to-end encryption. The owner prefers something free and functional without using Cloudflare Workers or deploying anything («quiero algo gratis y funcional no tener que usar works de claude si es posible»; «pues usemos opentunel no? me parece la mejor opcioón y ya la concoes funciona bien no?»). OpenCode uses OpenTunnel (`opentunnel.xyz`): a blind TLS tunnel that opens from the computer and terminates TLS on it.
 
-**Qué se decide.**
-- **Fuera el relé de Cloudflare.** Se retira el Worker y su cliente (PC y Android) antes de publicarse; queda en el historial.
-- **Túnel con el SDK `@opentunnel/client` (MIT)** dentro del proceso hijo del puente. Abre una ruta `@` hacia una escucha **sin TLS en 127.0.0.1** (puerto efímero) que comparte `AuthService` y sesiones con el servidor normal. El cliente del túnel termina TLS en el PC con un certificado público (ZeroSSL) y el servicio solo enruta.
-- **Emparejado:** QR `picode://pair?tunnel=<hostname>&code=<código>`; la app conecta a `wss://<hostname>/` (443) con TLS del sistema, sin huella fijada ni cifrado propio. El emparejado directo (huella fijada) no cambia.
-- **Ajuste:** `picode.mobile.tunnelEnabled` (máquina, apagado de serie); el estado del túnel (`starting/ready/offline/failed`) viaja en `BridgeState` y se ve en la página. La identidad del túnel se guarda en `<datos de usuario>/mobile/opentunnel/`, fuera del perfil sincronizado.
-- **Dependencias nuevas:** `@opentunnel/client` y `effect` (peer), como `selfsigned`: la primera release que las lleve será completa.
-- **Límites aceptados:** el servicio público no tiene SLA (se puede autoalojar con `OPENTUNNEL_API`); al llegar todo por 127.0.0.1 el límite de intentos de emparejado es uno para todo el túnel (pendiente separar con `PROXY protocol`); el nombre aleatorio no es autenticación (siguen código y token).
+**What is decided.**
+- **Out goes the Cloudflare relay.** The Worker and its client (PC and Android) are retired before publishing; it stays in the history.
+- **Tunnel with the `@opentunnel/client` SDK (MIT)** inside the bridge's child process. It opens an `@` route to a listener **without TLS on 127.0.0.1** (ephemeral port) that shares `AuthService` and sessions with the normal server. The tunnel client terminates TLS on the PC with a public certificate (ZeroSSL) and the service only routes.
+- **Pairing:** QR `picode://pair?tunnel=<hostname>&code=<código>`; the app connects to `wss://<hostname>/` (443) with system TLS, with no pinned fingerprint or encryption of its own. Direct pairing (pinned fingerprint) does not change.
+- **Setting:** `picode.mobile.tunnelEnabled` (machine, off by default); the tunnel state (`starting/ready/offline/failed`) travels in `BridgeState` and is shown on the page. The tunnel identity is stored in `<datos de usuario>/mobile/opentunnel/`, outside the synced profile.
+- **New dependencies:** `@opentunnel/client` and `effect` (peer), like `selfsigned`: the first release that carries them will be a full release.
+- **Accepted limits:** the public service has no SLA (it can be self-hosted with `OPENTUNNEL_API`); since everything arrives through 127.0.0.1 the pairing attempt limit is one for the whole tunnel (separating it with `PROXY protocol` is pending); the random name is not authentication (code and token still apply).
 
-**Consecuencias.** Se borran `relayClient.ts`, `relayCrypto.ts`, `relayIdentity.ts` y sus pruebas en PiCode, y el Worker y el cliente de relé en `PiCode-mobile`. Con el túnel encendido el QR es el del túnel; si aún se prepara, el diálogo lo dice. Detalle: [`MOBILE-RELE.md`](MOBILE-RELE.md).
+**Consequences.** `relayClient.ts`, `relayCrypto.ts`, `relayIdentity.ts` and their tests in PiCode are deleted, along with the Worker and the relay client in `PiCode-mobile`. With the tunnel on the QR is the tunnel's; if it is still preparing, the dialog says so. Details: [`MOBILE-RELE.md`](MOBILE-RELE.md).
 
-**Adenda (2026-12-19) - sin elecciones para la persona.** *"quiero que usar el movil fuera de casa y la dirección de red y todo eso sea por defecto osea no quiero tener que elegir entre lan, red o fuera de casa"*. La página de *Remote Mobile* ya no muestra ni el desplegable de dirección de red ni el interruptor de fuera de casa: al encender *Let my phone connect*, `chooseAddress` elige sola la mejor dirección (red local real primero, luego Tailscale, luego este equipo; las tarjetas virtuales al final) y el túnel de OpenTunnel arranca por defecto (`picode.mobile.tunnelEnabled` pasa a `true`). `picode.mobile.host` queda vacío por defecto y solo sirve como forzar una dirección; una dirección configurada que desaparece al cambiar de red se sustituye sola por la mejor disponible. Con el túnel listo el QR es `picode://pair?tunnel=…`; mientras se prepara (o sin internet) el QR usa la dirección local con su huella, así que emparejar en casa funciona al momento. La identidad del túnel se conserva entre arranques. La app Android ya acepta el enlace del túnel (`PiCode-mobile` 40d8d3d) y se retiró su relé de Cloudflare.
+**Addendum (2026-12-19) - no choices for the person.** *"quiero que usar el movil fuera de casa y la dirección de red y todo eso sea por defecto osea no quiero tener que elegir entre lan, red o fuera de casa"*. The *Remote Mobile* page no longer shows the network address dropdown or the away-from-home switch: when *Let my phone connect* is turned on, `chooseAddress` picks the best address on its own (real local network first, then Tailscale, then this computer; virtual adapters last) and the OpenTunnel tunnel starts by default (`picode.mobile.tunnelEnabled` becomes `true`). `picode.mobile.host` is empty by default and only serves to force an address; a configured address that disappears when changing network is replaced on its own by the best available one. With the tunnel ready the QR is `picode://pair?tunnel=…`; while it prepares (or with no internet) the QR uses the local address with its fingerprint, so pairing at home works at once. The tunnel identity is kept across starts. The Android app already accepts the tunnel link (`PiCode-mobile` 40d8d3d) and its Cloudflare relay was retired.
 
-**Adenda 2 (2026-12-19) - un solo interruptor y sin enseñar el túnel.** *"lo que digo que al permitir que mi telefono se conecte ya carge el tunel por defecto, no me hagas 2 veces de arrancarlo ni lo muestres en la config de picode pq eso puede llegar a ser una filtración de la url"*. Se quita `picode.mobile.tunnelEnabled` de la configuración y de la página: el túnel arranca y se para con *Remote Mobile* (`childConfigFor` pone `tunnel: true` siempre que está encendida). La página pierde el bloque *Away from home* y su fila *Tunnel*: la dirección pública no se enseña en Ajustes ni en la página; solo viaja dentro del QR al emparejar. Si el túnel aún se prepara o falla, el QR usa la dirección local y se reintenta en silencio.
+**Addendum 2 (2026-12-19) - one switch and the tunnel is not shown.** *"lo que digo que al permitir que mi telefono se conecte ya carge el tunel por defecto, no me hagas 2 veces de arrancarlo ni lo muestres en la config de picode pq eso puede llegar a ser una filtración de la url"*. `picode.mobile.tunnelEnabled` is removed from the configuration and from the page: the tunnel starts and stops with *Remote Mobile* (`childConfigFor` sets `tunnel: true` whenever it is on). The page loses the *Away from home* block and its *Tunnel* row: the public address is not shown in Settings or on the page; it only travels inside the QR when pairing. If the tunnel is still preparing or fails, the QR uses the local address and it retries silently.

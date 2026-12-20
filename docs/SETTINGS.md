@@ -1,93 +1,92 @@
-# Ajustes de PiCode: inventario y destino
+# PiCode settings: inventory and target
 
-Este documento es el mapa de **todas** las opciones de configuración del producto: qué clave es,
-para qué sirve, dónde aparece hoy y dónde debería aparecer. Lo que se decide aquí se aplica en el
-código: el árbol de Ajustes del editor (`settingsLayout.ts`), lo que declara el núcleo
-(`picodeConfiguration.ts`) y lo que declara el conector (`extensions/picode/package.json`).
+This document is the map of **every** configuration option in the product: what key it is,
+what it's for, where it shows today and where it should show. What's decided here is applied in the
+code: the editor Settings tree (`settingsLayout.ts`), what the core declares
+(`picodeConfiguration.ts`) and what the extension declares (`extensions/picode/package.json`).
 
-> **Regla de oro:** solo un ajuste declarado por el **núcleo** entra en el árbol de Ajustes.
-> `settingsEditor2.ts` construye ese árbol con grupos del núcleo, así que lo que declara una
-> extensión queda para siempre bajo *Extensions › PiCode*, donde nadie lo encuentra. Ese fue el
-> motivo de mover `picode.updates.check`, `picode.memory.enabled` y `picode.memory.binary` aquí.
+> **Golden rule:** only a setting declared by the **core** enters the Settings tree.
+> `settingsEditor2.ts` builds that tree with core groups, so what an
+> extension declares stays forever under *Extensions › PiCode*, where nobody finds it. That was the
+> reason for moving `picode.updates.check`, `picode.memory.enabled` and `picode.memory.binary` here.
 
-## 1. Qué hay, clave por clave
+## 1. What's there, key by key
 
-### 1.1 IA y agentes
+### 1.1 AI and agents
 
-| Clave | Para qué | Dónde está | Destino |
+| Key | What it's for | Where it is | Target |
 | --- | --- | --- | --- |
-| `picode.providers` | Proveedores de IA: id, endpoint, dialecto y clave | Ajustes › Chat › **Providers** | Chat Settings › *AI providers* |
-| `picode.pi.runtime` | Qué pi responde: el incluido o el de la máquina | Ajustes › Chat › **Settings** | Chat Settings › *Your Pi* |
-| `picode.pi.thinkingLevel` | Cuánto razona el modelo (`off`…`max`) | Ajustes › Chat › Settings | Chat Settings › *Model* |
-| `picode.pi.reasoning` | Si el razonamiento se escribe en el chat | Ajustes › Chat › Settings | Chat Settings › *Model* |
-| `picode.pi.disabledTools` | Herramientas del agente apagadas por nombre | Ajustes › Chat › Settings | Chat Settings › *Tools* |
-| `picode.pi.projectMode` | Primera carpeta o toda el área del workspace | Ajustes › Chat › Settings | Chat Settings › *Context* |
+| `picode.providers` | AI providers: id, endpoint, dialect and key | Settings › Chat › **Providers** | Chat Settings › *AI providers* |
+| `picode.pi.runtime` | Which pi replies: the bundled one or the machine's | Settings › Chat › **Settings** | Chat Settings › *Your Pi* |
+| `picode.pi.thinkingLevel` | How much the model reasons (`off`…`max`) | Settings › Chat › Settings | Chat Settings › *Model* |
+| `picode.pi.reasoning` | Whether reasoning is written in the chat | Settings › Chat › Settings | Chat Settings › *Model* |
+| `picode.pi.disabledTools` | Agent tools turned off by name | Settings › Chat › Settings | Chat Settings › *Tools* |
+| `picode.pi.projectMode` | First folder or the whole workspace area | Settings › Chat › Settings | Chat Settings › *Context* |
 
-### 1.2 Contexto y sesión
+### 1.2 Context and session
 
-| Clave | Para qué | Dónde está | Destino |
+| Key | What it's for | Where it is | Target |
 | --- | --- | --- | --- |
-| `picode.context.attach` | Enviar carpeta, archivo abierto y selección con cada mensaje | Ajustes › Chat › Settings | Chat Settings › *Context* |
-| `picode.context.mode` | Cuánto viaja: `project` / `file` / `selection` | Ajustes › Chat › Settings | Chat Settings › *Context* |
-| `chat.defaultModel` | Modelo de una conversación nueva (lo escribe el setup) | Ajustes del editor (no es nuestro) | Sin cambios |
+| `picode.context.attach` | Send folder, open file and selection with every message | Settings › Chat › Settings | Chat Settings › *Context* |
+| `picode.context.mode` | How much travels: `project` / `file` / `selection` | Settings › Chat › Settings | Chat Settings › *Context* |
+| `chat.defaultModel` | Model for a new conversation (written by the setup) | Editor settings (not ours) | No changes |
 
-### 1.3 Memoria y actualizaciones
+### 1.3 Memory and updates
 
-| Clave | Para qué | Dónde está ahora | Destino |
+| Key | What it's for | Where it is now | Target |
 | --- | --- | --- | --- |
-| `picode.memory.enabled` | Recordar decisiones y convenciones entre sesiones | **Ajustes › Chat › Settings** (antes en Extensions) | Chat Settings › *Memory* |
-| `picode.memory.binary` | Ruta a otro motor de memoria | Ajustes › Chat › Settings | Ajustes (infraestructura) |
-| `picode.updates.check` | Buscar actualizaciones en segundo plano | **Ajustes › Chat › Settings** (antes en Extensions) | Chat Settings › *Updates* |
+| `picode.memory.enabled` | Remember decisions and conventions across sessions | **Settings › Chat › Settings** (previously under Extensions) | Chat Settings › *Memory* |
+| `picode.memory.binary` | Path to another memory engine | Settings › Chat › Settings | Settings (infrastructure) |
+| `picode.updates.check` | Check for updates in the background | **Settings › Chat › Settings** (previously under Extensions) | Chat Settings › *Updates* |
 
 ### 1.5 MCP
 
-| Clave | Para qué | Estado |
+| Key | What it's for | Status |
 | --- | --- | --- |
-| `picode.mcp.servers` | Lectura heredada de servidores | **Oculta** (`included: false`). El almacén vivo es `<perfil>/mcp.json`, que escribe la página *MCP Servers* |
-| `picode.mcp.enabled` | Interruptor heredado | **Oculta** (`included: false`) |
+| `picode.mcp.servers` | Legacy read of servers | **Hidden** (`included: false`). The live store is `<profile>/mcp.json`, written by the *MCP Servers* page |
+| `picode.mcp.enabled` | Legacy switch | **Hidden** (`included: false`) |
 
-Se declaran ocultas, no se borran: una clave sin declarar que aparezca en `settings.json` produce el
-aviso *Unknown Configuration Setting* — el editor regañando por una clave que escribió él mismo.
+They're declared hidden, not deleted: an undeclared key that shows up in `settings.json` produces the
+*Unknown Configuration Setting* notice — the editor scolding you for a key it wrote itself.
 
-### 1.6 Estado interno de la cuenta (nunca en el árbol)
+### 1.6 Internal account state (never in the tree)
 
 `picode.account.sessionEmail`, `.pendingRefreshToken`, `.pendingUid`, `.pendingEmail`,
 `.pendingCode`, `.signOutOnStart`, `.signInOnStart`.
 
-Son el traspaso entre la ventana de setup y el editor. Declaradas `included: false`: legibles por el
-código, invisibles y no editables para el dueño.
+They're the handoff between the setup window and the editor. Declared `included: false`: readable by the
+code, invisible and not editable for the owner.
 
-### 1.7 Estado guardado (no son ajustes)
+### 1.7 Saved state (not settings)
 
-`picode.onboarding.done`, `picode.sessionsBackup.state.v1`, `picode.updates.lastCheck` y la lista de
-paquetes deshabilitados viven en `globalState`. No se mueven a la configuración.
+`picode.onboarding.done`, `picode.sessionsBackup.state.v1`, `picode.updates.lastCheck` and the list of
+disabled packages live in `globalState`. They aren't moved to configuration.
 
-## 2. Permisos de herramientas: lo que ya está puesto
+## 2. Tool permissions: what's already in place
 
-La política que pedía el documento de migración **ya es la del editor** (`chatSettings.ts`), y no hay
-que configurarla para tenerla:
+The policy the migration document asked for **is already the editor's** (`chatSettings.ts`), and nothing has to be
+configured to have it:
 
-- **Ediciones** (`chat.tools.edits.autoApprove`): `**/*` aprobado, con **confirmación obligatoria** en
-  `**/.git/**`, `package.json`, `Cargo.toml`, `.env`, `*.lock`, ficheros de proyecto y los de
-  `.vscode/`, `.github/agents/` y `.claude/`.
-- **Herramientas** (`chat.tools.global.autoApprove`): decide si *todo* se aprueba solo. Por defecto,
-  no: PiCode pregunta antes de ejecutar.
-- **Servidores MCP** (`chat.mcp.access`): si el chat puede usar servidores MCP, y
-  `chat.mcp.allowedServers` limita cuáles.
+- **Edits** (`chat.tools.edits.autoApprove`): `**/*` approved, with **mandatory confirmation** on
+  `**/.git/**`, `package.json`, `Cargo.toml`, `.env`, `*.lock`, project files and those in
+  `.vscode/`, `.github/agents/` and `.claude/`.
+- **Tools** (`chat.tools.global.autoApprove`): decides whether *everything* is approved on its own. By default,
+  no: PiCode asks before running.
+- **MCP servers** (`chat.mcp.access`): whether the chat can use MCP servers, and
+  `chat.mcp.allowedServers` limits which ones.
 
-### Dos desviaciones, a propósito
+### Two deviations, on purpose
 
-1. **No se aprueban terminales por adelantado.** El documento pedía permitir `ls`, `git status`,
-   `npm test` sin preguntar. Hoy no aplica: el chat no pregunta por ningún comando, por decisión del dueño
-   (2026-11-05, ver ADR-040). Si algún día pregunta, una lista de comandos «seguros» envejece mal: `cat`
-   sobre `.env` filtra secretos.
-2. **`chat.mcp.autostart` sigue en `never`.** La guía pedía arrancar los servidores MCP con el
-   editor. Se deja en nunca a propósito: arrancar servidores de terceros sin pedirlo es una decisión
-   del dueño, y está a un ajuste de distancia.
+1. **Terminals aren't approved in advance.** The document asked to allow `ls`, `git status`,
+   `npm test` without asking. Today it doesn't apply: the chat doesn't ask about any command, by the owner's decision
+   (2026-11-05, see ADR-040). If it ever asks, a list of "safe" commands ages badly: `cat`
+   on `.env` leaks secrets.
+2. **`chat.mcp.autostart` stays at `never`.** The guide asked to start MCP servers with the
+   editor. It's left at never on purpose: starting third-party servers without asking is the owner's decision, and it's one setting away.
 
-## 3. Cómo se aplica un cambio
+## 3. How a change is applied
 
-- Una clave nueva **visible** → declararla en `picodeConfiguration.ts` y añadir su glob a
-  `settingsLayout.ts`, en el nodo que le toque.
-- Una clave **interna** → `included: false`, nunca un glob en el árbol.
-- Una clave que escribe el conector y lee el editor → se declara en el núcleo, no en el conector.
+- A new **visible** key → declare it in `picodeConfiguration.ts` and add its glob to
+  `settingsLayout.ts`, under the node it belongs to.
+- An **internal** key → `included: false`, never a glob in the tree.
+- A key the extension writes and the editor reads → declared in the core, not in the extension.

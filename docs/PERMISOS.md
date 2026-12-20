@@ -1,34 +1,34 @@
-# ✋ pi pide permiso con una tarjeta
+# ✋ pi asks permission with a card
 
 > *"Cuando me pida permiso para parar algo o hacer algo quiero que me salga un popup en el chat o algo como aquí y yo pueda aceptar, no aceptar o escribirle algo"* — 2026-12-04
 
-Antes, cuando pi necesitaba permiso (parar un servidor, borrar algo, un paso que no se le pidió), lo escribía en el texto y terminaba su turno: había que contestar con un mensaje nuevo. Ahora pregunta con una tarjeta en el chat y sigue en el mismo turno con la respuesta.
+Before, when pi needed permission (stopping a server, deleting something, a step it was not asked for), it wrote it in the text and ended its turn: you had to reply with a new message. Now it asks with a card in the chat and continues in the same turn with the answer.
 
-## Qué ve el usuario
+## What the user sees
 
-1. pi llega a un paso que necesita permiso.
-2. El chat enseña una tarjeta con la acción como pregunta (*Stop the Next dev server?*), el motivo debajo y dos botones: **Allow** y **Don't allow**. También se puede escribir una respuesta en lugar de pulsar.
-3. Al contestar queda una línea en el chat: *Allowed: …*, *Not allowed: …* o *You replied: …*, y pi sigue trabajando sin que haga falta otro mensaje.
-4. Cerrar la tarjeta sin contestar cuenta como **no**.
+1. pi reaches a step that needs permission.
+2. The chat shows a card with the action as a question (*Stop the Next dev server?*), the reason below and two buttons: **Allow** and **Don't allow**. You can also type an answer instead of clicking.
+3. After answering, a line stays in the chat: *Allowed: …*, *Not allowed: …* or *You replied: …*, and pi keeps working without another message being needed.
+4. Closing the card without answering counts as **no**.
 
-## Por dentro
+## Inside
 
-| Pieza | Dónde |
+| Piece | Where |
 | --- | --- |
-| La herramienta `ask_permission`, cuándo usarla y lo que se le contesta a pi | `extensions/picode/src/ask-permission.ts` |
-| La pregunta (la tarjeta de preguntas del chat, la misma de *New session*) y la línea que queda | `extensions/picode/src/agent.ts` (`pushPermissionCard`) |
-| Textos en el idioma del editor | `extensions/picode/src/new-session-offer-ui.ts` (`permissionLabels`) |
-| Pruebas | `extensions/picode/test/ask-permission.test.ts` |
+| The `ask_permission` tool, when to use it and what is answered to pi | `extensions/picode/src/ask-permission.ts` |
+| The question (the chat question card, the same as *New session*) and the line that stays | `extensions/picode/src/agent.ts` (`pushPermissionCard`) |
+| Texts in the editor's language | `extensions/picode/src/new-session-offer-ui.ts` (`permissionLabels`) |
+| Tests | `extensions/picode/test/ask-permission.test.ts` |
 
-- pi decide cuándo preguntar: la descripción de la herramienta le dice que la use en vez de terminar con una pregunta escrita. Si un modelo sigue preguntando en el texto, se afina ahí.
-- No sustituye a las protecciones de gentle-pi, que siguen preguntando por su cuenta.
+- pi decides when to ask: the tool description tells it to use it instead of ending with a written question. If a model still asks in text, that is tuned there.
+- It does not replace gentle-pi's protections, which still ask on their own.
 
-## Texto de pi sin pegar
+## pi's text without glued sentences
 
-Con esto se arregló también que las frases de una misma respuesta salieran pegadas («…once it completes.ATW-53's manifest…»): cada trozo que pi escribe después de usar una herramienta empieza ahora un párrafo nuevo (`extensions/picode/src/answer-text.ts`).
+This also fixed sentences from the same response appearing glued together («…once it completes.ATW-53's manifest…»): each piece pi writes after using a tool now starts a new paragraph (`extensions/picode/src/answer-text.ts`).
 
-## Respuestas con forma de chat
+## Chat-shaped answers
 
 > *"y lo del texto tan crudo y plano?"* — 2026-12-04
 
-pi escribía bloques de texto planos porque nadie le decía que el chat pinta Markdown. Ahora cada chat le añade una sección corta a sus instrucciones (`extensions/picode/src/chat-style.ts`): primero el resultado en una frase, párrafos cortos, listas cuando hay varias cosas, lo importante en **negrita**, ficheros y comandos entre comillas de código, y notas de progreso de una línea. Es una indicación al modelo, no una regla: cada modelo la sigue a su manera.
+pi wrote flat blocks of text because nobody told it the chat renders Markdown. Now each chat adds a short section to its instructions (`extensions/picode/src/chat-style.ts`): first the result in one sentence, short paragraphs, lists when there are several things, the important parts in **bold**, files and commands in code quotes, and one-line progress notes. It is a hint to the model, not a rule: each model follows it in its own way.

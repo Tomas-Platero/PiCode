@@ -1,125 +1,124 @@
-# El harness de agentes en PiCode: cómo está integrado
+# The agent harness in PiCode: how it's integrated
 
-> Documento de arquitectura. Revisado el 2026-10-16 en la rama experimental (pack
-> **0.2.6-experimental**, número declarado 1.142.0, árbol de VS Code 1.135.0, pi 1.4.0).
-> ⚠️ **Sustituido en parte el 2026-10-25:** durable salió del producto (ADR-030) y la capa de agentes la pone Gentle AI (ADR-031); lo que aquí se dice de durable es historia. Pi 1.4.0 y la versión 0.2.6 son las de entonces.
-> Fechas y commits citados. Si este papel y el código discrepan, gana el código — y este
-> papel se corrige.
+> Architecture document. Reviewed on 2026-10-16 on the experimental branch (pack
+> **0.2.6-experimental**, declared number 1.142.0, VS Code tree 1.135.0, pi 1.4.0).
+> ⚠️ **Partly superseded on 2026-10-25:** durable left the product (ADR-030) and the agent layer is provided by Gentle AI (ADR-031); what's said here about durable is history. Pi 1.4.0 and version 0.2.6 are the ones from then.
+> Dates and commits cited. If this document and the code disagree, the code wins — and this
+> document gets fixed.
 
-## 🤝 Primero, las palabras — porque hay dos "harness"
+## 🤝 First, the words — because there are two "harnesses"
 
-| Palabra | En el vocabulario del dueño | En el vocabulario de VS Code 1.141 |
+| Word | In the owner's vocabulary | In VS Code 1.141's vocabulary |
 | --- | --- | --- |
-| **Host** | **pi**. El agente que ejecuta. Interno (el de PiCode) o externo (el de la máquina). | El agente que ejecuta. |
-| **Harness** | La capa que organiza el trabajo por encima del host, hoy ejecutada por **pi** y sus paquetes. | El **harness de agente**: el proceso que mueve el bucle del agente (Copilot harness, harness picker). |
+| **Host** | **pi**. The agent that runs. Internal (PiCode's) or external (the machine's). | The agent that runs. |
+| **Harness** | The layer that organises work above the host, today run by **pi** and its packages. | The **agent harness**: the process that drives the agent loop (Copilot harness, harness picker). |
 
-Hoy, en PiCode, **el papel de harness lo ejecuta pi**, con su ecosistema de paquetes.
-Este documento describe cómo está montado.
+Today, in PiCode, **pi fills the harness role**, with its ecosystem of packages.
+This document describes how it's put together.
 
 ---
 
-## 🧩 Parte 1 — El harness que hay: pi, integrado en cinco capas
+## 🧩 Part 1 — The harness there is: pi, integrated in five layers
 
-### 1. El runtime (lo que ejecuta)
+### 1. The runtime (what runs)
 
-- **Dónde**: `resources/pi-runtime/node_modules/@earendil-works/pi-coding-agent`, dentro
-  de la instalación. El pin vive en **un solo sitio**: `build/distribution/runtime.json`
-  (hoy **1.4.0**). El SDK no es dependencia de **ejecución**: se carga por `dynamicImport`
-  en runtime desde ese pack. Sí es dependencia de **desarrollo** (`package.json`,
-  a la versión exacta del pin): los miembros que se usan se tipan desde **las propias
-  declaraciones de pi** (`OfficialSdk` en `extensions/picode/src/piSdk.ts`),
-  con `pin-sync.test.ts` vigilando que pin y dependencia digan el mismo pi. Si el `createAgentSession` no está, se dice
-  `no-sdk`; si la ruta no se puede leer, `unreadable` — dos frases distintas para dos
-  problemas distintos.
-- **Se usa como SDK**, no como CLI ni por RPC: el conector importa
-  `createAgentSessionServices` / `createAgentSessionFromServices` y abre la sesión
-  **dentro del proceso de la extensión**.
+- **Where**: `resources/pi-runtime/node_modules/@earendil-works/pi-coding-agent`, inside
+  the installation. The pin lives in **one place**: `build/distribution/runtime.json`
+  (today **1.4.0**). The SDK isn't a **runtime** dependency: it's loaded by `dynamicImport`
+  at runtime from that pack. It is a **development** dependency (`package.json`,
+  at the exact pinned version): the members used are typed from **pi's own
+  declarations** (`OfficialSdk` in `extensions/picode/src/piSdk.ts`),
+  with `pin-sync.test.ts` watching that pin and dependency say the same pi. If `createAgentSession` isn't there, it says
+  `no-sdk`; if the path can't be read, `unreadable` — two different phrases for two
+  different problems.
+- **It's used as an SDK**, not as a CLI or over RPC: the connector imports
+  `createAgentSessionServices` / `createAgentSessionFromServices` and opens the session
+  **inside the extension's process**.
 
-### 2. El perfil (lo que configura)
+### 2. The profile (what configures)
 
-- **Dónde**: `data/pi-agent`, apuntado con `PI_CODING_AGENT_DIR` — la misma variable que
-  cambia el perfil de cualquier pi. Nada se escribe nunca en el `~/.pi` externo.
-- **Qué hay dentro**: `settings.json` (modelo por defecto, razonamiento, paquetes),
-  `models.json` (endpoints y modelos), `auth.json` (credenciales, 0600), `mcp.json`,
-  `skills/`, `sessions/` (los transcríptos JSONL de pi: son las conversaciones del panel — ADR-030).
-- **Runtime interno o externo**: ajuste `picode.pi.runtime`. El externo se **conecta**
-  (se lee, nunca se escribe) y el asistente de primer arranque ofrece **migrar** de él
-  al interno — siempre a petición expresa del dueño. Una importación se niega a arrastrar
-  paquetes vetados (`left-behind-packages.ts`, hoy vacía); gentle-pi y gentle-engram los fija el producto (`product-packages.ts`, ADR-031).
+- **Where**: `data/pi-agent`, pointed to with `PI_CODING_AGENT_DIR` — the same variable that
+  changes the profile of any pi. Nothing is ever written to the external `~/.pi`.
+- **What's inside**: `settings.json` (default model, reasoning, packages),
+  `models.json` (endpoints and models), `auth.json` (credentials, 0600), `mcp.json`,
+  `skills/`, `sessions/` (pi's JSONL transcripts: they're the panel's conversations — ADR-030).
+- **Internal or external runtime**: setting `picode.pi.runtime`. The external one is **connected**
+  (read, never written) and the first-run wizard offers to **migrate** from it
+  to the internal one — always at the owner's express request. An import refuses to drag
+  banned packages along (`left-behind-packages.ts`, today empty); gentle-pi and gentle-engram are pinned by the product (`product-packages.ts`, ADR-031).
 
-### 3. El conector (lo que une el editor con pi)
+### 3. The connector (what joins the editor and pi)
 
-`extensions/picode` — la extensión única del producto, compilada por
-`build/build-connector.sh` y empaquetada dentro del editor. Sus módulos, por responsabilidad:
+`extensions/picode` — the product's single extension, compiled by
+`build/build-connector.sh` and packaged inside the editor. Its modules, by responsibility:
 
-| Módulo | Qué hace |
+| Module | What it does |
 | --- | --- |
-| `agent.ts` | El participante `@pi` del chat: crea la sesión, traduce los eventos de pi al stream del chat (texto, thinking citado, tarjetas de herramientas), gestiona la cola de turnos por ventana, el steer, y **empuja** el estado a la píldora |
-| `permissions.ts` | La puerta de permisos, **apagada por decisión del dueño** (2026-11-05): el chat no pregunta y el selector no cambia nada. Solo actúan las protecciones de gentle-pi |
-| `mcp-provider.ts` / `mcpTools.ts` | Los servidores MCP del **editor** entran a pi como tools propias; los del perfil los carga pi con su conector builtin |
-| `background-jobs.ts` / `background-cards.ts` | Los trabajos en background: tarjeta en el transcript y registro vivo para la píldora |
-| `sessions-provider.ts` / `sessions-register.ts` / `sessions-resume.ts` | Los transcríptos JSONL del perfil (`sessions/`): se leen y se listan, son la lista única del panel y se continúan en el sitio |
-| `status-data.ts` / `status-contract.ts` | Una sola lectura del estado: versión de pi, proveedores por origen, MCP por origen, uso y coste, git. La forma va en el contrato; quien pinta es la sección **Status** del núcleo |
-| `tasks-rows.ts` / `tasks-view.ts` | El bloque **Tasks** del panel: los trabajos en fondo del chat y los subagentes de gentle-pi (`gentle-agents-store.ts`) en una lista, con el detalle de cada uno al abrirlo. `tasks-rows.ts` es puro (sin `vscode`), así que `node --test` lo ejecuta tal cual |
-| `providers*.ts`, `models*.ts` | Declaración de endpoints y suscripciones; todo acaba en `models.json`/`auth.json` del perfil, que es lo que pi lee |
-| `packages*.ts` | Los paquetes de pi (skills, agentes, extensiones), instalados en el perfil |
-| `onboarding.ts`, `wizard*.ts` | Los comandos de arranque que quedan del asistente antiguo: estado, migración, modelos. La **pantalla** ya no vive en la Welcome (ver abajo) |
-| `context.ts` | Qué viaja con cada mensaje al agente: carpeta, archivo abierto y selección (con topes), más `applyContextMode`, que reduce ese bloque a `project` · `file` · `selection` según el ajuste `picode.context.mode`. Es puro (sin `vscode`), así que `node --test` lo ejecuta |
-| `picodeAccount*.ts` | La cuenta de PiCode: el proveedor de autenticación del núcleo (flujo de código de un solo uso) y el ajuste `picode.account.signInOnStart`, que la ventana de setup deja pedido y el editor atiende y borra al arrancar — el inicio de sesión ocurre en el editor porque el callback es un protocolo del workbench y el token vive en su almacén cifrado |
-| `onboarding-host.ts` / `onboarding-settings.ts` | El backend de la **ventana de setup**: la que se abre antes de que exista el editor. `onboarding-host.ts` hace el trabajo de pi (proveedores, versiones, escaneo y copia del perfil) reutilizando `profile-import`, `declarations`, `endpoint` y `piLocate`; `onboarding-settings.ts` escribe (fusionando, nunca reemplazando) los ajustes del editor y filtra las credenciales. Sin `vscode` y sin adivinar rutas: las recibe del proceso principal |
+| `agent.ts` | The chat's `@pi` participant: creates the session, translates pi's events to the chat stream (text, quoted thinking, tool cards), manages the per-window turn queue, steer, and **pushes** state to the pill |
+| `permissions.ts` | The permissions gate, **off by the owner's decision** (2026-11-05): the chat doesn't ask and the selector changes nothing. Only gentle-pi's protections act |
+| `mcp-provider.ts` / `mcpTools.ts` | The **editor's** MCP servers enter pi as its own tools; the profile's pi loads with its builtin connector |
+| `background-jobs.ts` / `background-cards.ts` | Background jobs: card in the transcript and live record for the pill |
+| `sessions-provider.ts` / `sessions-register.ts` / `sessions-resume.ts` | The profile's JSONL transcripts (`sessions/`): read and listed, they're the panel's single list and are continued in place |
+| `status-data.ts` / `status-contract.ts` | A single reading of status: pi version, providers by origin, MCP by origin, usage and cost, git. The shape goes in the contract; the core's **Status** section paints it |
+| `tasks-rows.ts` / `tasks-view.ts` | The panel's **Tasks** block: the chat's background jobs and gentle-pi's subagents (`gentle-agents-store.ts`) in one list, with each one's detail when opened. `tasks-rows.ts` is pure (no `vscode`), so `node --test` runs it as is |
+| `providers*.ts`, `models*.ts` | Declaring endpoints and subscriptions; everything ends up in the profile's `models.json`/`auth.json`, which is what pi reads |
+| `packages*.ts` | pi packages (skills, agents, extensions), installed in the profile |
+| `onboarding.ts`, `wizard*.ts` | The start-up commands left from the old wizard: status, migration, models. The **screen** no longer lives in Welcome (see below) |
+| `context.ts` | What travels with every message to the agent: folder, open file and selection (with caps), plus `applyContextMode`, which reduces that block to `project` · `file` · `selection` according to the `picode.context.mode` setting. It's pure (no `vscode`), so `node --test` runs it |
+| `picodeAccount*.ts` | PiCode's account: the core's authentication provider (one-time code flow) and the `picode.account.signInOnStart` setting, which the setup window leaves requested and the editor handles and deletes at start-up — sign-in happens in the editor because the callback is a workbench protocol and the token lives in its encrypted store |
+| `onboarding-host.ts` / `onboarding-settings.ts` | The **setup window's** backend: the one that opens before the editor exists. `onboarding-host.ts` does pi's work (providers, versions, profile scan and copy) reusing `profile-import`, `declarations`, `endpoint` and `piLocate`; `onboarding-settings.ts` writes (merging, never replacing) the editor's settings and filters credentials. Without `vscode` and without guessing paths: it gets them from the main process |
 
-### 4. Las superficies (lo que el dueño ve)
+### 4. The surfaces (what the owner sees)
 
-- **El chat**: `@pi` es el participante por defecto (`isDefault: true`, modos
-  ask/agent/edit). El modelo lo elige pi, no el picker del editor (la API de modelos
-  nativa sigue ligada al plan de Copilot).
-- **La píldora de estado** sobre el input: qué herramienta está usando, cuántos mensajes
-  esperan turno (con *Cancel queued*), qué trabajos en background corren. El conector
-  **empuja** (`picode.picodeAgentStatusChanged`); nada se sondea.
-- **La sección Status** de la página de Agent Customizations (`picode.setup.status`): tarjetas
-  con el pi en fuerza, proveedores, sesión, proyecto, actualizaciones, suscripción,
-  trabajos en fondo, error y acciones — con filtro y con un botón por acción. La misma
-  lectura alimenta la página de Providers (proveedores del perfil como filas de solo lectura) y la
-  de MCP (perfil + proyecto + descubiertos, con origen en cada fila).
-- **El contenedor del activity bar** lleva lo que el chat no puede enseñar: **Tasks** (el trabajo
-  que el chat tiene fuera — sus trabajos en fondo y los agentes de gentle-pi, cada uno con
-  su detalle al abrirlo) y **Memory** (lo que este equipo recuerda). Los datos son los mismos que
-  leen la píldora y la sección Status; aquí se dibujan en una lista que se queda quieta mientras se
-  trabaja en otro fichero. Solo se refrescan mientras el bloque está visible.
-- **Los agentes y skills de pi, en la página**: el conector registra un proveedor de
-  personalizaciones para sus sesiones, así que la página lista los agentes y skills reales de pi y
-  **crea los nuevos en sus carpetas** (`<perfil>/agents`, `.pi/agents`), no en las de GitHub — un
-  agente creado en `.github/agents` aparecía en la lista y pi no lo cargaba nunca.
-- **El motor de memoria no se lista como servidor MCP**: se declara a pi por `mcp.json`, pero no es
-  un servidor que el dueño administre; la sección MCP lo deja fuera y lo dice en una línea. Su
-  superficie es el bloque **Memory**.
-- **Ajustes**: `picode.pi.*` (runtime, razonamiento — **show** por defecto —,
-  herramientas desactivadas), `picode.mcp.*`, `picode.providers`.
+- **The chat**: `@pi` is the default participant (`isDefault: true`, ask/agent/edit modes).
+  The model is chosen by pi, not the editor's picker (the native models API is still tied to the Copilot plan).
+- **The status pill** over the input: which tool it's using, how many messages wait for a turn
+  (with *Cancel queued*), which background jobs are running. The connector **pushes**
+  (`picode.picodeAgentStatusChanged`); nothing is polled.
+- **The Status section** of the Agent Customizations page (`picode.setup.status`): cards
+  with the pi in force, providers, session, project, updates, subscription,
+  background jobs, error and actions — with filter and one button per action. The same
+  reading feeds the Providers page (profile providers as read-only rows) and the
+  MCP page (profile + project + discovered, with origin on each row).
+- **The activity bar container** carries what the chat can't show: **Tasks** (the work
+  the chat has outside — its background jobs and gentle-pi's agents, each with
+  its detail when opened) and **Memory** (what this machine remembers). The data is the same that
+  the pill and the Status section read; here it's drawn in a list that stays still while you work
+  on another file. They only refresh while the block is visible.
+- **pi's agents and skills, on the page**: the connector registers a customizations provider
+  for its sessions, so the page lists pi's real agents and skills and
+  **creates new ones in their folders** (`<profile>/agents`, `.pi/agents`), not in GitHub's — an
+  agent created in `.github/agents` appeared in the list and pi never loaded it.
+- **The memory engine isn't listed as an MCP server**: it's declared to pi by `mcp.json`, but it isn't
+  a server the owner administers; the MCP section leaves it out and says so in one line. Its
+  surface is the **Memory** block.
+- **Settings**: `picode.pi.*` (runtime, reasoning — **show** by default —,
+  disabled tools), `picode.mcp.*`, `picode.providers`.
 
-### 5. Lo preparado pero aún sin enchufar
+### 5. Prepared but not yet plugged in
 
-`src/vs/platform/agentHost/node/pi/` contiene el **puente hacia el agent host del editor**
-(protocolo AHP): `piSession.ts` (abre una sesión de pi dentro del proceso del host) y
-`piActionMapping.ts` (eventos de pi → acciones AHP). Falta la clase `PiAgent implements
-IAgent` que lo una al contrato de 51 miembros, y con ella pi dejaría de vivir en la
-extensión para vivir en el proceso host del editor. Está como tarea abierta en `docs/TAREAS.md`. Hoy no hay nada importando esos ficheros.
-
----
-
-## 💾 Parte 2 — durable: retirado (ADR-030)
-
-El agente durable ya no forma parte del producto: PiCode es pi más Gentle AI. Las conversaciones son
-los transcríptos de pi (`sessions/` del perfil) y el chat sigue siendo pi, en proceso. Esta parte
-describía el backend retirado; el detalle histórico vive en `docs/DECISIONS.md` (ADR-018 a ADR-021).
+`src/vs/platform/agentHost/node/pi/` contains the **bridge to the editor's agent host**
+(AHP protocol): `piSession.ts` (opens a pi session inside the host process) and
+`piActionMapping.ts` (pi events → AHP actions). Missing is the `PiAgent implements
+IAgent` class that joins it to the 51-member contract, and with it pi would stop living in the
+extension to live in the editor's host process. It's an open task in `docs/TAREAS.md`. Today nothing imports those files.
 
 ---
 
-## 🚫 Los caminos que NO existen (y no deben abrirse)
+## 💾 Part 2 — durable: retired (ADR-030)
 
-- **No hay superficie de Copilot en el editor**: el chat es `@pi` y nadie
-  más. `defaultChatAgent` está a `null` y los ajustes de los subagentes de la familia
-  Copilot se retiraron (commit `41185701`).
-- **El perfil externo jamás se escribe**: conectarse es leer; migrar es una acción
-  explícita del asistente.
-- **Nada se sondea en la UI**: la píldora y las páginas se alimentan de empujes o de
-  lecturas con caché; ninguna despierta el conector sola.
+The durable agent is no longer part of the product: PiCode is pi plus Gentle AI. Conversations are
+pi's transcripts (the profile's `sessions/`) and the chat is still pi, in process. This part
+described the retired backend; the historical detail lives in `docs/DECISIONS.md` (ADR-018 to ADR-021).
+
+---
+
+## 🚫 The paths that DON'T exist (and mustn't be opened)
+
+- **There's no Copilot surface in the editor**: the chat is `@pi` and nobody
+  else. `defaultChatAgent` is at `null` and the settings for the Copilot family of
+  subagents were retired (commit `41185701`).
+- **The external profile is never written**: connecting is reading; migrating is an explicit
+  wizard action.
+- **Nothing is polled in the UI**: the pill and the pages are fed by pushes or
+  cached reads; none wakes the connector on its own.

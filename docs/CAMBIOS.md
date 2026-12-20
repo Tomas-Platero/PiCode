@@ -1,66 +1,77 @@
-# Página «Cambios» (revisión y guardado)
+# "Changes" page (review and commit)
 
 > «Me gustaría cambiar el "control de código fuente" por algo más moderno y que se vea mejor […]
-> quiero que sea fácil e intuitivo» — 2026-12-17. De tres diseños eligió **B1: lista y diferencia**.
+> quiero que sea fácil e intuitivo» — 2026-12-17. Out of three designs he chose **B1: list and diff**.
 
-## Qué hace
+## What it does
 
-Sigue la estructura de Fork, que el dueño puso de referencia («básate en él»).
+It follows Fork's structure, which the owner gave as a reference («básate en él»).
 
-- **Arriba:** *Fetch*, *Pull* (solo avance directo), *Push*, *Stash*, *Branch*, el proyecto y su
-  rama, *Pull Request* (GitHub) y *New Window*, que la deja flotante.
-- **Izquierda:** *Local Changes*, *All Commits*, ramas, remotos, etiquetas y stashes; abajo, el robot.
-- **Local Changes:** árbol *Unstaged* y *Staged* (doble clic mueve un archivo), diferencia con números
-  de línea, y asunto, descripción, *Amend*, *Write the message for me* y *Commit*.
-- **All Commits:** grafo por colores con etiquetas, autor, código y fecha; debajo, el detalle con
-  cada archivo desplegable.
+- **Top:** *Fetch*, *Pull* (fast-forward only), *Push*, *Stash*, *Branch*, the project and its
+  branch, *Pull Request* (GitHub) and *New Window*, which leaves it floating.
+- **Left:** *Local Changes*, *All Commits*, branches, remotes, tags and stashes; at the bottom, the robot.
+- **Local Changes:** *Unstaged* and *Staged* tree (double click moves a file), diff with line
+  numbers, and subject, description, *Amend*, *Write the message for me* and *Commit*.
+- **All Commits:** colour graph with tags, author, code and date; below, the detail with
+  each file expandable.
 
 ## Pull requests (Pro)
 
-Vista *Pull Requests*: las abiertas del repositorio de GitHub de la carpeta, con el estado de sus
-comprobaciones, y en cada una sus comprobaciones y comentarios. *Fix with PiCode* escribe el encargo
-en un chat nuevo sin enviarlo; lo que escribieron otros va limpio y marcado como datos (igual que en
-las incidencias). Solo lee. Crear y fusionar son las siguientes fases.
+*Pull Requests* view: the open ones from the folder's GitHub repository, with the state of their
+checks, and in each one its checks and comments. *Fix with PiCode* writes the task
+in a new chat without sending it; what other people wrote is cleaned and marked as data (same as in
+issues). Read only. Creating and merging are the next phases.
 
-**Antes de que funcione** (lo hace el dueño):
+**Before it works** (the owner does this):
 
-1. En la GitHub App, permisos de solo lectura *Pull requests*, *Checks* y *Commit statuses*. Quien ya
-   la instaló tiene que aceptarlos.
-2. Desplegar `host/cloud/sync-api`, que es el que deja pasar las consultas nuevas.
+1. In the GitHub App, read-only permissions *Pull requests*, *Checks* and *Commit statuses*. Anyone who already
+   installed it has to accept them.
+2. Deploy `host/cloud/sync-api`, which is what lets the new queries through.
 
-## Cómo se llega
+## How to get there
 
-El icono de control de código, la fila *Changes* de la columna de sesiones en *Agent* y el comando
-*PiCode: Review Changes*. La vista clásica sigue en *View: Show Source Control* (`Ctrl+Shift+G`),
-para lo que la página no cubre: preparar trozos de un archivo, resolver conflictos, etc.
+The source control icon, the *Changes* row in the sessions column in *Agent* and the command
+*PiCode: Review Changes*. The classic view stays in *View: Show Source Control* (`Ctrl+Shift+G`),
+for what the page does not cover: staging parts of a file, resolving conflicts, etc.
 
-## Reglas
+## Rules
 
-- *Discard Changes* solo está en lo no preparado, pide confirmación y deja lo preparado como estaba.
-  Un archivo nuevo va a la papelera.
-- Con conflictos sin resolver no se puede confirmar.
-- *Pull* no fusiona ni reescribe: si no es un avance directo, lo dice y no toca nada.
-- En *Agent*, sacar la página a su ventana devuelve el chat a la principal.
+- *Discard Changes* is only available on unstaged changes, asks for confirmation and leaves staged changes as they were.
+  A new file goes to the trash.
+- With unresolved conflicts, committing is not possible.
+- *Pull* does not merge or rewrite: if it is not a fast-forward, it says so and touches nothing.
+- In *Agent*, moving the page to its own window returns the chat to the main one.
 
-## Dónde está
+## Where it is
 
-- Página: `src/vs/workbench/contrib/picode/browser/picodeReview.ts`.
-- Pull requests: `picodeReviewPulls.ts`; las consultas, en `account/issues/picodeConnectorService.ts` y
-  `picodePulls.ts`; lo que se permite, en `host/cloud/sync-api/src/lib/connect-proxy.ts`.
-- Git: `extensions/picode/src/review-repo.ts` y `review-git.ts` (con sus pruebas) y
-  `review-commands.ts`; el mensaje automático, en `agent.ts`.
+- Page: `src/vs/workbench/contrib/picode/browser/picodeReview.ts`.
+- Pull requests: `picodeReviewPulls.ts`; the queries, in `account/issues/picodeConnectorService.ts` and
+  `picodePulls.ts`; what is allowed, in `host/cloud/sync-api/src/lib/connect-proxy.ts`.
+- Git: `extensions/picode/src/review-repo.ts` and `review-git.ts` (with their tests) and
+  `review-commands.ts`; the automatic message, in `agent.ts`.
 
-## Depurar y las páginas de la barra (diseño *Editor*)
+## Debug and the bar pages (*Editor* layout)
 
-* **Depurar** es una página propia (`picodeDebug.ts`). Sin depurar, una tarjeta por cada cosa que se puede arrancar: tus configuraciones; si no hay, los scripts del proyecto y la web; y si tampoco, el archivo abierto; depurando, controles, pila, puntos de parada, código, valores, vigilancia y consola. *Explícamelo* y *Arréglalo* dejan el mensaje escrito en un chat nuevo, sin enviarlo. Cuando el programa termina, la página se queda en la misma vista, con la consola, el código y los puntos de parada, y los controles cambian a *Volver a empezar* y *Cerrar*.
-* El código es un editor de verdad (colores, valores al pasar el ratón y junto a las líneas, puntos de parada en el margen, *Ir hasta aquí* con clic derecho). Además: activar, desactivar o quitar los puntos de parada (también antes de arrancar); varias partes del programa a la vez; las llamadas de librerías plegadas; cambiar un valor o vigilarlo (lo vigilado va fijado arriba de los valores); un solo interruptor para parar en los errores; la excepción en rojo; la consola con errores y avisos en color, historial con las flechas y botón para vaciarla; atajos de teclado en los controles.
-* El aviso rojo de error del editor (al depurar con el archivo abierto) lleva también *Arréglalo* y *Explícamelo* (`picode.debug.askAboutPause`). Todos esos botones, y *Arreglar con PiCode* de las pull requests, abren el chat con el modelo que tenías (`picodeChatDraft.ts`).
-* El modelo que eliges en la barra del chat pasa a ser el de los chats nuevos (`chat.defaultModel`); los otros chats abiertos conservan el suyo.
-* En *Arréglalo* y *Explícamelo* se usa el chat nuevo que esté sin usar antes de abrir otro.
-* Mientras la página está delante, la depuración no abre su panel lateral ni el archivo encima (`picodeDebugPageShown`).
-* Las páginas abiertas desde la barra (*Cambios*, *Depurar*, *Memoria*, *Artefactos*, *Extensiones*) salen sin pestañas, con la barra lateral escondida y su icono marcado (`picodeActivityPageMode.ts`). Pulsar el icono otra vez, u otro, las cierra.
-* La lupa abre el buscador nuevo; el de texto sigue en Ctrl+Shift+F. En *Agent* la barra derecha ya no tiene pestaña *Buscar*.
+* **Debug** is its own page (`picodeDebug.ts`). When not debugging, one card for each thing that can be started: your
+  configurations; if there are none, the project scripts and the web; and if not that either, the open file;
+  when debugging, controls, stack, breakpoints, code, values, watch and console. *Explain it to me* and *Fix it* leave the message written in a new chat, unsent.
+  When the program ends, the page stays on the same view, with the console, code and breakpoints, and the controls change to *Start again* and *Close*.
+* The code is a real editor (colours, values on hover and next to lines, breakpoints in the margin, *Run to here* on right click).
+  Also: enable, disable or remove breakpoints (also before starting); several parts of the program at once; library calls
+  collapsed; change a value or watch it (watched values are pinned above the values); a single switch to break on errors;
+  the exception in red; the console with errors and warnings in colour, history with the arrows and a button to clear it;
+  keyboard shortcuts on the controls.
+* The editor's red error notice (when debugging with the file open) also carries *Fix it* and *Explain it to me*
+  (`picode.debug.askAboutPause`). All those buttons, and *Fix with PiCode* in pull requests, open the chat with the model you had
+  (`picodeChatDraft.ts`).
+* The model you choose in the chat bar becomes the one for new chats (`chat.defaultModel`); the other
+  open chats keep theirs.
+* *Fix it* and *Explain it to me* use the existing unused new chat before opening another one.
+* While the page is in front, debugging does not open its side panel or the file on top (`picodeDebugPageShown`).
+* Pages opened from the bar (*Changes*, *Debug*, *Memory*, *Artifacts*, *Extensions*) appear without tabs,
+  with the sidebar hidden and their icon highlighted (`picodeActivityPageMode.ts`). Clicking the icon again, or another one, closes them.
+* The magnifying glass opens the new search; the text one is still on Ctrl+Shift+F. In *Agent* the right bar no longer has a *Search* tab.
 
-## Control del ordenador
+## PC control
 
-PiCode puede mirar una ventana de otro programa y hacer clic y escribir en ella. Apagado de serie (*Ajustes › Chat y agente*), solo Windows, gratis. Frenos, vetos y pendientes: [`CONTROL-DEL-PC.md`](CONTROL-DEL-PC.md).
+PiCode can look at a window of another program and click and type in it. Off by default (*Settings › Chat and agent*), Windows only, free. Brakes, bans and pending items: [`CONTROL-DEL-PC.md`](CONTROL-DEL-PC.md).

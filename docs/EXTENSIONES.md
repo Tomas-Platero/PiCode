@@ -1,29 +1,29 @@
-# 🧩 Extensiones: la tienda de PiCode
+# 🧩 Extensions: PiCode's store
 
-Una página para descubrir, instalar y actualizar extensiones de VS Code, con el mismo estilo que [Artefactos](ARTEFACTOS.md). Decisión: ADR-057.
+A page to discover, install and update VS Code extensions, in the same style as [Artifacts](ARTEFACTOS.md). Decision: ADR-057.
 
-## Qué ve el dueño
+## What the owner sees
 
-- **Dónde, en *Agent*:** la fila *Extensions* de la columna de sesiones, debajo de *Customization*. La página ocupa el sitio del chat y Esc (o abrir una sesión) lo devuelve.
-- **Dónde, en *Editor*:** el icono *Extensions* de la barra de la izquierda abre la página como pestaña. La barra suma también un icono *Artifacts*, que solo existe en este diseño.
-- **Comando:** *PiCode: Show Extensions*.
-- **Pestañas:** *Discover*, *Installed* y *Updates* (con su número). Buscador y categorías en las tres.
-- **Discover:** *Popular*, *Themes*, *Programming languages* y *AI*, con *See all*. Al buscar o elegir categoría sale una sola lista, con orden (más instaladas, mejor valoradas, recientes, nombre) y *Show more*. Si hay versiones nuevas, un aviso arriba con *Update all*.
-- **Tarjeta:** icono, nombre, quién la publica (con marca si está verificado), descripción, instalaciones, valoración y un solo botón: *Install*, *Update*, *Restart to finish* o *Installed*. Clic: la ficha de la extensión. Menú: *Details*, *Turn off* / *Turn on*, *Uninstall*, *Copy extension ID*.
-- **Menú de la página:** buscar actualizaciones, instalar desde un archivo (VSIX) y abrir la vista clásica.
+- **Where, in *Agent*:** the *Extensions* row in the sessions column, below *Customization*. The page takes the chat's place and Esc (or opening a session) brings it back.
+- **Where, in *Editor*:** the *Extensions* icon in the left bar opens the page as a tab. The bar also gains an *Artifacts* icon, which only exists in this layout.
+- **Command:** *PiCode: Show Extensions*.
+- **Tabs:** *Discover*, *Installed* and *Updates* (with its number). Search and categories in all three.
+- **Discover:** *Popular*, *Themes*, *Programming languages* and *AI*, with *See all*. When searching or choosing a category, one list appears, with sorting (most installed, highest rated, recent, name) and *Show more*. If there are new versions, a notice at the top with *Update all*.
+- **Card:** icon, name, who publishes it (with a mark if verified), description, installs, rating and a single button: *Install*, *Update*, *Restart to finish* or *Installed*. Click: the extension's details. Menu: *Details*, *Turn off* / *Turn on*, *Uninstall*, *Copy extension ID*.
+- **Page menu:** check for updates, install from a file (VSIX) and open the classic view.
 
-## Cómo se arma
+## How it is built
 
-`picodeExtensions.ts` es solo una pantalla sobre los servicios de extensiones del editor (`IExtensionsWorkbenchService`): instalar, preguntar si se confía en quien publica, dependencias y actualizaciones funcionan igual que en la vista clásica. Los datos vienen de Open VSX, la galería que declara `product.json`. Las consultas y cuentas van aparte en `picodeExtensionsData.ts`, con pruebas.
+`picodeExtensions.ts` is just a screen over the editor's extension services (`IExtensionsWorkbenchService`): installing, asking whether the publisher is trusted, dependencies and updates work the same as in the classic view. The data comes from Open VSX, the gallery declared in `product.json`. Queries and counts live separately in `picodeExtensionsData.ts`, with tests.
 
-Las extensiones que vienen con PiCode no se listan en *Installed*: son parte del editor.
+Extensions that come with PiCode are not listed in *Installed*: they are part of the editor.
 
-El icono de la barra usa `workbench/common/picodeActivityPages.ts`: la barra pregunta si ese icono abre una página en vez de su vista. Solo pasa en el diseño *Editor*.
+The bar icon uses `workbench/common/picodeActivityPages.ts`: the bar asks whether that icon opens a page instead of its view. That only happens in the *Editor* layout.
 
-## La vista clásica sigue
+## The classic view stays
 
-Ctrl+Shift+X, la pestaña de la barra derecha en *Agent* y *Open the classic Extensions view* abren la vista de VS Code, con lo que la tienda no repite: recomendaciones, filtros `@…` y plugins de agente.
+Ctrl+Shift+X, the right bar tab in *Agent* and *Open the classic Extensions view* open VS Code's view, with what the store does not repeat: recommendations, `@…` filters and agent plugins.
 
-## Qué se miró antes
+## What was looked at beforehand
 
-VS Code y Open VSX (tarjeta con instalaciones, valoración y editor verificado), JetBrains (pestañas *Marketplace* / *Installed* y *Update all*), Raycast (tienda por categorías, una acción por fila) y la página *Plugins* de Claude que envió el dueño.
+VS Code and Open VSX (card with installs, rating and verified publisher), JetBrains (*Marketplace* / *Installed* tabs and *Update all*), Raycast (store by categories, one action per row) and Claude's *Plugins* page that the owner sent.

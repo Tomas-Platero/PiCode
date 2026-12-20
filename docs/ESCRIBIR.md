@@ -1,43 +1,43 @@
-# ✍️ Cómo se escribe en PiCode
+# ✍️ How to write in PiCode
 
-Guía para todo lo que lee una persona: botones, avisos, ajustes, errores, *What's New*, la página de
-la release, la web y los correos. **Se lee antes de escribir o traducir cualquier texto.**
+Guide for everything a person reads: buttons, notices, settings, errors, *What's New*, the release
+page, the website and emails. **Read it before writing or translating any text.**
 
-Sale de las correcciones del dueño y de leer las notas de VS Code, pi, Gentle AI, engram, Linear,
-Raycast, Slack, Notion, Cursor y Claude (2026-12-12).
+It comes from the owner's corrections and from reading the notes of VS Code, pi, Gentle AI, engram, Linear,
+Raycast, Slack, Notion, Cursor and Claude (2026-12-12).
 
 > *"Sigo diciendo que las notas son muy IA quiero que las mejores, que sean cálidas y estén bien
 > traducidas para cada idioma usandolo coloquialmente."*
 >
 > *"revisa otras notas como las de vscode, pi, gentle, etc para que sepas como han de sonar"*
 
-## 🎯 La idea
+## 🎯 The idea
 
-Se escribe como quien explica algo a un compañero: tranquilo, claro y con frases completas. La
-calidez viene de **contar lo que le pasa a la persona y ayudarla**, no de hacerse el gracioso.
+Write the way someone explains something to a colleague: calm, clear and in complete sentences.
+Warmth comes from **describing what happens to the person and helping them**, not from joking around.
 
-Hay dos formas de equivocarse, y las dos se rechazaron:
+There are two ways to get it wrong, and both were rejected:
 
-| | Ejemplo | Por qué no |
+| | Example | Why not |
 | --- | --- | --- |
-| **Eslogan** | «Tu cliente señala y tú lo arreglas» | Suena a anuncio y no dice qué es |
-| **Colegueo** | «¿Te has arrepentido? Vuelve atrás» | Hay que leer más para saber de qué habla |
-| ✅ **Así** | «Comentarios en los archivos que compartes» | Se entiende solo con leer el título |
+| **Slogan** | «Tu cliente señala y tú lo arreglas» | Sounds like an ad and doesn't say what it is |
+| **Buddy tone** | «¿Te has arrepentido? Vuelve atrás» | You have to read more to know what it's about |
+| ✅ **Like this** | «Comentarios en los archivos que compartes» | You understand it just from the title |
 
-## 📰 Novedades y notas de una versión
+## 📰 What's New and release notes
 
-1. **El título dice qué es.** Un nombre («Comentarios en los archivos que compartes») o una acción
-   («Deshacer cualquier petición»). Sin preguntas, sin juegos de palabras y sin frases en dos mitades.
-2. **La primera frase pone en situación, si ayuda.** Una sola, con un problema que la persona
-   reconozca: «Cuando PiCode cambia varios archivos, cuesta acordarse de cuáles has mirado ya».
-3. **Después, qué se puede hacer ahora.** «Ahora puedes…», «PiCode ya puede…».
-4. **Luego, los límites y dónde está.** Si es de Pro, si viene apagado, qué no hace, y cómo abrirlo
-   con el nombre exacto: «Para abrirlo, pulsa F1 y escribe «Volver atrás en el tiempo»».
+1. **The title says what it is.** A name («Comentarios en los archivos que compartes») or an action
+   («Deshacer cualquier petición»). No questions, no wordplay and no sentences in two halves.
+2. **The first sentence sets the scene, if it helps.** Just one, with a problem the person
+   recognizes: «Cuando PiCode cambia varios archivos, cuesta acordarse de cuáles has mirado ya».
+3. **Then, what you can do now.** «Ahora puedes…», «PiCode ya puede…».
+4. **Then, the limits and where it is.** If it's Pro, if it ships off, what it doesn't do, and how to open it
+   with the exact name: «Para abrirlo, pulsa F1 y escribe «Volver atrás en el tiempo»».
 
-**Arreglos:** en negrita qué ha mejorado y, detrás, una o dos frases con lo que notará la persona.
-Nada de cómo estaba roto por dentro.
+**Fixes:** in bold what improved and, behind it, one or two sentences with what the person will notice.
+Nothing about how it was broken inside.
 
-**Ejemplo completo**
+**Full example**
 
 > **Comentarios en los archivos que compartes**
 > Cuando compartes un archivo, quien tenga el enlace ya puede dejar un comentario debajo. No necesita
@@ -45,80 +45,80 @@ Nada de cómo estaba roto por dentro.
 > - Los comentarios te llegan a PiCode, y desde ahí puedes pedirle que haga el cambio.
 > - Si actualizas el archivo, el enlace sigue siendo el mismo.
 
-## 🧪 Los ejemplos son de verdad
+## 🧪 The examples are real
 
 > *"en los ejemplos necesitamos ejemplos reales también, no te los inventes."* — 2026-12-12
 
-- **Primero se hace en PiCode, luego se enseña.** El encargo, los archivos, las cifras y la respuesta de
-  un ejemplo salen de haberlo hecho en la app, no de imaginarlo.
-- **Se enseña la cosa, no una frase que la describe.** Un documento se ve abierto, con su título y su
-  lista; no «Una propuesta, con sus títulos y listas».
-- **Con las palabras de la pantalla.** Los botones, preguntas y avisos se copian de la app, en cada idioma.
-- **En la web y en la app, el mismo ejemplo.** Se traduce, pero no se cambia.
-- **Nada de nadie:** los datos son de un proyecto de prueba, nunca de una persona o un cliente real.
+- **First it's done in PiCode, then shown.** The request, the files, the numbers and the reply in
+  an example come from having done it in the app, not from imagining it.
+- **Show the thing, not a sentence describing it.** A document is seen open, with its title and its
+  list; not «Una propuesta, con sus títulos y listas».
+- **With the screen's words.** Buttons, questions and notices are copied from the app, in each language.
+- **On the website and in the app, the same example.** It's translated, but not changed.
+- **Nobody's data:** the data comes from a test project, never from a real person or client.
 
-## 🖱️ Textos dentro de la app
+## 🖱️ Text inside the app
 
-| Qué | Cómo | Ejemplo |
+| What | How | Example |
 | --- | --- | --- |
-| **Botón** | Un verbo y lo que hace, de una a tres palabras | «Abrir Artefactos» |
-| **Nombre de un ajuste** | El que usan VS Code, Cursor o Claude; no se inventa otro | «Auto save · After delay» |
-| **Explicación de un ajuste** | Qué cambia para la persona, en una frase | «PiCode te avisa antes de cambiar de IA si te va a costar más» |
-| **Aviso** | Qué ha pasado y, si hace falta, un botón | «El enlace ya está copiado» |
-| **Error** | Qué no se pudo hacer y qué hacer ahora, sin culpar a nadie | «No se pudo conectar. Comprueba tu conexión y vuelve a intentarlo» |
-| **Pantalla vacía** | Qué saldrá ahí y cómo empezar | «Empieza un chat para ver su contexto» |
-| **Confirmación** | Qué va a pasar, sobre todo si no se puede deshacer | «Se reemplazarán 3 archivos de este equipo» |
+| **Button** | A verb and what it does, one to three words | «Abrir Artefactos» |
+| **Setting name** | The one VS Code, Cursor or Claude use; don't invent another | «Auto save · After delay» |
+| **Setting explanation** | What changes for the person, in one sentence | «PiCode te avisa antes de cambiar de IA si te va a costar más» |
+| **Notice** | What happened and, if needed, a button | «El enlace ya está copiado» |
+| **Error** | What couldn't be done and what to do now, without blaming anyone | «No se pudo conectar. Comprueba tu conexión y vuelve a intentarlo» |
+| **Empty screen** | What will show there and how to start | «Empieza un chat para ver su contexto» |
+| **Confirmation** | What's going to happen, especially if it can't be undone | «Se reemplazarán 3 archivos de este equipo» |
 
-## ✅ Siempre
+## ✅ Always
 
-- **La verdad, entera.** No se promete de más. Si algo viene apagado, es de Pro o incluye los mensajes
-  que la persona escribió, se dice. Antes de escribir una cifra o un límite, se mira en el código.
-- **PiCode, no «pi».** El motor interno no se nombra en pantalla.
-- **El mismo nombre para lo mismo**, y el que enseña el menú.
-- **Palabras de todos los días.** Sin rutas, nombres de código ni cómo funciona por dentro.
-- **Un dato, una vez.** Si ya está a la vista, no se repite.
+- **The whole truth.** Don't promise more. If something ships off, is Pro or includes the messages
+  the person wrote, say so. Before writing a number or a limit, check it in the code.
+- **PiCode, not "pi".** The internal engine isn't named on screen.
+- **The same name for the same thing**, and the one the menu shows.
+- **Everyday words.** No paths, code names or how it works inside.
+- **One fact, once.** If it's already visible, it isn't repeated.
 
-## 🚫 Nunca
+## 🚫 Never
 
-- Títulos con pregunta, rimas o contrastes («X señala y tú Y»).
-- «Ahora X, incluso Y, incluso Z»: una ventaja por frase.
-- Palabras de anuncio: *potente*, *revolucionario*, *sin esfuerzo*, *lleva tu trabajo al siguiente nivel*.
-- Entusiasmo de relleno, exclamaciones seguidas o bromas con cosas serias, como perder archivos.
-- Frases cortadas para que suenen rotundas. «Hecho. Probado. Listo.»
-- Títulos que le hablan al lector en vez de nombrar la cosa. «Le pides algo y sigues a lo tuyo» es
-  «Varios agentes a la vez»; «También sirve para escribir código tú» es «Dos diseños: Agent y Editor».
-  Vale también para los textos de promoción, no solo para la app (2026-12-13).
+- Titles with a question, rhymes or contrasts («X señala y tú Y»).
+- «Ahora X, incluso Y, incluso Z»: one benefit per sentence.
+- Ad words: *potente*, *revolucionario*, *sin esfuerzo*, *lleva tu trabajo al siguiente nivel*.
+- Filler enthusiasm, back-to-back exclamation marks or jokes about serious things, like losing files.
+- Chopped sentences to sound punchy. «Hecho. Probado. Listo.»
+- Titles that talk to the reader instead of naming the thing. «Le pides algo y sigues a lo tuyo» is
+  «Varios agentes a la vez»; «También sirve para escribir código tú» is «Dos diseños: Agent y Editor».
+  This also applies to promo text, not only the app (2026-12-13).
 
-## 🌍 En cada idioma
+## 🌍 In each language
 
-El texto del código va en inglés y **cada idioma se escribe de nuevo**, no se traduce palabra por
-palabra: se parte de lo que se quiere decir y se busca cómo lo diría alguien de allí.
+The text in the code is in English and **each language is written again**, not translated word by
+word: you start from what you want to say and find how someone from there would say it.
 
-| Idioma | Trato | Idioma | Trato |
+| Language | Address | Language | Address |
 | --- | --- | --- | --- |
-| `es` | tú, español de España | `pl` | de tú, evitando formas que marquen género |
+| `es` | tú, Spanish from Spain | `pl` | tú, avoiding gender-marked forms |
 | `cs` | vy | `pt-br` | você |
 | `de` | du | `ru` | вы |
 | `fr` | vous | `tr` | siz |
 | `it` | tu | `zh-cn` | 你 |
-| `ja` | です・ます | `zh-tw` | 你, con las palabras de Taiwán |
-| `ko` | 해요체, sin mezclarlo con 합니다 | | |
+| `ja` | です・ます | `zh-tw` | 你, with Taiwan's words |
+| `ko` | 해요체, without mixing it with 합니다 | | |
 
-- **Nombres de botones, páginas y comandos:** se copian del fichero de ese idioma, no se traducen otra
-  vez. Los comandos están en `extensions/picode/package.nls.<idioma>.json`; lo demás, en
-  `src/vs/workbench/contrib/picode/l10n/<idioma>.json`. Si hay dos traducciones para lo mismo, vale
-  la que se ve en el menú.
-- **Comillas y signos de cada lengua:** «» en español, „“ en alemán y checo, « » con espacio en
-  francés, 「」 en japonés.
-- **El orden cambia si hace falta.** Que suene natural importa más que parecerse al inglés.
+- **Button, page and command names:** copied from that language's file, not translated again. Commands are in
+  `extensions/picode/package.nls.<language>.json`; the rest, in
+  `src/vs/workbench/contrib/picode/l10n/<language>.json`. If there are two translations for the same thing,
+  the one seen in the menu wins.
+- **Quotes and marks of each language:** «» in Spanish, „“ in German and Czech, « » with spaces in
+  French, 「」 in Japanese.
+- **Order changes if needed.** Sounding natural matters more than resembling English.
 
-Cómo se guardan y se comprueban los idiomas: [`IDIOMAS.md`](IDIOMAS.md).
+How languages are stored and checked: [`IDIOMAS.md`](IDIOMAS.md).
 
-## 🔍 Antes de darlo por bueno
+## 🔍 Before calling it good
 
-1. Leer solo el título: ¿se sabe qué es?
-2. Leerlo en voz alta: ¿lo diría una persona?
-3. ¿Es verdad, con sus límites y el sitio donde está?
-4. ¿Podría ir en las notas de VS Code o de Linear sin desentonar?
-5. ¿Dice lo mismo en la app, la web, la página de la release y las imágenes del correo?
-6. `node build/l10n.mjs check`, y mirar en la app que no se corta.
+1. Read only the title: do you know what it is?
+2. Read it aloud: would a person say it?
+3. Is it true, with its limits and the place where it is?
+4. Could it sit in VS Code's or Linear's notes without clashing?
+5. Does it say the same in the app, the website, the release page and the email images?
+6. `node build/l10n.mjs check`, and check in the app that it isn't cut off.

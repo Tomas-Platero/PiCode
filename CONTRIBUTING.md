@@ -80,10 +80,9 @@ plan (unexercised so far).
 ## 🌐 Language
 
 Every string the product shows is **English** (ADR-012): dialogs, notifications, command
-titles, settings descriptions. Code, comments, commit messages and docs aimed at GitHub are
-English too. Spanish stays where it is the conversation rather than the product: `AGENTS.md`
-and the internal docs in `docs/`. Other languages come later through language packs —
-do not translate sources in place.
+titles, settings descriptions. Code, comments, commit messages, every `README.md`, the internal
+docs in `docs/` and the wiki are English too. Spanish stays where it is the owner's own words:
+`AGENTS.md`. Other languages come later through language packs — do not translate sources in place.
 
 ## 🧱 Style of work
 

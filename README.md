@@ -239,7 +239,7 @@ node build/build-helpers.mjs requirements   # what this computer is missing
 
 If you prefer buttons, [`build/build-window.cmd`](build/build-window.cmd) opens a small window that runs the same build.
 
-For more detail, see the [contributing guide](CONTRIBUTING.md), the [build guide](build/README.md), [howto-build](docs/howto-build.md) and [docs/CI.md](docs/CI.md). Most of `docs/` is written in Spanish.
+For more detail, see the [contributing guide](CONTRIBUTING.md), the [build guide](build/README.md), [howto-build](docs/howto-build.md) and [docs/CI.md](docs/CI.md). The internal docs in `docs/` are written in English.
 
 **Why are there two version numbers?** The one you see on each release is PiCode's own. The editor reports VS Code's number, so that extensions keep installing. Both live in [`product.json`](./product.json), and [ADR-016](./docs/DECISIONS.md) explains why.
 

@@ -1,189 +1,189 @@
-# Tus instrucciones (APPEND_SYSTEM.md) — plan de inclusión
+# Your instructions (APPEND_SYSTEM.md) — inclusion plan
 
-> Estado: **F1–F4 hechas (2026-12-05), sin commit ni build final.** Orden de empezar: «Sí, empieza» · F2: «Sí, fase 2» · F3: «Sí, fase 3» · F4: «Sí, fase 4».
-> Origen: «Como podríamos incluirlo y que la gente pueda editarlo fácilmente o la propia ia de picode lo vaya editando?» · «Piensa bien como debería estar en ajustes, como debería estar en todos lados, como se debe incluir, crea un plan de inclusión» — 2026-12-05.
+> Status: **F1–F4 done (2026-12-05), without commit or final build.** Order of start: «Sí, empieza» · F2: «Sí, fase 2» · F3: «Sí, fase 3» · F4: «Sí, fase 4».
+> Origin: «Como podríamos incluirlo y que la gente pueda editarlo fácilmente o la propia ia de picode lo vaya editando?» · «Piensa bien como debería estar en ajustes, como debería estar en todos lados, como se debe incluir, crea un plan de inclusión» — 2026-12-05.
 
-## Qué es, en una frase
+## What it is, in one sentence
 
-Un texto que la persona escribe una vez («respóndeme en español», «explícalo sencillo») y que PiCode tiene en cuenta en **todos** los chats. Es lo que ChatGPT llama *Custom instructions* y Claude *Preferencias personales*. Por debajo es el `APPEND_SYSTEM.md` de pi: se añade al final de las instrucciones de serie, no las sustituye.
+A piece of text the person writes once («respóndeme en español», «explícalo sencillo») and PiCode keeps in mind in **every** chat. It is what ChatGPT calls *Custom instructions* and Claude *Preferencias personales*. Under the hood it is pi's `APPEND_SYSTEM.md`: it is added to the end of the default instructions, it does not replace them.
 
-## Lo que hay hoy (medido 2026-12-05)
+## What exists today (measured 2026-12-05)
 
-- PiCode **no** escribe ni lee `APPEND_SYSTEM.md` en ningún sitio, y no pasa `appendSystemPrompt` a la sesión del chat (`extensions/picode/src/agent.ts`; el único `systemPrompt` es el de Enhance). No hay choque: la regla de estilo del chat (`chat-style.ts`) se añade **después** de lo que construye pi, así que las instrucciones del usuario quedan antes de ella.
-- pi elige **un solo** fichero (`resource-loader.js`, `discoverAppendSystemPromptFile`): si el proyecto tiene `.pi/APPEND_SYSTEM.md`, ese **anula** el del perfil. Es una trampa para el usuario.
-- Con el pi del PATH como host, el chat usa `~/.pi/agent` (`runtime.ts`, `chatAgentDir()` devuelve `undefined`), así que el fichero del perfil de PiCode no se aplica.
-- Ajustes no tiene campo de varias líneas (`picodeSettingsRows.ts`, `textRow` es una línea y va a una clave de configuración). La búsqueda de Ajustes filtra **páginas** por `keywords`, no filas.
+- PiCode **does not** write or read `APPEND_SYSTEM.md` anywhere, and does not pass `appendSystemPrompt` to the chat session (`extensions/picode/src/agent.ts`; the only `systemPrompt` is Enhance's). There is no clash: the chat style rule (`chat-style.ts`) is added **after** what pi builds, so the user's instructions come before it.
+- pi picks **a single** file (`resource-loader.js`, `discoverAppendSystemPromptFile`): if the project has `.pi/APPEND_SYSTEM.md`, that file **overrides** the profile's. It is a trap for the user.
+- With the PATH pi as host, the chat uses `~/.pi/agent` (`runtime.ts`, `chatAgentDir()` returns `undefined`), so the PiCode profile file does not apply.
+- Settings has no multiline field (`picodeSettingsRows.ts`, `textRow` is a single line and maps to a settings key). Settings search filters **pages** by `keywords`, not rows.
 
-## Decisiones (tomadas, a confirmar por el dueño)
+## Decisions (taken, to be confirmed by the owner)
 
-1. **Una casa: su propia página, *Agent › Instructions*, justo debajo de *Status*** (2026-12-05: «no pongas instrucciones por encima de estado ponlo debajo si quieres o en otro lado»). Va junto a *Agents* y *Skills*, que también moldean al agente, y tiene espacio para escribir. En los demás sitios solo hay enlaces a ella (un dato, una casa).
-2. **Fácil de encontrar sin buscarla** («puede ser fácil de encontrar?», «ok» — 2026-12-05). Hay tres entradas además de la tarjeta de la IA:
-   - una ficha en el chat vacío;
-   - el primer puesto del grupo *Agent*;
-   - *Customization* en la columna de sesiones.
+1. **One home: its own page, *Agent › Instructions*, right below *Status*** (2026-12-05: «no pongas instrucciones por encima de estado ponlo debajo si quieres o en otro lado»). It sits next to *Agents* and *Skills*, which also shape the agent, and has room to write. Everywhere else there are only links to it (one fact, one home).
+2. **Easy to find without searching for it** («puede ser fácil de encontrar?», «ok» — 2026-12-05). There are three entries besides the AI card:
+   - a card in the empty chat;
+   - the first place in the *Agent* group;
+   - *Customization* in the sessions column.
 
-   Ver «Cómo se encuentra». Lo que no se hace es meterla en el asistente de primer arranque.
-3. **Lo personal y lo del proyecto se suman, nunca se pisan.** PiCode pasa a pi el texto combinado (`appendSystemPromptOverride`): primero lo personal y después lo del proyecto. Así un `.pi/APPEND_SYSTEM.md` de un repositorio ya no borra en silencio lo que la persona escribió.
-4. **Lo del proyecto se edita en `AGENTS.md`**, que pi ya lee y suma, y no en un `.pi/APPEND_SYSTEM.md` nuevo. Desde Ajustes es un botón, no una ruta.
-5. **La IA propone y la persona decide.** Nunca escribe en las instrucciones sin una tarjeta *Save* / *Not now*. Cambian el comportamiento de todos los chats, y un cambio así no puede llegar sin avisar.
-6. **Con el pi del PATH como host, la página es de solo lectura.** Dice que se aplican las instrucciones de *the agent installed on your computer* y no escribe en `~/.pi` (AGENTS.md, sección 4).
-7. **Se aplica desde el siguiente mensaje**, reiniciando la sesión como ya hace Gentle AI al guardar (`gentle-models-ui.ts`, `onSaved`). No hace falta reiniciar PiCode.
+   See "How it is found". What is not done is putting it in the first-run wizard.
+3. **Personal and project instructions add up, they never overwrite each other.** PiCode passes pi the combined text (`appendSystemPromptOverride`): first the personal one, then the project's. That way a repository's `.pi/APPEND_SYSTEM.md` no longer silently erases what the person wrote.
+4. **Project instructions are edited in `AGENTS.md`**, which pi already reads and adds, and not in a new `.pi/APPEND_SYSTEM.md`. From Settings it is a button, not a path.
+5. **The AI proposes and the person decides.** It never writes to the instructions without a *Save* / *Not now* card. They change the behaviour of every chat, and a change like that cannot arrive without notice.
+6. **With the PATH pi as host, the page is read-only.** It says that *the agent installed on your computer*'s instructions apply and does not write to `~/.pi` (AGENTS.md, section 4).
+7. **It applies from the next message**, by restarting the session as Gentle AI already does when saving (`gentle-models-ui.ts`, `onSaved`). PiCode does not need to restart.
 
-## Cómo se encuentra
+## How it is found
 
-Quien no sabe que existe tiene que tropezar con ella. Hay cuatro entradas, y todas llevan a la misma página:
+Anyone who does not know it exists has to stumble on it. There are four entries, and all lead to the same page:
 
-1. **El chat vacío.** Bajo el robot del saludo sale una ficha discreta, *✨ Tell PiCode how you like to work*.
-   - Solo aparece mientras no hay instrucciones; en cuanto hay alguna, deja de salir.
-   - Se puede cerrar con una ✕ y no vuelve.
-   - Es el sitio donde se mira al empezar.
-2. **Primera del grupo *Agent*** en *Settings*, por delante de *Status*.
-3. ***Customization*** en la columna de sesiones (diseño *Agent*). Ese enlace abre *Settings* en el grupo *Agent*, que ahora empieza por *Instructions*.
-4. **La tarjeta de la IA** (fase 3). Cuando la persona dice «a partir de ahora…», la descubre sin buscarla.
+1. **The empty chat.** Under the greeting robot there is a discreet card, *✨ Tell PiCode how you like to work*.
+   - It only appears while there are no instructions; as soon as there is one, it stops showing.
+   - It can be closed with a ✕ and does not come back.
+   - It is where you look when starting.
+2. **First in the *Agent* group** in *Settings*, ahead of *Status*.
+3. ***Customization*** in the sessions column (*Agent* layout). That link opens *Settings* at the *Agent* group, which now starts with *Instructions*.
+4. **The AI card** (phase 3). When the person says «a partir de ahora…», they find it without looking.
 
-A eso se suman la búsqueda de *Settings*, `/instructions` y la paleta, para quien ya la busca.
+On top of that come Settings search, `/instructions` and the command palette, for someone already looking for it.
 
-## Cómo se ve en cada sitio
+## How it looks in each place
 
-### Settings › Agent › Instructions (la casa)
+### Settings › Agent › Instructions (the home)
 
-- **Título:** *Your instructions* · **subtítulo:** «Tell PiCode how you like to work. It keeps this in mind in every chat.»
-- **Caja de texto grande** que crece con el contenido. El texto de ejemplo está apagado: *Reply in Spanish. Explain things simply. Ask before deleting files.* Se guarda sola al dejar de escribir (con la marca *Saved* de las demás filas).
-- **Ideas en un clic:** tres o cuatro fichas (*Reply in my language*, *Keep answers short*, *Explain simply*, *Ask before deleting*). Cada ficha añade su frase al final de la caja.
-- **Contador discreto:** «~120 tokens · sent with every message». Pasa a ámbar por encima de ~1.500 tokens con una frase cálida: es largo y cada mensaje lo lleva.
-- **Bloque *This project*** (solo con una carpeta abierta):
-  - Dice si la carpeta tiene instrucciones propias.
-  - Botón *Edit project instructions*: abre `AGENTS.md` y lo crea si no existe.
-  - Si encuentra un `.pi/APPEND_SYSTEM.md`, lo cuenta en palabras: «This project adds its own instructions too».
-- **Al pie:**
-  - *Open as file*, para quien prefiera el editor.
-  - El interruptor *Suggest saving preferences* (fase 3).
-  - Una línea que lo distingue de la memoria: «Memory keeps facts PiCode looks up when needed. Instructions apply to every chat.»
-- **Búsqueda:** las `keywords` de la página llevan *instructions, custom instructions, system prompt, rules, preferences, personalize*.
+- **Title:** *Your instructions* · **subtitle:** «Tell PiCode how you like to work. It keeps this in mind in every chat.»
+- **Large text box** that grows with the content. The placeholder text is greyed out: *Reply in Spanish. Explain things simply. Ask before deleting files.* It saves itself when you stop typing (with the *Saved* mark from the other rows).
+- **One-click ideas:** three or four chips (*Reply in my language*, *Keep answers short*, *Explain simply*, *Ask before deleting*). Each chip appends its sentence to the end of the box.
+- **Discreet counter:** «~120 tokens · sent with every message». Turns amber above ~1,500 tokens with a warm sentence: it is long and every message carries it.
+- ***This project* block** (only with a folder open):
+  - Says whether the folder has instructions of its own.
+  - *Edit project instructions* button: opens `AGENTS.md` and creates it if it does not exist.
+  - If it finds a `.pi/APPEND_SYSTEM.md`, it reports it in plain words: «This project adds its own instructions too».
+- **At the bottom:**
+  - *Open as file*, for anyone who prefers the editor.
+  - The *Suggest saving preferences* switch (phase 3).
+  - A line that sets it apart from memory: «Memory keeps facts PiCode looks up when needed. Instructions apply to every chat.»
+- **Search:** the page's `keywords` include *instructions, custom instructions, system prompt, rules, preferences, personalize*.
 
 ### Settings › Chat and agent
 
-Una fila *Your instructions* con el resumen de una línea («3 instructions» o «None yet») y un botón *Edit* que lleva a la página. No hay segunda caja de texto.
+A *Your instructions* row with a one-line summary («3 instructions» or «None yet») and an *Edit* button that leads to the page. There is no second text box.
 
-### En el chat
+### In the chat
 
-- **`/instructions`** abre la página. Sale en el menú `/` con su descripción.
-- **Tarjeta *Save to your instructions?*** (fase 3), con el mismo mecanismo que la del permiso (`ask-permission.ts` → `ctx.ui.select` → tarjeta del chat):
-  - Sale cuando la persona expresa una preferencia duradera («a partir de ahora…», «siempre…», «nunca…»).
-  - Enseña la frase exacta que se añadirá, con *Save* y *Not now*, y admite escribir otra versión.
-  - Con «olvida lo de…», la misma tarjeta enseña la línea que se quita.
-  - Al guardar, una línea discreta: «Saved to your instructions · Edit».
-  - Nunca sale en el primer mensaje por una petición puntual, ni dos veces por la misma preferencia en una conversación.
+- **`/instructions`** opens the page. It appears in the `/` menu with its description.
+- ***Save to your instructions?* card** (phase 3), with the same mechanism as the permission card (`ask-permission.ts` → `ctx.ui.select` → chat card):
+  - It appears when the person states a lasting preference («a partir de ahora…», «siempre…», «nunca…»).
+  - It shows the exact sentence that will be added, with *Save* and *Not now*, and accepts writing another version.
+  - With «olvida lo de…», the same card shows the line that is removed.
+  - When saved, a discreet line: «Saved to your instructions · Edit».
+  - It never appears on the first message for a one-off request, nor twice for the same preference in one conversation.
 
 ### Status › Context
 
-Las instrucciones tienen su propia parte en el reparto del contexto (*Your instructions*, con su color y sus ~tokens), separada de las de pi y las del proyecto. Pulsarla abre la página.
+Instructions have their own part in the context breakdown (*Your instructions*, with its colour and its ~tokens), separate from pi's and the project's. Clicking it opens the page.
 
-### Paleta de comandos
+### Command palette
 
 *PiCode: Edit Your Instructions*.
 
-### Sincronización en la nube
+### Cloud sync
 
-Una fila más en *Account › Cloud sync › Agent*: *Your instructions*.
-- `APPEND_SYSTEM.md` se añade a los ficheros que viajan (`piProfileSync.ts`, `PI_PROFILE_ROOT_FILES`).
-- Va en una parte nueva, `instructions`, dentro de `PI_PROFILE_PARTS`.
-- No lleva secretos que limpiar.
+One more row in *Account › Cloud sync › Agent*: *Your instructions*.
+- `APPEND_SYSTEM.md` is added to the files that travel (`piProfileSync.ts`, `PI_PROFILE_ROOT_FILES`).
+- It goes in a new part, `instructions`, inside `PI_PROFILE_PARTS`.
+- It carries no secrets to strip.
 
-### Importar
+### Import
 
-En la ventana *Import*, el origen pi gana la categoría *Your instructions* (`import-catalog.ts` + `IMPORT_CATEGORIES`).
-- Si PiCode ya tiene instrucciones, ofrece **añadirlas al final**, no sustituirlas («lo tuyo gana»).
-- Solo se ofrecen las líneas que PiCode aún no tiene; si no hay ninguna nueva, la categoría no sale.
+In the *Import* window, the pi source gains the *Your instructions* category (`import-catalog.ts` + `IMPORT_CATEGORIES`).
+- If PiCode already has instructions, it offers to **add them at the end**, not replace them («lo tuyo gana»).
+- Only lines PiCode does not have yet are offered; if there are none new, the category does not appear.
 
-### Primer arranque
+### First run
 
-No entra en el asistente: el asistente se queda corto. Se descubre por *What's New*, por la tarjeta del chat y por la búsqueda de Ajustes.
+It is not in the wizard: the wizard would get too crowded. It is discovered through *What's New*, the chat card and Settings search.
 
 ### What's New
 
-Una página con demo: escribes una instrucción en una caja de ejemplo y ves cómo cambia la respuesta de muestra. Su botón abre la página real. Para todos, no Pro.
+One page with a demo: you write an instruction in a sample box and see how the sample answer changes. Its button opens the real page. For everyone, not Pro.
 
-## Fases
+## Phases
 
-| Fase | Qué entra | Cierra cuando |
+| Phase | What goes in | Closes when |
 |---|---|---|
-| **F1 · La casa** | Comandos del conector para leer y escribir `APPEND_SYSTEM.md` del perfil y reiniciar la sesión. Página *Agent › Instructions*, debajo de *Status* (caja, fichas, contador, bloque de proyecto, *Open as file*, modo solo lectura con el pi del PATH). Fila-enlace en *Chat and agent*. `/instructions` y comando de paleta. Ficha del chat vacío. *Customization* abre en *Instructions*. Suma de lo personal y lo del proyecto en la sesión del chat. | Escribir «Reply in Spanish» en la página hace que el siguiente mensaje responda en español. Un `.pi/APPEND_SYSTEM.md` de proyecto se suma y no anula. La ficha del chat vacío sale sin instrucciones y desaparece al tenerlas. Prueba por cada regla. |
-| **F2 · Viaja** | Parte de sincronización *Your instructions*. Categoría en *Import*. Parte en *Status › Context*. | Sube y baja con la nube; se importa del pi del PATH sin pisar lo que había. |
-| **F3 · La IA propone** | Herramienta oculta `propose_instruction` con su tarjeta, la regla de cuándo proponer y el interruptor *Suggest saving preferences*. | «A partir de ahora respóndeme corto» enseña la tarjeta; *Save* escribe la línea; *Not now* no toca nada. |
-| **F4 · Se cuenta** | Textos en los 13 idiomas (`build/l10n.mjs`). Página de *What's New*. ADR-054. Entrada en `AGENTS.md`. `docs/AJUSTES.md`, README y wiki. | `node build/l10n.mjs check` en verde; la ventana *What's New* enseña la página. |
+| **F1 · The home** | Connector commands to read and write the profile's `APPEND_SYSTEM.md` and restart the session. *Agent › Instructions* page, below *Status* (box, chips, counter, project block, *Open as file*, read-only mode with the PATH pi). Link row in *Chat and agent*. `/instructions` and palette command. Empty-chat card. *Customization* opens at *Instructions*. Sum of personal and project instructions in the chat session. | Writing «Reply in Spanish» on the page makes the next message answer in Spanish. A project's `.pi/APPEND_SYSTEM.md` adds up and does not override. The empty-chat card shows without instructions and disappears once there are some. A test for each rule. |
+| **F2 · It travels** | Sync part *Your instructions*. Category in *Import*. Part in *Status › Context*. | It uploads and downloads with the cloud; it imports from the PATH pi without overwriting what was there. |
+| **F3 · The AI proposes** | Hidden tool `propose_instruction` with its card, the rule for when to propose and the *Suggest saving preferences* switch. | «A partir de ahora respóndeme corto» shows the card; *Save* writes the line; *Not now* touches nothing. |
+| **F4 · It is told** | Texts in the 13 languages (`build/l10n.mjs`). *What's New* page. ADR-054. Entry in `AGENTS.md`. `docs/AJUSTES.md`, README and wiki. | `node build/l10n.mjs check` green; the *What's New* window shows the page. |
 
-## Riesgos y cómo se cubren
+## Risks and how they are covered
 
-- **Instrucciones que rompen PiCode** («no uses herramientas»): son de la persona y se respetan. La página no valida contenido, solo avisa del tamaño.
-- **Coste:** cada token viaja en cada mensaje. Lo cubren el contador y el aviso ámbar.
-- **Choque con el proyecto:** cubierto por la decisión 3.
-- **Edición a la vez desde fuera** (*Open as file* con la página abierta): la página vuelve a leer el fichero al recibir el foco.
+- **Instructions that break PiCode** («no uses herramientas»): they belong to the person and are respected. The page does not validate content, it only warns about size.
+- **Cost:** every token travels in every message. The counter and the amber warning cover it.
+- **Clash with the project:** covered by decision 3.
+- **Simultaneous edit from outside** (*Open as file* with the page open): the page re-reads the file when it receives focus.
 
-## Registro
+## Record
 
 - **2026-12-05 · F1.**
-  - **Conector:**
-    - `extensions/picode/src/instructions.ts` (puro) e `instructions-ui.ts`, con los comandos `picode.instructions.state`, `.set`, `.openFile` y `.editProject`.
-    - `agent.ts` pasa a pi `appendSystemPrompt` con los dos ficheros, el personal primero; con el pi del PATH no pasa nada.
-    - `/instructions` en `chat-commands.ts`.
+  - **Connector:**
+    - `extensions/picode/src/instructions.ts` (pure) and `instructions-ui.ts`, with commands `picode.instructions.state`, `.set`, `.openFile` and `.editProject`.
+    - `agent.ts` passes pi `appendSystemPrompt` with both files, the personal one first; with the PATH pi nothing is passed.
+    - `/instructions` in `chat-commands.ts`.
   - **Editor:**
-    - La página `settings/picodeInstructionsPage.ts`, con su id `personalInstructions` en el grupo *Agent* (desde F4, debajo de *Status*), y el comando *PiCode: Edit Your Instructions*.
-    - La fila *Your instructions* en *Chat and agent*.
-    - *Customization* abre la página.
-    - La ficha del chat vacío (`picodeInstructionsHint.ts` + `chatViewWelcomeController.ts`).
-    - Lo puro va en `picodeInstructionsData.ts`.
-  - **Pruebas:**
-    - `test/instructions.test.ts`: 9, en rojo antes del código.
-    - `chat-commands.test.ts`: +1, en rojo antes del código.
+    - The page `settings/picodeInstructionsPage.ts`, with id `personalInstructions` in the *Agent* group (since F4, below *Status*), and the *PiCode: Edit Your Instructions* command.
+    - The *Your instructions* row in *Chat and agent*.
+    - *Customization* opens the page.
+    - The empty-chat card (`picodeInstructionsHint.ts` + `chatViewWelcomeController.ts`).
+    - The pure part goes in `picodeInstructionsData.ts`.
+  - **Tests:**
+    - `test/instructions.test.ts`: 9, red before the code.
+    - `chat-commands.test.ts`: +1, red before the code.
     - `browser/test/picodeInstructionsData.test.ts`: 5.
-    - La suite del conector: 1.199 en verde y 0 fallos.
-    - `tsc` del editor y del conector sin errores.
-  - **En vivo con el pi del repositorio:** sin PiCode, pi solo ve «PROJECT RULE»; con PiCode, ve `["PERSONAL RULE", "PROJECT RULE"]`.
-  - **Build portable (1.148.21), por CDP:**
-    - La ficha sale en el chat vacío.
-    - *PiCode: Edit Your Instructions* abre la página.
-    - Dos ideas pulsadas se guardan en `data/pi-agent/APPEND_SYSTEM.md`.
-  - **Arreglado tras verlo:**
-    - *This project* salía vacío mientras cargaba; ahora enseña un skeleton.
-    - Las ideas ya escritas siguen saliendo como botón; ahora se ocultan.
-  - **Pendiente:** traducir los textos (F4).
+    - Connector suite: 1,199 green and 0 failures.
+    - `tsc` for the editor and the connector with no errors.
+  - **Live with the repository's pi:** without PiCode, pi only sees «PROJECT RULE»; with PiCode, it sees `["PERSONAL RULE", "PROJECT RULE"]`.
+  - **Portable build (1.148.21), over CDP:**
+    - The card shows in the empty chat.
+    - *PiCode: Edit Your Instructions* opens the page.
+    - Two clicked ideas are saved to `data/pi-agent/APPEND_SYSTEM.md`.
+  - **Fixed after seeing it:**
+    - *This project* came out empty while loading; now it shows a skeleton.
+    - Ideas already written still showed as a button; now they are hidden.
+  - **Pending:** translate the texts (F4).
 
 - **2026-12-05 · F2.**
-  - **Nube:** `APPEND_SYSTEM.md` viaja (`piProfileSync.ts`) en la parte nueva `instructions` (`piProfileContent.ts`), con su fila *Your instructions*, la primera de *Agents and chats* en *Account › Cloud sync*. Una versión anterior de PiCode que la reciba la guarda igual en el perfil (cae en la parte *agents*), y pi la lee.
-  - **Importar:** categoría *Your instructions* del pi del ordenador (`import-catalog.ts`, `IMPORT_CATEGORIES`), en bloque. Solo cuenta y trae las líneas que PiCode no tiene, y las pone después de las tuyas (`mergeInstructions` en `instructions.ts`; se guarda con `writeInstructions`). También sale en la tarjeta *From your terminal agent* de *Settings › Import*.
-  - **Status › Context:** pi pone lo añadido en la sección `<addendum>`; antes contaba como *Other instructions* y ahora es su propia fila, *Your instructions* (`context-breakdown.ts`), en cian. La fila abre la página con clic o Intro.
-  - **Pruebas (en rojo antes del código):** `import-catalog.test.ts` +3, `context-breakdown.test.ts` +1, `piProfileContent.test.ts` +1 caso (comprobado aparte compilando `piProfileContent.ts`). Suite del conector: 1.203 en verde, 0 fallos. `tsc` del editor y del conector sin errores. ESLint no está instalado en el repositorio local: sin pasar.
-  - **Sin build ni prueba en vivo** de esta fase.
-  - **Pendiente:** traducir los textos nuevos (F4), con los del asistente (`impCatInstructions`, `impHintInstructions`), que de momento salen en inglés en todos los idiomas.
+  - **Cloud:** `APPEND_SYSTEM.md` travels (`piProfileSync.ts`) in the new `instructions` part (`piProfileContent.ts`), with its *Your instructions* row, the first in *Agents and chats* under *Account › Cloud sync*. An earlier version of PiCode that receives it still keeps it in the profile (it falls into the *agents* part), and pi reads it.
+  - **Import:** *Your instructions* category from the computer's pi (`import-catalog.ts`, `IMPORT_CATEGORIES`), as a whole block. It only counts and brings lines PiCode does not have, and puts them after yours (`mergeInstructions` in `instructions.ts`; saved with `writeInstructions`). It also shows in the *From your terminal agent* card in *Settings › Import*.
+  - **Status › Context:** pi puts what was added in the `<addendum>` section; before it counted as *Other instructions* and now it is its own row, *Your instructions* (`context-breakdown.ts`), in cyan. The row opens the page on click or Enter.
+  - **Tests (red before the code):** `import-catalog.test.ts` +3, `context-breakdown.test.ts` +1, `piProfileContent.test.ts` +1 case (checked separately by compiling `piProfileContent.ts`). Connector suite: 1,203 green, 0 failures. `tsc` for the editor and the connector with no errors. ESLint is not installed in the local repository: not run.
+  - **No build or live test** of this phase.
+  - **Pending:** translate the new texts (F4), along with the wizard ones (`impCatInstructions`, `impHintInstructions`), which for now show in English in all languages.
 
 - **2026-12-05 · F3.**
-  - **Conector:** herramienta oculta `propose_instruction` (`instruction-proposal.ts`, sin `vscode`), registrada junto a la del permiso en `agent.ts`.
-    - Tarjeta *Save to your instructions? “…”* con *Save* / *Not now*; lo que la persona escriba se guarda en lugar de la línea propuesta.
-    - Con `remove: true`, *Remove from your instructions? “…”* enseña la línea guardada tal cual y la quita.
-    - No pregunta si la línea ya está guardada, si se quita una que no está, dos veces por lo mismo en una conversación, con el interruptor apagado o con el pi del ordenador. En esos casos pi sigue la preferencia en el chat sin escribir nada.
-    - Tras guardar o quitar, una línea en el chat («Saved to your instructions: …») y el botón *Edit your instructions*. Lo que se descarta no deja rastro de más.
-    - No reinicia la sesión a mitad de turno: el chat en curso ya lo sabe por la conversación y los chats nuevos lo cargan del fichero.
-  - **Editor:** ajuste `picode.chat.suggestInstructions` (encendido de serie) con su interruptor *Suggest saving preferences* en la propia página *Instructions* (grupo *More*), su única casa.
-  - **Pruebas:** `test/instruction-proposal.test.ts`, 11 (escritas antes del código, ejecutadas después). Suite del conector: 1.214 en verde, 0 fallos. `tsc` del editor y del conector sin errores.
-  - **En vivo** con el pi del repositorio y `omni/deepseek/deepseek-v4-flash`, perfil temporal:
-    - «From now on, always answer me in one short sentence…» → la tarjeta sale y *Save* escribe la línea (3 de 4 intentos; el cuarto no devolvió nada).
-    - «Answer this one in one word…» → sin tarjeta.
-    - El idioma de la línea varía (español o inglés) porque ese pi lleva los ajustes en español del dueño; se reforzó la regla («en el idioma del mensaje»). La persona siempre puede escribir su versión en la tarjeta.
-  - **Sin build** de esta fase.
+  - **Connector:** hidden tool `propose_instruction` (`instruction-proposal.ts`, without `vscode`), registered next to the permission one in `agent.ts`.
+    - Card *Save to your instructions? “…”* with *Save* / *Not now*; whatever the person writes is saved instead of the proposed line.
+    - With `remove: true`, *Remove from your instructions? “…”* shows the stored line as is and removes it.
+    - It does not ask if the line is already stored, if it is removing one that is not there, twice for the same thing in one conversation, with the switch off, or with the computer's pi. In those cases pi follows the preference in the chat without writing anything.
+    - After saving or removing, a line in the chat («Saved to your instructions: …») and the *Edit your instructions* button. What is discarded leaves no extra trace.
+    - It does not restart the session mid-turn: the current chat already knows it from the conversation and new chats load it from the file.
+  - **Editor:** setting `picode.chat.suggestInstructions` (on by default) with its *Suggest saving preferences* switch on the *Instructions* page itself (*More* group), its only home.
+  - **Tests:** `test/instruction-proposal.test.ts`, 11 (written before the code, run after). Connector suite: 1,214 green, 0 failures. `tsc` for the editor and the connector with no errors.
+  - **Live** with the repository's pi and `omni/deepseek/deepseek-v4-flash`, temporary profile:
+    - «From now on, always answer me in one short sentence…» → the card shows and *Save* writes the line (3 of 4 attempts; the fourth returned nothing).
+    - «Answer this one in one word…» → no card.
+    - The language of the line varies (Spanish or English) because that pi uses the owner's Spanish settings; the rule was strengthened ("in the language of the message"). The person can always write their own version in the card.
+  - **No build** of this phase.
 
 - **2026-12-05 · F4.**
-  - ***What's New*:** página *Tell PiCode how you like to work* (`since: '3.1.18'`, gratis) con demo: se añaden ideas y se contesta la tarjeta *Save* / *Not now*; el botón *Write your instructions* abre la página.
-  - **Idiomas:** 67 frases del editor, 10 del conector y 2 del asistente, en los 13 idiomas. `node build/l10n.mjs check` limpio. Traducidas por tres ayudantes en paralelo (por idiomas), revisadas al juntar.
-    - Aviso al juntar: `merge` relee los trozos viejos de `.work/` y devolvía 31 frases a una versión antigua (las que decían «pi» en vez de PiCode). Se restauraron desde `HEAD`; cada idioma solo gana las líneas nuevas (`git diff --numstat`: 70 / 1, igual que `source.json`).
-  - **Documentos:** ADR-054 en `DECISIONS.md`, sección y entrada en `AGENTS.md`, S17/T12 en `AJUSTES.md`, un párrafo en el README.
-  - **Para la release:** la wiki de GitHub y la web (su *What's New*) se tocan al publicar, no antes.
-  - **Pruebas:** suite del conector 1.214 en verde, `tsc` del editor limpio, ficheros del asistente sin errores de sintaxis.
-  - **Sin build** con todo junto.
+  - ***What's New*:** page *Tell PiCode how you like to work* (`since: '3.1.18'`, free) with a demo: ideas are added and the *Save* / *Not now* card is answered; the *Write your instructions* button opens the page.
+  - **Languages:** 67 editor strings, 10 connector strings and 2 wizard strings, in the 13 languages. `node build/l10n.mjs check` clean. Translated by three helpers in parallel (by language), reviewed when merging.
+    - Warning when merging: `merge` re-reads the old pieces in `.work/` and brought 31 strings back to an older version (the ones that said "pi" instead of PiCode). They were restored from `HEAD`; each language only gains the new lines (`git diff --numstat`: 70 / 1, same as `source.json`).
+  - **Documents:** ADR-054 in `DECISIONS.md`, section and entry in `AGENTS.md`, S17/T12 in `AJUSTES.md`, one paragraph in the README.
+  - **For the release:** the GitHub wiki and the web (its *What's New*) are touched when publishing, not before.
+  - **Tests:** connector suite 1,214 green, editor `tsc` clean, wizard files with no syntax errors.
+  - **No build** with everything together.
 
-- **2026-12-05 · Build con todo (1.148.21) y corrección del dueño.**
-  - «no pongas instrucciones por encima de estado ponlo debajo si quieres o en otro lado»: *Instructions* pasa a ir justo debajo de *Status* en el grupo *Agent* (`managementSections`). Comprobado en la build: *Estado, Instrucciones, Proveedores y modelos…*.
-  - La build salió en español: la página, las ideas, el interruptor *Sugerir guardar preferencias* y la fila *Tus instrucciones* de *Sincronización en la nube* se ven traducidos.
-  - *What's New* de la build marca 3.1.17, así que la página nueva (3.1.18) aún no sale: aparecerá cuando suba la versión en la release.
-  - Ojo: la build portable tiene la sesión de la cuenta del dueño y la sincronización encendida, así que sube y baja con su nube como cualquier otro equipo.
-  - La tarjeta *Save* / *Not now* no se probó dentro de la app (necesita un chat con modelo); sí en vivo con pi (F3).
+- **2026-12-05 · Build with everything (1.148.21) and owner correction.**
+  - «no pongas instrucciones por encima de estado ponlo debajo si quieres o en otro lado»: *Instructions* moves to right below *Status* in the *Agent* group (`managementSections`). Checked in the build: *Status, Instructions, Providers and models…*.
+  - The build came out in Spanish: the page, the ideas, the *Suggest saving preferences* switch and the *Your instructions* row in *Cloud sync* show translated.
+  - The build's *What's New* reports 3.1.17, so the new page (3.1.18) does not show yet: it will appear when the version goes up in the release.
+  - Careful: the portable build has the owner's account session and sync turned on, so it uploads and downloads with their cloud like any other computer.
+  - The *Save* / *Not now* card was not tested inside the app (it needs a chat with a model); it was tested live with pi (F3).

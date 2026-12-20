@@ -433,12 +433,12 @@ Si algo cambia en el proyecto, se actualiza la frase o se añade una nueva, pero
 > *"NOno a ver todo ha de estar en ingles, tu me hablas en español, ya costruiremos paquete sde lenguajes para todos los demás idiomas. Pero a priori en inglés."*
 
 * **Producto (Interfaz):** Todo lo que ve el usuario final va en **inglés** (ventanas, avisos, comandos, ajustes, respuestas del chat sobre herramientas).
-* **Comunicación interna:** La interacción con el dueño, los reportes y la documentación (`docs/`, `AGENTS.md`) se mantienen en **español**.
+* **Comunicación interna:** La interacción con el dueño y los reportes se mantienen en **español**. La documentación (`docs/`, README y wiki) se escribe en **inglés**; `AGENTS.md` se queda en español porque son las palabras del dueño.
 * **Internacionalización:** Otros idiomas se añadirán mediante paquetes de lenguaje sobre la capa superior, sin mezclar cadenas en el código base.
 * **Excepciones técnicas:** Mensajes de commit, comentarios de código e identificadores permanecen en inglés.
 * **Siempre se escribe en inglés:** todo código nuevo, sus comentarios, las cadenas de código y los mensajes de las herramientas se redactan en inglés — **nada en español** en el código («añade en el agents.md que siempre se escribe en inglés» / «tradúcelo todo al inglés, nada en español», 2026-10-16).
   * Si aparece español en el código (citas del dueño incluidas): se **borra** si el resto del comentario se entiende solo, o se **traduce** si hace falta para entenderlo.
-  * Única excepción: el texto con destino a documentación en español (`docs/`, `README.md`, `AGENTS.md`).
+  * Única excepción: `AGENTS.md`, que se queda en español porque son las palabras del dueño.
 * **Datos que no son texto nuestro:** las pruebas de acentos/teclados upstream, los nombres de idioma de los paquetes (`"español"`) y los mensajes citados de terceros se quedan como están.
 
 ### Comunicación clara y funcional
@@ -465,8 +465,9 @@ Si algo cambia en el proyecto, se actualiza la frase o se añade una nueva, pero
 * **Toda carpeta nueva lleva su `README.md`:** una frase de qué hace esa carpeta y qué hay
   dentro, escrito al lado del código. Si no lo trae, CI lo avisa y el PR se detiene
   (`build/docs.mjs check`; las excepciones se apuntan en `.docsignore`).
-* **Los README, siempre en inglés:** todos los `README.md` del repositorio se escriben en inglés
-  («Los README SIEMPRE en inglés», 2026-12-20), aunque el resto de la documentación interna vaya en español.
+* **Los README y la documentación, siempre en inglés:** todos los `README.md` del repositorio, todos
+  los `.md` de `docs/` y la wiki se escriben en inglés («Los README SIEMPRE en inglés» y «todo MD de DOCS
+  o wiki también en inglés», 2026-12-20). Solo `AGENTS.md` se queda en español, porque son las palabras del dueño.
 * **El mapa se genera, no se escribe:** `docs/MAPA.md` sale de esos README con
   `node build/docs.mjs map` y **nunca se edita a mano**. Solo se refleja lo versionado: restos
   locales y salidas de build no entran.
@@ -877,4 +878,4 @@ Si algo cambia en el proyecto, se actualiza la frase o se añade una nueva, pero
 
 * **2026-12-20** · El agente escribe como una persona («Quiero que uses esta app o plugin o skil o lo que sea me han dicho que ayuda a que escribas humanamente y mucho mejor los textos»): la skill `humanizer` de [blader/humanizer](https://github.com/blader/humanizer) v5.0.2 (MIT, Siqi Chen) viaja en `extensions/picode/skills/humanizer/` con su `LICENSE`, así que pi la carga en cada chat y la aplica al editar texto que lee una persona (26 patrones de escritura de IA sacados de Wikipedia, *Signs of AI writing*). Queda además instalada en las skills de OpenCode de este equipo.
 
-* **2026-12-20** · Los README, siempre en inglés («Los README SIEMPRE en inglés»): todos los `README.md` del repositorio se pasan a inglés. Se instala también la skill `castilian-humanizer` (de `\\Server\ia\castilian-humanizer`) en OpenCode y en `extensions/picode/skills/castilian-humanizer/`, y se revisan los textos en español de la app, la app móvil, la web y los repositorios con ella y con `humanizer`.
+* **2026-12-20** · Los README y la documentación, siempre en inglés («Los README SIEMPRE en inglés», «y todo MD de DOCS o wiki también en inglés»): todos los `README.md` del repositorio y todos los `.md` de `docs/` se pasan a inglés; la wiki ya lo estaba. Solo `AGENTS.md` se queda en español. Se instala también la skill `castilian-humanizer` (de `\\Server\ia\castilian-humanizer`) en OpenCode y en `extensions/picode/skills/castilian-humanizer/`, y se revisan los textos en español de la app, la app móvil, la web y los repositorios con ella y con `humanizer`.

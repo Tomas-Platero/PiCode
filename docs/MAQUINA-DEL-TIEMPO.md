@@ -1,20 +1,20 @@
-# ⏪ Máquina del tiempo
+# ⏪ Time machine
 
-PiCode guarda cómo estaba el proyecto antes de cada encargo, para poder volver atrás.
+PiCode saves how the project looked before each task, so you can go back.
 
-## Qué ve el dueño
+## What the owner sees
 
-- **Deshacer estos cambios**, bajo la tarjeta de cada respuesta: ahora incluye lo que un comando creó, cambió o borró, y sigue funcionando después de cerrar PiCode.
-- **La tarjeta de cambios** también lista los archivos que tocó un comando.
-- ***PiCode: Go Back in Time*** (paleta): lista de encargos; al elegir uno, el proyecto vuelve a como estaba antes de él (ese y los posteriores).
-- Nunca pisa trabajo del dueño: un archivo cambiado después se queda como está.
+- **Undo these changes**, under each response card: it now includes what a command created, changed or deleted, and keeps working after closing PiCode.
+- **The changes card** also lists the files a command touched.
+- ***PiCode: Go Back in Time*** (palette): list of tasks; when you choose one, the project goes back to how it was before it (that one and later ones).
+- It never overwrites the owner's work: a file changed afterwards stays as it is.
 
-## Qué cubre y qué no
+## What it covers and what it does not
 
-Cubre los archivos de la carpeta del chat. Fuera: lo que ignora `.gitignore`, `node_modules`, `.git`, archivos de más de 2 MB y proyectos de más de 40.000 archivos (en ese caso queda el *Deshacer* de antes, solo para lo que escriben las herramientas). Se guardan los últimos 100 encargos o 14 días.
+It covers the files in the chat folder. Out: what `.gitignore` ignores, `node_modules`, `.git`, files over 2 MB and projects with more than 40,000 files (in that case the earlier *Undo* remains, only for what tools write). The last 100 tasks or 14 days are kept.
 
-## Cómo funciona
+## How it works
 
-`turn-snapshots.ts` (sin `vscode`) guarda cada contenido una sola vez, comprimido, en el almacenamiento de la extensión (`time-machine/`), nunca en el proyecto ni en su `.git`, y no viaja con la sincronización. `time-machine-live.ts` lo conecta al editor.
+`turn-snapshots.ts` (without `vscode`) saves each content once, compressed, in the extension storage (`time-machine/`), never in the project or its `.git`, and it does not travel with sync. `time-machine-live.ts` connects it to the editor.
 
-Medido el 2026-12-11 en este repositorio (14.500 archivos): primera copia 6,8 s y 114 MB; las siguientes 0,8 s.
+Measured on 2026-12-11 in this repository (14,500 files): first copy 6.8 s and 114 MB; the following ones 0.8 s.

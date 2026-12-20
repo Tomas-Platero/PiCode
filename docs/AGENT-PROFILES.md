@@ -1,48 +1,48 @@
-# Perfiles de agentes (Agent profiles)
+# Agent profiles
 
-Objetivo: que los perfiles de modelos de Gentle AI se elijan y gestionen desde el editor, y que cada perfil del editor pueda llevar el suyo.
-Rama: `feat/agent-profiles` (desde `experimental`). Entrega: commits por fase. Pruebas: `node --test` en `extensions/picode/test`.
+Goal: Gentle AI model profiles can be chosen and managed from the editor, and each editor profile can carry its own.
+Branch: `feat/agent-profiles` (from `experimental`). Delivery: commits per phase. Tests: `node --test` in `extensions/picode/test`.
 
 ## Specs
 
-- **S1** · «Los perfilers de picode que son los mismos que en vscode funcionan bien? hay que hacerles algo con todo lo que tenemos?» → los perfiles del editor funcionan con todo lo de PiCode: nada se guarda en un sitio equivocado cuando el perfil no es el de serie, y lo que es de todo PiCode no empieza de cero en un perfil nuevo.
-- **S2** · «A parte se que gentle-ai tiene perfiles ahora, ¿se podrían integrar?» → la página *Customization › Agents* lista los perfiles de Gentle (`profiles.json`), deja crearlos, editarlos (modelo, razonamiento, modo rápido, respaldos, modo del orquestador), usarlos por defecto o solo en un chat, duplicarlos, renombrarlos y borrarlos. `/gentle:profiles` la abre.
-- **S3** · «y usar los perfiles de vscode en picode (que ya viene integrado) e incluir ahí los de gentle-ai junto a sus sleectores o algo así?» → la ventana de perfiles del editor lleva una fila *Agent profile*; al cambiar de perfil del editor se activa el perfil de agentes elegido (con *Undo*). *None* no toca nada.
-- **S4** · Diseño aceptado («Si y crea una rama para esto»): botón del perfil en el chat (solo con más de un perfil, dice de dónde viene), precedencia chat → proyecto → perfil del editor → por defecto siempre visible, fijar a un proyecto y compartir con el repositorio (respetando la confianza de carpeta), *Agent profiles* en *Cloud sync*, traducción a los 13 idiomas.
+- **S1** · «Los perfilers de picode que son los mismos que en vscode funcionan bien? hay que hacerles algo con todo lo que tenemos?» → editor profiles work with everything PiCode has: nothing gets saved in the wrong place when the profile is not the default one, and things that belong to all of PiCode do not start from scratch in a new profile.
+- **S2** · «A parte se que gentle-ai tiene perfiles ahora, ¿se podrían integrar?» → the *Customization › Agents* page lists Gentle profiles (`profiles.json`) and lets you create them, edit them (model, reasoning, fast mode, fallbacks, orchestrator mode), use them by default or for a single chat, duplicate them, rename them and delete them. `/gentle:profiles` opens it.
+- **S3** · «y usar los perfiles de vscode en picode (que ya viene integrado) e incluir ahí los de gentle-ai junto a sus sleectores o algo así?» → the editor profiles window gets an *Agent profile* row; switching editor profiles activates the chosen agent profile (with *Undo*). *None* touches nothing.
+- **S4** · Design accepted («Si y crea una rama para esto»): profile button in the chat (only with more than one profile; says where it comes from), precedence chat → project → editor profile → default always visible, pin to a project and share with the repository (respecting folder trust), *Agent profiles* in *Cloud sync*, translation into the 13 languages.
 
-- **S5** · (2026-12-03) «Permitir subir imagenes para los agentes a parte del icono» → al elegir el icono de un perfil también se puede usar una imagen (*Use a picture…*): se recorta en cuadrado, se guarda pequeña (96 px) en el perfil del editor y sale redonda en la lista, en la cabecera del perfil y en el botón del chat. *Remove the picture* vuelve al icono. Renombrar, duplicar o borrar el perfil se lleva la imagen con él.
+- **S5** · (2026-12-03) «Permitir subir imagenes para los agentes a parte del icono» → when choosing a profile icon you can also use a picture (*Use a picture…*): it is cropped to a square, stored small (96 px) in the editor profile, and shown round in the list, in the profile header and on the chat button. *Remove the picture* goes back to the icon. Renaming, duplicating or deleting the profile takes the picture with it.
 
 ## Tasks
 
-| ID | Specs | Ruta | Estado | Commit |
+| ID | Specs | Path | Status | Commit |
 | --- | --- | --- | --- | --- |
-| T1 | S1 | inline | hecho | `f64fc45c` |
-| T2 | S2, S4 | inline | hecho (sin canal de control: el servicio de perfiles de Gentle se alcanza desde una extensión del chat) | `ea4db50a` |
-| T3 | S2, S4 | inline | hecho | `ea4db50a`, `2123c2eb` |
-| T4 | S3 | inline | hecho | `ea4db50a`, `2123c2eb` |
-| T5 | S4 | inline | hecho (nube); fijar a proyecto va en T3 | `2f64b5ce` |
-| T6 | S1–S4 | inline + traducción en paralelo | hecho (13 idiomas, `l10n check` limpio); What's New en la 2.4.0 | `8ce2f47f` |
+| T1 | S1 | inline | done | `f64fc45c` |
+| T2 | S2, S4 | inline | done (no control channel: the Gentle profiles service is reached from a chat extension) | `ea4db50a` |
+| T3 | S2, S4 | inline | done | `ea4db50a`, `2123c2eb` |
+| T4 | S3 | inline | done | `ea4db50a`, `2123c2eb` |
+| T5 | S4 | inline | done (cloud); pinning to a project is in T3 | `2f64b5ce` |
+| T6 | S1–S4 | inline + parallel translation | done (13 languages, `l10n check` clean); What's New in 2.4.0 | `8ce2f47f` |
 
-- T1: fallos de perfiles del editor (ruta de datos del usuario, estado que debe ser de toda la app).
-- T2: medir y activar el canal de control de Gentle sin ruido en el chat.
-- T3: página *Agents* y botón del chat.
-- T4: fila *Agent profile* en la ventana de perfiles del editor y cambio al cambiar de perfil.
-- T5: nube y fijar a proyecto.
-- T6: traducciones, What's New, docs y reporte.
+- T1: editor profile defects (user data path, state that should belong to the whole app).
+- T2: measure and enable Gentle's control channel without noise in the chat.
+- T3: *Agents* page and chat button.
+- T4: *Agent profile* row in the editor profiles window and switching profiles.
+- T5: cloud and pinning to a project.
+- T6: translations, What's New, docs and report.
 
 ## Log
 
-- **L1** (2026-11-18) · Petición original: «Los perfilers de picode que son los mismos que en vscode funcionan bien? hay que hacerles algo con todo lo que tenemos? A parte se que gentle-ai tiene perfiles ahora, ¿se podrían integrar?»
+- **L1** (2026-11-18) · Original request: «Los perfilers de picode que son los mismos que en vscode funcionan bien? hay que hacerles algo con todo lo que tenemos? A parte se que gentle-ai tiene perfiles ahora, ¿se podrían integrar?»
 - **L2** (2026-11-19) · «y usar los perfiles de vscode en picode (que ya viene integrado) e incluir ahí los de gentle-ai junto a sus sleectores o algo así?» · «Piensalo bien, dale una buena vuelta de como todo debería ir integrado, revisa todo» · «Dale una pensada a toda la parte del diseño» · «Si y crea una rama para esto».
-- **L3** · Hallazgos de la revisión:
-  - El pi interno es uno por instalación (`runtime.ts:179`); todos los perfiles del editor lo comparten. Gentle guarda sus perfiles en `<pi>/gentle-ai/profiles.json` porque PiCode fija `GENTLE_PI_CONFIG_HOME` (`product-env.ts:45`).
-  - Cambiar de perfil del editor reinicia las extensiones sin recargar la ventana (`userDataProfileManagement.ts:177-210`).
-  - `extension.ts:2707` calcula la carpeta de datos subiendo tres niveles desde `globalStorageUri`; en un perfil que no es el de serie acaba en `User/profiles`.
-  - Aplicar un perfil de Gentle reescribe varios ficheros con rollback; solo hay API para ello en el canal de control (`gentle-desktop-rpc.ts`), que hoy se filtra (`product-packages.ts:76`).
-  - La sincronización no lleva `gentle-ai/` (`piProfileSync.ts:54-56`).
-- **L4** (2026-11-19) · Cambio de plan en T2: no hace falta activar el canal de control de Gentle Desktop. `gentle-ai.ts` responde al servicio `gentle:desktop:profiles-service` en el bus de eventos de pi, y pi comparte un bus por sesión entre las extensiones de los paquetes y las del editor (`resource-loader.js`, `loadExtensionFromFactory`). Una extensión mínima por chat guarda el contexto de la sesión y pide a Gentle que aplique.
-- **L5** · Pruebas: `agent-profiles.test.ts` (13) y `agent-profiles-live.test.ts` (9) pasan; el conector entero, 977/978. El que falla (`status-layout.test.ts:93`) mira `picodeStatusSection.ts`, que esta rama no toca. Comprobación de tipos del editor y del conector, limpias.
-- **L6** · Pendiente o sin verificar: no se probó en una build en marcha (el canal con Gentle de verdad, el botón del chat y la fila de *Profiles*); los modelos de respaldo se ven pero no se editan; exportar e importar perfiles a fichero sigue en el terminal; *What's New* se añade con la release. En un repositorio fijado, Gentle hace que *Make default* cambie solo la fijación local, no el predeterminado global.
-- **L7** (2026-11-19) · Hecho tras la prueba del dueño («todo bien, sigue»): el botón del perfil en el chat abre un desplegable como el del razonamiento (`6271d203`); gentle-pi 4.9.0 (`90953637`); interruptor *Agent / Editor* en la barra de título (`3638a9d4`); y los modelos de respaldo se editan desde la página: un botón por agente y otro para «todos los agentes sin uno propio», que abre la lista en orden para subir, quitar o añadir (`efcce600`, 4 pruebas nuevas, 17 en total). Sigue pendiente: exportar e importar perfiles a fichero (terminal de Gentle), *What's New* con la release, y comprobar si gentle-pi 4.9.0 aplica el agente principal del perfil fijado a un proyecto (la marca *This project* dice que no).
-- **L8** (2026-11-20) · «Me voy a la cama, prueba tu, tienes acceso al pc total en lo que necesites, quiero que esté funcionando bien, haz las pruebas en el editor y rebuidlea lo que necesites». Probado en la build portable, manejando la ventana por su puerto de depuración (las capturas de pantalla del sistema salían en gris): el interruptor *Agent / Editor* en los dos sentidos; la página de perfiles (elegir, *Make default*, menú ⋯); los modelos de respaldo (añadir, no ofrecer uno repetido, subir, quitar, guardado en `profile-fallbacks.json`); el botón del chat y su desplegable, *Only for this chat* con un chat en marcha y vuelta al predeterminado; gentle-pi 4.9.0 instalado y respondiendo. Arreglado (`b844c2da`): el botón del chat no se enteraba de un cambio hecho en la página; las filas con respaldos se descuadraban; «Guardado» salía en amarillo de aviso; y la nota nueva de gentle-pi 4.9.0 «started with profile…» se oculta cuando el perfil no cambia nada. Comprobado en el código de gentle-pi 4.9.0 que un perfil fijado a un proyecto también mueve el agente principal de los chats nuevos: la marca *This project* se corrige.
-- **L9** (2026-11-20) · Sale en la release 2.4.0, en los tres canales («sube todo a una neuva release en todos los canales»), con tres páginas de *What's New* (perfiles de agentes, el interruptor *Agent / Editor* y la sincronización por partes), en el editor y en la web. La sincronización de los agentes por partes y sin claves (ADR-041, adenda 1) va en la misma release. Siguen pendientes: exportar e importar perfiles a fichero.
+- **L3** · Review findings:
+  - The internal pi is one per installation (`runtime.ts:179`); all editor profiles share it. Gentle stores its profiles in `<pi>/gentle-ai/profiles.json` because PiCode sets `GENTLE_PI_CONFIG_HOME` (`product-env.ts:45`).
+  - Switching editor profiles restarts extensions without reloading the window (`userDataProfileManagement.ts:177-210`).
+  - `extension.ts:2707` computes the data folder by going up three levels from `globalStorageUri`; in a non-default profile it ends up in `User/profiles`.
+  - Applying a Gentle profile rewrites several files with rollback; the only API for that is in the control channel (`gentle-desktop-rpc.ts`), which is filtered out today (`product-packages.ts:76`).
+  - Sync does not include `gentle-ai/` (`piProfileSync.ts:54-56`).
+- **L4** (2026-11-19) · Plan change in T2: there is no need to enable the Gentle Desktop control channel. `gentle-ai.ts` answers the `gentle:desktop:profiles-service` service on pi's event bus, and pi shares one bus per session between package extensions and editor extensions (`resource-loader.js`, `loadExtensionFromFactory`). A minimal extension per chat stores the session context and asks Gentle to apply it.
+- **L5** · Tests: `agent-profiles.test.ts` (13) and `agent-profiles-live.test.ts` (9) pass; the whole connector, 977/978. The failing one (`status-layout.test.ts:93`) checks `picodeStatusSection.ts`, which this branch does not touch. Type checks for the editor and the connector are clean.
+- **L6** · Pending or unverified: not tested in a running build (the channel with Gentle for real, the chat button and the *Profiles* row); fallback models are shown but not edited; exporting and importing profiles to a file is still in the terminal; *What's New* is added with the release. In a pinned repository, Gentle makes *Make default* change only the local pin, not the global default.
+- **L7** (2026-11-19) · Done after the owner's test («todo bien, sigue»): the profile button in the chat opens a dropdown like the reasoning one (`6271d203`); gentle-pi 4.9.0 (`90953637`); *Agent / Editor* switch in the title bar (`3638a9d4`); and fallback models are edited from the page: one button per agent and one for "all agents without one of their own", which opens the list in order to move up, remove or add (`efcce600`, 4 new tests, 17 in total). Still pending: exporting and importing profiles to a file (Gentle terminal), *What's New* with the release, and checking whether gentle-pi 4.9.0 applies the main agent of the profile pinned to a project (the *This project* badge says it does not).
+- **L8** (2026-11-20) · «Me voy a la cama, prueba tu, tienes acceso al pc total en lo que necesites, quiero que esté funcionando bien, haz las pruebas en el editor y rebuidlea lo que necesites». Tested in the portable build, driving the window through its debugging port (system screenshots came out grey): the *Agent / Editor* switch in both directions; the profiles page (choose, *Make default*, ⋯ menu); fallback models (add, do not offer a duplicate, move up, remove, saved in `profile-fallbacks.json`); the chat button and its dropdown, *Only for this chat* with a running chat and back to the default; gentle-pi 4.9.0 installed and responding. Fixed (`b844c2da`): the chat button did not notice a change made on the page; rows with fallbacks were misaligned; "Saved" came out in warning yellow; and gentle-pi 4.9.0's new note "started with profile…" is hidden when the profile changes nothing. Checked in gentle-pi 4.9.0's code that a profile pinned to a project also moves the main agent of new chats: the *This project* badge is corrected.
+- **L9** (2026-11-20) · Ships in release 2.4.0, on all three channels («sube todo a una neuva release en todos los canales»), with three *What's New* pages (agent profiles, the *Agent / Editor* switch and partial sync), in the editor and on the web. Sync of agents by parts and without keys (ADR-041, addendum 1) goes in the same release. Still pending: exporting and importing profiles to a file.

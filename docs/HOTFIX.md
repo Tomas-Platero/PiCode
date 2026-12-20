@@ -1,152 +1,150 @@
-# 🩹 Actualizaciones pequeñas: hotfix, minor update y release
+# 🩹 Small updates: hotfix, minor update and release
 
-Cómo llega a la gente un arreglo sin que tenga que bajar la app entera, y qué protege que
-nunca se quede peor de lo que estaba. La decisión está en [ADR-034](DECISIONS.md); la frase
-del dueño y su traducción, en [`AGENTS.md`](../AGENTS.md).
+How a fix reaches people without them having to download the whole app, and what protects it
+from ever ending up worse than it was. The decision is in [ADR-034](DECISIONS.md); the owner's
+sentence and its translation, in [`AGENTS.md`](../AGENTS.md).
 
 > *"Hay que pensar un sistema de hotfixes rápidos para esto que no sea rebuildeando todo."*
 > *"No quiero subir una 0.3.2 a 0.3.3 y encontrarme problemas y errores."*
 
-## 🧭 La idea
+## 🧭 The idea
 
-Cada release es una versión de verdad (`0.5.0` → `0.5.1` → `0.6.0`). Lo único que cambia es
-**cómo le llega a cada persona**:
+Every release is a real version (`0.5.0` → `0.5.1` → `0.6.0`). The only thing that changes is
+**how it reaches each person**:
 
-| Quien está en… | Recibe |
+| Who is on… | Receives |
 | --- | --- |
-| la versión anterior exacta, con la app portable | un **zip pequeño** con solo los ficheros que cambiaron |
-| cualquier otra versión, o con instalador | la release completa de siempre |
-| cualquier caso en que el zip pequeño falle | la release completa, sola y sin avisar de nada raro |
+| the exact previous version, with the portable app | a **small zip** with only the files that changed |
+| any other version, or with an installer | the usual full release |
+| any case where the small zip fails | the full release, alone and without warning of anything strange |
 
-El resultado es **idéntico** en los tres casos: los mismos ficheros, la misma versión. No hay
-contador de «fixes» ni numeración aparte.
+The result is **identical** in all three cases: the same files, the same version. There's no
+"fixes" counter or separate numbering.
 
-## 🏷️ Las etiquetas
+## 🏷️ The labels
 
-La etiqueta la pone el pipeline mirando los cambios (`node build/release.mjs kind`); el dueño
-puede cambiarla con la variable `UPDATE_KIND_OVERRIDE` del repositorio.
+The pipeline sets the label by looking at the changes (`node build/release.mjs kind`); the owner
+can change it with the repository variable `UPDATE_KIND_OVERRIDE`.
 
-| Etiqueta | Cuándo | Número |
+| Label | When | Number |
 | --- | --- | --- |
-| **Hotfix** | solo arreglos, rendimiento y mantenimiento | sube el último dígito |
-| **Minor update** | hay alguna novedad (`feat`) | sube el del medio |
-| **Release** | no cabe en un zip pequeño: toca el motor, dependencias, pi o la identidad | el que decida el dueño |
+| **Hotfix** | fixes, performance and maintenance only | raises the last digit |
+| **Minor update** | there's some new feature (`feat`) | raises the middle one |
+| **Release** | doesn't fit in a small zip: touches the engine, dependencies, pi or the identity | whatever the owner decides |
 
-La etiqueta no decide la descarga: una Minor update puede llegar como zip pequeño, y un Hotfix
-puede llegar entero si hace falta. En el editor se lee «Latest Version: Minor update 0.5.0».
+The label doesn't decide the download: a Minor update can arrive as a small zip, and a Hotfix
+can arrive whole if needed. In the editor it reads "Latest Version: Minor update 0.5.0".
 
-Un **Hotfix** no espera las 120 h de `update.minReleaseAge`: se ofrece a las 6 h. La fecha del
-feed no se toca; lo que cambia es la espera. Las demás etiquetas esperan lo de siempre.
+A **Hotfix** doesn't wait the 120 h of `update.minReleaseAge`: it's offered at 6 h. The feed date
+isn't touched; what changes is the wait. The other labels wait the usual.
 
-## ✅ Qué puede viajar en un zip pequeño
+## ✅ What can travel in a small zip
 
-Es una **lista de lo permitido**, no de prohibiciones: lo que no está en la lista obliga a
-release completa, sin que nadie tenga que acordarse.
+It's a **list of what's allowed**, not of what's forbidden: anything not on the list forces a
+full release, without anyone having to remember.
 
-| Entra | No entra (→ release completa) |
+| Goes in | Doesn't go in (→ full release) |
 | --- | --- |
-| `resources/app/out/` (el editor, el chat, las pantallas, los estilos) | Electron: el `.exe`, las `.dll`, `.pak`, `locales`, snapshots |
-| `resources/app/extensions/` (incluido el conector `extensions/picode`) | dependencias (`node_modules.asar`, módulos nativos `.node`) |
-| `resources/app/resources/` (iconos y medios) | pi y sus paquetes fijados (`resources/pi-runtime`) |
-| `resources/onboarding/` (el asistente de primer arranque) | engram (`resources/memory`) |
-| `product.json` y `package.json`, **solo** los campos `version`, `picodeVersion`, `commit`, `date` y `checksums` | la identidad del producto (nombre, AppId, mutex, `updateUrl`…) |
+| `resources/app/out/` (the editor, the chat, the screens, the styles) | Electron: the `.exe`, the `.dll`, `.pak`, `locales`, snapshots |
+| `resources/app/extensions/` (including the `extensions/picode` connector) | dependencies (`node_modules.asar`, native modules `.node`) |
+| `resources/app/resources/` (icons and media) | pi and its pinned packages (`resources/pi-runtime`) |
+| `resources/onboarding/` (the first-run wizard) | engram (`resources/memory`) |
+| `product.json` and `package.json`, **only** the `version`, `picodeVersion`, `commit`, `date` and `checksums` fields | the product identity (name, AppId, mutex, `updateUrl`…) |
 
-Además, ningún fichero `.exe .dll .node .asar .pak .dat .bin .so .dylib .sys .msi` viaja
-nunca, aunque esté en una carpeta permitida. Un cambio que migre datos del usuario (chats,
-ajustes, `~/.engram`) tampoco entra: **deshacer** devuelve los ficheros, no los datos que ya se
-transformaron. Esa regla no la puede comprobar una herramienta; la aplica quien revisa el
-cambio.
+Also, no `.exe .dll .node .asar .pak .dat .bin .so .dylib .sys .msi` file ever travels, even if
+it's in an allowed folder. A change that migrates user data (chats, settings, `~/.engram`)
+doesn't go in either: **undoing** gives the files back, not the data that was already
+transformed. That rule can't be checked by a tool; it's applied by whoever reviews the change.
 
-Para añadir una carpeta a la lista hay que cambiar `DELTA_ALLOWED_PREFIXES` en
-[`deltaPackage.ts`](../src/vs/platform/update/node/deltaPackage.ts) y apuntarlo en el ADR.
+To add a folder to the list you have to change `DELTA_ALLOWED_PREFIXES` in
+[`deltaPackage.ts`](../src/vs/platform/update/node/deltaPackage.ts) and note it in the ADR.
 
-## 🛡️ Qué protege a la persona
+## 🛡️ What protects the person
 
-| Qué podría pasar | Qué lo cubre |
+| What could happen | What covers it |
 | --- | --- |
-| el zip es para otra versión | el editor compara la versión y, fichero a fichero, que el original es el esperado; si no, descarga la completa |
-| alguien manipula el zip o el servidor | el manifiesto va **firmado** (Ed25519); sin firma válida con la clave del producto, no se aplica |
-| el zip trae una ruta que sale de la carpeta (`..`, absoluta, `C:`) | se rechaza todo el paquete antes de tocar nada |
-| el zip se corta o se corrompe | comprobación SHA-256 del zip y de cada fichero, antes y después de copiarlo |
-| se aplica a medias | se aplica sobre una **copia** de la instalación, no sobre la que está abierta; si algo falla, la copia se borra y no pasó nada |
-| Windows no deja cambiar ficheros abiertos | el cambio se hace con la app cerrada, por un script que espera a que termine |
-| la versión nueva no arranca | el script no borra la anterior hasta que la nueva **demuestra que arrancó**; si en unos 3 minutos no lo hace, la mata y **vuelve a poner la anterior con el perfil** |
-| el perfil portable (`data/`) | nunca está en el zip y siempre se conserva |
+| the zip is for another version | the editor compares the version and, file by file, that the original is the expected one; if not, it downloads the full one |
+| someone tampers with the zip or the server | the manifest is **signed** (Ed25519); without a valid signature with the product key, it isn't applied |
+| the zip brings a path that leaves the folder (`..`, absolute, `C:`) | the whole package is rejected before touching anything |
+| the zip is cut off or corrupted | SHA-256 check of the zip and of every file, before and after copying it |
+| it's applied halfway | it's applied on a **copy** of the installation, not on the open one; if anything fails, the copy is deleted and nothing happened |
+| Windows doesn't let open files be changed | the change is made with the app closed, by a script that waits for it to finish |
+| the new version doesn't start | the script doesn't delete the previous one until the new one **proves it started**; if it doesn't within about 3 minutes, it kills it and **puts the previous one back with the profile** |
+| the portable profile (`data/`) | it's never in the zip and is always kept |
 
-La prueba de que la versión nueva arrancó es: el script deja un `update-verify`; el editor,
-con la ventana abierta unos segundos, lo borra y escribe `data/.update-ok`. Es una prueba de
-**arranque**, no de que cada pantalla funcione.
+The proof that the new version started is: the script leaves an `update-verify`; the editor,
+with the window open for a few seconds, deletes it and writes `data/.update-ok`. It's a test of
+**startup**, not that every screen works.
 
-## 🏗️ Cómo se hace (CI)
+## 🏗️ How it's done (CI)
 
-El paso «Make the small update…» de [`release.yml`](../.github/workflows/release.yml), con cada release:
+The "Make the small update…" step of [`release.yml`](../.github/workflows/release.yml), with every release:
 
-1. baja la release **anterior** del canal (todavía no se ha borrado) y comprueba su hash;
-2. `node build/hotfix.mjs make` compara las dos builds reales y genera el paquete, firmado;
-3. `node build/hotfix.mjs check` **prueba la equivalencia**: copia la build vieja, le aplica el
-   paquete y compara el resultado con la build nueva, fichero a fichero. Si no son idénticas,
-   no se publica el paquete (y se avisa en el run);
-4. lo sube como un fichero más de la release y lo anuncia en el feed (`delta`, `kind`).
+1. downloads the **previous** release of the channel (not deleted yet) and checks its hash;
+2. `node build/hotfix.mjs make` compares the two real builds and generates the package, signed;
+3. `node build/hotfix.mjs check` **tests equivalence**: copies the old build, applies the
+   package to it and compares the result with the new build, file by file. If they aren't
+   identical, the package isn't published (and a notice appears in the run);
+4. uploads it as one more file in the release and announces it in the feed (`delta`, `kind`).
 
-Cualquier fallo en esos pasos acaba igual: **sin paquete pequeño** y la release completa, que
-siempre sirve. Nunca se publica un paquete sin comprobar.
+Any failure in those steps ends the same way: **no small package** and the full release, which
+always works. A package is never published without checking.
 
-El paquete sale de las dos builds completas, así que **no evita construir la release**; evita
-que la gente la descargue entera. Para ver un cambio mientras se trabaja sigue valiendo
-`build/build-fast.sh` (sin comprobación de tipos) o el bucle de `docs/howto-build.md`.
+The package comes from the two full builds, so **it doesn't avoid building the release**; it avoids
+people downloading it whole. To see a change while working, `build/build-fast.sh` (without type
+checking) or the loop in `docs/howto-build.md` still works.
 
-> 🩹 **Corregido el 2026-10-28:** desde 0.5.1 el paso decía siempre «la release anterior no coincide con su hash» y
-> todas las releases salían enteras. Causa: la carpeta de trabajo estaba en `RUNNER_TEMP` (`D:\a\_temp`); con esas
-> barras `sha256sum` antepone una `\` al hash y `require()` pierde la unidad. Ahora el trabajo va en una carpeta
-> relativa del repositorio y el hash se lee por la entrada estándar. Comprobado en un runner de verdad, de punta a
-> punta (zip pequeño firmado, ficheros idénticos). Un fallo así sale ahora como aviso (`::warning::`), no como nota.
+> 🩹 **Fixed on 2026-10-28:** since 0.5.1 the step always said "the previous release doesn't match its hash" and
+> every release came out whole. Cause: the working folder was in `RUNNER_TEMP` (`D:\a\_temp`); with those
+> backslashes `sha256sum` prepends a `\` to the hash and `require()` loses the drive. Now the work goes in a
+> folder relative to the repository and the hash is read from standard input. Checked on a real runner, end to
+> end (signed small zip, identical files). A failure like that now comes out as a warning (`::warning::`), not as a note.
 >
-> 🧱 **Y el ruido de compilación (2026-10-28):** con el hash ya bien, 0.5.4 seguía saliendo entera porque cada build
-> cambia bytes de los binarios sin cambiar lo que hacen: la hora de enlazado y el GUID de depuración de cada `.exe`/`.node`,
-> el número de versión que se estampa en todos, el commit y la versión del lanzador `bin/picode`, y el orden de los
-> ficheros dentro de `node_modules.asar`. `build/hotfix.mjs` ahora reconoce esas diferencias (y solo esas) y **deja la
-> copia que ya tiene la persona**; el zip no los lleva. El CLI (`bin/*-cli*`) se recompila con identificadores nuevos en
-> cada build: se conserva solo si `cli/` no cambió entre las dos releases. `check` vuelve a probar cada fichero conservado.
-> Medido con las builds reales 0.5.3 → 0.5.4: 28 binarios conservados, 15 ficheros en el zip (~48 MB sin comprimir frente
-> a 275 MB). Las pruebas de `build/hotfix.test.mjs` corren ahora dentro del paso; si fallan, no hay zip pequeño.
+> 🧱 **And the build noise (2026-10-28):** with the hash right, 0.5.4 still came out whole because every build
+> changes bytes in the binaries without changing what they do: the link time and debug GUID of each `.exe`/`.node`,
+> the version number stamped into all of them, the commit and version of the `bin/picode` launcher, and the order of
+> the files inside `node_modules.asar`. `build/hotfix.mjs` now recognises those differences (and only those) and **leaves
+> the copy the person already has**; the zip doesn't carry them. The CLI (`bin/*-cli*`) is recompiled with new
+> identifiers on every build: it's kept only if `cli/` didn't change between the two releases. `check` tests each kept file again.
+> Measured with the real builds 0.5.3 → 0.5.4: 28 binaries kept, 15 files in the zip (~48 MB uncompressed versus
+> 275 MB). The `build/hotfix.test.mjs` tests now run inside the step; if they fail, there's no small zip.
 
-## 🔑 La clave de firma
+## 🔑 The signing key
 
-- La parte **pública** vive en `product.json` (`hotfixPublicKey`).
-- La parte **privada** es el secreto del repositorio `HOTFIX_SIGNING_KEY` (el contenido del `.pem`).
-  **Es obligatorio:** el pipeline lo comprueba al empezar (`check-signing-key`) y se para si falta o no
-  coincide con la pública, porque también firma el aviso de actualización completa (ADR-040).
-- Se crea con `node build/hotfix.mjs keygen --out <fichero.pem>`, que imprime la clave pública.
-- Cambiar de clave exige una **release completa** con la nueva pública dentro: los paquetes
-  firmados con la nueva no valen para quien lleve la vieja.
+- The **public** part lives in `product.json` (`hotfixPublicKey`).
+- The **private** part is the repository secret `HOTFIX_SIGNING_KEY` (the contents of the `.pem`).
+  **It's required:** the pipeline checks it at the start (`check-signing-key`) and stops if it's missing or doesn't
+  match the public one, because it also signs the full update notice (ADR-040).
+- It's created with `node build/hotfix.mjs keygen --out <file.pem>`, which prints the public key.
+- Changing the key requires a **full release** with the new public key inside: packages
+  signed with the new one aren't valid for anyone still on the old one.
 
-## 🧪 Cómo se prueba
+## 🧪 How it's tested
 
 ```bash
 node --test build/hotfix.test.mjs
 ```
 
-Doce pruebas, sin simulaciones: rutas permitidas y prohibidas, paquete y equivalencia, cambios
-del motor / dependencias / pi / identidad (rechazados), fichero manipulado, original distinto
-del esperado, firma (falta, manipulada, de otra clave) y el script de cambio de carpeta en
-Windows, tanto cuando la versión nueva arranca como cuando no.
+Twelve tests, without mocks: allowed and forbidden paths, package and equivalence, engine /
+dependency / pi / identity changes (rejected), tampered file, original different from expected,
+signature (missing, tampered, from another key) and the folder change script on Windows, both
+when the new version starts and when it doesn't.
 
-## ⚠️ Límites conocidos
+## ⚠️ Known limits
 
-- **Solo la versión portable** recibe el zip pequeño. La instalada (Inno) se actualiza con su
-  instalador; no tiene sentido darle una carpeta de cambios.
-- **Solo desde la versión anterior.** La regla de «una sola release por canal» borra las
-  anteriores; quien esté dos versiones atrás recibe la completa.
-- **Pi, engram y las dependencias** nunca viajan en un zip pequeño (ver la tabla). Cuando se
-  mire qué hay en `resources/pi-runtime`, puede abrirse esa puerta con su propia comprobación.
-- **La prueba de arranque no es una prueba funcional:** una pantalla rota que no impida abrir
-  la ventana no se deshace sola.
-- **No hay aún canal para empujar un arreglo a quien ya tiene la última versión** sin subir el
-  número: cada hotfix es una versión nueva.
-- **Cuando la versión interna cambia de longitud** (`1.142.9` → `1.142.10`, `1.142.99` → `1.142.100`)
-  la release sale entera: esa versión va estampada en todos los binarios, y con otra longitud se
-  mueve el resto del fichero, así que ya no se puede probar que solo cambió el sello. Pasó en 0.5.6;
-  las siguientes (`1.142.10` → `1.142.11`…) vuelven a llevar zip pequeño.
+- **Only the portable version** receives the small zip. The installed one (Inno) updates with its
+  installer; giving it a folder of changes makes no sense.
+- **Only from the previous version.** The "one release per channel" rule deletes previous
+  ones; anyone two versions behind receives the full one.
+- **Pi, engram and dependencies** never travel in a small zip (see the table). When we
+  look at what's in `resources/pi-runtime`, that door can be opened with its own check.
+- **The startup test isn't a functional test:** a broken screen that doesn't stop the window
+  opening doesn't undo itself.
+- **There's no channel yet to push a fix to whoever already has the latest version** without raising the
+  number: every hotfix is a new version.
+- **When the internal version changes length** (`1.142.9` → `1.142.10`, `1.142.99` → `1.142.100`)
+  the release comes out whole: that version is stamped into all binaries, and with a different length the rest of the file shifts, so you can no longer prove only the stamp changed. It happened in 0.5.6;
+  the following ones (`1.142.10` → `1.142.11`…) carry a small zip again.
 
 ## 📱 Remote Mobile
 

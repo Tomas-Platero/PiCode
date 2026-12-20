@@ -1,28 +1,28 @@
-# ☁️ Copias a salvo y memoria en todas partes (Pro)
+# ☁️ Safe copies and memory everywhere (Pro)
 
-Las dos apagadas de serie (*Settings › Chat and agent*) y sin cambios en el servidor: usan recursos nuevos de la API de sync (`picodeSafeCopies`, `picodeMemory`), que ya exige Pro y cifra lo que guarda.
+Both off by default (*Settings › Chat and agent*) and no changes on the server: they use new sync API resources (`picodeSafeCopies`, `picodeMemory`), which already require Pro and encrypt what they store.
 
-## Copias a salvo
+## Safe copies
 
-- Tras cada respuesta que cambia archivos, se envían tal como quedaron.
-- No viajan los archivos con claves o contraseñas por su nombre (`.env*`, `*.pem`, `*.key`, `auth.json`…) ni lo que ignora `.gitignore`.
-- Hasta unos 3 MB por respuesta; el servidor conserva las 20 más recientes.
-- *PiCode: Recover Files from the Cloud* las baja a una carpeta nueva; nunca sobrescribe.
+- After each response that changes files, they are sent as they ended up.
+- Files with keys or passwords are not sent by their name (`.env*`, `*.pem`, `*.key`, `auth.json`…) nor what `.gitignore` ignores.
+- Up to about 3 MB per response; the server keeps the 20 most recent.
+- *PiCode: Recover Files from the Cloud* downloads them to a new folder; never overwrites.
 
-## Memoria en todas partes
+## Memory everywhere
 
-- Al abrir y cada 30 minutos: importa lo último de la nube y envía la memoria entera si cambió. La fusión la hace el propio engram (`export` / `import`); importar dos veces no duplica (comprobado el 2026-12-11 con un almacén de prueba).
-- La memoria exportada incluye también los mensajes escritos a PiCode y a otros agentes que comparten el almacén; el ajuste y la política de privacidad lo dicen.
-- *PiCode: Sync Memory Now* lo hace al momento.
-- Límite actual: 3 MB comprimidos.
+- On opening and every 30 minutes: imports the latest from the cloud and sends the whole memory if it changed. Merging is done by engram itself (`export` / `import`); importing twice does not duplicate (checked on 2026-12-11 with a test store).
+- Exported memory also includes messages written to PiCode and to other agents sharing the store; the setting and the privacy policy say so.
+- *PiCode: Sync Memory Now* does it immediately.
+- Current limit: 3 MB compressed.
 
-## Sin probar
+## Not tested
 
-Contra la nube real: hace falta una cuenta Pro.
+Against the real cloud: requires a Pro account.
 
-## Comentarios de tu cliente
+## Your client's comments
 
-- En la página del enlace, una caja *Comments* debajo del archivo: se escribe y se envía, sin cuenta. Hasta 1.000 letras y 100 comentarios sin atender por enlace.
-- Solo el dueño los lee. En PiCode sale un aviso (se mira cada 10 minutos) y *PiCode: Comments on Shared Files* deja: pedir el arreglo (queda escrito en el chat, sin enviar), poner la versión nueva en el mismo enlace o marcarlo como hecho.
-- Servidor: `POST /api/v1/share/:id/comments` (público), `GET /api/v1/share/comments`, `DELETE /api/v1/share/:id/comments/:comment`, `PUT /api/v1/share/:id`.
-- Sin desplegar: hasta publicar servidor y web no funciona.
+- On the link page, a *Comments* box below the file: write and send, no account. Up to 1,000 characters and 100 unattended comments per link.
+- Only the owner reads them. In PiCode a notice appears (checked every 10 minutes) and *PiCode: Comments on Shared Files* offers: request the fix (leaves it written in the chat, unsent), put the new version on the same link or mark it as done.
+- Server: `POST /api/v1/share/:id/comments` (public), `GET /api/v1/share/comments`, `DELETE /api/v1/share/:id/comments/:comment`, `PUT /api/v1/share/:id`.
+- Not deployed: until server and web are published it does not work.

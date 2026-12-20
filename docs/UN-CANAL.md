@@ -1,62 +1,62 @@
-# Un solo canal: estable
+# One channel: stable
 
-Objetivo: PiCode se publica solo en el canal estable; beta y experimental se retiran y su gente pasa a estable con sus datos. Se prueba con builds locales (*PiCode Dev*). Rama: `feat/single-channel`. Entrega: `ask-on-risk`. Pruebas: `node --test` sobre `build/*.test.mjs` y los tests del editor.
+Goal: PiCode is published only on the stable channel; beta and experimental are retired and their people move to stable with their data. Testing is done with local builds (*PiCode Dev*). Branch: `feat/single-channel`. Delivery: `ask-on-risk`. Tests: `node --test` over `build/*.test.mjs` and the editor tests.
 
-> Nota (2026-12-20): *PiCode Dev* se quitó el 2026-11-30. `npm run build` saca PiCode portable, el mismo producto que se publica (ADR-048, adenda 1). Este documento se conserva como registro de la decisión.
+> Note (2026-12-20): *PiCode Dev* was removed on 2026-11-30. `npm run build` produces PiCode portable, the same product that's published (ADR-048, addendum 1). This document is kept as a record of the decision.
 
 ## Specs
 
-- **S1** — Un solo canal público. L1: *"sería posible crear solo un canal (estable) y quitar beta y exp? y pasar los que eran beta o experimental a estable?"*
-- **S2** — Se prueba en local antes de publicar. L2: *"Exactos las build locales son para experimentar luego cuando yo veo que todo está bien se saca la release."* Una build local tiene su propia identidad (*PiCode Dev*): su nombre, sus datos, su instalación y ninguna actualización; nunca pisa el PiCode instalado.
-- **S3** — Quien está en beta o experimental pasa a estable con sus datos: ajustes, cuenta, extensiones, conversaciones y el perfil de pi. Lo que ya tenga en estable se queda (no se pisa nada).
-- **S4** — La última versión de beta y experimental es el puente: avisa y, con un botón, instala estable y se cierra. Estable trae lo de la versión vieja la primera vez que arranca, y ofrece quitarla.
-- **S5** — Las releases salen solo como `vX.Y.Z` en `master`: sin prerreleases, sin winget de beta, el bot de versiones fusiona en `master`.
-- **S6** — Quien tarde en abrir su beta o experimental sigue recibiendo el puente: sus avisos se siguen sirviendo aunque se borren las ramas.
-- **S7** — AGENTS.md, `docs/`, README, la wiki y las memorias hablan de un solo canal.
+- **S1** — One public channel. L1: *"sería posible crear solo un canal (estable) y quitar beta y exp? y pasar los que eran beta o experimental a estable?"*
+- **S2** — Tested locally before publishing. L2: *"Exactos las build locales son para experimentar luego cuando yo veo que todo está bien se saca la release."* A local build has its own identity (*PiCode Dev*): its name, its data, its installation and no updates; it never overwrites the installed PiCode.
+- **S3** — People on beta or experimental move to stable with their data: settings, account, extensions, conversations and the pi profile. Whatever they already have in stable stays (nothing is overwritten).
+- **S4** — The last version of beta and experimental is the bridge: it warns and, with a button, installs stable and closes. Stable brings over the old version's data the first time it starts, and offers to remove it.
+- **S5** — Releases ship only as `vX.Y.Z` on `master`: no prereleases, no beta winget, the versions bot merges into `master`.
+- **S6** — People who are slow to open their beta or experimental keep receiving the bridge: its notices keep being served even after the branches are deleted.
+- **S7** — AGENTS.md, `docs/`, README, the wiki and the memories talk about a single channel.
 
 ## Tasks
 
-| ID | Specs | Ruta | Estado | Evidencia |
+| ID | Specs | Route | Status | Evidence |
 |---|---|---|---|---|
-| T1 | S2 | inline | hecho | `npm run build` sella *PiCode Dev*: `.picode-dev`, AppId propio, sin `updateUrl` (sello probado para dev, stable y experimental) |
-| T2 | S3, S4 | inline | hecho, sin probar en real | importador y puente; 14 pruebas de la copia en verde (tras la revisión); tipos sin errores nuevos; textos en los 13 idiomas (`l10n check` en verde) |
-| T3 | S5 | inline | hecho | los feeds aterrizan en `master`; el pipeline rechaza versiones con sufijo (`3.1.0-beta`), el build solo conoce `stable` y `dev`, el generador del feed rechaza `beta` y `experimental` (prueba en `build/release.test.mjs`) y winget solo recibe `TomasPlatero.PiCode` |
-| T4 | S6 | inline | hecho, sin desplegar | el servidor sirve los feeds de `beta` y `experimental` desde `master` (15 pruebas en verde); **desplegar solo tras el paso 2** |
-| T5 | S7 | inline | hecho | AGENTS.md, ADR-048, DISTRIBUTION, RELEASES, README y memorias; **falta** la wiki y la web |
+| T1 | S2 | inline | done | `npm run build` stamps *PiCode Dev*: `.picode-dev`, its own AppId, no `updateUrl` (stamp tested for dev, stable and experimental) |
+| T2 | S3, S4 | inline | done, not tested for real | importer and bridge; 14 copy tests green (after review); types without new errors; texts in all 13 languages (`l10n check` green) |
+| T3 | S5 | inline | done | feeds land on `master`; the pipeline rejects versions with a suffix (`3.1.0-beta`), the build only knows `stable` and `dev`, the feed generator rejects `beta` and `experimental` (test in `build/release.test.mjs`) and winget only receives `TomasPlatero.PiCode` |
+| T4 | S6 | inline | done, not deployed | the server serves the `beta` and `experimental` feeds from `master` (15 tests green); **deploy only after step 2** |
+| T5 | S7 | inline | done | AGENTS.md, ADR-048, DISTRIBUTION, RELEASES, README and memories; the wiki and the website are **still missing** |
 
-Riesgo: item 5 (entrega: releases, CI, instalador) e item 1 (copia de datos del usuario entre instalaciones).
+Risk: item 5 (delivery: releases, CI, installer) and item 1 (copying user data between installations).
 
-## Orden de publicación
+## Publication order
 
-1. **Estable con el importador** (`v2.5.0` en `master`): sin él, el puente instalaría un estable que no trae nada.
-2. **El puente** en experimental y en beta (`v2.5.0-experimental`, `v2.5.0-beta`). Sus feeds ya aterrizan en `master`.
-3. **Desplegar el servidor de actualizaciones** (`host/cloud/sync-api`): desde ahí, `beta` y `experimental` se sirven desde `master`. Antes del paso 2, dejaría a esa gente sin aviso.
-4. **Retirar los canales**: quitar beta y experimental del pipeline, de `ci.yml` y del bot de versiones (que pasa a `master`), y borrar las ramas.
-5. **La web**: la sección de descargas por canal (no está en este repositorio) y la wiki.
+1. **Stable with the importer** (`v2.5.0` on `master`): without it, the bridge would install a stable that brings nothing.
+2. **The bridge** on experimental and beta (`v2.5.0-experimental`, `v2.5.0-beta`). Its feeds already land on `master`.
+3. **Deploy the updates server** (`host/cloud/sync-api`): from then on, `beta` and `experimental` are served from `master`. Before step 2, it would leave those people without a notice.
+4. **Retire the channels**: remove beta and experimental from the pipeline, from `ci.yml` and from the versions bot (which moves to `master`), and delete the branches.
+5. **The website**: the per-channel downloads section (not in this repository) and the wiki.
 
-## Sin probar todavía
+## Not tested yet
 
-- El puente de verdad: descargar, instalar, abrir estable y cerrarse. Solo se puede probar con un estable publicado que lleve el importador (paso 1), o con un feed de prueba.
-- El importador con una instalación real de experimental (el PiCode del dueño será la primera).
+- The bridge for real: download, install, open stable and close. It can only be tested with a published stable that carries the importer (step 1), or with a test feed.
+- The importer with a real experimental installation (the owner's PiCode will be the first).
 
 ## Log
 
 - **L1** (2026-11-29) — *"sería posible crear solo un canal (estable) y quitar beta y exp? y pasar los que eran beta o experimental a estable?"*
 - **L2** (2026-11-29) — *"Exactos las build locales son para experimentar luego cuando yo veo que todo está bien se saca la release."* · *"Sí, empieza"*.
-- **L3** — Mapa: cada canal es otra instalación (carpeta, `%APPDATA%\PiCode <Canal>`, `~/.picode-<canal>`, AppId propio) y el perfil de pi vive en `<instalación>/data/pi-agent`. Una actualización normal hacia estable instalaría al lado, vacío. Por eso el puente instala estable y es **estable** quien copia los datos al arrancar, con la versión vieja ya cerrada.
-- **L4** — Decisión: *PiCode Dev* usa la calidad `stable` (mismos valores por defecto que lo que se publica) y no lleva `updateUrl` (el actualizador queda apagado).
-- **L5** — Hecho en `feat/single-channel`: T1, T2, T4 y T5; T3 en parte. Pruebas: 9 de la copia (mocha), 15 del servidor (`node --test`), tipos del editor (un único error, en `extHostNotebookStatusCommands.test.ts`, que no se ha tocado), `l10n check` y `docs check`. Las pruebas de la copia se escribieron junto al código: no se vio un RED previo.
-- **L6** — Revisión independiente (riesgo 1 y 5). Tres fallos, corregidos en una tanda:
-  - **B1:** la nota del puente se borraba aunque no se hubiera traído nada, y un estable que ya había arrancado una vez pasaba a "en uso". Ahora la nota se queda hasta que su copia llega, y una marca (`picode-channel-fresh.json`) recuerda que lo que estable escribió mientras esperaba se puede reemplazar.
-  - **B2:** estable esperaba 20 s en cada arranque si una versión vieja seguía abierta. Ahora solo espera a la copia que el usuario movió; las demás quedan para otro arranque, sin esperar. Abierta = su `code.lock` nombra un proceso vivo.
-  - **B3:** la copia corría después de que Chromium cargara su `Local State` (la llave de las claves), así que la cuenta y las conexiones no se habrían podido leer. Ahora corre en `src/main.ts`, antes de que la app esté lista (`picodeChannelImportEarly.ts`). **Sin probar en una instalación real.**
-  - **Además:**
-    - Un estable en uso ya no recoge restos de una versión desinstalada hace tiempo; solo lo que el usuario mueve con el puente.
-    - La bienvenida sale en la primera ventana, no en cada una.
-    - El puente abre estable cuando la vieja ya ha cerrado sus ventanas.
-    - Si estable está abierto, el puente pide cerrarlo en lugar de lanzar el instalador.
-  - Pruebas: 14 en verde. Las de B1 y B2 se escribieron después de la revisión, que mostró los fallos con sus propias sondas; no se ejecutaron contra el código anterior.
-- **L7** (2026-11-29) — *"saca la 3.0.0 digamos como nueva release con todo lo que estabamos haciendo"*, *"recuerda borrar ya las ramas experimental y beta"*, *"yo quiero que cambien todos a stable"*, *"quiero que sea automatico"*, *"y borra toda rama temporal"*. Estable 3.0.0 sale desde `master` (PR #360; la etiqueta se lanzó a mano porque el commit arrastraba un `[skip ci]`). El servidor de actualizaciones ya sirve `beta` y `experimental` desde `master` (comprobado en vivo). Las ramas `beta`, `experimental` y las temporales están borradas. El puente pasa a ser automático y solo instala un estable 3.0.0 o posterior; las dos primeras ejecuciones del puente, que llevaban el botón, se cancelaron antes de publicar nada.
-- **L8** (2026-11-29) — *"ya no quiero releases de exp o beta, yo quiero solo estable"*, *"y borra tags y releases de exp y beta"*. Los instaladores del puente se subieron a la release 3.0.0 (`PiCode-move-from-beta|experimental-setup.exe` y sus `.zip`), los avisos de `updates/beta` y `updates/experimental` apuntan ahí (PR #365; la firma cubre versión y suma, no la dirección: las cuatro siguen verificando y los cuatro enlaces responden 200), y se borraron todas las releases y etiquetas de beta y experimental. En GitHub queda solo la release 3.0.0 y la rama `master`. **Pendiente:** cuando no quede nadie en beta ni experimental, los avisos de `updates/beta` y `updates/experimental` y los ficheros `PiCode-move-from-*`.
-- **L9** (2026-11-29) — *"Sí, quítalo"* (quitar del pipeline el soporte para releases de beta y experimental). `release.yml` para con error si `picodeVersion` lleva sufijo, ya no publica prerreleases ni envía `TomasPlatero.PiCode.Beta` a winget (ese paquete se queda en su última versión); `build.sh`/`build.mjs` solo sellan `stable` y `dev`; `release.mjs update-feed` rechaza `beta` y `experimental`; fuera `build/release-notes/beta.md` y `experimental.md`. El código del puente y de la copia de datos se queda: lo usan los puentes ya publicados y el estable que los recibe.
-- **L10** (2026-11-29) — *"pq me sigue saliendo experimental?"*, *"Sí, arréglalo"*. En el equipo del dueño el puente instaló estable (unos 5 minutos), pero la ventana se cerró antes de acabar y nadie abrió estable. Además había datos de un estable probado el 9 de noviembre, así que la copia lo tomaba por un estable en uso y solo traía los ficheros escritos a mano. Arreglo en el estable: cuando el usuario se pasa con el puente y estable ya tiene datos, esos datos se apartan enteros a `PiCode (before the move)` (y el perfil de pi a `pi-agent (before the move)`) y la copia llega completa; nada se borra. En el equipo del dueño se apartó a mano y se abrió estable 3.0.0. Pendiente: el primer arranque copia los paquetes de pi (≈36.000 ficheros) antes de enseñar ventana y tarda varios minutos sin dar señales; y si se cierra el puente durante la instalación, estable no se abre hasta volver a abrir el puente (eso vive en el puente ya publicado).
+- **L3** — Map: each channel is another installation (folder, `%APPDATA%\PiCode <Channel>`, `~/.picode-<channel>`, its own AppId) and the pi profile lives in `<installation>/data/pi-agent`. A normal update to stable would install alongside, empty. That's why the bridge installs stable and it's **stable** that copies the data on startup, with the old version already closed.
+- **L4** — Decision: *PiCode Dev* uses the `stable` quality (same defaults as what's published) and carries no `updateUrl` (the updater stays off).
+- **L5** — Done on `feat/single-channel`: T1, T2, T4 and T5; T3 partly. Tests: 9 copy tests (mocha), 15 server tests (`node --test`), editor types (a single error, in `extHostNotebookStatusCommands.test.ts`, which wasn't touched), `l10n check` and `docs check`. The copy tests were written alongside the code: no prior RED was seen.
+- **L6** — Independent review (risk 1 and 5). Three failures, fixed in one batch:
+  - **B1:** the bridge note was deleted even if nothing had been brought over, and a stable that had already started once counted as "in use". Now the note stays until its copy arrives, and a mark (`picode-channel-fresh.json`) remembers that what stable wrote while waiting can be replaced.
+  - **B2:** stable waited 20 s on every launch if an old version was still open. Now it only waits for the copy the user moved; the others are left for another launch, without waiting. Open = its `code.lock` names a live process.
+  - **B3:** the copy ran after Chromium loaded its `Local State` (the key of the keys), so the account and connections couldn't have been read. Now it runs in `src/main.ts`, before the app is ready (`picodeChannelImportEarly.ts`). **Not tested in a real installation.**
+  - **Also:**
+    - A stable in use no longer picks up leftovers from a version uninstalled long ago; only what the user moves with the bridge.
+    - The welcome shows in the first window, not in every one.
+    - The bridge opens stable when the old one has closed its windows.
+    - If stable is open, the bridge asks to close it instead of launching the installer.
+  - Tests: 14 green. The B1 and B2 tests were written after the review, which showed the failures with its own probes; they weren't run against the previous code.
+- **L7** (2026-11-29) — *"saca la 3.0.0 digamos como nueva release con todo lo que estabamos haciendo"*, *"recuerda borrar ya las ramas experimental y beta"*, *"yo quiero que cambien todos a stable"*, *"quiero que sea automatico"*, *"y borra toda rama temporal"*. Stable 3.0.0 ships from `master` (PR #360; the tag was pushed by hand because the commit carried a `[skip ci]`). The updates server already serves `beta` and `experimental` from `master` (checked live). The `beta`, `experimental` and temporary branches are deleted. The bridge is now automatic and only installs a stable 3.0.0 or later; the first two bridge runs, which had the button, were cancelled before publishing anything.
+- **L8** (2026-11-29) — *"ya no quiero releases de exp o beta, yo quiero solo estable"*, *"y borra tags y releases de exp y beta"*. The bridge installers were uploaded to the 3.0.0 release (`PiCode-move-from-beta|experimental-setup.exe` and their `.zip`s), the `updates/beta` and `updates/experimental` notices point there (PR #365; the signature covers version and sum, not the address: all four still verify and all four links answer 200), and all beta and experimental releases and tags were deleted. Only the 3.0.0 release and the `master` branch remain on GitHub. **Pending:** when nobody is left on beta or experimental, the `updates/beta` and `updates/experimental` notices and the `PiCode-move-from-*` files.
+- **L9** (2026-11-29) — *"Sí, quítalo"* (remove support for beta and experimental releases from the pipeline). `release.yml` stops with an error if `picodeVersion` carries a suffix, no longer publishes prereleases or sends `TomasPlatero.PiCode.Beta` to winget (that package stays at its last version); `build.sh`/`build.mjs` only stamp `stable` and `dev`; `release.mjs update-feed` rejects `beta` and `experimental`; `build/release-notes/beta.md` and `experimental.md` are out. The bridge and data-copy code stays: it's used by the bridges already published and by the stable that receives them.
+- **L10** (2026-11-29) — *"pq me sigue saliendo experimental?"*, *"Sí, arréglalo"*. On the owner's computer the bridge installed stable (about 5 minutes), but the window closed before finishing and nobody opened stable. There was also data from a stable tested on November 9, so the copy took it for a stable in use and only brought over files written by hand. Fix in stable: when the user moves over with the bridge and stable already has data, that data is set aside whole to `PiCode (before the move)` (and the pi profile to `pi-agent (before the move)`) and the copy arrives complete; nothing is deleted. On the owner's computer it was set aside by hand and stable 3.0.0 was opened. Pending: the first launch copies the pi packages (≈36.000 files) before showing a window and takes several minutes without any sign; and if the bridge is closed during installation, stable doesn't open until the bridge is opened again (that lives in the already published bridge).

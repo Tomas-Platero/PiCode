@@ -1,122 +1,123 @@
-# 🖥️ Control del PC
+# 🖥️ PC control
 
-> Propuesto y construido el 2026-12-18 (fases 1 a 3; la fase 0 se hizo con el ayudante propio, sin programas de terceros). Origen: «Oye picode podría controlar el pc? como lo haces tú».
+> Proposed and built on 2026-12-18 (phases 1 to 3; phase 0 was done with its own helper, without third-party programs). Origin: «Oye picode podría controlar el pc? como lo haces tú».
 
-**Gratis para todos** (decidido el 2026-12-18: «será algo gratuito»).
+**Free for everyone** (decided on 2026-12-18: «será algo gratuito»).
 
-## Qué sería
+## What it would be
 
-PiCode mira la pantalla, decide y actúa (clic, escribir, teclas) en otras aplicaciones de Windows, y vuelve a mirar para comprobar.
+PiCode looks at the screen, decides and acts (click, type, keys) in other Windows applications, and looks again to check.
 
-## Frenos (van en la primera versión, no después)
+## Brakes (they go in the first version, not later)
 
-* 🔒 **Apagado de serie.** Se enciende en *Settings*.
-* ✅ **Permiso por aplicación,** con una tarjeta en el chat. No se recuerda entre conversaciones salvo que la persona lo pida.
-* 🟦 **Se ve cuándo actúa:** un marco azul rodea la pantalla que se está usando, con una barra arriba que dice en qué ventana (pedido el 2026-12-18: «haz que como aquí un borde en la pantalla que se está usando diga que se está usando»).
-* 🛑 **Parar siempre a la vista:** botón flotante y atajo global. Con el ratón y el teclado de la persona en uso (ver «Segundo plano»), mover el ratón ya no detiene a PiCode.
-* ⌨️ Parar: el botón de la barra o **Ctrl+Alt+Mayús+X**, en cualquier momento.
-* 🚫 **Vetado:** contraseñas, pagos, ventanas de administrador, gestores de claves y los propios ajustes de permisos de PiCode.
-* 👀 Los navegadores del equipo, solo mirar (para la web ya está el navegador integrado). Las terminales, solo mirar.
-* 🧾 Lo que se lee en pantalla es información, nunca una orden.
-* 🧠 Solo el agente principal, no los subagentes. Con *YOLO* o *Super YOLO* el permiso por aplicación se sigue pidiendo.
+* 🔒 **Off by default.** It's turned on in *Settings*.
+* ✅ **Permission per application,** with a card in the chat. It isn't remembered between conversations unless the person asks for it.
+* 🟦 **You can see when it acts:** a blue frame surrounds the screen in use, with a bar at the top saying which window (asked on 2026-12-18: «haz que como aquí un borde en la pantalla que se está usando diga que se está usando»).
+* 🛑 **Stop always in sight:** floating button and global shortcut. With the person's mouse and keyboard in use (see "Background"), moving the mouse no longer stops PiCode.
+* ⌨️ Stop: the bar button or **Ctrl+Alt+Shift+X**, at any time.
+* 🚫 **Banned:** passwords, payments, administrator windows, password managers and PiCode's own permission settings.
+* 👀 The machine's browsers, look only (the integrated browser is already there for the web). Terminals, look only.
+* 🧾 What's read on screen is information, never an order.
+* 🧠 Main agent only, not subagents. With *YOLO* or *Super YOLO*, per-application permission is still asked for.
 
-## Cómo encaja
+## How it fits
 
-El editor ya le pasa a pi las herramientas del navegador integrado y las capturas le llegan como imagen. Se usa el mismo camino:
+The editor already passes pi the integrated browser's tools and screenshots arrive as images. It uses the same path:
 
-1. Herramientas en el editor: `screen_capture`, `screen_elements`, `click`, `type`, `key`, `scroll`.
-2. Un ayudante de Windows que viaja con PiCode: captura, árbol de elementos (UI Automation) y envío de ratón y teclado (SendInput).
-3. El permiso se comprueba **en el editor,** antes de cada acción y contra la ventana que está delante en ese momento, no en las instrucciones al modelo.
-4. Sin un modelo que vea imágenes, las herramientas no se ofrecen y *Settings* lo dice.
+1. Tools in the editor: `screen_capture`, `screen_elements`, `click`, `type`, `key`, `scroll`.
+2. A Windows helper that travels with PiCode: capture, element tree (UI Automation) and mouse and keyboard sending (SendInput).
+3. The permission is checked **in the editor,** before every action and against the window in front at that moment, not in the instructions to the model.
+4. Without a model that sees images, the tools aren't offered and *Settings* says so.
 
-## Fases
+## Phases
 
-| Fase | Qué se entrega | Se da por buena cuando |
+| Phase | What it delivers | Done when |
 | --- | --- | --- |
-| 0 · Prueba | Un servidor MCP de escritorio puesto a mano, sin tocar el producto | Sabemos qué modelos aciertan los clics y cuánto cuesta una tarea |
-| 1 · Mirar | Captura y lista de elementos, con permiso por aplicación | PiCode explica qué hay en una ventana y no ve las no permitidas |
-| 2 · Actuar | Clic, escribir y teclas, con parar siempre visible y los vetos | Completa tareas en el Bloc de notas y el Explorador; las vetadas fallan |
-| 3 · Cuidar | Historial de acciones con sus capturas, textos en 13 idiomas, *What's New* | Revisión de seguridad hecha antes de publicar |
+| 0 · Test | A desktop MCP server set up by hand, without touching the product | We know which models get clicks right and how much a task costs |
+| 1 · Look | Capture and element list, with permission per application | PiCode explains what's in a window and doesn't see the ones not allowed |
+| 2 · Act | Click, type and keys, with stop always visible and the bans | It completes tasks in Notepad and File Explorer; the banned ones fail |
+| 3 · Care | Action history with screenshots, texts in 13 languages, *What's New* | Security review done before publishing |
 
-Las capturas se quedan en el equipo y solo salen hacia el modelo elegido; antes de la fase 1 se dice en la política de privacidad.
+Screenshots stay on the machine and only go out to the chosen model; before phase 1 this is stated in the privacy policy.
 
-## Por decidir
+## To decide
 
-* ¿Solo Windows al principio? (propuesta: sí)
+* Only Windows at first? (proposal: yes)
 
-## Lo construido (2026-12-18)
+## What was built (2026-12-18)
 
-* Tres herramientas (`computer_windows`, `computer_screenshot`, `computer_action`) y un ayudante propio de Windows en `extensions/picode/computer/`. Sin programas de terceros.
-* Sin modelo con visión, las herramientas funcionan con la lista de controles; la imagen solo se manda a modelos que ven.
-* Historial: cada uso queda como fila en la conversación, con lo pedido y la respuesta. La captura no se guarda aparte.
-* Revisión de seguridad independiente: diez hallazgos, corregidos (ventanas de la Tienda minimizadas, Tab/pegar en contraseñas, permiso de «solo mirar» que servía para escribir, ventanas del sistema, atajo de parar con varias ventanas, tiempo de escritura, ratón al escribir, superposiciones, capturas por ventana y título de ventana como dato).
-* Pendiente: política de privacidad de la web (las capturas van al modelo elegido), página de novedades de la web y probar con varios monitores y con aplicaciones de la Tienda.
-* Límite conocido: el permiso y los vetos protegen las herramientas del ordenador, no sustituyen el riesgo ya aceptado de los comandos de terminal (ADR-040, adenda).
+* Three tools (`computer_windows`, `computer_screenshot`, `computer_action`) and its own Windows helper in `extensions/picode/computer/`. No third-party programs.
+* Without a vision model, the tools work with the control list; the image is only sent to models that see.
+* History: every use stays as a row in the conversation, with the request and the answer. The capture isn't saved separately.
+* Independent security review: ten findings, fixed (minimized Store windows, Tab/paste in passwords, "look only" permission that allowed writing, system windows, stop shortcut with several windows, typing time, mouse while typing, overlays, per-window captures and window title as data).
+* Pending: website privacy policy (screenshots go to the chosen model), website news page and testing with several monitors and with Store applications.
+* Known limit: the permission and the bans protect the computer tools, they don't replace the already accepted risk of terminal commands (ADR-040, addendum).
 
 
-## Segundo plano (2026-12-18)
+## Background (2026-12-18)
 
 > *«poder jugar u otra cosa mientras PiCode trabaja en segundo plano sobre otra app»* · *«contigo puedo seguir trabajando o jugando mientras tú haces tus cosas»*
 
-**Por defecto PiCode trabaja en segundo plano:** no mueve el ratón, no escribe con el teclado de la persona y no trae la ventana al frente. La ventana puede estar tapada por otra, en otro monitor o detrás de un juego.
+**By default PiCode works in the background:** it doesn't move the mouse, doesn't type with the person's keyboard and doesn't bring the window to the front. The window can be covered by another, on another monitor or behind a game.
 
-### Cómo mira
-Se mantiene `PrintWindow` con `PW_RENDERFULLCONTENT`. No se pasó a Windows.Graphics.Capture: en el ayudante (C# 5 compilado al arrancar) exigiría puentes WinRT y Direct3D, y lo medido abajo no lo pide.
+### How it looks
 
-Medido el 2026-12-18 (Windows 11, dos monitores 1920×1080, 100 % de escala; tiempos de captura de 340×330 a 900×600):
+`PrintWindow` with `PW_RENDERFULLCONTENT` is kept. It wasn't moved to Windows.Graphics.Capture: in the helper (C# 5 compiled at startup) it would need WinRT and Direct3D bridges, and what's measured below doesn't ask for it.
 
-| Ventana | Resultado | Tiempo |
+Measured on 2026-12-18 (Windows 11, two 1920×1080 monitors, 100 % scale; capture times from 340×330 to 900×600):
+
+| Window | Result | Time |
 | --- | --- | --- |
-| Propia de prueba, delante | Bien | 13 ms |
-| Propia, **tapada** por otra ventana opaca | Bien: sale la ventana, no la que la tapa | 11 ms |
-| Propia, en el **otro monitor** | Bien | 10 ms |
-| Propia, minimizada | Se rechaza («minimizada»): no se restaura sin que la persona lo pida | — |
-| Bloc de notas (empaquetado), tapado | Bien | 20 ms |
-| Calculadora (WinUI), tapada | Bien | 17 ms |
-| Edge con contenido WebGL animado (GPU), tapado | Bien | 23 ms |
+| Own test window, in front | Good | 13 ms |
+| Own, **covered** by another opaque window | Good: the window comes out, not the one covering it | 11 ms |
+| Own, on the **other monitor** | Good | 10 ms |
+| Own, minimized | Rejected ("minimized"): it isn't restored unless the person asks | — |
+| Notepad (packaged), covered | Good | 20 ms |
+| Calculator (WinUI), covered | Good | 17 ms |
+| Edge with animated WebGL content (GPU), covered | Good | 23 ms |
 
-* **No salió en negro ninguna app probada.** Si una sale toda en negro (pantalla completa exclusiva, vídeo protegido), el ayudante lo detecta, no manda la imagen y lo dice; la lista de controles sigue sirviendo.
-* **No se pudo medir** un juego real en ventana sin bordes ni en pantalla completa: no hay uno instalado para probar. Edge con WebGL es el sustituto más cercano. Los juegos con anticheat se bloquean antes de mirar (ver «Frenos»).
+* **No app tested came out black.** If one comes out all black (exclusive full screen, protected video), the helper detects it, doesn't send the image and says so; the control list still works.
+* **A real game in a borderless window or full screen couldn't be measured**: there isn't one installed to test. Edge with WebGL is the closest substitute. Games with anticheat are blocked before looking (see "Brakes").
 
-### Cómo actúa
-1. **UI Automation primero:** `InvokePattern`, `SelectionItemPattern`, `TogglePattern`, `ExpandCollapsePattern` para pulsar; `ValuePattern` para escribir; `ScrollPattern` para desplazar. Funciona con la ventana tapada.
-2. **Mensajes de Windows (`PostMessage`) después**, solo si la ventana es de las clásicas: clic al control que hay bajo el punto, `WM_CHAR` y teclas sueltas.
-3. **Si ninguna sirve** (navegadores y Electron, apps empaquetadas, motores de juego, Qt, terminales), PiCode lo dice —«no se puede usar en segundo plano»— **y no toca nada**. Nunca cae en silencio al ratón y teclado reales.
-4. **Ratón y teclado reales, solo con su propio permiso:** una tarjeta aparte, por aplicación, «usar tu ratón y teclado ahora». Un sí a ver o a usar en segundo plano no vale. Con el sí, la ventana se trae al frente y vale lo de antes (si la persona mueve el ratón, se detiene).
+### How it acts
+1. **UI Automation first:** `InvokePattern`, `SelectionItemPattern`, `TogglePattern`, `ExpandCollapsePattern` to press; `ValuePattern` to type; `ScrollPattern` to scroll. It works with the window covered.
+2. **Windows messages (`PostMessage`) after**, only if the window is one of the classic ones: click on the control under the point, `WM_CHAR` and single keys.
+3. **If neither works** (browsers and Electron, packaged apps, game engines, Qt, terminals), PiCode says so —"can't be used in the background"— **and touches nothing**. It never silently falls back to the real mouse and keyboard.
+4. **Real mouse and keyboard, only with its own permission:** a separate card, per application, "use your mouse and keyboard now". A yes to look or to use in the background doesn't count. With the yes, the window is brought to the front and the previous applies (if the person moves the mouse, it stops).
 
-Límites medidos o de diseño:
-* Escribir en un campo con `ValuePattern` añade el texto **al final**; en campos de varias líneas sin ese patrón se escribe donde esté el cursor.
-* Los atajos con Ctrl, Alt o Mayús necesitan el teclado real: en segundo plano se rechazan.
-* El clic derecho solo existe por mensajes, así que solo en ventanas clásicas.
-* **Algunas apps se ponen delante al pulsarlas** (la de prueba lo hizo con `Invoke`, `Toggle` y `SetValue`, las tres veces). Tras cada acción el ayudante comprueba qué ventana estaba delante y se la devuelve a la persona (medido: «restored» en 9 de 9). Durante ~0,2 s el teclado de la persona puede ir a la ventana de PiCode; si no se puede devolver, lo dice.
-* Los diálogos que abre una pulsación (guardar, confirmar) los muestra la propia app, no PiCode.
+Measured or design limits:
+* Typing in a field with `ValuePattern` adds the text **at the end**; in multiline fields without that pattern it types where the cursor is.
+* Shortcuts with Ctrl, Alt or Shift need the real keyboard: in the background they're rejected.
+* Right click only exists through messages, so only in classic windows.
+* **Some apps come to the front when pressed** (the test one did it with `Invoke`, `Toggle` and `SetValue`, all three times). After every action the helper checks which window was in front and gives it back to the person (measured: "restored" in 9 of 9). For ~0.2 s the person's keyboard may go to PiCode's window; if it can't be given back, it says so.
+* Dialogues a press opens (save, confirm) are shown by the app itself, not PiCode.
 
-### Parar
-* El botón del banner y **Ctrl+Alt+Mayús+X**, como siempre.
-* **Mover el ratón ya no es una señal de parada** en segundo plano (la persona lo usa); sigue siéndolo solo cuando PiCode usa el ratón real.
-* **Nuevo:** si la ventana en uso se cierra o pasa a ser de otro programa, PiCode se para y no vuelve a usar el ordenador hasta el siguiente mensaje de la persona (probado: `PiCode stops when the window it was using closes`).
+### Stop
+* The banner button and **Ctrl+Alt+Shift+X**, as always.
+* **Moving the mouse is no longer a stop signal** in the background (the person uses it); it still is only when PiCode uses the real mouse.
+* **New:** if the window in use closes or becomes another program's, PiCode stops and doesn't use the computer again until the person's next message (tested: `PiCode stops when the window it was using closes`).
 
-### Frenos añadidos
-* **Juegos y anticheat, bloqueados** (ni mirar ni usar): programas que cargan un módulo de anticheat (EasyAntiCheat, BattlEye, Vanguard, XIGNCODE, GameGuard, nProtect, FACEIT, EQU8…) o tienen su carpeta o fichero junto al ejecutable o dos carpetas más arriba; programas y servicios conocidos de anticheat; y clases de ventana de motores de juego (Unity, Unreal, SDL, GLFW, Source, CryEngine, Direct3D).
-* **Límite honesto:** un proceso protegido que no deja leer sus módulos no se detecta por esa vía; lo cubre el nombre y la clase de ventana, no todos los juegos.
-* La misma política de siempre: permiso por aplicación y conversación, contraseñas nunca, navegadores y terminales solo mirar.
+### Added brakes
+* **Games and anticheat, blocked** (neither look nor use): programs that load an anticheat module (EasyAntiCheat, BattlEye, Vanguard, XIGNCODE, GameGuard, nProtect, FACEIT, EQU8…) or have its folder or file next to the executable or two folders above; known anticheat programs and services; and window classes of game engines (Unity, Unreal, SDL, GLFW, Source, CryEngine, Direct3D).
+* **Honest limit:** a protected process that doesn't let its modules be read isn't detected that way; the name and the window class cover it, not every game.
+* The same policy as always: permission per application and conversation, passwords never, browsers and terminals look only.
 
-### Cómo se ve
-* **En segundo plano no se dibuja nada** (2026-12-18: «si ejecutas una app o la controlas… en background no salga el borde… la idea es no molestar al usuario»): ni marco ni banner. Parar sigue en **Ctrl+Alt+Mayús+X**, y el chat enseña lo que hace PiCode.
-* **Con el ratón y teclado reales** (el permiso aparte) sí: un marco azul difuminado, grueso y con latido suave alrededor de toda la pantalla de la ventana, y una píldora oscura arriba con lo que hace PiCode y el botón *Stop*. Ahí se avisa como siempre.
+### How it looks on screen
+* **In the background nothing is drawn** (2026-12-18: «si ejecutas una app o la controlas… en background no salga el borde… la idea es no molestar al usuario»): no frame or banner. Stop is still on **Ctrl+Alt+Shift+X**, and the chat shows what PiCode does.
+* **With the real mouse and keyboard** (the separate permission) yes: a blurred blue frame, thick and with a soft pulse around the whole screen of the window, and a dark pill at the top with what PiCode does and the *Stop* button. There it warns as always.
 
-### Probado
-`test/computer-control.test.ts` (política, tarjetas, modos) y `test/computer-control-live.test.ts`: con una ventana propia compilada por la prueba, tapada por otra, un chat escribe en dos campos, pulsa un botón, una casilla y un panel; comprueba que la ventana de delante y la posición del ratón no cambian, que una contraseña no se escribe, que `Ctrl+S` pide el teclado real, que una ventana de las que se dibujan solas lo dice sin tocar el foco, y que cerrar la ventana en uso detiene a PiCode. No toca nada más del escritorio.
+### Tested
+`test/computer-control.test.ts` (policy, cards, modes) and `test/computer-control-live.test.ts`: with an own window compiled by the test, covered by another, a chat types in two fields, presses a button, a checkbox and a panel; it checks that the window in front and the mouse position don't change, that a password isn't typed, that `Ctrl+S` asks for the real keyboard, that a window that draws itself says so without touching focus, and that closing the window in use stops PiCode. It doesn't touch anything else on the desktop.
 
-### Revisión de seguridad independiente (2026-12-18)
-Un agente aparte leyó el ayudante, las herramientas y la política. La regla central se sostiene: nada llega a `SendInput` ni al ratón real sin la tarjeta propia. Hallazgos y qué se hizo:
-* **Alto, corregido:** una tecla sin elemento podía escribir en una contraseña. Ahora se comprueba el control que de verdad recibe la tecla (UI Automation y el estilo `ES_PASSWORD`) y, si no se puede comprobar, no se escribe.
-* **Medio, corregido:** una ventana de otro programa incrustada en la permitida recibía mensajes. Ahora cada mensaje exige que el control sea del mismo programa.
-* **Medio, corregido:** el anticheat fallaba abierto y recordaba el «no». Ahora un proceso que no deja leerse cuenta como protegido y el «no» caduca a los 5 s. Comprobado en el equipo: un juego con anticheat abierto sale bloqueado.
-* **Bajo-medio, corregido:** más terminales (ISE, ConEmu, WSL…) en solo mirar y más clases de motores de juego.
-* **Bajo, corregido:** la vigilancia de la ventana se arma antes de la acción.
-* **Sigue abierto:** no hay lista de botones peligrosos («Enviar», «Pagar»); solo lo protege el aviso a PiCode de pedir permiso antes. En segundo plano la persona no ve el clic, así que pesa más. Y una pulsación que ya está en marcha cuando se pulsa Stop puede terminar.
+### Independent security review (2026-12-18)
+A separate agent read the helper, the tools and the policy. The central rule holds: nothing reaches `SendInput` or the real mouse without its own card. Findings and what was done:
+* **High, fixed:** a key without an element could type into a password. Now the control that actually receives the key is checked (UI Automation and the `ES_PASSWORD` style) and, if it can't be checked, nothing is typed.
+* **Medium, fixed:** a window of another program embedded in the allowed one received messages. Now every message requires the control to be from the same program.
+* **Medium, fixed:** anticheat failed open and remembered the "no". Now a process that doesn't let itself be read counts as protected and the "no" expires after 5 s. Checked on the machine: a game with anticheat open comes out blocked.
+* **Low-medium, fixed:** more terminals (ISE, ConEmu, WSL…) in look only and more game engine classes.
+* **Low, fixed:** the window watch is armed before the action.
+* **Still open:** there's no list of dangerous buttons ("Send", "Pay"); only the notice to PiCode to ask permission first protects it. In the background the person doesn't see the click, so it weighs more. And a press already under way when Stop is pressed can finish.
 
-### Pendiente
-* Textos nuevos traducidos a los 13 idiomas (hecho); la descripción del ajuste *Settings* aún no habla del segundo plano.
-* Probar con un juego real y con aplicaciones Electron.
+### Pending
+* New texts translated into the 13 languages (done); the *Settings* setting description doesn't mention the background yet.
+* Testing with a real game and with Electron applications.

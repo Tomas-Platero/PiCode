@@ -1,49 +1,49 @@
-# 🎛️ Panel de control
+# 🎛️ Control panel
 
 > *"vamos a construir un panel de control de windows con todos los datos que podamos mostrar de picode. Procesos, datos de tokens, etc"* · *"Pi-sessions mira este package para parte del panel de control"* → *"Úsalo como inspiración y empieza a construirlo"* — 2026-12-18
 
-Una página que dice cómo va PiCode en este equipo: qué está funcionando y cuánto gasta, los tokens y el coste del chat, y cuánto queda del plan. Como la página *Changes*, puede salir a su propia ventana flotante (**New Window**).
+A page that says how PiCode is doing on this machine: what is running and how much it spends, chat tokens and cost, and how much of the plan is left. Like the *Changes* page, it can move to its own floating window (**New Window**).
 
-## Qué enseña
+## What it shows
 
-| Sección | Qué hay |
+| Section | What is there |
 | --- | --- |
-| **Overview** | Cuatro cifras (qué corre, tokens y coste del chat, plan) y los programas más activos. |
-| **Running now** | La lista completa, con logo o icono: cada proceso del editor (ventana, extensiones, gráficos, red, terminales, servidores de lenguaje con el nombre de su extensión) con su número de proceso, procesador y memoria; el agente, el motor de memoria, las herramientas conectadas (también las que no corren) y los trabajos en segundo plano; los plugins del agente y las extensiones (integradas y propias) con versión y tamaño en disco. Botones Todo, En marcha, Herramientas, Plugins, Extensiones e Integradas con su cuenta, un buscador por nombre y cada columna ordenable de mayor a menor con un clic (otro la invierte). |
-| **Tokens and cost** | Enviados, escritos, leídos de la caché y guardados en ella, el contexto en uso y el coste. Solo del chat en el que estás. |
-| **Plan limits** | Cada ventana de cada plan, con su barra y cuándo se restablece. |
+| **Overview** | Four figures (what runs, chat tokens and cost, plan) and the most active programs. |
+| **Running now** | The full list, with a logo or icon: each editor process (window, extensions, graphics, network, terminals, language servers with their extension's name) with its process number, processor and memory; the agent, the memory engine, connected tools (also those not running) and background jobs; the agent plugins and the extensions (built-in and own) with version and size on disk. Buttons All, Running, Tools, Plugins, Extensions and Built-in with their count, a search by name and each column sortable from high to low with one click (another reverses it). |
+| **Tokens and cost** | Sent, written, read from cache and saved to cache, context in use and cost. Only for the chat you are in. |
+| **Plan limits** | Each window of each plan, with its bar and when it resets. |
 
-**El robot de arriba dice cómo va todo:** descansa (nada corre), trabaja (algo corre; la antena late más deprisa) o se agita si alguna ventana del plan pasa del 80 %. Con *Reduce motion* queda quieto.
+**The robot at the top says how everything is going:** resting (nothing running), working (something is running; the antenna pulses faster) or agitated if any plan window passes 80 %. With *Reduce motion* it stays still.
 
-## De dónde salen los datos
+## Where the data comes from
 
-- **Cifras del chat y planes:** el mismo comando que ya lee *Status* (`picode.setup.status`). Nada nuevo.
-- **Programas:** `extensions/picode/src/control-panel.ts`. Lista **solo los descendientes del proceso principal del editor** (nunca un programa ajeno), con una sola consulta a Windows (`Get-CimInstance Win32_Process`, ~0,5 s) o `ps` fuera de Windows. El procesador es la diferencia entre dos lecturas del tiempo usado, así que la primera lectura marca 0 %.
-- **Plugins y extensiones:** `picode.controlPanel.parts` lee los paquetes del perfil (versión y tamaño en disco) y las extensiones del editor. Corren dentro del agente o del editor, así que no tienen procesador ni memoria propios; el guion lo explica al pasar el ratón.
-- **Parar:** `picode.controlPanel.stop` repite la lista y rechaza cualquier número que no esté en ella; el editor y los programas sin clasificar nunca se pueden parar desde aquí.
-- **Cuándo se refresca:** cada 5 s mientras la página se ve, sin lanzar una lectura encima de otra, y sin redibujar si nada cambió.
+- **Chat figures and plans:** the same command *Status* already reads (`picode.setup.status`). Nothing new.
+- **Programs:** `extensions/picode/src/control-panel.ts`. Lists **only the descendants of the editor's main process** (never a foreign program), with a single Windows query (`Get-CimInstance Win32_Process`, ~0.5 s) or `ps` outside Windows. Processor is the difference between two readings of used time, so the first reading shows 0 %.
+- **Plugins and extensions:** `picode.controlPanel.parts` reads the profile packages (version and size on disk) and the editor extensions. They run inside the agent or the editor, so they have no processor or memory of their own; the script explains it on hover.
+- **Stop:** `picode.controlPanel.stop` repeats the list and rejects any number not in it; the editor and unclassified programs can never be stopped from here.
+- **When it refreshes:** every 5 s while the page is visible, without starting a reading on top of another, and without redrawing if nothing changed.
 
-## Qué se tomó de `pi-sessions`
+## What was taken from `pi-sessions`
 
-Solo ideas, no el paquete: su tablero *Handoffs* (estado, antigüedad y acciones de parar por fila) inspira *Running now*, y su índice local de sesiones queda para una pestaña *Sessions* con búsqueda. No se instala: choca con los subagentes de Gentle y pi-intercom, lanza subagentes en ventanas de tmux/Herdr (no encaja en Windows) y los arranca como de confianza.
+Only ideas, not the package: its *Handoffs* board (state, age and stop actions per row) inspires *Running now*, and its local session index is left for a *Sessions* tab with search. It is not installed: it clashes with Gentle's subagents and pi-intercom, launches subagents in tmux/Herdr windows (does not fit Windows) and starts them as trusted.
 
-## Dónde está
+## Where it is
 
-- **Agent:** fila *Control panel* en la columna de sesiones, bajo *Memory*.
-- **Los dos diseños:** menú *Help › Control Panel* y la paleta (*PiCode: Show Control Panel*).
-- **Editor:** además, su icono (el cuadro de mandos) en la barra de la izquierda; con la página cerrada, la columna ofrece un botón *Show Control Panel*.
-- **Debug también flota:** la página *Debug* lleva *New Window* en sus controles, con el mismo mecanismo.
+- **Agent:** *Control panel* row in the sessions column, under *Memory*.
+- **Both layouts:** *Help › Control Panel* menu and the palette (*PiCode: Show Control Panel*).
+- **Editor:** also, its icon (the dashboard) in the left bar; with the page closed, the column offers a *Show Control Panel* button.
+- **Debug also floats:** the *Debug* page carries *New Window* in its controls, with the same mechanism.
 
-## Pruebas
+## Tests
 
-- `extensions/picode/test/control-panel.test.ts` (entra en `npm run test:connector`): nombres de programas, raíz del editor, solo descendientes, qué se puede parar, lecturas de Windows y `ps`, y el cálculo del procesador.
-- `src/vs/workbench/contrib/picode/browser/test/picodeControlPanelData.test.ts`: ánimo del robot, ventana más apretada del plan y formato de tiempos, tamaños y tokens.
+- `extensions/picode/test/control-panel.test.ts` (part of `npm run test:connector`): program names, editor root, only descendants, what can be stopped, Windows and `ps` readings, and the processor calculation.
+- `src/vs/workbench/contrib/picode/browser/test/picodeControlPanelData.test.ts`: robot mood, tightest plan window and formatting of times, sizes and tokens.
 
-## Si una actualización falla
+## If an update fails
 
-El aviso de PiCode ofrece *Copy details* y *Report on GitHub*: copian o abren una incidencia con el mensaje, la versión y la plataforma, sin rutas, cuentas ni texto de chats. Si una actualización anterior sigue esperando a que un chat la confirme, el aviso lo dice con esas palabras.
+PiCode's notice offers *Copy details* and *Report on GitHub*: they copy or open an issue with the message, version and platform, without paths, accounts or chat text. If an earlier update is still waiting for a chat to confirm it, the notice says so in those words.
 
-## Pendiente
+## Pending
 
-- Tokens y coste **del día y por modelo** (hoy solo el chat actual): hace falta sumar las conversaciones del perfil.
-- Pestañas *Memory*, *Connections* y *Health*, y *Sessions* con búsqueda.
+- Tokens and cost **for the day and by model** (today only the current chat): requires adding up the profile's conversations.
+- *Memory*, *Connections* and *Health* tabs, and *Sessions* with search.

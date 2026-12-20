@@ -1,121 +1,121 @@
-# CI y releases en GitHub
+# CI and releases on GitHub
 
-## ✅ Estado actual: workflows activos (decisión del dueño, 2026-09-28)
+## ✅ Current state: active workflows (owner's decision, 2026-09-28)
 
-Los workflows se eliminaron el 2026-09-27 (consumían minutos y dinero); el
-2026-09-28 el dueño pidió volver a tener build y release en GitHub, y rápidos.
-La decisión anterior queda **revertida y fechada aquí**.
+The workflows were removed on 2026-09-27 (they used up minutes and money); on
+2026-09-28 the owner asked to have build and release on GitHub again, and fast.
+The previous decision is **reverted and dated here**.
 
-Hay dos workflows:
+There are two workflows:
 
-- [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) — **CI**: en cada
-  push a `master`/`feat/**` y en cada PR (ignorando `.md` y `updates/`),
-  compila, ejecuta los tests del conector y sube el editor empaquetado como
-  artefacto. `cancel-in-progress` por rama: los pushes seguidos no acumulan runs.
+- [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) — **CI**: on every
+  push to `master`/`feat/**` and on every PR (ignoring `.md` and `updates/`),
+  it compiles, runs the extension tests and uploads the packaged editor as an
+  artifact. `cancel-in-progress` per branch: consecutive pushes don't pile up runs.
 - [`.github/workflows/release.yml`](../.github/workflows/release.yml) —
-  **Release**: se dispara con un tag `v*` o a mano (`workflow_dispatch`).
-  Construye, crea la release de GitHub con el zip y su SHA-256, genera el feed
-  de actualizaciones y lo aterriza en la rama del canal **abriendo y
-  fusionando un pull request** (las ramas no aceptan push directo salvo
-  para el rol Admin), y
-  verifica el feed en vivo.
+  **Release**: triggered by a `v*` tag or manually (`workflow_dispatch`).
+  It builds, creates the GitHub release with the zip and its SHA-256, generates the update feed
+  and lands it on the channel branch **by opening and
+  merging a pull request** (branches don't accept direct push except
+  for the Admin role), and
+  verifies the live feed.
 
-## ⚡ Por qué es rápido
+## ⚡ Why it's fast
 
-- **Cachés**: `node_modules` + caché de npm (cubierto también el runtime de pi)
-  y el binario de electron, con clave por `package-lock.json`. Con árbol
-  caliente, `build/build-helpers.mjs deps-current` salta `npm ci` entero — es el paso que
-  costaba 5-8 min frío.
-- **Ruta esbuild**: la compilación del producto usa la ruta de fábrica de
-  Microsoft reactivada en `build-veloz` (compilar `src/` en segundos, no
-  minutos), con `tsgo` cosido al prepack como control de tipos.
-- **Un solo job, 4 núcleos**: el objetivo realista es ~10-15 min caliente y
-  por debajo del timeout de 40. En frío (primera vez o lockfile movido) tarda
-  más: eso es `npm ci`, no un fallo.
+- **Caches**: `node_modules` + npm cache (pi's runtime covered too)
+  and the electron binary, with a key per `package-lock.json`. With a warm
+  tree, `build/build-helpers.mjs deps-current` skips the whole `npm ci` — it's the step that
+  cost 5-8 min cold.
+- **esbuild path**: the product build uses Microsoft's factory path re-enabled
+  in `build-veloz` (compiling `src/` in seconds, not
+  minutes), with `tsgo` stitched into the prepack as a type check.
+- **One job, 4 cores**: the realistic target is ~10-15 min warm and
+  under the 40 timeout. Cold (first time or lockfile moved) takes
+  longer: that's `npm ci`, not a failure.
 
-## 🔒 Las reglas duras que el release enforcing
+## 🔒 The hard rules the release enforces
 
-La guía `picode-release` (skill) documenta el procedimiento y sus reglas. El
-workflow las lleva dentro para que no puedan ejecutarse mal:
+The `picode-release` guide (skill) documents the procedure and its rules. The
+workflow carries them inside so they can't be run wrong:
 
-1. La versión del **editor** vive en `product.json →
-   version`; la de **PiCode** (la que nombra la release y muestra el
-   updater) en el mismo fichero, `picodeVersion`. El tag debe coincidir con
-   `v<picodeVersion>`, y `version` debe ser estrictamente mayor que el del
-   feed anterior.
-2. La `picodeVersion` nueva debe ser **estrictamente mayor** que la última
-   release publicada (comparación numérica por segmentos, sin el sufijo).
-3. El commit del feed se lee del `product.json` **construido**, no de HEAD.
-4. El feed se genera **dos veces** con `build/release.mjs update-feed --platform win32
-   --arch x64` y `--installed <versión anterior del editor>`, una por destino:
-   `--target archive` (zip portable) y `--target user` (el `.exe` del `user-setup` de
-   Inno, que es el destino que el producto instalado lleva inyectado). Ambas llevan
-   `--picode-version`. **Nunca** se pasa `--force` — si el generador se niega,
-   la release se para.
-5. Los dos feeds se aterrizan en la rama del canal **a través de un pull
-   request**: el workflow empuja una rama efímera
-   `feed-ship-v<picodeVersion>` construida desde la rama del canal, abre el
-   PR y lo fusiona al momento (las reglas de rama exigen PR en todas las
-   ramas y la app de GitHub Actions no puede ser excepción aquí). Después se
-   verifican contra `raw.githubusercontent.com` hasta verlos en vivo (10
-   intentos de 20 s, con bust de la caché CDN), y el resumen del job avisa si
-   el repositorio sigue **privado** — el feed solo llega a usuarios con el
-   repositorio público.
+1. The **editor** version lives in `product.json →
+   version`; **PiCode's** (the one that names the release and the
+   updater shows) lives in the same file, `picodeVersion`. The tag must match
+   `v<picodeVersion>`, and `version` must be strictly greater than the previous
+   feed's.
+2. The new `picodeVersion` must be **strictly greater** than the last
+   published release (numeric comparison segment by segment, without the suffix).
+3. The feed commit is read from the **built** `product.json`, not from HEAD.
+4. The feed is generated **twice** with `build/release.mjs update-feed --platform win32
+   --arch x64` and `--installed <previous editor version>`, one per target:
+   `--target archive` (portable zip) and `--target user` (Inno's `user-setup`
+   `.exe`, which is the target the installed product carries injected). Both carry
+   `--picode-version`. `--force` is **never** passed — if the generator refuses,
+   the release stops.
+5. Both feeds are landed on the channel branch **through a pull
+   request**: the workflow pushes an ephemeral branch
+   `feed-ship-v<picodeVersion>` built from the channel branch, opens the
+   PR and merges it right away (branch rules require a PR on all
+   branches and the GitHub Actions app can't be an exception here). Then they're
+   verified against `raw.githubusercontent.com` until they're live (10
+   attempts of 20 s, with CDN cache bust), and the job summary warns if
+   the repository is still **private** — the feed only reaches users with the
+   repository public.
 
-El zip se hace con 7-Zip excluyendo `data/` (el perfil portable no es
-producto). El zip se sube además como artefacto del run para depurar sin
-descargar la release.
+The zip is made with 7-Zip excluding `data/` (the portable profile isn't
+product). The zip is also uploaded as a run artifact to debug without
+downloading the release.
 
-## 🚀 Cómo se publica una release
+## 🚀 How a release is published
 
-1. Bump de versión en `product.json`: `picodeVersion`
-   (el nombre de la release, `2.5.0`) y `version` (el número del
-   editor, estrictamente mayor que el del feed anterior).
-2. Commit, **pull request y merge** (las ramas no aceptan push directo
-   salvo para el rol Admin),
-   y después el tag: `git tag v<picodeVersion> && git push origin
-   v<picodeVersion>`. El workflow hace el resto: release + zip + SHA-256 +
-   feed en la rama del canal.
-3. El resumen del run (Actions → Release → summary) lleva la versión, el
-   commit, el SHA-256, la URL de la release y del feed, y el aviso de
-   visibilidad si procede.
+1. Version bump in `product.json`: `picodeVersion`
+   (the release name, `2.5.0`) and `version` (the editor number,
+   strictly greater than the previous feed's).
+2. Commit, **pull request and merge** (branches don't accept direct push
+   except for the Admin role),
+   and then the tag: `git tag v<picodeVersion> && git push origin
+   v<picodeVersion>`. The workflow does the rest: release + zip + SHA-256 +
+   feed on the channel branch.
+3. The run summary (Actions → Release → summary) carries the version, the
+   commit, the SHA-256, the release and feed URLs, and the visibility notice
+   if applicable.
 
-La **vía manual** de la skill `picode-release` sigue válida como reserva
-(por ejemplo, si Actions no está disponible); las reglas son las mismas.
+The **manual route** of the `picode-release` skill is still valid as a backup
+(for example, if Actions isn't available); the rules are the same.
 
-## ⚠️ Trampas conocidas del build (siguen vigentes)
+## ⚠️ Known build traps (still current)
 
-- **RAM del runner/máquina**: el empaquetado pide más de 6 GB de heap. En una
-  máquina con 8 GB, `NODE_OPTIONS="--max-old-space-size=5632"`; con 16 GB,
-  12288 va sobrado. Ubuntu 24.04 además trae `systemd-oomd`, que mata el
-  cgroup entero por presión de memoria sin escribir "Killed" — desactivarlo
-  antes de compilar (`sudo systemctl stop systemd-oomd`).
-- **Descargas de assets de GitHub** durante el build (`js-debug` etc.):
-  anónimas se agotan (403 rate limit); con `GITHUB_TOKEN` en el entorno,
-  `fetch.ts` se autentica solo.
-- **Debian renombra el arch**: los `.deb` se generan bajo `amd64`, no `x64`;
-  los `.rpm` bajo `x86_64`.
-- **Instaladores en secuencia**: `prepare` y `build` de cada formato son dos
-  invocaciones — en paralelo, `build` corre antes de que `prepare` cree el
-  directorio (`spawn /bin/sh ENOENT`).
-- **npm 11 bloquea install scripts** sin aprobación explícita por
-  `nombre@versión` completos: las aprobaciones de los paquetes nativos viven **en el árbol**
-  (committed) y `npm ci` las lee de ahí. Si un cambio de dependencias las deja obsoletas, hay
-  que regenerarlas en el propio árbol, no en un script de preparación que ya no existe.
-- **Windows busca Visual Studio en rutas fijas**: si el árbol está en otra
-  ruta, `vs2022_install=<ruta>` es el override que honra.
-- **`zip` no existe en los runners de Windows**: el zip del release se hace
-  con 7-Zip (`7z a -tzip`), preinstalado ahí; el binario de la release local
-  sigue la misma regla de excluir `data/`.
-- **El CLI de Rust pide Perl, no OpenSSL instalado**: `cli/Cargo.toml` enciende
-  `vendored-openssl`, así que OpenSSL se compila dentro del build y el binario lo
-  lleva dentro. Lo único que hace falta es un Perl completo (Strawberry); el que
-  trae Git está recortado y no sirve, pero los runners de Windows ya lo traen.
-  CI cachea `cli/target` (en frío son ~13 min, en caliente ~4) y
-  `PICODE_REQUIRE_CLI=1` impide publicar una release sin el binario.
+- **Runner/machine RAM**: packaging asks for more than 6 GB of heap. On a
+  machine with 8 GB, `NODE_OPTIONS="--max-old-space-size=5632"`; with 16 GB,
+  12288 is plenty. Ubuntu 24.04 also ships `systemd-oomd`, which kills the
+  whole cgroup under memory pressure without writing "Killed" — disable it
+  before building (`sudo systemctl stop systemd-oomd`).
+- **GitHub asset downloads** during the build (`js-debug` etc.):
+  anonymous ones run out (403 rate limit); with `GITHUB_TOKEN` in the environment,
+  `fetch.ts` authenticates by itself.
+- **Debian renames the arch**: `.deb` files are generated under `amd64`, not `x64`;
+  `.rpm` under `x86_64`.
+- **Installers in sequence**: `prepare` and `build` of each format are two
+  invocations — in parallel, `build` runs before `prepare` creates the
+  directory (`spawn /bin/sh ENOENT`).
+- **npm 11 blocks install scripts** without explicit approval per full
+  `name@version`: native package approvals live **in the tree**
+  (committed) and `npm ci` reads them from there. If a dependency change makes them
+  outdated, they have to be regenerated in the tree itself, not in a prepare script that no longer exists.
+- **Windows looks for Visual Studio in fixed paths**: if the tree is another
+  path, `vs2022_install=<path>` is the override it honors.
+- **`zip` doesn't exist on Windows runners**: the release zip is made
+  with 7-Zip (`7z a -tzip`), preinstalled there; the local release binary
+  follows the same rule of excluding `data/`.
+- **The Rust CLI asks for Perl, not installed OpenSSL**: `cli/Cargo.toml` turns on
+  `vendored-openssl`, so OpenSSL is compiled into the build and the binary carries it
+  inside. All that's needed is a complete Perl (Strawberry); the one
+  Git ships is trimmed and won't do, but Windows runners already have one.
+  CI caches `cli/target` (cold ~13 min, warm ~4) and
+  `PICODE_REQUIRE_CLI=1` prevents publishing a release without the binary.
 
-## 📌 El pin, sin vigilancia automática
+## 📌 The pin, without automatic watching
 
-El pin de VS Code (`host/upstream/stable.json`) se mueve a mano (los pasos en
-[`howto-build.md`](howto-build.md)). El workflow que lo vigilaba
-(`pin-watch.yml`) sigue eliminado; su lógica estaba en el historial de git.
+The VS Code pin (`host/upstream/stable.json`) is moved by hand (steps in
+[`howto-build.md`](howto-build.md)). The workflow that watched it
+(`pin-watch.yml`) is still removed; its logic was in git history.

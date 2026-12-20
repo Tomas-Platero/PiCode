@@ -1,125 +1,124 @@
-# 🔄 Sincronizar el chat entre el móvil y el ordenador
+# 🔄 Syncing the chat between the phone and the computer
 
-> **Estado (2026-12-19):** pasos 1 a 5 construidos: la conversación se ve y se escribe desde los
-> dos lados. Decisión: ADR-060. Lo que ya hacía Remote Mobile: [`MOBILE.md`](MOBILE.md) y
+> **Status (2026-12-19):** steps 1 to 5 built: the conversation can be seen and written from both
+> sides. Decision: ADR-060. What Remote Mobile already did: [`MOBILE.md`](MOBILE.md) and
 > [`MOBILE-RELE.md`](MOBILE-RELE.md).
 
-El dueño eligió **sincronización completa**: una conversación se puede ver y seguir desde el móvil y
-desde el ordenador, también mientras la tiene abierta un chat de PiCode. La regla que lo hace
-seguro es **un solo dueño por conversación**: el proceso que escribe en el fichero de la
-conversación (`.jsonl`) es siempre uno; el otro lado solo lee o le pide que escriba.
+The owner chose **full sync**: a conversation can be seen and followed from the phone and
+from the computer, also while a PiCode chat has it open. The rule that makes it safe is **a single
+owner per conversation**: the process that writes to the conversation file (`.jsonl`) is always one; the other side only reads or asks it to write.
 
-## 🎯 La regla del dueño único
+## 🎯 The single-owner rule
 
-| Dónde está la conversación | Quién escribe | Qué hace el otro lado |
+| Where the conversation is | Who writes | What the other side does |
 | --- | --- | --- |
-| Abierta en un chat de PiCode (la extensión la tiene en *held*) | El chat de PiCode | El móvil la ve en espejo y sus mensajes entran en el chat de PiCode |
-| Abierta desde el móvil (el puente mandó su fichero en `phone_files`) | El proceso pi del puente | El editor la ve en espejo, sigue el `.jsonl` y lo que se escribe allí va a la sesión del móvil |
-| Nadie la tiene abierta | Quien la abra primero | El otro puede abrir otra copia |
+| Open in a PiCode chat (the extension has it *held*) | The PiCode chat | The phone sees it mirrored and its messages go into the PiCode chat |
+| Open from the phone (the bridge sent its file in `phone_files`) | The bridge's pi process | The editor sees it mirrored, follows the `.jsonl` and what's written there goes to the phone's session |
+| Nobody has it open | Whoever opens it first | The other can open another copy |
 
-Pi escribe el `.jsonl` añadiendo líneas sin bloquear el fichero, así que el otro lado puede leer
-lo nuevo sin abrirlo para escritura. Dos escritores a la vez lo corrompen: nunca se abre un segundo
-proceso pi sobre una conversación que ya tiene dueño.
+pi writes the `.jsonl` by appending lines without locking the file, so the other side can read
+the new content without opening it for writing. Two writers at once corrupt it: a second pi
+process is never opened on a conversation that already has an owner.
 
-## 📋 Los cinco pasos
+## 📋 The five steps
 
-1. **Espejo de solo lectura en el puente.** Cuando `create_session` pide un `resumeId` cuya
-   conversación está abierta en PiCode (*held*), el puente devuelve una sesión **espejo**
-   (`MirrorSession`), sin proceso pi, que lee el `.jsonl` y lo enseña en vivo en el móvil.
-2. **Escribir desde el móvil cuando el dueño es el editor.** El espejo ya no rechaza `prompt`:
-   entrega el texto al ordenador principal (`editor_prompt` por IPC) → ventana → workbench
-   (`vscode:picodeMobileEditorPrompt`) → extensión (`picode.agent.sendToChatByTranscript`) →
-   comando `picode.chat.sendMessage`, que abre o busca el chat de esa transcripción y llama a
-   `widget.acceptInput`, como si se hubiera escrito allí. El resultado vuelve por
-   `editor_prompt_result`; solo si ningún chat lo tomó el móvil recibe el aviso de error.
-3. **Conversación del móvil abierta en el editor.** El puente aprende el `sessionFile` de cada
-   sesión pi del móvil (`get_state` tras el primer `prompt`, y en cualquier `get_state`), y
-   `phone_files` devuelve los ficheros que escriben sus procesos vivos. El editor lo consulta
-   (`picode.mobile.phoneFiles`) al abrir y al escribir en una conversación:
-   - al abrirla desde *Sesiones*, `sessions-register.ts` carga la historia del `.jsonl` y
-     `phone-chat-sync.ts` sigue el fichero (~350 ms); cada turno nuevo de usuario o asistente se
-     añade al chat abierto con `picode.chat.phoneUser` / `picode.chat.phoneAssistant`, con su
-     razonamiento y texto;
-   - si se escribe en ese chat, `agent.ts` no crea otro proceso pi: reenvía el texto por
-     `phone_prompt` (`vscode:picodeMobilePhonePrompt`) a la sesión del móvil y muestra la
-     respuesta cuando aparece en el `.jsonl`. El seguimiento reconoce ese turno reenviado y no lo
-     duplica.
-4. **Pruebas.** El puente tiene pruebas del espejo que reenvía (aceptado y rechazado), de la
-   propiedad de transcripciones (`ownedTranscripts` / `findByTranscript`), del protocolo
-   (`phone_files`, `phone_prompt`, `editor_prompt_result`) y del servidor con el pi falso; la app
-   Android tiene sus pruebas de `owner`.
-5. **App Android.** Entiende `owner: 'editor' | 'phone'` en `sessions`, `session_created`,
-   `session_updated` y `attached` (el puente lo manda en `SessionInfo` y en `attached`), marca las
-   conversaciones del editor en la lista y ya permite escribir en ellas: sus mensajes llegan al
-   chat de PiCode por el paso 2. Los botones de modelo y razonamiento viven al final del chat,
-   encima del cuadro de escritura. Trabajo en `PiCode-mobile`.
+1. **Read-only mirror in the bridge.** When `create_session` asks for a `resumeId` whose
+   conversation is open in PiCode (*held*), the bridge returns a **mirror** session
+   (`MirrorSession`), without a pi process, which reads the `.jsonl` and shows it live on the phone.
+2. **Writing from the phone when the owner is the editor.** The mirror no longer rejects `prompt`:
+   it delivers the text to the main computer (`editor_prompt` over IPC) → window → workbench
+   (`vscode:picodeMobileEditorPrompt`) → extension (`picode.agent.sendToChatByTranscript`) →
+   `picode.chat.sendMessage` command, which opens or finds that transcript's chat and calls
+   `widget.acceptInput`, as if it had been typed there. The result comes back through
+   `editor_prompt_result`; only if no chat took it does the phone receive the error notice.
+3. **Phone conversation opened in the editor.** The bridge learns the `sessionFile` of each
+   phone pi session (`get_state` after the first `prompt`, and in any `get_state`), and
+   `phone_files` returns the files its live processes write. The editor asks for it
+   (`picode.mobile.phoneFiles`) when opening and when writing in a conversation:
+   - when opening it from *Sessions*, `sessions-register.ts` loads the `.jsonl`'s history and
+     `phone-chat-sync.ts` follows the file (~350 ms); every new user or assistant turn is
+     added to the open chat with `picode.chat.phoneUser` / `picode.chat.phoneAssistant`, with its
+     reasoning and text;
+   - if it's written in that chat, `agent.ts` doesn't create another pi process: it forwards the text over
+     `phone_prompt` (`vscode:picodeMobilePhonePrompt`) to the phone's session and shows the
+     answer when it appears in the `.jsonl`. The follow-up recognises that forwarded turn and doesn't
+     duplicate it.
+4. **Tests.** The bridge has tests of the forwarding mirror (accepted and rejected), of transcript
+   ownership (`ownedTranscripts` / `findByTranscript`), of the protocol
+   (`phone_files`, `phone_prompt`, `editor_prompt_result`) and of the server with the fake pi; the
+   Android app has its `owner` tests.
+5. **Android app.** Understands `owner: 'editor' | 'phone'` in `sessions`, `session_created`,
+   `session_updated` and `attached` (the bridge sends it in `SessionInfo` and in `attached`), marks the
+   editor's conversations in the list and now lets you write in them: its messages reach the PiCode
+   chat through step 2. The model and reasoning buttons live at the end of the chat,
+   above the writing box. Work in `PiCode-mobile`.
 
-## 🔍 Detalles del espejo y el reenvío
+## 🔍 Mirror and forwarding details
 
-- **Cuándo se espeja en el puente:** `SessionManager.create({ resumeId })` encuentra el fichero
-  en la lista *held* que manda el editor (`manager.setHeld(files)`). En vez de lanzar pi, crea un
-  `MirrorSession` (`mirrorSession.ts`) con la misma superficie que usa el servidor: `info()`,
+- **When it's mirrored in the bridge:** `SessionManager.create({ resumeId })` finds the file
+  in the *held* list the editor sends (`manager.setHeld(files)`). Instead of launching pi, it creates a
+  `MirrorSession` (`mirrorSession.ts`) with the same surface the server uses: `info()`,
   `subscribe()`, `proc.request`/`proc.write`/`proc.stop`, `start()`, `restartIfIdle()`,
-  `announceApprovalResolved()` y `onInfoChange`. Su `owner` es `'editor'`; el de una sesión pi
-  normal es `'phone'`.
-- **Historia:** al crearse lee el `.jsonl` entero y guarda sus registros `message` en memoria
-  (sin emitir eventos por ellos). La app ya pide la historia con
-  `command { type: 'get_messages' }`; el espejo responde
+  `announceApprovalResolved()` and `onInfoChange`. Its `owner` is `'editor'`; a normal pi session's
+  is `'phone'`.
+- **History:** when created it reads the whole `.jsonl` and keeps its `message` records in memory
+  (without emitting events for them). The app already asks for the history with
+  `command { type: 'get_messages' }`; the mirror answers
   `{ type: 'response', command: 'get_messages', success: true, data: { messages: [...] } }`
-  con esos mensajes, la misma forma que devuelve pi. El nombre sale de `session_info` (o de la
-  primera pregunta) y se actualiza si el editor renombra la conversación.
-- **En vivo:** cada ~700 ms mira si el fichero creció, lee solo lo nuevo y, por cada registro
-  `message` nuevo, emite `{ type: 'message_start', message }` y
-  `{ type: 'message_end', message }`. Una última línea a medias (sin salto de línea) se guarda
-  para la siguiente vuelta. La app ya pinta con eso usuario, asistente, resultados de herramientas
-  y errores (`stopReason: 'error'`).
-- **Escribir desde el móvil en un espejo:** `prompt`, `steer` y `follow_up` se entregan al
-  ordenador. Si un chat lo acepta, responde `success: true` y no añade aviso; si no hay ninguno
-  abierto o no lo tomó, responde `success: false` con `MIRROR_READ_ONLY` y añade un
-  `message_end` de asistente vacío con `stopReason: 'error'` y ese `errorMessage` (la app ignora
-  las respuestas fallidas de `prompt` que no llevan `id`). Los demás comandos que cambian algo
-  (`set_model`, `compact`...) siguen rechazándose de forma inofensiva.
-- **Escribir desde el editor en una conversación del móvil:** el chat de PiCode no abre sesión
-  pi propia (no habría dos escritores); `forwardPromptToPhone` manda el texto por
-  `picode.mobile.promptPhoneSession` y espera a que el `.jsonl` muestre el turno terminado. El
-  seguimiento consume ese turno para el reenvío (no lo pinta dos veces) y el chat muestra la
-  respuesta con `stream.markdown`. `picode.agent.heldTranscripts` solo cuenta chats con sesión pi
-  propia, así que las conversaciones del móvil no se marcan como *held*.
-- **Cuando el editor deja de tener una conversación abierta:** el espejo sigue leyendo por si se
-  vuelve a abrir o se escribe desde otro sitio. Un `create_session` nuevo sobre esa conversación
-  ya no ve el fichero *held* y la abre normal con su proceso pi; al hacerlo se cierra el espejo
-  viejo de ese fichero para que no haya dos sesiones del puente sobre la misma conversación.
-  `close_session` del móvil para el espejo sin tocar el fichero.
-- **Mensaje del móvil al chat de PiCode:** el workbench manda el texto al chat abierto con
-  `widget.acceptInput(text, { noCommandDetection: true, storeToHistory: false })` y contesta al
-  puente si lo tomó. Con varias ventanas abiertas, el puente espera a que la que tiene el chat
-  diga que sí (o a que todas digan que no).
+  with those messages, the same shape pi returns. The name comes from `session_info` (or from the
+  first question) and is updated if the editor renames the conversation.
+- **Live:** every ~700 ms it checks whether the file grew, reads only what's new and, for every new
+  `message` record, emits `{ type: 'message_start', message }` and
+  `{ type: 'message_end', message }`. A last half-written line (no line break) is kept
+  for the next round. The app already paints user, assistant, tool results
+  and errors with that (`stopReason: 'error'`).
+- **Writing from the phone in a mirror:** `prompt`, `steer` and `follow_up` are delivered to the
+  computer. If a chat accepts it, it answers `success: true` and doesn't add a notice; if there's none
+  open or it didn't take it, it answers `success: false` with `MIRROR_READ_ONLY` and adds an
+  empty assistant `message_end` with `stopReason: 'error'` and that `errorMessage` (the app ignores
+  failed `prompt` responses that don't carry an `id`). The other commands that change something
+  (`set_model`, `compact`...) keep being rejected harmlessly.
+- **Writing from the editor in a phone conversation:** the PiCode chat doesn't open its own
+  pi session (there wouldn't be two writers); `forwardPromptToPhone` sends the text over
+  `picode.mobile.promptPhoneSession` and waits for the `.jsonl` to show the finished turn. The
+  follow-up consumes that turn for the forwarding (doesn't paint it twice) and the chat shows the
+  answer with `stream.markdown`. `picode.agent.heldTranscripts` only counts chats with their own pi
+  session, so phone conversations aren't marked *held*.
+- **When the editor stops having a conversation open:** the mirror keeps reading in case it's
+  reopened or written from somewhere else. A new `create_session` on that conversation
+  no longer sees the file as *held* and opens it normally with its pi process; when it does, the old
+  mirror for that file is closed so there aren't two bridge sessions on the same conversation.
+  `close_session` from the phone stops the mirror without touching the file.
+- **Message from the phone to the PiCode chat:** the workbench sends the text to the open chat with
+  `widget.acceptInput(text, { noCommandDetection: true, storeToHistory: false })` and answers the
+  bridge whether it took it. With several windows open, the bridge waits for the one that has the chat
+  to say yes (or for all to say no).
 
-## 🧩 Adjuntos, Modo plan, Enhance y mensajes programados (2026-12-19)
+## 🧩 Attachments, Plan mode, Enhance and scheduled messages (2026-12-19)
 
-Todo viaja por los sobres `command` / `response` que la app ya usa (`command` con `id`, respuesta con el mismo `id`):
+Everything travels in the `command` / `response` envelopes the app already uses (`command` with an `id`, response with the same `id`):
 
-- **Imágenes en un prompt:** `command { type: 'prompt' | 'steer' | 'follow_up', message, images: [{ type: 'image', data, mimeType }] }`. El puente valida tamaño (8 MB cada una, 8 como mucho, 10 MB en total entre imágenes y archivos para que el marco WebSocket quepa en el límite de 16 MiB de OkHttp), tipos (solo PNG, JPEG, WebP o GIF enteros, comprobados por su firma) y se las pasa a pi como bloques `image`. La app pinta esos bloques en la burbuja del usuario y al recargar la historia. Si la conversación es del editor (espejo), las imágenes se guardan como archivo en `<datos>/mobile/uploads/...` y se le pasa su ruta en el texto.
-- **Archivos:** `command { type: ..., message, attachments: [{ name, mime, data }] }` (4 como mucho, 10 MB cada uno, 10 MB en total junto con las imágenes). El puente los guarda en `<datos>/mobile/uploads/<id>/<nombre>` y añade al texto del mensaje, por archivo, `[File attached: NOMBRE]` y `Path on this computer: RUTA`, para que pi los lea con sus herramientas. La app quita esas líneas al mostrarlas y enseña una ficha del archivo.
-- **Modo plan:** `command { type: 'plan_mode', on: true | false }`. En una conversación del móvil escribe `on`/`off` en el fichero de la sesión que lee la extensión `plan-mode-extension.mjs` cargada en pi (`--extension`, ruta en `PICODE_MOBILE_PLAN_FILE`): bloquea herramientas de escritura y shell que no sea de solo lectura, e inyecta la instrucción oculta de plan mode. En una conversación que lleva el editor, el mismo comando llega a la ventana (`vscode:picodeMobileEditorPlan` → `picode.agent.setPlanModeByTranscript`) y activa el plan mode de ese chat. El estado viaja en `SessionInfo.planMode` y en `session_updated`.
-- **Mejorar el borrador:** `command { type: 'enhance', draft }` → `data.text`. El puente lanza un proceso pi efímero sin herramientas, extensiones, MCP ni contexto de carpeta (`--no-session --no-tools --no-extensions --no-mcp --no-skills --no-context-files`), con el mismo system prompt que el botón del editor, sobre el modelo que usa la sesión, y devuelve el texto limpio (vacío si no cambia nada).
-- **Programar mensaje:** `command { type: 'schedule_message', message, at }` (epoch ms), `list_scheduled` (`data.items: [{ id, message, at }]`) y `cancel_scheduled` (`id` → `data.cancelled`). El `SessionManager` guarda la lista por sesión en memoria mientras PiCode está abierto, con un temporizador; al vencer manda el prompt a la sesión (o al chat de PiCode si es un espejo). Si la sesión está respondiendo, lo encola como `followUp`. Al cerrar sesión se borran sus programados.
+- **Images in a prompt:** `command { type: 'prompt' | 'steer' | 'follow_up', message, images: [{ type: 'image', data, mimeType }] }`. The bridge validates size (8 MB each, 8 at most, 10 MB in total across images and files so the WebSocket frame fits OkHttp's 16 MiB limit), types (whole PNG, JPEG, WebP or GIF only, checked by their signature) and passes them to pi as `image` blocks. The app paints those blocks in the user's bubble and when reloading the history. If the conversation is the editor's (mirror), the images are saved as files in `<data>/mobile/uploads/...` and their path is passed in the text.
+- **Files:** `command { type: ..., message, attachments: [{ name, mime, data }] }` (4 at most, 10 MB each, 10 MB in total together with the images). The bridge saves them in `<data>/mobile/uploads/<id>/<name>` and adds to the message text, per file, `[File attached: NAME]` and `Path on this computer: PATH`, so pi reads them with its tools. The app removes those lines when showing them and shows a file card.
+- **Plan mode:** `command { type: 'plan_mode', on: true | false }`. In a phone conversation it writes `on`/`off` to the session file that the `plan-mode-extension.mjs` extension loaded in pi reads (`--extension`, path in `PICODE_MOBILE_PLAN_FILE`): it blocks writing and non-read-only shell tools, and injects the hidden plan mode instruction. In a conversation the editor owns, the same command reaches the window (`vscode:picodeMobileEditorPlan` → `picode.agent.setPlanModeByTranscript`) and turns on that chat's plan mode. The state travels in `SessionInfo.planMode` and in `session_updated`.
+- **Enhance draft:** `command { type: 'enhance', draft }` → `data.text`. The bridge launches an ephemeral pi process without tools, extensions, MCP or folder context (`--no-session --no-tools --no-extensions --no-mcp --no-skills --no-context-files`), with the same system prompt as the editor's button, on the model the session uses, and returns the clean text (empty if nothing changes).
+- **Schedule message:** `command { type: 'schedule_message', message, at }` (epoch ms), `list_scheduled` (`data.items: [{ id, message, at }]`) and `cancel_scheduled` (`id` → `data.cancelled`). `SessionManager` keeps the list per session in memory while PiCode is open, with a timer; when due it sends the prompt to the session (or to the PiCode chat if it's a mirror). If the session is answering, it queues it as `followUp`. When the session closes its scheduled ones are deleted.
 
-## 🗺️ Dónde está
+## 🗺️ Where it is
 
-| Pieza | Fichero |
+| Piece | File |
 | --- | --- |
-| Espejo y lectura del `.jsonl` en vivo | `src/vs/code/node/picodeMobile/mirrorSession.ts` |
-| Adjuntos, Enhance y extensión de Modo plan | `src/vs/code/node/picodeMobile/attachments.ts`, `enhance.ts`, `planModeExtension.ts` |
-| Dueño único, transcripciones y sesiones | `src/vs/code/node/picodeMobile/sessionManager.ts` |
-| Sesión con proceso pi (`owner: 'phone'`) | `src/vs/code/node/picodeMobile/session.ts` |
-| Servidor, protocolo (`owner`, `attached`) | `src/vs/code/node/picodeMobile/server.ts`, `protocol.ts` |
-| IPC del puente (llamadas y mensajes nuevos) | `src/vs/code/node/picodeMobile/childProtocol.ts`, `child.ts`, `supervisor.ts` |
-| Ordenador principal: canales de ficheros, reenvío y resultado | `src/vs/code/electron-main/picodeMobile/picodeMobileController.ts` |
+| Mirror and live reading of the `.jsonl` | `src/vs/code/node/picodeMobile/mirrorSession.ts` |
+| Attachments, Enhance and Plan mode extension | `src/vs/code/node/picodeMobile/attachments.ts`, `enhance.ts`, `planModeExtension.ts` |
+| Single owner, transcripts and sessions | `src/vs/code/node/picodeMobile/sessionManager.ts` |
+| Session with pi process (`owner: 'phone'`) | `src/vs/code/node/picodeMobile/session.ts` |
+| Server, protocol (`owner`, `attached`) | `src/vs/code/node/picodeMobile/server.ts`, `protocol.ts` |
+| Bridge IPC (new calls and messages) | `src/vs/code/node/picodeMobile/childProtocol.ts`, `child.ts`, `supervisor.ts` |
+| Main computer: file channels, forwarding and result | `src/vs/code/electron-main/picodeMobile/picodeMobileController.ts` |
 | Workbench: IPC, `picode.chat.sendMessage` / `phoneUser` / `phoneAssistant` | `src/vs/workbench/contrib/picode/electron-browser/picodeMobileIpc.ts`, `picodeMobileSync.ts`, `src/vs/workbench/contrib/picode/browser/picodeChatRemote.ts` |
-| Extensión: seguir la conversación y reenviar | `extensions/picode/src/phone-chat-sync.ts`, `agent.ts`, `sessions-register.ts` |
+| Extension: follow the conversation and forward | `extensions/picode/src/phone-chat-sync.ts`, `agent.ts`, `sessions-register.ts` |
 
-## ⏳ Pendiente
+## ⏳ Pending
 
-- Nada del plan de cinco pasos. El indicador de "trabajando" del espejo en el móvil sigue sin
-  moverse (no se emiten `agent_start` ni `agent_settled` desde el espejo).
+- Nothing from the five-step plan. The "working" indicator of the mirror on the phone still doesn't
+  move (no `agent_start` or `agent_settled` is emitted from the mirror).

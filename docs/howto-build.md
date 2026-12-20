@@ -1,34 +1,31 @@
-# Cómo compilar PiCode desde la fuente
+# How to build PiCode from source
 
-Este documento describe cómo se compila PiCode desde su propia fuente: qué es
-el árbol, qué hace cada fase del build y qué se hace el día que toca traer una
-versión nueva de VS Code.
+This document describes how PiCode is built from its own source: what the tree is, what each
+build phase does and what we do on the day it's time to bring in a new version of VS Code.
 
-No sustituye a la release. El **ZIP precompilado** sigue siendo el camino de quien solo
-quiere usar PiCode (montado por `build/stage-distribution.sh`, descrito en
-[`DISTRIBUTION.md`](DISTRIBUTION.md)). Este es el camino de quien colabora en el núcleo y
-necesita recompilar.
+It doesn't replace the release. The **precompiled ZIP** is still the path for anyone who just
+wants to use PiCode (assembled by `build/stage-distribution.sh`, described in
+[`DISTRIBUTION.md`](DISTRIBUTION.md)). This is the path for anyone working on the core who
+needs to rebuild.
 
-Construir desde la fuente permite que el producto se aplique a `product.json` **antes** de compilar, que los `checksums` se calculen sobre el resultado y que un cambio de comportamiento se escriba en TypeScript, en el propio árbol: nada de parchear un bundle minificado.
+Building from source lets the product be applied to `product.json` **before** compiling, lets the `checksums` be calculated over the result and lets a behaviour change be written in TypeScript, in the tree itself: no patching a minified bundle.
 
-**Lo que cambió el 2026-09-27**, y es la razón de que este documento se lea distinto: el árbol
-dejó de ser el resultado desechable de aplicar parches en cada build y pasó a ser **la fuente de
-PiCode**, versionada en este repositorio. Ya no hay fase de descarga ni de
-parcheo, y las dependencias se instalan una vez.
+**What changed on 2026-09-27**, and the reason this document reads differently: the tree
+stopped being the throwaway result of applying patches on each build and became **PiCode's source**, versioned in this repository. There's no download or patch phase anymore, and dependencies are installed once.
 
-## 🗺️ Índice
+## 🗺️ Index
 
-- [Qué es el árbol](#qué-es-el-árbol)
-- [La cadena, por capas](#la-cadena-por-capas)
-- [Dependencias en Windows](#dependencias-en-windows)
-- [Cómo compilar](#cómo-compilar)
-- [Traer una versión nueva de VS Code](#traer-una-versión-nueva-de-vs-code)
-- [El camino retirado: los parches (borrados)](#el-camino-retirado-los-parches-borrados)
-- [Estado de verificación](#estado-de-verificación)
+- [What the tree is](#what-the-tree-is)
+- [The chain, by layers](#the-chain-by-layers)
+- [Dependencies on Windows](#dependencies-on-windows)
+- [How to build](#how-to-build)
+- [Bringing a new VS Code version](#bringing-a-new-vs-code-version)
+- [The retired path: the patches (deleted)](#the-retired-path-the-patches-deleted)
+- [Verification status](#verification-status)
 
-## Qué es el árbol
+## What the tree is
 
-El árbol del editor **con los cambios de PiCode ya dentro**. Vino de aquí:
+The editor tree **with PiCode's changes already inside**. It came from here:
 
 ```text
   Microsoft VS Code 1.135.0  (commit 08d4889f, el tag y el commit de host/upstream/stable.json)
@@ -43,76 +40,55 @@ El árbol del editor **con los cambios de PiCode ya dentro**. Vino de aquí:
   la raíz del repositorio   ←  esto es PiCode, y aquí se trabaja
 ```
 
-Ese trabajo se hizo **una vez**: primero quedó registrado como un commit en el git que había
-dentro del árbol, y el mismo día **el árbol pasó a versionarse en este repositorio** (decisión
-del dueño, 2026-09-27 — commit `396b3d7`). A partir de ahí:
+That work was done **once**: first it was recorded as a commit in the git that lived inside the tree, and the same day **the tree moved to being versioned in this repository** (owner's decision, 2026-09-27 — commit `396b3d7`). From then on:
 
-- **no se descarga nada**: el árbol ya está;
-- **no se aplica ningún parche**: los cambios son el código;
-- `patches/**`, `upstream/vscodium.json` y el bundle de historial **se borraron** el 2026-09-27:
-  no son entrada del build, y la procedencia que importa es `host/upstream/stable.json`.
+- **nothing is downloaded**: the tree is already there;
+- **no patch is applied**: the changes are the code;
+- `patches/**`, `upstream/vscodium.json` and the history bundle **were deleted** on 2026-09-27:
+  they aren't build input, and the provenance that matters is `host/upstream/stable.json`.
 
-Lo que trajo ese paso, y conviene no confundir: como la fuente de Microsoft vive ahora **dentro
-de este repositorio**, la prohibición de `CONTRIBUTING.md` subió de nivel — lo que no puede
-hacerse es **empujar este repositorio a un origen público**. Publicarlo es decisión exclusiva
-del dueño. El historial anterior a la importación se guardó en un bundle fuera del repositorio
-(`.scratch/picode-source-history.bundle`, 54 MB).
+What that step brought, and worth not confusing: since Microsoft's source now lives **inside this repository**, the `CONTRIBUTING.md` prohibition went up a level — what can't be done is **pushing this repository to a public origin**. Publishing it is the owner's decision alone. The history before the import was saved in a bundle outside the repository (`.scratch/picode-source-history.bundle`, 54 MB).
 
-## La cadena, por capas
+## The chain, by layers
 
-Las capas que formaron el árbol, y lo que el build hace hoy con ellas. El orden de las tres
-primeras no es negociable —así se construyó el árbol— pero **el build ya no las ejecuta**.
+The layers that formed the tree, and what the build does with them today. The order of the first three isn't negotiable —that's how the tree was built— but **the build no longer runs them**.
 
-| Capa | Fuente de verdad | Qué aportó | ¿La ejecuta el build? |
+| Layer | Source of truth | What it contributed | Does the build run it? |
 | --- | --- | --- | --- |
-| Fuente | `host/upstream/stable.json` | El VS Code exacto del que desciende el árbol. | No (procedencia) |
-| Cambios heredados | *(fueron `patches/vscodium/**`)* | Todo lo que VSCodium ya quita (telemetría, Copilot, cloud, update, firma, onboarding…), hoy **código dentro del árbol**. | No |
-| Cambios propios | *(fueron `patches/picode/**`)* | Los cambios de fuente de PiCode, hoy **código dentro del árbol**. | No |
-| Producto | `product.json` | Marca, galería, URLs, poda de claves, **versión**. Es la **única** fuente de la identidad PiCode. | **Sí** — fase 1, idempotente y **se deshace**: un build de canal lo sella, lo usa para empaquetar y lo devuelve tal cual al terminar |
-| El árbol | la raíz del repositorio | Todo lo anterior ya aplicado, y es donde se edita. | Es la entrada |
-| Empaquetado | `build/stage-distribution.sh` | Perfil portable, settings de primer arranque, panel como extensión built-in, iconos y nombres. | **Sí** — fase 5 |
+| Source | `host/upstream/stable.json` | The exact VS Code the tree descends from. | No (provenance) |
+| Inherited changes | *(were `patches/vscodium/**`)* | Everything VSCodium already removes (telemetry, Copilot, cloud, updates, signing, onboarding…), today **code inside the tree**. | No |
+| Own changes | *(were `patches/picode/**`)* | PiCode's source changes, today **code inside the tree**. | No |
+| Product | `product.json` | Branding, gallery, URLs, key pruning, **version**. It's the **only** source of PiCode identity. | **Yes** — phase 1, idempotent and **it undoes itself**: a channel build stamps it, uses it to package and puts it back as it was when it finishes |
+| The tree | the repository root | All of the above already applied, and it's where you edit. | It's the input |
+| Packaging | `build/stage-distribution.sh` | Portable profile, first-run settings, panel as a built-in extension, icons and names. | **Yes** — phase 5 |
 
-## El sello del canal y su vuelta atrás
+## The channel stamp and its rollback
 
-Un build con canal (`PICODE_CHANNEL=stable|dev`) escribe el canal **en el
-`product.json` del árbol**: `quality`, la rama de `updateUrl`, la identidad de instalación y los
-nombres de carpeta son lo que leen el compilador y el empaquetador. Eso es un sello, no un
-cambio: el canal pertenece al producto **empaquetado**, y el árbol vuelve a ser el que era.
+A build with a channel (`PICODE_CHANNEL=stable|dev`) writes the channel **into the tree's `product.json`**: `quality`, the `updateUrl` branch, the install identity and the folder names are what the compiler and the packager read. That's a stamp, not a change: the channel belongs to the **packaged** product, and the tree goes back to what it was.
 
-El original se copia en `.scratch/product.json.source` antes de sellar y se restaura en la
-salida —build bueno, build fallido o `Ctrl-C`—, así que después de compilar el árbol queda
-limpio. Si el build muere de golpe (sin trampa de salida), la copia sigue ahí y la siguiente
-fase 1 la devuelve **antes** de leer nada.
+The original is copied to `.scratch/product.json.source` before stamping and restored on exit — good build, failed build or `Ctrl-C` — so after compiling the tree is clean. If the build dies abruptly (no exit trap), the copy is still there and the next phase 1 puts it back **before** reading anything.
 
-### Un build local no se hace pasar por la copia instalada
+### A local build doesn't pass as the installed copy
 
-Un build hecho en tu equipo (`npm run build`) es PiCode, el mismo producto que se publica, en
-portable (`PiCode-Win32-x64`): sus datos viven dentro de su carpeta (`data/`), no en los de la
-copia instalada. Fuera de GitHub Actions sale como `PiCode - … (local build)`, con su propia
-identidad para Windows. Con la misma,
-Windows los trataba como un solo programa y sus accesos terminaban abriendo el build de `D:`.
+A build made on your machine (`npm run build`) is PiCode, the same product that gets published, as a portable (`PiCode-Win32-x64`): its data lives inside its folder (`data/`), not in the installed copy's. Outside GitHub Actions it comes out as `PiCode - … (local build)`, with its own identity for Windows. With the same one, Windows treated them as a single program and its shortcuts ended up opening the `D:` build.
 
-Tampoco se queda con los enlaces `picode://` si ya los tiene otra copia. Para probar el inicio de
-sesión con un build local, arráncalo con `PICODE_CLAIM_LINKS=1`, y abre después la copia instalada
-para que los recupere.
+It doesn't keep the `picode://` links either if another copy already has them. To test sign-in with a local build, start it with `PICODE_CLAIM_LINKS=1`, and then open the installed copy so it gets them back.
 
-## Dependencias en Windows
+## Dependencies on Windows
 
-Los scripts están en **Bash**, así que en Windows se ejecutan desde **Git Bash**
-(incluido en Git for Windows). PowerShell no sirve para estos scripts.
+The scripts are in **Bash**, so on Windows they run from **Git Bash** (included in Git for Windows). PowerShell doesn't work for these scripts.
 
-| Herramienta | Para qué | Instalación |
+| Tool | What for | Installation |
 | --- | --- | --- |
-| **Git for Windows** | Git **y Git Bash**: sin él no hay shell para los scripts. | `winget install --id Git.Git -e` |
-| **Node.js 24.20.0** (lo que dice [`.nvmrc`](../.nvmrc)) | `npm ci` y las tareas gulp. Con nvm-windows: | `nvm install 24.20.0` y luego `nvm use 24.20.0` |
-| ~~**jq**~~ | **Ya no hace falta para nada.** El build lee y escribe el JSON que toca con `node`; el último guion que usaba `jq` (`build/utils.sh`) fue borrado el 2026-09-27 junto con el aparato de parches. | — |
-| **Python 3.11** | Lo pide el sistema de build de VS Code para los módulos nativos (`node-gyp`). Medido: con **3.14.7** `node-gyp` llegó hasta MSBuild sin quejarse, así que la versión **no** fue el obstáculo; 3.11 es lo que documenta upstream y lo recomendable. | `winget install --id Python.Python.3.11 -e` |
-| **Rustup** | Compila algunos módulos nativos de VS Code. Reescribe el `PATH` al terminar: reinicia el shell. | [rustup.rs](https://rustup.rs/) o `winget install --id Rustlang.Rustup -e` |
-| **7-Zip** | Empaqueta archivos `.zip`. | `winget install --id 7zip.7zip -e` |
-| **Visual Studio 2022** (Community o Build Tools) con *Desktop development with C++* **y las librerías Spectre** | `node-gyp` compila los módulos nativos con MSBuild. **Sin las librerías Spectre el build se para** con `error MSB8040` en `@deviceid` y `@windows-registry`. | Ver el comando de abajo |
+| **Git for Windows** | Git **and Git Bash**: without it there's no shell for the scripts. | `winget install --id Git.Git -e` |
+| **Node.js 24.20.0** (what [`.nvmrc`](../.nvmrc) says) | `npm ci` and the gulp tasks. With nvm-windows: | `nvm install 24.20.0` and then `nvm use 24.20.0` |
+| ~~**jq**~~ | **No longer needed for anything.** The build reads and writes JSON with `node`; the last script that used `jq` (`build/utils.sh`) was deleted on 2026-09-27 along with the patch apparatus. | — |
+| **Python 3.11** | VS Code's build system asks for it for native modules (`node-gyp`). Measured: with **3.14.7** `node-gyp` got as far as MSBuild without complaining, so the version **wasn't** the obstacle; 3.11 is what upstream documents and what's recommended. | `winget install --id Python.Python.3.11 -e` |
+| **Rustup** | Compiles some of VS Code's native modules. It rewrites `PATH` when done: restart the shell. | [rustup.rs](https://rustup.rs/) or `winget install --id Rustlang.Rustup -e` |
+| **7-Zip** | Packages `.zip` files. | `winget install --id 7zip.7zip -e` |
+| **Visual Studio 2022** (Community or Build Tools) with *Desktop development with C++* **and the Spectre libraries** | `node-gyp` compiles native modules with MSBuild. **Without the Spectre libraries the build stops** with `error MSB8040` in `@deviceid` and `@windows-registry`. | See the command below |
 
-El componente Spectre se añade a una instalación existente con el instalador de Visual
-Studio. Hace falta elevación y conviene cerrar Visual Studio antes:
+The Spectre component is added to an existing installation with the Visual Studio installer. It needs elevation and it's worth closing Visual Studio first:
 
 ```powershell
 & "C:\Program Files (x86)\Microsoft Visual Studio\Installer\vs_installer.exe" modify `
@@ -121,7 +97,7 @@ Studio. Hace falta elevación y conviene cerrar Visual Studio antes:
   --quiet --norestart
 ```
 
-Se comprueba sin instalar nada:
+Checked without installing anything:
 
 ```bash
 VSW="/c/Program Files (x86)/Microsoft Visual Studio/Installer/vswhere.exe"
@@ -129,10 +105,9 @@ VSW="/c/Program Files (x86)/Microsoft Visual Studio/Installer/vswhere.exe"
 # sin salida = el componente NO está, y la instalación de dependencias se parará con MSB8040
 ```
 
-Node también se puede bajar de [nodejs.org](https://nodejs.org/); si se usa el instalador,
-conviene marcar la opción de instalar las herramientas de compilación C++.
+Node can also be downloaded from [nodejs.org](https://nodejs.org/); if you use the installer, it's worth ticking the option to install the C++ build tools.
 
-Comprobación rápida del `PATH`, desde Git Bash:
+Quick `PATH` check, from Git Bash:
 
 ```bash
 node --version    # debe casar con .nvmrc (24.20.0)
@@ -143,68 +118,53 @@ cargo --version
 git --version
 ```
 
-Si algo no aparece, añade su directorio al `PATH` (Propiedades del sistema → Variables de
-entorno → Path) y abre una shell nueva.
+If anything doesn't show up, add its directory to `PATH` (System Properties → Environment Variables → Path) and open a new shell.
 
-### Estado real de las dependencias en la máquina donde se escribió el pipeline
+### Actual state of the dependencies on the machine where the pipeline was written
 
-Medido el 2026-09-23. Se deja dicho para que nadie lo dé por hecho:
+Measured on 2026-09-23. It's noted here so nobody takes it for granted:
 
-- **Todas están instaladas, y ninguna es visible al `bash` de la sesión donde se midió.** El
-  shell hereda un *snapshot* del `PATH`: lo que se instala con `winget` o `rustup` **durante**
-  una sesión no aparece en esa sesión, aunque un terminal nuevo sí lo encuentre. Rutas:
-  `jq` → `…\WinGet\Packages\jqlang.jq_…\jq.exe`; `7z` → `C:\Program Files\7-Zip\7z.exe`;
-  `cargo`/`rustc`/`rustup` → `C:\Users\%USERNAME%\.cargo\bin`.
-- **MSVC está**: Visual Studio 2022 Community con `Microsoft.VisualStudio.Component.VC.Tools.x86.x64`
-  (comprobado con `vswhere`). `cl.exe` no está en el `PATH` y no hace falta: `node-gyp` lo
-  localiza por `vswhere`.
-- **Falta el componente Spectre** (`Microsoft.VisualStudio.Component.VC.Runtimes.x86.x64.Spectre`).
-  Esta es la única dependencia ausente que se ha comprobado, y **fue la que paró la compilación**.
-- **Node es 24.20.0**, no el 24.18.0 que fijaba el `.nvmrc` aquel día (hoy `.nvmrc` también
-  dice 24.20.0). Es la misma línea 24, y VSCodium salta la comprobación con
-  `VSCODE_SKIP_NODE_VERSION_CHECK=yes`.
-- **Python es 3.14.7**, no 3.11. No fue el obstáculo: `node-gyp` invocó MSBuild y el fallo
-  llegó de ahí.
-- **`shellcheck` no está** instalado, así que los scripts solo se han validado con `bash -n`.
+- **All of them are installed, and none is visible to the `bash` of the session where it was measured.** The shell inherits a `PATH` *snapshot*: what gets installed with `winget` or `rustup` **during** a session doesn't appear in that session, even though a new terminal does find it. Paths: `jq` → `…\WinGet\Packages\jqlang.jq_…\jq.exe`; `7z` → `C:\Program Files\7-Zip\7z.exe`; `cargo`/`rustc`/`rustup` → `C:\Users\%USERNAME%\.cargo\bin`.
+- **MSVC is there**: Visual Studio 2022 Community with `Microsoft.VisualStudio.Component.VC.Tools.x86.x64` (checked with `vswhere`). `cl.exe` isn't on `PATH` and isn't needed: `node-gyp` finds it through `vswhere`.
+- **The Spectre component is missing** (`Microsoft.VisualStudio.Component.VC.Runtimes.x86.x64.Spectre`). This is the only missing dependency that has been checked, and **it was the one that stopped the build**.
+- **Node is 24.20.0**, not the 24.18.0 that `.nvmrc` pinned that day (today `.nvmrc` also says 24.20.0). It's the same 24 line, and VSCodium skips the check with `VSCODE_SKIP_NODE_VERSION_CHECK=yes`.
+- **Python is 3.14.7**, not 3.11. It wasn't the obstacle: `node-gyp` invoked MSBuild and the failure came from there.
+- **`shellcheck` isn't installed**, so the scripts have only been validated with `bash -n`.
 
-## Traer una versión nueva de VS Code
+## Bringing a new VS Code version
 
-Los dos pines ya **no dirigen el build**: son la procedencia del árbol.
+The two pins no longer **drive the build**: they are the tree's provenance.
 
-| Pin | Qué registra |
+| Pin | What it records |
 | --- | --- |
-| [`host/upstream/stable.json`](../host/upstream/stable.json) | El commit de **VS Code** del que desciende el árbol: `tag`, `commit`, `repository`. **Es el único pin que queda**: `upstream/vscodium.json` y `build/vscodium-product.json` se borraron con el aparato de parches. |
+| [`host/upstream/stable.json`](../host/upstream/stable.json) | The **VS Code** commit the tree descends from: `tag`, `commit`, `repository`. **It's the only pin left**: `upstream/vscodium.json` and `build/vscodium-product.json` were deleted with the patch apparatus. |
 
-El día que toque una versión nueva, el trabajo **no** es reaplicar parches: es **juntar las dos
-versiones**. Este repositorio recibió el árbol como una importación aplastada (sin el historial
-de VS Code dentro), así que la juntanza se hace en un clon desechable que sí tiene ese
-historial, y el resultado entra aquí como un commit normal. **Nada de lo de abajo se ha
-ejecutado todavía**: se lee como un plan, no como una receta comprobada.
+On the day a new version comes up, the work **isn't** reapplying patches: it's **merging the two versions**. This repository received the tree as a squashed import (without VS Code's history inside), so the merge happens in a disposable clone that does have that history, and the result comes here as a normal commit. **None of the steps below has been run yet**: read it as a plan, not a tested recipe.
 
-1. Levantar un clon de trabajo **con el historial de VS Code**: `git clone
-   https://github.com/microsoft/vscode .merge-work` y situarse en el commit que dice
-   `host/upstream/stable.json`. El bundle superficial que se usó la primera vez **ya no existe** —
-   nunca se versionó; un clon completo cumple la misma función y no depende de esta máquina.
-2. Juntar allí: `git -C .merge-work merge <commit-nuevo>`. Los conflictos salen uno a uno y con
-   contexto, en vez de un `git apply` que se para sin decir dónde.
-3. Traer el resultado a casa: copiar el árbol fusionado sobre la raíz del repositorio (sin tocar
-   `node_modules` ni los `out*`) y commitear aquí —el commit de la juntanza es la nueva
-   procedencia—. `git status` en el padre es el control: si solo cambió lo que cambió el merge,
-   entró limpio.
-4. Actualizar `tag` y `commit` en `host/upstream/stable.json`, y —si el delta de producto necesita
-   ajustes para la versión nueva— aplicarlos en `product.json`. No hay
-   parches que re-vendorizar: se retiraron el 2026-09-27.
-5. Comprobar que el árbol sigue siendo el que el build espera: `./build/build.sh -o`. Y volver a
-   guardar el historial fusionado como bundle, para la próxima versión.
-6. Compilar y confirmar que arranca.
+1. Set up a working clone **with VS Code's history**: `git clone
+   https://github.com/microsoft/vscode .merge-work` and check out the commit that
+   `host/upstream/stable.json` names. The shallow bundle used the first time **no longer exists** —
+   it was never committed; a full clone serves the same purpose and doesn't depend on this machine.
+2. Merge there: `git -C .merge-work merge <new-commit>`. Conflicts come up one by one with
+   context, instead of a `git apply` that stops without saying where.
+3. Bring the result home: copy the merged tree over the repository root (without touching
+   `node_modules` or `out*`) and commit here — the merge commit is the new
+   provenance. `git status` in the parent is the control: if only what the merge changed changed,
+   it came in clean.
+4. Update `tag` and `commit` in `host/upstream/stable.json`, and — if the product delta needs
+   adjustments for the new version — apply them in `product.json`. There are no
+   patches to re-vendor: they were retired on 2026-09-27.
+5. Check the tree is still what the build expects: `./build/build.sh -o`. And save the merged
+   history as a bundle again, for the next version.
+6. Build and confirm it starts.
 
-`RELEASE_VERSION` sale de `product.json` (`version`), que es la **única**
-casa de la versión desde que las fases 1-5 se retiraron. `host/upstream/stable.json` ya no la fija.
+`RELEASE_VERSION` comes from `product.json` (`version`), which has been the **only**
+home of the version since phases 1-5 were retired. `host/upstream/stable.json` no longer pins it.
 
-El pin se mueve **a mano**: el vigilante semanal de CI que abría la PR con el pin nuevo se
-eliminó, y [`docs/CI.md`](CI.md) lo explica.
+The pin moves **by hand**: the weekly CI watcher that opened the PR with the new pin was
+removed, and [`docs/CI.md`](CI.md) explains it.
 
-## Cómo compilar
+## How to build
 
 ```bash
 npm run build                      # lo mismo, en un comando: PiCode portable (--installer añade el instalador)
@@ -213,38 +173,34 @@ npm run build                      # lo mismo, en un comando: PiCode portable (-
 ./build/build.sh -i       # fuerza la instalación de dependencias aunque el estado cuadre
 ```
 
-- **`./build/build.sh`** ejecuta las 5 fases. Necesita las dependencias completas de la sección
-  anterior, pero solo la **primera vez**: `npm ci` se repite únicamente cuando el estado que
-  VS Code registró deja de cuadrar, que es lo que responde `build/build-helpers.mjs deps-current`.
-- **`./build/build.sh -o`** para **dentro de la fase 1**, después de comprobar la fuente y la
-  identidad y antes de instalar nada; sale con código 0 y **no compila nada**. En la
-  práctica son segundos, y es la forma de saber que el árbol es el correcto antes de pagar un
-  build largo.
-- **`-f` no existe**, y a propósito: borraba el árbol. Ese árbol es la fuente y el único
-  sitio donde existe; el flag da error y lo explica.
-- **`-s`** se acepta con un aviso: significaba "reutiliza el árbol en vez de descargarlo", y desde
-  el 2026-09-27 eso es lo único que puede pasar.
+- **`./build/build.sh`** runs the 5 phases. It needs the full dependencies from the previous
+  section, but only the **first time**: `npm ci` repeats only when the state VS Code recorded
+  stops matching, which is what `build/build-helpers.mjs deps-current` answers.
+- **`./build/build.sh -o`** stops **inside phase 1**, after checking the source and the
+  identity and before installing anything; it exits with code 0 and **builds nothing**. In
+  practice it takes seconds, and it's how to know the tree is the right one before paying for a
+  long build.
+- **`-f` doesn't exist**, on purpose: it used to delete the tree. That tree is the source and the only
+  place it exists; the flag errors and explains it.
+- **`-s`** is accepted with a warning: it meant "reuse the tree instead of downloading it", and since
+  2026-09-27 that's the only thing that can happen.
 
-`OS_NAME` se deriva de `OSTYPE` (Git Bash → `windows`) y es **obligatorio**: un `OSTYPE` del que
-no se pueda derivar `windows`, `osx` o `linux` es un error duro.
+`OS_NAME` is derived from `OSTYPE` (Git Bash → `windows`) and is **required**: an `OSTYPE` from which
+`windows`, `osx` or `linux` can't be derived is a hard error.
 
-**Dónde queda todo:**
+**Where everything ends up:**
 
-| Ruta | Qué es |
+| Path | What it is |
 | --- | --- |
-| El árbol | **La fuente de PiCode.** Se edita, se commitea y vive en **este** repositorio. |
-| `./PiCode-Win32-x64` | La salida del empaquetado (fases 4 y 5). |
-| `./PiCode-Win32-x64/PiCode.exe` | El ejecutable construido desde fuente. |
+| The tree | **PiCode's source.** It's edited, committed and lives in **this** repository. |
+| `./PiCode-Win32-x64` | The packaging output (phases 4 and 5). |
+| `./PiCode-Win32-x64/PiCode.exe` | The executable built from source. |
 
-el árbol **se versiona en este repositorio** desde el 2026-09-27; `./PiCode-Win32-*` es
-salida del empaquetado y sigue ignorado. La fuente de Microsoft vive aquí dentro, así que la
-regla de publicación es la de `CONTRIBUTING.md`: este repositorio no se empuja a un origen
-público sin decisión del dueño.
+The tree **is versioned in this repository** since 2026-09-27; `./PiCode-Win32-*` is packaging output and stays ignored. Microsoft's source lives in here, so the publishing rule is the one in `CONTRIBUTING.md`: this repository isn't pushed to a public origin without the owner's decision.
 
-### El bucle de desarrollo (ver un cambio en segundos, sin empaquetar)
+### The development loop (see a change in seconds, without packaging)
 
-Para tocar código y verlo en el editor no hace falta pasar por las 5 fases. Con la ruta de
-fábrica reactivada (esbuild):
+To change code and see it in the editor you don't need to go through the 5 phases. With the factory path reactivated (esbuild):
 
 ```bash
 cd the tree
@@ -253,197 +209,183 @@ npm run watch                 # y a partir de ahí, re-transpilación al guardar
 scripts\code.bat              # arranca el editor DESDE out/ (la primera vez baja Electron)
 ```
 
-Cosas que hay que saber de este modo, para que no sorprendan:
+Things worth knowing in this mode, so they don't surprise you:
 
-- La interfaz sale **en inglés**: el modo desarrollo omite a propósito el paso de traducción.
-  El español lo mete el empaquetado, y para eso está `./build/build.sh`.
-- `transpile-client` **no comprueba tipos**. El control salta al construir el producto (y en
-  el bucle se puede tener aparte con `npm run gulp watch-client`).
-- El `out/` de desarrollo **nunca se empaqueta**: el build del producto escribe sus propias
-  salidas (`out-build`, `out-picode-min`) y no se pisa con esto.
-- `npm run build-fast` está muerto (heredó referencias a una extensión que VSCodium borró);
-  no lo uséis hasta que se limpie.
+- The interface comes out **in English**: development mode deliberately skips the translation step.
+  Spanish is added by packaging, and that's what `./build/build.sh` is for.
+- `transpile-client` **doesn't type-check**. The check waits until building the product (and in
+  the loop you can have it separately with `npm run gulp watch-client`).
+- Development's `out/` **is never packaged**: the product build writes its own
+  outputs (`out-build`, `out-picode-min`) and isn't overwritten by this.
+- `npm run build-fast` is dead (it inherited references to an extension VSCodium deleted);
+  don't use it until it's cleaned up.
 
-### Qué se midió cuando el build se hacía con parches
+### What was measured when the build used patches
 
-Esta lista es del camino **retirado** (las fases de descarga y parcheo). Se conserva porque fue
-el trabajo real de verificación de aquella cadena y porque los defectos que encontró —sobre todo
-el del icono— siguen siendo verdad hoy.
+This list is from the **retired** path (the download and patch phases). It's kept because it was
+the real verification work of that chain and because the defects it found — above all
+the icon one — are still true today.
 
-**Aviso sobre la numeración:** los números de fase que aparecen aquí (y en todo el apartado
-retirado) son los del build **antiguo, de 8 fases**. El build de hoy tiene 5, y en él
-"compilar y empaquetar" ya no es la fase 7.
+**Note on numbering:** the phase numbers that appear here (and in the whole retired section) are those of the **old, 8-phase** build. Today's build has 5, and in it "compile and package" is no longer phase 7.
 
-- `./build/build.sh -o` se ha ejecutado **dos veces**, salida **0** las dos, con
-  **50 patches aplicados** (43 de `patches/vscodium/*.patch`, 6 de
-  `patches/vscodium/windows/*.patch`, 1 de `patches/picode/*.patch`) y las **2 acciones
-  JSON** de borrado (`52-ext-copilot-remove-it.json` y `80-ui-disable-onboarding.json`,
-  148 rutas). Cero `.rej`.
-- `./build/build.sh -s` se ha ejecutado sobre un árbol ya preparado, salida **0**.
-- La fase 8 (`build/stage-distribution.sh`) se ha ejecutado sobre una salida de empaquetado
-  **sintética**, salida 0.
-- **La cadena completa hasta `PiCode.exe` se ha ejecutado** en esta máquina, después de
-  instalar el componente Spectre de Visual Studio. Resultado: `compile-src … with 0 errors`,
-  fase 7 completa, fase 8 aplicada, y el árbol en `./PiCode-Win32-x64/` con su `PiCode.exe`
-  (221.987.328 bytes, `ProductName "PiCode - Agentic Code Editor"`, `CompanyName "PiCode"`,
-  `FileVersion 1.135.0`) y su perfil portable `data/`.
-- **Defecto encontrado al ejecutarlo, ya corregido:** el `PiCode.exe` de la primera
-  compilación llevaba **el icono de VS Code**. El icono del ejecutable se decide **al
-  empaquetar**: `build/lib/electron.ts` declara `winIcon: 'resources/win32/code.ico'` y el
-  empaquetado de Windows lo aplica con `rcedit(executablePath, { icon })`
-  (`build/gulpfile.vscode.win32.ts`). La fase 8 sustituía solo la copia **interna**
-  (`resources/app/resources/win32/code.ico`) y **después** del empaquetado, así que el
-  icono ya incrustado no cambiaba. Ahora la marca del icono —y el redibujado de las dos
-  teselas del menú Inicio— está **en el árbol**: los ficheros brandados viven en
-  `resources/win32/` y se commitean; para cambiarlos, se cambian allí antes de
-  empaquetar (el `build/prepare_vscode.sh` que hacía esta marca murió con el aparato de parches).
-- **Verificado después del arreglo, y sin lugar a dudas:** parseando el directorio de
-  recursos del PE, los **7 frames** de `build/distribution/picode.ico` (16, 24, 32, 48, 64, 128 y
-  256) están presentes en `PiCode.exe` **byte a byte**. Ojo con la forma de medirlo:
-  `System.Drawing.Icon` no puede leer `picode.ico` (sus frames van comprimidos en PNG) y
-  `ExtractAssociatedIcon` devuelve un bitmap reescalado, no el frame nativo — comparar así
-  da «distintos» con el icono correcto puesto.
+- `./build/build.sh -o` has been run **twice**, output **0** both times, with
+  **50 patches applied** (43 from `patches/vscodium/*.patch`, 6 from
+  `patches/vscodium/windows/*.patch`, 1 from `patches/picode/*.patch`) and the **2 JSON actions**
+  of deletion (`52-ext-copilot-remove-it.json` and `80-ui-disable-onboarding.json`,
+  148 paths). Zero `.rej`.
+- `./build/build.sh -s` has been run on an already prepared tree, output **0**.
+- Phase 8 (`build/stage-distribution.sh`) has been run on a **synthetic** packaging output,
+  output 0.
+- **The full chain to `PiCode.exe` has been run** on this machine, after installing Visual Studio's Spectre component. Result: `compile-src … with 0 errors`,
+  phase 7 complete, phase 8 applied, and the tree in `./PiCode-Win32-x64/` with its `PiCode.exe`
+  (221,987,328 bytes, `ProductName "PiCode - Agentic Code Editor"`, `CompanyName "PiCode"`,
+  `FileVersion 1.135.0`) and its portable profile `data/`.
+- **Defect found when running it, already fixed:** the first compile's `PiCode.exe` carried
+  **VS Code's icon**. The executable's icon is decided **when packaging**: `build/lib/electron.ts` declares `winIcon: 'resources/win32/code.ico'` and
+  Windows packaging applies it with `rcedit(executablePath, { icon })`
+  (`build/gulpfile.vscode.win32.ts`). Phase 8 only replaced the **internal** copy
+  (`resources/app/resources/win32/code.ico`) and **after** packaging, so the icon already embedded didn't change. Now the icon branding — and the redrawing of the two Start menu tiles — is **in the tree**: the branded files live in
+  `resources/win32/` and are committed; to change them, change them there before
+  packaging (the `build/prepare_vscode.sh` that did this branding died with the patch apparatus).
+- **Verified after the fix, beyond doubt:** parsing the PE resource directory, the **7 frames** of `build/distribution/picode.ico` (16, 24, 32, 48, 64, 128 and
+  256) are present in `PiCode.exe` **byte for byte**. Watch how you measure it:
+  `System.Drawing.Icon` can't read `picode.ico` (its frames are compressed in PNG) and
+  `ExtractAssociatedIcon` returns a rescaled bitmap, not the native frame — comparing that way
+  gives "different" even with the right icon in place.
 
-## El camino retirado: los parches (borrados)
+## The retired path: the patches (deleted)
 
-El 2026-09-27 el dueño decidió que PiCode no se mantiene con parches, y se **borró** todo el
-aparato: `patches/**` (los propios y los heredados de VSCodium), `build/get_repo.sh`,
+On 2026-09-27 the owner decided PiCode isn't maintained with patches, and the whole apparatus was **deleted**: `patches/**` (our own and the ones inherited from VSCodium), `build/get_repo.sh`,
 `build/prepare_vscode.sh`, `build/patch.sh`, `build/update_patches.sh`, `build/version.sh`,
-`build/utils.sh`, `build/vscodium-product.json`, `upstream/vscodium.json` y `build/ci/pin-check.sh`.
+`build/utils.sh`, `build/vscodium-product.json`, `upstream/vscodium.json` and `build/ci/pin-check.sh`.
 
-Lo que merecía la pena guardar de ese camino está en otras manos:
+What was worth keeping from that path is in other hands:
 
-- **Los cambios son la fuente**: el árbol, versionado en este repositorio.
-- **La procedencia es un único pin**: `host/upstream/stable.json` (commit `08d4889f`, VS Code
-  1.135.0) y el plan para la siguiente versión está más arriba, en *Traer una versión nueva*.
-- La historia completa antes/después del parcheo existe además en el bundle local
-  `.scratch/picode-source-history.bundle` (fuera del versionado: respaldo de esta máquina).
+- **The changes are the source**: the tree, versioned in this repository.
+- **Provenance is a single pin**: `host/upstream/stable.json` (commit `08d4889f`, VS Code
+  1.135.0) and the plan for the next version is higher up, in *Bringing a new VS Code version*.
+- The full before/after history of patching also exists in the local bundle
+  `.scratch/picode-source-history.bundle` (outside version control: backup of this machine).
 
-Los placeholders `!!APP_NAME!!` y las reglas de sufijos `.patch.no` / `.patch.yet` murieron con
-la maquinaria: nada los expande ni los aplica. Lo que alguna vez hizo un parche, hoy se escribe
-directamente en el árbol y se commitea.
+The `!!APP_NAME!!` placeholders and the suffix rules `.patch.no` / `.patch.yet` died with
+the machinery: nothing expands or applies them. What a patch once did is today written
+straight in the tree and committed.
 
-## Estado de verificación
+## Verification status
 
-### La fuente propia (2026-09-27): lo que se midió al retirar las fases 1-5
+### The tree's own source (2026-09-27): what was measured when phases 1-5 were retired
 
-- Cadena completa `./build/build.sh`, en régimen normal sobre esta máquina (16 núcleos):
-  compilar e empaquetar → `PiCode.exe` → rematado. Medidas por separado con los comandos
-  exactos del build y con salida 0 en todas las fases: **compilar 5 min 05 s**
-  (`compile-src` con gulp-tsb = 264 s, el 85 % del tiempo), **empaquetar 36 s**,
-  **rematar 17 s**. Build completo en régimen normal: **≈ 6 minutos** con las dependencias ya
-  instaladas. El registro en bruto queda en `.scratch/baseline-{prepack,pack,stage}.{log,time}`
-  (fuera del árbol versionado).
-- **Actualizado el mismo día, con el interruptor de esbuild devuelto a su valor de fábrica**: la cadena volvió a medirse de punta a
-  punta y **aplastó sus propios números** — compilar pasó de 5 min 05 s a **41 s** (dentro van
-  14 s de control de tipos, cero errores), empaquetar de 36 s a 2 min 23 s (agrupar desde la
-  fuente cuesta ~100 s) y el **build completo, de ~6 min a 3 min 34 s**, con el editor
-  arrancando después. El `rimraf` de `out-build/` sigue costando ~3 s: no es palanca, y ahora
-  menos.
+- Full chain `./build/build.sh`, in normal mode on this machine (16 cores):
+  compile and package → `PiCode.exe` → stage. Measured separately with the build's exact commands and output 0 in every phase: **compile 5 min 05 s**
+  (`compile-src` with gulp-tsb = 264 s, 85 % of the time), **package 36 s**,
+  **stage 17 s**. Full build in normal mode: **≈ 6 minutes** with the dependencies already
+  installed. The raw log is in `.scratch/baseline-{prepack,pack,stage}.{log,time}`
+  (outside the versioned tree).
+- **Updated the same day, with the esbuild switch returned to its factory value**: the chain was measured again end to
+  end and **smashed its own numbers** — compiling went from 5 min 05 s to **41 s** (inside are
+  14 s of type checking, zero errors), packaging from 36 s to 2 min 23 s (bundling from
+  source costs ~100 s) and the **full build, from ~6 min to 3 min 34 s**, with the editor
+  starting afterwards. The `rimraf` of `out-build/` still costs ~3 s: not a lever, and now
+  less so.
 
-- El árbol preparado se registró como commit en el git de el árbol (`5945775f`, sobre
-  el commit virgen `08d4889f`). Después de eso `git status` queda **limpio**: las 5.053 rutas
-  borradas, las 327 modificadas y las 40 añadidas pasan a ser historial.
-- La comprobación de fuente y de identidad de la fase 1 se ejecutó contra el árbol real y pasa:
-  nombre de producto, nombre de compañía en `electron.ts`, icono de Windows que lee el
-  empaquetador, manifiesto del servidor y conector, todo presente.
-- `build/build-helpers.mjs deps-current` se ejecutó contra el estado real y respondió que **cuadra** (node
-  24.20.0). Eso es lo que permite que `npm ci` no vuelva a correr.
-- `bash -n` y el análisis estático de los scripts tocados salen limpios. En esa fecha CI estaba
-  apagado; volvió el 2026-09-28 (`.github/workflows/ci.yml` y `release.yml`), y
-  [`docs/CI.md`](CI.md) lo documenta.
-- **No medido:** la compilación y el empaquetado completos con el build nuevo. Tardan horas y no
-  se han ejecutado en esta sesión. El primer build real es quien lo confirma, y hasta entonces
-  esto no está verificado de punta a punta.
+- The prepared tree was recorded as a commit in the tree's git (`5945775f`, on top of
+  the virgin commit `08d4889f`). After that `git status` is **clean**: the 5,053 deleted paths, the 327 modified and the 40 added become history.
+- The source and identity check of phase 1 was run against the real tree and passes:
+  product name, company name in `electron.ts`, Windows icon that the packager reads,
+  server and connector manifest, all present.
+- `build/build-helpers.mjs deps-current` was run against the real state and answered that it **matches** (node
+  24.20.0). That's what lets `npm ci` not run again.
+- `bash -n` and static analysis of the touched scripts come out clean. On that date CI was
+  off; it came back on 2026-09-28 (`.github/workflows/ci.yml` and `release.yml`), and
+  [`docs/CI.md`](CI.md) documents it.
+- **Not measured:** the full compile and packaging with the new build. They take hours and haven't
+  been run in this session. The first real build is what confirms it, and until then
+  this isn't verified end to end.
 
-### El camino retirado (medido el 2026-09-23)
+### The retired path (measured on 2026-09-23)
 
-También con la numeración antigua de 8 fases: aquí "la fase 5" era el delta de producto y
-"la fase 7" la compilación y el empaquetado.
+Also with the old 8-phase numbering: here "phase 5" was the product delta and
+"phase 7" compiling and packaging.
 
-- La composición de patches aplica limpia sobre la fuente fijada: el juego de VSCodium
-  (43 + 6) más `patches/picode/` dan `exit 0` y **cero `.rej`**. Se reprodujo tres veces en
-  un clon aparte y una más tras los arreglos de esta ronda.
-- Los patches vendidos no quedan mutados: la comprobación real es un **manifiesto de hashes
-  de contenido** calculado antes y después (`sha256` idéntico), no `git status` — mientras
-  `patches/**` no esté trackeado, un patch mutado se vería igual que el estado actual. El
-  pipeline expande las plantillas en un directorio temporal (`mktemp -d`) y la copia de
-  `patches/` nunca se toca.
-- Lo vendido es **byte-idéntico** a la revisión fijada de VSCodium: se extrajo con
-  `git show HEAD:<ruta>` desde los *blobs*, que son LF, en lugar de copiar el árbol de
-  trabajo (el `core.autocrlf=true` de Windows lo dejaba en CRLF). `.gitattributes` fija
-  `*.patch text eol=lf` para que un checkout nuevo no lo vuelva a convertir.
-- El patch de `patches/picode/` aplica **encima** del juego VSCodium (dos hunks con
-  *offset*, que es justo lo que demuestra que compone) y también aplica sobre la fuente
-  sin parchear; `git apply --check` y `git apply -R --check` salen limpios.
-- La fase 5 era idempotente (el applier ya no existe): `apply-product-delta.mjs --check` sobre
-  el `product.json` de la cadena completa declaraba todas las claves presentes y, tras
-  `--write`, un segundo `--check` respondía «already current» (`exit 0`). Hoy ese papel lo
-  cumple `product.json`, versionado en el árbol.
-- El `product.json` producido por las fases 2–5 es **idéntico** al
-  `resources/app/product.json` del PiCode enviado, excluyendo solo los sellos de build
-  (`commit`, `date`, `version`, `checksums`, `serverDownloadUrlTemplate`): el camino desde
-  fuente reproduce el producto del camino del ZIP.
-- `./build/build.sh -o` sale con `exit 0` (tres veces en un clon aparte, más una tras los
-  arreglos) y deja el árbol preparado.
-- La marca del `package.json` y los metadatos de electron se aplican de verdad: tras
-  `./build/build.sh -o`, `package.json` lleva `version 1.135.0` y `author.name
-  "PiCode"`, `build/lib/electron.ts` lleva `companyName: 'PiCode'` y el copyright con
-  `PiCode`, y `resources/server/manifest.json` lleva `name`/`short_name` `PiCode`.
-- La fase 8 sobre una salida de empaquetado sintética sale con `exit 0` y es idempotente.
+- The patch composition applies cleanly on the pinned source: VSCodium's set
+  (43 + 6) plus `patches/picode/` give `exit 0` and **zero `.rej`**. It was reproduced three times in
+  a separate clone and once more after this round's fixes.
+- The vendored patches aren't mutated: the real check is a **manifest of content hashes**
+  calculated before and after (`sha256` identical), not `git status` — while
+  `patches/**` isn't tracked, a mutated patch would look the same as the current state. The
+  pipeline expands templates in a temporary directory (`mktemp -d`) and the copy of
+  `patches/` is never touched.
+- What's vendored is **byte-identical** to the pinned VSCodium revision: it was extracted with
+  `git show HEAD:<path>` from the *blobs*, which are LF, instead of copying the working
+  tree (Windows' `core.autocrlf=true` left it in CRLF). `.gitattributes` pins
+  `*.patch text eol=lf` so a new checkout doesn't convert it back.
+- The `patches/picode/` patch applies **on top of** the VSCodium set (two hunks with
+  *offset*, which is exactly what proves it composes) and also applies on unpatched source;
+  `git apply --check` and `git apply -R --check` come out clean.
+- Phase 5 was idempotent (the applier no longer exists): `apply-product-delta.mjs --check` on
+  the full chain's `product.json` declared all keys present and, after
+  `--write`, a second `--check` answered "already current" (`exit 0`). Today that role is
+  filled by `product.json`, versioned in the tree.
+- The `product.json` produced by phases 2–5 is **identical** to the
+  `resources/app/product.json` of the shipped PiCode, excluding only the build stamps
+  (`commit`, `date`, `version`, `checksums`, `serverDownloadUrlTemplate`): the path from
+  source reproduces the ZIP path's product.
+- `./build/build.sh -o` exits with `exit 0` (three times in a separate clone, plus one after the
+  fixes) and leaves the tree prepared.
+- The `package.json` branding and the electron metadata actually apply: after
+  `./build/build.sh -o`, `package.json` has `version 1.135.0` and `author.name
+  "PiCode"`, `build/lib/electron.ts` has `companyName: 'PiCode'` and the copyright with
+  `PiCode`, and `resources/server/manifest.json` has `name`/`short_name` `PiCode`.
+- Phase 8 on a synthetic packaging output exits with `exit 0` and is idempotent.
 
-**Fallos por dependencias, con el error exacto (resuelto):**
+**Dependency failures, with the exact error (resolved):**
 
-- **`./build/build.sh -s` se paró en la fase 6 (`npm ci`).** No fue por Python ni por Node:
-  `node-gyp` invocó MSBuild y este respondió
-  `error MSB8040: Spectre-mitigated libraries are required for this project` en
-  `@deviceid` y `@windows-registry`. Faltaba el componente
-  `Microsoft.VisualStudio.Component.VC.Runtimes.x86.x64.Spectre`. **Instalado, la cadena
-  completa termina**; el síntoma y su comprobación están en la tabla de dependencias.
+- **`./build/build.sh -s` stopped in phase 6 (`npm ci`).** It wasn't Python or Node:
+  `node-gyp` invoked MSBuild and it answered
+  `error MSB8040: Spectre-mitigated libraries are required for this project` in
+  `@deviceid` and `@windows-registry`. The component
+  `Microsoft.VisualStudio.Component.VC.Runtimes.x86.x64.Spectre` was missing. **Installed, the full chain finishes**; the symptom and its check are in the dependencies table.
 
-**No medido, y por tanto no afirmado:**
+**Not measured, and therefore not claimed:**
 
-- `build/patch.sh` y `build/update_patches.sh` no se han ejecutado (son interactivos y
-  reescriben `patches/picode/*.patch`); solo se ha validado su sintaxis con `bash -n`.
-  Ambos ficheros, y los parches que escribían, fueron **borrados** el 2026-09-27.
-- La fase 8 se ha ejecutado sobre el empaquetado real de una compilación completa, pero no
-  se ha arrancado el `PiCode.exe` resultante en esta máquina.
-- No hay análisis estático de los scripts (`shellcheck` no está instalado).
-- `undo_telemetry.sh` de VSCodium no se ejecuta, pero su efecto está en el árbol desde la 2.4.1:
-  el colector `mobile.events.data.microsoft.com` de `src/vs/platform/telemetry/common/1dsAppender.ts`
-  apunta a `0.0.0.0` (ADR-045). Era la única URL de ese tipo que quedaba en `src/`.
-- Las teselas PNG del menú Inicio (`code_150x150.png`, `code_70x70.png`) **sí se
-  redibujan** desde `build/distribution/picode.ico`, en la preparación: el empaquetado las copia
-  antes de que la fase 8 pueda tocarlas. `build/README.md` explica por qué es ahí y no en el
+- `build/patch.sh` and `build/update_patches.sh` haven't been run (they're interactive and
+  rewrite `patches/picode/*.patch`); only their syntax has been validated with `bash -n`.
+  Both files, and the patches they wrote, were **deleted** on 2026-09-27.
+- Phase 8 has been run on the real packaging of a full compile, but the resulting
+  `PiCode.exe` hasn't been started on this machine.
+- There's no static analysis of the scripts (`shellcheck` isn't installed).
+- VSCodium's `undo_telemetry.sh` isn't run, but its effect has been in the tree since 2.4.1:
+  the `mobile.events.data.microsoft.com` collector in `src/vs/platform/telemetry/common/1dsAppender.ts`
+  points to `0.0.0.0` (ADR-045). It was the only URL of that kind left in `src/`.
+- The Start menu PNG tiles (`code_150x150.png`, `code_70x70.png`) **are redrawn**
+  from `build/distribution/picode.ico`, during preparation: packaging copies them
+  before phase 8 can touch them. `build/README.md` explains why it's there and not in the
   *stage*.
-- **La configuración de producto se lee en tiempo de ejecución**, desde
-  `resources/app/product.json`. El marcador `/*BUILD->INSERT_PRODUCT_CONFIGURATION*/` es un
-  **comentario dentro de un literal de objeto** (`src/vs/platform/product/common/product.ts`)
-  que solo se sustituye para el objetivo *web* (`build/gulpfile.vscode.web.ts`); el
-  empaquetado de escritorio lo deja tal cual, así que la aplicación toma la vía de
-  `vscode.context.configuration()` y saca el producto de ese fichero. Medido: el bundle
-  empaquetado **no contiene `.picode`** en ninguna parte y el `product.json` empaquetado
-  lleva todas las claves de marca. Consecuencia práctica, la contraria de la que se podría
-  suponer leyendo `build/next/index.ts`: **el delta que aplica la fase 8 sí surte efecto**, y
-  se puede corregir la marca después de empaquetar.
-- **Lo único que hay que acertar ANTES de la fase 7 es lo que el empaquetador graba dentro
-  de los binarios**: el icono y las cadenas de versión que escribe `rcedit`. Eso sí queda
-  grabado a fuego en el `.exe`, y corregirlo después exige volver a ejecutar `rcedit`
-  (`node_modules/rcedit/rcedit.exe`), no copiar un fichero.
+- **Product configuration is read at runtime**, from
+  `resources/app/product.json`. The marker `/*BUILD->INSERT_PRODUCT_CONFIGURATION*/` is a
+  **comment inside an object literal** (`src/vs/platform/product/common/product.ts`)
+  that's only replaced for the *web* target (`build/gulpfile.vscode.web.ts`); desktop packaging leaves it as is, so the app takes the
+  `vscode.context.configuration()` path and reads the product from that file. Measured: the packaged bundle **doesn't contain `.picode`** anywhere and the packaged `product.json`
+  has all the branding keys. Practical consequence, the opposite of what one might
+  assume reading `build/next/index.ts`: **the delta phase 8 applies does take effect**, and
+  branding can be fixed after packaging.
+- **The only thing that has to be right BEFORE phase 7 is what the packager writes into
+  the binaries**: the icon and the version strings that `rcedit` writes. That does get
+  burned into the `.exe`, and fixing it afterwards requires running `rcedit` again
+  (`node_modules/rcedit/rcedit.exe`), not copying a file.
 
-**Sobre `defaultChatAgent` y el límite del núcleo minificado:** este camino elimina el
-límite del camino binario, porque el cambio de fuente se escribe en TypeScript antes de
-compilar y los `checksums` se calculan sobre el producto final. Dicho eso, con el
-`product.json` **actual** el objeto `defaultChatAgent` sigue
-declarado (sus subclaves de URL están podadas una a una, conservando
-`extensionId`, `chatExtensionId`, `provider` y `providerScopes`), así que hoy las guardas
-que escribió `patches/picode/` —ahora código en el árbol— son **defensivas**: protegen el workbench el día que el árbol deje de
-declarar la clave, pero no cambian el comportamiento del binario construido. Que PiCode no
-declare Copilot por defecto exige además un cambio en `build/distribution/`, que está congelado.
+**On `defaultChatAgent` and the limit of the minified core:** this path removes the limit of the binary path, because the source change is written in TypeScript before
+compiling and the `checksums` are calculated over the final product. That said, with the
+**current** `product.json` the `defaultChatAgent` object is still
+declared (its URL subkeys are pruned one by one, keeping
+`extensionId`, `chatExtensionId`, `provider` and `providerScopes`), so today the guards
+that `patches/picode/` wrote —now code in the tree— are **defensive**: they protect the workbench on the day the tree stops
+declaring the key, but they don't change the built binary's behaviour. For PiCode not to
+declare Copilot by default also requires a change in `build/distribution/`, which is frozen.
 
-## ⚖️ Licencia
+## ⚖️ License
 
-PiCode es una distribución de VSCodium, que es a su vez un build de la fuente MIT de VS
-Code. Este camino reproduce esa cadena; las licencias y atribuciones de upstream se
-conservan y se documentan en [`DISTRIBUTION.md`](DISTRIBUTION.md).
-escritorio, para probarlo sin cambiar de máquina.
+PiCode is a distribution of VSCodium, which is in turn a build of MIT-licensed VS
+Code source. This path reproduces that chain; upstream licenses and attributions are
+kept and documented in [`DISTRIBUTION.md`](DISTRIBUTION.md).
+desktop, to try it without changing machine.

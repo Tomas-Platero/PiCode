@@ -1,157 +1,157 @@
-# Entrada local para otras apps
+# Local entry for other apps
 
 > *"quiero poder pulsar Arrancar en su ficha y que Pi se ponga a trabajar en el repositorio correspondiente"* — 2026-11-26 (OmPm)
 
-Otra app del mismo equipo, ejecutándose con tu cuenta de Windows, puede pedirle a PiCode que abra un proyecto, arranque un chat de pi con un encargo y le devuelva el identificador de esa sesión. Decisión: ADR-047 en [`DECISIONS.md`](DECISIONS.md).
+Another app on the same machine, running under your Windows account, can ask PiCode to open a project, start a pi chat with a task and give back that session's identifier. Decision: ADR-047 in [`DECISIONS.md`](DECISIONS.md).
 
-## Cómo se usa
+## How it's used
 
-1. En PiCode: **Settings › Chat and agent › Let other apps start chats**. Viene apagado y es de cada equipo: la sincronización en la nube no lo enciende en otro.
-2. Desde la otra app, o con el ejemplo [`examples/start-pi-session.ps1`](examples/start-pi-session.ps1):
+1. In PiCode: **Settings › Chat and agent › Let other apps start chats**. It comes off and it's per machine: cloud sync doesn't turn it on elsewhere.
+2. From the other app, or with the example [`examples/start-pi-session.ps1`](examples/start-pi-session.ps1):
 
 ```powershell
 .\docs\examples\start-pi-session.ps1 -UserData "$env:APPDATA\PiCode" -Folder D:\proyectos\tienda -TaskId OMPM-42 -Prompt "Arregla el login"
 ```
 
-En la build portable, `-UserData` es `<carpeta portable>\data\user-data`.
+In the portable build, `-UserData` is `<portable folder>\data\user-data`.
 
-Si PiCode está cerrado, el ejemplo lo abre con tu cuenta en esa carpeta y espera a que la entrada esté lista.
+If PiCode is closed, the example opens it with your account in that folder and waits for the entry to be ready.
 
-## Qué pasa
+## What happens
 
-- PiCode enfoca la ventana que ya tiene **esa** carpeta, o abre una nueva. Nunca la abre encima del proyecto que tengas en otra ventana.
-- Si la carpeta no es de confianza, la pide. Si se rechaza, no se envía nada.
-- Crea **su propio** chat, no usa el que tengas a la vista, y le envía el encargo.
-- Contesta en cuanto consta que pi tiene el encargo en el historial de esa sesión.
-- La sesión sale en *Sessions* de ese proyecto con el nombre `OMPM-42 · <primera línea del encargo>`, y usa la memoria de ese proyecto, como cualquier otro chat.
+- PiCode focuses the window that already has **that** folder, or opens a new one. It never opens it on top of the project you have in another window.
+- If the folder isn't trusted, it asks. If it's rejected, nothing is sent.
+- It creates **its own** chat, doesn't use the one you have in view, and sends it the task.
+- It answers as soon as pi is known to have the task in that session's history.
+- The session shows in *Sessions* for that project with the name `OMPM-42 · <first line of the task>`, and uses that project's memory, like any other chat.
 
-## El protocolo
+## The protocol
 
-Una línea JSON por mensaje, en los dos sentidos, por una *named pipe*. La ruta de la pipe y el token están en `<user data>\agent-bridge.json`:
+One JSON line per message, in both directions, over a *named pipe*. The pipe path and the token are in `<user data>\agent-bridge.json`:
 
 ```json
 { "version": 1, "pipe": "\\\\.\\pipe\\picode-agent-…", "token": "…", "exe": "C:\\…\\PiCode.exe", "pid": 1234 }
 ```
 
-- El token se renueva en cada arranque de PiCode.
-- Al cerrar PiCode solo queda `exe`, para poder arrancarlo.
-- Al apagar el ajuste, el fichero se borra.
+- The token is renewed on every PiCode start.
+- When PiCode closes, only `exe` is left, so it can be started.
+- When the setting is turned off, the file is deleted.
 
-Petición:
+Request:
 
 ```json
 { "token": "…", "id": "1", "method": "session.start",
   "params": { "folder": "D:\\proyectos\\tienda", "taskId": "OMPM-42", "prompt": "Arregla el login", "resendUncertain": false } }
 ```
 
-Respuesta:
+Response:
 
 ```json
 { "id": "1", "result": { "sessionId": "019…", "taskId": "OMPM-42", "reused": false } }
 { "id": "1", "error": { "code": "outcome_uncertain", "message": "…" } }
 ```
 
-| Código | Qué significa | Qué hacer |
+| Code | What it means | What to do |
 |---|---|---|
-| `unauthorized` | Falta el token o no es el actual. | Releer `agent-bridge.json`. |
-| `invalid_request` / `unknown_method` | La petición está mal formada: falta un campo, la carpeta no es una ruta local (las carpetas de red no se aceptan) o el encargo empieza por `/` o `@` (el chat lo leería como un comando o como otro participante, y no llegaría a pi como encargo). | Corregirla. |
-| `folder_not_found` | La carpeta no existe. | — |
-| `folder_not_trusted` | Se rechazó la confianza en la carpeta. No se envió nada. | Se puede repetir. |
-| `not_sent` | Falló antes de entregar el encargo. No se envió nada. | Se puede repetir. |
-| `task_conflict` | Ese `taskId` ya se usó con otra carpeta o con otro encargo. | Usar otro `taskId`. |
-| `outcome_uncertain` | No se puede confirmar si pi recibió el encargo, o todavía no ha terminado de arrancar (la respuesta tarda más de 3 minutos, por ejemplo mientras esperas a dar confianza a la carpeta). **No se reenvió.** | Repetir con el mismo `taskId`: si sigue en marcha, espera a ese mismo arranque. Para reenviar a propósito, `"resendUncertain": true`. |
-| `internal_error` | Algo falló dentro de PiCode, o no puede leer su lista de tareas (`agent-bridge-tasks.json` dañado: no arranca ninguna hasta que se arregle o se borre a mano). | Mirar el registro de PiCode. |
+| `unauthorized` | The token is missing or isn't the current one. | Reread `agent-bridge.json`. |
+| `invalid_request` / `unknown_method` | The request is malformed: a field is missing, the folder isn't a local path (network folders aren't accepted) or the task starts with `/` or `@` (the chat would read it as a command or as another participant, and it wouldn't reach pi as a task). | Fix it. |
+| `folder_not_found` | The folder doesn't exist. | — |
+| `folder_not_trusted` | Trust in the folder was rejected. Nothing was sent. | Can be repeated. |
+| `not_sent` | Failed before delivering the task. Nothing was sent. | Can be repeated. |
+| `task_conflict` | That `taskId` was already used with another folder or another task. | Use another `taskId`. |
+| `outcome_uncertain` | It can't be confirmed whether pi received the task, or it hasn't finished starting yet (the response takes more than 3 minutes, for example while waiting to grant trust to the folder). **It wasn't resent.** | Repeat with the same `taskId`: if it's still going, wait for that same start. To resend on purpose, `"resendUncertain": true`. |
+| `internal_error` | Something failed inside PiCode, or it can't read its task list (`agent-bridge-tasks.json` damaged: none starts until it's fixed or deleted by hand). | Look at PiCode's log. |
 
-## Una tarea, una sola vez
+## One task, only once
 
-PiCode guarda en `<user data>\agent-bridge-tasks.json` cada `taskId`, con la carpeta, una huella SHA-256 del encargo y su estado. El estado pasa por dos puntos:
+PiCode saves in `<user data>\agent-bridge-tasks.json` every `taskId`, with the folder, a SHA-256 fingerprint of the task and its status. The status goes through two points:
 
-- `pending` se escribe **antes** de entregar el encargo a la ventana.
-- `started` se escribe **cuando consta que pi recibió el encargo**, es decir, cuando el mensaje está en el historial de la sesión. El id de sesión por sí solo no lo prueba: existe en cuanto existe la sesión.
+- `pending` is written **before** delivering the task to the window.
+- `started` is written **when pi is known to have received the task**, that is, when the message is in the session history. The session id alone doesn't prove it: it exists as soon as the session exists.
 
-Qué recibe una petición repetida:
+What a repeated request receives:
 
-| Situación | Respuesta |
+| Situation | Response |
 |---|---|
-| Mismo `taskId`, otra carpeta u otro encargo | `task_conflict` |
-| Tarea `started` | la misma sesión, `reused: true`, sin enviar nada |
-| Tarea `pending` con la primera petición aún en curso | el resultado de esa petición |
-| Tarea `pending` sin nadie trabajando en ella (PiCode se cerró, la ventana no contestó) | se busca la sesión en disco: con **marca y encargo en el historial**, se devuelve; si no, `outcome_uncertain` |
+| Same `taskId`, another folder or another task | `task_conflict` |
+| Task `started` | the same session, `reused: true`, without sending anything |
+| Task `pending` with the first request still under way | the result of that request |
+| Task `pending` with nobody working on it (PiCode closed, the window didn't answer) | the session is looked for on disk: with **mark and task in the history**, it's returned; if not, `outcome_uncertain` |
 
-**La marca de la tarea.** Es una entrada propia en el historial de pi (`type: "custom"`, `customType: "picode.task"`, con `taskId` y la huella), escrita al crear la sesión. No es el título: renombrar la sesión no la toca.
+**The task mark.** It's an entry of its own in pi's history (`type: "custom"`, `customType: "picode.task"`, with `taskId` and the fingerprint), written when the session is created. It isn't the title: renaming the session doesn't touch it.
 
-pi solo escribe el fichero de la sesión al llegar el primer mensaje del usuario, y lo escribe entero. Por eso en disco la marca nunca aparece sin el encargo detrás; lo comprueba una prueba contra el pi real (`extensions/picode/test/agent-bridge-task.test.ts`).
+pi only writes the session file when the first user message arrives, and writes it whole. That's why on disk the mark never appears without the task behind it; a test against the real pi checks it (`extensions/picode/test/agent-bridge-task.test.ts`).
 
-Aun así, la marca sola **no** se toma como prueba de que pi recibió el encargo: hace falta el mensaje del usuario después de ella.
+Even so, the mark alone **isn't** taken as proof that pi received the task: the user message after it is needed.
 
-**Mientras la ventana no contesta, la tarea sigue «en marcha».** Si quien llama deja de esperar, recibe `outcome_uncertain`; un reintento se suma a ese mismo arranque, nunca empieza otro por detrás. Solo deja de estar en marcha cuando la ventana contesta o se cierra.
+**While the window doesn't answer, the task stays "under way".** If the caller stops waiting, it receives `outcome_uncertain`; a retry joins that same start, never begins another behind. It only stops being under way when the window answers or closes.
 
-**Un reenvío que no llega a salir no borra la duda anterior.** Si un `resendUncertain` se queda en `folder_not_trusted`, la tarea sigue como incierta: la siguiente petición sin `resendUncertain` vuelve a recibir `outcome_uncertain`.
+**A resend that doesn't go out doesn't erase the previous doubt.** If a `resendUncertain` ends in `folder_not_trusted`, the task stays uncertain: the next request without `resendUncertain` receives `outcome_uncertain` again.
 
-**Punto de prueba.** Para probar la caída entre la marca y el envío, PiCode arrancado con la variable `PICODE_AGENT_BRIDGE_TEST_HALT_TASK=<taskId>` se para justo después de guardar la marca de esa tarea y antes de entregar el encargo. Solo existe para esa prueba.
+**Test point.** To test the crash between the mark and the send, PiCode started with the variable `PICODE_AGENT_BRIDGE_TEST_HALT_TASK=<taskId>` stops right after saving that task's mark and before delivering the task. It only exists for that test.
 
-## Solo este equipo y tu cuenta
+## This machine and your account only
 
-La pipe la crea un pequeño ayudante en Windows PowerShell, no Node.
+The pipe is created by a small helper in Windows PowerShell, not Node.
 
-**Por qué no Node.** Medido el 2026-11-26: una pipe de Node acepta clientes por `\\localhost\pipe\…` y `\\<equipo>\pipe\…`, que es el camino de la red. Una regla de permisos que deniega *NETWORK* tampoco bastó, porque en el bucle local Windows reutiliza tu propia sesión.
+**Why not Node.** Measured on 2026-11-26: a Node pipe accepts clients through `\\localhost\pipe\…` and `\\<machine>\pipe\…`, which is the network path. A permissions rule denying *NETWORK* wasn't enough either, because in the local loop Windows reuses your own session.
 
-**Cómo la crea el ayudante:**
+**How the helper creates it:**
 
-- `PIPE_REJECT_REMOTE_CLIENTS`: Windows rechaza todo cliente que llegue por la red. Medido: `\\localhost` y `\\<equipo>` quedan fuera y `.` funciona.
-- Permisos protegidos: solo tu cuenta, y *NETWORK* denegado.
-- `FILE_FLAG_FIRST_PIPE_INSTANCE`, con un nombre que lleva una parte aleatoria en cada arranque: nadie puede haberse adelantado con ese nombre.
-- Siempre hay una instancia de la pipe esperando, también mientras atiende a otra: el nombre nunca queda libre para que otra cuenta lo cree con sus propias reglas.
-- Una respuesta solo vuelve por la conexión por la que llegó la petición: si la pipe se reinicia (apagar y encender el ajuste), lo pendiente de la anterior no se entrega a otra app.
-- Un mensaje de más de 1 MB se rechaza entero, sin leer su cola como otra petición.
-- Se cierra solo cuando se cierra PiCode.
+- `PIPE_REJECT_REMOTE_CLIENTS`: Windows rejects every client that arrives over the network. Measured: `\\localhost` and `\\<machine>` are left out and `.` works.
+- Protected permissions: your account only, and *NETWORK* denied.
+- `FILE_FLAG_FIRST_PIPE_INSTANCE`, with a name that carries a random part on every start: nobody can have got ahead with that name.
+- There's always a pipe instance waiting, also while it serves another: the name is never free for another account to create with its own rules.
+- A response only goes back over the connection the request came in on: if the pipe restarts (turning the setting off and on), whatever was pending from the previous one isn't delivered to another app.
+- A message over 1 MB is rejected whole, without reading its tail as another request.
+- It closes only when PiCode closes.
 
-El token va además de todo esto: es una protección añadida, no sustituye a las anteriores.
+On top of all this there's the token: it's an added protection, not a replacement for the previous ones.
 
-**Pendiente de comprobar a mano** (para darlo por cerrado):
+**Pending manual check** (to close it):
 
-- [ ] Desde **otro equipo** de la red, con tus credenciales: debe rechazarse.
-- [ ] Desde **otra cuenta** de este Windows (`runas /user:otra powershell`): debe rechazarse.
+- [ ] From **another machine** on the network, with your credentials: it must be rejected.
+- [ ] From **another account** of this Windows (`runas /user:otra powershell`): it must be rejected.
 
-## Pruebas
+## Tests
 
-**Automáticas** (se ejecutan con el resto):
+**Automatic** (run with the rest):
 
-- `src/vs/code/electron-main/test/picodeAgentBridgeLedger.test.ts`: una tarea una vez, conflictos, recuperación, lista dañada, formato de las peticiones.
-- `src/vs/code/electron-main/test/picodeAgentBridgePipe.test.ts` (solo Windows): conexión local en UTF-8, varias a la vez, rechazo por `\localhost` y `\<equipo>`, nombre ya ocupado y mensaje demasiado largo.
-- `extensions/picode/test/agent-bridge-task.test.ts`: la marca, «recibido» frente a «solo marcada», y la premisa contra el pi real (la marca no llega al disco sin el encargo).
+- `src/vs/code/electron-main/test/picodeAgentBridgeLedger.test.ts`: one task once, conflicts, recovery, damaged list, request format.
+- `src/vs/code/electron-main/test/picodeAgentBridgePipe.test.ts` (Windows only): local UTF-8 connection, several at once, rejection for `\localhost` and `\<machine>`, name already taken and message too long.
+- `extensions/picode/test/agent-bridge-task.test.ts`: the mark, "received" versus "only marked", and the premise against the real pi (the mark doesn't reach the disk without the task).
 
-**De principio a fin, con la build portable** (2026-11-26, 27 casos):
+**End to end, with the portable build** (2026-11-26, 27 cases):
 
-- arranque, repetición con `reused: true`, los dos conflictos y dos peticiones a la vez con una sola sesión;
-- una tarea nueva en la misma ventana tiene su propia sesión, y el `/` se rechaza;
-- el título en *Sessions* y la ventana propia, sin tocar la que ya estaba abierta;
-- PiCode cerrado a la fuerza con la tarea a medias: `outcome_uncertain` y nada repetido;
-- parado entre la marca y el envío (punto de prueba): la sesión no llega al disco, el reintento da `outcome_uncertain` y el reenvío explícito la arranca una vez;
-- carpeta sin confianza rechazada en la ventana: `folder_not_trusted` y nada apuntado;
-- apagar y encender el ajuste;
-- arranque en frío desde el ejemplo.
+- startup, repetition with `reused: true`, the two conflicts and two requests at once with a single session;
+- a new task in the same window has its own session, and `/` is rejected;
+- the title in *Sessions* and its own window, without touching the one already open;
+- PiCode force-closed with the task half done: `outcome_uncertain` and nothing repeated;
+- stopped between the mark and the send (test point): the session doesn't reach the disk, the retry gives `outcome_uncertain` and the explicit resend starts it once;
+- untrusted folder rejected in the window: `folder_not_trusted` and nothing recorded;
+- turning the setting off and on;
+- cold start from the example.
 
-Una nota de esa prueba: si PiCode se cierra **a la fuerza**, el fichero de conexión conserva el token viejo. El cliente no puede conectar con él y arranca PiCode igual que si estuviera cerrado (es el caso de arranque en frío). Un cierre normal deja solo `exe`.
+A note from that test: if PiCode closes **by force**, the connection file keeps the old token. The client can't connect with it and starts PiCode just as if it were closed (that's the cold-start case). A normal close leaves only `exe`.
 
-**Sin comprobar todavía:**
+**Not checked yet:**
 
-- el rechazo desde otro equipo y desde otra cuenta de Windows (arriba);
-- que pi use la memoria del proyecto en esas sesiones: es un chat normal de la carpeta, pero la prueba no lo midió.
+- rejection from another machine and from another Windows account (above);
+- that pi uses the project's memory in those sessions: it's a normal chat in the folder, but the test didn't measure it.
 
-## Lo que no cubre todavía
+## What it doesn't cover yet
 
-- **OmPm como servicio de *Sistema local*.** Ese servicio no debe abrir PiCode ni leer tu perfil, y la pipe no le deja entrar (no es tu cuenta). Dirección probable: un ayudante pequeño que corra con tu cuenta al iniciar sesión y sea el único que hable con PiCode.
-- **Ver la respuesta en directo, mandar otro mensaje e interrumpir.** El protocolo ya admite más métodos por la misma conexión (`session.subscribe`, `session.send`, `session.interrupt`).
-- **Solo Windows.** En otros sistemas el ajuste no hace nada.
+- **OmPm as a *Local System* service.** That service mustn't open PiCode or read your profile, and the pipe doesn't let it in (it isn't your account). Likely direction: a small helper that runs with your account at sign-in and is the only one that talks to PiCode.
+- **Seeing the response live, sending another message and interrupting.** The protocol already allows more methods over the same connection (`session.subscribe`, `session.send`, `session.interrupt`).
+- **Windows only.** On other systems the setting does nothing.
 
-## Dónde está el código
+## Where the code is
 
-| Parte | Fichero |
+| Part | File |
 |---|---|
-| Conexión, token y fichero de conexión | `src/vs/code/electron-main/picodeAgentBridge.ts` |
-| Pipe solo local (ayudante) | `src/vs/code/electron-main/picodeAgentBridgePipe.ts` |
-| Registro de tareas | `src/vs/code/electron-main/picodeAgentBridgeLedger.ts` |
-| Formato de las peticiones | `src/vs/code/electron-main/picodeAgentBridgeProtocol.ts` |
-| Ventana: chat propio, envío y espera | `src/vs/workbench/contrib/picode/electron-browser/picodeAgentBridge.ts` |
-| Conector: marca, «recibido» y búsqueda | `extensions/picode/src/agent-bridge-task.ts`, comandos `picode.agent.*` en `agent.ts` |
+| Connection, token and connection file | `src/vs/code/electron-main/picodeAgentBridge.ts` |
+| Local-only pipe (helper) | `src/vs/code/electron-main/picodeAgentBridgePipe.ts` |
+| Task record | `src/vs/code/electron-main/picodeAgentBridgeLedger.ts` |
+| Request format | `src/vs/code/electron-main/picodeAgentBridgeProtocol.ts` |
+| Window: own chat, send and wait | `src/vs/workbench/contrib/picode/electron-browser/picodeAgentBridge.ts` |
+| Connector: mark, "received" and search | `extensions/picode/src/agent-bridge-task.ts`, commands `picode.agent.*` in `agent.ts` |

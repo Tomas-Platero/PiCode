@@ -1,76 +1,75 @@
-# 🌐 Remote Mobile fuera de casa: túnel con OpenTunnel
+# 🌐 Remote Mobile away from home: OpenTunnel tunnel
 
-> **Estado (2026-12-19):** el PC abre el túnel, empareja y sirve el WebSocket local a través de él (probado
-> en este PC: SDK → WSS con TLS público → WebSocket local y build portable). La app Android ya pide y
-> conecta con `picode://pair?tunnel=…` (`PiCode-mobile` 40d8d3d, pruebas de Gradle en verde). Decisión:
-> ADR-061 (sustituye a ADR-059).
+> **Status (2026-12-19):** the PC opens the tunnel, pairs and serves the local WebSocket through it (tested
+> on this PC: SDK → WSS with public TLS → local WebSocket and portable build). The Android app already requests and
+> connects with `picode://pair?tunnel=…` (`PiCode-mobile` 40d8d3d, Gradle tests green). Decision:
+> ADR-061 (replaces ADR-059).
 
-## 🎯 Qué hace
+## 🎯 What it does
 
-El móvil habla con PiCode desde cualquier red, sin abrir puertos, sin Tailscale y sin desplegar ningún
-servidor propio. **Es otro camino hasta el mismo servidor**: los mensajes (`protocol.ts`), el emparejado,
-las carpetas permitidas y «revocar» no cambian. Arranca y se para con *Remote Mobile*: un solo
-interruptor, sin ajuste ni paso aparte; la persona no elige red ni interruptor de fuera de casa y
-la dirección de red se elige sola.
+The phone talks to PiCode from any network, without opening ports, without Tailscale and without deploying any
+server of our own. **It is another path to the same server**: messages (`protocol.ts`), pairing,
+allowed folders and "revoke" do not change. It starts and stops with *Remote Mobile*: a single
+switch, no setting or separate step; the person does not choose a network or an away-from-home switch and
+the network address is chosen automatically.
 
 ```
-móvil ──wss (TLS normal)──▶ OpenTunnel (solo enruta) ──▶ cliente del túnel en PiCode ──ws──▶ escucha local (127.0.0.1)
-                                                        (termina TLS en este PC)
+phone ──wss (normal TLS)──▶ OpenTunnel (routes only) ──▶ tunnel client in PiCode ──ws──▶ local listener (127.0.0.1)
+                                                        (terminates TLS on this PC)
 ```
 
-- El SDK `@opentunnel/client` (MIT, Node ≥ 22; corre dentro del proceso hijo del puente, `child.ts`)
-  reserva un nombre aleatorio `<id>.opentunnel.xyz` y abre una salida hasta OpenTunnel. El cliente del
-  túnel termina TLS **en este PC** con un certificado público (ZeroSSL); el servicio solo ve tráfico
-  cifrado y lo enruta. No hace falta cuenta ni desplegar nada.
-- El puente levanta además una escucha **sin TLS en 127.0.0.1** (puerto efímero) a la que el túnel
-  reenvía; comparte `AuthService`, sesiones y todo lo demás con el servidor normal.
-- **Emparejado:** con el túnel listo, el QR es `picode://pair?tunnel=<hostname>&code=<código>`. La app
-  conecta a `wss://<hostname>/` (puerto 443) con el almacén de certificados del sistema, sin huella
-  fijada y sin cifrado propio. Mientras el túnel se prepara (los primeros ~15-20 s, o sin internet), el
-  QR usa la dirección local `picode://pair?host&port&code&fp` con su huella fijada, así que emparejar
-  en casa funciona al momento.
-- **Dirección de red automática:** la persona ya no elige interfaz. `chooseAddress` usa la dirección
-  local real primero (`192.168.x.x`, luego `10.x.x.x`, luego el resto, y las tarjetas virtuales
-  WSL/Hyper-V/Docker al final) y, si no hay otra, este equipo. Una dirección elegida a mano se respeta
-  mientras exista; si desaparece al cambiar de red, se usa sola la mejor disponible.
-- La identidad del túnel (dirección, token y clave privada) la guarda el SDK bajo
-  `<datos de usuario>/mobile/opentunnel/default/`, fuera del perfil de pi que viaja en la nube. Se
-  conserva entre arranques (misma dirección); no hay que emparejar de nuevo.
+- The `@opentunnel/client` SDK (MIT, Node ≥ 22; runs inside the bridge child process, `child.ts`)
+  reserves a random name `<id>.opentunnel.xyz` and opens an outbound connection to OpenTunnel. The tunnel
+  client terminates TLS **on this PC** with a public certificate (ZeroSSL); the service only sees
+  encrypted traffic and routes it. No account or deployment is needed.
+- The bridge also starts a **listener without TLS on 127.0.0.1** (ephemeral port) that the tunnel
+  forwards to; it shares `AuthService`, sessions and everything else with the normal server.
+- **Pairing:** once the tunnel is ready, the QR is `picode://pair?tunnel=<hostname>&code=<código>`. The app
+  connects to `wss://<hostname>/` (port 443) with the system certificate store, without a pinned
+  fingerprint and without its own encryption. While the tunnel is preparing (the first ~15-20 s, or without internet), the
+  QR uses the local address `picode://pair?host&port&code&fp` with its pinned fingerprint, so pairing
+  at home works right away.
+- **Automatic network address:** the person no longer chooses an interface. `chooseAddress` uses the real local
+  address first (`192.168.x.x`, then `10.x.x.x`, then the rest, and virtual
+  WSL/Hyper-V/Docker cards last) and, if there is no other, this computer. A manually chosen address is respected
+  while it exists; if it disappears when changing network, the best available one is used automatically.
+- The tunnel identity (address, token and private key) is stored by the SDK under
+  `<datos de usuario>/mobile/opentunnel/default/`, outside the pi profile that travels to the cloud. It is
+  kept between starts (same address); there is no need to pair again.
 
-## 🛡️ Seguridad y límites
+## 🛡️ Security and limits
 
-| Qué | Cómo |
+| What | How |
 | --- | --- |
-| Acceso | Mismo código de un solo uso y token por dispositivo; «Revocar» corta al momento. El túnel solo cambia el camino, no la autenticación |
-| TLS | Termina en el PC con un certificado público; la clave privada no sale de este equipo. La app confía en la CA del sistema para ese nombre aleatorio |
-| Nombre | El subdominio es aleatorio y no aparece en registros públicos, pero **no es autenticación**: cualquiera con el nombre llega al puente y necesita código y token |
-| Dónde se ve | La dirección pública no se enseña en Ajustes ni en la página; solo viaja dentro del QR al emparejar |
-| Intentos fallidos | Al llegar todo desde 127.0.0.1, el límite de intentos de emparejado es **uno para todo el túnel** (5 fallos en un minuto bloquean ese minuto). Pendiente: separar con `PROXY protocol` |
-| Cifrado de la app | En este modo no hay cifrado extra de la app (a diferencia del relé anterior): va sobre TLS público. El emparejado directo mantiene su huella fijada |
-| Estado | Arranca y se para con *Remote Mobile*, sin ajuste propio ni fila en la página; si falla, se reintenta solo y mientras tanto el QR usa la dirección local |
-| Servicio | `opentunnel.xyz` es un servicio público de terceros (el que usa OpenCode); no hay SLA. El SDK admite un servidor propio con `OPENTUNNEL_API` |
+| Access | Same one-time code and per-device token; "Revoke" cuts it off immediately. The tunnel only changes the path, not the authentication |
+| TLS | Terminates on the PC with a public certificate; the private key does not leave this machine. The app trusts the system CA for that random name |
+| Name | The subdomain is random and does not appear in public records, but it is **not authentication**: anyone with the name reaches the bridge and needs a code and token |
+| Where it is shown | The public address is not shown in Settings or on the page; it only travels inside the QR when pairing |
+| Failed attempts | Since everything arrives from 127.0.0.1, the pairing attempt limit is **one for the whole tunnel** (5 failures in a minute block that minute). Pending: separate with `PROXY protocol` |
+| App encryption | In this mode there is no extra app encryption (unlike the previous relay): it runs over public TLS. Direct pairing keeps its pinned fingerprint |
+| Status | Starts and stops with *Remote Mobile*, no setting of its own or row on the page; if it fails, it retries on its own and in the meantime the QR uses the local address |
+| Service | `opentunnel.xyz` is a third-party public service (the one OpenCode uses); there is no SLA. The SDK supports its own server with `OPENTUNNEL_API` |
 
-## 🖥️ Lo que ve la persona
+## 🖥️ What the person sees
 
-*Settings › Remote Mobile*: el interruptor *Let my phone connect*, *Status*, *Port*, las carpetas y los
-teléfonos emparejados. El túnel arranca solo con ese interruptor y no se enseña en la página: ni
-interruptor propio ni dirección pública (la URL solo viaja dentro del QR al emparejar). *Pair a phone*
-muestra el QR del túnel cuando está listo; si aún se prepara, el de la dirección local.
+*Settings › Remote Mobile*: the *Let my phone connect* switch, *Status*, *Port*, the folders and the
+paired phones. The tunnel starts on its own with that switch and is not shown on the page: neither a
+setting of its own nor the public address (the URL only travels inside the QR when pairing). *Pair a phone*
+shows the tunnel QR when ready; if it is still preparing, the local address one.
 
-## 🗂️ Dónde está
+## 🗂️ Where it is
 
-| Pieza | Fichero |
+| Piece | File |
 | --- | --- |
-| SDK, estados y apertura del túnel | `src/vs/code/node/picodeMobile/tunnel.ts` |
-| Configuración, emparejado y vigilancia | `settings.ts`, `child.ts`, `childProtocol.ts`, `pairingUri.ts`, `supervisor.ts` |
-| Ajustes e interfaz | `electron-main/picodeMobile/picodeMobileController.ts`, `workbench/contrib/picode/...` |
-| Pruebas | `test/tunnel.test.ts` (estados y ciclo), `test/child.test.ts` (emparejado por el escucha local), `test/supervisor.test.ts`; prueba real manual: SDK → WSS → WebSocket local |
+| SDK, states and tunnel opening | `src/vs/code/node/picodeMobile/tunnel.ts` |
+| Configuration, pairing and supervision | `settings.ts`, `child.ts`, `childProtocol.ts`, `pairingUri.ts`, `supervisor.ts` |
+| Settings and interface | `electron-main/picodeMobile/picodeMobileController.ts`, `workbench/contrib/picode/...` |
+| Tests | `test/tunnel.test.ts` (states and lifecycle), `test/child.test.ts` (pairing through the local listener), `test/supervisor.test.ts`; real manual test: SDK → WSS → local WebSocket |
 
-## ❓ Pendiente
+## ❓ Pending
 
-1. `PROXY protocol` para separar direcciones reales en el límite de intentos y en la actividad por
-   teléfono.
-2. Probarlo en un móvil real desde 5G o desde otra wifi (el móvil y el PC ya lo soportan; falta la
-   prueba fuera de casa).
-3. Si algún día hace falta apagar el túnel sin apagar Remote Mobile, añadir un ajuste oculto en JSON,
-   nunca en la página y sin enseñar la dirección pública.
+1. `PROXY protocol` to separate real addresses in the attempt limit and in per-phone activity.
+2. Try it on a real phone over 5G or from another wifi (the phone and PC already support it; the test
+   away from home is missing).
+3. If someday the tunnel needs to be turned off without turning off Remote Mobile, add a hidden JSON setting,
+   never on the page and without showing the public address.

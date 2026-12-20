@@ -1,75 +1,75 @@
-# ⚡ Rendimiento
+# ⚡ Performance
 
-Qué se ha mejorado, cómo se mide y qué queda pendiente. Se compara siempre con números.
+What's been improved, how it's measured and what's still pending. Always compared with numbers.
 
-## 📏 Cómo medir
+## 📏 How to measure
 
-El comando `picode.perf.report` (no sale en la paleta; se lanza desde las herramientas de desarrollo con
-`executeCommand`) abre una tabla con lo que lleva hecho esta ventana: cuántas veces, media, el más lento y el último.
+The `picode.perf.report` command (doesn't show in the command palette; it's run from developer tools
+with `executeCommand`) opens a table with what this window has done: how many times, average, slowest and last.
 
-| Fila | Qué mide |
+| Row | What it measures |
 | --- | --- |
-| `activation` | El arranque del conector, hasta devolver el control al editor |
-| `status: MCPs` | La lectura ligera de MCPs de la columna *Status* |
-| `status: lines changed` | El recuento de líneas cambiadas (lanza git) |
-| `status: full reading` | La lectura completa del estado que usan las páginas de ajustes |
-| `sessions: listing` | La lista de sesiones |
-| `memory: reading` | Una lectura completa del panel de memoria |
+| `activation` | Extension startup, until it returns control to the editor |
+| `status: MCPs` | The light MCP read of the *Status* column |
+| `status: lines changed` | The count of changed lines (runs git) |
+| `status: full reading` | The full state read used by the settings pages |
+| `sessions: listing` | The sessions list |
+| `memory: reading` | A full read of the memory panel |
 
-## ✅ Hecho (2026-11-05)
+## ✅ Done (2026-11-05)
 
-**Columna *Status*:**
+**Status column:**
 
-- Ya no pide el estado completo cada 4 s (tres procesos de git por carpeta, versión de pi, consumo): pide solo los MCPs.
-- Las líneas cambiadas se recuentan cuando cambian archivos de la carpeta, con una red de seguridad de 60 s, y solo si hay algo que enseñar.
-- Con la ventana en segundo plano refresca cada 30 s en vez de cada 4 s, y al volver el foco refresca al momento.
-- Cada lectura espera a la anterior del mismo tipo, y una lenta no retiene a las demás.
-- Solo se repinta si cambió algo de lo que enseña; así no parpadea ni pierde el *hover*.
-- Las órdenes de memoria no esperan al resto de lecturas.
+- It no longer asks for the full state every 4 s (three git processes per folder, pi version, usage): it asks only for MCPs.
+- Changed lines are recounted when files in the folder change, with a 60 s safety net, and only if there's something to show.
+- With the window in the background it refreshes every 30 s instead of every 4 s, and on regaining focus it refreshes right away.
+- Each read waits for the previous one of the same kind, and a slow one doesn't hold up the others.
+- It only repaints if something it shows changed; so it doesn't flicker or lose *hover*.
+- Memory commands don't wait for the rest of the reads.
 
-**Panel de memoria:**
+**Memory panel:**
 
-- La lista de un proyecto no se vuelve a descargar en cada redibujado.
-- En *Agent* hay *Show N more* y la lista desplegada sigue a los contadores.
-- La búsqueda pide 20 filas por proyecto, el máximo del motor, y marca `20+` cuando llega a ese techo.
-- Una búsqueda sin resultados lo dice.
-- El estado de la búsqueda ya no se pierde si falla el motor ni reaparece si se borró durante una lectura.
-- La comprobación de versión del motor no retrasa los contadores.
-- Una carpeta con un nombre distinto al de su repositorio encuentra sus memorias.
-- **Filtros** (*Filter memories…*, en el árbol y en la columna *Status*): tipo, ámbito y fecha (7 o 30 días). Se aplican a las listas y a la búsqueda. El motor solo filtra por ámbito y, en la búsqueda, por tipo; el resto se filtra en el editor, así que con un filtro puesto se leen hasta 500 memorias por proyecto. Con un filtro, *Show more* se limita a lo ya leído.
+- A project's list isn't downloaded again on every repaint.
+- In *Agent* there's *Show N more* and the expanded list follows the counters.
+- Search asks for 20 rows per project, the engine's maximum, and marks `20+` when it hits that ceiling.
+- A search with no results says so.
+- The search state is no longer lost if the engine fails or reappears if it was deleted during a read.
+- The engine version check doesn't delay the counters.
+- A folder with a different name from its repository finds its memories.
+- **Filters** (*Filter memories…*, in the tree and in the *Status* column): type, scope and date (7 or 30 days). They apply to the lists and to search. The engine only filters by scope and, in search, by type; the rest is filtered in the editor, so with a filter set up to 500 memories per project are read. With a filter, *Show more* is limited to what's already read.
 
-**Resto:**
+**Rest:**
 
-- El contador de consumo (`picodeUsageStatus`) ya no lee cada 15 s con la ventana en segundo plano; al volver el foco lee al momento.
-- La búsqueda en conversaciones anteriores lee los ficheros sin bloquear y cede el turno entre uno y otro, así que el chat no se queda parado mientras busca.
-- La lista de sesiones describe cada transcrito leyendo solo sus dos extremos (64 KB cada uno) si es largo, y guarda su caché entre arranques en el almacenamiento del editor (`sessions-listing.json`). Solo vuelve a leer lo que cambió. Si un extremo corta una respuesta, lee el fichero entero, como antes.
+- The usage counter (`picodeUsageStatus`) no longer reads every 15 s with the window in the background; on regaining focus it reads right away.
+- Search in previous conversations reads files without blocking and yields between one and the next, so the chat doesn't stall while searching.
+- The sessions list describes each transcript by reading only its two ends (64 KB each) if it's long, and keeps its cache across launches in the editor storage (`sessions-listing.json`). It only rereads what changed. If an end cuts a reply, it reads the whole file, as before.
 
-## ✅ Hecho (2026-11-21)
+## ✅ Done (2026-11-21)
 
-- **pi se preparaba hasta tres veces al abrir la ventana** y cada vez cargaba todas las extensiones de todos los paquetes en el único hilo del conector (20–30 s de editor congelado en el registro de la 2.4.4). Ahora: la lista de modelos se sirve de la guardada y no la relee hasta que el primer chat ha creado sus servicios (`refreshSubscriptionModels`, `liveChatServices`); el menú `/` se sirve de la última lista descubierta con la misma clave (`readSavedCommands`); solo el primer mensaje prepara pi.
-- **La versión del motor de memoria** se preguntaba con una llamada síncrona de hasta 10 s en cada búsqueda de actualizaciones; ahora es asíncrona y se recuerda mientras el binario no cambie (`probeEngineVersionAsync`).
-- Sin medir en la app todavía: se publicó directamente (2.4.5-experimental).
+- **pi was prepared up to three times when opening the window** and each time loaded every extension of every package on the extension's single thread (20–30 s of frozen editor in the 2.4.4 log). Now: the model list is served from the saved one and isn't reread until the first chat has created its services (`refreshSubscriptionModels`, `liveChatServices`); the `/` menu is served from the last list discovered with the same key (`readSavedCommands`); only the first message prepares pi.
+- **The memory engine version** was asked with a synchronous call of up to 10 s on every update check; now it's asynchronous and remembered while the binary doesn't change (`probeEngineVersionAsync`).
+- Not measured in the app yet: published directly (2.4.5-experimental).
 
-## ✅ Hecho (2026-12-17)
+## ✅ Done (2026-12-17)
 
-**El agente se prepara antes del primer mensaje** (`agent-warmup.ts`). Antes, con la lista de modelos ya guardada, pi no se cargaba hasta que se escribía. Ahora, 2 s después de abrir la ventana, carga pi y las extensiones del perfil, sin crear sesión: no arranca nada, no conecta nada y no escribe conversaciones. Un mensaje que llega mientras tanto espera a esa carga; uno que llega antes la sustituye.
+**The agent is prepared before the first message** (`agent-warmup.ts`). Before, with the model list already saved, pi wasn't loaded until you typed. Now, 2 s after opening the window, it loads pi and the profile extensions, without creating a session: it doesn't start anything, doesn't connect anything and doesn't write conversations. A message that arrives meanwhile waits for that load; one that arrives before replaces it.
 
-Medido fuera del editor (PiCode.exe como Node, copia del perfil sin credenciales, MCP ni modelos), hasta antes de llamar al modelo:
+Measured outside the editor (PiCode.exe as Node, copy of the profile without credentials, MCP or models), up to before calling the model:
 
-| Primer mensaje | Sin preparar | Preparado |
+| First message | Not prepared | Prepared |
 | --- | --- | --- |
-| En caliente | ~5,6 s | ~1,8 s |
+| Warm | ~5,6 s | ~1,8 s |
 
-- **La sesión del chat nuevo se prepara al abrirlo** (`prepareSession`): con sus extensiones ya arrancadas, el primer mensaje no espera los ~1,4 s de `session_start` (medidos: engram ~0,7 s, gentle-ai ~0,5 s, el resto ~0,25 s). Solo un chat nuevo sin usar a la vez; no se preparan las conversaciones guardadas, las tareas de otras apps, los chats con worktree pendiente ni los que piden nombre.
-- Coste: un chat abierto y no usado sale en pi-intercom y engram lo registra como sesión.
-- El coste: cargar pi ocupa el único hilo del conector, así que la ventana puede dar un tirón al abrir (unos 3,5 s en caliente; en frío se vio hasta ~47 s).
-- **Medido en la build local (2026-12-17)**, desde que se pulsa Intro hasta que el mensaje queda escrito hacia el modelo: 0,5–0,7 s con la sesión ya preparada; ~1,2 s en el primer chat de la ventana; ~3,1 s enviando nada más abrir el chat. Preparar pi al abrir la ventana tardó 9,6 s (build recién compilada) y cada sesión 1,2–2,2 s.
+- **The new chat session is prepared when opened** (`prepareSession`): with its extensions already started, the first message doesn't wait for the ~1,4 s of `session_start` (measured: engram ~0,7 s, gentle-ai ~0,5 s, the rest ~0,25 s). Only one new unused chat at a time; saved conversations, tasks from other apps, chats with a pending worktree and those asking for a name aren't prepared.
+- Cost: an open but unused chat shows up in pi-intercom and engram records it as a session.
+- The cost: loading pi occupies the extension's single thread, so the window may stutter on opening (about 3,5 s warm; cold it was seen up to ~47 s).
+- **Measured in the local build (2026-12-17)**, from pressing Enter until the message is written to the model: 0,5–0,7 s with the session already prepared; ~1,2 s on the window's first chat; ~3,1 s sending right after opening the chat. Preparing pi when opening the window took 9,6 s (freshly compiled build) and each session 1,2–2,2 s.
 
-## 🔜 Pendiente
+## 🔜 Pending
 
-| Qué | Por qué | Esfuerzo |
+| What | Why | Effort |
 | --- | --- | --- |
-| Medir en la app, con `picode.perf.report`, antes y después de todo lo anterior | Nada de esto está medido en la app | Pequeño |
-| Precarga de pi fuera del proceso del editor | **Probado y descartado por ahora (2026-11-05):** con los ficheros ya en caché, importar pi sigue costando ~1,2 s en el propio proceso, porque es ejecutar sus módulos, no leerlos. Solo ayudaría en un arranque en frío, que no se pudo reproducir, y duplicaría la CPU. Volver a medirlo en frío antes de intentarlo | Grande |
-| Empaquetar el SDK de pi en un solo fichero, o ejecutarlo en otro proceso | **Medido y descartado por ahora (2026-11-05):** el import cuesta ~1,2 s repartidos entre miles de ficheros, sin ninguna dependencia que pase de 33 ms; la caché de compilación de Node lo empeora (~2,3 s). Solo el empaquetado lo reduciría, y obliga a que los paquetes que se instalan usen la misma copia de pi. El motor de memoria arranca en ~0,7 s y no es el cuello | Grande |
-| Que el motor filtre por tipo y fecha | Hoy se filtra en el editor tras leer hasta 500 filas; es una petición al motor, no al editor | Fuera de PiCode |
+| Measure in the app, with `picode.perf.report`, before and after all of the above | None of this is measured in the app | Small |
+| Preloading pi outside the editor process | **Tested and ruled out for now (2026-11-05):** with the files already cached, importing pi still costs ~1,2 s in the process itself, because it's running its modules, not reading them. It would only help on a cold start, which couldn't be reproduced, and it would double the CPU. Measure it again cold before trying | Large |
+| Bundling the pi SDK into one file, or running it in another process | **Measured and ruled out for now (2026-11-05):** the import costs ~1,2 s spread across thousands of files, with no dependency over 33 ms; Node's compile cache makes it worse (~2,3 s). Only bundling would reduce it, and it forces installed packages to use the same copy of pi. The memory engine starts in ~0,7 s and isn't the bottleneck | Large |
+| The engine filtering by type and date | Today it's filtered in the editor after reading up to 500 rows; it's a request to the engine, not the editor | Outside PiCode |

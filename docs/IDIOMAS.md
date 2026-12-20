@@ -1,13 +1,13 @@
-# 🌍 Los 13 idiomas de PiCode
+# 🌍 PiCode's 13 languages
 
-Todo lo que el usuario lee está escrito **en inglés** en el código, y PiCode lleva su propia
-traducción a **13 idiomas**. No depende de los paquetes de idioma de Microsoft: esos solo conocen
-los textos del editor de serie, y todo lo que PiCode añade o reescribe se quedaría en inglés.
+Everything the user reads is written **in English** in the code, and PiCode carries its own
+translation into **13 languages**. It doesn't depend on Microsoft's language packs: those only know
+the stock editor strings, and everything PiCode adds or rewrites would stay in English.
 
-Los 13 son los que ya conoce el editor (`defaultLanguages` y `extraLanguages` en
+The 13 are the ones the editor already knows (`defaultLanguages` and `extraLanguages` in
 `build/lib/i18n.ts`):
 
-| Código | Idioma | Código | Idioma |
+| Code | Language | Code | Language |
 | --- | --- | --- | --- |
 | `cs` | Čeština | `pl` | Polski |
 | `de` | Deutsch | `pt-br` | Português (Brasil) |
@@ -17,122 +17,122 @@ Los 13 son los que ya conoce el editor (`defaultLanguages` y `extraLanguages` en
 | `ja` | 日本語 | `zh-tw` | 繁體中文 |
 | `ko` | 한국어 | | |
 
-## 🧩 Las cuatro superficies
+## 🧩 The four surfaces
 
-| Superficie | Dónde vive | Cómo la lee el editor |
+| Surface | Where it lives | How the editor reads it |
 | --- | --- | --- |
-| **Editor** | `src/vs/workbench/contrib/picode/l10n/<idioma>.json` | `src/vs/base/node/nls.ts` mezcla el fichero sobre el paquete de idioma instalado |
-| **Ventana de primer arranque** | `resources/onboarding/l10n/<idioma>.js` | la propia ventana, que abre en el idioma del sistema si hay fichero |
-| **Conector: lo que dice el código** | `extensions/picode/l10n/bundle.l10n.<idioma>.json` | `vscode.l10n.t()` busca la frase inglesa en el fichero del idioma |
-| **Conector: títulos del manifiesto** | `extensions/picode/package.nls.<idioma>.json` | el editor resuelve los `%clave%` del `package.json` antes de cargar el código |
+| **Editor** | `src/vs/workbench/contrib/picode/l10n/<language>.json` | `src/vs/base/node/nls.ts` merges the file over the installed language pack |
+| **First-run window** | `resources/onboarding/l10n/<language>.js` | the window itself, which opens in the system language if there's a file |
+| **Extension: what the code says** | `extensions/picode/l10n/bundle.l10n.<language>.json` | `vscode.l10n.t()` looks up the English sentence in the language file |
+| **Extension: manifest titles** | `extensions/picode/package.nls.<language>.json` | the editor resolves the `%key%` in `package.json` before loading the code |
 
-El conector va integrado en el editor, y para una extensión integrada VS Code solo busca sus
-traducciones en el paquete de idioma de Microsoft. Por eso `extensions/picode/package.json` declara
-`"l10n": "./l10n"` y `extHostLocalizationService.ts` (marcado `PiCode`) lee esa carpeta cuando existe:
-sin ello, todo lo que dice el conector con `vscode.l10n.t()` salía en inglés aunque estuviera traducido.
+The extension is built into the editor, and for a built-in extension VS Code only looks for its
+translations in Microsoft's language pack. That's why `extensions/picode/package.json` declares
+`"l10n": "./l10n"` and `extHostLocalizationService.ts` (marked `PiCode`) reads that folder when it exists:
+without it, everything the extension says with `vscode.l10n.t()` came out in English even when it was translated.
 
-`source.json` (editor) y `bundle.l10n.json` (conector) **no se escriben a mano**: salen del código.
-Los ficheros de idioma tampoco: los escribe `merge` desde los trozos traducidos.
+`source.json` (editor) and `bundle.l10n.json` (extension) **are not written by hand**: they come from the code.
+Neither are the language files: `merge` writes them from the translated chunks.
 
-## 🌍 El idioma del propio editor, desde el asistente
+## 🌍 The editor's own language, from the wizard
 
-La ventana del asistente (`resources/onboarding/`) coge el idioma **del equipo**, y lo cambia el
-selector. No lo lee del navegador: dentro del editor el navegador dice el idioma *del editor* (inglés
-mientras no haya paquete de idioma), no el del equipo, así que el proceso principal se lo da a la
-página (`systemLanguages` en `picodeOnboarding.ts`, con `app.getPreferredSystemLanguages()`). Pero el idioma **del editor** se fija al arrancar el programa, y el asistente
-se abre antes de que exista el editor, así que no puede cambiarlo en vivo. Lo que sí hace es dejarlo
-todo listo, en dos tiempos:
+The wizard window (`resources/onboarding/`) takes the language **from the computer**, and the
+selector changes it. It doesn't read it from the browser: inside the editor the browser reports the *editor's* language (English
+while there's no language pack), not the computer's, so the main process gives it to the
+page (`systemLanguages` in `picodeOnboarding.ts`, with `app.getPreferredSystemLanguages()`). But the **editor's** language is fixed when the program starts, and the wizard
+opens before the editor exists, so it can't change it live. What it does do is leave everything
+ready, in two stages:
 
-1. **En el asistente** (`extensions/picode/src/display-language.ts`, orden `prepareLanguage`): mientras
-   la persona recorre los pasos, descarga de Open VSX el paquete de idioma de Microsoft
-   (`MS-CEINTL.vscode-language-pack-<idioma>`) a `<datos de usuario>/picode-language/` y deja una nota
-   (`pending.json`). No hace nada si el editor ya está en ese idioma o ya tiene el paquete. Sin red,
-   acaba en `offline` y el resumen final lo dice; el editor abre igual.
-2. **En el editor** (`src/vs/workbench/contrib/picode/electron-browser/picodePendingLanguage.ts`):
-   instala el paquete como cualquier extensión, al arrancar y cada vez que la ventana recupera el foco
-   (así recoge un asistente abierto desde dentro del editor en cuanto se cierra). Tras el **primer**
-   asistente además cambia a ese idioma, lo que reinicia el editor una vez (la nota lo dice con
-   `firstRun`); tras uno posterior, el aviso de VS Code (*Cambiar idioma y reiniciar*) ofrece el
-   cambio. La nota se borra **antes** de instalar, para que un fallo no se reintente en cada arranque.
+1. **In the wizard** (`extensions/picode/src/display-language.ts`, order `prepareLanguage`): while
+   the person goes through the steps, it downloads Microsoft's language pack from Open VSX
+   (`MS-CEINTL.vscode-language-pack-<language>`) to `<user data>/picode-language/` and leaves a note
+   (`pending.json`). It does nothing if the editor is already in that language or already has the pack. Without network,
+   it ends up `offline` and the final summary says so; the editor opens anyway.
+2. **In the editor** (`src/vs/workbench/contrib/picode/electron-browser/picodePendingLanguage.ts`):
+   it installs the pack like any extension, on startup and every time the window regains focus
+   (so it picks up a wizard opened from inside the editor as soon as it closes). After the **first**
+   wizard it also switches to that language, which restarts the editor once (the note says so with
+   `firstRun`); after a later one, VS Code's notice (*Change Language and Restart*) offers the
+   switch. The note is deleted **before** installing, so a failure isn't retried on every launch.
 
-El resumen final del asistente solo cuenta el idioma mientras queda algo por hacer (paquete listo, o
-sin poder bajarlo). La actualización de PiCode no se toca desde aquí: la hace el actualizador de
-siempre, que busca y baja la versión nueva a los 30 s de abrir el editor.
+The wizard's final summary only counts the language while there's something left to do (pack ready, or
+unable to download it). The PiCode update isn't touched from here: the usual updater does it, which looks for and downloads the new version 30 s after
+the editor opens.
 
-## 🛠️ La herramienta
+## 🛠️ The tool
 
-`build/l10n.mjs` hace las cuatro cosas, siempre con `--surface editor|window|extension|manifest`
-(el editor es el valor de siempre):
+`build/l10n.mjs` does four things, always with `--surface editor|window|extension|manifest`
+(editor is the default):
 
 ```bash
-node build/l10n.mjs extract --upstream <checkout de VS Code>   # reescribe source.json del editor
-node build/l10n.mjs extract --surface extension                # reescribe bundle.l10n.json
-node build/l10n.mjs split de [--surface s] [--size 120]        # saca por trozos lo que a 'de' le falta
-node build/l10n.mjs merge de [--surface s]                     # mete los trozos ya traducidos
-node build/l10n.mjs check                                      # los 13 idiomas, las cuatro superficies
+node build/l10n.mjs extract --upstream <VS Code checkout>   # rewrites the editor's source.json
+node build/l10n.mjs extract --surface extension                # rewrites bundle.l10n.json
+node build/l10n.mjs split de [--surface s] [--size 120]        # splits what 'de' is missing into chunks
+node build/l10n.mjs merge de [--surface s]                     # brings in the translated chunks
+node build/l10n.mjs check                                      # the 13 languages, the four surfaces
 ```
 
-### Cómo se traduce sin perder el hilo
+### How translation keeps its thread
 
-`split` deja el trabajo en `<carpeta de la superficie>/.work/<idioma>/01.json`, `02.json`… Cada
-trozo es una lista de `{ "key", "text" }`. Traducir un trozo es escribir `01.out.json` al lado con
-`{ "<clave>": "<texto>" }`; `merge` junta todos los `.out.json`, respeta el orden del original,
-comprueba los `{0}` y escribe el fichero del idioma.
+`split` leaves the work in `<surface folder>/.work/<language>/01.json`, `02.json`… Each
+chunk is a list of `{ "key", "text" }`. Translating a chunk means writing `01.out.json` next to it with
+`{ "<key>": "<text>" }`; `merge` joins all the `.out.json` files, respects the original order,
+checks the `{0}` and writes the language file.
 
-Los trozos **no se borran nunca**: un trabajo que se corta a la mitad se retoma donde estaba y
-nada se traduce dos veces. `.work/` no se versiona (está en `.gitignore`).
+Chunks **are never deleted**: a job cut in half resumes where it was and
+nothing gets translated twice. `.work/` isn't versioned (it's in `.gitignore`).
 
-### Lo que vigila `check` (y CI)
+### What `check` watches (and CI)
 
-- Falta un idioma de los 13, o a un idioma le falta una frase.
-- Una traducción ha cambiado los `{0}` de su frase (movidos vale, perdidos o inventados no).
-- Un fichero de idioma tiene claves que el original no tiene.
-- `source.json` o `bundle.l10n.json` se han quedado atrás respecto al código (`extract`).
-- La ventana de primer arranque no carga alguno de los 13 ficheros en `index.html`.
-- La ventana pide por nombre una frase que `en.js` no tiene (se vería la clave en pantalla).
+- One of the 13 languages is missing, or a language is missing a sentence.
+- A translation has changed the `{0}` of its sentence (moved is fine, lost or invented isn't).
+- A language file has keys the original doesn't have.
+- `source.json` or `bundle.l10n.json` have fallen behind the code (`extract`).
+- The first-run window doesn't load one of the 13 files in `index.html`.
+- The window asks for a sentence by name that `en.js` doesn't have (the key would show on screen).
 
-## ✍️ Reglas al escribir texto nuevo
+## ✍️ Rules when writing new text
 
-**Se escribe en inglés y para el usuario.** Qué hay, qué puede hacer, qué cambió. Sin nombres de
-código, rutas internas ni banderas. El texto de la pantalla no explica la maquinaria; eso vive en
+**Write in English and for the user.** What's there, what they can do, what changed. No code
+names, internal paths or flags. Screen text doesn't explain the machinery; that lives in
 `docs/`.
 
-**Los datos variables van como `{0}`, `{1}`…** nunca dentro de la frase:
+**Variable data goes as `{0}`, `{1}`…** never inside the sentence:
 
 ```ts
-// bien
+// good
 vscode.l10n.t('MCP server {0} added to pi.', name)
-// mal: la frase se traduce y el nombre se queda pegado en inglés
+// bad: the sentence gets translated and the name stays stuck in English
 `MCP server ${name} added to pi.`
 ```
 
-**No se traduce lo que identifica:** `PiCode`, `pi`, `MCP`, `engram`, `gentle-pi`, `bash`, `$NAME`,
-un modelo, una ruta, un id de ajuste, un comando. Un `.t()` que envuelve un identificador es peor
-que ninguno: mete en el bundle algo que nunca debe cambiar.
+**What identifies isn't translated:** `PiCode`, `pi`, `MCP`, `engram`, `gentle-pi`, `bash`, `$NAME`,
+a model, a path, a setting id, a command. A `.t()` wrapping an identifier is worse
+than none: it puts in the bundle something that must never change.
 
-**Una llamada, una frase.** `l10n.t(l10n.t('…'))` es un error, y `l10n.t('A') + l10n.t('B')` no se
-puede traducir: si el texto se arma por partes, se convierte en una frase con `{0}`.
+**One call, one sentence.** `l10n.t(l10n.t('…'))` is a mistake, and `l10n.t('A') + l10n.t('B')` can't
+be translated: if the text is assembled in pieces, it becomes one sentence with `{0}`.
 
-**Solo se envuelve lo que el usuario lee:** avisos, preguntas con opciones, títulos y etiquetas de
-la vista, tooltips, mensajes de error que llegan a pantalla. **No** se envuelven los mensajes de
-registro (`console`, `logService`), los errores internos que nunca se enseñan, las claves de objeto,
-las expresiones regulares ni lo que se compara con `===`.
+**Only what the user reads is wrapped:** notices, questions with options, view titles and
+labels, tooltips, error messages that reach the screen. **Not** wrapped: log
+messages (`console`, `logService`), internal errors that are never shown, object keys,
+regular expressions or what's compared with `===`.
 
-**Ojo con las comillas:** un apóstrofo dentro de `'…'` rompe el fichero entero
-(`'… pi's profile'`). Se escapa (`\'`) o se usan comillas dobles.
+**Watch the quotes:** an apostrophe inside `'…'` breaks the whole file
+(`'… pi's profile'`). Escape it (`\'`) or use double quotes.
 
-### En el conector, el import lleva `.ts`
+### In the extension, the import carries `.ts`
 
-Los módulos que no importan `vscode` usan `import { l10n } from './l10n.ts'`, **con la extensión**.
-No es un descuido: los tests cargan esos ficheros por su ruta con `node --test`, que resuelve ESM
-de verdad y no encuentra un hermano sin extensión. `extensions/picode/tsconfig.json` tiene
-`rewriteRelativeImportExtensions` justo para eso: el compilador escribe `require('./l10n.js')` en
-`out/`, que es lo que el editor carga.
+Modules that don't import `vscode` use `import { l10n } from './l10n.ts'`, **with the extension**.
+It's not an oversight: the tests load those files by their path with `node --test`, which resolves ESM
+for real and doesn't find a sibling without an extension. `extensions/picode/tsconfig.json` has
+`rewriteRelativeImportExtensions` for exactly that: the compiler writes `require('./l10n.js')` in
+`out/`, which is what the editor loads.
 
-## ➕ Añadir un idioma
+## ➕ Adding a language
 
-1. Añade el código a `SHIPPED` en `build/l10n.mjs` y a la tabla de arriba.
-2. `node build/l10n.mjs split <código>` (y `--surface window|extension|manifest`), traduce,
+1. Add the code to `SHIPPED` in `build/l10n.mjs` and to the table above.
+2. `node build/l10n.mjs split <code>` (and `--surface window|extension|manifest`), translate,
    `merge`.
-3. En la ventana, añade su `<script src="l10n/<código>.js">` a `resources/onboarding/index.html`.
-4. `node build/l10n.mjs check` tiene que salir limpio.
+3. In the window, add its `<script src="l10n/<code>.js">` to `resources/onboarding/index.html`.
+4. `node build/l10n.mjs check` has to come out clean.

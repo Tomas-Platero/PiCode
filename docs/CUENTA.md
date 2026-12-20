@@ -1,61 +1,61 @@
-# 👤 La cuenta
+# 👤 The account
 
 > *"Quiero un panel a parte solo para «Account» como el que tenemos de «Chat Settings» donde poder ver todo lo que se sincroniza bien, a parte todo lo «pro» de la app que quiero añadir debería ir ahí no solo la sync."* — 2026-11-06
 
-**Un sitio para todo lo de la cuenta.** Desde el 2026-11-20 es el grupo *Account* de la ventana *Settings* (ADR-046), no una ventana aparte. Se llega con *PiCode: Open Account*, el avatar o el menú de cuentas, que abren *Settings* en la página que toca.
+**One place for everything account-related.** Since 2026-11-20 it is the *Account* group in the *Settings* window (ADR-046), not a separate window. It is reached with *PiCode: Open Account*, the avatar or the accounts menu, which open *Settings* on the right page.
 
-## Qué hay dentro
+## What is inside
 
-| Página | Para qué |
+| Page | What it is for |
 |---|---|
-| 👤 **Overview** | Correo, plan (Free / Pro), iniciar sesión, *Upgrade* o *Manage plan*, cerrar sesión, y lo que trae Pro con un *Open* a cada página (antes era la página *Pro features*). |
-| ☁️ **Cloud sync** | La única puerta a la sincronización (2026-11-20): el menú del engranaje (*Cloud Sync...*), la paleta y los avisos de VS Code abren esta página en vez de la lista propia de VS Code (`userDataSync.ts`, marcado PiCode; `picode.account.open sync`). Junto al dibujo, el estado (apagada, al día con la última vez y la cuenta, sincronizando, sesión caducada con *Sign in*, cambios en dos sitios con *Resolve*) con *Sync now* y *Turn off*. Arriba, un dibujo de a dónde va todo (este equipo, la nube, los otros equipos de la cuenta; las líneas se mueven mientras sincroniza). Debajo, dos grupos de filas con su interruptor y una marca verde cuando ya está en la nube: *Agents and chats* (agentes, subagentes, skills, perfiles de agentes, servidores MCP, modelos y proveedores, ajustes de los agentes, notas de memoria y *Chats*, los de los últimos 7 días con *Restore*; ajuste `picode.sync.chats`, apagado de serie) y *Editor* (perfiles del editor con el perfil de agentes de cada uno, ajustes, atajos, extensiones, fragmentos, tareas y diseño; desde la 3.1.23 sin *MCP del editor* ni archivos de indicaciones, que nunca guardaban nada: los MCP van con los agentes). Las claves y los inicios de sesión no viajan (ADR-041, adenda 1). Al pie, copias anteriores (el servidor da cada copia con su dirección completa, y el editor se queda con su último tramo: `refFromUrl`, 3.1.23) y borrar de la nube. Sin Pro, la página lo explica. |
-| 🔌 **Connections** | Los servicios Pro que traen trabajo al chat (issues de GitHub, Jira…). Cada uno dice si está incluido, bloqueado o próximo. |
-| 🛡️ **Privacy** | Lo que PiCode envía y lo que nunca envía, con *Help improve PiCode* (ADR-045). La frecuencia de las actualizaciones vive ahora en *Preferences › Updates*. |
+| 👤 **Overview** | Email, plan (Free / Pro), sign in, *Upgrade* or *Manage plan*, sign out, and what Pro brings with an *Open* to each page (it used to be the *Pro features* page). |
+| ☁️ **Cloud sync** | The only door to sync (2026-11-20): the gear menu (*Cloud Sync...*), the palette and the VS Code notices open this page instead of VS Code's own list (`userDataSync.ts`, marked PiCode; `picode.account.open sync`). Next to the drawing, the state (off, up to date with the last time and the account, syncing, session expired with *Sign in*, changes in two places with *Resolve*) with *Sync now* and *Turn off*. Above, a drawing of where everything goes (this computer, the cloud, the other computers on the account; the lines move while syncing). Below, two groups of rows with their switch and a green mark when it is already in the cloud: *Agents and chats* (agents, subagents, skills, agent profiles, MCP servers, models and providers, agent settings, memory notes and *Chats*, the last 7 days with *Restore*; setting `picode.sync.chats`, off by default) and *Editor* (editor profiles with each one's agent profile, settings, shortcuts, extensions, snippets, tasks and layout; since 3.1.23 without *Editor MCP* or prompt files, which never stored anything: MCPs go with agents). Keys and sign-ins do not travel (ADR-041, addendum 1). At the bottom, earlier copies (the server gives each copy with its full address, and the editor keeps its last segment: `refFromUrl`, 3.1.23) and delete from the cloud. Without Pro, the page explains it. |
+| 🔌 **Connections** | The Pro services that bring work into the chat (GitHub issues, Jira…). Each one says whether it is included, locked or coming soon. |
+| 🛡️ **Privacy** | What PiCode sends and what it never sends, with *Help improve PiCode* (ADR-045). How often it checks for updates now lives in *Preferences › Updates*. |
 
-Si hay muchos cambios seguidos, PiCode los agrupa antes de sincronizar. **Sync now** da prioridad a una sincronización manual. Si este equipo alcanza su límite de peticiones, PiCode avisa y vuelve a sincronizar al terminar la pausa. Los cambios locales se conservan; no hace falta reiniciar.
+If there are many changes in a row, PiCode groups them before syncing. **Sync now** gives priority to a manual sync. If this computer reaches its request limit, PiCode warns and syncs again when the pause ends. Local changes are kept; there is no need to restart.
 
-- **Estado.** *Cloud sync* muestra los cambios pendientes, una pausa y la hora del reintento cuando se conoce. La última sincronización correcta se conserva si un ciclo falla parcialmente.
-- **Desactivar.** En este equipo se aplica al momento, incluso sin conexión. PiCode reintenta retirar el equipo en la cuenta original. Para todos los equipos, espera a que el servidor confirme la operación.
-- **Conflictos y diagnóstico.** *Resolve* permite comparar o elegir la versión de cada archivo y, en Ajustes, decidir por clave. *Show sync log* muestra el origen del ciclo, las peticiones hechas durante ese ciclo y los recursos guardados en la nube. El detalle por recurso también muestra las actualizaciones locales.
-- **Entre equipos.** PiCode comprueba al volver a su ventana o recuperar la conexión. En escritorio, al pasar a segundo plano adelanta el envío si hay cambios pendientes y espacia el respaldo periódico a quince minutos. Las categorías pendientes se recuerdan al cerrar y se vuelven a comprobar al arrancar.
-- **Reintentar una categoría.** El aviso junto a una categoría indica que quedó pendiente y permite volver a intentarlo. Si desde entonces hubo cambios de otros equipos, PiCode los comprueba también.
-- **Recuperar una versión.** En *Earlier copies*, abre la categoría y la fecha. El icono de comparación muestra la diferencia con la copia del equipo. Al confirmar *Restore*, la versión elegida pasa a ser la actual de esa categoría en el equipo y en la nube. PiCode carga las versiones de una categoría al desplegarla.
+- **Status.** *Cloud sync* shows pending changes, a pause and the retry time when it is known. The last successful sync is kept if a cycle fails partially.
+- **Turning off.** On this computer it applies immediately, even offline. PiCode retries removing the computer from the original account. For all computers, it waits for the server to confirm the operation.
+- **Conflicts and diagnosis.** *Resolve* lets you compare or choose the version of each file and, in Settings, decide key by key. *Show sync log* shows the origin of the cycle, the requests made during that cycle and the resources stored in the cloud. The per-resource detail also shows local updates.
+- **Between computers.** PiCode checks when returning to its window or regaining the connection. On desktop, going to the background brings the upload forward if there are pending changes and spaces the periodic backup to fifteen minutes. Pending categories are remembered on close and checked again on start.
+- **Retrying a category.** The notice next to a category says that it was left pending and lets you try again. If there were changes from other computers since then, PiCode checks them too.
+- **Recovering a version.** In *Earlier copies*, open the category and the date. The compare icon shows the difference with the computer's copy. On confirming *Restore*, the chosen version becomes the current one for that category on the computer and in the cloud. PiCode loads the versions of a category when it is unfolded.
 
-## Cómo se añade una función Pro nueva
+## How a new Pro feature is added
 
-1. Se declara con `registerProFeature` (`picodeProEntitlement.ts`): nombre, frase, icono y si ya está disponible.
-2. Si necesita su propia página, se registra con `registerAccountSection` (`picodeAccountSections.ts`).
-3. Si es un conector, se declara además en `picodeConnectors.ts` y aparece solo en *Connections*.
-4. Antes de actuar, pregunta a `IPicodeProEntitlement`: una sola respuesta para «¿esta cuenta es Pro?».
+1. It is declared with `registerProFeature` (`picodeProEntitlement.ts`): name, sentence, icon and whether it is already available.
+2. If it needs its own page, it is registered with `registerAccountSection` (`picodeAccountSections.ts`).
+3. If it is a connector, it is also declared in `picodeConnectors.ts` and appears only in *Connections*.
+4. Before acting, ask `IPicodeProEntitlement`: one single answer for "is this account Pro?".
 
-## La puerta Pro
+## The Pro gate
 
-`IPicodeProEntitlement` lee el correo y el plan guardados. **Es un reflejo para la pantalla, no un cerrojo:** quien manda es el servidor, que contesta `402` a cualquier cuenta que no sea Pro (ADR-017). El editor vuelve a preguntar el plan al arrancar y al volver a su ventana, como mucho una vez por minuto (`picodePlanRefresh.ts`), porque Pro se compra y se cancela en el navegador. **Si no se conoce el plan** (sin red, o hasta la primera respuesta), nada se bloquea: la pantalla queda abierta y el servidor decide, para no enseñar una puerta cerrada a quien sí paga. Si alguien manipulara el valor local, solo vería una pantalla distinta: el servidor seguiría negando el servicio.
+`IPicodeProEntitlement` reads the stored email and plan. **It is a reflection for the screen, not a lock:** the server is in charge, and it answers `402` to any account that is not Pro (ADR-017). The editor asks for the plan again on start and when returning to its window, at most once a minute (`picodePlanRefresh.ts`), because Pro is bought and cancelled in the browser. **If the plan is unknown** (no network, or until the first answer), nothing is blocked: the screen stays open and the server decides, so as not to show a closed gate to someone who does pay. If someone tampered with the local value, they would only see a different screen: the server would still deny the service.
 
-### Qué impide usar Pro sin pagar (2026-11-08)
+### What prevents using Pro without paying (2026-11-08)
 
 > *"revisa que las cosas pro solo se puedan usar en una cuenta pro"*, *"protégelo anti hacks"*, *"Sí, en el servidor"*
 
-Todo lo que está en el equipo de una persona se puede leer o cambiar, así que **ningún control del editor protege nada**: solo decide qué se enseña. Lo que protege está en el servidor.
+Everything on a person's computer can be read or changed, so **no control in the editor protects anything**: it only decides what is shown. What protects is on the server.
 
-| Función | Quién decide | ¿Se puede saltar tocando la app? |
+| Feature | Who decides | Can it be bypassed by touching the app? |
 |---|---|---|
-| Sincronización | El servidor en cada petición (402), y los datos están allí | No |
-| Conectar GitHub o Jira | El servidor (402), que además se queda los tokens | No |
-| Leer y editar issues | El servidor en **cada llamada** (402): el editor no tiene token y no puede hablar con GitHub ni Jira | No |
+| Sync | The server on every request (402), and the data is there | No |
+| Connecting GitHub or Jira | The server (402), which also keeps the tokens | No |
+| Reading and editing issues | The server on **every call** (402): the editor has no token and cannot talk to GitHub or Jira | No |
 
-**El plan** vive en el servidor: las reglas de Firestore prohíben escribirlo a cualquier cliente y solo lo cambia el aviso firmado de Stripe.
+**The plan** lives on the server: Firestore rules forbid any client from writing it and only Stripe's signed notice changes it.
 
-**Los tokens** (`host/cloud/sync-api/src/lib/connect-seal.ts`, `connect-store.ts`): en `/users/{uid}/connectors/{service}`, cifrados con AES-256-GCM con una clave propia derivada de la del servidor, ligados a su dueño y a su servicio. Sin clave no se guarda nada. Se borran al desconectar, al borrar la cuenta y en cuanto una cuenta sin Pro llama. El editor no recibe nunca un token.
+**The tokens** (`host/cloud/sync-api/src/lib/connect-seal.ts`, `connect-store.ts`): in `/users/{uid}/connectors/{service}`, encrypted with AES-256-GCM with its own key derived from the server's, tied to its owner and its service. Without a key nothing is stored. They are deleted on disconnect, on account deletion and as soon as an account without Pro calls. The editor never receives a token.
 
-**Solo las llamadas necesarias** (`connect-proxy.ts`): el servidor solo hace las que usan los paneles, siempre a la dirección fija del servicio. Una sesión robada no sirve para leer el código de un repositorio ni para cambiar su configuración. Si el editor necesita una llamada nueva, **hay que añadirla a esa lista**.
+**Only the necessary calls** (`connect-proxy.ts`): the server only makes the ones the panels use, always to the service's fixed address. A stolen session is no use for reading a repository's code or changing its settings. If the editor needs a new call, **it has to be added to that list**.
 
-**Lo que sigue siendo posible:** alguien puede usar su propio token de GitHub con su propia herramienta para ver sus issues, igual que puede abrir github.com. Eso no es saltarse PiCode, y dentro del editor no le sirve de nada.
+**What is still possible:** someone can use their own GitHub token with their own tool to see their issues, just as they can open github.com. That is not bypassing PiCode, and inside the editor it is of no use to them.
 
-**Coste aceptado:** guardar credenciales de terceros es una responsabilidad nueva (hay que decirlo en la política de privacidad), y cada llamada pasa por el servidor, así que sin conexión o con el servidor caído las issues solo enseñan la última lista.
+**Accepted cost:** storing third-party credentials is a new responsibility (it has to be said in the privacy policy), and every call goes through the server, so offline or with the server down issues only show the last list.
 
-## Issues de GitHub y Jira (solo Pro)
+## GitHub and Jira issues (Pro only)
 
 > *"que se conectara a github y te mostrara que fallos te han reportado de tus repos y desde ahi le pudieras pedir a tu sistema agentico que te lo solucionara?"* — 2026-11-06
 >
@@ -63,89 +63,89 @@ Todo lo que está en el equipo de una persona se puede leer o cambiar, así que 
 
 > *"no me gusta como está eso de github issues y jira issues en el de la izq, lo quiero en connections. Luego quiero un panel para cada uno visible en status. El login que sea en connections"* — 2026-11-06
 
-El login vive en las tarjetas de *Connections* y las issues se ven en la columna *Status*: no hay páginas propias en la lista lateral. Con una cuenta gratis la tarjeta sale bloqueada con un único botón, *Upgrade to Pro*.
+Sign-in lives in the *Connections* cards and issues are seen in the *Status* column: there are no pages of their own in the side list. With a free account the card comes locked with a single button, *Upgrade to Pro*.
 
-**Qué ve el usuario**
+**What the user sees**
 
-1. En *Connections*, cada tarjeta (GitHub, Jira) tiene *Connect*. En GitHub, el editor copia un código, abre la página de GitHub y deja el código en la tarjeta por si hace falta de nuevo. Al terminar, si la App de PiCode aún no está instalada en sus repositorios (sin instalar no se ve ninguno), abre sola la página para instalarla y las issues salen en cuanto se instala; si luego falta, el panel lo dice con un botón *Install on GitHub*. En Jira se abre la página de Atlassian y, al aceptar, una página de PiCode enseña la cuenta a la que se conectará y pide *Connect*; el editor se entera solo, sin depender de que el navegador lo abra. Conectada, la tarjeta dice *Connected* (en Jira, a qué sitio) y tiene *Disconnect*. Un intento fallido lo dice en una frase.
-2. En *Status* aparece un panel por servicio conectado (*GitHub issues*, *Jira issues*): las 5 issues abiertas más recientes, con *Show N more*, y *Refresh*. Las del proyecto abierto van primero; en GitHub, hasta 15 repos. Sin conectar, el panel dice *Not connected* y su botón *Connect* abre la ventana Account. Sin plan Pro o sin identificadores registrados, el panel no sale.
-3. Pulsar una issue abre el visor (ver abajo). Cada issue ocupa dos líneas: el título entero (hasta dos líneas) y debajo, en pequeño, su etiqueta (si el título empieza por `[algo]`, sale como etiqueta y no come espacio), la clave, la antigüedad y *Outside report* si la escribió alguien ajeno al equipo. A la derecha, *Fix with pi* es un botón solo de icono (el texto sale al pasar el ratón). El título del panel lleva el total de issues abiertas.
-4. *Fix with pi* abre un chat nuevo y **escribe** la issue sin enviarla. El usuario la lee y envía. Sin carpeta abierta, con la carpeta sin confianza o con una issue de otro repo, el botón sale apagado con su motivo.
-5. Sin red se enseña la última lista, avisando de que es la última. La lista se vuelve a leer cada 5 minutos mientras la columna está abierta.
+1. In *Connections*, each card (GitHub, Jira) has *Connect*. On GitHub, the editor copies a code, opens the GitHub page and leaves the code in the card in case it is needed again. At the end, if the PiCode App is not installed yet on their repositories (without installing, none are seen), it opens the installation page by itself and issues appear as soon as it is installed; if it is still missing later, the panel says so with an *Install on GitHub* button. On Jira the Atlassian page opens and, on accepting, a PiCode page shows the account it will connect to and asks for *Connect*; the editor finds out by itself, without depending on the browser opening it. Once connected, the card says *Connected* (on Jira, to which site) and has *Disconnect*. A failed attempt says so in one sentence.
+2. In *Status* there is one panel per connected service (*GitHub issues*, *Jira issues*): the 5 most recent open issues, with *Show N more*, and *Refresh*. Those of the open project come first; on GitHub, up to 15 repos. Without connecting, the panel says *Not connected* and its *Connect* button opens the Account window. Without a Pro plan or without registered identifiers, the panel does not appear.
+3. Clicking an issue opens the viewer (see below). Each issue takes two lines: the whole title (up to two lines) and below, in small, its label (if the title starts with `[algo]`, it shows as a label and does not take space), the key, the age and *Outside report* if someone outside the team wrote it. On the right, *Fix with pi* is an icon-only button (the text shows on hover). The panel title carries the total of open issues.
+4. *Fix with pi* opens a new chat and **writes** the issue without sending it. The user reads it and sends it. Without an open folder, with the folder untrusted or with an issue from another repo, the button comes greyed out with its reason.
+5. Without network the last list is shown, warning that it is the last one. The list is read again every 5 minutes while the column is open.
 
-**Las issues en el diseño *Editor*** (2026-11-08): el panel es el mismo y vive como una vista más (*Issues*) del contenedor de PiCode, junto a *Tasks* y *Memory*. Solo existe para cuentas Pro: sin Pro la vista ni se lista (clave de contexto `picode.account.isPro`) y la ventana Account explica el plan.
+**Issues in the *Editor* layout** (2026-11-08): the panel is the same and lives as one more view (*Issues*) of the PiCode container, next to *Tasks* and *Memory*. It only exists for Pro accounts: without Pro the view is not even listed (context key `picode.account.isPro`) and the Account window explains the plan.
 
-**Qué proyecto enseña cada panel de Status**
+**Which project each Status panel shows**
 
 > *"sería factible que solo se vean los issues del proyecto en el que estamos"* — 2026-11-07
 
-Cada panel se limita a **la carpeta abierta**, y la elección se recuerda por carpeta. **GitHub:** solo el repositorio de la carpeta (se sabe por su `origin`); un desplegable pegado al botón del título (con la opción actual marcada) cambia entre *This repository* y *All repositories*, y solo sale si la carpeta es un repositorio de GitHub. Si la App no está instalada en **la cuenta dueña de ese repositorio** (instalarla en otra cuenta tuya no sirve: cada cuenta u organización tiene su propia instalación), lo dice y ofrece instalarla. **Jira:** una carpeta no está ligada a ningún espacio, así que se **vincula una vez**: el botón del título (*All projects*) abre un desplegable con los espacios del sitio de Jira, pegado al propio botón y con el elegido marcado; elegir uno lo recuerda para esa carpeta y el panel solo enseña sus issues. Si la rama actual se llama como una issue (`feature/ATW-52-…`) y ese espacio existe, se vincula solo la primera vez. El último elemento del desplegable, *Create a space in Jira…*, abre la página de espacios de Jira para crear uno; crearlo desde PiCode pediría permisos de administrador de Jira que no se han comprobado. Al volver, se elige en el mismo desplegable.
+Each panel is limited to **the open folder**, and the choice is remembered per folder. **GitHub:** only the folder's repository (known by its `origin`); a dropdown attached to the title button (with the current option ticked) switches between *This repository* and *All repositories*, and only appears if the folder is a GitHub repository. If the App is not installed on **the account that owns that repository** (installing it on another account of yours does not help: each account or organisation has its own installation), it says so and offers to install it. **Jira:** a folder is not tied to any space, so one is **linked once**: the title button (*All projects*) opens a dropdown with the site's Jira spaces, attached to the button itself and with the chosen one ticked; choosing one remembers it for that folder and the panel only shows its issues. If the current branch is named like an issue (`feature/ATW-52-…`) and that space exists, it is linked automatically the first time. The last item in the dropdown, *Create a space in Jira…*, opens Jira's spaces page to create one; creating it from PiCode would need Jira administrator permissions that have not been checked. On returning, it is chosen in the same dropdown.
 
-**El visor de issues**
+**The issue viewer**
 
 > *"Me gustaría que cuando le des a una issue se abra un visualizador. Dependiendo si es de github o jira se verán x cosas."* — 2026-11-07
 
-Pulsar una issue de *Status* abre una pestaña del editor con el proyecto entero y la issue pulsada en una **ventana flotante** en el centro (se cierra con la X, `Esc` o pulsando fuera): resumen, descripción, estado, tipo, prioridad, asignado, informador, etiquetas y fechas, con *Fix with pi* y *Open in browser*. Pulsar otra issue del mismo proyecto reutiliza la pestaña.
+Clicking an issue in *Status* opens an editor tab with the whole project and the clicked issue in a **floating window** in the centre (it closes with X, `Esc` or by clicking outside): summary, description, status, type, priority, assignee, reporter, labels and dates, with *Fix with pi* and *Open in browser*. Clicking another issue of the same project reuses the tab.
 
-**Editar una issue:** en la ventana todo se cambia en el sitio y cada cambio se guarda al hacerlo, se ve al instante y, si el servicio lo rechaza, vuelve atrás y lo dice. **Jira:** resumen, descripción, tipo, prioridad, asignado, informador y etiquetas. **GitHub:** título, descripción, etiquetas (con las del repositorio como sugerencia) y asignado. El asignado y el informador de Jira se eligen en una lista que ya trae a las personas del proyecto y busca en Jira a quien se escriba (pide un permiso aparte, ver abajo). La descripción de Jira solo se edita si es texto sin formato; si trae listas, enlaces, código o menciones se muestra tal cual y se dice que se edita en Jira, para no aplanarla al guardar. En Jira se pide el mismo permiso de escritura que arrastrar tarjetas (*Allow* la primera vez); en GitHub, que la App tenga permiso de escritura de issues (ver abajo).
+**Editing an issue:** in the window everything is changed in place and each change is saved as it is made, shows instantly and, if the service rejects it, goes back and says so. **Jira:** summary, description, type, priority, assignee, reporter and labels. **GitHub:** title, description, labels (suggesting the repository's) and assignee. Jira's assignee and reporter are chosen from a list that already brings the project's people and searches Jira for whoever is typed (asks for a separate permission, see below). Jira's description is only edited if it is plain text; if it has lists, links, code or mentions it is shown as is and it says it is edited in Jira, so it is not flattened on save. On Jira the same write permission as dragging cards is asked for (*Allow* the first time); on GitHub, that the App has issue write permission (see below).
 
 | | Jira | GitHub |
 |---|---|---|
-| Qué se abre | El proyecto (*Space*) de la issue | El repositorio de la issue |
-| Vista | **Board** (Kanban) para espacios de software, **List** para el resto; un interruptor cambia de una a otra | **List**, con *Open* y *Closed* y su recuento |
-| Columnas | Las del tablero de Jira, en su orden y con las vacías también (se lee la configuración del tablero; pide un permiso aparte, ver abajo) | — |
-| Tarjeta / fila | Título, etiquetas, tipo, clave, prioridad y asignado | Número, título, etiquetas, asignado, comentarios y antigüedad |
-| Búsqueda | Por clave, título, estado, asignado, tipo o etiqueta | Igual |
+| What it opens | The issue's project (*Space*) | The issue's repository |
+| View | **Board** (Kanban) for software spaces, **List** for the rest; a switch changes between them | **List**, with *Open* and *Closed* and their count |
+| Columns | Jira board's columns, in their order and including empty ones (reads the board configuration; asks for a separate permission, see below) | — |
+| Card / row | Title, labels, type, key, priority and assignee | Number, title, labels, assignee, comments and age |
+| Search | By key, title, status, assignee, type or label | Same |
 
-**Permisos de Jira que se piden aparte (solo cuando hacen falta):** leer el tablero, para pintar sus columnas (*Allow* en el aviso del tablero: `read:board-scope:jira-software`, `read:board-scope.admin:jira-software`, `read:project:jira`), y cambiar issues (`write:jira-work`) junto con buscar personas (`read:jira-user`), la primera vez que se arrastra una tarjeta o se edita un campo. Un nuevo *Allow* mantiene lo ya permitido. Los nombres vienen de las listas de la propia consola de Atlassian y de su especificación; `read:jira-user` para buscar usuarios no se pudo confirmar en su documentación, así que si Atlassian lo rechazara, el visor lo diría.
+**Jira permissions asked separately (only when needed):** reading the board, to draw its columns (*Allow* in the board notice: `read:board-scope:jira-software`, `read:board-scope.admin:jira-software`, `read:project:jira`), and changing issues (`write:jira-work`) together with searching for people (`read:jira-user`), the first time a card is dragged or a field is edited. A new *Allow* keeps what was already allowed. The names come from Atlassian's own console lists and its specification; `read:jira-user` for searching users could not be confirmed in their documentation, so if Atlassian rejected it, the viewer would say so.
 
-**Mover tarjetas (solo Jira):** en el tablero, arrastrar una tarjeta a otra columna cambia el estado de la issue en Jira. La primera vez el visor pide permiso para cambiar issues (*Allow*, vuelve a abrir la página de Atlassian) y reintenta el movimiento al aceptarlo. La tarjeta se mueve al instante; si Jira no permite ese paso desde el estado actual, vuelve a su columna y lo dice. Solo cambia de estado: no comenta, no edita, no crea.
+**Moving cards (Jira only):** on the board, dragging a card to another column changes the issue's status in Jira. The first time the viewer asks for permission to change issues (*Allow*, reopens the Atlassian page) and retries the move on accepting. The card moves instantly; if Jira does not allow that step from the current status, it goes back to its column and says so. It only changes status: it does not comment, edit or create.
 
-Límites: hasta 300 issues por proyecto (lo avisa); sin el permiso de tableros el visor lo dice y usa los estados del proyecto, sin hacerlos pasar por las columnas de Jira; la descripción de GitHub se edita como Markdown sin vista previa.
+Limits: up to 300 issues per project (it warns); without the boards permission the viewer says so and uses the project's statuses, without passing them off as Jira columns; GitHub's description is edited as Markdown with no preview.
 
-**Cómo funciona por dentro**
+**How it works inside**
 
-| Pieza | Dónde |
+| Piece | Where |
 |---|---|
-| Servicio (conectar, renovar, leer) | `account/issues/picodeConnectorService.ts` |
-| Login (tarjetas de Connections) | `account/picodeConnectionsSection.ts` |
-| Paneles de Status y *Fix with pi* | `account/issues/picodeStatusIssues.ts`, `picodeIssueActions.ts` |
-| Visor (pestaña del editor) | `account/issues/picodeIssuesEditor.ts`, `picodeIssuesEditorInput.ts`, `picodeIssues.contribution.ts` (comando `picode.issues.open`) |
-| Lógica pura con pruebas | `picodeConnectorAuth.ts`, `picodeIssueSources.ts`, `picodeIssueBoard.ts`, `picodeIssuePrompt.ts` |
-| Servidor (secretos de Atlassian y renovación) | `host/cloud/sync-api`: `POST /api/v1/connect/atlassian`, `GET` y `POST /api/v1/connect/atlassian/callback`, `POST /api/v1/connect/github` (y `POST /api/v1/connect/token` para las versiones anteriores a la 2.0.1) |
-| Identificadores públicos | `product.json` → `picode.connectors` |
+| Service (connect, renew, read) | `account/issues/picodeConnectorService.ts` |
+| Login (Connections cards) | `account/picodeConnectionsSection.ts` |
+| Status panels and *Fix with pi* | `account/issues/picodeStatusIssues.ts`, `picodeIssueActions.ts` |
+| Viewer (editor tab) | `account/issues/picodeIssuesEditor.ts`, `picodeIssuesEditorInput.ts`, `picodeIssues.contribution.ts` (command `picode.issues.open`) |
+| Pure logic with tests | `picodeConnectorAuth.ts`, `picodeIssueSources.ts`, `picodeIssueBoard.ts`, `picodeIssuePrompt.ts` |
+| Server (Atlassian secrets and renewal) | `host/cloud/sync-api`: `POST /api/v1/connect/atlassian`, `GET` and `POST /api/v1/connect/atlassian/callback`, `POST /api/v1/connect/github` (and `POST /api/v1/connect/token` for versions before 2.0.1) |
+| Public identifiers | `product.json` → `picode.connectors` |
 
-- **GitHub:** GitHub App con inicio por código de un solo uso. Las páginas de login de GitHub no admiten llamadas desde la ventana del editor (sin permiso entre orígenes: «Failed to fetch», visto el 2026-11-06), así que el editor pide el código y la espera por el servidor (`connect/github`), que no guarda nada. Permisos mínimos: *Issues: lectura*. Los repos son los que el usuario eligió al instalarla (`/user/installations`).
-- **Jira:** OAuth 2.0 (3LO) con el permiso `read:jira-work` y `offline_access`. El secreto lo guarda el servidor; el editor nunca lo ve. El token se renueva solo (y cambia en cada renovación).
-- **Servidor:** exige sesión y plan Pro (`402` si no). No guarda tokens.
-- **Tokens del usuario:** cifrados en el almacén de secretos del editor.
+- **GitHub:** GitHub App with one-time code sign-in. GitHub's login pages do not accept calls from the editor window (no cross-origin permission: «Failed to fetch», seen on 2026-11-06), so the editor requests the code and waits through the server (`connect/github`), which stores nothing. Minimum permissions: *Issues: read*. Repos are the ones the user chose when installing it (`/user/installations`).
+- **Jira:** OAuth 2.0 (3LO) with the `read:jira-work` and `offline_access` permissions. The secret is kept by the server; the editor never sees it. The token renews itself (and changes on every renewal).
+- **Server:** requires session and Pro plan (`402` if not). Does not store tokens.
+- **User tokens:** encrypted in the editor's secret store.
 
-**Para activarlo (lo hace el dueño, una vez)**
+**To enable it (the owner does it once)**
 
-1. Registrar una **GitHub App** (*Settings → Developer settings*): permiso *Issues: Read and write* (*Read-only* basta para ver las issues; para editarlas desde el visor hace falta escritura, y el dueño de cada instalación debe aceptar el cambio), activar *Device flow* (y dejar los tokens con caducidad). **Hacerla pública** (*Advanced → Make public*), porque si no solo la puede instalar su dueño. Copiar el *Client ID* a `product.json` → `picode.connectors.github.clientId` y el nombre de su dirección pública (`github.com/apps/<nombre>`) a `appSlug` (hoy `picode-editor`), que es a donde se manda a instalarla y, para renovar, el *Client secret* a la variable `GITHUB_CLIENT_SECRET` del servidor (junto con `GITHUB_CLIENT_ID`).
-2. Registrar una app **OAuth 2.0 (3LO)** en la consola de Atlassian. En *Permissions → Jira API → Configure*: en **Classic scopes** `read:jira-work`, `write:jira-work` y `read:jira-user`; en **Granular scopes** `read:board-scope:jira-software`, `read:board-scope.admin:jira-software` y `read:project:jira`. Como *Callback URL* `https://www.getpicode.app/api/v1/connect/atlassian/callback`. Copiar el *Client ID* a `product.json` → `picode.connectors.atlassian.clientId`, y en el servidor `ATLASSIAN_CLIENT_ID`, `ATLASSIAN_CLIENT_SECRET` y `ATLASSIAN_REDIRECT_URI`. Los permisos de escribir, de buscar personas y de tableros solo se piden al usuario cuando los necesita (ADR-042, adendas 4 a 7).
-3. Desplegar `host/cloud/sync-api` (`vercel deploy --prod`).
+1. Register a **GitHub App** (*Settings → Developer settings*): permission *Issues: Read and write* (*Read-only* is enough to see issues; to edit them from the viewer, write is needed, and the owner of each installation must accept the change), enable *Device flow* (and leave tokens with expiry). **Make it public** (*Advanced → Make public*), because otherwise only its owner can install it. Copy the *Client ID* to `product.json` → `picode.connectors.github.clientId` and its public address name (`github.com/apps/<name>`) to `appSlug` (today `picode-editor`), which is where installation is sent and, to renew, the *Client secret* to the server variable `GITHUB_CLIENT_SECRET` (together with `GITHUB_CLIENT_ID`).
+2. Register an **OAuth 2.0 (3LO)** app in the Atlassian console. In *Permissions → Jira API → Configure*: in **Classic scopes** `read:jira-work`, `write:jira-work` and `read:jira-user`; in **Granular scopes** `read:board-scope:jira-software`, `read:board-scope.admin:jira-software` and `read:project:jira`. As *Callback URL* `https://www.getpicode.app/api/v1/connect/atlassian/callback`. Copy the *Client ID* to `product.json` → `picode.connectors.atlassian.clientId`, and in the server `ATLASSIAN_CLIENT_ID`, `ATLASSIAN_CLIENT_SECRET` and `ATLASSIAN_REDIRECT_URI`. Write, people-search and board permissions are only asked of the user when needed (ADR-042, addenda 4 to 7).
+3. Deploy `host/cloud/sync-api` (`vercel deploy --prod`).
 
-Mientras falte el identificador, el conector sale como *Coming soon*.
+While the identifier is missing, the connector shows as *Coming soon*.
 
-**Probado (2026-11-06, build portable `experimental` 1.144.8, diseño con el login en Connections y los paneles en Status)**
+**Tested (2026-11-06, portable build `experimental` 1.144.8, layout with login in Connections and panels in Status)**
 
-- ✅ La lista lateral de la ventana tiene solo *Overview*, *Cloud sync*, *Connections* y *Pro features*.
-- ✅ Cuenta Pro, sin identificadores registrados: las dos tarjetas dicen *Coming soon* y *Status* no enseña paneles.
-- ✅ Con un identificador falso de GitHub solo en la copia compilada: la tarjeta de GitHub pasa a *Connect*, el panel de *Status* sale con *Not connected* y su botón abre la ventana Account (comprobado con la pestaña *Status* abierta y un clic real). *Connect* en la tarjeta hace la petición real y, al rechazarla GitHub, la tarjeta lo dice en una frase.
-- ✅ Sin plan Pro (probado en la versión anterior de la pantalla, perfil vacío): bloqueado con un único botón, *Upgrade to Pro*. La tarjeta usa el mismo componente.
-- ✅ Pruebas automáticas: 31 del editor (mapeo de issues, limpieza del texto, callback con `state`, código de un solo uso) y 8 del servidor. Tipos del cliente, traducciones a los 13 idiomas y documentación en verde.
-- ❌ **No probado de punta a punta:** conectar de verdad, la lista de issues, *Show N more*, *Fix with pi* (incluido que el chat nuevo reciba el texto), el intercambio y la renovación de Jira. Necesitan las dos apps registradas y el servidor desplegado con sus secretos (ver arriba).
+- ✅ The window's side list only has *Overview*, *Cloud sync*, *Connections* and *Pro features*.
+- ✅ Pro account, no registered identifiers: both cards say *Coming soon* and *Status* shows no panels.
+- ✅ With a fake GitHub identifier only in the compiled copy: the GitHub card changes to *Connect*, the *Status* panel appears with *Not connected* and its button opens the Account window (checked with the *Status* tab open and a real click). *Connect* on the card makes the real request and, when GitHub rejects it, the card says so in one sentence.
+- ✅ Without a Pro plan (tested in the previous version of the screen, empty profile): locked with a single button, *Upgrade to Pro*. The card uses the same component.
+- ✅ Automatic tests: 31 editor tests (issue mapping, text cleanup, callback with `state`, one-time code) and 8 server tests. Client types, translations into the 13 languages and documentation green.
+- ❌ **Not tested end to end:** actually connecting, the issue list, *Show N more*, *Fix with pi* (including that the new chat receives the text), Jira's token exchange and renewal. They need both apps registered and the server deployed with its secrets (see above).
 
-**Límites conocidos**
+**Known limits**
 
-- No se fuerza confirmación de comandos para los reportes externos (el comando del chat no fija el permiso de la sesión): la defensa es no enviar solo, limpiar el texto y marcarlo como datos de un tercero (ADR-042).
-- Jira usa el primer sitio al que tiene acceso la cuenta.
-- GitHub: hasta 15 repos por lectura y 30 issues por repo.
-- Pi no comenta ni cierra issues. Lo único que se escribe en Jira es el cambio de estado al arrastrar una tarjeta, y solo con el permiso que el usuario da la primera vez.
+- Command confirmation is not forced for external reports (the chat command does not set the session permission): the defence is not sending by itself, cleaning the text and marking it as third-party data (ADR-042).
+- Jira uses the first site the account has access to.
+- GitHub: up to 15 repos per read and 30 issues per repo.
+- Pi does not comment on or close issues. The only thing written to Jira is the status change when dragging a card, and only with the permission the user gives the first time.
 
-## Lo que falta
+## What is missing
 
-- Subir de las conversaciones solo lo que crece por el final (hoy se sube el fichero entero cuando cambia). La sync por fichero del perfil no compensa: lo que sube pesa menos de 1 MB. Ver ADR-041.
-- La línea resumen de la cuenta en la columna *Status*.
-- Elegir sitio de Jira cuando la cuenta tiene varios.
+- Uploading only the part of conversations that grows at the end (today the whole file is uploaded when it changes). Per-file sync of the profile does not pay off: what it uploads weighs less than 1 MB. See ADR-041.
+- The account summary line in the *Status* column.
+- Choosing a Jira site when the account has several.

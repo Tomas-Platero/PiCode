@@ -1,89 +1,89 @@
 # 🚀 Releases
 
-Cómo viaja un cambio desde que se escribe hasta que le llega a todo el mundo. Las reglas de cada
-pieza viven en su sitio: la decisión en [ADR-048](DECISIONS.md), el workflow en [`CI.md`](CI.md),
-los feeds en [`DISTRIBUTION.md`](DISTRIBUTION.md) y [`updates/README.md`](../updates/README.md).
+How a change travels from when it's written to when it reaches everyone. The rules for each
+piece live in their place: the decision in [ADR-048](DECISIONS.md), the workflow in [`CI.md`](CI.md),
+the feeds in [`DISTRIBUTION.md`](DISTRIBUTION.md) and [`updates/README.md`](../updates/README.md).
 
-## 🗺️ El viaje de un vistazo
+## 🗺️ The journey at a glance
 
 ```mermaid
 flowchart LR
-    dev["💻 Trabajo nuevo<br/>(rama + PR)"]
-    local["🧪 Build local<br/>PiCode portable"]
-    ok{"¿Todo bien?"}
-    rel["🏷️ tag vX.Y.Z<br/>en master"]
+    dev["💻 New work<br/>(branch + PR)"]
+    local["🧪 Local build<br/>PiCode portable"]
+    ok{"All good?"}
+    rel["🏷️ tag vX.Y.Z<br/>on master"]
     out["📦 release + feed<br/>updates/stable/"]
     dev --> local --> ok
     ok -- no --> dev
-    ok -- sí --> rel --> out
+    ok -- yes --> rel --> out
 ```
 
-1. El trabajo entra por **pull request** (ninguna rama acepta push directo salvo Admin).
-2. Se prueba en una **build local**: `npm run build` saca PiCode portable, con sus datos dentro de
-   su carpeta, así que no toca los del PiCode instalado.
-3. Cuando el dueño lo da por bueno, un PR de release sube las dos versiones de `product.json` y,
-   tras el merge en `master`, el tag:
+1. Work enters by **pull request** (no branch accepts direct push except Admin).
+2. It's tested in a **local build**: `npm run build` produces PiCode portable, with its data inside
+   its folder, so it doesn't touch the installed PiCode's data.
+3. When the owner approves it, a release PR bumps both versions in `product.json` and,
+   after the merge into `master`, the tag:
 
    ```bash
    git tag v2.5.0 && git push origin v2.5.0
    ```
 
-4. El workflow **Release** hace el resto.
+4. The **Release** workflow does the rest.
 
-Las que traen solo novedades de pi o Gentle AI las publica el [agente diario](AGENTE-DIARIO.md), con sus frenos.
+Those that only bring pi or Gentle AI news are published by the [daily agent](AGENTE-DIARIO.md), with its brakes.
 
-## 🔢 Las dos versiones de `product.json`
+## 🔢 `product.json`'s two versions
 
-Hay que mover **las dos** en cada release, o el pipeline se para:
+**Both** have to be moved on every release, or the pipeline stops:
 
-| Campo | Qué es | Regla |
+| Field | What it is | Rule |
 | --- | --- | --- |
-| `picodeVersion` | El nombre de la release (`2.5.0`). Lo que ve el usuario. | Debe ser **mayor** que el de la última release. El tag es `v<picodeVersion>`. |
-| `version` | El número del editor (`1.148.0`). Lo que compara el updater. | Debe ser **mayor** que el que tiene el feed. Si no crece, nadie recibe la actualización. |
+| `picodeVersion` | The release name (`2.5.0`). What the user sees. | Must be **greater** than the last release's. The tag is `v<picodeVersion>`. |
+| `version` | The editor number (`1.148.0`). What the updater compares. | Must be **greater** than the one in the feed. If it doesn't grow, nobody gets the update. |
 
-## 🩹 Cómo le llega a cada persona
+## 🩹 How it reaches each person
 
-Cada release es una versión completa; además, si no toca el motor, las dependencias, pi ni la
-identidad del producto, el pipeline publica un **zip pequeño** con solo lo que cambió respecto a la
-release anterior, lo prueba (build vieja + zip = build nueva) y lo anuncia en el feed junto a la
-etiqueta **Hotfix**, **Minor update** o **Release**. Quien está en la versión anterior (portable) baja
-el pequeño; los demás, el completo. Todo el detalle, en [`HOTFIX.md`](HOTFIX.md).
+Every release is a full version; besides, if it doesn't touch the engine, the dependencies, pi or the
+product identity, the pipeline publishes a **small zip** with only what changed from the
+previous release, tests it (old build + zip = new build) and announces it in the feed next to the
+**Hotfix**, **Minor update** or **Release** tag. People on the previous version (portable) download
+the small one; everyone else, the full one. All the detail, in [`HOTFIX.md`](HOTFIX.md).
 
-## 🛡️ Lo que el pipeline vigila solo
+## 🛡️ What the pipeline watches by itself
 
-| Guardia | Si falla |
+| Guard | If it fails |
 | --- | --- |
-| El tag coincide con `v<picodeVersion>` | Se para: re-tag o corrige `product.json` |
-| `picodeVersion` es más nueva que la última release | Se para: sube `picodeVersion` |
-| `version` es más nueva que la del feed | Se para: sube `version` |
-| El generador del feed acepta la versión (nunca `--force`) | Se para |
-| El feed queda en vivo en `master` | Se reintenta 10 veces; si no, falla el run |
-| El zip pequeño: firmado, equivalente a la build nueva | No se publica; la release sale entera |
+| The tag matches `v<picodeVersion>` | Stops: re-tag or fix `product.json` |
+| `picodeVersion` is newer than the last release | Stops: bump `picodeVersion` |
+| `version` is newer than the feed's | Stops: bump `version` |
+| The feed generator accepts the version (never `--force`) | Stops |
+| The feed is live on `master` | Retried 10 times; if not, the run fails |
+| The small zip: signed, equivalent to the new build | Not published; the release ships whole |
 
-Y además, en cada release:
+And also, on every release:
 
-- 🗑️ **Una sola release en GitHub**: la anterior se borra (con su tag) *después* de publicar la
-  nueva, así nunca se queda vacío.
-- 📝 **Notas de release**: la descripción ([`build/release-notes/stable.md`](../build/release-notes/)),
-  encima un resumen agrupado por tipo de cambio con iconos y debajo el changelog de GitHub.
-- 📦 **Solo pack portable** en local; el instalador, solo si se pide.
+- 🗑️ **A single release on GitHub**: the previous one is deleted (with its tag) *after* publishing the
+  new one, so it's never left empty.
+- 📝 **Release notes**: the description ([`build/release-notes/stable.md`](../build/release-notes/)),
+  on top a summary grouped by type of change with icons and below GitHub's changelog.
+- 📦 **Portable pack only** locally; the installer, only if asked.
 
-## ⏳ Cuándo le llega al usuario
+## ⏳ When it reaches the user
 
-El updater espera `update.minReleaseAge` (**120 h** por defecto) desde la publicación antes de
-ofrecer la versión: una release puede tardar **hasta 5 días** en llegar. Es a propósito; nunca se
-toca la fecha del feed para acelerarlo.
+The updater waits `update.minReleaseAge` (**120 h** by default) from publication before
+offering the version: a release can take **up to 5 days** to arrive. It's on purpose; the feed date is never
+touched to speed it up.
 
-## ✅ Lista rápida de una release
+## ✅ Quick release checklist
 
-- [ ] Probado en una build local.
-- [ ] `picodeVersion` y `version` subidas en `product.json`.
-- [ ] PR fusionado en `master`.
-- [ ] Tag `v<picodeVersion>` empujado.
-- [ ] Run de **Release** en verde y resumen revisado (versión, SHA-256, feed en vivo).
-- [ ] En GitHub solo queda esa release.
+- [ ] Tested in a local build.
+- [ ] `picodeVersion` and `version` bumped in `product.json`.
+- [ ] PR merged into `master`.
+- [ ] Tag `v<picodeVersion>` pushed.
+- [ ] **Release** run green and summary reviewed (version, SHA-256, live feed).
+- [ ] Only that release remains on GitHub.
 
-## 🌉 Quien venía de beta o experimental
+## 🌉 People coming from beta or experimental
 
-Esos canales ya no publican nada: el pipeline para si `picodeVersion` lleva sufijo (`3.1.0-beta`).
-Su última versión, el puente, pasa a esa gente a estable sola. El detalle, en [`UN-CANAL.md`](UN-CANAL.md).
+Those channels don't publish anything anymore: the pipeline stops if `picodeVersion` carries a suffix (`3.1.0-beta`).
+Their last version, the bridge, moves those people to stable on its own. The detail, in [`UN-CANAL.md`](UN-CANAL.md).
