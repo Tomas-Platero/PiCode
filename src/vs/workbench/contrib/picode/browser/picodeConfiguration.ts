@@ -165,7 +165,7 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration).regis
 			type: 'string',
 			default: '',
 			scope: ConfigurationScope.MACHINE,
-			description: localize('picode.mobile.defaultModel', "Model new phone sessions start with, as provider/model (for example omni/deepseek/deepseek-v4-flash). Leave it empty to use PiCode's default."),
+			description: localize('picode.mobile.defaultModel', "Model new phone sessions start with. Leave it at PiCode's default to use your default model."),
 		},
 		'picode.mobile.defaultThinking': {
 			type: 'string',

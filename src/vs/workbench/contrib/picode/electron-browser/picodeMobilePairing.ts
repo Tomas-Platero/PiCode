@@ -115,7 +115,7 @@ function showPairing(accessor: ServicesAccessor): void {
 		const status = append(side, $('.picode-mobile-status'));
 		status.textContent = localize('picode.mobile.pair.waiting', "Waiting for your phone…");
 		if (pair.viaTunnel !== true && isLoopbackHost(hostOfPairingLink(pair.uri))) {
-			append(side, $('p.picode-mobile-warning')).textContent = localize('picode.mobile.pair.loopback', "This address only works on this computer. Choose your local network or Tailscale address in Settings so your phone can reach it.");
+			append(side, $('p.picode-mobile-warning')).textContent = localize('picode.mobile.pair.loopback', "This address only works on this computer. Connect this computer to a network so your phone can reach it.");
 		}
 		if (pair.viaTunnel !== true) {
 			const details = append(side, $('details.picode-mobile-fingerprint'));

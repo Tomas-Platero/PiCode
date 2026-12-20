@@ -39,7 +39,7 @@ function showExplainer(accessor: ServicesAccessor): Promise<boolean> {
 		for (const [icon, text] of [
 			[Codicon.deviceMobile, localize('picode.mobile.explainer.what', "Your phone can start chats and continue conversations in the folders you choose, and answer when PiCode asks for permission.")],
 			[Codicon.lock, localize('picode.mobile.explainer.cannot', "It cannot open folders you haven't added. Each phone is paired once with a code that works one time, and you can revoke it whenever you like.")],
-			[Codicon.broadcast, localize('picode.mobile.explainer.where', "It only listens on the network address you choose, such as your home network or Tailscale. Windows may ask you to allow it the first time.")],
+			[Codicon.broadcast, localize('picode.mobile.explainer.where', "It chooses the best network address by itself and opens a private tunnel for when you are away from home. Windows may ask you to allow it the first time.")],
 		] as [ThemeIcon, string][]) {
 			const item = append(points, $('li'));
 			append(item, $(`span.picode-mobile-point-icon${ThemeIcon.asCSSSelector(icon)}`));

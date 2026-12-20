@@ -303,6 +303,51 @@ export class PicodeSettingsPage extends Disposable {
 		}));
 	}
 
+	/**
+	 * A select whose choices are read again every time it repaints, so options that appear later
+	 * (models from a provider that just connected) show up. Returns a function that repaints it.
+	 */
+	customSelectRow<T extends string | number>(row: IPicodeSettingRow, getChoices: () => readonly IPicodeSettingChoice<T>[], get: () => T, set: (value: T, saved: HTMLElement) => void, watchKeys: readonly string[]): () => void {
+		const control = this.row(row);
+		const saved = this.savedMark(control);
+		const wrap = DOM.append(control, $('.picode-set-select-wrap'));
+		const select = DOM.append(wrap, $('select.picode-set-select')) as HTMLSelectElement;
+		select.setAttribute('aria-label', row.name);
+		wrap.appendChild(renderIcon(Codicon.chevronDown));
+		let choices: readonly IPicodeSettingChoice<T>[] = [];
+		const paint = () => {
+			choices = getChoices();
+			select.replaceChildren();
+			choices.forEach((choice, index) => {
+				const option = DOM.append(select, $('option')) as HTMLOptionElement;
+				option.value = String(index);
+				option.textContent = choice.label;
+			});
+			const value = get();
+			const index = choices.findIndex(c => c.value === value);
+			if (index < 0) {
+				const other = DOM.append(select, $('option')) as HTMLOptionElement;
+				other.value = 'other';
+				other.disabled = true;
+				other.textContent = localize('picodeUsageAlertsOther', "Other");
+				select.value = 'other';
+			} else {
+				select.value = String(index);
+			}
+		};
+		paint();
+		for (const key of watchKeys) {
+			this.watch(key, paint);
+		}
+		this._register(DOM.addDisposableListener(select, DOM.EventType.CHANGE, () => {
+			const choice = choices[Number(select.value)];
+			if (choice) {
+				set(choice.value, saved);
+			}
+		}));
+		return paint;
+	}
+
 	numberRow(row: IPicodeNumberRow): void {
 		const control = this.row(row);
 		const saved = this.savedMark(control);

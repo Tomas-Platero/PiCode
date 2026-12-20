@@ -17,6 +17,7 @@ import { IFileDialogService } from '../../../../platform/dialogs/common/dialogs.
 import { IWorkspaceContextService } from '../../../../platform/workspace/common/workspace.js';
 import { aiCustomizationManagementSectionRegistry } from '../../chat/browser/aiCustomization/aiCustomizationManagementSectionRegistry.js';
 import { AICustomizationManagementSection } from '../../chat/common/aiCustomizationWorkspaceService.js';
+import { ILanguageModelsService } from '../../chat/common/languageModels.js';
 import { PicodeSettingsPage } from '../browser/settings/picodeSettingsRows.js';
 import {
 	lastSeenSince, MOBILE_SETTING_DEFAULT_MODEL, MOBILE_SETTING_DEFAULT_PLAN, MOBILE_SETTING_DEFAULT_THINKING,
@@ -57,6 +58,7 @@ aiCustomizationManagementSectionRegistry.register({
 		const dialogService = accessor.get(IDialogService);
 		const fileDialogService = accessor.get(IFileDialogService);
 		const workspaceService = accessor.get(IWorkspaceContextService);
+		const languageModelsService = accessor.get(ILanguageModelsService);
 		const page = instantiationService.createInstance(PicodeSettingsPage, container,
 			localize('picode.mobile.page.label', "Remote Mobile"),
 			localize('picode.mobile.page.lead', "Start chats from your phone and pick them up again later. PiCode picks a network address by itself and opens a private tunnel for when you are away from home, and each phone needs a code that works once."));
@@ -86,13 +88,28 @@ aiCustomizationManagementSectionRegistry.register({
 
 		// ---- Phone chats ----
 		page.group(localize('picode.mobile.page.phoneChats', "New sessions on your phone"));
-		page.textRow({
-			key: MOBILE_SETTING_DEFAULT_MODEL,
+		const modelChoices = () => {
+			const models: { value: string; provider: string; name: string }[] = [];
+			for (const modelId of languageModelsService.getLanguageModelIds()) {
+				const metadata = languageModelsService.lookupLanguageModel(modelId);
+				if (metadata !== undefined) {
+					models.push({ value: metadata.id, provider: metadata.family || metadata.vendor, name: metadata.name });
+				}
+			}
+			models.sort((left, right) => left.provider.localeCompare(right.provider) || left.name.localeCompare(right.name));
+			return [
+				{ value: '', label: localize('picode.mobile.page.modelDefault', "PiCode's default") },
+				...models.map(model => ({ value: model.value, label: `${model.name} (${model.provider})` })),
+			];
+		};
+		const repaintModel = page.customSelectRow<string>({
 			name: localize('picode.mobile.page.defaultModel', "Model"),
-			description: localize('picode.mobile.defaultModel', "Model new phone sessions start with, as provider/model (for example omni/deepseek/deepseek-v4-flash). Leave it empty to use PiCode's default."),
-			placeholder: 'provider/model',
+			description: localize('picode.mobile.defaultModel', "Model new phone sessions start with. Leave it at PiCode's default to use your default model."),
 			keywords: 'model default phone session',
-		});
+		}, modelChoices, () => configurationService.getValue<string>(MOBILE_SETTING_DEFAULT_MODEL) ?? '', (value, saved) => {
+			configurationService.updateValue(MOBILE_SETTING_DEFAULT_MODEL, value, ConfigurationTarget.USER).then(() => page.markSaved(saved), onUnexpectedError);
+		}, [MOBILE_SETTING_DEFAULT_MODEL]);
+		page.register(languageModelsService.onDidChangeLanguageModels(() => repaintModel()));
 		page.selectRow<string>({
 			key: MOBILE_SETTING_DEFAULT_THINKING,
 			name: localize('picode.mobile.page.defaultThinking', "Reasoning effort"),
