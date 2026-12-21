@@ -1,6 +1,10 @@
 {
 	"versions": [
 		{
+			"version": "5.0.4",
+			"notes": "### ­ƒÉø Fixed\n\n- **NaN models:** the GPT models are back in the picker and work with tools using the endpoints NaN lists, and every model shows the name its provider sends."
+		},
+		{
 			"version": "5.0.3",
 			"notes": "### ✨ New\n\n- live tasks in each chat and direct-open task rows\n\n### 🐛 Fixed\n\n- skip live desktop tests on the elevated Windows runner"
 		},
@@ -115,10 +119,6 @@
 		{
 			"version": "3.1.17",
 			"notes": "### 🐛 Fixed\n\n- **Agent profiles stay where you are.** Change a model or how much an agent thinks, and the page keeps its place instead of jumping back to the top."
-		},
-		{
-			"version": "3.1.16",
-			"notes": "### 🐛 Fixed\n\n- **See PiCode use its memory.** Every time PiCode searches, reads or saves its memory, the chat shows a row with a 🧠 that says what it did, like how many memories a search found.\n- **A livelier ✨ button.** The button that improves your message twirls when you point at it and keeps twinkling while it works, instead of turning into a plain spinner."
 		}
 	]
 }
