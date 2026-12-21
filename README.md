@@ -5,7 +5,7 @@
 
 <h3>Bring your idea. Let's build it together.</h3>
 
-<p>PiCode is a free, open-source code editor for Windows, with an AI partner by your side.<br />Talk an idea through, plan it, write it and test it together, and have the final say on every change.</p>
+<p>PiCode is a free, open-source code editor for Windows, with an AI partner by your side.<br />Talk an idea through, plan it, write it and test it together, and have the final say on every change.<br />Use the ChatGPT, Claude or Copilot plan you already pay for, or your own API key.</p>
 
 <p>Write as much of the code as you like, and ask for a hand whenever you want one.</p>
 
@@ -20,6 +20,13 @@
 <a href="#-install-in-three-steps"><img src="https://img.shields.io/badge/Platform-Windows-1E1E1E?style=flat-square" alt="Platform: Windows" /></a>
 <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-3B9BFF?style=flat-square&logo=opensourceinitiative&logoColor=white" alt="License: MIT" /></a>
 <a href="https://github.com/Tomas-Platero/PiCode/wiki"><img src="https://img.shields.io/badge/docs-wiki-3B9BFF?style=flat-square&logo=readthedocs&logoColor=white" alt="Wiki" /></a>
+</p>
+
+<p>
+<a href="https://www.getpicode.app/features">Features</a> ·
+<a href="https://www.getpicode.app/compare">Compare</a> ·
+<a href="https://www.getpicode.app/guides">Guides</a> ·
+<a href="https://www.getpicode.app/faq">FAQ</a>
 </p>
 
 <br />
