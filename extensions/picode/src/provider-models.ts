@@ -247,9 +247,32 @@ export interface NanChatModel {
 	readonly input: readonly string[];
 	readonly contextWindow: number;
 	readonly maxTokens: number;
-	/** Whether the service says the model takes tools. */
+	/** Whether the model takes tools on the API Pi calls for it. */
 	readonly toolCalling: boolean;
+	/** API override when the model's tools run on another NaN endpoint (`openai-responses`). */
+	readonly api?: 'openai-responses';
 	readonly thinkingLevelMap?: Readonly<Record<string, string | null>>;
+}
+
+/**
+ * Names the service catalogue should show as their current model, not its short label.
+ *
+ * NaN publishes `deepseek-v4-flash` under the display name "DeepSeek V4 Flash" while the id
+ * serves DeepSeek V4.1 Flash 1017; the name the other editors show tells the model apart from
+ * the earlier V4.
+ */
+const NAN_MODEL_NAMES: Readonly<Record<string, string>> = {
+	'deepseek-v4-flash': 'DeepSeek V4.1 Flash 1017',
+};
+
+/**
+ * NaN's GPT models report `supports_function_calling: false` on `/v1/models` because its Chat
+ * Completions endpoint refuses function tools for them (Terra with reasoning on; Sol and Astra
+ * at all). They do take function tools on `/v1/responses`, so Pi calls that API for the `gpt-*`
+ * family instead of hiding them as models without tools.
+ */
+function nanResponsesApiOf(id: string, supportsTools: boolean): 'openai-responses' | undefined {
+	return !supportsTools && id.toLowerCase().startsWith('gpt-') ? 'openai-responses' : undefined;
 }
 
 /** A positive, finite number, or the fallback. */
@@ -305,14 +328,17 @@ export function parseNanChatModels(payload: unknown): NanChatModel[] {
 		}
 		seen.add(id);
 		const thinkingLevelMap = thinkingLevelMapOf(row['reasoning_effort_levels']);
+		const api = nanResponsesApiOf(id, row['supports_function_calling'] !== false);
+		const label = typeof row['display_name'] === 'string' && row['display_name'].trim().length > 0 ? row['display_name'].trim() : id;
 		models.push({
 			id,
-			name: typeof row['display_name'] === 'string' && row['display_name'].trim().length > 0 ? row['display_name'].trim() : id,
+			name: NAN_MODEL_NAMES[id] ?? label,
 			reasoning: row['supports_reasoning'] !== false,
 			input: row['supports_vision'] === true ? ['text', 'image'] : ['text'],
 			contextWindow: positiveNumber(row['context_window'], 128_000),
 			maxTokens: positiveNumber(row['max_output_tokens'], 16_384),
-			toolCalling: row['supports_function_calling'] !== false,
+			toolCalling: api !== undefined || row['supports_function_calling'] !== false,
+			...(api === undefined ? {} : { api }),
 			...(thinkingLevelMap === undefined ? {} : { thinkingLevelMap }),
 		});
 	}
@@ -337,6 +363,7 @@ function nanModelJson(model: NanChatModel, base: NanModelBase | undefined): Reco
 		contextWindow: model.contextWindow,
 		maxTokens: model.maxTokens,
 		cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+		...(model.api === undefined ? {} : { api: model.api }),
 		...(model.toolCalling ? {} : { toolCalling: false }),
 		...(thinkingLevelMap === undefined ? {} : { thinkingLevelMap: { ...thinkingLevelMap } }),
 		...(isRecord(base?.compat) ? { compat: { ...base.compat } } : {}),
@@ -411,6 +438,52 @@ export function syncNanModels(
 	};
 	writeIfChanged(modelsFile, { ...file, providers });
 	return { added, changed: true };
+}
+
+/**
+ * Brings the NaN entries an earlier PiCode wrote up to the current shape without asking the
+ * service. A profile still carries the GPT models flagged as having no tools (so the picker hid
+ * them) and the short name for `deepseek-v4-flash`; the refresh fixes them on demand, and this
+ * fixes them when the editor opens, before anyone presses Refresh. Everything else is kept.
+ */
+export function upgradeNanModels(profileDir: string): boolean {
+	const modelsFile = path.join(profileDir, 'models.json');
+	const file = readJsonObject(modelsFile);
+	if (file === undefined || !isRecord(file['providers'])) {
+		return false;
+	}
+	const providers = { ...file['providers'] };
+	const entry = providers[NAN_PROVIDER_ID];
+	if (!isRecord(entry) || !Array.isArray(entry['models'])) {
+		return false;
+	}
+	let changed = false;
+	const models = entry['models'].map(raw => {
+		if (!isRecord(raw) || typeof raw['id'] !== 'string') {
+			return raw;
+		}
+		const id = raw['id'];
+		let next = raw;
+		const api = nanResponsesApiOf(id, false);
+		if (api !== undefined && next['api'] !== api) {
+			const { toolCalling: _toolCalling, ...rest } = next;
+			next = { ...rest, api };
+		}
+		const name = NAN_MODEL_NAMES[id];
+		if (name !== undefined && next['name'] !== name) {
+			next = { ...next, name };
+		}
+		if (next !== raw) {
+			changed = true;
+		}
+		return next;
+	});
+	if (!changed) {
+		return false;
+	}
+	providers[NAN_PROVIDER_ID] = { ...entry, models };
+	writeIfChanged(modelsFile, { ...file, providers });
+	return true;
 }
 
 /**

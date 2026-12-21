@@ -17,7 +17,7 @@ import { memoryBinary, memoryEnabled, restartMemory, startMemory, stopStartedMem
 import { CONTROL_PANEL_PARTS_COMMAND, CONTROL_PANEL_PROCESSES_COMMAND, CONTROL_PANEL_STOP_COMMAND, folderBytes, readInstalledPackages, readPanelProcesses, stopPanelProcess } from './control-panel';
 import { STARTUP_STATUS_COMMAND, startupStatus } from './startup-status';
 import { fetchModelIds } from './endpoint';
-import { refreshNanProviderModels, type ProviderRefreshRow } from './provider-models';
+import { refreshNanProviderModels, upgradeNanModels, type ProviderRefreshRow } from './provider-models';
 import { NAN_PROVIDER_ID } from './usage-data';
 import { splitModelId } from './providerIds';
 import { connectSubscription } from './login';
@@ -194,6 +194,8 @@ interface PiModelEntry {
 	readonly reasoning?: boolean;
 	readonly cost?: PiModelCost;
 	readonly input?: readonly string[];
+	/** Per-model API override pi understands (NaN's GPT models use `openai-responses` for tools). */
+	readonly api?: string;
 	/** PiCode's own: NaN's service says this per model, and pi's schema has no field for it. */
 	readonly toolCalling?: boolean;
 }
@@ -2159,13 +2161,14 @@ const provider: vscode.LanguageModelChatProvider = {
 				`Model ${model.id} points at a provider that is not declared in PiCode's profile.`,
 			);
 		}
+		const modelApi = entry.models?.find(candidate => candidate.id === modelId)?.api ?? entry.api;
 
 		// The key is kept in `auth.json` for providers connected through pi's own login, and
 		// in `models.json` for an endpoint declared by hand. Both are read; the value never
 		// leaves this process and is never shown.
 		return sendToEndpoint(
 			entry.baseUrl,
-			entry.api,
+			modelApi,
 			resolveApiKey(entry, providerId),
 			modelId,
 			messages,
@@ -3098,6 +3101,8 @@ export function activate(context: vscode.ExtensionContext): void {
 	applyMcpServers(profileDirectory(context.extensionUri));
 	// A provider that needs no key (a local router) gets pi's dummy one, or pi refuses its models.
 	fillKeylessProviders(profileDirectory(context.extensionUri));
+	// NaN's catalogue shape moved on: bring an older profile's entries to it before the list is read.
+	upgradeNanModels(profileDirectory(context.extensionUri));
 	// pi-intercom's broker runs on the editor's binary as Node, so sessions can talk with no Node
 	// installed. Only for the pi this editor carries: an external pi has its own Node and its own files.
 	if (readRuntimeMode() === 'internal' && process.env['ELECTRON_RUN_AS_NODE'] === '1') {

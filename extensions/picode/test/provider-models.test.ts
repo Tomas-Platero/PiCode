@@ -21,7 +21,7 @@ import * as http from 'node:http';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { test } from 'node:test';
-import { parseNanChatModels, refreshNanProviderModels, removeProviderFromProfile, refreshProviderModels, syncNanModels, withFetchedModels, withoutProvider } from '../src/provider-models.ts';
+import { parseNanChatModels, refreshNanProviderModels, removeProviderFromProfile, refreshProviderModels, syncNanModels, upgradeNanModels, withFetchedModels, withoutProvider } from '../src/provider-models.ts';
 import { NO_KEY_PLACEHOLDER } from '../src/declarations.ts';
 
 const ENTRY = {
@@ -185,7 +185,7 @@ test('parseNanChatModels keeps the chat rows and leaves the audio, image and vid
 	const models = parseNanChatModels(NAN_PAYLOAD);
 	assert.deepStrictEqual(models.map(model => model.id), ['deepseek-v4-flash', 'glm5.3', 'claude-opus-5-5', 'gpt-6-astra', 'legacy-model']);
 	const flash = models[0];
-	assert.strictEqual(flash.name, 'DeepSeek V4 Flash');
+	assert.strictEqual(flash.name, 'DeepSeek V4.1 Flash 1017');
 	assert.strictEqual(flash.contextWindow, 1_048_576);
 	assert.strictEqual(flash.maxTokens, 393_216);
 	assert.deepStrictEqual(flash.input, ['text', 'image']);
@@ -217,10 +217,16 @@ test('parseNanChatModels reads what a model takes from the service: images and t
 	const models = parseNanChatModels(NAN_PAYLOAD);
 	// GLM 5.3 is text-only; everything else takes images.
 	assert.deepStrictEqual(models.find(model => model.id === 'glm5.3')!.input, ['text']);
-	// The GPT models on NaN declare no function calling.
+	// NaN's GPT models report no function calling on Chat Completions, but take tools on
+	// /v1/responses; they stay tool-capable through that API.
 	const gpt = models.find(model => model.id === 'gpt-6-astra')!;
-	assert.strictEqual(gpt.toolCalling, false);
+	assert.strictEqual(gpt.toolCalling, true);
+	assert.strictEqual(gpt.api, 'openai-responses');
 	assert.deepStrictEqual(gpt.input, ['text', 'image']);
+	// A model that does not take tools and is not a GPT model stays without tools.
+	const [plain] = parseNanChatModels({ data: [{ id: 'vision-only', mode: 'chat', supports_function_calling: false }] });
+	assert.strictEqual(plain.toolCalling, false);
+	assert.strictEqual(plain.api, undefined);
 });
 
 test('syncNanModels writes every chat model with the service facts, keeping other providers', () => {
@@ -238,13 +244,30 @@ test('syncNanModels writes every chat model with the service facts, keeping othe
 	assert.deepStrictEqual(glm['input'], ['text']);
 	assert.strictEqual(glm['maxTokens'], 131_072);
 	const gpt = stored.find(model => model['id'] === 'gpt-6-astra')!;
-	assert.strictEqual(gpt['toolCalling'], false);
+	assert.strictEqual(gpt['api'], 'openai-responses');
+	assert.strictEqual(gpt['toolCalling'], undefined);
 	// A model that takes tools carries no flag at all.
 	assert.strictEqual(stored[0]['toolCalling'], undefined);
+	assert.strictEqual(stored[0]['api'], undefined);
+	assert.strictEqual(stored[0]['name'], 'DeepSeek V4.1 Flash 1017');
 	// The other provider is untouched.
 	assert.deepStrictEqual(written.providers.omni, ENTRY);
 	// Asked again, there is nothing to write.
 	assert.deepStrictEqual(syncNanModels(dir, models), { added: [], changed: false });
+});
+
+test('syncNanModels moves the old NaN GPT entries to the Responses API once', () => {
+	const dir = profileWith({ providers: { nan: { baseUrl: 'https://api.nan.builders/v1', api: 'openai-completions', models: [
+		{ id: 'gpt-6-astra', name: 'GPT 6 Astra', reasoning: true, input: ['text', 'image'], contextWindow: 1_050_000, maxTokens: 128_000, toolCalling: false },
+	] } } }, {});
+	const first = syncNanModels(dir, parseNanChatModels(NAN_PAYLOAD));
+	assert.deepStrictEqual(first.added, ['deepseek-v4-flash', 'glm5.3', 'claude-opus-5-5', 'legacy-model']);
+	const stored = JSON.parse(fs.readFileSync(path.join(dir, 'models.json'), 'utf8')).providers.nan.models as Array<Record<string, unknown>>;
+	const gpt = stored.find(model => model['id'] === 'gpt-6-astra')!;
+	assert.strictEqual(gpt['api'], 'openai-responses');
+	assert.strictEqual(gpt['toolCalling'], undefined);
+	// A second pass has nothing left to write.
+	assert.deepStrictEqual(syncNanModels(dir, parseNanChatModels(NAN_PAYLOAD)), { added: [], changed: false });
 });
 
 test('syncNanModels rewrites a stale definition in place and keeps pi fields the service does not say', () => {
@@ -261,7 +284,7 @@ test('syncNanModels rewrites a stale definition in place and keeps pi fields the
 	// The old story there is replaced by the service's numbers…
 	assert.strictEqual(flash['id'], 'deepseek-v4-flash');
 	assert.strictEqual(flash['contextWindow'], 1_048_576);
-	assert.strictEqual(flash['name'], 'DeepSeek V4 Flash');
+	assert.strictEqual(flash['name'], 'DeepSeek V4.1 Flash 1017');
 	// …and what pi knew that the service does not say stays.
 	assert.deepStrictEqual(flash['compat'], { maxTokensField: 'max_tokens' });
 	// The service does say the levels for this one, so its map wins over pi's old one.
@@ -269,6 +292,27 @@ test('syncNanModels rewrites a stale definition in place and keeps pi fields the
 	// The stale GLM entry keeps its place and is overwritten with the service facts.
 	const glm = stored.find(model => model['id'] === 'glm5.3')!;
 	assert.strictEqual(glm['maxTokens'], 131_072);
+});
+
+test('upgradeNanModels fixes an older profile without asking the service', () => {
+	const dir = profileWith({ providers: { nan: { baseUrl: 'https://api.nan.builders/v1', api: 'openai-completions', models: [
+		{ id: 'deepseek-v4-flash', name: 'DeepSeek V4 Flash' },
+		{ id: 'gpt-6.1-sol', name: 'GPT 6.1 Sol', toolCalling: false },
+		{ id: 'gpt-6-astra', name: 'GPT 6 Astra', api: 'openai-responses' },
+		{ id: 'vision-only', name: 'Vision Only', toolCalling: false },
+	] } } }, {});
+	assert.strictEqual(upgradeNanModels(dir), true);
+	const stored = JSON.parse(fs.readFileSync(path.join(dir, 'models.json'), 'utf8')).providers.nan.models as Array<Record<string, unknown>>;
+	const flash = stored.find(model => model['id'] === 'deepseek-v4-flash')!;
+	assert.strictEqual(flash['name'], 'DeepSeek V4.1 Flash 1017');
+	const sol = stored.find(model => model['id'] === 'gpt-6.1-sol')!;
+	assert.strictEqual(sol['api'], 'openai-responses');
+	assert.strictEqual(sol['toolCalling'], undefined);
+	// An entry already on the Responses API and a model that truly has no tools stay as they are.
+	assert.deepStrictEqual(stored.find(model => model['id'] === 'gpt-6-astra'), { id: 'gpt-6-astra', name: 'GPT 6 Astra', api: 'openai-responses' });
+	assert.deepStrictEqual(stored.find(model => model['id'] === 'vision-only'), { id: 'vision-only', name: 'Vision Only', toolCalling: false });
+	// A second pass has nothing to write.
+	assert.strictEqual(upgradeNanModels(dir), false);
 });
 
 test('refreshNanProviderModels asks the service and reports what pi did not know', async () => {
