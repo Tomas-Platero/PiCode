@@ -24,6 +24,10 @@ export interface IWhatsNewFix {
 export function whatsNewFixes(): readonly IWhatsNewFix[] {
 	return [
 		{
+			since: '5.0.4',
+			text: localize('picodeWhatsNew.fix.nanModels', "**Every NaN model is now in the list.** The GPT models are back in the picker and work with tools, and DeepSeek V4.1 Flash 1017 appears under its own name instead of DeepSeek V4 Flash."),
+		},
+		{
 			since: '5.0.3',
 			text: localize('picodeWhatsNew.fix.phoneTasks', "**Tasks are now part of each chat on your phone.** The PiCode Mobile app shows the running and finished tasks of the conversation you have open, right above the message box. Tap one to see a command's live output or what an agent is doing, with its transcript. Chats you start from the phone report their own tasks too."),
 		},

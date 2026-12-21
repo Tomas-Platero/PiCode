@@ -1404,6 +1404,7 @@
 	"picodeSafeCopiesDesc": "在云端保存 PiCode 改过的文件副本，换任何电脑都能找回。含密钥或密码的文件只留在本机。PiCode Pro 功能。",
 	"picodeCloudMemorySetting": "每台电脑都有你的记忆（Pro）",
 	"picodeCloudMemoryDesc": "你的全部记忆会同步到你的其他电脑，包括你发给 PiCode 和其他共享该记忆的 AI 工具的消息。PiCode Pro 功能。",
+	"picodeWhatsNew.fix.nanModels": "**NaN 的所有模型现已在列表中。** GPT 模型回到了选择器并可调用工具，DeepSeek V4.1 Flash 1017 也以本名显示，不再是 DeepSeek V4 Flash。",
 	"picodeWhatsNew.fix.phoneTasks": "**现在，手机上的每个聊天都会显示任务。** PiCode Mobile 应用会在消息框上方显示当前对话的运行中和已完成任务。点击任务即可查看命令的实时输出或智能体正在做什么，并附带记录。从手机开始的聊天也会汇报自己的任务。",
 	"picodeWhatsNew.fix.tasksOpenLive": "**状态中的任务一点即开。** 运行中的命令会打开实时输出，智能体会打开记录；已完成的工作会收进独立列表。",
 	"picodeWhatsNew.fix.planSwitchNarrow": "**聊天很窄时，计划开关也不会躲起来。** 在 Editor 布局里，聊天框可能很窄，计划开关会藏进「…」按钮。聊天栏现在把控件排在一行，计划始终看得见。",

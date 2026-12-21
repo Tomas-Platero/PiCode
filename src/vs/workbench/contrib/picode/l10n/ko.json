@@ -1404,6 +1404,7 @@
 	"picodeSafeCopiesDesc": "PiCode가 바꾼 파일의 복사본을 클라우드에 보관해 어느 컴퓨터에서든 되찾을 수 있어요. 키나 비밀번호가 든 파일은 이 컴퓨터에만 남아요. PiCode Pro 기능이에요.",
 	"picodeCloudMemorySetting": "모든 컴퓨터에서 같은 메모리 (Pro)",
 	"picodeCloudMemoryDesc": "메모리 전체가 다른 컴퓨터로 함께 옮겨져요. PiCode와 이 메모리를 함께 쓰는 다른 AI 도구에 보낸 메시지도 포함돼요. PiCode Pro 기능이에요.",
+	"picodeWhatsNew.fix.nanModels": "**이제 NaN의 모든 모델이 목록에 표시됩니다.** GPT 모델이 다시 선택 목록에 나타나 도구와 함께 작동하며, DeepSeek V4.1 Flash 1017은 DeepSeek V4 Flash 대신 제 이름으로 표시됩니다.",
 	"picodeWhatsNew.fix.phoneTasks": "**이제 휴대폰의 각 채팅에 작업이 표시됩니다.** PiCode Mobile 앱이 열린 대화의 실행 중·완료된 작업을 메시지 입력란 바로 위에 보여 줍니다. 작업을 누르면 명령의 실시간 출력이나 에이전트의 작업 내용과 기록을 볼 수 있습니다. 휴대폰에서 시작한 채팅도 자체 작업을 보고합니다.",
 	"picodeWhatsNew.fix.tasksOpenLive": "**상태의 작업은 클릭 한 번으로 열립니다.** 실행 중인 명령은 실시간 출력을, 에이전트는 기록을 엽니다. 완료된 작업은 별도 목록으로 접힙니다.",
 	"picodeWhatsNew.fix.planSwitchNarrow": "**좁은 채팅에서도 계획 스위치가 보여요.** Editor 레이아웃에서는 채팅 상자가 꽤 좁을 수 있는데, 계획이 ‘…’ 버튼 아래로 숨어 있었어요. 이제 채팅 바가 버튼을 한 줄로 맞춰 계획이 항상 보여요.",

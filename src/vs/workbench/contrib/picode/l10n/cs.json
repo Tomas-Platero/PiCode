@@ -1404,6 +1404,7 @@
 	"picodeSafeCopiesDesc": "Ukládá v cloudu kopii souborů, které PiCode upraví, abyste je získali zpět na jakémkoli počítači. Soubory s klíči nebo hesly zůstávají zde. Součást PiCode Pro.",
 	"picodeCloudMemorySetting": "Vaše paměť na každém počítači (Pro)",
 	"picodeCloudMemoryDesc": "Celá vaše paměť putuje na vaše další počítače, včetně zpráv, které jste napsali PiCode a dalším nástrojům AI, jež ji sdílejí. Součást PiCode Pro.",
+	"picodeWhatsNew.fix.nanModels": "**Všechny modely NaN jsou teď v seznamu.** Modely GPT jsou zpět ve výběru a fungují s nástroji a DeepSeek V4.1 Flash 1017 se zobrazuje pod svým jménem místo DeepSeek V4 Flash.",
 	"picodeWhatsNew.fix.phoneTasks": "**Úkoly jsou teď součástí každého chatu v telefonu.** Aplikace PiCode Mobile zobrazuje běžící a dokončené úkoly otevřené konverzace přímo nad polem zprávy. Klepnutím na úkol uvidíte živý výstup příkazu nebo co agent právě dělá, včetně přepisu. Chaty spuštěné z telefonu hlásí i své vlastní úkoly.",
 	"picodeWhatsNew.fix.tasksOpenLive": "**Úkoly se ve Stav otevřou jedním kliknutím.** Běžící příkaz otevře svůj živý výstup a agent svůj přepis; hotová práce se sbalí do vlastního seznamu.",
 	"picodeWhatsNew.fix.planSwitchNarrow": "**Přepínač Plán zůstává v úzkém chatu na očích.** V rozvržení Editor může být chat úzký a Plán se schovával pod tlačítko «…». Lišta chatu teď udrží ovládání v jednom řádku a Plán je pořád vidět.",
