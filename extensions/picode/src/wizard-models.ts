@@ -6,7 +6,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
-import { fetchModelIds } from './endpoint';
+import { fetchModels } from './endpoint';
 import { loadPiSdk, type OfficialSdk } from './piSdk';
 import { settingsForFolder } from './folder-trust';
 import { ensureProfilePackages } from './packages-install';
@@ -80,14 +80,14 @@ export async function addManualProvider(deps: WizardModelDeps, request: unknown)
 		throw new Error('the endpoint must be an http(s) address');
 	}
 
-	const modelIds = await fetchModelIds(endpoint, key.length > 0 ? key : undefined);
-	if (modelIds === undefined || modelIds.length === 0) {
-		throw new Error('the endpoint answered no models — check the address and the key');
+	const models = await fetchModels(endpoint, key.length > 0 ? key : undefined);
+	if (models === undefined || models.length === 0) {
+		throw new Error('the endpoint answered no models - check the address and the key');
 	}
 
 	// Projected into PiCode's profile exactly like the settings row projects: models.json
 	// for what the provider is, auth.json for the key. pi can then run every model listed.
-	projectDeclaration(deps.profileDir, { id, baseUrl: endpoint, api, key: key.length > 0 ? key : undefined }, modelIds);
+	projectDeclaration(deps.profileDir, { id, baseUrl: endpoint, api, key: key.length > 0 ? key : undefined }, models);
 
 	// Persisted in the editor's own providers row too, so the settings form shows it and
 	// the projection repeats on every model listing without the wizard.
@@ -98,7 +98,7 @@ export async function addManualProvider(deps: WizardModelDeps, request: unknown)
 	await configuration.update('providers', next, vscode.ConfigurationTarget.Global);
 	deps.refreshModels();
 
-	return { models: modelIds.map(mid => ({ ref: `${id}/${mid}`, provider: id, model: mid })) };
+	return { models: models.map(model => ({ ref: `${id}/${model.id}`, provider: id, model: model.name && model.name !== model.id ? `${model.id} — ${model.name}` : model.id })) };
 }
 
 /* ------------------------------------------------------------------ *
@@ -132,9 +132,9 @@ export async function listModels(deps: WizardModelDeps): Promise<{ models: Wizar
 	const rows = vscode.workspace.getConfiguration('picode').get<Array<Record<string, string>>>('providers', []);
 	for (const row of rows) {
 		if (typeof row['id'] !== 'string' || typeof row['endpoint'] !== 'string') { continue; }
-		const ids = await fetchModelIds(row['endpoint'], typeof row['key'] === 'string' && row['key'].length > 0 ? row['key'] : undefined);
-		for (const mid of ids ?? []) {
-			push(row['id'], mid);
+		const models = await fetchModels(row['endpoint'], typeof row['key'] === 'string' && row['key'].length > 0 ? row['key'] : undefined);
+		for (const model of models ?? []) {
+			push(row['id'], model.id, model.name);
 		}
 	}
 

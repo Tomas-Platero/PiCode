@@ -5,7 +5,7 @@
 
 import * as vscode from 'vscode';
 import { DEFAULT_DIALECT, isRecord, type ProviderDeclaration } from './declarations';
-import { fetchModelIds } from './endpoint';
+import { fetchModels } from './endpoint';
 
 /**
  * The editor's side of connecting a model provider.
@@ -103,10 +103,10 @@ export async function modelsForConfiguration(config: ProviderConfiguration): Pro
 		return [];
 	}
 	const id = (config.id ?? 'pi').toLowerCase();
-	const ids = (await fetchModelIds(config.endpoint, config.apiKey)) ?? [];
-	return ids.map(model => ({
-		id: `${id}/${model}`,
-		name: model,
+	const models = (await fetchModels(config.endpoint, config.apiKey)) ?? [];
+	return models.map(model => ({
+		id: `${id}/${model.id}`,
+		name: model.name ?? model.id,
 		family: id,
 		version: '1',
 		maxInputTokens: 128000,

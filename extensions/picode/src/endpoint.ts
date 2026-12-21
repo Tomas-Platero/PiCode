@@ -18,15 +18,33 @@
 import { isRecord } from './declarations.ts';
 import { l10n } from './l10n.ts';
 
+/** One model an endpoint's list names, with the label the endpoint gave it when it did. */
+export interface EndpointModel {
+	readonly id: string;
+	readonly name?: string;
+}
+
+/** The provider's own label for a model row, or `undefined` when it sent none. */
+function labelOf(entry: Record<string, unknown>): string | undefined {
+	for (const field of ['display_name', 'name']) {
+		const value = entry[field];
+		if (typeof value === 'string' && value.trim().length > 0) {
+			return value.trim();
+		}
+	}
+	return undefined;
+}
+
 /**
- * The model ids an endpoint answers with.
+ * The models an endpoint answers with.
  *
  * Two shapes are accepted because both are found in the wild and neither is wrong: the
- * documented `{ data: [{ id }] }` and a plain `{ models: [{ id }] }`. Anything else yields an
- * empty list rather than a guess — a made-up model id would be a row in the editor that fails
- * the moment it is used.
+ * documented `{ data: [{ id, display_name? }] }` and a plain `{ models: [{ id, name? }] }`.
+ * A name comes only from what the endpoint wrote: when it sent none the entry keeps just its
+ * id and the list falls back to that id. Anything else yields an empty list rather than a
+ * guess - a made-up model id would be a row in the editor that fails the moment it is used.
  */
-export function parseModelIds(payload: unknown): string[] {
+export function parseModels(payload: unknown): EndpointModel[] {
 	const list = isRecord(payload)
 		? Array.isArray(payload.data)
 			? payload.data
@@ -37,15 +55,26 @@ export function parseModelIds(payload: unknown): string[] {
 	if (list === undefined) {
 		return [];
 	}
-	const ids: string[] = [];
+	const byId = new Map<string, EndpointModel>();
 	for (const entry of list) {
-		const id = typeof entry === 'string' ? entry : isRecord(entry) ? entry.id : undefined;
-		if (typeof id === 'string' && id.length > 0) {
-			ids.push(id);
+		const record = isRecord(entry) ? entry : undefined;
+		const id = typeof entry === 'string' ? entry : record ? record.id : undefined;
+		if (typeof id !== 'string' || id.length === 0) {
+			continue;
+		}
+		const name = record === undefined ? undefined : labelOf(record);
+		const previous = byId.get(id);
+		if (previous === undefined || (previous.name === undefined && name !== undefined)) {
+			byId.set(id, name === undefined ? { id } : { id, name });
 		}
 	}
 	// Sorted and deduplicated, so the file does not depend on the endpoint's mood.
-	return [...new Set(ids)].sort((left, right) => left.localeCompare(right));
+	return [...byId.values()].sort((left, right) => left.id.localeCompare(right.id));
+}
+
+/** The model ids an endpoint answers with. */
+export function parseModelIds(payload: unknown): string[] {
+	return parseModels(payload).map(model => model.id);
 }
 
 /**
@@ -70,6 +99,8 @@ export interface EndpointProbe {
 	/** How long the round trip took, in milliseconds. Measured, never estimated. */
 	readonly latencyMs: number;
 	readonly models: readonly string[];
+	/** The same models with the labels the endpoint sent, when it sent any. */
+	readonly entries: readonly EndpointModel[];
 	/** A sentence for a person: what went wrong and what to change. */
 	readonly error?: string;
 }
@@ -115,13 +146,13 @@ export async function probeEndpoint(baseUrl: string, apiKey: string | undefined,
 		});
 		const latencyMs = stop();
 		if (!response.ok) {
-			return { ok: false, status: response.status, latencyMs, models: [], error: refusalOf(response.status) };
+			return { ok: false, status: response.status, latencyMs, models: [], entries: [], error: refusalOf(response.status) };
 		}
-		const models = parseModelIds(await response.json());
-		if (models.length === 0) {
-			return { ok: false, status: response.status, latencyMs, models: [], error: l10n.t('the address answered no models') };
+		const entries = parseModels(await response.json());
+		if (entries.length === 0) {
+			return { ok: false, status: response.status, latencyMs, models: [], entries: [], error: l10n.t('the address answered no models') };
 		}
-		return { ok: true, status: response.status, latencyMs, models };
+		return { ok: true, status: response.status, latencyMs, models: entries.map(entry => entry.id), entries };
 	} catch (error) {
 		const latencyMs = stop();
 		const timedOut = error instanceof Error && error.name === 'AbortError';
@@ -129,12 +160,18 @@ export async function probeEndpoint(baseUrl: string, apiKey: string | undefined,
 			ok: false,
 			latencyMs,
 			models: [],
+			entries: [],
 			error: timedOut ? l10n.t('no answer within {0} s', Math.round(timeoutMs / 1000)) : l10n.t('the address could not be reached'),
 		};
 	}
 }
 
-export async function fetchModelIds(baseUrl: string, apiKey: string | undefined): Promise<string[] | undefined> {
+export async function fetchModels(baseUrl: string, apiKey: string | undefined): Promise<EndpointModel[] | undefined> {
 	const probe = await probeEndpoint(baseUrl, apiKey);
-	return probe.ok ? [...probe.models] : undefined;
+	return probe.ok ? [...probe.entries] : undefined;
+}
+
+export async function fetchModelIds(baseUrl: string, apiKey: string | undefined): Promise<string[] | undefined> {
+	const models = await fetchModels(baseUrl, apiKey);
+	return models === undefined ? undefined : models.map(model => model.id);
 }

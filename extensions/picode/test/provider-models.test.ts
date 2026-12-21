@@ -21,7 +21,8 @@ import * as http from 'node:http';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { test } from 'node:test';
-import { parseNanChatModels, refreshNanProviderModels, removeProviderFromProfile, refreshProviderModels, syncNanModels, upgradeNanModels, withFetchedModels, withoutProvider } from '../src/provider-models.ts';
+import { parseNanChatModels, refreshNanProviderModels, removeProviderFromProfile, refreshProviderModels, syncNanModels, nanProfileNeedsRefresh, refreshStaleNanProfile, withFetchedModels, withoutProvider } from '../src/provider-models.ts';
+import { parseModels } from '../src/endpoint.ts';
 import { NO_KEY_PLACEHOLDER } from '../src/declarations.ts';
 
 const ENTRY = {
@@ -42,10 +43,26 @@ test('withFetchedModels adds what the endpoint named and leaves the rest untouch
 	assert.strictEqual(models.length, 3);
 	// The entry that was there is the same object: a per-model setting pi reads is not rebuilt.
 	assert.deepStrictEqual(models[0], ENTRY.models[0]);
-	assert.deepStrictEqual(models[2], { id: 'auto/fast', name: 'auto/fast' });
+	// With no label from the endpoint, the id is the only name; nothing is made up.
+	assert.deepStrictEqual(models[2], { id: 'auto/fast' });
 	// Nothing else about the provider moved.
 	assert.strictEqual(merged.entry['apiKey'], 'local-key');
 	assert.strictEqual(merged.entry['authHeader'], true);
+});
+
+test('withFetchedModels keeps the name the endpoint sent, and adds none when it did not', () => {
+	const merged = withFetchedModels({ baseUrl: 'https://example.com/v1', api: 'openai-completions' }, [
+		{ id: 'm1', name: 'Model One' },
+		{ id: 'm2' },
+	]);
+	assert.deepStrictEqual(merged.entry['models'], [{ id: 'm1', name: 'Model One' }, { id: 'm2' }]);
+});
+
+test('parseModels reads the provider label from display_name or name, never inventing one', () => {
+	assert.deepStrictEqual(
+		parseModels({ data: [{ id: 'b', display_name: 'Bee' }, { id: 'a', name: 'Ay' }, { id: 'c' }] }),
+		[{ id: 'a', name: 'Ay' }, { id: 'b', name: 'Bee' }, { id: 'c' }],
+	);
 });
 
 test('withFetchedModels answers the entry itself when there is nothing new', () => {
@@ -172,7 +189,7 @@ const NAN_PAYLOAD = {
 		},
 		{ id: 'glm5.3', mode: 'chat', display_name: 'GLM 5.3', context_window: 1_048_576, max_output_tokens: 131_072, supports_vision: false, supports_reasoning: true },
 		{ id: 'claude-opus-5-5', mode: 'chat', display_name: 'Claude Opus 5.5', context_window: 1_000_000, max_output_tokens: 128_000, supports_vision: true, reasoning_effort_levels: ['none', 'low', 'high'] },
-		{ id: 'gpt-6-astra', mode: 'chat', display_name: 'GPT 6 Astra', context_window: 1_050_000, max_output_tokens: 128_000, supports_vision: true, supports_function_calling: false },
+		{ id: 'gpt-6-astra', mode: 'chat', display_name: 'GPT 6 Astra', context_window: 1_050_000, max_output_tokens: 128_000, supports_vision: true, supports_function_calling: false, function_calling_endpoints: ['/v1/responses'] },
 		{ id: 'kokoro', mode: 'audio_speech' },
 		{ id: 'qwen3-embedding', mode: 'embedding' },
 		{ id: 'qwen-image-2.1', mode: 'image_generation' },
@@ -185,7 +202,7 @@ test('parseNanChatModels keeps the chat rows and leaves the audio, image and vid
 	const models = parseNanChatModels(NAN_PAYLOAD);
 	assert.deepStrictEqual(models.map(model => model.id), ['deepseek-v4-flash', 'glm5.3', 'claude-opus-5-5', 'gpt-6-astra', 'legacy-model']);
 	const flash = models[0];
-	assert.strictEqual(flash.name, 'DeepSeek V4.1 Flash 1017');
+	assert.strictEqual(flash.name, 'DeepSeek V4 Flash');
 	assert.strictEqual(flash.contextWindow, 1_048_576);
 	assert.strictEqual(flash.maxTokens, 393_216);
 	assert.deepStrictEqual(flash.input, ['text', 'image']);
@@ -227,6 +244,10 @@ test('parseNanChatModels reads what a model takes from the service: images and t
 	const [plain] = parseNanChatModels({ data: [{ id: 'vision-only', mode: 'chat', supports_function_calling: false }] });
 	assert.strictEqual(plain.toolCalling, false);
 	assert.strictEqual(plain.api, undefined);
+	// The endpoint the service lists is what decides the API, whatever the model is called.
+	const [anyModel] = parseNanChatModels({ data: [{ id: 'any-new-model', mode: 'chat', supports_function_calling: false, function_calling_endpoints: ['/v1/responses'] }] });
+	assert.strictEqual(anyModel.toolCalling, true);
+	assert.strictEqual(anyModel.api, 'openai-responses');
 });
 
 test('syncNanModels writes every chat model with the service facts, keeping other providers', () => {
@@ -249,7 +270,7 @@ test('syncNanModels writes every chat model with the service facts, keeping othe
 	// A model that takes tools carries no flag at all.
 	assert.strictEqual(stored[0]['toolCalling'], undefined);
 	assert.strictEqual(stored[0]['api'], undefined);
-	assert.strictEqual(stored[0]['name'], 'DeepSeek V4.1 Flash 1017');
+	assert.strictEqual(stored[0]['name'], 'DeepSeek V4 Flash');
 	// The other provider is untouched.
 	assert.deepStrictEqual(written.providers.omni, ENTRY);
 	// Asked again, there is nothing to write.
@@ -284,7 +305,7 @@ test('syncNanModels rewrites a stale definition in place and keeps pi fields the
 	// The old story there is replaced by the service's numbers…
 	assert.strictEqual(flash['id'], 'deepseek-v4-flash');
 	assert.strictEqual(flash['contextWindow'], 1_048_576);
-	assert.strictEqual(flash['name'], 'DeepSeek V4.1 Flash 1017');
+	assert.strictEqual(flash['name'], 'DeepSeek V4 Flash');
 	// …and what pi knew that the service does not say stays.
 	assert.deepStrictEqual(flash['compat'], { maxTokensField: 'max_tokens' });
 	// The service does say the levels for this one, so its map wins over pi's old one.
@@ -294,25 +315,57 @@ test('syncNanModels rewrites a stale definition in place and keeps pi fields the
 	assert.strictEqual(glm['maxTokens'], 131_072);
 });
 
-test('upgradeNanModels fixes an older profile without asking the service', () => {
-	const dir = profileWith({ providers: { nan: { baseUrl: 'https://api.nan.builders/v1', api: 'openai-completions', models: [
-		{ id: 'deepseek-v4-flash', name: 'DeepSeek V4 Flash' },
+test('nanProfileNeedsRefresh spots the old tool-less shape and leaves a current profile alone', () => {
+	const old = profileWith({ providers: { nan: { baseUrl: 'https://api.nan.builders/v1', api: 'openai-completions', models: [
 		{ id: 'gpt-6.1-sol', name: 'GPT 6.1 Sol', toolCalling: false },
-		{ id: 'gpt-6-astra', name: 'GPT 6 Astra', api: 'openai-responses' },
-		{ id: 'vision-only', name: 'Vision Only', toolCalling: false },
 	] } } }, {});
-	assert.strictEqual(upgradeNanModels(dir), true);
+	assert.strictEqual(nanProfileNeedsRefresh(old), true);
+	const current = profileWith({ providers: { nan: { baseUrl: 'https://api.nan.builders/v1', api: 'openai-completions', models: [
+		{ id: 'gpt-6-astra', name: 'GPT 6 Astra', api: 'openai-responses' },
+		{ id: 'vision-only', name: 'Vision Only', api: 'openai-completions', toolCalling: false },
+	] } } }, {});
+	assert.strictEqual(nanProfileNeedsRefresh(current), false);
+});
+
+test('syncNanModels writes a model with no tools with its API stated, so it is not refreshed again', () => {
+	const dir = profileWith({ providers: {} }, {});
+	syncNanModels(dir, parseNanChatModels({ data: [{ id: 'vision-only', mode: 'chat', supports_function_calling: false }] }));
 	const stored = JSON.parse(fs.readFileSync(path.join(dir, 'models.json'), 'utf8')).providers.nan.models as Array<Record<string, unknown>>;
-	const flash = stored.find(model => model['id'] === 'deepseek-v4-flash')!;
-	assert.strictEqual(flash['name'], 'DeepSeek V4.1 Flash 1017');
-	const sol = stored.find(model => model['id'] === 'gpt-6.1-sol')!;
-	assert.strictEqual(sol['api'], 'openai-responses');
-	assert.strictEqual(sol['toolCalling'], undefined);
-	// An entry already on the Responses API and a model that truly has no tools stay as they are.
-	assert.deepStrictEqual(stored.find(model => model['id'] === 'gpt-6-astra'), { id: 'gpt-6-astra', name: 'GPT 6 Astra', api: 'openai-responses' });
-	assert.deepStrictEqual(stored.find(model => model['id'] === 'vision-only'), { id: 'vision-only', name: 'Vision Only', toolCalling: false });
-	// A second pass has nothing to write.
-	assert.strictEqual(upgradeNanModels(dir), false);
+	assert.deepStrictEqual(stored, [{ id: 'vision-only', name: 'vision-only', reasoning: true, input: ['text'], contextWindow: 128_000, maxTokens: 16_384, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }, api: 'openai-completions', toolCalling: false }]);
+	assert.strictEqual(nanProfileNeedsRefresh(dir), false);
+});
+
+test('refreshStaleNanProfile asks the service once and moves the old entries to their API', async () => {
+	const server = http.createServer((request, response) => {
+		if (request.url === '/v1/models' && request.headers.authorization === 'Bearer nan-key') {
+			response.writeHead(200, { 'content-type': 'application/json' });
+			response.end(JSON.stringify(NAN_PAYLOAD));
+			return;
+		}
+		response.writeHead(401);
+		response.end();
+	});
+	await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+	try {
+		const address = server.address();
+		assert.ok(address !== null && typeof address === 'object');
+		const dir = profileWith({ providers: { nan: { baseUrl: 'https://api.nan.builders/v1', api: 'openai-completions', models: [
+			{ id: 'deepseek-v4-flash', name: 'DeepSeek V4 Flash' },
+			{ id: 'gpt-6-astra', name: 'GPT 6 Astra', toolCalling: false },
+		] } } }, { nan: { type: 'api_key', key: 'nan-key' } });
+		const row = await refreshStaleNanProfile(dir, { baseUrl: `http://127.0.0.1:${address.port}/v1` });
+		assert.strictEqual(row?.id, 'nan');
+		const stored = JSON.parse(fs.readFileSync(path.join(dir, 'models.json'), 'utf8')).providers.nan.models as Array<Record<string, unknown>>;
+		const gpt = stored.find(model => model['id'] === 'gpt-6-astra')!;
+		assert.strictEqual(gpt['api'], 'openai-responses');
+		assert.strictEqual(gpt['toolCalling'], undefined);
+		assert.strictEqual(stored.find(model => model['id'] === 'deepseek-v4-flash')!['name'], 'DeepSeek V4 Flash');
+		assert.strictEqual(nanProfileNeedsRefresh(dir), false);
+		// A current profile makes no request at all.
+		assert.strictEqual(await refreshStaleNanProfile(dir, { baseUrl: `http://127.0.0.1:${address.port}/v1` }), undefined);
+	} finally {
+		server.close();
+	}
 });
 
 test('refreshNanProviderModels asks the service and reports what pi did not know', async () => {

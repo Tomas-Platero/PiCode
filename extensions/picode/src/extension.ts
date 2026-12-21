@@ -16,8 +16,8 @@ import { declarationsFromSetting, fillKeylessProviders, isRecord, projectDeclara
 import { memoryBinary, memoryEnabled, restartMemory, startMemory, stopStartedMemory } from './engram-activation';
 import { CONTROL_PANEL_PARTS_COMMAND, CONTROL_PANEL_PROCESSES_COMMAND, CONTROL_PANEL_STOP_COMMAND, folderBytes, readInstalledPackages, readPanelProcesses, stopPanelProcess } from './control-panel';
 import { STARTUP_STATUS_COMMAND, startupStatus } from './startup-status';
-import { fetchModelIds } from './endpoint';
-import { refreshNanProviderModels, upgradeNanModels, type ProviderRefreshRow } from './provider-models';
+import { fetchModels } from './endpoint';
+import { refreshNanProviderModels, refreshStaleNanProfile, type ProviderRefreshRow } from './provider-models';
 import { NAN_PROVIDER_ID } from './usage-data';
 import { splitModelId } from './providerIds';
 import { connectSubscription } from './login';
@@ -1651,9 +1651,9 @@ async function projectDeclaredProviders(profile: string): Promise<void> {
 	// providers written in it.
 	const declared = declarationsFromSetting(configuration.get('providers') ?? configuration.get('pi.providers'));
 	for (const declaration of declared) {
-		const ids = await fetchModelIds(declaration.baseUrl, resolveKey(declaration.key));
-		if (ids !== undefined && ids.length > 0) {
-			projectDeclaration(profile, declaration, ids);
+		const models = await fetchModels(declaration.baseUrl, resolveKey(declaration.key));
+		if (models !== undefined && models.length > 0) {
+			projectDeclaration(profile, declaration, models);
 		}
 	}
 }
@@ -1766,7 +1766,7 @@ function refreshConfiguredModels(profile: string, configured: ProviderConfigurat
 			storeModels(configuredModelsCache, key, models, Date.now());
 			const declaration = declarationFrom(configured);
 			if (declaration !== undefined) {
-				projectDeclaration(profile, declaration, models.map(info => splitModelId(info.id).modelId));
+				projectDeclaration(profile, declaration, models.map(info => ({ id: splitModelId(info.id).modelId, name: info.name })));
 			}
 			if (changed) {
 				onDidChangeModels.fire();
@@ -2070,7 +2070,7 @@ const provider: vscode.LanguageModelChatProvider = {
 			// what pi needs, and a projection from a guess would be worse than none.
 			const declaration = declarationFrom(configured);
 			if (declaration !== undefined) {
-				projectDeclaration(profile, declaration, fromConfigured.map(info => splitModelId(info.id).modelId));
+				projectDeclaration(profile, declaration, fromConfigured.map(info => ({ id: splitModelId(info.id).modelId, name: info.name })));
 			}
 		}
 		if (!configuredRead.fresh) {
@@ -3101,8 +3101,12 @@ export function activate(context: vscode.ExtensionContext): void {
 	applyMcpServers(profileDirectory(context.extensionUri));
 	// A provider that needs no key (a local router) gets pi's dummy one, or pi refuses its models.
 	fillKeylessProviders(profileDirectory(context.extensionUri));
-	// NaN's catalogue shape moved on: bring an older profile's entries to it before the list is read.
-	upgradeNanModels(profileDirectory(context.extensionUri));
+	// NaN entries an older PiCode wrote run tools on the wrong endpoint; refresh them once from
+	// the service's own catalogue, in the background.
+	void refreshStaleNanProfile(profileDirectory(context.extensionUri)).then(
+		row => { if (row !== undefined) { onDidChangeModels.fire(); } },
+		error => picodeLog.warn(`models: NaN's catalogue could not be refreshed (${error instanceof Error ? error.message : String(error)})`),
+	);
 	// pi-intercom's broker runs on the editor's binary as Node, so sessions can talk with no Node
 	// installed. Only for the pi this editor carries: an external pi has its own Node and its own files.
 	if (readRuntimeMode() === 'internal' && process.env['ELECTRON_RUN_AS_NODE'] === '1') {

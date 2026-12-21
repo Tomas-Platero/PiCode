@@ -403,8 +403,8 @@ export async function addProvider(paths: SetupPaths, request: ProviderRequest): 
 	if (!probe.ok) {
 		throw new Error(probe.error ?? 'the address could not be used');
 	}
-	const modelIds = [...probe.models];
-	projectDeclaration(paths.profileDir, { id, baseUrl: endpoint, api, ...(key.length > 0 ? { key } : {}) }, modelIds);
+	const modelIds = probe.entries.map(model => model.id);
+	projectDeclaration(paths.profileDir, { id, baseUrl: endpoint, api, ...(key.length > 0 ? { key } : {}) }, probe.entries);
 
 	// The same provider, in the editor's own row, so Settings shows it and the projection repeats
 	// on the next model listing without this window.

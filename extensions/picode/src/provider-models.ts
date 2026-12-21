@@ -5,7 +5,7 @@
 
 import * as path from 'node:path';
 import { isRecord, NO_KEY_PLACEHOLDER, readJsonObject, writeIfChanged } from './declarations.ts';
-import { probeEndpoint } from './endpoint.ts';
+import { probeEndpoint, type EndpointModel } from './endpoint.ts';
 import { NAN_PROVIDER_ID } from './usage-data.ts';
 
 /**
@@ -121,15 +121,23 @@ function declaredIds(entry: Record<string, unknown>): string[] {
  * The order is the endpoint's, after what the file already had, so a new model lands where the
  * person looks for it and nothing above it moves.
  */
-export function withFetchedModels(entry: Record<string, unknown>, fetched: readonly string[]): { entry: Record<string, unknown>; added: string[] } {
+export function withFetchedModels(entry: Record<string, unknown>, fetched: readonly (string | EndpointModel)[]): { entry: Record<string, unknown>; added: string[] } {
 	const known = new Set(declaredIds(entry));
-	const added = fetched.filter(id => id.length > 0 && !known.has(id));
-	if (added.length === 0) {
+	const wanted = fetched.flatMap(model => {
+		const entry = typeof model === 'string' ? { id: model } : model;
+		return entry.id.length > 0 && !known.has(entry.id) ? [entry] : [];
+	});
+	const added = wanted.map(model => model.id);
+	if (wanted.length === 0) {
 		return { entry, added };
 	}
 	const models = Array.isArray(entry['models']) ? entry['models'] : [];
 	return {
-		entry: { ...entry, models: [...models, ...added.map(id => ({ id, name: id }))] },
+		entry: {
+			...entry,
+			// The provider's own label is kept when it sent one; with none the id is the only name.
+			models: [...models, ...wanted.map(model => ({ id: model.id, ...(model.name === undefined ? {} : { name: model.name }) }))],
+		},
 		added,
 	};
 }
@@ -180,7 +188,7 @@ export async function refreshProviderModels(profileDir: string): Promise<Provide
 			});
 			continue;
 		}
-		const merged = withFetchedModels(entry, probe.models);
+		const merged = withFetchedModels(entry, probe.entries);
 		if (merged.added.length > 0) {
 			providers[provider.id] = merged.entry;
 			changed = true;
@@ -255,24 +263,27 @@ export interface NanChatModel {
 }
 
 /**
- * Names the service catalogue should show as their current model, not its short label.
+ * The API a model's function tools live on, from the endpoints the service lists for them.
  *
- * NaN publishes `deepseek-v4-flash` under the display name "DeepSeek V4 Flash" while the id
- * serves DeepSeek V4.1 Flash 1017; the name the other editors show tells the model apart from
- * the earlier V4.
+ * NaN's `/v1/models` row says which endpoints take function tools (`function_calling_endpoints`).
+ * When it names `/responses` and not `/chat/completions`, Pi calls the Responses API for that
+ * model so its tools work; otherwise the provider's chat-completions default stays. `undefined`
+ * when the service did not say, so the model's own `supports_function_calling` decides.
  */
-const NAN_MODEL_NAMES: Readonly<Record<string, string>> = {
-	'deepseek-v4-flash': 'DeepSeek V4.1 Flash 1017',
-};
-
-/**
- * NaN's GPT models report `supports_function_calling: false` on `/v1/models` because its Chat
- * Completions endpoint refuses function tools for them (Terra with reasoning on; Sol and Astra
- * at all). They do take function tools on `/v1/responses`, so Pi calls that API for the `gpt-*`
- * family instead of hiding them as models without tools.
- */
-function nanResponsesApiOf(id: string, supportsTools: boolean): 'openai-responses' | undefined {
-	return !supportsTools && id.toLowerCase().startsWith('gpt-') ? 'openai-responses' : undefined;
+function nanResponsesApiOf(rawEndpoints: unknown): 'openai-responses' | undefined {
+	if (!Array.isArray(rawEndpoints)) {
+		return undefined;
+	}
+	const endpoints = rawEndpoints
+		.filter((value): value is string => typeof value === 'string')
+		.map(value => value.trim().replace(/\/+$/, '').toLowerCase())
+		.filter(value => value.length > 0);
+	if (endpoints.length === 0) {
+		return undefined;
+	}
+	const onCompletions = endpoints.some(endpoint => endpoint.endsWith('/chat/completions'));
+	const onResponses = endpoints.some(endpoint => endpoint.endsWith('/responses'));
+	return onResponses && !onCompletions ? 'openai-responses' : undefined;
 }
 
 /** A positive, finite number, or the fallback. */
@@ -328,11 +339,11 @@ export function parseNanChatModels(payload: unknown): NanChatModel[] {
 		}
 		seen.add(id);
 		const thinkingLevelMap = thinkingLevelMapOf(row['reasoning_effort_levels']);
-		const api = nanResponsesApiOf(id, row['supports_function_calling'] !== false);
+		const api = nanResponsesApiOf(row['function_calling_endpoints']);
 		const label = typeof row['display_name'] === 'string' && row['display_name'].trim().length > 0 ? row['display_name'].trim() : id;
 		models.push({
 			id,
-			name: NAN_MODEL_NAMES[id] ?? label,
+			name: label,
 			reasoning: row['supports_reasoning'] !== false,
 			input: row['supports_vision'] === true ? ['text', 'image'] : ['text'],
 			contextWindow: positiveNumber(row['context_window'], 128_000),
@@ -363,7 +374,7 @@ function nanModelJson(model: NanChatModel, base: NanModelBase | undefined): Reco
 		contextWindow: model.contextWindow,
 		maxTokens: model.maxTokens,
 		cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
-		...(model.api === undefined ? {} : { api: model.api }),
+		...(model.api !== undefined ? { api: model.api } : model.toolCalling ? {} : { api: 'openai-completions' }),
 		...(model.toolCalling ? {} : { toolCalling: false }),
 		...(thinkingLevelMap === undefined ? {} : { thinkingLevelMap: { ...thinkingLevelMap } }),
 		...(isRecord(base?.compat) ? { compat: { ...base.compat } } : {}),
@@ -441,49 +452,48 @@ export function syncNanModels(
 }
 
 /**
- * Brings the NaN entries an earlier PiCode wrote up to the current shape without asking the
- * service. A profile still carries the GPT models flagged as having no tools (so the picker hid
- * them) and the short name for `deepseek-v4-flash`; the refresh fixes them on demand, and this
- * fixes them when the editor opens, before anyone presses Refresh. Everything else is kept.
+ * Whether the profile's NaN entries predate PiCode reading the service's tool endpoints: an
+ * older write stored a model without tools as `toolCalling: false` and no `api`. Current writes
+ * state an `api` for those too (`openai-responses` when the tools live on `/responses`,
+ * `openai-completions` when the model truly has none), so this only matches the stale shape.
  */
-export function upgradeNanModels(profileDir: string): boolean {
-	const modelsFile = path.join(profileDir, 'models.json');
-	const file = readJsonObject(modelsFile);
-	if (file === undefined || !isRecord(file['providers'])) {
-		return false;
-	}
-	const providers = { ...file['providers'] };
-	const entry = providers[NAN_PROVIDER_ID];
+export function nanProfileNeedsRefresh(profileDir: string): boolean {
+	const file = readJsonObject(path.join(profileDir, 'models.json'));
+	const providers = file !== undefined && isRecord(file['providers']) ? file['providers'] : undefined;
+	const entry = providers !== undefined ? providers[NAN_PROVIDER_ID] : undefined;
 	if (!isRecord(entry) || !Array.isArray(entry['models'])) {
 		return false;
 	}
-	let changed = false;
-	const models = entry['models'].map(raw => {
-		if (!isRecord(raw) || typeof raw['id'] !== 'string') {
-			return raw;
-		}
-		const id = raw['id'];
-		let next = raw;
-		const api = nanResponsesApiOf(id, false);
-		if (api !== undefined && next['api'] !== api) {
-			const { toolCalling: _toolCalling, ...rest } = next;
-			next = { ...rest, api };
-		}
-		const name = NAN_MODEL_NAMES[id];
-		if (name !== undefined && next['name'] !== name) {
-			next = { ...next, name };
-		}
-		if (next !== raw) {
-			changed = true;
-		}
-		return next;
-	});
-	if (!changed) {
-		return false;
+	return entry['models'].some(model => isRecord(model) && model['toolCalling'] === false && typeof model['api'] !== 'string');
+}
+
+/**
+ * Refreshes a profile still holding those older NaN entries, once, asking the service for its
+ * current catalogue. A no-op for a current profile, or when NaN is not connected or unreachable.
+ * `options` carries the address, key and fetch for tests.
+ */
+export async function refreshStaleNanProfile(
+	profileDir: string,
+	options: { readonly baseUrl?: string; readonly fetchImpl?: typeof fetch; readonly apiKey?: string } = {},
+): Promise<ProviderRefreshRow | undefined> {
+	if (!nanProfileNeedsRefresh(profileDir)) {
+		return undefined;
 	}
-	providers[NAN_PROVIDER_ID] = { ...entry, models };
-	writeIfChanged(modelsFile, { ...file, providers });
-	return true;
+	const file = readJsonObject(path.join(profileDir, 'models.json'));
+	const providers = file !== undefined && isRecord(file['providers']) ? file['providers'] : undefined;
+	const entry = providers !== undefined ? providers[NAN_PROVIDER_ID] : undefined;
+	const stored = isRecord(entry) && Array.isArray(entry['models']) ? entry['models'] : [];
+	const known: NanModelBase[] = stored.flatMap(model => {
+		if (!isRecord(model) || typeof model['id'] !== 'string') {
+			return [];
+		}
+		return [{
+			id: model['id'],
+			...(model['thinkingLevelMap'] === undefined ? {} : { thinkingLevelMap: model['thinkingLevelMap'] }),
+			...(model['compat'] === undefined ? {} : { compat: model['compat'] }),
+		}];
+	});
+	return refreshNanProviderModels(profileDir, known, options);
 }
 
 /**

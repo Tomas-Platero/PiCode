@@ -25,7 +25,7 @@ export function whatsNewFixes(): readonly IWhatsNewFix[] {
 	return [
 		{
 			since: '5.0.4',
-			text: localize('picodeWhatsNew.fix.nanModels', "**Every NaN model is now in the list.** The GPT models are back in the picker and work with tools, and DeepSeek V4.1 Flash 1017 appears under its own name instead of DeepSeek V4 Flash."),
+			text: localize('picodeWhatsNew.fix.nanModels', "**Every NaN model is now in the list.** The GPT models are back in the picker and work with tools, and each model shows the name NaN sends for it."),
 		},
 		{
 			since: '5.0.3',

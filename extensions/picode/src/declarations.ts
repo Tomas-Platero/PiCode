@@ -451,7 +451,7 @@ function draftFrom(id: string, baseUrl: string, api: string, key: string | undef
 export function projectDeclaration(
 	profileDir: string,
 	declaration: ProviderDeclaration,
-	modelIds: readonly string[],
+	models: readonly (string | ModelDraft)[],
 ): void {
 	const modelsFile = path.join(profileDir, 'models.json');
 	writeIfChanged(
@@ -459,7 +459,7 @@ export function projectDeclaration(
 		mergeModelsFile(
 			readJsonObject(modelsFile),
 			draftFrom(declaration.id, declaration.baseUrl, declaration.api, declaration.key),
-			modelIds.map(id => ({ id })),
+			models.map(model => (typeof model === 'string' ? { id: model } : model)),
 		),
 	);
 
@@ -481,7 +481,7 @@ export function projectDeclaration(
 export function projectConfiguration(
 	profileDir: string,
 	config: ProviderConfiguration,
-	modelIds: readonly string[],
+	models: readonly (string | ModelDraft)[],
 ): void {
 	if (config.endpoint === undefined) {
 		return;
@@ -494,6 +494,6 @@ export function projectConfiguration(
 			api: config.api ?? DEFAULT_DIALECT,
 			...(config.apiKey === undefined ? {} : { key: config.apiKey }),
 		},
-		modelIds,
+		models,
 	);
 }
