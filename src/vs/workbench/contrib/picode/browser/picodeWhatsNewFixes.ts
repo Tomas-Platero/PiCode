@@ -24,6 +24,14 @@ export interface IWhatsNewFix {
 export function whatsNewFixes(): readonly IWhatsNewFix[] {
 	return [
 		{
+			since: '5.0.3',
+			text: localize('picodeWhatsNew.fix.phoneTasks', "**Tasks are now part of each chat on your phone.** The PiCode Mobile app shows the running and finished tasks of the conversation you have open, right above the message box. Tap one to see a command's live output or what an agent is doing, with its transcript. Chats you start from the phone report their own tasks too."),
+		},
+		{
+			since: '5.0.3',
+			text: localize('picodeWhatsNew.fix.tasksOpenLive', "**Tasks open with one click in Status.** A running command opens its live output and an agent opens its transcript; finished work folds into its own list."),
+		},
+		{
 			since: '5.0.2',
 			text: localize('picodeWhatsNew.fix.planSwitchNarrow', "**The Plan switch stays in sight in a narrow chat.** In the Editor layout the chat box can be quite narrow and Plan ended up under the «…» button. The chat bar now fits its controls in one row, with Plan always there."),
 		},
