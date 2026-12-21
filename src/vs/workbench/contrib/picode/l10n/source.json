@@ -1405,6 +1405,7 @@
 	"picodeCloudMemorySetting": "Your memory on every computer (Pro)",
 	"picodeCloudMemoryDesc": "Everything in your memory travels to your other computers, including the messages you've written to PiCode and to other AI tools that share it. Part of PiCode Pro.",
 	"picodeWhatsNew.fix.nanModels": "**Every NaN model is now in the list.** The GPT models are back in the picker and work with tools, and each model shows the name NaN sends for it.",
+	"picodeWhatsNew.fix.discord": "**PiCode is now on Discord.** You'll find a Discord button in the About window, next to GitHub, and links on the website and in PiCode Mobile. Join the community to share what you build, get help and follow releases.",
 	"picodeWhatsNew.fix.phoneTasks": "**Tasks are now part of each chat on your phone.** The PiCode Mobile app shows the running and finished tasks of the conversation you have open, right above the message box. Tap one to see a command's live output or what an agent is doing, with its transcript. Chats you start from the phone report their own tasks too.",
 	"picodeWhatsNew.fix.tasksOpenLive": "**Tasks open with one click in Status.** A running command opens its live output and an agent opens its transcript; finished work folds into its own list.",
 	"picodeWhatsNew.fix.planSwitchNarrow": "**The Plan switch stays in sight in a narrow chat.** In the Editor layout the chat box can be quite narrow and Plan ended up under the «…» button. The chat bar now fits its controls in one row, with Plan always there.",

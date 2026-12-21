@@ -24,6 +24,10 @@ export interface IWhatsNewFix {
 export function whatsNewFixes(): readonly IWhatsNewFix[] {
 	return [
 		{
+			since: '5.0.5',
+			text: localize('picodeWhatsNew.fix.discord', "**PiCode is now on Discord.** You'll find a Discord button in the About window, next to GitHub, and links on the website and in PiCode Mobile. Join the community to share what you build, get help and follow releases."),
+		},
+		{
 			since: '5.0.4',
 			text: localize('picodeWhatsNew.fix.nanModels', "**Every NaN model is now in the list.** The GPT models are back in the picker and work with tools, and each model shows the name NaN sends for it."),
 		},

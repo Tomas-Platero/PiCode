@@ -28,6 +28,7 @@ import { IUpdateService, State, StateType } from '../../../../platform/update/co
 import { IWorkbenchLayoutService } from '../../../services/layout/browser/layoutService.js';
 
 const REPOSITORY_URL = 'https://github.com/Tomas-Platero/PiCode';
+const DISCORD_URL = 'https://discord.gg/sZacr47FsY';
 const WHATS_NEW_COMMAND = 'picode.showWhatsNew';
 const BEST_SCORE_KEY = 'picode.about.bugHunt.best';
 
@@ -323,6 +324,7 @@ async function showAboutWindow(accessor: ServicesAccessor): Promise<void> {
 		link(Codicon.globe, localize('picodeAbout.link.website', "Website"), open(website));
 	}
 	link(Codicon.github, 'GitHub', open(REPOSITORY_URL));
+	link(Codicon.commentDiscussion, 'Discord', open(DISCORD_URL));
 	if (productService.reportIssueUrl) {
 		link(Codicon.bug, localize('picodeAbout.link.report', "Report a problem"), open(productService.reportIssueUrl));
 	}

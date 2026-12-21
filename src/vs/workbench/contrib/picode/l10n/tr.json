@@ -1405,6 +1405,7 @@
 	"picodeCloudMemorySetting": "Belleğiniz her bilgisayarda (Pro)",
 	"picodeCloudMemoryDesc": "Hafızanızın tamamı diğer bilgisayarlarınıza da gelir; PiCode’a ve bu hafızayı paylaşan diğer yapay zekâ araçlarına yazdığınız mesajlar dahil. PiCode Pro’ya dahildir.",
 	"picodeWhatsNew.fix.nanModels": "**NaN'nin tüm modelleri artık listede.** GPT modelleri seçiciye geri döndü ve araçlarla çalışıyor; her model NaN'nin gönderdiği adla görünüyor.",
+	"picodeWhatsNew.fix.discord": "**PiCode artık Discord'da.** Hakkında penceresinde GitHub'ın yanında bir Discord düğmesi, web sitesinde ve PiCode Mobile'da da bağlantılar var. Topluluğa katılın; yaptıklarınızı paylaşın, yardım alın ve yeni sürümleri takip edin.",
 	"picodeWhatsNew.fix.phoneTasks": "**Görevler artık telefonundaki her sohbetin bir parçası.** PiCode Mobile uygulaması açık konuşmanın çalışan ve biten görevlerini mesaj kutusunun hemen üstünde gösterir. Bir göreve dokunup komutun canlı çıktısını ya da aracının ne yaptığını dökümüyle birlikte görebilirsin. Telefondan başlattığın sohbetler de kendi görevlerini bildirir.",
 	"picodeWhatsNew.fix.tasksOpenLive": "**Durum’daki görevler tek tıkla açılır.** Çalışan bir komut canlı çıktısını, bir aracı ise dökümünü açar; biten işler kendi listesinde toplanır.",
 	"picodeWhatsNew.fix.planSwitchNarrow": "**Plan düğmesi dar sohbette gözden kaybolmuyor.** Editor düzeninde sohbet oldukça dar olabilir ve Plan «…» düğmesinin altında kalıyordu. Sohbet çubuğu artık denetimleri tek satıra sığdırıyor, Plan hep görünür.",
