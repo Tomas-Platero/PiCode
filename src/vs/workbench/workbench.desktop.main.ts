@@ -128,6 +128,7 @@ import './contrib/picode/electron-browser/picodeMobilePage.js';
 import './contrib/picode/electron-browser/picodeMobileStatus.js';
 import './contrib/picode/electron-browser/picodeMobileWorkspaces.js';
 import './contrib/picode/electron-browser/picodeMobileSync.js';
+import './contrib/picode/electron-browser/picodeMobileTasks.js';
 import './contrib/picode/electron-browser/picodeAppWindowCapture.js';
 
 // Explorer

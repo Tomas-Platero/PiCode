@@ -15,6 +15,8 @@ import { startBridgeServer, type BridgeServer } from './server.js';
 import type { BridgeSession } from './session.js';
 import { SessionManager } from './sessionManager.js';
 import { DEFAULT_SHARED_SETTINGS, normalizeSharedSettings, type MobileSharedSettings } from './sharedSettings.js';
+import { BridgeTaskTracker, mergeTaskBoards } from './bridgeTasks.js';
+import { emptyTasks, taskDetailOfEntry, tasksForSession, type MobileTasksSnapshot } from './tasks.js';
 import { loadOrCreateTlsIdentity, type TlsIdentity } from './tls.js';
 import { createTranscriber } from './transcribe.js';
 import { currentWorkspaceFolders, emptyWorkspaces, readMobileWorkspaces, type MobileWorkspacesSnapshot } from './workspaces.js';
@@ -53,6 +55,7 @@ export function runBridgeChild(channel: ChildChannel, exit: () => void, deps: Br
 	let heldFiles: readonly string[] = [];
 	let sharedSettings: MobileSharedSettings = DEFAULT_SHARED_SETTINGS;
 	let workspaces: MobileWorkspacesSnapshot = emptyWorkspaces();
+	let tasks: MobileTasksSnapshot = emptyTasks();
 	const hostActions = new Map<string, (handled: boolean) => void>();
 	let nextHostAction = 1;
 	const editorPrompts = new Map<string, (ok: boolean) => void>();
@@ -103,11 +106,14 @@ export function runBridgeChild(channel: ChildChannel, exit: () => void, deps: Br
 			const planExtensionPath = writePlanModeExtension(config.stateDir);
 			const flagDir = planModeFlagDir(config.stateDir);
 			workspaces = config.workspaces ?? readMobileWorkspaces(config.stateDir);
+			tasks = config.tasks ?? emptyTasks();
+			const bridgeTasks = new BridgeTaskTracker();
 			manager = new SessionManager({
 				allowedRoots: [...config.roots],
 				sessionsDir: sessionsDirOf(config.profileDir),
 				launch: context => piLaunchSpec({ execPath: config.execPath, cliPath: config.cliPath, profileDir: config.profileDir, planExtensionPath, planFlagDir: flagDir }, context),
 				planFlagDir: flagDir,
+				onSessionEvent: (sessionId, event) => bridgeTasks.handle(sessionId, event),
 				forwardPrompt: (file, text) => new Promise<boolean>(resolve => {
 					const id = `e${nextEditorPrompt++}`;
 					const timer = setTimeout(() => { editorPrompts.delete(id); resolve(false); }, 15_000);
@@ -138,6 +144,13 @@ export function runBridgeChild(channel: ChildChannel, exit: () => void, deps: Br
 			auth = new AuthService({ store });
 			const runningManager = manager;
 			const runningAuth = auth;
+			const boardOfSession = (sessionId: string) =>
+				mergeTaskBoards(tasksForSession(tasks, runningManager.transcriptFile(sessionId)), bridgeTasks.board(sessionId));
+			const detailOfTask = async (sessionId: string, taskId: string) => {
+				const board = boardOfSession(sessionId);
+				const item = [...board.running, ...board.finished].find(candidate => candidate.id === taskId);
+				return item === undefined ? { available: false, content: '' } : taskDetailOfEntry(item);
+			};
 			const onHostAction = (action: 'open_providers'): Promise<boolean> => new Promise<boolean>(resolve => {
 				const id = `h${nextHostAction++}`;
 				const timer = setTimeout(() => { hostActions.delete(id); resolve(false); }, 8_000);
@@ -169,6 +182,8 @@ export function runBridgeChild(channel: ChildChannel, exit: () => void, deps: Br
 				onEnhance,
 				transcribe,
 				listWorkspaces,
+				listTasks: sessionId => boardOfSession(sessionId),
+				taskDetail: (sessionId, taskId) => detailOfTask(sessionId, taskId),
 				sharedSettings: () => sharedSettings,
 				uploadsDir,
 			});
@@ -185,6 +200,8 @@ export function runBridgeChild(channel: ChildChannel, exit: () => void, deps: Br
 					onEnhance,
 					transcribe,
 					listWorkspaces,
+					listTasks: sessionId => boardOfSession(sessionId),
+					taskDetail: (sessionId, taskId) => detailOfTask(sessionId, taskId),
 					sharedSettings: () => sharedSettings,
 					uploadsDir,
 				});
@@ -284,6 +301,8 @@ export function runBridgeChild(channel: ChildChannel, exit: () => void, deps: Br
 			manager?.setWorkspaceScope(currentWorkspaceFolders(workspaces));
 			server?.pushWorkspaces();
 			plainServer?.pushWorkspaces();
+		} else if (message?.type === 'tasks') {
+			tasks = message.tasks;
 		} else if (message?.type === 'stop') {
 			void shutdown();
 		} else if (message?.type === 'request') {

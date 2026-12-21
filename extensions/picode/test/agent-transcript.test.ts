@@ -9,7 +9,7 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { elapsed, escapeHtml, isRunning, isTaskId, statusWord, transcriptHtml, transcriptOf, transcriptOfJson } from '../src/agent-transcript.ts';
+import { elapsed, escapeHtml, isRunning, isTaskId, statusWord, transcriptHtml, transcriptOf, transcriptOfJson, transcriptText } from '../src/agent-transcript.ts';
 
 const record = {
 	task: { id: 'a-1', agent: 'gentle-ai-explore', label: 'map routes', status: 'completed', model: 'omni/x/y', thinking: 'medium', prompt: 'Map the routes.\nBe brief.', startedAt: 1_000, endedAt: 36_000, result: 'There are 3 routes.' },
@@ -39,6 +39,16 @@ test('a record reads into who, how it ended, the task, the steps in order and th
 	const tools = model.steps.filter(step => step.kind === 'tool');
 	assert.equal(tools[0]!.kind === 'tool' && tools[0]!.args, '{"pattern":"**/route.ts"}');
 	assert.equal(tools[1]!.kind === 'tool' && tools[1]!.args, '{"path":"x"}', 'a string argument is shown as it is');
+});
+
+test('the plain text transcript carries who, the task, every step and the answer, in order', () => {
+	const text = transcriptText(transcriptOf(record)!);
+	let at = -1;
+	for (const part of ['gentle-ai-explore · map routes', 'Done · omni/x/y · medium', 'Task:', 'Map the routes.', 'tools missing', 'Starting with a listing.', 'Thinking:', 'Which folder?', '▸ find', 'a/route.ts', '▸ read', '(Failed)', '▸ grep', '(Working)', 'There are 3 routes.']) {
+		const next = text.indexOf(part, at + 1);
+		assert.ok(next > at, `${part} comes after the one before it`);
+		at = next;
+	}
 });
 
 test('something that is not a record gives no page', () => {

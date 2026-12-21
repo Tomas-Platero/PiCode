@@ -963,6 +963,24 @@
 	color: var(--vscode-descriptionForeground);
 }
 
+/* The agent's plan: what is done fades, the step in progress keeps the eye, a dropped one is struck through. */
+.picode-overview-row.todo-done .picode-overview-label {
+	color: var(--vscode-descriptionForeground);
+}
+
+.picode-overview-row.todo-dropped .picode-overview-label {
+	color: var(--vscode-descriptionForeground);
+	text-decoration: line-through;
+}
+
+.picode-overview-row.todo-in_progress .picode-overview-label {
+	font-weight: 600;
+}
+
+.picode-overview-row.todo-blocked .picode-overview-icon {
+	color: var(--vscode-editorWarning-foreground);
+}
+
 .picode-overview-icon-action {
 	flex: none;
 	padding: 2px;

@@ -13,6 +13,7 @@ import { AuthService, DeviceStore, FailureThrottle } from '../auth.js';
 import { startBridgeServer, type BridgeServer } from '../server.js';
 import { SessionManager } from '../sessionManager.js';
 import type { MobileSharedSettings } from '../sharedSettings.js';
+import { emptyBoard, type MobileTaskBoard } from '../tasks.js';
 import { loadOrCreateTlsIdentity } from '../tls.js';
 import { fakePiSpec } from './fakePiSpec.js';
 
@@ -789,6 +790,89 @@ test('lists PiCode workspaces and starts a session in the chosen workspace prima
 	assert.match((await c.waitFor((m) => m.type === 'error')).message, /unknown workspace/);
 	c.ws.close();
 	await own.close();
+});
+
+test('lists the tasks of one session and never another session board', async () => {
+	const board: MobileTaskBoard = {
+		running: [{ id: 'job-1', kind: 'job', state: 'running', title: 'Tarea de prueba', activity: 'sleep 30', startedAt: 100 }],
+		finished: [],
+	};
+	const seen: string[] = [];
+	const own = await startBridgeServer({
+		host: '127.0.0.1', port: 0, manager, auth, authDeadlineMs: 400, revalidateMs: 50,
+		listTasks: sessionId => { seen.push(sessionId); return sessionId === 's1' ? board : emptyBoard(); },
+	});
+	const c = await connect({ port: own.port });
+	c.send({ type: 'get_tasks', sessionId: 's1' });
+	assert.deepEqual(await c.waitFor((m) => m.type === 'tasks' && m.sessionId === 's1'), { type: 'tasks', sessionId: 's1', running: board.running, finished: [] });
+	c.messages.length = 0;
+	c.send({ type: 'get_tasks', sessionId: 's2' });
+	assert.deepEqual(await c.waitFor((m) => m.type === 'tasks' && m.sessionId === 's2'), { type: 'tasks', sessionId: 's2', running: [], finished: [] });
+	assert.deepEqual(seen, ['s1', 's2']);
+	c.messages.length = 0;
+	c.send({ type: 'get_tasks' });
+	assert.match((await c.waitFor((m) => m.type === 'error')).message, /sessionId required/);
+	c.ws.close();
+	await own.close();
+	const bare = await startBridgeServer({ host: '127.0.0.1', port: 0, manager, auth, authDeadlineMs: 400, revalidateMs: 50 });
+	const d = await connect({ port: bare.port });
+	d.send({ type: 'get_tasks', sessionId: 's1' });
+	assert.deepEqual(await d.waitFor((m) => m.type === 'tasks'), { type: 'tasks', sessionId: 's1', running: [], finished: [] });
+	d.ws.close();
+	await bare.close();
+});
+
+test('a task detail carries only what the phone opens and never the output path', async () => {
+	const board: MobileTaskBoard = {
+		running: [
+			{ id: 'job-1', kind: 'job', state: 'running', title: 'Build', activity: 'sleep 30', outputFile: 'C:\\secret\\job.log' },
+			{ id: 'agent:abc', kind: 'agent', state: 'running', title: 'Reviewer', activity: 'reading', transcript: 'Reviewer\n▸ read a.ts\nok' },
+		],
+		finished: [],
+	};
+	const asked: [string, string][] = [];
+	const own = await startBridgeServer({
+		host: '127.0.0.1', port: 0, manager, auth, authDeadlineMs: 400, revalidateMs: 50,
+		listTasks: sessionId => sessionId === 's1' ? board : emptyBoard(),
+		taskDetail: async (sessionId, taskId) => {
+			asked.push([sessionId, taskId]);
+			const item = sessionId === 's1' ? [...board.running, ...board.finished].find(candidate => candidate.id === taskId) : undefined;
+			if (item === undefined) return { available: false, content: '' };
+			return { available: true, content: item.kind === 'job' ? 'build output line\n' : item.transcript ?? '' };
+		},
+	});
+	const c = await connect({ port: own.port });
+	c.send({ type: 'get_tasks', sessionId: 's1' });
+	const listed = await c.waitFor((m) => m.type === 'tasks' && m.sessionId === 's1');
+	assert.deepEqual(listed, {
+		type: 'tasks', sessionId: 's1', finished: [],
+		running: [
+			{ id: 'job-1', kind: 'job', state: 'running', title: 'Build', activity: 'sleep 30' },
+			{ id: 'agent:abc', kind: 'agent', state: 'running', title: 'Reviewer', activity: 'reading' },
+		],
+	});
+	assert.equal(JSON.stringify(listed).includes('secret'), false);
+	c.messages.length = 0;
+	c.send({ type: 'get_task_detail', sessionId: 's1', taskId: 'job-1' });
+	assert.deepEqual(await c.waitFor((m) => m.type === 'task_detail' && m.taskId === 'job-1'), { type: 'task_detail', sessionId: 's1', taskId: 'job-1', available: true, content: 'build output line\n' });
+	c.messages.length = 0;
+	c.send({ type: 'get_task_detail', sessionId: 's1', taskId: 'agent:abc' });
+	assert.deepEqual(await c.waitFor((m) => m.type === 'task_detail' && m.taskId === 'agent:abc'), { type: 'task_detail', sessionId: 's1', taskId: 'agent:abc', available: true, content: 'Reviewer\n▸ read a.ts\nok' });
+	c.messages.length = 0;
+	c.send({ type: 'get_task_detail', sessionId: 's1', taskId: 'gone' });
+	assert.deepEqual(await c.waitFor((m) => m.type === 'task_detail' && m.taskId === 'gone'), { type: 'task_detail', sessionId: 's1', taskId: 'gone', available: false, content: '' });
+	c.messages.length = 0;
+	c.send({ type: 'get_task_detail', sessionId: 's1' });
+	assert.match((await c.waitFor((m) => m.type === 'error')).message, /taskId required/);
+	assert.deepEqual(asked, [['s1', 'job-1'], ['s1', 'agent:abc'], ['s1', 'gone']]);
+	c.ws.close();
+	await own.close();
+	const bare = await startBridgeServer({ host: '127.0.0.1', port: 0, manager, auth, authDeadlineMs: 400, revalidateMs: 50 });
+	const d = await connect({ port: bare.port });
+	d.send({ type: 'get_task_detail', sessionId: 's1', taskId: 'job-1' });
+	assert.deepEqual(await d.waitFor((m) => m.type === 'task_detail'), { type: 'task_detail', sessionId: 's1', taskId: 'job-1', available: false, content: '' });
+	d.ws.close();
+	await bare.close();
 });
 
 test('transcribes voice audio on the computer and answers with the same id', async () => {

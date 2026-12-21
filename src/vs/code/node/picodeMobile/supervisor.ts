@@ -6,6 +6,7 @@
 import { unref } from './unref.js';
 import type { BridgeChildConfig, ChildCall, ChildMessage, ChildResult, ControllerMessage } from './childProtocol.js';
 import type { MobileSharedSettings } from './sharedSettings.js';
+import type { MobileTasksSnapshot } from './tasks.js';
 import type { TunnelStatus } from './tunnel.js';
 import type { MobileWorkspacesSnapshot } from './workspaces.js';
 
@@ -121,6 +122,14 @@ export class BridgeSupervisor {
 			this.config = { ...this.config, roots: [...roots], workspaces };
 		}
 		this.current?.handle.send({ type: 'workspaces', workspaces, roots: [...roots] });
+	}
+
+	/** The tasks list changed: keep it for the next start and tell the running child without a restart. */
+	updateTasks(tasks: MobileTasksSnapshot): void {
+		if (this.config !== undefined) {
+			this.config = { ...this.config, tasks };
+		}
+		this.current?.handle.send({ type: 'tasks', tasks });
 	}
 
 	onDevicesChanged(listener: () => void): () => void {

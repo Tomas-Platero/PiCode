@@ -184,6 +184,26 @@ test('a workspace switch reaches the running bridge without restarting it and st
 	assert.deepEqual(children[1].sent[0], { type: 'start', config: { ...config, roots: ['C:\\work', 'D:\\other'], workspaces } });
 });
 
+test('a tasks update reaches the running bridge without restarting it and stays for the next start', () => {
+	const { supervisor, children } = setup();
+	const tasks = {
+		boards: {
+			'c:/work/session.jsonl': {
+				running: [{ id: 'job-1', kind: 'job' as const, state: 'running' as const, title: 'Tarea', activity: 'sleep 30', startedAt: 100 }],
+				finished: [],
+			},
+		},
+	};
+	supervisor.start(config);
+	say(children[0], { type: 'listening', port: 8787, fingerprint: 'ab' });
+	supervisor.updateTasks(tasks);
+	assert.equal(children.length, 1, 'the bridge is not restarted');
+	assert.deepEqual(children[0].sent.at(-1), { type: 'tasks', tasks });
+	children[0].events.onExit(1);
+	assert.equal(children.length, 2);
+	assert.deepEqual(children[1].sent[0], { type: 'start', config: { ...config, tasks } });
+});
+
 test('a session starting or ending on a phone is announced to the editor', () => {
 	const { supervisor, children } = setup();
 	let heard = 0;

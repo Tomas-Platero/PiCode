@@ -75,6 +75,17 @@ export async function setMobileWorkspaces(snapshot: unknown): Promise<boolean> {
 	}
 }
 
+/** Sends the tasks list the phone's Tasks screen draws; true when the main process took it. */
+export async function setMobileTasks(snapshot: unknown): Promise<boolean> {
+	try {
+		await ipcRenderer.invoke('vscode:picodeMobileSetTasks', snapshot);
+		return true;
+	} catch {
+		// controller not up yet; the next report tries again
+		return false;
+	}
+}
+
 /** Transcripts the phone's own sessions are writing right now. */
 export async function mobilePhoneFiles(): Promise<string[]> {
 	try {

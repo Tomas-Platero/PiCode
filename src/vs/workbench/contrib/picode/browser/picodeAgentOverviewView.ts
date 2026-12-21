@@ -88,15 +88,6 @@ interface IConnector {
  */
 let knownConnectors: readonly IConnector[] | undefined;
 
-/** One fact under an open row of the Tasks block. */
-interface ITaskFact {
-	readonly label: string;
-	readonly detail: string;
-	readonly icon: string;
-	readonly tooltip?: string;
-	readonly openFile?: string;
-}
-
 /** One row of the connector's task board (`picode.tasks.data`). */
 interface ITaskRow {
 	readonly title: string;
@@ -105,7 +96,6 @@ interface ITaskRow {
 	readonly agentId?: string;
 	readonly outputFile?: string;
 	readonly tooltip?: string;
-	readonly facts?: readonly ITaskFact[];
 }
 
 /** The agent's own task list: `progress` is `2/5`, each row is one step of its plan. */
@@ -125,6 +115,9 @@ interface ITaskBoard {
 /** The task board as last read, and the chat it was read for (`undefined` until the first answer). */
 let knownTasks: ITaskBoard | undefined;
 let knownTasksChat: string | undefined;
+
+/** The Finished fold survives the panel being hidden and shown again: it belongs to the window. */
+let showFinishedTasks = false;
 
 /** What the connector's Memory block shows (`picode.memory.summary`). */
 interface IMemorySummary {
@@ -218,11 +211,6 @@ export class PicodeAgentOverview extends Disposable {
 	private readonly renderDisposables = this._register(new DisposableStore());
 	/** Whether the changed files under Changes are listed. */
 	private showChangedFiles = false;
-	/** Whether the finished tasks are unfolded. */
-	private showRunning = true;
-	private showFinished = false;
-	/** The task rows opened to their facts: they stay open while the board repaints. */
-	private readonly openTasks = new Set<string>();
 	private timer: ReturnType<typeof setInterval> | undefined;
 	/** The readings still waiting for an answer: a slow one is not asked again on top of itself. */
 	private readonly reading = new Set<string>();
@@ -955,9 +943,6 @@ export class PicodeAgentOverview extends Disposable {
 			this.empty(section, Codicon.dashboard, board?.summary ?? localize('picode.overview.idle', "Nothing running"));
 			return;
 		}
-		if (running.length > 0) {
-			this.row(section, Codicon.dashboard, board?.summary ?? localize('picode.overview.running', "Running"));
-		}
 		if (todos) {
 			const plan = this.row(section, Codicon.checklist, localize('picode.overview.plan', "Plan"));
 			append(plan, $('span.picode-overview-value')).textContent = localize('picode.overview.planSteps', "{0} steps", todos.progress);
@@ -980,19 +965,17 @@ export class PicodeAgentOverview extends Disposable {
 				}
 			}
 		}
-		this.taskGroup(section, localize('picode.overview.running', "Running"), Codicon.sync, running, this.showRunning, () => this.showRunning = !this.showRunning);
-		this.taskGroup(section, localize('picode.overview.finished', "Finished"), Codicon.history, finished, this.showFinished, () => this.showFinished = !this.showFinished);
-	}
-
-	private taskGroup(section: HTMLElement, label: string, icon: ThemeIcon, tasks: readonly ITaskRow[], open: boolean, toggle: () => void): void {
-		if (tasks.length === 0) {
-			return;
+		// Running work is listed straight away; a row opens its live output or its agent transcript.
+		for (const task of running) {
+			this.taskRow(section, task);
 		}
-		const row = this.foldRow(section, open, icon, label, toggle);
-		append(row, $('span.picode-overview-value')).textContent = String(tasks.length);
-		if (open) {
-			for (const task of tasks) {
-				this.taskRow(section, task);
+		if (finished.length > 0) {
+			const row = this.foldRow(section, showFinishedTasks, Codicon.history, localize('picode.overview.finished', "Finished"), () => showFinishedTasks = !showFinishedTasks);
+			append(row, $('span.picode-overview-value')).textContent = String(finished.length);
+			if (showFinishedTasks) {
+				for (const task of finished) {
+					this.taskRow(section, task).classList.add('nested');
+				}
 			}
 		}
 	}
@@ -1008,37 +991,20 @@ export class PicodeAgentOverview extends Disposable {
 		return row;
 	}
 
-	private taskRow(parent: HTMLElement, task: ITaskRow): void {
-		const key = task.agentId ?? task.outputFile ?? task.title;
-		const open = this.openTasks.has(key);
-		const row = this.foldRow(parent, open, ThemeIcon.fromId(task.icon), task.title, () => {
-			if (!this.openTasks.delete(key)) {
-				this.openTasks.add(key);
-			}
-		});
-		row.classList.add('nested');
+	private taskRow(parent: HTMLElement, task: ITaskRow): HTMLElement {
+		const row = this.row(parent, ThemeIcon.fromId(task.icon), task.title);
 		append(row, $('span.picode-overview-value')).textContent = task.detail;
-		if (task.tooltip) {
+		if (task.agentId) {
+			const title = task.tooltip ?? localize('picode.overview.openAgent', "Follow what this agent does");
+			this.clickable(row, () => void this.commandService.executeCommand(TASKS_TRANSCRIPT_COMMAND, task.agentId), title);
+		} else if (task.outputFile) {
+			const output = URI.file(task.outputFile);
+			const title = task.tooltip ?? localize('picode.overview.openOutput', "Open live output");
+			this.clickable(row, () => void this.commandService.executeCommand('vscode.open', output), title);
+		} else if (task.tooltip) {
 			row.title = task.tooltip;
 		}
-		if (task.agentId) {
-			const agentId = task.agentId;
-			const follow = append(row, $(`button.picode-overview-icon-action${ThemeIcon.asCSSSelector(Codicon.book)}`, { type: 'button', title: localize('picode.overview.openAgent', "Follow what this agent does") }));
-			this.renderDisposables.add(addDisposableListener(follow, EventType.CLICK, () => void this.commandService.executeCommand(TASKS_TRANSCRIPT_COMMAND, agentId)));
-		}
-		if (open) {
-			for (const fact of task.facts ?? []) {
-				const line = this.row(parent, ThemeIcon.fromId(fact.icon), fact.label, fact.detail);
-				line.classList.add('nested-deep');
-				if (fact.tooltip) {
-					line.title = fact.tooltip;
-				}
-				if (fact.openFile) {
-					const output = URI.file(fact.openFile);
-					this.clickable(line, () => void this.commandService.executeCommand('vscode.open', output), fact.tooltip);
-				}
-			}
-		}
+		return row;
 	}
 
 	/** "Show N more" under a list of memories: a project's, or the search's without one. */

@@ -99,6 +99,8 @@ import { chatSlashCommandsOf, piArgumentCompletionsOf, piCommandsOfRunner, type 
 import { modelRefOf } from './providerIds';
 import { VENDOR } from './providers';
 import { gentleAgents, isActiveStatus } from './gentle-agents-store';
+import { isRunning as isAgentTaskRunning, isTaskId, transcriptOf as transcriptOfTask, transcriptOfJson as transcriptOfTaskJson, transcriptText } from './agent-transcript';
+import { taskBoardData } from './tasks-view';
 import { conversationName, isSlashCommand } from './context';
 import { isAgentModelsCommand } from './gentle-models';
 import { keepBackgroundChoice } from './gentle-settings';
@@ -2733,6 +2735,71 @@ export function registerPiAgent(context: vscode.ExtensionContext, deps: AgentDep
 	context.subscriptions.push(vscode.commands.registerCommand('picode.agent.heldTranscripts', (): string[] => [...chats.values()]
 		.map(chat => chat.sessionManager?.getSessionFile())
 		.filter((file): file is string => typeof file === 'string' && file.length > 0)));
+	// Tasks and agents of each chat open in this window, keyed by its transcript (the phone bridge
+	// matches a phone session to the same transcript and shows only that conversation's board).
+	const finishedAgentTranscripts = new Map<string, string>();
+	const mobileAgentTranscript = (id: string): string | undefined => {
+		if (!isTaskId(id)) {
+			return undefined;
+		}
+		const live = transcriptOfTask(gentleAgents.record(id));
+		if (live !== undefined && isAgentTaskRunning(live.status)) {
+			return transcriptText(live);
+		}
+		const cached = finishedAgentTranscripts.get(id);
+		if (cached !== undefined) {
+			return cached;
+		}
+		let text = live === undefined ? undefined : transcriptText(live);
+		try {
+			const stored = transcriptOfTaskJson(fs.readFileSync(path.join(internalProfileDir(deps.distributionRoot), 'gentle-agents', 'tasks', `${id}.json`), 'utf8'));
+			const storedText = stored === undefined ? undefined : transcriptText(stored);
+			if (storedText !== undefined && storedText.length > 0) {
+				text = storedText;
+			}
+		} catch {
+			// The task ended and its record is not on disk: what gentle last published is all there is.
+		}
+		if (text !== undefined && text.length > 0) {
+			if (finishedAgentTranscripts.size >= 100) {
+				finishedAgentTranscripts.clear();
+			}
+			finishedAgentTranscripts.set(id, text);
+		}
+		return text;
+	};
+	const withAgentTranscript = (rows: ReturnType<typeof taskBoardData>['running']): unknown[] => rows.map(row => {
+		if (row.kind !== 'agent' || row.agentId === undefined) {
+			return row;
+		}
+		const transcript = mobileAgentTranscript(row.agentId);
+		return transcript === undefined || transcript.length === 0 ? row : { ...row, transcript };
+	});
+	context.subscriptions.push(vscode.commands.registerCommand('picode.tasks.byTranscript', () => {
+		const deps = {
+			runningJobs: runningBackgroundJobs,
+			finishedJobs: finishedBackgroundJobs,
+			agents: (chat?: string) => gentleAgents.current(chat),
+			chats: answeringChatRows,
+			todos: currentTodos,
+		};
+		const boards: Record<string, unknown> = {};
+		const seen = new Set<string>();
+		for (const chat of chats.values()) {
+			const file = chat.sessionManager?.getSessionFile() ?? transcriptOf(chat.key);
+			if (file === undefined) {
+				continue;
+			}
+			const key = transcriptKeyOf(file);
+			if (seen.has(key)) {
+				continue;
+			}
+			seen.add(key);
+			const board = taskBoardData(deps, chat.key);
+			boards[key] = { running: withAgentTranscript(board.running), finished: withAgentTranscript(board.finished) };
+		}
+		return boards;
+	}));
 	// Plan mode toggled from the phone on a conversation a chat of this window owns: the editor's
 	// plan-mode extension reads this chat's state on the next turn and tool call.
 	context.subscriptions.push(vscode.commands.registerCommand('picode.agent.setPlanModeByTranscript', (file: unknown, on: unknown): boolean => {

@@ -58,6 +58,8 @@ export interface SessionOptions {
 	onStderr?(text: string): void;
 	/** Called when running / exited / name changes, so devices that are not attached still hear about it. */
 	onInfoChange?(session: BridgeSession): void;
+	/** Every record the pi process emits, also while no phone is attached (the bridge follows its tasks from here). */
+	onEvent?(event: JsonObject): void;
 }
 
 /**
@@ -192,6 +194,11 @@ export class Session implements BridgeSession {
 
 	private append(event: JsonObject): void {
 		this.lastActivity = Date.now();
+		try {
+			this.options.onEvent?.(event);
+		} catch {
+			// A task reader that fails must never stop the conversation from reaching the phone.
+		}
 		const wasRunning = this.running;
 		if (event.type === 'agent_start') { this.running = true; this.hasRun = true; }
 		else if (event.type === 'agent_settled') this.running = false;

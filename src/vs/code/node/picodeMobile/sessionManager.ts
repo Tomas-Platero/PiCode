@@ -46,6 +46,8 @@ export interface SessionManagerOptions {
 	/** Where each phone-owned session's plan-mode flag file is written (`on` / `off`). */
 	planFlagDir?: string;
 	onStderr?(sessionId: string, text: string): void;
+	/** Every record a phone-owned pi process emits, for the bridge's task reader. */
+	onSessionEvent?(sessionId: string, event: JsonObject): void;
 }
 
 const MAX_RESUME_LOOKUP = 400;
@@ -86,6 +88,11 @@ export class SessionManager {
 	/** The transcript files that chats open in PiCode hold. The phone never writes to one of them. */
 	setHeld(files: readonly string[]): void {
 		this.held = new Set(files.map(transcriptKey));
+	}
+
+	/** The transcript a live session writes to, once known (immediately for a mirror or resumed one). */
+	transcriptFile(sessionId: string): string | undefined {
+		return this.transcripts.get(sessionId);
 	}
 
 	/** Allowed folders changed because PiCode moved to another workspace or one was added to the phone's list. */
@@ -287,6 +294,7 @@ export class SessionManager {
 			onInfoChange: (changed) => {
 				if (this.sessions.get(id) === changed) this.notify({ type: 'updated', session: changed.info() });
 			},
+			onEvent: (event) => this.options.onSessionEvent?.(id, event),
 		});
 		if (planStarted) {
 			session.planMode = true;

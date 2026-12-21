@@ -23,6 +23,7 @@ import {
 } from './protocol.js';
 import type { SessionManager } from './sessionManager.js';
 import { DEFAULT_SHARED_SETTINGS, newSessionDefaults, sharedSettingsWire, type MobileSharedSettings } from './sharedSettings.js';
+import { emptyBoard, publicTaskItem, TASK_DETAIL_LIMIT, type MobileTaskBoard, type MobileTaskDetail } from './tasks.js';
 import type { Transcribe } from './transcribe.js';
 import { unref } from './unref.js';
 import { emptyWorkspaces, type MobileWorkspacesSnapshot } from './workspaces.js';
@@ -73,6 +74,10 @@ export interface BridgeServerOptions {
 	listWorkspaces?: () => MobileWorkspacesSnapshot;
 	/** Shared settings owned by PiCode's Remote Mobile panel (defaults and voice). */
 	sharedSettings?: () => MobileSharedSettings;
+	/** Tasks and agents of one conversation, as last reported by the window. */
+	listTasks?: (sessionId: string) => MobileTaskBoard;
+	/** One task's live output or transcript, read when the phone opens it. */
+	taskDetail?: (sessionId: string, taskId: string) => Promise<MobileTaskDetail>;
 	/** Where files the phone attaches are saved on this computer. */
 	uploadsDir?: string;
 	onDeviceEvent?(event: { type: 'connected' | 'disconnected' | 'paired'; deviceId: string }): void;
@@ -124,6 +129,10 @@ export function startBridgeServer(options: BridgeServerOptions): Promise<BridgeS
 	};
 	const shared = (): MobileSharedSettings => options.sharedSettings?.() ?? DEFAULT_SHARED_SETTINGS;
 	const sharedMessage = (): ServerMessage => ({ type: 'mobile_settings', settings: sharedSettingsWire(shared()) });
+	const tasksMessage = (sessionId: string): ServerMessage => {
+		const board = options.listTasks?.(sessionId) ?? emptyBoard();
+		return { type: 'tasks', sessionId, running: board.running.map(publicTaskItem), finished: board.finished.map(publicTaskItem) };
+	};
 	const workspacesMessage = (): ServerMessage => {
 		const snapshot = options.listWorkspaces?.() ?? emptyWorkspaces();
 		const allowed = snapshot.workspaces.filter(workspace => workspace.folders.every(folder => manager.isAllowedCwd(folder)));
@@ -249,6 +258,25 @@ export function startBridgeServer(options: BridgeServerOptions): Promise<BridgeS
 				case 'get_processes':
 					send({ type: 'processes', ...(await processes.list()) });
 					break;
+				case 'get_tasks':
+					send(tasksMessage(message.sessionId));
+					break;
+				case 'get_task_detail': {
+					let detail: MobileTaskDetail = { available: false, content: '' };
+					try {
+						detail = await options.taskDetail?.(message.sessionId, message.taskId) ?? detail;
+					} catch {
+						// An unreadable output file or a board that moved on is an unavailable detail, not a failed link.
+					}
+					send({
+						type: 'task_detail',
+						sessionId: message.sessionId,
+						taskId: message.taskId,
+						available: detail.available,
+						content: detail.available ? detail.content.slice(0, TASK_DETAIL_LIMIT) : '',
+					});
+					break;
+				}
 				case 'get_memory':
 					send({ type: 'memory', ...(await memoryOverview(memory)) });
 					break;

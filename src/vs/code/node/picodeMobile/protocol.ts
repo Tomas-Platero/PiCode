@@ -7,6 +7,7 @@ import type { MemoryDetail, MemoryItem, MemoryOverview } from './memory.js';
 import type { PerformanceSnapshot } from './performance.js';
 import type { ProcessList } from './processes.js';
 import type { MobileSharedSettingsWire } from './sharedSettings.js';
+import type { MobileTaskItem } from './tasks.js';
 import type { ArtifactItem, ProjectItem } from './workspace.js';
 
 /**
@@ -105,6 +106,8 @@ export type ClientMessage =
 	| { type: 'get_artifact'; id: string }
 	| { type: 'get_performance' }
 	| { type: 'get_processes' }
+	| { type: 'get_tasks'; sessionId: string }
+	| { type: 'get_task_detail'; sessionId: string; taskId: string }
 	| { type: 'get_memory' }
 	| { type: 'list_memories'; project?: string; query?: string }
 	| { type: 'get_memory_item'; id: number }
@@ -140,6 +143,10 @@ export type ServerMessage =
 	| { type: 'artifact'; id: string; name: string; mime: string; size: number; data: string }
 	| ({ type: 'performance' } & PerformanceSnapshot)
 	| ({ type: 'processes' } & ProcessList)
+	/** One conversation's tasks and agents as PiCode reports them, read only. */
+	| { type: 'tasks'; sessionId: string; running: MobileTaskItem[]; finished: MobileTaskItem[] }
+	/** What one task of a conversation is doing or did: a job's live output or an agent's transcript. */
+	| { type: 'task_detail'; sessionId: string; taskId: string; available: boolean; content: string }
 	| ({ type: 'memory' } & MemoryOverview)
 	| { type: 'memories'; project: string | null; query: string | null; available: boolean; items: MemoryItem[] }
 	| ({ type: 'memory_item' } & MemoryDetail)
@@ -248,6 +255,17 @@ export function parseClientMessage(value: unknown): ClientMessage | string {
 			return { type: 'get_performance' };
 		case 'get_processes':
 			return { type: 'get_processes' };
+		case 'get_tasks': {
+			const sessionId = str('sessionId');
+			return sessionId ? { type: 'get_tasks', sessionId } : 'sessionId required';
+		}
+		case 'get_task_detail': {
+			const sessionId = str('sessionId');
+			const taskId = str('taskId');
+			if (!sessionId) return 'sessionId required';
+			if (!taskId || taskId.length > 200) return 'taskId required';
+			return { type: 'get_task_detail', sessionId, taskId };
+		}
 		case 'get_memory':
 			return { type: 'get_memory' };
 		case 'list_memories': {

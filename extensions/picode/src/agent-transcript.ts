@@ -124,6 +124,45 @@ export function isRunning(status: string): boolean {
 	return status === 'running' || status === 'queued' || status === 'waiting';
 }
 
+/** The same timeline as plain text, for places that cannot draw the transcript page (the phone's task view). */
+export function transcriptText(transcript: Transcript): string {
+	const lines: string[] = [];
+	const who = [transcript.agent, transcript.label].filter(part => part.length > 0).join(' · ');
+	if (who.length > 0) {
+		lines.push(who);
+	}
+	const meta = [statusWord(transcript.status), transcript.model, transcript.thinking].filter(part => part.length > 0);
+	if (meta.length > 0) {
+		lines.push(meta.join(' · '));
+	}
+	if (transcript.prompt.length > 0) {
+		lines.push('', `${l10n.t('Task')}:`, transcript.prompt);
+	}
+	if (transcript.dropped > 0) {
+		lines.push('', l10n.t('The first {0} steps are not shown.', transcript.dropped));
+	}
+	for (const step of transcript.steps) {
+		if (step.kind === 'tool') {
+			const state = step.isError ? l10n.t('Failed') : step.running ? l10n.t('Working') : '';
+			lines.push('', `▸ ${step.name}${step.args.length > 0 ? ` ${step.args}` : ''}${state.length > 0 ? ` (${state})` : ''}`);
+			if (step.output.length > 0) {
+				lines.push(step.output);
+			}
+		} else if (step.kind === 'thinking') {
+			lines.push('', `${l10n.t('Thinking')}:`, step.text);
+		} else {
+			lines.push('', step.text);
+		}
+	}
+	if (transcript.result.length > 0) {
+		lines.push('', transcript.result);
+	}
+	if (transcript.error.length > 0) {
+		lines.push('', plainError(transcript.error));
+	}
+	return lines.join('\n').trim();
+}
+
 /**
  * What the pill says for a status. Read where it is shown, not kept in a table: the words are
  * translated, and the language is the editor's to change.

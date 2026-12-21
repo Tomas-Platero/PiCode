@@ -23,6 +23,7 @@ import {
 	MOBILE_SETTING_VOICE_LANGUAGE, MOBILE_SHARED_SETTING_KEYS, MobileSettings, mobileStateDir, sharedSettingsOf,
 } from '../../node/picodeMobile/settings.js';
 import { describeTranscription } from '../../node/picodeMobile/transcribe.js';
+import { emptyTasks, parseTasksSnapshot, sameTasks, type MobileTasksSnapshot } from '../../node/picodeMobile/tasks.js';
 import { emptyWorkspaces, parseWorkspacesSnapshot, readMobileWorkspaces, sameWorkspaces, writeMobileWorkspaces, type MobileWorkspacesSnapshot } from '../../node/picodeMobile/workspaces.js';
 import { BridgeSupervisor, BridgeState } from '../../node/picodeMobile/supervisor.js';
 import { unref } from '../../node/picodeMobile/unref.js';
@@ -61,6 +62,8 @@ const EDITOR_PROMPT_CHANNEL = 'vscode:picodeMobileEditorPrompt';
 const EDITOR_PLAN_CHANNEL = 'vscode:picodeMobileEditorPlan';
 const EDITOR_PROMPT_RESULT_CHANNEL = 'vscode:picodeMobileEditorPromptResult';
 const SET_WORKSPACES_CHANNEL = 'vscode:picodeMobileSetWorkspaces';
+/** Each window reports the tasks and agents PiCode is running, for the phone's Tasks screen. */
+const SET_TASKS_CHANNEL = 'vscode:picodeMobileSetTasks';
 /** Transcripts the phone's own sessions are writing right now, so the editor shows them in step without writing them. */
 const PHONE_FILES_CHANNEL = 'vscode:picodeMobilePhoneFiles';
 /** Read-only view of which transcription backend the mobile bridge will use (never any API key). */
@@ -182,10 +185,21 @@ export class PicodeMobileController extends Disposable {
 			return next;
 		});
 		this._register(toDisposable(() => validatedIpcMain.removeHandler(SET_WORKSPACES_CHANNEL)));
+		validatedIpcMain.handle(SET_TASKS_CHANNEL, async (_event, snapshot: unknown) => {
+			const next = parseTasksSnapshot(snapshot);
+			if (!sameTasks(next, this.tasks)) {
+				this.tasks = next;
+				// The tasks are live state, not saved on disk: a restarted bridge starts empty and the next report fills it.
+				this.supervisor.updateTasks(next);
+			}
+			return next;
+		});
+		this._register(toDisposable(() => validatedIpcMain.removeHandler(SET_TASKS_CHANNEL)));
 		this.apply();
 	}
 
 	private workspaces: MobileWorkspacesSnapshot = emptyWorkspaces();
+	private tasks: MobileTasksSnapshot = emptyTasks();
 
 	private readonly heldByWindow = new Map<number, string[]>();
 	private readonly editorPrompts = new Map<string, { readonly resolve: (ok: boolean) => void; readonly timer: ReturnType<typeof setTimeout>; waiting: number }>();
@@ -283,7 +297,7 @@ export class PicodeMobileController extends Disposable {
 			this.setupProblem = config.problem;
 			this.publish(this.currentState());
 		} else {
-			this.supervisor.start({ ...config, workspaces: this.workspaces });
+			this.supervisor.start({ ...config, workspaces: this.workspaces, tasks: this.tasks });
 		}
 	}
 

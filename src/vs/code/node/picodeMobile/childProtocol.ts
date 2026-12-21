@@ -10,6 +10,7 @@
  */
 
 import { normalizeSharedSettings, type MobileSharedSettings } from './sharedSettings.js';
+import { parseTasksSnapshot, type MobileTasksSnapshot } from './tasks.js';
 import type { TunnelStatus } from './tunnel.js';
 import type { MobileWorkspacesSnapshot } from './workspaces.js';
 
@@ -33,6 +34,8 @@ export interface BridgeChildConfig {
 	readonly shared?: MobileSharedSettings;
 	/** Workspace/project open in PiCode right now; the phone's sessions list mirrors it. */
 	readonly workspaces?: MobileWorkspacesSnapshot;
+	/** Tasks and agents PiCode is running right now, as last reported by the window. */
+	readonly tasks?: MobileTasksSnapshot;
 }
 
 /** A paired phone, as the windows show it. No token, no hash. */
@@ -68,6 +71,8 @@ export type ControllerMessage =
 	| { readonly type: 'shared_settings'; readonly settings: MobileSharedSettings }
 	/** PiCode switched workspace/project: allowed roots and the sessions/history scope change without restarting the bridge. */
 	| { readonly type: 'workspaces'; readonly workspaces: MobileWorkspacesSnapshot; readonly roots: readonly string[] }
+	/** The tasks PiCode is running changed: the bridge keeps the latest list and tells connected phones. */
+	| { readonly type: 'tasks'; readonly tasks: MobileTasksSnapshot }
 	| { readonly type: 'request'; readonly id: string; readonly call: ChildCall }
 	/** Transcript files that a chat open in PiCode holds right now: the phone may not write to them. */
 	| { readonly type: 'held'; readonly files: readonly string[] }
@@ -159,6 +164,9 @@ export function parseControllerMessage(value: unknown): ControllerMessage | unde
 		&& typeof m['workspaces'] === 'object' && m['workspaces'] !== null
 		&& Array.isArray((m['workspaces'] as Record<string, unknown>)['workspaces'])) {
 		return { type: 'workspaces', workspaces: m['workspaces'] as MobileWorkspacesSnapshot, roots: m['roots'] as string[] };
+	}
+	if (m['type'] === 'tasks' && typeof m['tasks'] === 'object' && m['tasks'] !== null) {
+		return { type: 'tasks', tasks: parseTasksSnapshot(m['tasks']) };
 	}
 	if (m['type'] === 'request' && typeof m['id'] === 'string' && m['id'].length > 0 && m['id'].length <= 64 && typeof m['call'] === 'object' && m['call'] !== null) {
 		const call = m['call'] as Record<string, unknown>;
