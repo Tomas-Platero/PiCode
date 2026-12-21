@@ -1,6 +1,10 @@
 {
 	"versions": [
 		{
+			"version": "5.0.2",
+			"notes": "### ­ƒÉø Fixed\n\n- keep the Plan switch in sight in a narrow chat bar\n- tasks and agents show in Status again in both layouts, with a setting to keep them above the chat instead"
+		},
+		{
 			"version": "5.0.1",
 			"notes": "### 🐛 Fixed\n\n- humanize texts in every language (5.0.1)\n- polish Spanish copy and localize the sign-in email suffix\n- align Turkish setup labels and phrasing\n- use formal Turkish in the setup window\n- simplify English messages and update mobile docs\n- normalize tone and terminology across all surfaces\n- pick the phone session model from a list and drop Tailscale wording\n- use formal Turkish in the labels quoted by What's New\n- clarify copy and align tone in all languages\n- make account and mobile wording simpler in all languages\n- keep the bridge running when workspace folders repeat a manual folder"
 		},
@@ -115,10 +119,6 @@
 		{
 			"version": "3.1.15",
 			"notes": "### ✨ New\n\n- **Say it quickly, PiCode makes it clear.** Start typing and a ✨ appears next to Send. Tap it and PiCode turns your quick note into a clear request, bringing in the files, errors and decisions from this chat and your project's memory, so you don't have to repeat them.\n- **Your words stay yours.** Nothing is sent: the new version waits in the box for you to read and change, and Ctrl+Z brings your words back. Prefer a cleaner box? Hide the button in *Settings › Chat and agent* and keep using Ctrl+Alt+E."
-		},
-		{
-			"version": "3.1.14",
-			"notes": "### 🐛 Fixed\n\n- **No more pile of permission cards.** When your workspace has several projects, PiCode looks into any of them without asking. For other folders it asks once, in plain words, even if several steps need the same place.\n- **Super YOLO, one click away.** *Settings › Gentle AI* now offers Super YOLO for new chats: PiCode never asks, except before touching private files like keys and passwords.\n- **Settings that speak plainly.** We went through every Settings page: each option now says what it does, nothing technical gets in the way, and it all reads naturally in your language.\n- **PiCode, everywhere.** The editor, the setup, What's New and the website now simply say PiCode. When the agent behind it needs a mention, it is the built-in agent or the one on your computer."
 		}
 	]
 }
