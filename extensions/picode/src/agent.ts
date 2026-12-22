@@ -50,6 +50,7 @@ import { COMPUTER_ACTION_TOOL, COMPUTER_SCREENSHOT_TOOL, COMPUTER_SETTING, COMPU
 import { createComputerHelper, type ComputerHelper } from './computer-helper';
 import { isMemoryTool, isMemoryWriteCall, memoryCard, memoryCardData, memoryToolCard, type MemoryCard, type MemoryCardState } from './memory-cards';
 import { LateTurnCollector, type LateTurnEvent } from './late-turn';
+import { commandCardFiles } from './command-card-files';
 import { showLiveOutput } from './live-output-panel';
 import { AgentCardBook, agentsBlock, commandCardBlock, CommandCardBook, isSubagentTool, jobCardBlock, JobCardBook, toolActivity, type AgentCardRow, type CommandCardRow, type JobCardRow } from './agent-cards';
 import { TODO_TOOL_NAME, TodoTracker, todoFromResult, type TodoBoard } from './agent-todo';
@@ -2264,7 +2265,7 @@ const OPEN_JOB_OUTPUT_COMMAND = 'picode.jobs.openOutput';
 /** The command a shell command's live card in the chat calls to read its row. */
 const COMMAND_CARD_COMMAND = 'picode.cmds.card';
 
-/** Where finished command cards are kept, so a reopened chat still has its output. */
+/** Where PiCode 5.0.6 kept the finished command cards, before each got a file of its own. */
 const COMMAND_CARDS_KEY = 'picode.commandCards';
 
 /** The shell commands running now (and just ended) in each chat, for their live cards. */
@@ -2272,8 +2273,8 @@ const commandRuns = new CommandRunTracker();
 
 /** The command cards this window finished. Kept in memory until activation hands it the editor's storage. */
 let commandCards = new CommandCardBook((() => {
-	let value: Record<string, CommandCardRow> | undefined;
-	return { get: () => value, set: (next: Record<string, CommandCardRow>) => { value = next; } };
+	const value = new Map<string, CommandCardRow>();
+	return { get: (key: string) => value.get(key), set: (key: string, row: CommandCardRow) => { value.set(key, row); } };
 })());
 
 /** One running command as its card reads it. */
@@ -2354,10 +2355,16 @@ function registerAgentCards(context: vscode.ExtensionContext): void {
 		get: () => context.globalState.get<Record<string, JobCardRow>>(JOB_CARDS_KEY),
 		set: value => { void context.globalState.update(JOB_CARDS_KEY, value); },
 	});
-	commandCards = new CommandCardBook({
-		get: () => context.globalState.get<Record<string, CommandCardRow>>(COMMAND_CARDS_KEY),
-		set: value => { void context.globalState.update(COMMAND_CARDS_KEY, value); },
-	});
+	const commandCardStore = commandCardFiles(path.join(context.globalStorageUri.fsPath, 'command-cards'), line => console.error(`[pi] ${line}`));
+	commandCards = new CommandCardBook(commandCardStore);
+	// PiCode 5.0.6 kept them all in one capped entry: move what it holds into the files.
+	const legacyCards = context.globalState.get<Record<string, CommandCardRow>>(COMMAND_CARDS_KEY);
+	if (legacyCards !== undefined) {
+		for (const [key, row] of Object.entries(legacyCards)) {
+			commandCardStore.set(key, row);
+		}
+		void context.globalState.update(COMMAND_CARDS_KEY, undefined);
+	}
 	context.subscriptions.push(vscode.commands.registerCommand(AGENT_CARD_ROWS_COMMAND, (chat: unknown, since: unknown) =>
 		typeof chat === 'string' && typeof since === 'number' ? agentCards.rows(chat, since, gentleAgents.current(chat), chat) : []));
 	context.subscriptions.push(vscode.commands.registerCommand(JOB_CARD_COMMAND, (chat: unknown, key: unknown) =>

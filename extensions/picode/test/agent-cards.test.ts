@@ -6,6 +6,10 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { commandCardFiles } from '../src/command-card-files.ts';
 import { AgentCardBook, agentActivity, agentCardRows, commandCardBlock, CommandCardBook, fencedBlock, isSubagentTool, jobCardBlock, JobCardBook, shortRole, stepLabel, toolActivity, type AgentCardRow, type CommandCardRow, type JobCardRow } from '../src/agent-cards.ts';
 import type { AgentTaskRow } from '../src/gentle-agents-store.ts';
 
@@ -100,12 +104,30 @@ test('a command block names its chat, call and command, and its ending is kept f
 	assert.equal(block.match(/```/g)?.length, 2);
 	assert.deepEqual(JSON.parse(block.split('\n')[3]), { chat: 'pi:/chat-1', id: 'call-7', command: 'npm test', startedAt: 2_000 });
 
-	let value: Record<string, CommandCardRow> | undefined;
-	const book = new CommandCardBook({ get: () => value, set: next => { value = next; } });
+	const stored = new Map<string, CommandCardRow>();
+	const storage = { get: (key: string) => stored.get(key), set: (key: string, next: CommandCardRow) => { stored.set(key, next); } };
+	const book = new CommandCardBook(storage);
 	book.keep('pi:/chat-1', 'call-7', { outcome: 'finished', command: 'npm test', output: 'ok', startedAt: 2_000, endedAt: 5_000 });
-	const reopened = new CommandCardBook({ get: () => value, set: next => { value = next; } });
+	const reopened = new CommandCardBook(storage);
 	assert.equal(reopened.get('pi:/chat-1', 'call-7')?.output, 'ok');
 	assert.equal(reopened.get('pi:/chat-1', 'other'), undefined);
+});
+
+test('an old command card keeps its ending however many commands ran after it', () => {
+	const directory = mkdtempSync(join(tmpdir(), 'picode-cards-'));
+	try {
+		const book = new CommandCardBook(commandCardFiles(directory));
+		for (let n = 0; n < 500; n++) {
+			book.keep('pi:/chat-1', `call-${n}`, { outcome: n === 0 ? 'failed' : 'finished', output: `out ${n}` });
+		}
+		book.keep('pi:/chat-2', 'call-0', { outcome: 'finished', output: 'x'.repeat(10_000) });
+		const reopened = new CommandCardBook(commandCardFiles(directory));
+		assert.deepEqual(reopened.get('pi:/chat-1', 'call-0'), { outcome: 'failed', output: 'out 0' });
+		assert.equal(reopened.get('pi:/chat-2', 'call-0')?.output?.length, 4_000);
+		assert.equal(reopened.get('pi:/chat-1', 'missing'), undefined);
+	} finally {
+		rmSync(directory, { recursive: true, force: true });
+	}
 });
 
 test('the steps of a turn are said as what pi did, never as a bare tool name', () => {

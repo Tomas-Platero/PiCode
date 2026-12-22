@@ -370,13 +370,14 @@ export interface CommandCardRow {
 	readonly endedAt?: number;
 }
 
-/** Where finished command cards are kept between windows. */
-export interface CommandCardStorage {
-	get(): Record<string, CommandCardRow> | undefined;
-	set(value: Record<string, CommandCardRow>): void;
-}
+/** How much of a finished command's output is kept. */
+const KEPT_OUTPUT_CHARS = 4_000;
 
-const KEPT_COMMAND_CARDS = 200;
+/** Where finished command cards are kept between windows, one entry per card. */
+export interface CommandCardStorage {
+	get(key: string): CommandCardRow | undefined;
+	set(key: string, row: CommandCardRow): void;
+}
 
 /** The ending of each command card this window showed, so a reopened chat still has its output. */
 export class CommandCardBook {
@@ -387,27 +388,15 @@ export class CommandCardBook {
 	}
 
 	get(chat: string, id: string): CommandCardRow | undefined {
-		return this.storage.get()?.[`${chat}|${id}`];
+		return this.storage.get(`${chat}|${id}`);
 	}
 
-	/** Keeps a command's ending for its card, capped so the shown store stays small. */
+	/** Keeps a command's ending for its card, with the end of its output so each entry stays small. */
 	keep(chat: string, id: string, row: CommandCardRow): void {
-		const kept = { ...(this.storage.get() ?? {}) };
-		const key = `${chat}|${id}`;
-		const clipped: CommandCardRow = {
+		this.storage.set(`${chat}|${id}`, {
 			...row,
-			...(row.output === undefined || row.output.length <= 4_000 ? {} : { output: `…\n${row.output.slice(row.output.length - 3_998)}` }),
-		};
-		if (JSON.stringify(kept[key]) === JSON.stringify(clipped)) {
-			return;
-		}
-		delete kept[key];
-		kept[key] = clipped;
-		const keys = Object.keys(kept);
-		for (const old of keys.slice(0, Math.max(0, keys.length - KEPT_COMMAND_CARDS))) {
-			delete kept[old];
-		}
-		this.storage.set(kept);
+			...(row.output === undefined || row.output.length <= KEPT_OUTPUT_CHARS ? {} : { output: `…\n${row.output.slice(row.output.length - KEPT_OUTPUT_CHARS + 2)}` }),
+		});
 	}
 }
 
