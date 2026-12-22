@@ -4,7 +4,8 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { cleanEnhanced, enhanceDraft } from '../enhance.js';
@@ -69,6 +70,7 @@ process.stdin.on('end', () => process.exit(0));
 		assert.ok(args.includes('--no-extensions'));
 		assert.deepEqual(args.slice(args.indexOf('--model'), args.indexOf('--model') + 2), ['--model', 'test/m1']);
 	} finally {
-		rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
+		// The helper process may still be leaving its folder; only the async `rm` retries that on Windows.
+		await rm(dir, { recursive: true, force: true, maxRetries: 40, retryDelay: 50 });
 	}
 });
