@@ -220,6 +220,13 @@ jobs:
         working-directory: .
         run: node_modules/.bin/tsc -p extensions/picode/tsconfig.test.json
 
+      # The editor's own `node:test` suites and the phone bridge's: no other step runs them.
+      - name: Editor and phone bridge tests
+        shell: bash
+        run: |
+          node build/checks.mjs test-workbench-pure
+          node build/checks.mjs test-mobile-bridge
+
       # What the connector writes into pi's `mcp.json`, through pi's own
       # validator: an entry pi refuses is a server that is configured and
       # silently does nothing.
