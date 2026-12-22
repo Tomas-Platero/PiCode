@@ -95,3 +95,17 @@ test('a command that ends with no final snapshot keeps the output it streamed', 
 	assert.equal(finished?.outcome, 'failed');
 	assert.equal(finished?.output, 'linting…\n');
 });
+
+test('a command still open when its turn ends is closed as failed, only in its own chat', () => {
+	const tracker = new CommandRunTracker();
+	tracker.start('call-1', 'npm test', 1_000, 'chat-a');
+	tracker.update('call-1', 'half way\n', 'chat-a');
+	tracker.start('call-2', 'npm run lint', 1_000, 'chat-b');
+
+	const left = tracker.endAll('chat-a', 3_000);
+
+	assert.deepEqual(left, [{ id: 'call-1', command: 'npm test', output: 'half way\n', startedAt: 1_000, endedAt: 3_000, outcome: 'failed' }]);
+	assert.equal(tracker.get('chat-a', 'call-1')?.outcome, 'failed');
+	assert.equal(tracker.get('chat-b', 'call-2')?.outcome, 'running');
+	assert.deepEqual(tracker.endAll('chat-a', 4_000), []);
+});

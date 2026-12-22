@@ -165,6 +165,12 @@ export class CommandRunTracker {
 		return run;
 	}
 
+	/** Closes as failed whatever a chat still has open: a turn that ended will not report them any more. */
+	endAll(owner: string, endedAt: number): CommandRun[] {
+		const open = [...this.running.values()].filter(entry => entry.owner === owner);
+		return open.flatMap(entry => this.end(entry.run.id, 'failed', undefined, endedAt, owner) ?? []);
+	}
+
 	get(owner: string, id: string): CommandRun | undefined {
 		const active = this.running.get(this.keyOf(owner, id));
 		if (active !== undefined) {

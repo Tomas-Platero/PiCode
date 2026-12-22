@@ -1221,6 +1221,12 @@ export async function runTurn(session: PiSession, prompt: string, stream: vscode
 		void cancellation;
 	}).finally(() => {
 		sessionsInChatTurn.delete(session);
+		// A turn that failed may never hear how its command ended: its card must not spin for ever.
+		if (turn.chatKey !== undefined) {
+			for (const left of commandRuns.endAll(turn.chatKey, Date.now())) {
+				commandCards.keep(turn.chatKey, left.id, commandCardRowOf(left));
+			}
+		}
 		// Agents launched after this answer closed belong to a later card, not to this one.
 		if (agentsCardShown && turn.chatKey !== undefined) {
 			agentCards.close(turn.chatKey, Date.now());
