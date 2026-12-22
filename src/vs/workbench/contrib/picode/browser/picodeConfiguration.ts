@@ -500,7 +500,9 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration).regis
 		// Switched from the Account window's sync list; the connector backs the recent chats up in the
 		// background while it is on. It must stay registered (not `included: false`): a setting hidden
 		// that way is dropped from the registry and the editor refuses to write it.
+		// Application scope: a folder's settings must not be able to send the chats to the cloud.
 		'picode.sync.chats': {
+			scope: ConfigurationScope.APPLICATION,
 			type: 'boolean',
 			default: false,
 			description: localize('picodeSyncChatsDescription', "Your chats of the last 7 days."),
@@ -539,9 +541,12 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration).regis
 		// account provider (which trades it for its own session and clears it). Nobody types here.
 		// The session the setup minted, waiting for the editor's first start (which moves it into
 		// encrypted storage and clears these).
+		// All `picode.account.*` keys are application scoped: only the user's own settings can carry a
+		// session, never the settings of an opened folder.
 		// Published by the editor on every auth change so any other surface (PiCode's setup window)
 		// can show the same truth. Empty means signed out.
 		'picode.account.sessionEmail': {
+			scope: ConfigurationScope.APPLICATION,
 			// Internal hand-over between the setup window and the editor: readable, never edited by hand.
 			included: false,
 			type: 'string',
@@ -549,15 +554,17 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration).regis
 			markdownDescription: localize('picode.account.sessionEmail', "Written by the editor: the account it is signed in with, or empty. Read by PiCode's setup window."),
 		},
 		'picode.account.pendingRefreshToken': {
+			scope: ConfigurationScope.APPLICATION,
 			// Internal hand-over between the setup window and the editor: readable, never edited by hand.
 			included: false,
 			type: 'string',
 			default: '',
 			markdownDescription: localize('picode.account.pendingRefreshToken', "Session left by PiCode's setup. The editor adopts it on start and clears it."),
 		},
-		'picode.account.pendingUid': { type: 'string', default: '', included: false },
-		'picode.account.pendingEmail': { type: 'string', default: '', included: false },
+		'picode.account.pendingUid': { type: 'string', default: '', included: false, scope: ConfigurationScope.APPLICATION },
+		'picode.account.pendingEmail': { type: 'string', default: '', included: false, scope: ConfigurationScope.APPLICATION },
 		'picode.account.pendingCode': {
+			scope: ConfigurationScope.APPLICATION,
 			// Internal hand-over between the setup window and the editor: readable, never edited by hand.
 			included: false,
 			type: 'string',
@@ -565,6 +572,7 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration).regis
 			markdownDescription: localize('picode.account.pendingCode', "One-time code from a sign-in completed in PiCode's setup. The editor redeems it once and clears it."),
 		},
 		'picode.account.signOutOnStart': {
+			scope: ConfigurationScope.APPLICATION,
 			// Internal hand-over between the setup window and the editor: readable, never edited by hand.
 			included: false,
 			type: 'boolean',
@@ -572,6 +580,7 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration).regis
 			markdownDescription: localize('picode.account.signOutOnStart', "Set by PiCode's setup when you signed out there. The editor drops its PiCode session on start and clears it."),
 		},
 		'picode.account.signInOnStart': {
+			scope: ConfigurationScope.APPLICATION,
 			// Internal hand-over between the setup window and the editor: readable, never edited by hand.
 			included: false,
 			type: 'boolean',

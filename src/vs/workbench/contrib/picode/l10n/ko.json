@@ -1406,6 +1406,7 @@
 	"picodeSafeCopiesDesc": "PiCode가 바꾼 파일의 복사본을 클라우드에 보관해 어느 컴퓨터에서든 되찾을 수 있어요. 키나 비밀번호가 든 파일은 이 컴퓨터에만 남아요. PiCode Pro 기능이에요.",
 	"picodeCloudMemorySetting": "모든 컴퓨터에서 같은 메모리 (Pro)",
 	"picodeCloudMemoryDesc": "메모리 전체가 다른 컴퓨터로 함께 옮겨져요. PiCode와 이 메모리를 함께 쓰는 다른 AI 도구에 보낸 메시지도 포함돼요. PiCode Pro 기능이에요.",
+	"picodeWhatsNew.fix.folderAccount": "**프로젝트 설정으로 더 이상 계정이 바뀌지 않습니다.** 누가 로그인되어 있는지, 채팅을 클라우드에 복사할지는 이제 내 설정에서만 읽습니다. 다른 사람의 프로젝트를 연다면 업데이트하세요.",
 	"picodeWhatsNew.fix.agent1110": "**내장 에이전트가 새 버전이 됐어요.** 이제 Anthropic 계정으로 Claude Opus 5.6과 Claude Sonnet 5.6을 고를 수 있고, Google AI Ultra 요금제는 Gemini Helium으로 시작해요.",
 	"picodeWhatsNew.fix.commandCards": "**채팅의 명령 카드가 결과를 기억해요.** 예전 대화를 열어도 각 명령이 성공했는지와 출력의 끝부분이 그대로 보여요. 그리고 카드가 속한 메시지가 실패해도 카드가 *실행 중*에 멈춰 있지 않아요.",
 	"picodeWhatsNew.fix.liveOutput": "**백그라운드 작업과 명령은 실행 중에도 출력을 보여 줍니다.** 긴 작업이나 터미널 명령을 시작하면 채팅에 바로 시간과 출력 내용이 담긴 카드가 나타납니다. 끝나면 같은 카드에서 결과를 알려 주고, *출력 보기*를 누르면 계속 업데이트되는 패널에서 볼 수 있어요.",

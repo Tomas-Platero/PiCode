@@ -24,6 +24,10 @@ export interface IWhatsNewFix {
 export function whatsNewFixes(): readonly IWhatsNewFix[] {
 	return [
 		{
+			since: '5.0.8',
+			text: localize('picodeWhatsNew.fix.folderAccount', "**A project's settings can no longer change your account.** Who is signed in and whether your chats are copied to the cloud are now read only from your own settings. If you open projects from other people, update."),
+		},
+		{
 			since: '5.0.7',
 			text: localize('picodeWhatsNew.fix.commandCards', "**Command cards in the chat remember how they ended.** Open an old conversation and each command still shows whether it worked and the end of its output. A card also stops showing *Running* if the message it belonged to fails."),
 		},

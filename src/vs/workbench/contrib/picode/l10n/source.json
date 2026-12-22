@@ -1406,6 +1406,7 @@
 	"picodeSafeCopiesDesc": "Keep a copy in the cloud of the files PiCode changes, so you can get them back on any computer. Files with keys or passwords stay on this one. Part of PiCode Pro.",
 	"picodeCloudMemorySetting": "Your memory on every computer (Pro)",
 	"picodeCloudMemoryDesc": "Everything in your memory travels to your other computers, including the messages you've written to PiCode and to other AI tools that share it. Part of PiCode Pro.",
+	"picodeWhatsNew.fix.folderAccount": "**A project's settings can no longer change your account.** Who is signed in and whether your chats are copied to the cloud are now read only from your own settings. If you open projects from other people, update.",
 	"picodeWhatsNew.fix.agent1110": "**A new version of the built-in agent.** Claude Opus 5.6 and Claude Sonnet 5.6 are now available with an Anthropic account, and the Google AI Ultra plan starts with Gemini Helium.",
 	"picodeWhatsNew.fix.commandCards": "**Command cards in the chat remember how they ended.** Open an old conversation and each command still shows whether it worked and the end of its output. A card also stops showing *Running* if the message it belonged to fails.",
 	"picodeWhatsNew.fix.liveOutput": "**Background jobs and commands show their output while they run.** Starting a long job or a shell command now draws a card in the chat from the start, with the time and the output it prints. When it ends, the same card says how it went, and *Show output* opens it in a panel that keeps updating.",
