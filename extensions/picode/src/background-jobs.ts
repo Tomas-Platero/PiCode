@@ -21,6 +21,9 @@
  * No `vscode` import, so `node --test` runs this file directly.
  */
 
+/** How a job that is no longer running ended. */
+export type JobOutcome = 'finished' | 'failed' | 'stopped';
+
 /** One background job from its start until its completion. */
 export interface BackgroundJob {
 	/** The job's number, as the start's result named it ("Started background job 3"). */
@@ -33,6 +36,10 @@ export interface BackgroundJob {
 	readonly outputPath?: string;
 	/** When the start was seen, in the same clock the caller passed in. */
 	readonly startedAt: number;
+	/** How it ended, once a completion closed it. */
+	readonly outcome?: JobOutcome;
+	/** The last lines of its output, when the completion carried them. */
+	readonly tail?: string;
 }
 
 /** What a job's start carries: the number and the call's own facts. */
@@ -51,6 +58,10 @@ export interface BackgroundJobCompletion {
 	readonly label?: string;
 	/** The command the job ran, read from the message's `Command:` line. */
 	readonly command?: string;
+	/** How it ended; a completion that says nothing is taken as finished. */
+	readonly outcome?: JobOutcome;
+	/** The last lines of output, when the message carried them. */
+	readonly tail?: string;
 }
 
 /** A JSON object from an unknown value, or `undefined` when it is not one. */
@@ -107,34 +118,41 @@ export class BackgroundJobTracker {
 	 * The completion's `id` is matched against the starts' job numbers first; when there is
 	 * no such job, the completion's label and command are matched against the open jobs'
 	 * — the two facts a completion repeats from its start. The first matching job closes.
+	 * Returns the closed job, so a caller can remember how it ended.
 	 */
-	complete(completion: BackgroundJobCompletion, endedAt: number = Date.now(), owner?: string): void {
+	complete(completion: BackgroundJobCompletion, endedAt: number = Date.now(), owner?: string): (BackgroundJob & { readonly endedAt: number }) | undefined {
 		const open = [...this.jobs].filter(([, job]) => owner === undefined || this.owners.get(job) === owner);
 		const byId = open.find(([, job]) => job.jobNumber === completion.id);
 		if (byId !== undefined) {
-			this.close(byId[0], endedAt);
-			return;
+			return this.close(byId[0], endedAt, completion);
 		}
 		for (const [key, job] of open) {
 			const labelMatches = completion.label !== undefined && completion.label === job.label;
 			const commandMatches = completion.command !== undefined && completion.command === job.command;
 			if (labelMatches || commandMatches) {
-				this.close(key, endedAt);
-				return;
+				return this.close(key, endedAt, completion);
 			}
 		}
+		return undefined;
 	}
 
 	/** Takes a job out of the running ones and keeps it among the last that ended. */
-	private close(key: string, endedAt: number): void {
+	private close(key: string, endedAt: number, completion: BackgroundJobCompletion): (BackgroundJob & { readonly endedAt: number }) | undefined {
 		const job = this.jobs.get(key);
 		this.jobs.delete(key);
-		if (job !== undefined) {
-			const ended = { ...job, endedAt };
-			this.owners.set(ended, this.owners.get(job) ?? '');
-			this.ended.unshift(ended);
-			this.ended.length = Math.min(this.ended.length, ENDED_JOBS_KEPT);
+		if (job === undefined) {
+			return undefined;
 		}
+		const ended = {
+			...job,
+			endedAt,
+			outcome: completion.outcome ?? 'finished',
+			...(completion.tail === undefined ? {} : { tail: completion.tail }),
+		};
+		this.owners.set(ended, this.owners.get(job) ?? '');
+		this.ended.unshift(ended);
+		this.ended.length = Math.min(this.ended.length, ENDED_JOBS_KEPT);
+		return ended;
 	}
 
 	/** The jobs that ended most recently, newest first — what the Tasks block lists as done. */

@@ -15,11 +15,13 @@
  */
 
 import type { AgentTaskRow } from './gentle-agents-store.ts';
-import type { GentleJob } from './background-jobs.ts';
+import type { GentleJob, JobOutcome } from './background-jobs.ts';
+import type { JobCardRef } from './background-cards.ts';
 import { l10n } from './l10n.ts';
 
 export const AGENTS_BLOCK = 'picode-agents';
 export const JOB_BLOCK = 'picode-job';
+export const CMD_BLOCK = 'picode-cmd';
 export const STEPS_BLOCK = 'picode-steps';
 
 /** gentle-pi's subagent tools: launching, waiting for and listing agents. The agents card shows them all. */
@@ -269,6 +271,144 @@ export function jobBlock(job: GentleJob): string {
 		outcome: job.outcome,
 		...(job.outputPath === undefined ? {} : { output: job.outputPath }),
 	});
+}
+
+/**
+ * The live card of a background job: the block the chat draws itself from the job's start until it
+ * ends. It only names the chat and the job — the rows are read from the connector as the job runs
+ * (`picode.jobs.card`), so the same card goes from running to done, with the output it printed.
+ */
+export function jobCardBlock(ref: JobCardRef): string {
+	return fencedBlock(JOB_BLOCK, {
+		chat: ref.chat,
+		key: ref.key,
+		...(ref.label === undefined ? {} : { label: ref.label }),
+		...(ref.command === undefined ? {} : { command: ref.command }),
+		...(ref.output === undefined ? {} : { output: ref.output }),
+		...(ref.startedAt === undefined ? {} : { startedAt: ref.startedAt }),
+	});
+}
+
+/** A background job card's row, as the connector answers it and the chat draws it. */
+export interface JobCardRow {
+	readonly outcome: 'running' | JobOutcome;
+	readonly label?: string;
+	readonly command?: string;
+	readonly output?: string;
+	readonly startedAt?: number;
+	readonly endedAt?: number;
+	readonly tail?: string;
+}
+
+/** Where finished job cards are kept between windows: the extension's memento, or a map in tests. */
+export interface JobCardStorage {
+	get(): Record<string, JobCardRow> | undefined;
+	set(value: Record<string, JobCardRow>): void;
+}
+
+/** How many finished job cards are kept; older ones fall off first. */
+const KEPT_JOB_CARDS = 200;
+
+/** The finished states of the job cards this window showed, so a reopened chat still draws them done. */
+export class JobCardBook {
+	private readonly storage: JobCardStorage;
+
+	constructor(storage: JobCardStorage) {
+		this.storage = storage;
+	}
+
+	/** The job card for one chat and job, when its ending was kept. */
+	get(chat: string, key: string): JobCardRow | undefined {
+		return this.storage.get()?.[`${chat}|${key}`];
+	}
+
+	/** The kept ending of the job that writes to this output file, whichever chat started it. */
+	byOutput(file: string): JobCardRow | undefined {
+		return Object.values(this.storage.get() ?? {}).find(row => row.output === file);
+	}
+
+	/** Keeps a job's ending for its card, capping how many are remembered. */
+	keep(chat: string, key: string, row: JobCardRow): void {
+		const kept = { ...(this.storage.get() ?? {}) };
+		const id = `${chat}|${key}`;
+		if (JSON.stringify(kept[id]) === JSON.stringify(row)) {
+			return;
+		}
+		delete kept[id];
+		kept[id] = row;
+		const keys = Object.keys(kept);
+		for (const old of keys.slice(0, Math.max(0, keys.length - KEPT_JOB_CARDS))) {
+			delete kept[old];
+		}
+		this.storage.set(kept);
+	}
+}
+
+/** The live card of a shell command the agent runs: which chat and which tool call it is. */
+export interface CommandCardRef {
+	readonly chat: string;
+	readonly id: string;
+	readonly command?: string;
+	readonly startedAt?: number;
+}
+
+export function commandCardBlock(ref: CommandCardRef): string {
+	return fencedBlock(CMD_BLOCK, {
+		chat: ref.chat,
+		id: ref.id,
+		...(ref.command === undefined ? {} : { command: ref.command }),
+		...(ref.startedAt === undefined ? {} : { startedAt: ref.startedAt }),
+	});
+}
+
+/** A shell command's row, as the connector answers it and the chat draws it. */
+export interface CommandCardRow {
+	readonly outcome: 'running' | 'finished' | 'failed';
+	readonly command?: string;
+	readonly output?: string;
+	readonly startedAt?: number;
+	readonly endedAt?: number;
+}
+
+/** Where finished command cards are kept between windows. */
+export interface CommandCardStorage {
+	get(): Record<string, CommandCardRow> | undefined;
+	set(value: Record<string, CommandCardRow>): void;
+}
+
+const KEPT_COMMAND_CARDS = 200;
+
+/** The ending of each command card this window showed, so a reopened chat still has its output. */
+export class CommandCardBook {
+	private readonly storage: CommandCardStorage;
+
+	constructor(storage: CommandCardStorage) {
+		this.storage = storage;
+	}
+
+	get(chat: string, id: string): CommandCardRow | undefined {
+		return this.storage.get()?.[`${chat}|${id}`];
+	}
+
+	/** Keeps a command's ending for its card, capped so the shown store stays small. */
+	keep(chat: string, id: string, row: CommandCardRow): void {
+		const kept = { ...(this.storage.get() ?? {}) };
+		const key = `${chat}|${id}`;
+		const clipped: CommandCardRow = {
+			...row,
+			...(row.output === undefined || row.output.length <= 4_000 ? {} : { output: `…\n${row.output.slice(row.output.length - 3_998)}` }),
+		};
+		if (JSON.stringify(kept[key]) === JSON.stringify(clipped)) {
+			return;
+		}
+		delete kept[key];
+		kept[key] = clipped;
+		const keys = Object.keys(kept);
+		for (const old of keys.slice(0, Math.max(0, keys.length - KEPT_COMMAND_CARDS))) {
+			delete kept[old];
+		}
+		this.storage.set(kept);
+	}
 }
 
 /** The steps of a turn, folded into one line that opens. */

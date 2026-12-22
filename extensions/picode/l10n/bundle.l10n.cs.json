@@ -18,8 +18,6 @@
 	"> PiCode: the answer could not be finished — {0}": "> PiCode: odpověď se nepodařilo dokončit — {0}",
 	"> PiCode: the turn could not finish — {0}": "> PiCode: kolo se nepodařilo dokončit — {0}",
 	"> PiCode: this model has no provider connected. [Open the provider settings](command:workbench.action.openSettings?%5B%22picode.providers%22%5D) to add one.": "> PiCode: k tomuto modelu není připojený žádný poskytovatel. [Otevřete nastavení poskytovatelů](command:workbench.action.openSettings?%5B%22picode.providers%22%5D) a nějakého přidejte.",
-	"A background job failed": "Úloha na pozadí selhala",
-	"A background job finished": "Úloha na pozadí skončila",
 	"A background job of this chat; its report lands in the conversation when it ends.": "Úloha na pozadí tohoto chatu; její zpráva se objeví v konverzaci, až skončí.",
 	"A chat answering now. Several chats can answer at the same time.": "Chat, který právě odpovídá. Několik chatů může odpovídat současně.",
 	"A command PiCode is running is asking": "Příkaz, který PiCode spouští, se ptá",

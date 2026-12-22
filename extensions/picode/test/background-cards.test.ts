@@ -21,8 +21,11 @@ import {
 	backgroundStartFrom,
 	backgroundStartOf,
 	completionFailed,
+	completionOutcome,
 	finishedResultLine,
 	isBackgroundTool,
+	jobCardRefOf,
+	outputTail,
 	runningResultLine,
 } from '../src/background-cards.ts';
 
@@ -179,5 +182,46 @@ test("a monitor's batch of lines is not a job ending", () => {
 test('a gentle-pi job is named by the details of its start', () => {
 	const result = { content: [{ type: 'text', text: 'Running.' }], details: { gentleJobs: { jobId: 'job-1', label: 'ping', status: 'running' } } };
 	assert.deepStrictEqual(backgroundStartFrom(result), { jobNumber: 'job-1', label: 'ping' });
+});
+
+test('a background tool start names a live job card, and a stop opens none', () => {
+	const result = {
+		content: [{ type: 'text', text: 'Running.' }],
+		details: { gentleJobs: { jobId: 'job-1', label: 'npm update in-range deps', status: 'running', outputPath: 'C:/tmp/job-1.log' } },
+	};
+	assert.deepStrictEqual(jobCardRefOf('pi:/chat', 'bash_background', { command: 'npm update', label: 'npm update in-range deps' }, result, 7_000), {
+		chat: 'pi:/chat',
+		key: 'C:/tmp/job-1.log',
+		label: 'npm update in-range deps',
+		command: 'npm update',
+		output: 'C:/tmp/job-1.log',
+		startedAt: 7_000,
+	});
+	const stopped = { details: { gentleJobs: { jobId: 'job-1', label: 'npm update in-range deps', status: 'stopped' } } };
+	assert.equal(jobCardRefOf('pi:/chat', 'job_stop', {}, stopped, 7_000), undefined);
+
+	const legacy = { content: [{ type: 'text', text: 'Started background job 3 (web lint).' }] };
+	assert.deepStrictEqual(jobCardRefOf('pi:/chat', 'background', { command: 'npm run lint', label: 'web lint' }, legacy, 7_000), {
+		chat: 'pi:/chat',
+		key: '3',
+		label: 'web lint',
+		command: 'npm run lint',
+		startedAt: 7_000,
+	});
+	assert.equal(jobCardRefOf('pi:/chat', 'bash', {}, result, 7_000), undefined);
+});
+
+test('a job completion says how it ended', () => {
+	assert.equal(completionOutcome({ summary: '', state: 'exited', exitCode: 0 }), 'finished');
+	assert.equal(completionOutcome({ summary: '', state: 'exited', exitCode: 2 }), 'failed');
+	assert.equal(completionOutcome({ summary: '', state: 'killed' }), 'stopped');
+	assert.equal(completionOutcome({ summary: '' }), 'finished');
+});
+
+test('the output tail keeps the last lines, without terminal colours, capped', () => {
+	const raw = ['\u001b[32mfirst\u001b[39m', 'one', 'two', 'three', 'four', 'five'].join('\n');
+	assert.equal(outputTail(raw, 3), 'three\nfour\nfive');
+	assert.equal(outputTail('  \n\nlast\n\n'), 'last');
+	assert.equal(outputTail('a\nb\nc', 10, 4), '…b\nc');
 });
 

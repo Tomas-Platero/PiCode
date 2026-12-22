@@ -138,6 +138,23 @@ test('the notice of an ended job closes it; a monitor reporting lines does not',
 	assert.strictEqual(gentleJobEndedBy({ customType: 'another', details: details('exited') }), undefined);
 });
 
+test('a completion keeps how the job ended and its output tail for the job card', () => {
+	const tracker = new BackgroundJobTracker();
+	tracker.start({ jobNumber: 'job-1', label: 'npm update', outputPath: 'C:/tmp/job-1.log' }, T0, 'chat-a');
+
+	const closed = tracker.complete({ id: 'job-1', outcome: 'failed', tail: 'last lines' }, T0 + 5, 'chat-a');
+
+	assert.equal(closed?.jobNumber, 'job-1');
+	assert.equal(closed?.outcome, 'failed');
+	assert.equal(closed?.tail, 'last lines');
+	assert.equal(tracker.finished('chat-a')[0]?.outcome, 'failed');
+	assert.equal(tracker.finished('chat-a')[0]?.tail, 'last lines');
+	// A completion that says nothing about the outcome is taken as finished.
+	tracker.start({ jobNumber: 'job-2' }, T0, 'chat-a');
+	assert.equal(tracker.complete({ id: 'job-2' }, T0 + 6, 'chat-a')?.outcome, 'finished');
+	assert.equal(tracker.complete({ id: 'never-open' }, T0 + 7, 'chat-a'), undefined);
+});
+
 test('two chats with a job of the same number keep their own', () => {
 	const tracker = new BackgroundJobTracker();
 	tracker.start({ jobNumber: 'job-1', label: 'first' }, T0, 'chat-a');

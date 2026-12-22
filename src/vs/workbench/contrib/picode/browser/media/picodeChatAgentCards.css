@@ -10,6 +10,7 @@
 
 .picode-agents-card,
 .picode-job-line,
+.picode-job-card,
 .picode-steps {
 	--picode-card-border: color-mix(in srgb, var(--vscode-foreground) 10%, transparent);
 	--picode-card-fill: color-mix(in srgb, var(--vscode-foreground) 3%, transparent);
@@ -23,6 +24,7 @@
 
 .picode-agents-card.hidden,
 .picode-job-line.hidden,
+.picode-job-card.hidden,
 .picode-steps.hidden,
 .picode-steps-list.hidden {
 	display: none;
@@ -238,6 +240,87 @@
 	text-decoration: underline;
 }
 
+.picode-job-line-time {
+	flex: none;
+	font-size: 12px;
+	font-variant-numeric: tabular-nums;
+	color: var(--vscode-descriptionForeground);
+}
+
+/* A background job, from its start until it ends: the same card while it runs and when it ends */
+
+.picode-job-card {
+	border: 1px solid var(--picode-card-border);
+	border-radius: 10px;
+	background: var(--picode-card-fill);
+	overflow: hidden;
+	--picode-job-tone: var(--picode-tone-accent);
+	animation: picode-card-in 220ms ease-out;
+}
+
+.picode-job-card[data-outcome="finished"] {
+	--picode-job-tone: var(--picode-tone-good);
+}
+
+.picode-job-card[data-outcome="failed"] {
+	border-color: color-mix(in srgb, var(--picode-tone-bad) 35%, transparent);
+	--picode-job-tone: var(--picode-tone-bad);
+}
+
+.picode-job-card[data-outcome="stopped"],
+.picode-job-card[data-outcome="unknown"] {
+	--picode-job-tone: var(--vscode-descriptionForeground);
+}
+
+.picode-job-card[data-outcome="running"] {
+	border-color: color-mix(in srgb, var(--picode-tone-accent) 35%, transparent);
+}
+
+.picode-job-card .hidden {
+	display: none;
+}
+
+.picode-job-card-header {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 8px 12px;
+}
+
+.picode-job-card-header .picode-job-line-label {
+	font-weight: 600;
+}
+
+.picode-job-card-command {
+	padding: 0 12px 8px;
+	font-family: var(--vscode-editor-font-family, monospace);
+	font-size: 12px;
+	line-height: 1.45;
+	color: var(--vscode-descriptionForeground);
+	white-space: pre-wrap;
+	word-break: break-word;
+}
+
+.picode-job-card-output {
+	margin: 0 12px 10px;
+	padding: 8px 10px;
+	max-height: 180px;
+	overflow: auto;
+	border: 1px solid var(--picode-card-border);
+	border-radius: 6px;
+	background: color-mix(in srgb, var(--vscode-foreground) 4%, transparent);
+	font-family: var(--vscode-editor-font-family, monospace);
+	font-size: 12px;
+	line-height: 1.45;
+	color: var(--vscode-foreground);
+	white-space: pre-wrap;
+	word-break: break-word;
+}
+
+.picode-command-card .picode-job-card-output {
+	max-height: 240px;
+}
+
 /* The folded steps of a turn pi ran on its own */
 
 .picode-steps-toggle {
@@ -284,15 +367,18 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.picode-agents-card {
+	.picode-agents-card,
+	.picode-job-card {
 		animation: none;
 	}
 }
 
-.monaco-workbench.reduce-motion .picode-agents-card {
+.monaco-workbench.reduce-motion .picode-agents-card,
+.monaco-workbench.reduce-motion .picode-job-card {
 	animation: none;
 }
 
-.monaco-workbench.reduce-motion .picode-agents-card .codicon-modifier-spin {
+.monaco-workbench.reduce-motion .picode-agents-card .codicon-modifier-spin,
+.monaco-workbench.reduce-motion .picode-job-card .codicon-modifier-spin {
 	animation: none;
 }

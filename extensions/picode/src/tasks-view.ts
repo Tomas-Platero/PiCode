@@ -239,8 +239,8 @@ class TasksProvider implements vscode.TreeDataProvider<TasksNode> {
 					item.tooltip = node.tooltip;
 				}
 				if (node.openFile !== undefined) {
-					// The editor reloads an open file as it grows, so this is the job's live output.
-					item.command = { command: 'vscode.open', title: vscode.l10n.t('Open live output'), arguments: [vscode.Uri.file(node.openFile)] };
+					// A live panel of its own: reads the job's output as it grows and keeps the status pill.
+					item.command = { command: 'picode.jobs.openOutput', title: vscode.l10n.t('Open live output'), arguments: [node.openFile] };
 				}
 				return item;
 			}

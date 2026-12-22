@@ -31,7 +31,9 @@ function run(collector: LateTurnCollector, events: readonly LateTurnEvent[], cha
 test('a job that ends after the turn becomes one entry: what set it off and what pi said', () => {
 	const turn = run(new LateTurnCollector(), [notice('exited'), { type: 'agent_start' }, say('OK, the job '), say('finished.'), { type: 'message_end', message: { role: 'assistant' } }, { type: 'agent_settled' }]);
 	assert.equal(turn?.request, 'Continued on its own after "UI job" finished');
-	assert.deepEqual(blocks(turn?.answer ?? ''), [{ language: 'picode-job', data: { label: 'UI job', outcome: 'finished', output: 'D:/tmp/job-1.log' } }]);
+	// The job's own card lives where it started and reads its ending live; the late turn only says
+	// what set it off and what pi wrote.
+	assert.deepEqual(blocks(turn?.answer ?? ''), []);
 	assert.match(turn?.answer ?? '', /OK, the job finished\.$/);
 });
 
@@ -94,5 +96,4 @@ test('the line says pi carried on, and how the job that set it off ended', () =>
 test('a job that exits with an error is told apart from one that went well', () => {
 	const turn = run(new LateTurnCollector(), [notice('exited', 1), { type: 'agent_start' }, say('It broke.'), { type: 'agent_settled' }]);
 	assert.equal(turn?.request, 'Continued on its own after "UI job" failed');
-	assert.equal((blocks(turn?.answer ?? '')[0]?.data as { outcome?: string } | undefined)?.outcome, 'failed');
 });

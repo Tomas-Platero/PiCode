@@ -18,8 +18,6 @@
 	"> PiCode: the answer could not be finished — {0}": "> PiCode: 此回答無法完成 — {0}",
 	"> PiCode: the turn could not finish — {0}": "> PiCode: 本輪無法完成 — {0}",
 	"> PiCode: this model has no provider connected. [Open the provider settings](command:workbench.action.openSettings?%5B%22picode.providers%22%5D) to add one.": "> PiCode: 此模型沒有連接提供者。請[開啟提供者設定](command:workbench.action.openSettings?%5B%22picode.providers%22%5D)新增一個。",
-	"A background job failed": "一個背景工作失敗",
-	"A background job finished": "一個背景工作已完成",
 	"A background job of this chat; its report lands in the conversation when it ends.": "此對話的背景工作；結束後報告會出現在對話中。",
 	"A chat answering now. Several chats can answer at the same time.": "正在回答的聊天。多個聊天可以同時回答。",
 	"A command PiCode is running is asking": "PiCode 正在執行的命令在詢問",

@@ -16,6 +16,8 @@ import { IOpenerService } from '../../../../platform/opener/common/opener.js';
 import { registerWorkbenchContribution2, WorkbenchPhase } from '../../../common/contributions.js';
 import { EXPAND_TRAY_COMMAND } from './picodeAgentStatusPill.js';
 import { registerNativeCodeBlockRenderer } from '../../chat/browser/widget/chatContentParts/chatNativeCodeBlocks.js';
+import { JOB_CARD_COMMAND, JOB_CARDS_CHANGED_COMMAND, JOB_OUTPUT_COMMAND, jobCardElapsed, jobCardIsLive, parseJobCardRef, parseJobCardRow, type JobCardRef, type JobCardRow } from '../common/picodeJobCardData.js';
+import { COMMAND_CARD_COMMAND, commandCardElapsed, commandCardIsLive, parseCommandCardRef, parseCommandCardRow, plainCommandOutput, type CommandCardRef, type CommandCardRow } from '../common/picodeCommandCardData.js';
 
 /**
  * The chat's cards for work pi hands off, drawn from the blocks the connector writes into the answer
@@ -24,12 +26,15 @@ import { registerNativeCodeBlockRenderer } from '../../chat/browser/widget/chatC
  * - ` ```picode-agents `: one card for the agents an answer launched, a row per agent with what it is
  *   doing now and for how long. The block only says which chat and from when; the rows are read live
  *   from the connector, which keeps them once every agent has finished.
- * - ` ```picode-job `: one quiet line for a background job that ended.
+ * - ` ```picode-job `: a background job's live card while it runs, with the output it is printing,
+ *   and the same card once it ends. An older block without a chat/job reference is drawn as the
+ *   quiet line of a finished job.
  * - ` ```picode-steps `: the steps of a turn pi ran on its own, folded into one line that opens.
  */
 
 const AGENTS_LANGUAGE = 'picode-agents';
 const JOB_LANGUAGE = 'picode-job';
+const COMMAND_LANGUAGE = 'picode-cmd';
 const STEPS_LANGUAGE = 'picode-steps';
 
 /** The connector's command that answers a card's rows. */
@@ -53,6 +58,10 @@ interface IAgentCardRow {
 /** Fired by the connector whenever the agents move: every card reads its rows again. */
 const onDidChangeAgents = new Emitter<void>();
 CommandsRegistry.registerCommand('picode.agents.cardsChanged', () => onDidChangeAgents.fire());
+
+/** Fired by the connector whenever a background job starts or ends. */
+const onDidChangeJobs = new Emitter<void>();
+CommandsRegistry.registerCommand(JOB_CARDS_CHANGED_COMMAND, () => onDidChangeJobs.fire());
 
 function isActive(row: IAgentCardRow): boolean {
 	return row.state === 'running' || row.state === 'queued' || row.state === 'waiting';
@@ -269,6 +278,243 @@ function renderJobLine(text: string, complete: boolean, openerService: IOpenerSe
 	return { element, dispose: () => store.dispose() };
 }
 
+function jobOutcomeLabel(outcome: JobCardRow['outcome']): string {
+	switch (outcome) {
+		case 'running': return localize('picodeAgentCardRunning', "Running");
+		case 'finished': return localize('picodeJobDone', "Done");
+		case 'failed': return localize('picodeJobFailed', "Failed");
+		case 'stopped': return localize('picodeJobStopped', "Stopped");
+	}
+}
+
+/** Updates a live output box with new text, keeping the view at the bottom unless the reader scrolled up. */
+function updateLiveOutput(output: HTMLElement, text: string, follow: boolean): void {
+	const oldHeight = output.scrollHeight;
+	const oldTop = output.scrollTop;
+	if (output.textContent !== text) {
+		output.textContent = text;
+		if (follow) {
+			output.scrollTop = output.scrollHeight;
+		} else {
+			output.scrollTop = Math.max(0, oldTop + (output.scrollHeight - oldHeight));
+		}
+	}
+	output.classList.toggle('hidden', text.length === 0);
+}
+
+/**
+ * The live card of a background job: from the moment it starts, its label, how it stands, how long
+ * it has been running and the output it is printing, read again while it runs until it ends. The
+ * same card then says how it ended, so the chat never has to follow it to another turn.
+ */
+function renderJobCard(ref: JobCardRef, commandService: ICommandService, openerService: IOpenerService): { element: HTMLElement; dispose(): void } {
+	const store = new DisposableStore();
+	const element = $('.picode-job-card', { role: 'group' });
+	store.add({ dispose: () => element.remove() });
+	const openedAt = Date.now();
+	const header = append(element, $('.picode-job-card-header'));
+	const icon = append(header, $('span.picode-job-line-icon'));
+	icon.setAttribute('aria-hidden', 'true');
+	const label = append(header, $('span.picode-job-line-label'));
+	const pill = append(header, $('span.picode-job-line-pill'));
+	const time = append(header, $('span.picode-job-line-time'));
+	const link = append(header, $('a.picode-job-line-output', { role: 'button', tabIndex: 0 }));
+	link.textContent = localize('picodeJobShowOutput', "Show output");
+	const commandLine = append(element, $('.picode-job-card-command'));
+	const output = append(element, $('pre.picode-job-card-output'));
+
+	let follow = true;
+	store.add(addDisposableListener(output, EventType.SCROLL, () => {
+		follow = output.scrollHeight - output.scrollTop - output.clientHeight <= 24;
+	}));
+	let outputPath: string | undefined;
+	store.add(addDisposableListener(link, EventType.CLICK, () => {
+		if (outputPath === undefined) {
+			return;
+		}
+		const path = outputPath;
+		// The connector opens its live output panel; an older connector without that command still opens the log.
+		Promise.resolve(commandService.executeCommand(JOB_OUTPUT_COMMAND, path, label.textContent ?? undefined))
+			.then(undefined, () => openerService.open(URI.file(path)));
+	}));
+
+	let row: JobCardRow | undefined;
+	let disposed = false;
+
+	const apply = () => {
+		const outcome = row?.outcome;
+		element.dataset.outcome = outcome ?? 'unknown';
+		const iconName = outcome === 'running' ? ThemeIcon.modify(Codicon.loading, 'spin')
+			: outcome === 'failed' ? Codicon.error
+				: outcome === 'stopped' ? Codicon.debugStop
+					: Codicon.terminal;
+		icon.className = `picode-job-line-icon${ThemeIcon.asCSSSelector(iconName)}`;
+		label.textContent = row?.label ?? ref.label ?? ref.command ?? localize('picodeJobBackgroundJob', "Background job");
+		pill.textContent = outcome === undefined ? '' : jobOutcomeLabel(outcome);
+		pill.classList.toggle('hidden', outcome === undefined);
+		const startedAt = row?.startedAt ?? (outcome === 'running' ? ref.startedAt : undefined);
+		const elapsed = startedAt === undefined ? undefined : jobCardElapsed({
+			outcome: outcome ?? 'running',
+			startedAt,
+			...(row?.endedAt === undefined ? {} : { endedAt: row.endedAt }),
+		}, Date.now());
+		time.textContent = elapsed === undefined ? '' : duration(elapsed);
+		time.classList.toggle('hidden', elapsed === undefined);
+		outputPath = row?.output ?? ref.output;
+		link.classList.toggle('hidden', outputPath === undefined || outputPath.length === 0);
+		const command = row?.command ?? ref.command;
+		commandLine.textContent = command ?? '';
+		commandLine.classList.toggle('hidden', command === undefined || command.length === 0);
+		updateLiveOutput(output, row?.tail ?? '', follow);
+	};
+
+	const read = async () => {
+		const answer = await commandService.executeCommand<unknown>(JOB_CARD_COMMAND, ref.chat, ref.key).catch(() => undefined);
+		if (disposed) {
+			return;
+		}
+		row = parseJobCardRow(answer);
+		apply();
+	};
+
+	// A job starts and ends with a push; a burst of pushes reads the row once.
+	let pending: ReturnType<typeof setTimeout> | undefined;
+	store.add(onDidChangeJobs.event(() => {
+		if (pending === undefined) {
+			pending = setTimeout(() => {
+				pending = undefined;
+				if (!disposed && jobCardIsLive(row, Date.now() - openedAt, STARTING_GRACE_MS)) {
+					void read();
+				}
+			}, 250);
+		}
+	}));
+	// While it runs, the clock and what it prints move every second.
+	const tick = getActiveWindow().setInterval(() => {
+		if (disposed || !jobCardIsLive(row, Date.now() - openedAt, STARTING_GRACE_MS)) {
+			return;
+		}
+		apply();
+		void read();
+	}, 1000);
+	store.add(toDisposable(() => {
+		disposed = true;
+		getActiveWindow().clearInterval(tick);
+		if (pending !== undefined) {
+			clearTimeout(pending);
+		}
+	}));
+
+	apply();
+	void read();
+	return { element, dispose: () => store.dispose() };
+}
+
+/** A job block: the live card when it names a chat and a job, or the old finished line otherwise. */
+function renderJobBlock(text: string, complete: boolean, commandService: ICommandService, openerService: IOpenerService): { element: HTMLElement; dispose(): void } {
+	const ref = complete ? parseJobCardRef(text) : undefined;
+	if (ref !== undefined) {
+		return renderJobCard(ref, commandService, openerService);
+	}
+	return renderJobLine(text, complete, openerService);
+}
+
+function commandOutcomeLabel(outcome: CommandCardRow['outcome']): string {
+	switch (outcome) {
+		case 'running': return localize('picodeAgentCardRunning', "Running");
+		case 'finished': return localize('picodeJobDone', "Done");
+		case 'failed': return localize('picodeJobFailed', "Failed");
+	}
+}
+
+/**
+ * The live card of a shell command: its command, how it stands, how long it has taken, and what it
+ * is printing right now — the whole output, refreshed while it runs and again if the reader scrolls.
+ */
+function renderCommandCard(ref: CommandCardRef, commandService: ICommandService): { element: HTMLElement; dispose(): void } {
+	const store = new DisposableStore();
+	const element = $('.picode-job-card.picode-command-card', { role: 'group' });
+	store.add({ dispose: () => element.remove() });
+	const openedAt = Date.now();
+	const header = append(element, $('.picode-job-card-header'));
+	const icon = append(header, $('span.picode-job-line-icon'));
+	icon.setAttribute('aria-hidden', 'true');
+	const label = append(header, $('span.picode-job-line-label'));
+	const pill = append(header, $('span.picode-job-line-pill'));
+	const time = append(header, $('span.picode-job-line-time'));
+	const output = append(element, $('pre.picode-job-card-output'));
+
+	let follow = true;
+	store.add(addDisposableListener(output, EventType.SCROLL, () => {
+		follow = output.scrollHeight - output.scrollTop - output.clientHeight <= 24;
+	}));
+
+	let row: CommandCardRow | undefined;
+	let disposed = false;
+
+	const apply = () => {
+		const outcome = row?.outcome;
+		element.dataset.outcome = outcome ?? 'unknown';
+		const iconName = outcome === 'running' ? ThemeIcon.modify(Codicon.loading, 'spin')
+			: outcome === 'failed' ? Codicon.error : Codicon.terminal;
+		icon.className = `picode-job-line-icon${ThemeIcon.asCSSSelector(iconName)}`;
+		const command = row?.command ?? ref.command;
+		label.textContent = command ?? localize('picodeCommandRun', "Command");
+		if (command === undefined) {
+			label.removeAttribute('title');
+		} else {
+			label.title = command;
+		}
+		pill.textContent = outcome === undefined ? '' : commandOutcomeLabel(outcome);
+		pill.classList.toggle('hidden', outcome === undefined);
+		const startedAt = row?.startedAt ?? (outcome === 'running' ? ref.startedAt : undefined);
+		const elapsed = row === undefined || startedAt === undefined
+			? undefined
+			: commandCardElapsed({ ...row, startedAt }, Date.now());
+		time.textContent = elapsed === undefined ? '' : duration(elapsed);
+		time.classList.toggle('hidden', elapsed === undefined);
+		updateLiveOutput(output, plainCommandOutput(row?.output ?? ''), follow);
+	};
+
+	const read = async () => {
+		const answer = await commandService.executeCommand<unknown>(COMMAND_CARD_COMMAND, ref.chat, ref.id).catch(() => undefined);
+		if (disposed) {
+			return;
+		}
+		row = parseCommandCardRow(answer);
+		apply();
+	};
+
+	// While it runs, the output is polled closely so the stream reads as it happens.
+	const tick = getActiveWindow().setInterval(() => {
+		if (disposed || !commandCardIsLive(row, Date.now() - openedAt, STARTING_GRACE_MS)) {
+			return;
+		}
+		apply();
+		void read();
+	}, 350);
+	store.add(toDisposable(() => {
+		disposed = true;
+		getActiveWindow().clearInterval(tick);
+	}));
+
+	apply();
+	void read();
+	return { element, dispose: () => store.dispose() };
+}
+
+/** A command block: its live card while the command runs, or a hidden placeholder until complete. */
+function renderCommandBlock(text: string, complete: boolean, commandService: ICommandService): { element: HTMLElement; dispose(): void } {
+	const ref = complete ? parseCommandCardRef(text) : undefined;
+	if (ref !== undefined) {
+		return renderCommandCard(ref, commandService);
+	}
+	const store = new DisposableStore();
+	const element = $('.picode-job-card.hidden');
+	store.add({ dispose: () => element.remove() });
+	return { element, dispose: () => store.dispose() };
+}
+
 function renderSteps(text: string, complete: boolean): { element: HTMLElement; dispose(): void } {
 	const store = new DisposableStore();
 	const element = $('.picode-steps');
@@ -310,7 +556,8 @@ class PicodeChatAgentCardsContribution extends Disposable {
 	) {
 		super();
 		this._register(registerNativeCodeBlockRenderer(AGENTS_LANGUAGE, { render: (text, complete) => renderAgentsCard(text, complete, commandService) }));
-		this._register(registerNativeCodeBlockRenderer(JOB_LANGUAGE, { render: (text, complete) => renderJobLine(text, complete, openerService) }));
+		this._register(registerNativeCodeBlockRenderer(JOB_LANGUAGE, { render: (text, complete) => renderJobBlock(text, complete, commandService, openerService) }));
+		this._register(registerNativeCodeBlockRenderer(COMMAND_LANGUAGE, { render: (text, complete) => renderCommandBlock(text, complete, commandService) }));
 		this._register(registerNativeCodeBlockRenderer(STEPS_LANGUAGE, { render: (text, complete) => renderSteps(text, complete) }));
 	}
 }

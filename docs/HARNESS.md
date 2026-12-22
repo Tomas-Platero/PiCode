@@ -57,7 +57,8 @@ This document describes how it's put together.
 | `agent.ts` | The chat's `@pi` participant: creates the session, translates pi's events to the chat stream (text, quoted thinking, tool cards), manages the per-window turn queue, steer, and **pushes** state to the pill |
 | `permissions.ts` | The permissions gate, **off by the owner's decision** (2026-11-05): the chat doesn't ask and the selector changes nothing. Only gentle-pi's protections act |
 | `mcp-provider.ts` / `mcpTools.ts` | The **editor's** MCP servers enter pi as its own tools; the profile's pi loads with its builtin connector |
-| `background-jobs.ts` / `background-cards.ts` | Background jobs: card in the transcript and live record for the pill |
+| `background-jobs.ts` / `background-cards.ts` | Background jobs: live card in the transcript (its output read from the job's file), ended-job record kept for reopened chats, and live record for the pill |
+| `command-output.ts` / `agent-cards.ts` | Shell commands' live output: the *PiCode Commands* channel and each running command's own live card in the chat, with its ending kept for reopened chats |
 | `sessions-provider.ts` / `sessions-register.ts` / `sessions-resume.ts` | The profile's JSONL transcripts (`sessions/`): read and listed, they're the panel's single list and are continued in place |
 | `status-data.ts` / `status-contract.ts` | A single reading of status: pi version, providers by origin, MCP by origin, usage and cost, git. The shape goes in the contract; the core's **Status** section paints it |
 | `tasks-rows.ts` / `tasks-view.ts` | The panel's **Tasks** block: the chat's background jobs and gentle-pi's subagents (`gentle-agents-store.ts`) in one list, with each one's detail when opened. `tasks-rows.ts` is pure (no `vscode`), so `node --test` runs it as is |

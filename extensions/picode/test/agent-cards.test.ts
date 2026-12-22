@@ -6,7 +6,7 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { AgentCardBook, agentActivity, agentCardRows, fencedBlock, isSubagentTool, shortRole, stepLabel, toolActivity, type AgentCardRow } from '../src/agent-cards.ts';
+import { AgentCardBook, agentActivity, agentCardRows, commandCardBlock, CommandCardBook, fencedBlock, isSubagentTool, jobCardBlock, JobCardBook, shortRole, stepLabel, toolActivity, type AgentCardRow, type CommandCardRow, type JobCardRow } from '../src/agent-cards.ts';
 import type { AgentTaskRow } from '../src/gentle-agents-store.ts';
 
 const row = (id: string, startedAt: number, extra: Partial<AgentTaskRow> = {}): AgentTaskRow => ({
@@ -79,6 +79,33 @@ test('a label with backticks cannot break out of its block', () => {
 	const block = fencedBlock('picode-job', { label: 'run ```npm```' });
 	assert.equal(block.match(/```/g)?.length, 2);
 	assert.equal(JSON.parse(block.split('\n')[3]).label, 'run ```npm```');
+});
+
+test('a live job card names its chat and job, and its ending is kept for a reopened chat', () => {
+	const block = jobCardBlock({ chat: 'pi:/chat-1', key: 'C:/tmp/job-1.log', label: 'npm update', command: 'npm update', output: 'C:/tmp/job-1.log', startedAt: 5_000 });
+	assert.equal(block.match(/```/g)?.length, 2);
+	assert.deepEqual(JSON.parse(block.split('\n')[3]), { chat: 'pi:/chat-1', key: 'C:/tmp/job-1.log', label: 'npm update', command: 'npm update', output: 'C:/tmp/job-1.log', startedAt: 5_000 });
+
+	let value: Record<string, JobCardRow> | undefined;
+	const book = new JobCardBook({ get: () => value, set: next => { value = next; } });
+	const row: JobCardRow = { outcome: 'finished', label: 'npm update', startedAt: 5_000, endedAt: 9_000, tail: 'done' };
+	book.keep('pi:/chat-1', 'C:/tmp/job-1.log', row);
+	const reopened = new JobCardBook({ get: () => value, set: next => { value = next; } });
+	assert.deepEqual(reopened.get('pi:/chat-1', 'C:/tmp/job-1.log'), row);
+	assert.equal(reopened.get('pi:/chat-1', 'another'), undefined);
+});
+
+test('a command block names its chat, call and command, and its ending is kept for a reopened chat', () => {
+	const block = commandCardBlock({ chat: 'pi:/chat-1', id: 'call-7', command: 'npm test', startedAt: 2_000 });
+	assert.equal(block.match(/```/g)?.length, 2);
+	assert.deepEqual(JSON.parse(block.split('\n')[3]), { chat: 'pi:/chat-1', id: 'call-7', command: 'npm test', startedAt: 2_000 });
+
+	let value: Record<string, CommandCardRow> | undefined;
+	const book = new CommandCardBook({ get: () => value, set: next => { value = next; } });
+	book.keep('pi:/chat-1', 'call-7', { outcome: 'finished', command: 'npm test', output: 'ok', startedAt: 2_000, endedAt: 5_000 });
+	const reopened = new CommandCardBook({ get: () => value, set: next => { value = next; } });
+	assert.equal(reopened.get('pi:/chat-1', 'call-7')?.output, 'ok');
+	assert.equal(reopened.get('pi:/chat-1', 'other'), undefined);
 });
 
 test('the steps of a turn are said as what pi did, never as a bare tool name', () => {

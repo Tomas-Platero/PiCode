@@ -18,8 +18,6 @@
 	"> PiCode: the answer could not be finished — {0}": "> PiCode: Die Antwort konnte nicht fertig werden – {0}",
 	"> PiCode: the turn could not finish — {0}": "> PiCode: Der Durchlauf konnte nicht abgeschlossen werden – {0}",
 	"> PiCode: this model has no provider connected. [Open the provider settings](command:workbench.action.openSettings?%5B%22picode.providers%22%5D) to add one.": "> PiCode: Für dieses Modell ist kein Anbieter verbunden. [Öffne die Anbietereinstellungen](command:workbench.action.openSettings?%5B%22picode.providers%22%5D), um einen hinzuzufügen.",
-	"A background job failed": "Eine Hintergrundaufgabe ist fehlgeschlagen",
-	"A background job finished": "Eine Hintergrundaufgabe ist fertig",
 	"A background job of this chat; its report lands in the conversation when it ends.": "Eine Hintergrundaufgabe dieses Chats; ihr Bericht landet im Gespräch, wenn sie endet.",
 	"A chat answering now. Several chats can answer at the same time.": "Ein Chat, der gerade antwortet. Mehrere Chats können gleichzeitig antworten.",
 	"A command PiCode is running is asking": "Ein Befehl, den PiCode ausführt, fragt nach",

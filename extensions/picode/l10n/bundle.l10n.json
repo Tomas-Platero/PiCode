@@ -18,8 +18,6 @@
 	"> PiCode: the answer could not be finished — {0}": "> PiCode: the answer could not be finished — {0}",
 	"> PiCode: the turn could not finish — {0}": "> PiCode: the turn could not finish — {0}",
 	"> PiCode: this model has no provider connected. [Open the provider settings](command:workbench.action.openSettings?%5B%22picode.providers%22%5D) to add one.": "> PiCode: this model has no provider connected. [Open the provider settings](command:workbench.action.openSettings?%5B%22picode.providers%22%5D) to add one.",
-	"A background job failed": "A background job failed",
-	"A background job finished": "A background job finished",
 	"A background job of this chat; its report lands in the conversation when it ends.": "A background job of this chat; its report lands in the conversation when it ends.",
 	"A chat answering now. Several chats can answer at the same time.": "A chat answering now. Several chats can answer at the same time.",
 	"A command PiCode is running is asking": "A command PiCode is running is asking",

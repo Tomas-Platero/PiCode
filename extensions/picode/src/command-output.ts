@@ -82,6 +82,103 @@ export class CommandDeltaTracker {
 	}
 }
 
+/** How a running command stands. */
+export type CommandRunOutcome = 'running' | 'finished' | 'failed';
+
+/** One shell command as its live card reads it. */
+export interface CommandRun {
+	/** The tool call id, which names the card in its chat. */
+	readonly id: string;
+	readonly command?: string;
+	/** Its output so far, capped to the last characters. */
+	readonly output: string;
+	readonly startedAt: number;
+	readonly endedAt?: number;
+	readonly outcome: CommandRunOutcome;
+}
+
+/** How much of a running command's output the card keeps: enough to read its transcript. */
+export const COMMAND_OUTPUT_LIMIT = 24_000;
+
+function clipOutput(text: string): string {
+	return text.length <= COMMAND_OUTPUT_LIMIT ? text : `…\n${text.slice(text.length - COMMAND_OUTPUT_LIMIT + 2)}`;
+}
+
+/** How many finished commands each chat keeps for its cards after they end. */
+const ENDED_COMMANDS_KEPT = 30;
+
+/**
+ * The shell commands running now, and the ones that just ended, per chat, for their live cards in
+ * the chat. Kept apart from the output channel (`appendDelta`): the channel streams deltas, this
+ * holds each command's whole snapshot so a card that opens late still has what it printed.
+ */
+export class CommandRunTracker {
+	private readonly running = new Map<string, { readonly owner: string; run: CommandRun }>();
+	private readonly ended: Array<{ readonly owner: string; readonly run: CommandRun }> = [];
+
+	private keyOf(owner: string, id: string): string {
+		return `${owner}\n${id}`;
+	}
+
+	start(id: string, command: string | undefined, startedAt: number, owner = ''): void {
+		if (id.length === 0) {
+			return;
+		}
+		this.running.set(this.keyOf(owner, id), {
+			owner,
+			run: {
+				id,
+				...(command === undefined ? {} : { command }),
+				output: '',
+				startedAt,
+				outcome: 'running',
+			},
+		});
+	}
+
+	update(id: string, output: string, owner = ''): void {
+		const entry = this.running.get(this.keyOf(owner, id));
+		if (entry === undefined) {
+			return;
+		}
+		const clipped = clipOutput(output);
+		if (clipped !== entry.run.output) {
+			this.running.set(this.keyOf(owner, id), { owner, run: { ...entry.run, output: clipped } });
+		}
+	}
+
+	end(id: string, outcome: 'finished' | 'failed', output: string | undefined, endedAt: number, owner = ''): CommandRun | undefined {
+		const key = this.keyOf(owner, id);
+		const entry = this.running.get(key);
+		if (entry === undefined) {
+			return undefined;
+		}
+		this.running.delete(key);
+		const run: CommandRun = {
+			...entry.run,
+			...(output === undefined || output.length === 0 ? {} : { output: clipOutput(output) }),
+			outcome,
+			endedAt,
+		};
+		this.ended.unshift({ owner, run });
+		this.ended.length = Math.min(this.ended.length, ENDED_COMMANDS_KEPT);
+		return run;
+	}
+
+	get(owner: string, id: string): CommandRun | undefined {
+		const active = this.running.get(this.keyOf(owner, id));
+		if (active !== undefined) {
+			return active.run;
+		}
+		return this.ended.find(entry => entry.owner === owner && entry.run.id === id)?.run;
+	}
+
+	clear(): void {
+		this.running.clear();
+		this.ended.length = 0;
+	}
+}
+
 let sink: CommandOutputSink | undefined;
 let atLineStart = true;
 const tracker = new CommandDeltaTracker();

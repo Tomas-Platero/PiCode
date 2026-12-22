@@ -11,6 +11,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
 	CommandDeltaTracker,
+	CommandRunTracker,
 	extractCommandText,
 	extractStreamText,
 	isStreamedCommand,
@@ -65,4 +66,32 @@ test('only bash and powershell are streamed commands', () => {
 	assert.equal(isStreamedCommand('read'), false);
 	assert.equal(isStreamedCommand('edit'), false);
 	assert.equal(isStreamedCommand(''), false);
+});
+
+test('a command run streams its cumulative output, then keeps how it ended for its card', () => {
+	const tracker = new CommandRunTracker();
+	tracker.start('call-1', 'npm test', 1_000, 'chat-a');
+	assert.deepEqual(tracker.get('chat-a', 'call-1'), { id: 'call-1', command: 'npm test', output: '', startedAt: 1_000, outcome: 'running' });
+
+	tracker.update('call-1', 'running 1 test\n', 'chat-a');
+	tracker.update('call-1', 'running 1 test\nok\n', 'chat-a');
+	assert.equal(tracker.get('chat-a', 'call-1')?.output, 'running 1 test\nok\n');
+	// Another chat cannot see it, and an unknown call is ignored.
+	assert.equal(tracker.get('chat-b', 'call-1'), undefined);
+	tracker.update('call-9', 'junk', 'chat-a');
+
+	const finished = tracker.end('call-1', 'finished', 'running 1 test\nok\n', 4_000, 'chat-a');
+	assert.equal(finished?.outcome, 'finished');
+	assert.equal(finished?.endedAt, 4_000);
+	assert.equal(tracker.get('chat-a', 'call-1')?.output, 'running 1 test\nok\n');
+	assert.equal(tracker.end('call-1', 'failed', undefined, 5_000, 'chat-a'), undefined);
+});
+
+test('a command that ends with no final snapshot keeps the output it streamed', () => {
+	const tracker = new CommandRunTracker();
+	tracker.start('call-2', 'npm run lint', 1_000, 'chat-a');
+	tracker.update('call-2', 'linting…\n', 'chat-a');
+	const finished = tracker.end('call-2', 'failed', undefined, 2_000, 'chat-a');
+	assert.equal(finished?.outcome, 'failed');
+	assert.equal(finished?.output, 'linting…\n');
 });

@@ -23,6 +23,7 @@
  */
 
 import { l10n } from './l10n.ts';
+import { backgroundJobStartOf, gentleJobOfToolResult } from './background-jobs.ts';
 
 /** The tool whose calls and completions become a card. */
 export const BACKGROUND_TOOL = 'background';
@@ -275,4 +276,86 @@ export function finishedResultLine(completion: BackgroundCompletion): string {
 /** Whether a finished job failed, as its exit code says. */
 export function completionFailed(completion: BackgroundCompletion): boolean {
 	return completion.exitCode !== undefined && completion.exitCode !== 0;
+}
+
+/** How a completion message says a job ended, in the three states a card draws. */
+export function completionOutcome(completion: BackgroundCompletion): 'finished' | 'failed' | 'stopped' {
+	if (completionFailed(completion)) {
+		return 'failed';
+	}
+	return completion.state === 'killed' || completion.state === 'stopping' || completion.state === 'stopped' ? 'stopped' : 'finished';
+}
+
+/**
+ * The live card a background job gets from the moment it starts: which chat and job it is, so the
+ * chat can read what it is doing now from the connector (`picode.jobs.card`) and keep it running
+ * live until it ends.
+ */
+export interface JobCardRef {
+	readonly chat: string;
+	readonly key: string;
+	readonly label?: string;
+	readonly command?: string;
+	readonly output?: string;
+	readonly startedAt?: number;
+}
+
+/** The live reference for the job a background tool call started, or `undefined` for anything else. */
+export function jobCardRefOf(chat: string, toolName: string, args: unknown, result: unknown, startedAt: number): JobCardRef | undefined {
+	const call = backgroundCallOf(args);
+	const gentle = gentleJobOfToolResult(toolName, result);
+	if (gentle !== undefined) {
+		// A stop closes a job; only a start opens one.
+		if (!gentle.running) {
+			return undefined;
+		}
+		const label = gentle.label ?? call.label;
+		return {
+			chat,
+			key: gentle.key,
+			...(label === undefined ? {} : { label }),
+			...(call.command === undefined ? {} : { command: call.command }),
+			...(gentle.outputPath === undefined ? {} : { output: gentle.outputPath }),
+			startedAt,
+		};
+	}
+	if (toolName !== BACKGROUND_TOOL) {
+		return undefined;
+	}
+	const start = backgroundJobStartOf(backgroundResultOf(result));
+	if (start === undefined) {
+		return undefined;
+	}
+	const label = call.label ?? start.label;
+	return {
+		chat,
+		key: start.jobNumber,
+		...(label === undefined ? {} : { label }),
+		...(call.command === undefined ? {} : { command: call.command }),
+		...(start.outputPath === undefined ? {} : { output: start.outputPath }),
+		startedAt,
+	};
+}
+
+/** How many bytes of a running job's output are read at a time: enough for the transcript a card shows. */
+export const OUTPUT_TAIL_BYTES = 32768;
+/** How many last lines of a job's output a card shows. */
+export const OUTPUT_TAIL_LINES = 200;
+/** The most characters a card's output tail takes. */
+export const OUTPUT_TAIL_CHARS = 16_000;
+
+/** The last lines of a job's output, as its card shows them, without terminal colours. */
+export function outputTail(text: string, maxLines = OUTPUT_TAIL_LINES, maxChars = OUTPUT_TAIL_CHARS): string {
+	const lines = withoutTerminalCodes(text).replace(/\r/g, '').split('\n').map(line => line.trimEnd());
+	while (lines.length > 0 && lines[0].trim() === '') {
+		lines.shift();
+	}
+	while (lines.length > 0 && lines[lines.length - 1].trim() === '') {
+		lines.pop();
+	}
+	const tail = lines.slice(-maxLines).join('\n');
+	if (tail.length <= maxChars) {
+		return tail;
+	}
+	return `…${tail.slice(tail.length - maxChars + 1).trimStart()}`;
 }

@@ -43,16 +43,17 @@ import {
 } from './permissions';
 import { editorTools, toolSetSignature, type EditorToolInfo } from './mcpTools';
 import { toolInputText, toolOutputText, toolProgress } from './progress';
-import { appendDelta, commandEnded, commandStarted, extractCommandText, extractStreamText, forgetCommand, isStreamedCommand } from './command-output';
+import { appendDelta, CommandRunTracker, commandEnded, commandStarted, extractCommandText, extractStreamText, forgetCommand, isStreamedCommand, type CommandRun } from './command-output';
 import { firstCacheMiss, piNotice, type PiNotices } from './pi-notices';
 import { computerLabels } from './computer-labels';
 import { COMPUTER_ACTION_TOOL, COMPUTER_SCREENSHOT_TOOL, COMPUTER_SETTING, COMPUTER_TOOLS, computerControlExtension } from './computer-control';
 import { createComputerHelper, type ComputerHelper } from './computer-helper';
 import { isMemoryTool, isMemoryWriteCall, memoryCard, memoryCardData, memoryToolCard, type MemoryCard, type MemoryCardState } from './memory-cards';
 import { LateTurnCollector, type LateTurnEvent } from './late-turn';
-import { AgentCardBook, agentsBlock, isSubagentTool, toolActivity, type AgentCardRow } from './agent-cards';
+import { showLiveOutput } from './live-output-panel';
+import { AgentCardBook, agentsBlock, commandCardBlock, CommandCardBook, isSubagentTool, jobCardBlock, JobCardBook, toolActivity, type AgentCardRow, type CommandCardRow, type JobCardRow } from './agent-cards';
 import { TODO_TOOL_NAME, TodoTracker, todoFromResult, type TodoBoard } from './agent-todo';
-import { BackgroundJobTracker, backgroundJobRows, finishedJobRows, backgroundJobStartOf, gentleJobEndedBy, gentleJobOfToolResult, type BackgroundJobCompletion } from './background-jobs';
+import { BackgroundJobTracker, backgroundJobRows, finishedJobRows, backgroundJobStartOf, gentleJobEndedBy, gentleJobOfToolResult, type BackgroundJob, type JobOutcome } from './background-jobs';
 import {
 	beforeUriPathOf,
 	countLineChanges,
@@ -77,9 +78,11 @@ import {
 	backgroundCompletionOf,
 	backgroundResultOf,
 	backgroundStartFrom,
-	completionFailed,
-	finishedResultLine,
+	completionOutcome,
 	isBackgroundTool,
+	jobCardRefOf,
+	OUTPUT_TAIL_BYTES,
+	outputTail,
 	runningResultLine,
 	type BackgroundCall,
 } from './background-cards';
@@ -430,11 +433,10 @@ function pushMemoryCard(
 }
 
 /**
- * The card a background job gets: at its start, and updated once its result names the job it became.
+ * The fallback card for a background job when its live card cannot be drawn (no chat to tie it to).
  *
- * The agent's `background` tool returns at once, so both ends happen inside this same call — the card
- * is pushed when the call starts and updated when its result arrives, which is what "running in the
- * background" should look like while it is true.
+ * The live card is the `picode-job` block the chat reads from the connector while the job runs. This
+ * is only the old collapsed tool row, kept so a job outside a chat still leaves a trace.
  */
 function pushBackgroundCard(stream: vscode.ChatResponseStream, toolCallId: string, call: BackgroundCall, jobNumber: string | undefined, log: (line: string) => void, failed = false): void {
 	try {
@@ -451,37 +453,6 @@ function pushBackgroundCard(stream: vscode.ChatResponseStream, toolCallId: strin
 		stream.push(part);
 	} catch (error) {
 		log(`background card failed: ${error instanceof Error ? error.message : String(error)}`);
-	}
-}
-
-/**
- * The card a **finished** job gets, in the message that brings its result.
- *
- * A different card from the one above, and it has to be: the result arrives in a later turn, and the
- * editor only updates a part inside the response being streamed. So the pair reads as one job — the
- * first card says it started, this one says how it ended, and both name the same job.
- */
-function pushBackgroundCompletionCard(
-	stream: vscode.ChatResponseStream,
-	completion: ReturnType<typeof backgroundCompletionOf> & object,
-	log: (line: string) => void,
-): void {
-	try {
-		const failed = completionFailed(completion);
-		const subagent = new vscode.ChatSubagentToolInvocationData(
-			failed ? vscode.l10n.t('A background job failed') : vscode.l10n.t('A background job finished'),
-			completion.label ?? vscode.l10n.t('background job'),
-			completion.command ?? '',
-			[finishedResultLine(completion), completion.tail ?? ''].filter(line => line.length > 0).join('\n\n'),
-		);
-		const part = new vscode.ChatToolInvocationPart(BACKGROUND_TOOL, `background-job-${completion.id ?? completion.summary}`);
-		part.toolSpecificData = subagent;
-		part.enablePartialUpdate = true;
-		part.isComplete = true;
-		part.isError = failed;
-		stream.push(part);
-	} catch (error) {
-		log(`background completion card failed: ${error instanceof Error ? error.message : String(error)}`);
 	}
 }
 
@@ -1020,9 +991,10 @@ export async function runTurn(session: PiSession, prompt: string, stream: vscode
 				agentActivity = toolProgress(event.toolName, event.args);
 				turn.activity = agentActivity;
 				notifyAgentStatus();
-				// Work the agent left running: its card says so from the first moment, which is what the
-				// owner asked to be able to see.
-				if (isBackgroundTool(event.toolName) && typeof event.toolCallId === 'string') {
+				// Work the agent left running: in a chat, the live job card starts once the result names
+				// the job (just after the call). Without a chat there is nowhere to read it from, so the
+				// collapsed tool row is kept as the fallback.
+				if (isBackgroundTool(event.toolName) && typeof event.toolCallId === 'string' && turn.chatKey === undefined) {
 					pushBackgroundCard(stream, event.toolCallId, backgroundCallOf(event.args), undefined, log);
 				}
 				if (event.toolName === PRESENT_PLAN_TOOL && typeof event.toolCallId === 'string') {
@@ -1043,21 +1015,35 @@ export async function runTurn(session: PiSession, prompt: string, stream: vscode
 				// still exists on disk; by the tool's end it does not.
 				snapshotToolTarget(ledger, event.toolName, event.args, sessionCwd);
 				// A shell command's live output goes to the "PiCode Commands" output channel, headed by
-				// the command it runs: pi sends cumulative snapshots while it runs (see below).
-				if (isStreamedCommand(event.toolName)) {
+				// the command it runs, and to a live card of its own in the chat while it runs.
+				const streaming = isStreamedCommand(event.toolName);
+				if (streaming) {
 					const command = extractCommandText(event.args);
 					commandStarted(command !== undefined ? `▶ ${command}` : `▶ ${event.toolName}`);
+					if (typeof event.toolCallId === 'string') {
+						if (turn.chatKey !== undefined) {
+							const startedAt = Date.now();
+							commandRuns.start(event.toolCallId, command, startedAt, turn.chatKey);
+							stream.markdown(commandCardBlock({ chat: turn.chatKey, id: event.toolCallId, ...(command === undefined ? {} : { command }), startedAt }));
+						} else {
+							pushToolCard(stream, event.toolName, event.toolCallId, event.args, undefined, false, log);
+						}
+					}
 				}
 				// Any other tool keeps a row of its own in the transcript: the pill's line is
 				// gone the moment it ends, and the answer should still say what was run.
-				if (!hasOwnToolCard(event.toolName) && typeof event.toolCallId === 'string') {
+				if (!streaming && !hasOwnToolCard(event.toolName) && typeof event.toolCallId === 'string') {
 					pushToolCard(stream, event.toolName, event.toolCallId, event.args, undefined, false, log);
 				}
 				return;
 			}
 			if (event.type === 'tool_execution_update' && typeof event.toolName === 'string' && typeof event.toolCallId === 'string') {
 				if (isStreamedCommand(event.toolName)) {
-					appendDelta(event.toolCallId, extractStreamText(event.partialResult));
+					const text = extractStreamText(event.partialResult);
+					appendDelta(event.toolCallId, text);
+					if (turn.chatKey !== undefined) {
+						commandRuns.update(event.toolCallId, text, turn.chatKey);
+					}
 				}
 				return;
 			}
@@ -1067,6 +1053,13 @@ export async function runTurn(session: PiSession, prompt: string, stream: vscode
 				if (isStreamedCommand(event.toolName)) {
 					commandEnded(event.isError === true ? '✖ failed' : '✔ finished');
 					forgetCommand(event.toolCallId);
+					if (turn.chatKey !== undefined) {
+						const finalText = extractStreamText(event.result);
+						const closed = commandRuns.end(event.toolCallId, event.isError === true ? 'failed' : 'finished', finalText.length === 0 ? undefined : finalText, Date.now(), turn.chatKey);
+						if (closed !== undefined) {
+							commandCards.keep(turn.chatKey, event.toolCallId, commandCardRowOf(closed));
+						}
+					}
 				}
 				// A file this tool has written lands in the ledger — when the tool succeeded;
 				// a failed tool did not change the file, and the card never says it did.
@@ -1097,34 +1090,30 @@ export async function runTurn(session: PiSession, prompt: string, stream: vscode
 					pushInstructionCard(stream, event.toolCallId, event.result, event.isError === true, log);
 				} else if (event.toolName === REPORT_CHECKS_TOOL) {
 					checks = (event.result as { details?: { items?: CheckItem[] } } | undefined)?.details?.items ?? checks;
+				} else if (isStreamedCommand(event.toolName)) {
+					if (turn.chatKey === undefined) {
+						pushToolCard(stream, event.toolName, event.toolCallId, endArgs, event.result, event.isError === true, log);
+					}
 				} else if (!hasOwnToolCard(event.toolName)) {
 					pushToolCard(stream, event.toolName, event.toolCallId, endArgs, event.result, event.isError === true, log);
 				}
-				// A background job's call ends at once, when the job **starts**: its result is what names
-				// the job, so the same card is updated with it rather than a second one being pushed.
+				// A background job's call ends at once, when the job **starts**: its result names the job,
+				// so the chat can draw a live card for it from here until it ends (`picode.jobs.card`).
 				if (isBackgroundTool(event.toolName)) {
-					// The result is what the card can always count on: it names the job, and it repeats the
-					// label the call carried — which is what keeps the card honest when the call's own
-					// arguments are not readable from here (they do arrive serialised often enough).
-					const start = backgroundStartFrom(event.result);
-					const call = backgroundCallOf(endArgs);
-					pushBackgroundCard(stream, event.toolCallId, {
-						...call,
-						...(call.label === undefined && start.label !== undefined ? { label: start.label } : {}),
-					}, start.jobNumber, log, event.isError === true);
-					// The same fact feeds the pill above the chat input: the job is **running now**.
-					// gentle-pi's jobs are tracked by `watchAgentWork`, under their own id: registering
-					// them here too would list each command twice.
-					const tracked = event.toolName === 'background' ? backgroundJobStartOf(backgroundResultOf(event.result)) : undefined;
-					if (tracked !== undefined) {
-						const label = call.label ?? tracked.label;
-						backgroundJobs.start({
-							jobNumber: tracked.jobNumber,
-							...(label === undefined ? {} : { label }),
-							...(call.command === undefined ? {} : { command: call.command }),
-							...(tracked.outputPath === undefined ? {} : { outputPath: tracked.outputPath }),
-						}, Date.now());
-						notifyAgentStatus();
+					const ref = event.toolCallId === undefined || turn.chatKey === undefined
+						? undefined
+						: jobCardRefOf(turn.chatKey, event.toolName, endArgs, event.result, Date.now());
+					if (ref !== undefined) {
+						stream.markdown(jobCardBlock(ref));
+					} else {
+						// The result is what the fallback card can always count on: it names the job, and it
+						// repeats the label the call carried.
+						const start = backgroundStartFrom(event.result);
+						const call = backgroundCallOf(endArgs);
+						pushBackgroundCard(stream, event.toolCallId, {
+							...call,
+							...(call.label === undefined && start.label !== undefined ? { label: start.label } : {}),
+						}, start.jobNumber, log, event.isError === true);
 					}
 				}
 				return;
@@ -1132,21 +1121,11 @@ export async function runTurn(session: PiSession, prompt: string, stream: vscode
 			if (event.type === 'message_end') {
 				const message = event.message;
 				if (message?.role === 'assistant') { lastAssistantMessage = message; }
-				// A job that has ended arrives as its own message into the conversation: the card says which
-				// job it was, how it ended, and the tail of its output (`background-cards.ts` reads it, and
-				// only a message of that exact type becomes a card).
+				// A job that has ended arrives as its own message into the conversation. Its live card
+				// already says it is done (the registry closes it in `watchAgentWork`); only a message that
+				// is not a job's ending is shown as ordinary custom text.
 				const completion = backgroundCompletionOf(message);
-				if (completion !== undefined) {
-					pushBackgroundCompletionCard(stream, completion, log);
-					// The same ending closes the job in the pill's registry: no completion, no job.
-					const closed: BackgroundJobCompletion = {
-						...(completion.id === undefined ? {} : { id: completion.id }),
-						...(completion.label === undefined ? {} : { label: completion.label }),
-						...(completion.command === undefined ? {} : { command: completion.command }),
-					};
-					backgroundJobs.complete(closed);
-					notifyAgentStatus();
-				} else {
+				if (completion === undefined) {
 					// What an extension posts for the person to read (`pi.sendMessage` with `display`): the
 					// terminal shows it, so the chat does too.
 					const shown = displayedCustomText(message);
@@ -2198,6 +2177,145 @@ let agentCards = new AgentCardBook((() => {
 	return { get: () => value, set: (next: Record<string, readonly AgentCardRow[]>) => { value = next; } };
 })());
 
+/** The command a job card in the chat calls to read its row (live state and output). */
+const JOB_CARD_COMMAND = 'picode.jobs.card';
+
+/** The core's command that tells the job cards their job moved. */
+const JOB_CARDS_CHANGED_COMMAND = 'picode.jobs.cardsChanged';
+
+/** Where finished job cards are kept, so a reopened chat still shows how they ended. */
+const JOB_CARDS_KEY = 'picode.jobCards';
+
+/** The job cards this window finished. Kept in memory until activation hands it the editor's storage. */
+let jobCards = new JobCardBook((() => {
+	let value: Record<string, JobCardRow> | undefined;
+	return { get: () => value, set: (next: Record<string, JobCardRow>) => { value = next; } };
+})());
+
+/** Tells the chat's job cards that a job started or ended. */
+function notifyJobsChanged(): void {
+	void vscode.commands.executeCommand(JOB_CARDS_CHANGED_COMMAND).then(undefined, () => undefined);
+}
+
+/** One job row as its card reads it: the job's own facts and how it stands. */
+function jobCardRowOf(job: BackgroundJob, outcome: JobCardRow['outcome'], endedAt?: number): JobCardRow {
+	return {
+		outcome,
+		...(job.label === undefined ? {} : { label: job.label }),
+		...(job.command === undefined ? {} : { command: job.command }),
+		...(job.outputPath === undefined ? {} : { output: job.outputPath }),
+		startedAt: job.startedAt,
+		...(endedAt === undefined ? {} : { endedAt }),
+		...(job.tail === undefined ? {} : { tail: job.tail }),
+	};
+}
+
+/** The last lines of a running job's output, read from the file it writes to. */
+async function readOutputTail(file: string, maxBytes = OUTPUT_TAIL_BYTES, maxLines?: number, maxChars?: number): Promise<string | undefined> {
+	try {
+		const handle = await fs.promises.open(file, 'r');
+		try {
+			const info = await handle.stat();
+			if (info.size <= 0) {
+				return undefined;
+			}
+			const length = Math.min(info.size, maxBytes);
+			const buffer = Buffer.alloc(length);
+			await handle.read(buffer, 0, length, info.size - length);
+			const tail = outputTail(buffer.toString('utf8'), maxLines, maxChars);
+			return tail.length === 0 ? undefined : tail;
+		} finally {
+			await handle.close();
+		}
+	} catch {
+		return undefined;
+	}
+}
+
+/** The row a job card asks for: running now, just ended, or the ending kept from before. */
+async function jobCardRow(chat: string, key: string): Promise<JobCardRow | undefined> {
+	const running = backgroundJobs.list(chat).find(job => job.jobNumber === key);
+	if (running !== undefined) {
+		const tail = running.outputPath === undefined ? undefined : await readOutputTail(running.outputPath);
+		return { ...jobCardRowOf(running, 'running'), ...(tail === undefined ? {} : { tail }) };
+	}
+	const ended = backgroundJobs.finished(chat).find(job => job.jobNumber === key);
+	if (ended !== undefined) {
+		const tail = ended.outputPath === undefined ? undefined : await readOutputTail(ended.outputPath);
+		return { ...jobCardRowOf(ended, ended.outcome ?? 'finished', ended.endedAt), ...(tail === undefined ? {} : { tail }) };
+	}
+	const kept = jobCards.get(chat, key);
+	if (kept === undefined) {
+		return undefined;
+	}
+	const tail = kept.output === undefined ? undefined : await readOutputTail(kept.output);
+	return tail === undefined ? kept : { ...kept, tail };
+}
+
+/** Keeps how a job ended for its card, and tells the chat the card changed. */
+function rememberEndedJob(chat: string, closed: BackgroundJob & { readonly endedAt: number }): void {
+	jobCards.keep(chat, closed.jobNumber, jobCardRowOf(closed, closed.outcome ?? 'finished', closed.endedAt));
+	notifyJobsChanged();
+}
+
+/** Opens a background job's output in a live panel of its own. */
+const OPEN_JOB_OUTPUT_COMMAND = 'picode.jobs.openOutput';
+
+/** The command a shell command's live card in the chat calls to read its row. */
+const COMMAND_CARD_COMMAND = 'picode.cmds.card';
+
+/** Where finished command cards are kept, so a reopened chat still has its output. */
+const COMMAND_CARDS_KEY = 'picode.commandCards';
+
+/** The shell commands running now (and just ended) in each chat, for their live cards. */
+const commandRuns = new CommandRunTracker();
+
+/** The command cards this window finished. Kept in memory until activation hands it the editor's storage. */
+let commandCards = new CommandCardBook((() => {
+	let value: Record<string, CommandCardRow> | undefined;
+	return { get: () => value, set: (next: Record<string, CommandCardRow>) => { value = next; } };
+})());
+
+/** One running command as its card reads it. */
+function commandCardRowOf(run: CommandRun): CommandCardRow {
+	return {
+		outcome: run.outcome === 'failed' ? 'failed' : run.outcome === 'finished' ? 'finished' : 'running',
+		...(run.command === undefined ? {} : { command: run.command }),
+		...(run.output.length === 0 ? {} : { output: run.output }),
+		startedAt: run.startedAt,
+		...(run.endedAt === undefined ? {} : { endedAt: run.endedAt }),
+	};
+}
+
+/** The row a command card asks for: running now, just ended, or the ending kept from before. */
+function commandCardRow(chat: string, id: string): CommandCardRow | undefined {
+	const run = commandRuns.get(chat, id);
+	return run === undefined ? commandCards.get(chat, id) : commandCardRowOf(run);
+}
+
+/** Opens one background job's output, streaming while it runs, in a live panel of its own. */
+function openJobOutput(file: string, fallbackTitle?: string): void {
+	const find = () => {
+		const running = backgroundJobs.list().find(job => job.outputPath === file);
+		const ended = running === undefined ? backgroundJobs.finished().find(job => job.outputPath === file) : undefined;
+		const kept = running === undefined && ended === undefined ? jobCards.byOutput(file) : undefined;
+		return { running, ended, kept };
+	};
+	const first = find();
+	const label = first.running?.label ?? first.ended?.label ?? first.kept?.label ?? fallbackTitle
+		?? file.split(/[\\/]/).filter(part => part.length > 0).pop() ?? file;
+	showLiveOutput({
+		key: `job:${file}`,
+		title: label,
+		source: async () => {
+			const now = find();
+			const state = now.running !== undefined ? 'running' : now.ended?.outcome ?? now.kept?.outcome ?? 'finished';
+			const text = (await readOutputTail(file, 131_072, 4_000, 48_000)) ?? '';
+			return { text, state };
+		},
+	});
+}
+
 /** Each chat's pi session, so the Sessions list can mark the conversations that are busy. */
 const chatSessionIds = new Map<string, string>();
 
@@ -2232,8 +2350,25 @@ function registerAgentCards(context: vscode.ExtensionContext): void {
 		get: () => context.globalState.get<Record<string, readonly AgentCardRow[]>>(AGENT_CARDS_KEY),
 		set: value => { void context.globalState.update(AGENT_CARDS_KEY, value); },
 	});
+	jobCards = new JobCardBook({
+		get: () => context.globalState.get<Record<string, JobCardRow>>(JOB_CARDS_KEY),
+		set: value => { void context.globalState.update(JOB_CARDS_KEY, value); },
+	});
+	commandCards = new CommandCardBook({
+		get: () => context.globalState.get<Record<string, CommandCardRow>>(COMMAND_CARDS_KEY),
+		set: value => { void context.globalState.update(COMMAND_CARDS_KEY, value); },
+	});
 	context.subscriptions.push(vscode.commands.registerCommand(AGENT_CARD_ROWS_COMMAND, (chat: unknown, since: unknown) =>
 		typeof chat === 'string' && typeof since === 'number' ? agentCards.rows(chat, since, gentleAgents.current(chat), chat) : []));
+	context.subscriptions.push(vscode.commands.registerCommand(JOB_CARD_COMMAND, (chat: unknown, key: unknown) =>
+		typeof chat === 'string' && typeof key === 'string' ? jobCardRow(chat, key) : undefined));
+	context.subscriptions.push(vscode.commands.registerCommand(OPEN_JOB_OUTPUT_COMMAND, (file: unknown, title: unknown) => {
+		if (typeof file === 'string' && file.length > 0) {
+			openJobOutput(file, typeof title === 'string' && title.length > 0 ? title : undefined);
+		}
+	}));
+	context.subscriptions.push(vscode.commands.registerCommand(COMMAND_CARD_COMMAND, (chat: unknown, id: unknown) =>
+		typeof chat === 'string' && typeof id === 'string' ? commandCardRow(chat, id) : undefined));
 	let lastBusy = '';
 	const stop = gentleAgents.onDidChange(() => {
 		void vscode.commands.executeCommand(AGENT_CARDS_CHANGED_COMMAND).then(undefined, () => undefined);
@@ -2334,7 +2469,32 @@ function watchAgentWork(session: PiSession, chatKey = ''): void {
 		if (event.type === 'message_end') {
 			const ended = gentleJobEndedBy(event.message);
 			if (ended !== undefined) {
-				backgroundJobs.complete({ id: ended.key }, Date.now(), chatKey);
+				const completion = backgroundCompletionOf(event.message);
+				const outcome: JobOutcome = ended.outcome === 'failed' ? 'failed' : ended.outcome === 'stopped' ? 'stopped' : 'finished';
+				const closed = backgroundJobs.complete({
+					id: ended.key,
+					outcome,
+					...(completion?.tail === undefined ? {} : { tail: completion.tail }),
+				}, Date.now(), chatKey);
+				if (closed !== undefined) {
+					rememberEndedJob(chatKey, closed);
+				}
+				notifyAgentStatus();
+				return;
+			}
+			// The older `background` tool finishes in a message of its own, without gentle-pi's details.
+			const completion = backgroundCompletionOf(event.message);
+			if (completion !== undefined) {
+				const closed = backgroundJobs.complete({
+					...(completion.id === undefined ? {} : { id: completion.id }),
+					...(completion.label === undefined ? {} : { label: completion.label }),
+					...(completion.command === undefined ? {} : { command: completion.command }),
+					outcome: completionOutcome(completion),
+					...(completion.tail === undefined ? {} : { tail: completion.tail }),
+				}, Date.now(), chatKey);
+				if (closed !== undefined) {
+					rememberEndedJob(chatKey, closed);
+				}
 				notifyAgentStatus();
 			}
 			return;
@@ -2360,21 +2520,42 @@ function watchAgentWork(session: PiSession, chatKey = ''): void {
 		}
 		// A job of gentle-pi's: its result says whether it now runs or has ended.
 		const job = gentleJobOfToolResult(event.toolName, event.result);
-		if (job === undefined) {
+		if (job !== undefined) {
+			if (job.running) {
+				const command = backgroundCallOf(args).command;
+				backgroundJobs.start({
+					jobNumber: job.key,
+					...(job.label === undefined ? {} : { label: job.label }),
+					...(command === undefined ? {} : { command }),
+					...(job.outputPath === undefined ? {} : { outputPath: job.outputPath }),
+				}, Date.now(), chatKey);
+				notifyJobsChanged();
+			} else {
+				const outcome: JobOutcome = job.outcome === 'failed' ? 'failed' : job.outcome === 'stopped' ? 'stopped' : 'finished';
+				const closed = backgroundJobs.complete({ id: job.key, outcome }, Date.now(), chatKey);
+				if (closed !== undefined) {
+					rememberEndedJob(chatKey, closed);
+				}
+			}
+			notifyAgentStatus();
 			return;
 		}
-		if (job.running) {
-			const command = backgroundCallOf(args).command;
-			backgroundJobs.start({
-				jobNumber: job.key,
-				...(job.label === undefined ? {} : { label: job.label }),
-				...(command === undefined ? {} : { command }),
-				...(job.outputPath === undefined ? {} : { outputPath: job.outputPath }),
-			}, Date.now(), chatKey);
-		} else {
-			backgroundJobs.complete({ id: job.key }, Date.now(), chatKey);
+		// The older `background` tool: its start is a sentence that names the job.
+		if (event.toolName === BACKGROUND_TOOL) {
+			const start = backgroundJobStartOf(backgroundResultOf(event.result));
+			if (start !== undefined) {
+				const call = backgroundCallOf(args);
+				const label = call.label ?? start.label;
+				backgroundJobs.start({
+					jobNumber: start.jobNumber,
+					...(label === undefined ? {} : { label }),
+					...(call.command === undefined ? {} : { command: call.command }),
+					...(start.outputPath === undefined ? {} : { outputPath: start.outputPath }),
+				}, Date.now(), chatKey);
+				notifyJobsChanged();
+				notifyAgentStatus();
+			}
 		}
-		notifyAgentStatus();
 	});
 }
 
@@ -2624,7 +2805,7 @@ export function registerPiAgent(context: vscode.ExtensionContext, deps: AgentDep
 			chat.services = undefined;
 		}
 		warmServices = undefined;
-		gentleAgents.clear(); backgroundJobs.clear(); notifyAgentStatus(); sessionChangedEmitter.fire();
+		gentleAgents.clear(); backgroundJobs.clear(); commandRuns.clear(); notifyAgentStatus(); sessionChangedEmitter.fire();
 	};
 	sessionUsageProvider = () => {
 		const sessionManager = active?.sessionManager;

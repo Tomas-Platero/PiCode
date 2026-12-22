@@ -20,6 +20,7 @@ import type { IChatWidget } from '../../chat/browser/chat.js';
 import { IChatWidgetService } from '../../chat/browser/chat.js';
 import { URI } from '../../../../base/common/uri.js';
 import { agentStatusOf, trayOf, type PillStatus, type Tray, type TrayBoard, type TrayRow } from './picodeAgentStatusData.js';
+import { JOB_OUTPUT_COMMAND } from '../common/picodeJobCardData.js';
 import { revealStatusSection } from './picodeStatusSections.js';
 
 /**
@@ -246,8 +247,13 @@ class PicodeAgentStatusPill extends Disposable {
 			const agentId = task.agentId;
 			this.clickable(row, () => void this.commandService.executeCommand(TASKS_TRANSCRIPT_COMMAND, agentId));
 		} else if (task.outputFile !== undefined) {
-			const output = URI.file(task.outputFile);
-			this.clickable(row, () => void this.commandService.executeCommand('vscode.open', output));
+			const file = task.outputFile;
+			const title = task.title;
+			this.clickable(row, () => {
+				// The connector opens its live output panel; without that command the log still opens as a file.
+				void Promise.resolve(this.commandService.executeCommand(JOB_OUTPUT_COMMAND, file, title))
+					.then(undefined, () => this.commandService.executeCommand('vscode.open', URI.file(file)));
+			});
 		}
 	}
 

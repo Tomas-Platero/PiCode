@@ -12,7 +12,7 @@
  * No `vscode` import, so `node --test` runs this file directly.
  */
 
-import { agentsBlock, isSubagentTool, jobBlock, stepLabel, stepsBlock } from './agent-cards.ts';
+import { agentsBlock, isSubagentTool, stepLabel, stepsBlock } from './agent-cards.ts';
 import { gentleJobNoticeOf, type GentleJob } from './background-jobs.ts';
 import { l10n } from './l10n.ts';
 import { toolProgress } from './progress.ts';
@@ -30,7 +30,7 @@ export interface LateTurnEvent {
 export interface LateTurn {
 	/** What set it off, in the words the person reads: a line across the chat, not a message of theirs. */
 	readonly request: string;
-	/** The job that ended, the steps it took folded into one line, its agents and what it wrote, as Markdown. */
+	/** The steps it took folded into one line, its agents and what it wrote, as Markdown. */
 	readonly answer: string;
 }
 
@@ -140,9 +140,6 @@ export class LateTurnCollector {
 		this.endText();
 		const parts: string[] = [];
 		if (this.collecting && (this.steps.length > 0 || this.texts.length > 0 || this.agentsSince !== undefined)) {
-			if (this.job !== undefined && !this.job.running) {
-				parts.push(jobBlock(this.job));
-			}
 			if (this.steps.length > 0) {
 				parts.push(stepsBlock(this.steps));
 			}
