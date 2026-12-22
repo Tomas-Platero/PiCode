@@ -1406,6 +1406,7 @@
 	"picodeSafeCopiesDesc": "在云端保存 PiCode 改过的文件副本，换任何电脑都能找回。含密钥或密码的文件只留在本机。PiCode Pro 功能。",
 	"picodeCloudMemorySetting": "每台电脑都有你的记忆（Pro）",
 	"picodeCloudMemoryDesc": "你的全部记忆会同步到你的其他电脑，包括你发给 PiCode 和其他共享该记忆的 AI 工具的消息。PiCode Pro 功能。",
+	"picodeWhatsNew.fix.folderAccount": "**项目设置无法再更改你的账户。** 当前登录的是谁、聊天记录是否复制到云端，现在只从你自己的设置中读取。如果你会打开他人的项目，请更新。",
 	"picodeWhatsNew.fix.agent1110": "**内置代理更新了版本。** 现在使用 Anthropic 账户可以选择 Claude Opus 5.6 和 Claude Sonnet 5.6，Google AI Ultra 套餐默认使用 Gemini Helium。",
 	"picodeWhatsNew.fix.commandCards": "**聊天里的命令卡片会记住结果。** 打开以前的对话，每条命令仍会显示是否成功以及输出的末尾部分。当卡片所属的消息失败时，卡片也不会再一直停在*运行中*。",
 	"picodeWhatsNew.fix.liveOutput": "**后台任务和命令在运行过程中也会显示输出。** 启动长时间的任务或终端命令时，聊天里会立刻出现一张卡片，显示已用时间和正在打印的内容。结束后同一张卡片会说明结果，点 *查看输出* 会在持续更新的面板中打开它。",

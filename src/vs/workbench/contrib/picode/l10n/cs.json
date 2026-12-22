@@ -1406,6 +1406,7 @@
 	"picodeSafeCopiesDesc": "Ukládá v cloudu kopii souborů, které PiCode upraví, abyste je získali zpět na jakémkoli počítači. Soubory s klíči nebo hesly zůstávají zde. Součást PiCode Pro.",
 	"picodeCloudMemorySetting": "Vaše paměť na každém počítači (Pro)",
 	"picodeCloudMemoryDesc": "Celá vaše paměť putuje na vaše další počítače, včetně zpráv, které jste napsali PiCode a dalším nástrojům AI, jež ji sdílejí. Součást PiCode Pro.",
+	"picodeWhatsNew.fix.folderAccount": "**Nastavení projektu už nemůže změnit váš účet.** Kdo je přihlášený a jestli se vaše chaty kopírují do cloudu, se teď čte jen z vašeho vlastního nastavení. Pokud otevíráte cizí projekty, aktualizujte.",
 	"picodeWhatsNew.fix.agent1110": "**Nová verze vestavěného agenta.** S účtem Anthropic si teď můžete vybrat Claude Opus 5.6 a Claude Sonnet 5.6 a tarif Google AI Ultra začíná s Gemini Helium.",
 	"picodeWhatsNew.fix.commandCards": "**Karty příkazů v chatu si pamatují, jak příkazy dopadly.** Když otevřete starší konverzaci, každý příkaz pořád ukazuje, jestli proběhl v pořádku, a konec svého výstupu. Karta také už nezůstane ve stavu *Běží*, když zpráva, ke které patří, selže.",
 	"picodeWhatsNew.fix.liveOutput": "**Úlohy na pozadí a příkazy ukazují výstup už během běhu.** Když se spustí dlouhá úloha nebo příkaz v terminálu, v chatu se hned objeví karta s časem a tím, co právě vypisuje. Po skončení stejná karta řekne, jak to dopadlo, a *Zobrazit výstup* ho otevře v panelu, který se dál aktualizuje.",

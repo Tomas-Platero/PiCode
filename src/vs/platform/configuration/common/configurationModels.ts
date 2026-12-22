@@ -445,14 +445,40 @@ export class ConfigurationModelParser {
 				if (propertySchema?.restricted) {
 					restricted.push(key);
 				}
-				if (this.shouldInclude(key, propertySchema, excludedConfigurationProperties, options)) {
-					raw[key] = properties[key];
-				} else {
+				if (!this.shouldInclude(key, propertySchema, excludedConfigurationProperties, options)) {
 					hasExcludedProperties = true;
+				} else if (!propertySchema && !excludedConfigurationProperties[key] && options.scopes && types.isObject(properties[key])) {
+					const result = this.filterNested(key, properties[key] as IStringDictionary<unknown>, configurationProperties, excludedConfigurationProperties, options);
+					raw[key] = result.raw;
+					hasExcludedProperties = hasExcludedProperties || result.hasExcludedProperties;
+				} else {
+					raw[key] = properties[key];
 				}
 			}
 		}
 		return { raw, restricted, hasExcludedProperties };
+	}
+
+	// PiCode: `"a.b": { "c": 1 }` builds the same tree as `"a.b.c": 1`, so the scope of the
+	// nested key has to be checked too, or a folder could set an application setting.
+	private filterNested(prefix: string, value: IStringDictionary<unknown>, configurationProperties: IStringDictionary<IConfigurationPropertySchema>, excludedConfigurationProperties: IStringDictionary<IRegisteredConfigurationPropertySchema>, options: ConfigurationParseOptions): { raw: IStringDictionary<unknown>; hasExcludedProperties: boolean } {
+		const raw: IStringDictionary<unknown> = {};
+		let hasExcludedProperties = false;
+		for (const [child, childValue] of Object.entries(value)) {
+			const key = `${prefix}.${child}`;
+			const propertySchema = configurationProperties[key];
+			const registered = !!(propertySchema || excludedConfigurationProperties[key]);
+			if (registered && !this.shouldInclude(key, propertySchema, excludedConfigurationProperties, options)) {
+				hasExcludedProperties = true;
+			} else if (!registered && types.isObject(childValue)) {
+				const result = this.filterNested(key, childValue as IStringDictionary<unknown>, configurationProperties, excludedConfigurationProperties, options);
+				raw[child] = result.raw;
+				hasExcludedProperties = hasExcludedProperties || result.hasExcludedProperties;
+			} else {
+				raw[child] = childValue;
+			}
+		}
+		return { raw, hasExcludedProperties };
 	}
 
 	private shouldInclude(key: string, propertySchema: IConfigurationPropertySchema | undefined, excludedConfigurationProperties: IStringDictionary<IRegisteredConfigurationPropertySchema>, options: ConfigurationParseOptions): boolean {
