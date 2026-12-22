@@ -1406,6 +1406,7 @@
 	"picodeSafeCopiesDesc": "Ukládá v cloudu kopii souborů, které PiCode upraví, abyste je získali zpět na jakémkoli počítači. Soubory s klíči nebo hesly zůstávají zde. Součást PiCode Pro.",
 	"picodeCloudMemorySetting": "Vaše paměť na každém počítači (Pro)",
 	"picodeCloudMemoryDesc": "Celá vaše paměť putuje na vaše další počítače, včetně zpráv, které jste napsali PiCode a dalším nástrojům AI, jež ji sdílejí. Součást PiCode Pro.",
+	"picodeWhatsNew.fix.liveOutput": "**Úlohy na pozadí a příkazy ukazují výstup už během běhu.** Když se spustí dlouhá úloha nebo příkaz v terminálu, v chatu se hned objeví karta s časem a tím, co právě vypisuje. Po skončení stejná karta řekne, jak to dopadlo, a *Zobrazit výstup* ho otevře v panelu, který se dál aktualizuje.",
 	"picodeWhatsNew.fix.nanModels": "**Všechny modely NaN jsou teď v seznamu.** Modely GPT jsou zpět ve výběru a fungují s nástroji a každý model se zobrazuje s názvem, který posílá NaN.",
 	"picodeWhatsNew.fix.discord": "**PiCode je teď na Discordu.** V okně O aplikaci najdeš tlačítko Discord vedle GitHubu a odkazy na webu a v PiCode Mobile. Přidej se ke komunitě, sdílej, co tvoříš, získej pomoc a sleduj vydání.",
 	"picodeWhatsNew.fix.phoneTasks": "**Úkoly jsou teď součástí každého chatu v telefonu.** Aplikace PiCode Mobile zobrazuje běžící a dokončené úkoly otevřené konverzace přímo nad polem zprávy. Klepnutím na úkol uvidíte živý výstup příkazu nebo co agent právě dělá, včetně přepisu. Chaty spuštěné z telefonu hlásí i své vlastní úkoly.",

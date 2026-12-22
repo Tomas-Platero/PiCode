@@ -24,6 +24,10 @@ export interface IWhatsNewFix {
 export function whatsNewFixes(): readonly IWhatsNewFix[] {
 	return [
 		{
+			since: '5.0.6',
+			text: localize('picodeWhatsNew.fix.liveOutput', "**Background jobs and commands show their output while they run.** Starting a long job or a shell command now draws a card in the chat from the start, with the time and the output it prints. When it ends, the same card says how it went, and *Show output* opens it in a panel that keeps updating."),
+		},
+		{
 			since: '5.0.5',
 			text: localize('picodeWhatsNew.fix.discord', "**PiCode is now on Discord.** You'll find a Discord button in the About window, next to GitHub, and links on the website and in PiCode Mobile. Join the community to share what you build, get help and follow releases."),
 		},
