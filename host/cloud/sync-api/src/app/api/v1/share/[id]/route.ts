@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { authenticateRequest, requirePro } from "@/lib/auth";
+import { authenticateRequest } from "@/lib/auth";
 import { HttpError, emptyResponse, errorResponse, jsonResponse, operationIdHeaders } from "@/lib/http";
 import { MAX_SHARE_BYTES } from "@/lib/share-policy";
 import { deleteShare, readShareInfo, replaceShare } from "@/lib/shares";
@@ -23,11 +23,10 @@ export async function GET(_request: NextRequest, { params }: { params: { id: str
 export async function PUT(request: NextRequest, { params }: { params: { id: string } }): Promise<NextResponse> {
   try {
     const context = await authenticateRequest(request);
-    requirePro(context);
     if (Number(request.headers.get("content-length") ?? "0") > MAX_SHARE_BYTES) {
       throw new HttpError(413, "TooLarge", `Shared files can be up to ${MAX_SHARE_BYTES / 1024 / 1024} MB.`);
     }
-    return jsonResponse(await replaceShare(context.uid, params.id, Buffer.from(await request.arrayBuffer())), 200, CORS);
+    return jsonResponse(await replaceShare(context, params.id, Buffer.from(await request.arrayBuffer())), 200, CORS);
   } catch (error) {
     return withCors(errorResponse(error));
   }

@@ -5,7 +5,7 @@
 
 /**
  * Artifacts: a page with everything pi made in this window's sessions (documents, pages,
- * pictures), as cards. A card opens in its viewer; with Pro it can be shared with a link.
+ * pictures), as cards. A card opens in its viewer and can be shared with a link (3 free, more with Pro).
  *
  * In the Agent layout the page takes the chat's place: the chat steps aside while it is open and
  * comes back when the page closes (Esc) or a session is opened. In the Editor layout it is a tab.
@@ -250,9 +250,6 @@ class PicodeArtifactsEditor extends EditorPane {
 	}
 
 	private async readShares(): Promise<IPicodeShare[]> {
-		if (!this.entitlement.isPro) {
-			return [];
-		}
 		const cloud = await cloudOf(this.productService, this.authenticationService);
 		if (!cloud) {
 			return [];
@@ -391,7 +388,7 @@ class PicodeArtifactsEditor extends EditorPane {
 		const actions = append(preview, $('.picode-artifacts-actions'));
 		const quickLabel = share
 			? localize('picode.artifacts.copyLink', "Copy link")
-			: this.entitlement.isPro ? localize('picode.artifacts.shareQuick', "Share link") : localize('picode.artifacts.shareQuickPro', "Share link (Pro)");
+			: localize('picode.artifacts.shareQuick', "Share link");
 		const quick = append(actions, $('button.picode-artifacts-action', { type: 'button', title: quickLabel, 'aria-label': quickLabel }));
 		append(quick, $(`span${ThemeIcon.asCSSSelector(share ? Codicon.copy : Codicon.link)}`));
 		quick.toggleAttribute('disabled', busy);
@@ -482,7 +479,7 @@ class PicodeArtifactsEditor extends EditorPane {
 		} else {
 			actions.push(toAction({
 				id: 'share',
-				label: this.entitlement.isPro ? localize('picode.artifacts.share', "Share link…") : localize('picode.artifacts.sharePro', "Share link… (Pro)"),
+				label: localize('picode.artifacts.share', "Share link…"),
 				run: () => this.share(artifact),
 			}));
 		}
@@ -533,19 +530,6 @@ class PicodeArtifactsEditor extends EditorPane {
 	}
 
 	private async share(artifact: IPicodeArtifact): Promise<void> {
-		if (!this.entitlement.isPro) {
-			const origin = this.productService.picode?.webOrigin;
-			const { confirmed } = await this.dialogService.confirm({
-				type: Severity.Info,
-				message: localize('picode.artifacts.proTitle', "Share links come with Pro"),
-				detail: localize('picode.artifacts.proDetail', "With Pro, anyone you send the link to can open this file in their browser, no PiCode needed."),
-				primaryButton: localize('picode.artifacts.proSee', "See plans"),
-			});
-			if (confirmed && origin) {
-				await this.openerService.open(URI.parse(`${origin}/pricing`));
-			}
-			return;
-		}
 		if (this.sharing.has(artifact.id)) {
 			return;
 		}
@@ -575,7 +559,11 @@ class PicodeArtifactsEditor extends EditorPane {
 				headers: { ...cloudHeaders(cloud, this.productService), 'Content-Type': 'application/octet-stream', 'X-File-Name': encodeURIComponent(artifact.name) },
 				body: bytes.slice().buffer,
 			});
-			const json = await answer.json().catch(() => undefined) as { id?: unknown; message?: unknown } | undefined;
+			const json = await answer.json().catch(() => undefined) as { id?: unknown; message?: unknown; error?: unknown } | undefined;
+			if (json?.error === 'FreeLimit') {
+				await this.offerPro();
+				return;
+			}
 			if (!answer.ok || typeof json?.id !== 'string') {
 				const reason = typeof json?.message === 'string' ? json.message : localize('picode.artifacts.shareFailedReason', "please try again in a moment");
 				this.notificationService.warn(localize('picode.artifacts.shareFailed', "The link couldn’t be created: {0}", reason));
@@ -592,6 +580,20 @@ class PicodeArtifactsEditor extends EditorPane {
 			if (this.sharing.delete(artifact.id)) {
 				this.draw();
 			}
+		}
+	}
+
+	/** The three free links are in use. */
+	private async offerPro(): Promise<void> {
+		const origin = this.productService.picode?.webOrigin;
+		const { confirmed } = await this.dialogService.confirm({
+			type: Severity.Info,
+			message: localize('picode.artifacts.freeTitle', "Your 3 free links are in use"),
+			detail: localize('picode.artifacts.freeDetail', "Stop sharing one to make another, or get Pro and keep up to 200."),
+			primaryButton: localize('picode.artifacts.proSee', "See plans"),
+		});
+		if (confirmed && origin) {
+			await this.openerService.open(URI.parse(`${origin}/pricing`));
 		}
 	}
 

@@ -14,8 +14,12 @@ import { gunzipSync, gzipSync } from 'node:zlib';
 
 export type BundleKind = 'restore' | 'memory';
 
-/** The server takes 4 MB a request; this leaves room for the wrapping. */
+/** The most one memory may weigh in the cloud; it travels in as many parts as it needs. */
 export const MAX_BUNDLE_BYTES = 3 * 1024 * 1024;
+/** One upload is one stored record, and the server's records hold just under 1 MiB. */
+const MAX_PART_CHARS = 1_000_000;
+/** A restore point is a single upload, with room left for names and the wrapping. */
+const MAX_RESTORE_BYTES = 950_000;
 const MAX_UNPACKED_BYTES = 40 * 1024 * 1024;
 
 export function packBundle(kind: BundleKind, data: unknown): string {
@@ -29,6 +33,37 @@ export function openBundle(kind: BundleKind, body: string): unknown {
 			return undefined;
 		}
 		return JSON.parse(gunzipSync(Buffer.from(wrapper.data, 'base64'), { maxOutputLength: MAX_UNPACKED_BYTES }).toString('utf8'));
+	} catch {
+		return undefined;
+	}
+}
+
+/** A packed bundle (plain ASCII) cut into uploads the server takes. Joined, it is the bundle again. */
+export function splitBody(body: string): string[] {
+	const parts: string[] = [];
+	for (let offset = 0; offset < body.length; offset += MAX_PART_CHARS) {
+		parts.push(body.slice(offset, offset + MAX_PART_CHARS));
+	}
+	return parts;
+}
+
+export interface PartRef {
+	readonly resource: string;
+	readonly ref: string;
+}
+
+/** What is uploaded in place of a bundle that went in parts: where each one is, in order. */
+export function partsBody(parts: readonly PartRef[]): string {
+	return JSON.stringify({ picode: 'parts', version: 1, parts });
+}
+
+export function readParts(body: string): PartRef[] | undefined {
+	try {
+		const wrapper = JSON.parse(body) as { picode?: unknown; parts?: unknown };
+		const plain = (value: unknown) => typeof value === 'string' && /^[A-Za-z0-9_-]+$/.test(value);
+		return wrapper.picode === 'parts' && Array.isArray(wrapper.parts) && wrapper.parts.every((part: PartRef) => plain(part?.resource) && plain(part?.ref))
+			? wrapper.parts as PartRef[]
+			: undefined;
 	} catch {
 		return undefined;
 	}
@@ -54,7 +89,7 @@ export interface RestoreBundle {
 export function restoreBundle(
 	about: { readonly label: string; readonly createdAt: number; readonly project: string },
 	files: ReadonlyArray<{ readonly path: string; readonly content: Buffer | undefined }>,
-	maxBytes: number = MAX_BUNDLE_BYTES,
+	maxBytes: number = MAX_RESTORE_BYTES,
 ): RestoreBundle | undefined {
 	const kept: { path: string; content: string }[] = [];
 	let skipped = 0;
@@ -63,7 +98,8 @@ export function restoreBundle(
 		if (file.content === undefined) {
 			continue; // Deleted by the answer: there is nothing to keep.
 		}
-		const cost = holdsSecrets(file.path) ? Infinity : gzipSync(file.content).length * 1.4;
+		// Weighed as it travels: in base64, compressed, and in base64 again.
+		const cost = holdsSecrets(file.path) ? Infinity : gzipSync(file.content.toString('base64')).length * 1.35;
 		if (size + cost > maxBytes) {
 			skipped++;
 			continue;

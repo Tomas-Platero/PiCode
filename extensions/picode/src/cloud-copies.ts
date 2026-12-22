@@ -18,7 +18,7 @@ import * as path from 'node:path';
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { promisify } from 'node:util';
-import { MAX_BUNDLE_BYTES, openBundle, packBundle, restoreBundle, safeRelativePath, type RestoreBundle } from './cloud-bundle';
+import { MAX_BUNDLE_BYTES, openBundle, packBundle, partsBody, readParts, restoreBundle, safeRelativePath, splitBody, type RestoreBundle } from './cloud-bundle';
 import { storedContent } from './time-machine-live';
 import type { TurnRecord } from './turn-snapshots';
 
@@ -65,8 +65,37 @@ async function refs(resource: string): Promise<{ url: string; created: number }[
 		.sort((a, b) => b.created - a.created);
 }
 
-async function upload(resource: string, body: string): Promise<void> {
-	await cloud(`${PICODE_API}/resource/${resource}`, { method: 'POST', body, headers: { 'content-type': 'text/plain' } });
+/** Sends one record and answers its ref. */
+async function upload(resource: string, body: string): Promise<string> {
+	const response = await cloud(`${PICODE_API}/resource/${resource}`, { method: 'POST', body, headers: { 'content-type': 'text/plain' } });
+	return (response.headers.get('etag') ?? '').replace(/^W\/|"/g, '');
+}
+
+/** The memory, whole: as it was stored, or put back together when it went in parts. */
+async function memoryBody(url: string): Promise<string> {
+	const body = await (await cloud(url)).text();
+	const parts = readParts(body);
+	if (parts === undefined) {
+		return body;
+	}
+	const contents = await Promise.all(parts.map(async part => (await cloud(`${PICODE_API}/resource/${part.resource}/${part.ref}`)).text()));
+	return contents.join('');
+}
+
+/** Each part has a resource of its own, so a full account never drops the latest of any of them. */
+async function uploadMemory(body: string): Promise<void> {
+	const pieces = splitBody(body);
+	if (pieces.length === 1) {
+		await upload(MEMORY_RESOURCE, body);
+		return;
+	}
+	const parts = [];
+	for (const [index, piece] of pieces.entries()) {
+		const resource = `${MEMORY_RESOURCE}-${index + 1}`;
+		parts.push({ resource, ref: await upload(resource, piece) });
+	}
+	// Last, so another computer never reads a list whose parts are not there yet.
+	await upload(MEMORY_RESOURCE, partsBody(parts));
 }
 
 export function explain(error: unknown): string {
@@ -76,6 +105,9 @@ export function explain(error: unknown): string {
 	}
 	if (status === 402) {
 		return vscode.l10n.t('This is part of PiCode Pro.');
+	}
+	if (status === 413) {
+		return vscode.l10n.t('Your memory is too big for the cloud for now.');
 	}
 	return vscode.l10n.t('PiCode Cloud could not be reached. Try again in a moment.');
 }
@@ -159,7 +191,7 @@ async function syncMemory(binary: EngramBinary, state: vscode.Memento): Promise<
 	const work = await fs.mkdtemp(path.join(os.tmpdir(), 'picode-memory-'));
 	try {
 		const latest = (await refs(MEMORY_RESOURCE))[0];
-		const remote = latest === undefined ? undefined : openBundle('memory', await (await cloud(latest.url)).text()) as { export?: string } | undefined;
+		const remote = latest === undefined ? undefined : openBundle('memory', await memoryBody(latest.url)) as { export?: string } | undefined;
 		if (typeof remote?.export === 'string') {
 			const incoming = path.join(work, 'incoming.json');
 			await fs.writeFile(incoming, remote.export);
@@ -175,7 +207,7 @@ async function syncMemory(binary: EngramBinary, state: vscode.Memento): Promise<
 			if (body.length > MAX_BUNDLE_BYTES) {
 				return 'too-big';
 			}
-			await upload(MEMORY_RESOURCE, body);
+			await uploadMemory(body);
 			await state.update(MEMORY_SENT_KEY, hash);
 		}
 		return 'done';

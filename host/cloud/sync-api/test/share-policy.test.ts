@@ -19,7 +19,7 @@ register(
     ),
 );
 
-const {
+const { assertMayShare,
   MAX_SHARE_BYTES,
   MAX_SHARES_PER_USER,
   SHARE_CHUNK_BYTES,
@@ -101,4 +101,13 @@ test("empty, endless and one-too-many comments are refused", () => {
   assert.throws(() => validateComment(null, 0), { status: 400 });
   assert.throws(() => validateComment({ text: "a".repeat(1001) }, 0), { status: 413 });
   assert.throws(() => validateComment({ text: "hi" }, MAX_COMMENTS_PER_SHARE), { status: 429 });
+});
+
+test("a free account keeps three links, on a verified address and with file storage", () => {
+  const free = { plan: "free" as const, emailVerified: true, hasStore: true, freeLinks: 2 };
+  assert.doesNotThrow(() => assertMayShare(free));
+  assert.throws(() => assertMayShare({ ...free, freeLinks: 3 }), { status: 429, code: "FreeLimit" });
+  assert.throws(() => assertMayShare({ ...free, emailVerified: false }), { status: 403 });
+  assert.throws(() => assertMayShare({ ...free, hasStore: false }), { status: 402 });
+  assert.doesNotThrow(() => assertMayShare({ plan: "pro", emailVerified: false, hasStore: false, freeLinks: 50 }));
 });

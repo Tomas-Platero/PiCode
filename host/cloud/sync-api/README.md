@@ -69,6 +69,7 @@ test/                     # pure rules: plans, retention
 
 | Route | What it does |
 | --- | --- |
+| `../cron/backup/route.ts` | 💾 Weekly copy of the whole database to R2 (`backups/<date>.bin`, encrypted, two months kept; read it with `decrypt` then `openBackup`). Needs `CRON_SECRET`, `PICODE_ENCRYPTION_KEY` and the R2 variables. Keep `PICODE_ENCRYPTION_KEY` somewhere else too: without it the copied sync content cannot be read. |
 | `health/route.ts` | Liveness: does not touch Firebase, useful to validate the deployment. |
 | `feed/[...path]/route.ts` | 🔄 The editor's update check: counts and redirects to the GitHub feed. |
 | `stats/route.ts` | 📊 Usage summary for the website's private dashboard (only with `STATS_TOKEN`). |

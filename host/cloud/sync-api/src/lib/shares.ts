@@ -25,7 +25,7 @@ import { firestore } from "./firebase-admin";
 import { readUserPlan } from "./quota";
 import { createR2, r2ConfigFrom, type R2 } from "./r2";
 import { moveShareToR2 } from "./share-migration";
-import { isShareId, joinChunks, newShareId, splitChunks, validateComment, validateShare, type CommentInput, type ShareMeta } from "./share-policy";
+import { FREE_SHARES_PER_USER, assertMayShare, freeLimit, isShareId, joinChunks, newShareId, splitChunks, validateComment, validateShare, type CommentInput, type ShareMeta } from "./share-policy";
 
 const SHARES = "shares";
 const CHUNKS = "chunks";
@@ -105,22 +105,42 @@ async function moveOldShares(docs: FirebaseFirestore.QueryDocumentSnapshot[]): P
   }
 }
 
-export async function createShare(uid: string, name: string, bytes: Buffer): Promise<ShareRecord> {
-  const existing = await firestore().collection(SHARES).where("uid", "==", uid).count().get();
-  const meta = validateShare({ name, size: bytes.length, existing: existing.data().count });
+export interface Sharer {
+  readonly uid: string;
+  readonly plan: "free" | "pro";
+  readonly emailVerified: boolean;
+}
+
+export async function createShare(sharer: Sharer, name: string, bytes: Buffer): Promise<ShareRecord> {
+  const { uid, plan } = sharer;
+  const existing = await firestore().collection(SHARES).where("uid", "==", uid).get();
+  const store = r2();
+  assertMayShare({ plan, emailVerified: sharer.emailVerified, hasStore: store !== null, freeLinks: existing.docs.filter(doc => doc.get("free") === true).length });
+  const meta = validateShare({ name, size: bytes.length, existing: existing.size });
+  // A link made free stays open without Pro.
+  const free = plan === "free" ? { free: true } : {};
   const id = newShareId();
   const shareRef = firestore().collection(SHARES).doc(id);
-  const store = r2();
   // The file goes first: a record without its file would be a broken link. When R2 refuses it,
   // the link is still made, in Firestore, and moved later.
   if (store && await putOrReport(store, id, bytes, meta.contentType)) {
     try {
-      await shareRef.set({ uid, ...meta, storage: "r2", createdAt: Timestamp.now() });
+      await shareRef.set({ uid, ...meta, ...free, storage: "r2", createdAt: Timestamp.now() });
+    // Several uploads at once all pass the count made before writing. Counted again now that this
+    // one is in: whoever finds more than allowed takes theirs back.
+    if (plan === "free" && (await firestore().collection(SHARES).where("uid", "==", uid).get()).docs.filter(doc => doc.get("free") === true).length > FREE_SHARES_PER_USER) {
+      await shareRef.delete();
+      await store.remove(objectKey(id));
+      throw freeLimit();
+    }
     } catch (error) {
       await store.remove(objectKey(id)).catch(() => undefined);
       throw error;
     }
     return { id, ...meta, createdAt: Date.now() };
+  }
+  if (plan === "free") {
+    throw new HttpError(503, "Unavailable", "The file storage is not available. Try again later.");
   }
   const chunks = splitChunks(bytes);
   const batch = firestore().batch();
@@ -142,8 +162,11 @@ async function ownShare(uid: string, id: string): Promise<FirebaseFirestore.Docu
 }
 
 /** The same link with a new version of the file. Name and type stay; the bytes change. */
-export async function replaceShare(uid: string, id: string, bytes: Buffer): Promise<ShareRecord> {
-  const snapshot = await ownShare(uid, id);
+export async function replaceShare(sharer: Sharer, id: string, bytes: Buffer): Promise<ShareRecord> {
+  const snapshot = await ownShare(sharer.uid, id);
+  if (sharer.plan !== "pro" && snapshot.data()?.free !== true) {
+    throw new HttpError(402, "PaymentRequired", "This link is part of PiCode Pro.");
+  }
   const meta = validateShare({ name: String(snapshot.data()!.name), size: bytes.length, existing: 0 });
   const shareRef = snapshot.ref;
   if (snapshot.data()?.storage === "r2") {
@@ -232,8 +255,8 @@ export async function deleteShare(uid: string, id: string): Promise<void> {
 }
 
 /**
- * A share as the public sees it. A link whose owner is no longer Pro stops answering (410), but is
- * kept: renewing Pro brings it back.
+ * A share as the public sees it. A link made with Pro stops answering (410) when its owner is no
+ * longer Pro, but is kept: renewing Pro brings it back. A link made free stays open.
  */
 async function publicShare(id: string): Promise<{ record: ShareRecord; inR2: boolean; chunks: number }> {
   if (!isShareId(id)) {
@@ -244,7 +267,7 @@ async function publicShare(id: string): Promise<{ record: ShareRecord; inR2: boo
   if (!snapshot.exists || !data) {
     throw new HttpError(404, "NotFound", "This link does not exist.");
   }
-  if (await readUserPlan(String(data.uid)) !== "pro") {
+  if (data.free !== true && await readUserPlan(String(data.uid)) !== "pro") {
     throw new HttpError(410, "Gone", "This link is no longer available.");
   }
   return { record: toRecord(id, data), inR2: data.storage === "r2", chunks: Number(data.chunks ?? 0) };

@@ -80,6 +80,33 @@ export function validateShare(input: { name: string; size: number; existing: num
   return { name, contentType, size: input.size };
 }
 
+/** Links a free account keeps at once. */
+export const FREE_SHARES_PER_USER = 3;
+
+/**
+ * Who may publish one more link. Pro always may (its ceiling is checked with the file). A free
+ * account keeps a few, needs a verified address (a page anyone can open on our domain is worth a
+ * real person behind it) and needs the file storage: the database is too small for free files.
+ */
+export function assertMayShare(input: { plan: "free" | "pro"; emailVerified: boolean; hasStore: boolean; freeLinks: number }): void {
+  if (input.plan === "pro") {
+    return;
+  }
+  if (!input.hasStore) {
+    throw new HttpError(402, "PaymentRequired", "Sharing is part of PiCode Pro.");
+  }
+  if (!input.emailVerified) {
+    throw new HttpError(403, "EmailNotVerified", "Confirm your email address first: we sent you a message when you signed up.");
+  }
+  if (input.freeLinks >= FREE_SHARES_PER_USER) {
+    throw freeLimit();
+  }
+}
+
+export function freeLimit(): HttpError {
+  return new HttpError(429, "FreeLimit", `A free account keeps ${FREE_SHARES_PER_USER} shared links. Stop sharing one, or get Pro for more.`);
+}
+
 /** A link takes this many comments; the owner makes room by marking them done. */
 export const MAX_COMMENTS_PER_SHARE = 100;
 const MAX_COMMENT_CHARS = 1000;
