@@ -1406,6 +1406,8 @@
 	"picodeSafeCopiesDesc": "PiCode’un değiştirdiği dosyaların bir kopyasını bulutta tutar; her bilgisayarda geri alabilirsiniz. Anahtar veya parola içeren dosyalar bu bilgisayarda kalır. PiCode Pro’ya dahildir.",
 	"picodeCloudMemorySetting": "Belleğiniz her bilgisayarda (Pro)",
 	"picodeCloudMemoryDesc": "Hafızanızın tamamı diğer bilgisayarlarınıza da gelir; PiCode’a ve bu hafızayı paylaşan diğer yapay zekâ araçlarına yazdığınız mesajlar dahil. PiCode Pro’ya dahildir.",
+	"picodeWhatsNew.fix.agent1110": "**Yerleşik aracının yeni sürümü.** Artık bir Anthropic hesabıyla Claude Opus 5.6 ve Claude Sonnet 5.6’yı seçebilirsiniz; Google AI Ultra planı da Gemini Helium ile başlıyor.",
+	"picodeWhatsNew.fix.commandCards": "**Sohbetteki komut kartları nasıl bittiklerini hatırlıyor.** Eski bir konuşmayı açtığınızda her komut, başarılı olup olmadığını ve çıktısının sonunu göstermeye devam eder. Ayrıca ait olduğu mesaj başarısız olduğunda kart artık *Çalışıyor* durumunda kalmaz.",
 	"picodeWhatsNew.fix.liveOutput": "**Arka plan işleri ve komutlar çalışırken çıktıyı gösterir.** Uzun bir iş ya da terminal komutu başladığında sohbette hemen süresi ve o an yazılanlarla bir kart çıkar. İş bitince aynı kart nasıl geçtiğini söyler, *Çıktıyı göster* de sürekli güncellenen bir panelde açar.",
 	"picodeWhatsNew.fix.nanModels": "**NaN'nin tüm modelleri artık listede.** GPT modelleri seçiciye geri döndü ve araçlarla çalışıyor; her model NaN'nin gönderdiği adla görünüyor.",
 	"picodeWhatsNew.fix.discord": "**PiCode artık Discord'da.** Hakkında penceresinde GitHub'ın yanında bir Discord düğmesi, web sitesinde ve PiCode Mobile'da da bağlantılar var. Topluluğa katılın; yaptıklarınızı paylaşın, yardım alın ve yeni sürümleri takip edin.",

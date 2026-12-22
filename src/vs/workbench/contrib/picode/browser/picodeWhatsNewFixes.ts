@@ -24,6 +24,14 @@ export interface IWhatsNewFix {
 export function whatsNewFixes(): readonly IWhatsNewFix[] {
 	return [
 		{
+			since: '5.0.7',
+			text: localize('picodeWhatsNew.fix.commandCards', "**Command cards in the chat remember how they ended.** Open an old conversation and each command still shows whether it worked and the end of its output. A card also stops showing *Running* if the message it belonged to fails."),
+		},
+		{
+			since: '5.0.7',
+			text: localize('picodeWhatsNew.fix.agent1110', "**A new version of the built-in agent.** Claude Opus 5.6 and Claude Sonnet 5.6 are now available with an Anthropic account, and the Google AI Ultra plan starts with Gemini Helium."),
+		},
+		{
 			since: '5.0.6',
 			text: localize('picodeWhatsNew.fix.liveOutput', "**Background jobs and commands show their output while they run.** Starting a long job or a shell command now draws a card in the chat from the start, with the time and the output it prints. When it ends, the same card says how it went, and *Show output* opens it in a panel that keeps updating."),
 		},

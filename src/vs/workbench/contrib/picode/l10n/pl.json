@@ -1406,6 +1406,8 @@
 	"picodeSafeCopiesDesc": "Przechowuje w chmurze kopię plików zmienionych przez PiCode, aby odzyskać je na dowolnym komputerze. Pliki z kluczami lub hasłami zostają tutaj. Część PiCode Pro.",
 	"picodeCloudMemorySetting": "Twoja pamięć na każdym komputerze (Pro)",
 	"picodeCloudMemoryDesc": "Cała Twoja pamięć trafia na Twoje pozostałe komputery, także wiadomości, które piszesz do PiCode i innych narzędzi AI korzystających z tej pamięci. Część PiCode Pro.",
+	"picodeWhatsNew.fix.agent1110": "**Nowa wersja wbudowanego agenta.** Z kontem Anthropic możesz teraz wybrać Claude Opus 5.6 i Claude Sonnet 5.6, a plan Google AI Ultra zaczyna od Gemini Helium.",
+	"picodeWhatsNew.fix.commandCards": "**Karty poleceń w czacie pamiętają, jak się skończyły.** Po otwarciu starej rozmowy każde polecenie nadal pokazuje, czy się udało, oraz końcówkę swoich wyników. Karta nie zostaje też już w stanie *Działa*, gdy wiadomość, z której pochodzi, się nie powiedzie.",
 	"picodeWhatsNew.fix.liveOutput": "**Zadania w tle i polecenia pokazują wyniki już w trakcie działania.** Gdy zaczyna się długie zadanie lub polecenie w terminalu, w czacie od razu pojawia się karta z czasem i tym, co jest wypisywane. Po zakończeniu ta sama karta mówi, jak poszło, a *Pokaż wynik* otwiera go w panelu, który dalej się aktualizuje.",
 	"picodeWhatsNew.fix.nanModels": "**Wszystkie modele NaN są teraz na liście.** Modele GPT wróciły do wyboru i działają z narzędziami, a każdy model ma nazwę przesyłaną przez NaN.",
 	"picodeWhatsNew.fix.discord": "**PiCode jest teraz na Discordzie.** W oknie Informacje znajdziesz przycisk Discord obok GitHub, a na stronie i w PiCode Mobile odpowiednie linki. Dołącz do społeczności, dziel się projektami, pytaj o pomoc i śledź nowe wersje.",
