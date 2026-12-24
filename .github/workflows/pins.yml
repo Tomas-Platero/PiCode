@@ -148,6 +148,10 @@ jobs:
         id: tests
         if: steps.bump.outputs.changed == 'true' && steps.declined.outputs.skip != 'true'
         continue-on-error: true
+        env:
+          # Same as CI: the hosted runner is elevated and PiCode blocks elevated windows on
+          # purpose (computer-policy.ts), so the live desktop fixtures cannot pass there.
+          PICODE_SKIP_LIVE: '1'
         run: node build/checks.mjs test-connector
 
       # The pull request does not start CI, so the connector is type-checked against the candidate here.
