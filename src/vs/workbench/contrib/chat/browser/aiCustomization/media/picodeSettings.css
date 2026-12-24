@@ -82,6 +82,13 @@
 	padding-top: 4px;
 }
 
+/* The rarely used pages at the end: a line instead of a heading. */
+.picode-settings-nav-group.is-divider {
+	padding: 0;
+	margin: 8px 8px 6px;
+	border-top: 1px solid var(--vscode-panel-border);
+}
+
 .picode-settings-nav-item {
 	position: relative;
 	z-index: 1;

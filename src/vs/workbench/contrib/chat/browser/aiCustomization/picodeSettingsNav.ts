@@ -40,17 +40,21 @@ export interface IPicodeSettingsNavOptions {
 	openAllSettings(query: string | undefined): void;
 }
 
-function groupLabel(group: PicodeSettingsGroup): string {
+/** The heading over a group; the rarely used pages at the end have none, only a line. */
+function groupLabel(group: PicodeSettingsGroup): string | undefined {
 	switch (group) {
-		case 'preferences': return localize('picodeSettingsGroupPreferences', "Preferences");
-		case 'account': return localize('picodeSettingsGroupAccount', "Account");
+		case 'general': return localize('picodeSettingsGroupGeneral', "General");
+		case 'editor': return localize('picodeSettingsGroupEditor', "Editor");
 		case 'agent': return localize('picodeSettingsGroupAgent', "Agent");
+		case 'models': return localize('picodeSettingsGroupModels', "Models & tools");
+		case 'account': return localize('picodeSettingsGroupAccount', "Account");
+		case 'more': return undefined;
 	}
 }
 
 /**
  * The side list of the Settings window: a search box, the pages grouped under
- * Preferences, Account and Agent, and a marker that slides to the page in view.
+ * General, Editor, Agent, Models & tools and Account, and a marker that slides to the page in view.
  * Plain buttons rather than a virtual list: there are twenty rows at most, and
  * the group headings and the sliding marker need real DOM around each row.
  */
@@ -164,7 +168,13 @@ export class PicodeSettingsNav extends Disposable {
 			const itemGroup = picodeSettingsGroupOf(item.id);
 			if (itemGroup !== group) {
 				group = itemGroup;
-				DOM.append(this.list, $('.picode-settings-nav-group')).textContent = groupLabel(itemGroup);
+				const label = groupLabel(itemGroup);
+				const heading = DOM.append(this.list, $('.picode-settings-nav-group'));
+				if (label) {
+					heading.textContent = label;
+				} else {
+					heading.classList.add('is-divider');
+				}
 			}
 			this.renderItem(item);
 		}
