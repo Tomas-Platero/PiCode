@@ -451,3 +451,8 @@
 		transition: none;
 	}
 }
+
+/* A connector whose app is not registered in this PiCode yet: shown, quieter, with nothing to press. */
+.picode-connectors-card.soon {
+	opacity: .65;
+}

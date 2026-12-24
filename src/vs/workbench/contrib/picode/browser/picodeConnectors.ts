@@ -84,6 +84,18 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration).regis
 /** What the connector answers for each installed plugin. */
 type AccountState = 'none' | 'signedOut' | 'signedIn' | 'unavailable';
 
+/**
+ * The registered app a connector signs in with, when its service lets no app register itself
+ * (docs/PLUGINS.md): Google's, or one the owner made for Asana or Box. Without that app's keys in
+ * this PiCode, the card says it is coming soon instead of offering an install that cannot sign in.
+ */
+function registeredAppOf(name: string): string | undefined {
+	if (name === 'gmail' || name.startsWith('google-')) {
+		return 'google';
+	}
+	return name === 'asana' || name === 'box' ? name : undefined;
+}
+
 interface IConnector {
 	readonly name: string;
 	readonly title: string;
@@ -113,6 +125,8 @@ class PicodeConnectorsEditor extends EditorPane {
 	private listed: readonly IMarketplacePlugin[] | 'loading' | 'failed' = 'loading';
 	private installed: readonly IAgentPlugin[] = [];
 	private accounts: Record<string, AccountState> = {};
+	/** The registered apps this PiCode has keys for; unknown until the connector answers. */
+	private apps: Record<string, boolean> | undefined;
 	/** What is being done to a card right now, said on its button. */
 	private readonly busy = new Map<string, string>();
 	private refreshRequest = 0;
@@ -262,6 +276,12 @@ class PicodeConnectorsEditor extends EditorPane {
 		this.installed = await personPlugins(this.pluginService.plugins.get(), this.configurationService, this.pathService);
 		this.draw();
 		try {
+			const apps = await this.commandService.executeCommand<Record<string, boolean>>('picode.plugins.apps') ?? {};
+			if (request !== this.refreshRequest) {
+				return;
+			}
+			this.apps = apps;
+			this.draw();
 			const accounts = await this.commandService.executeCommand<Record<string, AccountState>>('picode.plugins.accounts') ?? {};
 			// A later look has started: its answer is the current one.
 			if (request !== this.refreshRequest) {
@@ -416,6 +436,13 @@ class PicodeConnectorsEditor extends EditorPane {
 		const actions = append(card, $('.picode-connectors-actions'));
 		if (connector.pro) {
 			this.drawProCard(card, names, actions, connector.pro);
+			return;
+		}
+		const app = registeredAppOf(connector.name);
+		// One already installed keeps its own card, so it can still be removed.
+		if (app !== undefined && this.apps?.[app] !== true && !connector.installed) {
+			card.classList.add('soon');
+			append(actions, $('span.picode-connectors-status')).textContent = localize('picodeConnectorSoon', "Coming soon");
 			return;
 		}
 		const busy = this.busy.get(connector.name);

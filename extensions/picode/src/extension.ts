@@ -1648,6 +1648,13 @@ function registerCustomizations(globalState: vscode.Memento): vscode.Disposable[
 			key: await sharedVaultKey(),
 		};
 	};
+	// Which registered apps this PiCode has keys for (docs/PLUGINS.md): only yes or no, never a key.
+	// Without one, the Connectors page shows the apps that need it as coming soon.
+	disposables.push(vscode.commands.registerCommand('picode.plugins.apps', (): Record<string, boolean> => {
+		const profile = profileDirectory(requireProfileUri());
+		const apps = readAppClients(profile);
+		return { google: readGoogleClient(profile) !== undefined, ...Object.fromEntries(Object.keys(EVERY_APP).map(name => [name, apps[name] !== undefined])) };
+	}));
 	disposables.push(vscode.commands.registerCommand('picode.plugins.accounts', async (): Promise<Record<string, string>> => {
 		const { accounts, module, env, key } = await pluginRequest();
 		const servers = accounts.flatMap(account => account.servers);

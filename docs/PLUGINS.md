@@ -127,8 +127,10 @@ Nine Google plugins (Gmail, Calendar, Drive, Docs, Sheets, Slides, Chat, Tasks, 
 servers. They are written locally and not pushed. Google does not let an app register itself
 ([guide](https://developers.google.com/workspace/guides/configure-mcp-servers)), so PiCode needs a registered
 desktop app. The owner made one, in testing mode. PiCode reads its key from `google-client.json` in its
-profile and adds it only to the nine Google addresses, with the permissions of Google's guide. No release
-carries the key yet, so there the card says *Not available yet*. Slack, GitHub and HubSpot need a
+profile and adds it only to the nine Google addresses, with the permissions of Google's guide. No release carries the key yet. Since 2026-12-24 the Connectors page asks the connector which registered apps this
+PiCode has keys for (`picode.plugins.apps`, yes or no only) and shows a connector whose app is missing as *Coming
+soon*, with nothing to install; one already installed keeps its card, so it can still be removed. Gmail and Google
+Chat left the main list that day: their permissions are restricted ones, outside the Google review. Slack, GitHub and HubSpot need a
 registered app too.
 
 Apps you register (2026-12-24). Asana and Box publish no self-registration either: their sign-in needs a client
@@ -141,7 +143,7 @@ ID and secret. The owner registers the app with the service, with the return add
 
 `extensions/picode/src/app-clients.ts` adds those keys, with that fixed return address, only to the addresses it
 lists (`https://mcp.asana.com/v2/mcp`, `https://mcp.box.com`) and only for plugins from the main list. Empty or
-`PASTE_HERE` values count as no keys, and then the card says *Not available yet*. The file is not in the cloud
+`PASTE_HERE` values count as no keys, and then the card says *Coming soon*. The file is not in the cloud
 sync allowlist, so it stays on the computer. Asana is in the main list; Box is not, because it may need a paid
 plan and no keys were tried. Figma publishes self-registration, but it refused PiCode ("Forbidden") on
 2026-12-24: it only lets in apps it approved.
