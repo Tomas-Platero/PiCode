@@ -954,7 +954,8 @@ export class GettingStartedPage extends EditorPane {
 		}
 		const list = $('ul.welcome-recent-list');
 		for (const entry of folders) {
-			const parent = basename(dirname(entry.folderUri));
+			// A folder at the root of a drive sits in `d:`: written as Windows shows it, `D:`.
+			const parent = basename(dirname(entry.folderUri)).replace(/^([a-z]):$/, (_, drive: string) => `${drive.toUpperCase()}:`);
 			const row = $('button.welcome-recent-row', { type: 'button', title: entry.label ?? basename(entry.folderUri) },
 				$('span.codicon.codicon-folder'),
 				$('span.welcome-recent-name', {}, entry.label ?? basename(entry.folderUri)),

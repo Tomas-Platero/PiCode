@@ -40,11 +40,14 @@ export interface IPicodeSettingsNavOptions {
 	openAllSettings(query: string | undefined): void;
 }
 
-/** The heading over a group; the rarely used pages at the end have none, only a line. */
-function groupLabel(group: PicodeSettingsGroup): string | undefined {
+/**
+ * The heading over a group. The first group has none: its first page is already called General,
+ * and a heading with the same word read twice. The rarely used pages at the end have only a line.
+ */
+function groupLabel(group: PicodeSettingsGroup): string | null | undefined {
 	switch (group) {
-		case 'general': return localize('picodeSettingsGroupGeneral', "General");
-		case 'editor': return localize('picodeSettingsGroupEditor', "Editor");
+		case 'general': return null;
+		case 'editor': return localize('picodeSettingsGroupCode', "Code");
 		case 'agent': return localize('picodeSettingsGroupAgent', "Agent");
 		case 'models': return localize('picodeSettingsGroupModels', "Models & tools");
 		case 'account': return localize('picodeSettingsGroupAccount', "Account");
@@ -54,7 +57,7 @@ function groupLabel(group: PicodeSettingsGroup): string | undefined {
 
 /**
  * The side list of the Settings window: a search box, the pages grouped under
- * General, Editor, Agent, Models & tools and Account, and a marker that slides to the page in view.
+ * General (no heading), Code, Agent, Models & tools and Account, and a marker that slides to the page in view.
  * Plain buttons rather than a virtual list: there are twenty rows at most, and
  * the group headings and the sliding marker need real DOM around each row.
  */
@@ -169,11 +172,13 @@ export class PicodeSettingsNav extends Disposable {
 			if (itemGroup !== group) {
 				group = itemGroup;
 				const label = groupLabel(itemGroup);
-				const heading = DOM.append(this.list, $('.picode-settings-nav-group'));
-				if (label) {
-					heading.textContent = label;
-				} else {
-					heading.classList.add('is-divider');
+				if (label !== null) {
+					const heading = DOM.append(this.list, $('.picode-settings-nav-group'));
+					if (label) {
+						heading.textContent = label;
+					} else {
+						heading.classList.add('is-divider');
+					}
 				}
 			}
 			this.renderItem(item);

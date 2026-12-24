@@ -156,6 +156,17 @@
 	display: block;
 }
 
+/* The name alone, with room under it: without the old subtitle it sat on the sentence below. */
+.monaco-workbench .part.editor > .content .gettingStartedContainer .gettingStartedSlideCategories > .gettingStartedCategoriesContainer > .header {
+	overflow: visible;
+	padding-bottom: 14px;
+}
+
+.monaco-workbench .part.editor > .content .gettingStartedContainer .gettingStartedSlideCategories > .gettingStartedCategoriesContainer > .header .product-name {
+	line-height: 1.2;
+	padding: 0;
+}
+
 .monaco-workbench .part.editor > .content .gettingStartedContainer .gettingStartedSlideCategories li.showWalkthroughsEntry {
 	display: none;
 }
@@ -246,10 +257,13 @@
 }
 
 .monaco-workbench .part.editor > .content .gettingStartedContainer .gettingStartedSlideCategories > .gettingStartedCategoriesContainer > .categories-column-left .welcome-card-label {
+	white-space: normal;
 	font-weight: 600;
 }
 
 .monaco-workbench .part.editor > .content .gettingStartedContainer .gettingStartedSlideCategories > .gettingStartedCategoriesContainer > .categories-column-left .welcome-card-detail {
+	white-space: normal;
+	overflow-wrap: anywhere;
 	font-size: 12px;
 	color: var(--vscode-descriptionForeground);
 }
