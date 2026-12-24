@@ -8,7 +8,7 @@ import { localize } from '../../../../../nls.js';
 /**
  * A Pro service that brings outside work into the chat (an issue tracker, for now).
  *
- * The Connections page lists whatever is declared here. A connector is announced first
+ * The Connectors page lists whatever is declared here, as Pro cards. A connector is announced first
  * (`available: false`) and switched on by whoever builds it: set `available` and give it a
  * `connectCommand`, and its card turns into a working *Connect* button, already behind the Pro check.
  */

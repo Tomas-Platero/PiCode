@@ -10,7 +10,6 @@ import { ServicesAccessor } from '../../../../../platform/instantiation/common/i
 import { accountPageSection } from './picodeAccountSections.js';
 import './picodeAccountOverviewSection.js';
 import './picodeAccountSyncSection.js';
-import './picodeConnectionsSection.js';
 import './picodeAccountPrivacySection.js';
 
 export const PICODE_OPEN_ACCOUNT_COMMAND = 'picode.account.open';
@@ -27,9 +26,14 @@ registerAction2(class OpenPicodeAccountAction extends Action2 {
 
 	/**
 	 * The account lives in the Settings window. `page` opens it on that page (`'sync'`,
-	 * `'connections'`, `'privacy'`); without one it opens on Account › Overview.
+	 * `'privacy'`); `'connections'` opens Connectors; without one it opens on Account › Overview.
 	 */
 	async run(accessor: ServicesAccessor, page?: unknown): Promise<void> {
+		if (page === 'connections') {
+			// GitHub and Jira are connected from Connectors now, as Pro apps.
+			await accessor.get(ICommandService).executeCommand('picode.connectors.show');
+			return;
+		}
 		await accessor.get(ICommandService).executeCommand('aiCustomization.openManagementEditor', accountPageSection(typeof page === 'string' ? page : undefined));
 	}
 });

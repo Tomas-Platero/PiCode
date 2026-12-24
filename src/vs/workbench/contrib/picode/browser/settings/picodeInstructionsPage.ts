@@ -114,7 +114,7 @@ aiCustomizationManagementSectionRegistry.register({
 			counter.textContent = tokens === 0
 				? localize('picodeInstructionsEmpty', "Nothing yet")
 				: tokens > LONG_TOKENS
-					? localize('picodeInstructionsLong', "~{0} tokens · that's long, and every message carries it", tokens)
+					? localize('picodeInstructionsLong', '~{0} tokens · quite long, and sent with every message', tokens)
 					: localize('picodeInstructionsTokens', "~{0} tokens · sent with every message", tokens);
 		};
 		const save = async () => {

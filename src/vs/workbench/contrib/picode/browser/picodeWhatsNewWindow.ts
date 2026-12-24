@@ -1484,7 +1484,7 @@ function providersPreview(parent: HTMLElement, store: DisposableStore): void {
 			const text = append(tile, $('span.picode-whatsnew-provider-text'));
 			append(text, $('span.picode-whatsnew-provider-name')).textContent = provider.name;
 			append(text, $('span.picode-whatsnew-provider-note')).textContent = active
-				? (busy!.done ? localize('picodePv.connectedNow', "Connected. Its models are ready to use.") : localize('picodePv.waitingBrowser', "Waiting for your browser..."))
+				? (busy!.done ? localize('picodePv.connectedNow', "Connected. Its models are ready to use.") : localize('picodePv.waitingBrowser', 'Waiting for your browser…'))
 				: provider.note;
 			if (active) {
 				append(tile, $(busy!.done ? `span.picode-whatsnew-provider-done${ThemeIcon.asCSSSelector(Codicon.passFilled)}` : 'span.picode-whatsnew-provider-pulse'));

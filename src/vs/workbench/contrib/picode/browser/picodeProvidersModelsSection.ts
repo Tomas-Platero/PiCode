@@ -451,7 +451,7 @@ export class PiCodeProvidersModelsSection extends Disposable implements IAICusto
 		const toolbar = append(this.body, $('.picode-pm-toolbar'));
 		const search = this.store.add(new InputBox(toolbar, this.contextViewService, {
 			inputBoxStyles: defaultInputBoxStyles,
-			placeholder: localize('picodePv.search', "Search providers..."),
+			placeholder: localize('picodePv.search', 'Search providers…'),
 		}));
 		search.element.classList.add('picode-pm-search');
 		search.value = this.providerQuery;
@@ -462,7 +462,7 @@ export class PiCodeProvidersModelsSection extends Disposable implements IAICusto
 
 		const custom = this.store.add(new Button(toolbar, { ...defaultButtonStyles, secondary: true, supportIcons: true }));
 		custom.label = `$(${Codicon.server.id}) ${localize('picodePv.customServer', "Custom server")}`;
-		custom.setTitle(localize('picodePv.customServerTooltip', "Connect your own server or any service that speaks the OpenAI dialect"));
+		custom.setTitle(localize('picodePv.customServerTooltip', 'Connect your own server, or any service that works like the OpenAI API'));
 		this.store.add(custom.onDidClick(() => this.openProviderForm()));
 
 		this.store.add(this.refreshButton(toolbar));
@@ -738,7 +738,7 @@ export class PiCodeProvidersModelsSection extends Disposable implements IAICusto
 		// The section title already says "account" or "API key": a line under the name only when it adds
 		// something, such as the plan an account sign-in needs.
 		const sub = entry.needsAttention
-			? localize('picodePv.credentialUnavailable', "We couldn't use the saved sign-in. Connect again.")
+			? localize('picodePv.credentialUnavailable', 'PiCode couldn\'t use the saved sign-in. Connect again.')
 			: method === 'oauth' && entry.note !== undefined && entry.note !== entry.name
 				? entry.note
 				: undefined;
@@ -796,13 +796,13 @@ export class PiCodeProvidersModelsSection extends Disposable implements IAICusto
 		switch (state.phase) {
 			case 'starting':
 				append(head, $('span.picode-pv-spinner'));
-				line.textContent = localize('picodePv.starting', "Getting ready...");
+				line.textContent = localize('picodePv.starting', 'Getting ready…');
 				cancel();
 				return;
 			case 'browser': {
 				append(head, $('span.picode-pv-pulse'));
-				line.textContent = localize('picodePv.waitingBrowser', "Waiting for your browser...");
-				append(body, $('p.picode-pv-hint')).textContent = localize('picodePv.browserHint', "Sign in on the page that just opened. This finishes by itself when you are done.");
+				line.textContent = localize('picodePv.waitingBrowser', 'Waiting for your browser…');
+				append(body, $('p.picode-pv-hint')).textContent = localize('picodePv.browserHint', 'Sign in on the page that just opened. This finishes by itself when you\'re done.');
 				if (state.canPaste) {
 					this.paintPaste(body);
 				}
@@ -822,7 +822,7 @@ export class PiCodeProvidersModelsSection extends Disposable implements IAICusto
 					void navigator.clipboard.writeText(state.userCode ?? '');
 					code.classList.add('copied');
 				}));
-				append(body, $('p.picode-pv-hint')).textContent = localize('picodePv.codeCopied', "It is already copied: paste it there and confirm.");
+				append(body, $('p.picode-pv-hint')).textContent = localize('picodePv.codeCopied', 'It\'s already copied. Paste it there and confirm.');
 				button(localize('picodePv.openAgain', "Open the page again"), () => void this.commandService.executeCommand('picode.providers.auth.reopen'));
 				cancel();
 				return;
@@ -855,7 +855,7 @@ export class PiCodeProvidersModelsSection extends Disposable implements IAICusto
 				input.spellcheck = false;
 				input.autocomplete = 'off';
 				if (secret) {
-					append(body, $('p.picode-pv-hint')).textContent = localize('picodePv.keyHint', "It is stored in PiCode's own profile and never shown again.");
+					append(body, $('p.picode-pv-hint')).textContent = localize('picodePv.keyHint', 'PiCode keeps it on this computer and never shows it again.');
 				}
 				const submit = () => {
 					if (secret && input.value.trim().length === 0) {
@@ -881,7 +881,7 @@ export class PiCodeProvidersModelsSection extends Disposable implements IAICusto
 				return;
 			case 'failed':
 				append(head, $(`span.picode-pv-failed${ThemeIcon.asCSSSelector(Codicon.error)}`));
-				line.textContent = localize('picodePv.failed', "It could not be connected.");
+				line.textContent = localize('picodePv.failed', 'It couldn\'t connect. Try again.');
 				if (state.error !== undefined && state.error.length > 0) {
 					append(body, $('p.picode-pv-error')).textContent = state.error;
 				}
@@ -897,7 +897,7 @@ export class PiCodeProvidersModelsSection extends Disposable implements IAICusto
 	/** The way out when the browser does not come back by itself. */
 	private paintPaste(body: HTMLElement): void {
 		const box = append(body, $('.picode-pv-paste'));
-		append(box, $('span.picode-pv-hint')).textContent = localize('picodePv.pasteHint', "The browser did not come back? Paste the address it ended on:");
+		append(box, $('span.picode-pv-hint')).textContent = localize('picodePv.pasteHint', 'If the browser doesn\'t come back to PiCode, paste the address it ended on:');
 		const row = append(box, $('.picode-pv-paste-row'));
 		const input = append(row, $('input.picode-pv-input')) as HTMLInputElement;
 		input.type = 'text';
@@ -991,7 +991,7 @@ export class PiCodeProvidersModelsSection extends Disposable implements IAICusto
 		try {
 			await this.commandService.executeCommand('picode.providers.logout', providerId);
 		} catch {
-			this.showPanelNote(localize('picodePv.logoutFailed', "It couldn't be disconnected. Give it another try."));
+			this.showPanelNote(localize('picodePv.logoutFailed', 'It couldn\'t be disconnected. Try again.'));
 		}
 		await Promise.all([this.loadCatalog(), this.loadProfileProviders()]);
 	}
@@ -1038,7 +1038,7 @@ export class PiCodeProvidersModelsSection extends Disposable implements IAICusto
 		this.showPanelNote(
 			removed
 				? localize('picodePv.removed', "{0} is no longer in PiCode.", name)
-				: localize('picodePv.removeFailed', "It couldn't be removed. Give it another try."),
+				: localize('picodePv.removeFailed', 'It couldn\'t be removed. Try again.'),
 			!removed,
 		);
 		this.paintProviderList();
@@ -1054,7 +1054,7 @@ export class PiCodeProvidersModelsSection extends Disposable implements IAICusto
 	 */
 	private async refreshModels(button: Button): Promise<void> {
 		button.enabled = false;
-		this.showPanelNote(localize('picodePv.refreshing', "Asking each service what it offers..."), false);
+		this.showPanelNote(localize('picodePv.refreshing', 'Asking each service what it offers…'), false);
 		let answer: IProviderRefreshAnswer | undefined;
 		let failed = false;
 		try {
@@ -1073,7 +1073,7 @@ export class PiCodeProvidersModelsSection extends Disposable implements IAICusto
 	/** What the refresh found, in one line. */
 	private refreshNote(answer: IProviderRefreshAnswer | undefined, failed: boolean): string {
 		if (failed) {
-			return localize('picodePv.refreshFailed', "The services could not be asked. Try again in a moment.");
+			return localize('picodePv.refreshFailed', 'PiCode couldn\'t reach the services. Try again in a moment.');
 		}
 		const rows = answer?.providers ?? [];
 		const parts: string[] = [];
@@ -1089,15 +1089,15 @@ export class PiCodeProvidersModelsSection extends Disposable implements IAICusto
 		// owner goes looking at the network while the thing to change is the key.
 		const noKey = rows.filter(row => row.reason === 'no-key');
 		if (noKey.length > 0) {
-			parts.push(localize('picodePv.refreshNoKey', "{0} has no key yet, so it got no answer. Use Change key to add one.", noKey.map(row => this.nameOfProvider(row.id)).join(', ')));
+			parts.push(localize('picodePv.refreshNoKey', '{0} has no key yet. Use Change key to add one.', noKey.map(row => this.nameOfProvider(row.id)).join(', ')));
 		}
 		const refused = rows.filter(row => row.reason === 'refused');
 		if (refused.length > 0) {
-			parts.push(localize('picodePv.refreshRefused', "{0} didn't accept the saved key, so its models stay as they were. Use Change key to put in a working one.", refused.map(row => this.nameOfProvider(row.id)).join(', ')));
+			parts.push(localize('picodePv.refreshRefused', '{0} didn\'t accept the saved key, so its models stay as they were. Use Change key to add a working one.', refused.map(row => this.nameOfProvider(row.id)).join(', ')));
 		}
 		const silent = rows.filter(row => row.error !== undefined && row.reason === undefined);
 		if (silent.length > 0) {
-			parts.push(localize('picodePv.refreshSilent', "{0} didn't answer, so its models are as they were.", silent.map(row => this.nameOfProvider(row.id)).join(', ')));
+			parts.push(localize('picodePv.refreshSilent', '{0} didn\'t answer, so its models stay as they were.', silent.map(row => this.nameOfProvider(row.id)).join(', ')));
 		}
 		return parts.length > 0 ? parts.join(' ') : localize('picodePv.refreshNothing', "Everything is up to date.");
 	}
@@ -1264,7 +1264,7 @@ export class PiCodeProvidersModelsSection extends Disposable implements IAICusto
 	private renderAgents(): void {
 		const view = this.profilesView;
 		if (view === undefined) {
-			append(this.body, $('p.picode-pm-empty')).textContent = localize('picodePm.agentsReading', "Reading Gentle's agents...");
+			append(this.body, $('p.picode-pm-empty')).textContent = localize('picodePm.agentsReading', 'Loading the agents…');
 			return;
 		}
 		if (view.invalid) {
@@ -1740,7 +1740,7 @@ export class PiCodeProvidersModelsSection extends Disposable implements IAICusto
 				if (items.length > 0) {
 					items.push({ type: 'separator' });
 				}
-				items.push({ label: `$(add) ${localize('picodePm.backupAdd', "Add a backup model...")}`, add: true });
+				items.push({ label: `$(add) ${localize('picodePm.backupAdd', 'Add a backup model…')}`, add: true });
 			}
 			picker.items = items;
 		};
@@ -1793,7 +1793,7 @@ export class PiCodeProvidersModelsSection extends Disposable implements IAICusto
 		const run = (id: string, label: string, enabled: boolean, handler: () => Promise<unknown>) => {
 			actions.push(new Action(id, label, undefined, enabled, async () => { await handler(); }));
 		};
-		run('picode.profile.rename', localize('picodePm.rename', "Rename..."), !view.unsaved, async () => {
+		run('picode.profile.rename', localize('picodePm.rename', 'Rename…'), !view.unsaved, async () => {
 			const to = await this.askProfileName(localize('picodePm.renameTitle', "Rename {0}", profile.name), profile.name);
 			if (to !== undefined && await this.editProfiles({ type: 'rename', name: profile.name, to })) {
 				this.moveProfileIcon(profile.name, to);
@@ -1801,7 +1801,7 @@ export class PiCodeProvidersModelsSection extends Disposable implements IAICusto
 				this.render();
 			}
 		});
-		run('picode.profile.duplicate', localize('picodePm.duplicate', "Duplicate..."), true, async () => {
+		run('picode.profile.duplicate', localize('picodePm.duplicate', 'Duplicate…'), true, async () => {
 			const name = await this.askProfileName(localize('picodePm.duplicateTitle', "Copy of {0}", profile.name), '');
 			if (name !== undefined && await this.editProfiles({ type: 'create', name, from: profile.name })) {
 				this.moveProfileIcon(profile.name, name, true);
@@ -1816,7 +1816,7 @@ export class PiCodeProvidersModelsSection extends Disposable implements IAICusto
 				() => this.editProfiles({ type: 'pin', source: 'local', ...(pinnedHere ? {} : { name: profile.name }) }, pinnedHere ? undefined : localize('picodePm.pinnedLocal', "New chats in this project now start with {0}, on this computer only.", profile.name)));
 			const shared = view.pins.repo === profile.name;
 			run('picode.profile.pinRepo', shared ? localize('picodePm.unpinRepo', "Stop sharing with the repository") : localize('picodePm.pinRepo', "Share with the repository"), true,
-				() => this.editProfiles({ type: 'pin', source: 'repo', ...(shared ? {} : { name: profile.name }) }, shared ? undefined : localize('picodePm.pinnedRepo', "Saved in the repository: commit it so everyone's new chats here start with {0}.", profile.name)));
+				() => this.editProfiles({ type: 'pin', source: 'repo', ...(shared ? {} : { name: profile.name }) }, shared ? undefined : localize('picodePm.pinnedRepo', 'Saved in the repository. Commit it so everyone\'s new chats here start with {0}.', profile.name)));
 		}
 		actions.push(new Separator());
 		const pinned = view.pins.local === profile.name || view.pins.repo === profile.name;
@@ -1849,7 +1849,7 @@ export class PiCodeProvidersModelsSection extends Disposable implements IAICusto
 		const toolbar = append(this.body, $('.picode-pm-toolbar'));
 		const search = this.store.add(new InputBox(toolbar, this.contextViewService, {
 			inputBoxStyles: defaultInputBoxStyles,
-			placeholder: localize('picodePm.searchModels', "Search models by name or id..."),
+			placeholder: localize('picodePm.searchModels', 'Search models…'),
 		}));
 		search.element.classList.add('picode-pm-search');
 		search.value = this.modelQuery;
@@ -2004,7 +2004,7 @@ export class PiCodeProvidersModelsSection extends Disposable implements IAICusto
 
 		const use = this.store.add(new Button(actions, { ...defaultButtonStyles, secondary: true }));
 		use.label = localize('picodePm.useInChat', "Use");
-		use.setTitle(localize('picodePm.useInChatTooltip', "Use this model in the chat: the open conversation switches to it right away, and a new one opens with it."));
+		use.setTitle(localize('picodePm.useInChatTooltip', 'Use this model in the chat. The open conversation switches to it now, and new ones start with it.'));
 		this.store.add(use.onDidClick(() => {
 			// The badge moves **now**, not when the write comes back: the click is the decision, and
 			// waiting for a promise to paint made it look like nothing had happened.
@@ -2017,12 +2017,12 @@ export class PiCodeProvidersModelsSection extends Disposable implements IAICusto
 
 		const makeDefault = this.store.add(new Button(actions, { ...defaultButtonStyles, secondary: true, supportIcons: true }));
 		makeDefault.label = `$(${Codicon.star.id})`;
-		makeDefault.setTitle(localize('picodePm.makeDefaultTooltip', "Make this your default, so every new session starts on it"));
+		makeDefault.setTitle(localize('picodePm.makeDefaultTooltip', 'Make this your default, so every new chat starts with it.'));
 		this.store.add(makeDefault.onDidClick(async () => {
 			try {
 				await this.commandService.executeCommand('picode.setup.modelDefault', row.ref.replace(/^picode\//, ''));
 			} catch {
-				this.showPanelNote(localize('picodePm.defaultFailed', "Your default couldn't be saved. Give it another try."));
+				this.showPanelNote(localize('picodePm.defaultFailed', 'Your default couldn\'t be saved. Try again.'));
 			}
 			this.render();
 		}));

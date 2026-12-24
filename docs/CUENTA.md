@@ -10,7 +10,6 @@
 |---|---|
 | 👤 **Overview** | Email, plan (Free / Pro), sign in, *Upgrade* or *Manage plan*, sign out, and what Pro brings with an *Open* to each page (it used to be the *Pro features* page). |
 | ☁️ **Cloud sync** | The only door to sync (2026-11-20): the gear menu (*Cloud Sync...*), the palette and the VS Code notices open this page instead of VS Code's own list (`userDataSync.ts`, marked PiCode; `picode.account.open sync`). Next to the drawing, the state (off, up to date with the last time and the account, syncing, session expired with *Sign in*, changes in two places with *Resolve*) with *Sync now* and *Turn off*. Above, a drawing of where everything goes (this computer, the cloud, the other computers on the account; the lines move while syncing). Below, two groups of rows with their switch and a green mark when it is already in the cloud: *Agents and chats* (agents, subagents, skills, agent profiles, MCP servers, models and providers, agent settings, memory notes and *Chats*, the last 7 days with *Restore*; setting `picode.sync.chats`, off by default) and *Editor* (editor profiles with each one's agent profile, settings, shortcuts, extensions, snippets, tasks and layout; since 3.1.23 without *Editor MCP* or prompt files, which never stored anything: MCPs go with agents). Keys and sign-ins do not travel (ADR-041, addendum 1). At the bottom, earlier copies (the server gives each copy with its full address, and the editor keeps its last segment: `refFromUrl`, 3.1.23) and delete from the cloud. Without Pro, the page explains it. |
-| 🔌 **Connections** | The Pro services that bring work into the chat (GitHub issues, Jira…). Each one says whether it is included, locked or coming soon. |
 | 🛡️ **Privacy** | What PiCode sends and what it never sends, with *Help improve PiCode* (ADR-045). How often it checks for updates now lives in *Preferences › Updates*. |
 
 If there are many changes in a row, PiCode groups them before syncing. **Sync now** gives priority to a manual sync. If this computer reaches its request limit, PiCode warns and syncs again when the pause ends. Local changes are kept; there is no need to restart.
@@ -26,7 +25,7 @@ If there are many changes in a row, PiCode groups them before syncing. **Sync no
 
 1. It is declared with `registerProFeature` (`picodeProEntitlement.ts`): name, sentence, icon and whether it is already available.
 2. If it needs its own page, it is registered with `registerAccountSection` (`picodeAccountSections.ts`).
-3. If it is a connector, it is also declared in `picodeConnectors.ts` and appears only in *Connections*.
+3. If it is a connector, it is also declared in `picodeConnectors.ts` and appears in *Connectors* as a card with the *Pro* badge (since 2026-12-24 there is no *Connections* page).
 4. Before acting, ask `IPicodeProEntitlement`: one single answer for "is this account Pro?".
 
 ## The Pro gate
@@ -63,11 +62,11 @@ Everything on a person's computer can be read or changed, so **no control in the
 
 > *"no me gusta como está eso de github issues y jira issues en el de la izq, lo quiero en connections. Luego quiero un panel para cada uno visible en status. El login que sea en connections"* — 2026-11-06
 
-Sign-in lives in the *Connections* cards and issues are seen in the *Status* column: there are no pages of their own in the side list. With a free account the card comes locked with a single button, *Upgrade to Pro*.
+Sign-in lives in the GitHub and Jira cards of *Connectors* (badge *Pro*, filter *Pro*) and issues are seen in the *Status* column: there are no pages of their own in the side list. With a free account the card comes locked with a single button, *Upgrade to Pro*.
 
 **What the user sees**
 
-1. In *Connections*, each card (GitHub, Jira) has *Connect*. On GitHub, the editor copies a code, opens the GitHub page and leaves the code in the card in case it is needed again. At the end, if the PiCode App is not installed yet on their repositories (without installing, none are seen), it opens the installation page by itself and issues appear as soon as it is installed; if it is still missing later, the panel says so with an *Install on GitHub* button. On Jira the Atlassian page opens and, on accepting, a PiCode page shows the account it will connect to and asks for *Connect*; the editor finds out by itself, without depending on the browser opening it. Once connected, the card says *Connected* (on Jira, to which site) and has *Disconnect*. A failed attempt says so in one sentence.
+1. In *Connectors*, each card (GitHub, Jira) has *Connect* in its corner. On GitHub, the editor copies a code, opens the GitHub page and leaves the code in the card in case it is needed again. At the end, if the PiCode App is not installed yet on their repositories (without installing, none are seen), it opens the installation page by itself and issues appear as soon as it is installed; if it is still missing later, the panel says so with an *Install on GitHub* button. On Jira the Atlassian page opens and, on accepting, a PiCode page shows the account it will connect to and asks for *Connect*; the editor finds out by itself, without depending on the browser opening it. Once connected, the card moves to *Your apps*, says *Connected* (on Jira, to which site) and has *Disconnect* in its ⋯ menu. Old links to *Account › Connections* (`picode.account.open connections`) open *Connectors*. A failed attempt says so in one sentence.
 2. In *Status* there is one panel per connected service (*GitHub issues*, *Jira issues*): the 5 most recent open issues, with *Show N more*, and *Refresh*. Those of the open project come first; on GitHub, up to 15 repos. Without connecting, the panel says *Not connected* and its *Connect* button opens the Account window. Without a Pro plan or without registered identifiers, the panel does not appear.
 3. Clicking an issue opens the viewer (see below). Each issue takes two lines: the whole title (up to two lines) and below, in small, its label (if the title starts with `[algo]`, it shows as a label and does not take space), the key, the age and *Outside report* if someone outside the team wrote it. On the right, *Fix with pi* is an icon-only button (the text shows on hover). The panel title carries the total of open issues.
 4. *Fix with pi* opens a new chat and **writes** the issue without sending it. The user reads it and sends it. Without an open folder, with the folder untrusted or with an issue from another repo, the button comes greyed out with its reason.
@@ -108,7 +107,7 @@ Limits: up to 300 issues per project (it warns); without the boards permission t
 | Piece | Where |
 |---|---|
 | Service (connect, renew, read) | `account/issues/picodeConnectorService.ts` |
-| Login (Connections cards) | `account/picodeConnectionsSection.ts` |
+| Login (Pro cards in Connectors) | `picodeConnectors.ts` (`drawProCard`) |
 | Status panels and *Fix with pi* | `account/issues/picodeStatusIssues.ts`, `picodeIssueActions.ts` |
 | Viewer (editor tab) | `account/issues/picodeIssuesEditor.ts`, `picodeIssuesEditorInput.ts`, `picodeIssues.contribution.ts` (command `picode.issues.open`) |
 | Pure logic with tests | `picodeConnectorAuth.ts`, `picodeIssueSources.ts`, `picodeIssueBoard.ts`, `picodeIssuePrompt.ts` |

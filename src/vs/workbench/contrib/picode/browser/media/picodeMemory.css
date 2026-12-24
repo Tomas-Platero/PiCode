@@ -14,9 +14,6 @@
 }
 
 .picode-memory-page {
-	max-width: 1080px;
-	margin: 0 auto;
-	padding: 56px 40px 64px;
 	animation: picode-memory-in 220ms ease-out both;
 }
 

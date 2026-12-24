@@ -108,7 +108,7 @@ export class PicodeStatusIssues extends Disposable {
 			return;
 		}
 		for (const text of SOURCES) {
-			// In Status a tracker that is not connected takes no room: connecting is done in Account › Connections.
+			// In Status a tracker that is not connected takes no room: connecting is done in Connectors.
 			if (this.canHide && !this.connectors.isConnected(text.service)) {
 				continue;
 			}

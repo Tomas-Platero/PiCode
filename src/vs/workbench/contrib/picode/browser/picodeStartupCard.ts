@@ -44,19 +44,19 @@ const PARTS: readonly PartName[] = ['memory', 'pi', 'gentle', 'mobile'];
 /** Remote Mobile's part, answered by the desktop build only (`electron-browser/picodeMobileSync.ts`); anywhere else it is simply off. */
 const MOBILE_STATE_COMMAND = 'picode.mobile.startupState';
 
-/** The status bar entry's id, and the icon name the drawn robot answers to (`picodeIcons.ts`). */
+/** The status bar entry's id, and the icon name the drawn heartbeat answers to (`picodeIcons.ts`). */
 const STATUS_ENTRY_ID = 'picode.startupStatus';
 const STATUS_ICON = '$(picode-startup)';
 /** Clicking the status bar icon opens the card and keeps it until it is closed. */
 const SHOW_COMMAND = 'picode.startup.show';
 
-// The Agent layout has no status bar, so there the same robot sits in the title bar, left of the
+// The Agent layout has no status bar, so there the same heartbeat sits in the title bar, left of the
 // layout switch.
 MenuRegistry.appendMenuItem(MenuId.LayoutControlMenu, {
 	command: {
 		id: SHOW_COMMAND,
 		title: localize2('picode.startup.title', "PiCode status"),
-		icon: registerIcon('picode-startup', Codicon.robot, localize('picode.startup.icon', "Icon of the PiCode status button.")),
+		icon: registerIcon('picode-startup', Codicon.pulse, localize('picode.startup.icon', "Icon of the PiCode status button.")),
 	},
 	group: 'navigation',
 	order: -2,

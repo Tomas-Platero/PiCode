@@ -88,6 +88,7 @@ const PACKAGES_LIST_COMMAND = 'picode.setup.packages';
 const PACKAGES_DISABLE_COMMAND = 'picode.packages.disable';
 const PACKAGES_ENABLE_COMMAND = 'picode.packages.enable';
 const PACKAGES_UNINSTALL_COMMAND = 'picode.packages.uninstall';
+const PACKAGES_REMOVE_UNDECLARED_COMMAND = 'picode.packages.removeUndeclared';
 const PACKAGES_UPDATES_CHECK_COMMAND = 'picode.packages.updatesCheck';
 const PACKAGES_UPDATE_COMMAND = 'picode.packages.update';
 
@@ -470,10 +471,12 @@ class PluginPiPackageRowRenderer implements IListRenderer<IPluginPiPackageItemEn
 			// A package the disk scan found without pi's settings spelling it: pi never loads
 			// it, so the one thing to offer is installing it again.
 			templateData.stateText.title = localize('packageNotLoadedTitle', "PiCode can't use this one right now. Reinstalling it usually fixes it.");
+			// It can still be taken away: Remove deletes the folder PiCode holds for it.
 			templateData.toggle.style.display = 'none';
-			templateData.uninstallButton.element.style.display = 'none';
-			templateData.reinstallButton.element.style.display = '';
+			templateData.uninstallButton.element.style.display = '';
+			templateData.reinstallButton.element.style.display = unsupported ? 'none' : '';
 			templateData.disposables.add(templateData.reinstallButton.onDidClick(() => this.onReinstall(row)));
+			templateData.disposables.add(templateData.uninstallButton.onDidClick(() => this.onUninstall(row)));
 			return;
 		}
 		templateData.toggle.style.display = '';
@@ -1244,9 +1247,6 @@ export class PluginListWidget extends Disposable {
 	 * settings — then the connector runs pi's own remover and the table refreshes.
 	 */
 	private async uninstallPackage(row: IPiPackageRow): Promise<void> {
-		if (row.source === undefined) {
-			return;
-		}
 		const { confirmed } = await this.dialogService.confirm({
 			message: localize('uninstallPackageTitle', "Remove {0}?", row.name),
 			detail: localize('uninstallPackageDetail', "PiCode will stop using it. You can add it back any time from Find packages."),
@@ -1258,7 +1258,9 @@ export class PluginListWidget extends Disposable {
 		}
 		let result: IPackageInstallResult | undefined;
 		try {
-			result = await this.commandService.executeCommand<IPackageInstallResult>(PACKAGES_UNINSTALL_COMMAND, row.source);
+			result = row.source === undefined
+				? await this.commandService.executeCommand<IPackageInstallResult>(PACKAGES_REMOVE_UNDECLARED_COMMAND, row.path)
+				: await this.commandService.executeCommand<IPackageInstallResult>(PACKAGES_UNINSTALL_COMMAND, row.source);
 		} catch {
 			await this.dialogService.warn(localize('packagesConnectorUnavailableManage', "The agent isn't answering right now, so nothing was changed. Give it a moment and try again."));
 			return;

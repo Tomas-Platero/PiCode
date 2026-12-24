@@ -45,6 +45,7 @@ import { getChatMarkdownRenderOptions } from '../chatContentMarkdownRenderer.js'
 import { CHAT_CARD_HEADER_CLASS, CHAT_CARD_LARGE_CLASS, CHAT_CARD_TITLE_CLASS, createChatCardIconButton } from '../chatCard.js';
 import { ChatCardListbox } from '../chatCardListbox.js';
 import './media/chatQuestionCarousel.css';
+import { buildPicodeMascot } from '../../../../picode/browser/picodeMascot.js';
 
 const PREVIOUS_QUESTION_ACTION_ID = 'workbench.action.chat.previousQuestion';
 const NEXT_QUESTION_ACTION_ID = 'workbench.action.chat.nextQuestion';
@@ -781,7 +782,9 @@ export class ChatQuestionCarouselPart extends Disposable implements IChatContent
 		}
 
 		const headerRow = dom.$('.chat-question-header-row');
-		const titleRow = dom.$(`.chat-question-title-row.${CHAT_CARD_HEADER_CLASS}`);
+		const titleRow = dom.$(`.chat-question-title-row.picode-asking.${CHAT_CARD_HEADER_CLASS}`);
+		// PiCode: the robot asks, with a bubble, at the start of the question's line.
+		titleRow.appendChild(buildPicodeMascot('asking'));
 
 		// Render carousel-level message if present (e.g. from MCP elicitation)
 		if (this.carousel.message && this._currentIndex === 0) {

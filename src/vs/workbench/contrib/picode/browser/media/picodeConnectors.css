@@ -1,0 +1,453 @@
+/*---------------------------------------------------------------------------------------------
+ *  Copyright (c) PiCode. All rights reserved.
+ *  Licensed under the MIT License. See License.txt in the project root for license information.
+ *--------------------------------------------------------------------------------------------*/
+
+.picode-connectors {
+	--picode-connectors-line: var(--vscode-widget-border, color-mix(in srgb, var(--vscode-foreground) 10%, transparent));
+	--picode-connectors-ok: var(--vscode-testing-iconPassed, #3fb950);
+	height: 100%;
+	overflow-y: auto;
+	outline: none;
+	scrollbar-width: thin;
+	scrollbar-color: var(--vscode-scrollbarSlider-background) transparent;
+	background: var(--vscode-editor-background);
+	color: var(--vscode-foreground);
+}
+
+
+
+.picode-connectors-titles {
+	flex: 1;
+	min-width: 0;
+}
+
+.picode-connectors-title {
+	margin: 0;
+	font-size: 28px;
+	font-weight: 650;
+	letter-spacing: -0.015em;
+}
+
+.picode-connectors-subtitle {
+	margin: 6px 0 0;
+	max-width: 520px;
+	color: var(--vscode-descriptionForeground);
+	font-size: 13px;
+	line-height: 1.5;
+}
+
+/* ---- Toolbar: search and filters, pinned while the list scrolls ---- */
+
+.picode-connectors-toolbar {
+	position: sticky;
+	top: 0;
+	z-index: 2;
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	margin: 0 -8px;
+	padding: 18px 8px 14px;
+	background: linear-gradient(var(--vscode-editor-background) 82%, transparent);
+}
+
+.picode-connectors-search {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 9px 14px;
+	border: 1px solid var(--picode-connectors-line);
+	border-radius: 12px;
+	background: var(--vscode-input-background);
+	color: var(--vscode-descriptionForeground);
+	transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.picode-connectors-search:focus-within {
+	border-color: var(--vscode-focusBorder);
+	box-shadow: 0 0 0 3px color-mix(in srgb, var(--vscode-focusBorder) 22%, transparent);
+}
+
+.picode-connectors-search input {
+	flex: 1;
+	min-width: 0;
+	border: 0;
+	outline: none !important;
+	background: transparent;
+	color: var(--vscode-input-foreground);
+	font: inherit;
+	font-size: 13.5px;
+}
+
+.picode-connectors-filters {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+
+.picode-connectors-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	padding: 5px 12px;
+	border: 1px solid var(--picode-connectors-line);
+	border-radius: 999px;
+	background: transparent;
+	color: var(--vscode-foreground);
+	font: inherit;
+	font-size: 12.5px;
+	cursor: pointer;
+	transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.picode-connectors-chip:hover {
+	background: color-mix(in srgb, var(--vscode-foreground) 6%, transparent);
+}
+
+.picode-connectors-chip .count {
+	color: var(--vscode-descriptionForeground);
+	font-size: 11px;
+	font-variant-numeric: tabular-nums;
+}
+
+.picode-connectors-chip.active {
+	border-color: transparent;
+	background: var(--vscode-button-background);
+	color: var(--vscode-button-foreground);
+}
+
+.picode-connectors-chip.active .count {
+	color: inherit;
+	opacity: 0.8;
+}
+
+.picode-connectors-chip:focus-visible,
+.picode-connectors-button:focus-visible,
+.picode-connectors-more:focus-visible {
+	outline: 1px solid var(--vscode-focusBorder);
+	outline-offset: 2px;
+}
+
+/* ---- Sections ---- */
+
+.picode-connectors-section {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin: 18px 0 12px;
+	color: var(--vscode-descriptionForeground);
+	font-size: 11.5px;
+	font-weight: 600;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+}
+
+.picode-connectors-section .count {
+	min-width: 18px;
+	padding: 0 6px;
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--vscode-foreground) 9%, transparent);
+	color: var(--vscode-foreground);
+	font-size: 11px;
+	font-weight: 500;
+	letter-spacing: 0;
+	line-height: 18px;
+	text-align: center;
+}
+
+.picode-connectors-section::after {
+	content: '';
+	flex: 1;
+	height: 1px;
+	background: var(--picode-connectors-line);
+}
+
+/* ---- Cards ---- */
+
+.picode-connectors-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+	gap: 12px;
+}
+
+.picode-connectors-card {
+	--picode-connector-tint: hsl(var(--picode-connector-hue, 210) 70% 55%);
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	min-width: 0;
+	padding: 16px;
+	border: 1px solid var(--picode-connectors-line);
+	border-radius: 16px;
+	background: color-mix(in srgb, var(--vscode-foreground) 2.5%, transparent);
+	transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+}
+
+.picode-connectors.entering .picode-connectors-card {
+	animation: picode-connectors-rise 320ms cubic-bezier(.2, .8, .2, 1) both;
+	animation-delay: calc(var(--picode-connector-index, 0) * 24ms);
+}
+
+.picode-connectors-card:hover {
+	transform: translateY(-2px);
+	border-color: color-mix(in srgb, var(--picode-connector-tint) 45%, var(--picode-connectors-line));
+	background: color-mix(in srgb, var(--picode-connector-tint) 5%, color-mix(in srgb, var(--vscode-foreground) 2.5%, transparent));
+	box-shadow: 0 10px 28px rgba(0, 0, 0, 0.24);
+}
+
+.picode-connectors-card.installed {
+	gap: 8px;
+}
+
+.picode-connectors-card-head {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	min-width: 0;
+}
+
+.picode-connectors-logo {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 42px;
+	height: 42px;
+	border-radius: 12px;
+	background: color-mix(in srgb, var(--picode-connector-tint) 14%, transparent);
+	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--picode-connector-tint) 24%, transparent);
+}
+
+.picode-connectors-logo .picode-pm-logo {
+	width: 28px;
+	height: 28px;
+	font-size: 11px;
+}
+
+.picode-connectors-logo .picode-pm-logo img {
+	width: 24px;
+	height: 24px;
+}
+
+.picode-connectors-names {
+	display: flex;
+	flex: 1;
+	align-items: center;
+	gap: 6px;
+	min-width: 0;
+}
+
+/* Pro connections wear the plan's badge beside their name. */
+.picode-connectors-pro {
+	flex: none;
+	padding: 1px 7px;
+	border-radius: 999px;
+	background: linear-gradient(135deg, #8b5cf6, #ec4899);
+	color: #fff;
+	font-size: 10.5px;
+	font-weight: 650;
+	letter-spacing: 0.02em;
+	line-height: 16px;
+}
+
+.picode-connectors-code-label {
+	margin: 0;
+	color: var(--vscode-descriptionForeground);
+	font-size: 12px;
+}
+
+.picode-connectors-code {
+	margin: 0;
+	font-family: var(--monaco-monospace-font);
+	font-size: 18px;
+	font-weight: 650;
+	letter-spacing: 0.12em;
+}
+
+.picode-connectors-card-notice {
+	margin: 0;
+	color: var(--vscode-editorWarning-foreground, #cca700);
+	font-size: 12px;
+	line-height: 1.45;
+}
+
+.picode-connectors-name {
+	overflow: hidden;
+	font-size: 14px;
+	font-weight: 600;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.picode-connectors-description {
+	display: -webkit-box;
+	flex: 1;
+	margin: 0;
+	overflow: hidden;
+	color: var(--vscode-descriptionForeground);
+	font-size: 12.5px;
+	line-height: 1.5;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+}
+
+.picode-connectors-card.installed .picode-connectors-description {
+	-webkit-line-clamp: 1;
+}
+
+.picode-connectors-actions {
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 6px;
+	padding-top: 10px;
+	border-top: 1px solid var(--picode-connectors-line);
+}
+
+.picode-connectors-actions > .picode-connectors-status:empty + .picode-connectors-button {
+	margin-left: auto;
+}
+
+.picode-connectors-status {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	margin-right: auto;
+	color: var(--vscode-descriptionForeground);
+	font-size: 12px;
+}
+
+.picode-connectors-status:empty {
+	display: none;
+}
+
+.picode-connectors-status::before {
+	content: '';
+	width: 7px;
+	height: 7px;
+	border-radius: 50%;
+	background: color-mix(in srgb, var(--vscode-foreground) 35%, transparent);
+}
+
+.picode-connectors-status.ok {
+	color: var(--picode-connectors-ok);
+}
+
+.picode-connectors-status.ok::before {
+	background: var(--picode-connectors-ok);
+	box-shadow: 0 0 0 3px color-mix(in srgb, var(--picode-connectors-ok) 22%, transparent);
+}
+
+/* ---- Buttons ---- */
+
+.picode-connectors-button,
+.picode-connectors-more {
+	border: 0;
+	border-radius: 9px;
+	padding: 5px 12px;
+	background: var(--vscode-button-secondaryBackground);
+	color: var(--vscode-button-secondaryForeground);
+	font: inherit;
+	font-size: 12.5px;
+	cursor: pointer;
+	transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.picode-connectors-button:hover:not(:disabled) {
+	background: var(--vscode-button-secondaryHoverBackground, var(--vscode-button-secondaryBackground));
+}
+
+.picode-connectors-more {
+	display: grid;
+	place-items: center;
+	padding: 5px 6px;
+	background: transparent;
+	color: var(--vscode-descriptionForeground);
+}
+
+.picode-connectors-more:hover {
+	background: color-mix(in srgb, var(--vscode-foreground) 8%, transparent);
+	color: var(--vscode-foreground);
+}
+
+.picode-connectors-button.primary {
+	background: var(--vscode-button-background);
+	color: var(--vscode-button-foreground);
+}
+
+.picode-connectors-button.primary:hover:not(:disabled) {
+	background: var(--vscode-button-hoverBackground, var(--vscode-button-background));
+}
+
+/* Install: an outlined pill in the card's corner that fills in when the card is pointed at. */
+.picode-connectors-button.install {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 4px;
+	padding: 4px 11px 4px 8px;
+	border: 1px solid var(--picode-connectors-line);
+	background: transparent;
+	color: var(--vscode-foreground);
+}
+
+.picode-connectors-card:hover .picode-connectors-button.install,
+.picode-connectors-button.install:focus-visible {
+	border-color: transparent;
+	background: var(--vscode-button-background);
+	color: var(--vscode-button-foreground);
+}
+
+.picode-connectors-button:disabled {
+	opacity: 0.6;
+	cursor: default;
+}
+
+/* ---- Notices and empty search ---- */
+
+.picode-connectors-notice {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	margin-bottom: 14px;
+	padding: 12px 14px;
+	border: 1px solid color-mix(in srgb, var(--vscode-editorWarning-foreground, #cca700) 35%, transparent);
+	border-radius: 12px;
+	background: color-mix(in srgb, var(--vscode-editorWarning-foreground, #cca700) 8%, transparent);
+	font-size: 12.5px;
+}
+
+.picode-connectors-empty {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 10px;
+	padding: 48px 0;
+	color: var(--vscode-descriptionForeground);
+}
+
+.picode-connectors-empty .codicon {
+	font-size: 28px !important;
+	opacity: 0.6;
+}
+
+@keyframes picode-connectors-rise {
+	from { opacity: 0; transform: translateY(8px); }
+	to { opacity: 1; transform: none; }
+}
+
+.monaco-reduce-motion .picode-connectors-card {
+	animation: none;
+	transition: none;
+}
+
+.monaco-reduce-motion .picode-connectors-card:hover {
+	transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.picode-connectors-card {
+		animation: none;
+		transition: none;
+	}
+}

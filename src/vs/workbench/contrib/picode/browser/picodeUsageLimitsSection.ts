@@ -201,7 +201,7 @@ export class PicodeUsageLimitsSection extends Disposable implements IAICustomiza
 		const head = DOM.append(this.root, $('.picode-limits-head'));
 		const intro = DOM.append(head, $('.picode-limits-intro'));
 		DOM.append(intro, $('h2.picode-set-title')).textContent = localize('picodeUsageLimitsSectionLabel', "Usage limits");
-		DOM.append(intro, $('.picode-limits-description')).textContent = localize('picodeUsageLimitsDescription', "How much of each plan you have used, and when it resets.");
+		DOM.append(intro, $('.picode-limits-description')).textContent = localize('picodeUsageLimitsDescription', 'How much of each plan you\'ve used, and when it resets.');
 		this.updatedLabel = DOM.append(intro, $('.picode-limits-updated'));
 		this.refreshButton = this._register(new Button(head, { ...defaultButtonStyles, secondary: true, supportIcons: true, title: localize('picodeUsageLimitsRefreshTitle', "Read the limits again") }));
 		this.refreshButton.label = `$(${Codicon.refresh.id}) ${localize('picodeUsageLimitsRefresh', "Refresh")}`;
@@ -245,7 +245,7 @@ export class PicodeUsageLimitsSection extends Disposable implements IAICustomiza
 		title.appendChild(renderIcon(Codicon.graph));
 		DOM.append(title, $('span')).textContent = localize('picodeUsageHistoryTitle', "Conversation activity · last 30 days");
 		if (!history || !Array.isArray(history.byDay) || !Array.isArray(history.byProvider) || !history.totals || typeof history.totals.totalTokens !== 'number') {
-			DOM.append(this.history, $('.picode-limits-empty')).textContent = localize('picodeUsageHistoryUnavailable', "Conversation activity is not available yet.");
+			DOM.append(this.history, $('.picode-limits-empty')).textContent = localize('picodeUsageHistoryUnavailable', 'Conversation activity isn\'t available yet.');
 			return;
 		}
 		DOM.append(this.history, $('.picode-limits-history-total')).textContent = localize('picodeUsageHistoryTokens', "{0} tokens", tokens(history.totals.totalTokens));
@@ -311,7 +311,7 @@ export class PicodeUsageLimitsSection extends Disposable implements IAICustomiza
 			if (this.fingerprint === undefined) {
 				DOM.clearNode(this.body);
 		this.body.removeAttribute('aria-busy');
-				DOM.append(this.body, $('.picode-limits-empty')).textContent = localize('picodeUsageLimitsUnavailable', "Your limits are not available yet. They will appear in a moment.");
+				DOM.append(this.body, $('.picode-limits-empty')).textContent = localize('picodeUsageLimitsUnavailable', 'Your limits aren\'t available yet. They appear in a moment.');
 			}
 			return;
 		}
@@ -362,7 +362,7 @@ export class PicodeUsageLimitsSection extends Disposable implements IAICustomiza
 		// The summary: how many plans are fine, close, and out — the answer before the detail.
 		const tones = metered.map(meter => toneOf(Math.max(...meter.windows.map(window => clampPercent(window.usedPercent))), meter.limitReached === true));
 		const counts = { ok: tones.filter(t => t === 'ok').length, warn: tones.filter(t => t === 'warn').length, danger: tones.filter(t => t === 'danger').length };
-		this.addStat(Codicon.pass, counts.ok, localize('picodeUsageLimitsStatOk', "with room"), 'ok');
+		this.addStat(Codicon.pass, counts.ok, localize('picodeUsageLimitsStatOk', 'plenty left'), 'ok');
 		this.addStat(Codicon.warning, counts.warn, localize('picodeUsageLimitsStatWarn', "near the limit"), 'warn');
 		this.addStat(Codicon.error, counts.danger, localize('picodeUsageLimitsStatDanger', "at the limit"), 'danger');
 
@@ -389,7 +389,7 @@ export class PicodeUsageLimitsSection extends Disposable implements IAICustomiza
 		const empty = DOM.append(this.body, $('.picode-limits-none'));
 		DOM.append(empty, $('.picode-limits-none-icon')).appendChild(renderIcon(Codicon.graph));
 		DOM.append(empty, $('.picode-limits-none-title')).textContent = localize('picodeUsageLimitsNoneTitle', "No plan limits to show");
-		DOM.append(empty, $('.picode-limits-none-text')).textContent = localize('picodeUsageLimitsNoneText', "Sign in to a provider with a plan, such as NaN, ChatGPT or Claude, and its limits appear here.");
+		DOM.append(empty, $('.picode-limits-none-text')).textContent = localize('picodeUsageLimitsNoneText', 'Sign in to a provider with a plan, such as ChatGPT or Claude, and its limits appear here.');
 		const button = this.renderDisposables.add(new Button(empty, { ...defaultButtonStyles, supportIcons: true }));
 		button.label = `$(${Codicon.plug.id}) ${localize('picodeUsageLimitsOpenProviders', "Open providers")}`;
 		button.element.classList.add('picode-limits-btn');
@@ -482,7 +482,7 @@ export class PicodeUsageLimitsSection extends Disposable implements IAICustomiza
 		}
 		bell.title = alerts.length === 0
 			? localize('picodeUsageAlertsAddTitle', "Get an alert when this window reaches a percentage")
-			: localize('picodeUsageAlertsEditTitle', "Change the alerts of this window");
+			: localize('picodeUsageAlertsEditTitle', 'Change this window\'s alerts');
 		bell.setAttribute('aria-label', bell.title);
 
 		const panel = slot.panel;
@@ -651,7 +651,7 @@ const contribution: IAICustomizationManagementSectionContribution = {
 	id: AICustomizationManagementSection.UsageLimits,
 	label: localize('picodeUsageLimitsSectionLabel', "Usage limits"),
 	icon: Codicon.graph,
-	description: localize('picodeUsageLimitsSectionDescription', "How much of each plan you have used, and when it resets."),
+	description: localize('picodeUsageLimitsSectionDescription', 'How much of each plan you\'ve used, and when it resets.'),
 	supportsHarness: () => true,
 	create: (instantiationService, container) => instantiationService.createInstance(PicodeUsageLimitsSection, container),
 };

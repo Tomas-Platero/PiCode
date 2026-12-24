@@ -74,8 +74,8 @@ class PicodeAccountPrivacySection extends Disposable {
 		const text = DOM.append(hero, $('.picode-sync-hero-text'));
 		DOM.append(text, $('strong')).textContent = localize('picodePrivacyHeroTitle.warm', "Your code and your chats stay with you");
 		DOM.append(text, $('span')).textContent = sharing
-			? localize('picodePrivacyHeroSharing.warm', "We only count, anonymously, how many people use PiCode, so we know where to focus. Thanks for helping!")
-			: localize('picodePrivacyHeroNothing.warm', "You're not sharing anything right now. That's completely fine.");
+			? localize('picodePrivacyHeroSharing.warm', 'PiCode only counts, anonymously, how many people use it, so we know where to put our work.')
+			: localize('picodePrivacyHeroNothing.warm', 'You\'re not sharing anything right now.');
 	}
 
 	private renderUsage(page: HTMLElement): void {

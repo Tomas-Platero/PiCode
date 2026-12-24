@@ -12,6 +12,8 @@
  */
 
 import './media/picodeArtifacts.css';
+import './media/picodePageHero.css';
+import { drawPicodePageStats } from './picodePageHero.js';
 import { $, addDisposableListener, append, clearNode, EventType, getWindow } from '../../../../base/browser/dom.js';
 import { skeletonBlock } from './picodeSkeleton.js';
 import { StandardKeyboardEvent } from '../../../../base/browser/keyboardEvent.js';
@@ -140,6 +142,7 @@ class PicodeArtifactsEditor extends EditorPane {
 	private root!: HTMLElement;
 	private grid!: HTMLElement;
 	private tabsHost!: HTMLElement;
+	private statsHost!: HTMLElement;
 	private filtersHost!: HTMLElement;
 	private search!: HTMLInputElement;
 	private artifacts: IPicodeArtifact[] = [];
@@ -180,12 +183,13 @@ class PicodeArtifactsEditor extends EditorPane {
 
 	protected createEditor(parent: HTMLElement): void {
 		this.root = append(parent, $('.picode-artifacts', { tabindex: '-1' }));
-		const page = append(this.root, $('.picode-artifacts-page'));
-		const header = append(page, $('.picode-artifacts-header'));
+		const page = append(this.root, $('.picode-artifacts-page.picode-page'));
+		const header = append(page, $('.picode-artifacts-header.picode-page-hero'));
 		header.appendChild(buildPicodeMascot('library'));
 		const titles = append(header, $('div'));
 		append(titles, $('h1.picode-artifacts-title')).textContent = localize('picode.artifacts.title', "Artifacts");
 		append(titles, $('p.picode-artifacts-subtitle')).textContent = localize('picode.artifacts.subtitle', "Everything PiCode made for you: documents, pages and pictures, ready to open or share.");
+		this.statsHost = append(header, $('.picode-page-stats'));
 
 		const bar = append(page, $('.picode-artifacts-bar'));
 		this.tabsHost = append(bar, $('.picode-artifacts-tabs', { role: 'tablist' }));
@@ -309,6 +313,10 @@ class PicodeArtifactsEditor extends EditorPane {
 		if (!this.grid) {
 			return;
 		}
+		drawPicodePageStats(this.statsHost, !this.loaded ? [] : [
+			{ value: this.artifacts.length, label: localize('picode.artifacts.statMade', "Created") },
+			{ value: this.artifacts.filter(artifact => shareOfArtifact(artifact, this.shares)).length, label: localize('picode.artifacts.statShared', "Shared"), ok: true },
+		]);
 		const sessionId = this.currentSessionId();
 		const visible = visibleArtifacts(this.artifacts, this.shares, { tab: this.tab, sessionId, query: this.search.value, kind: this.kind });
 		// The page looks again every few seconds: nothing is redrawn when nothing changed, so a menu

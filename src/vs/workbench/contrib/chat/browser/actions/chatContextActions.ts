@@ -21,6 +21,7 @@ import { ITextModelService } from '../../../../../editor/common/services/resolve
 import { AbstractGotoSymbolQuickAccessProvider, IGotoSymbolQuickPickItem } from '../../../../../editor/contrib/quickAccess/browser/gotoSymbolQuickAccess.js';
 import { localize, localize2 } from '../../../../../nls.js';
 import { Action2, MenuId, registerAction2 } from '../../../../../platform/actions/common/actions.js';
+import { basename } from '../../../../../base/common/resources.js';
 import { ICommandService } from '../../../../../platform/commands/common/commands.js';
 import { ContextKeyExpr, IContextKeyService } from '../../../../../platform/contextkey/common/contextkey.js';
 import { IFileService } from '../../../../../platform/files/common/files.js';
@@ -51,6 +52,7 @@ import { IChatContextPickerItem, IChatContextPickService, IChatContextValueItem,
 import { IChatExecuteActionContext } from './chatExecuteActions.js';
 import { IChatAttachmentResolveService } from '../attachments/chatAttachmentResolveService.js';
 import { isQuickChat } from '../widget/chatWidget.js';
+import { showPicodeAttachMenu } from '../../../picode/browser/picodeAttachMenu.js';
 import { resizeImage } from '../chatImageUtils.js';
 import { registerPromptActions } from '../promptSyntax/promptFileActions.js';
 import { CHAT_CATEGORY } from './chatActions.js';
@@ -534,6 +536,8 @@ export class AttachContextAction extends Action2 {
 		const contextKeyService = accessor.get(IContextKeyService);
 		const keybindingService = accessor.get(IKeybindingService);
 		const contextPickService = accessor.get(IChatContextPickService);
+		const quickInputService = accessor.get(IQuickInputService);
+		const commandService = accessor.get(ICommandService);
 
 		const context = args[0] as (IChatExecuteActionContext & { placeholder?: string }) | undefined;
 		const widget = context?.widget ?? widgetService.lastFocusedWidget;
@@ -558,6 +562,35 @@ export class AttachContextAction extends Action2 {
 			});
 		}
 
+		// PiCode: the chat's + opens its own menu above the button; the search keeps the rest.
+		const anchor = widget.location === ChatAgentLocation.Chat && !isQuickChat(widget)
+			? widget.inputPart.element.querySelector<HTMLElement>('.codicon-add-compact')?.closest<HTMLElement>('.action-item') ?? undefined
+			: undefined;
+		if (anchor && !context?.placeholder) {
+			void instantiationService.invokeFunction(showPicodeAttachMenu, {
+				anchor,
+				picks: quickPickItems.map(pick => ({
+					label: pick.label,
+					icon: pick.item.icon,
+					run: () => {
+						const item = pick.item;
+						if (item.type === 'valuePick') {
+							void this._handleContextPick(item, widget);
+						} else {
+							void this._handleContextPickerItem(quickInputService, commandService, item, widget);
+						}
+					},
+				})),
+				attachFiles: async files => {
+					for (const resource of files) {
+						await instantiationService.invokeFunction(this._handleQPPick.bind(this), widget, true, { resource, label: basename(resource) } as IQuickPickServicePickItem);
+					}
+				},
+				attach: entry => widget.attachmentModel.addContext(entry),
+				focusInput: () => widget.focusInput(),
+			});
+			return;
+		}
 		instantiationService.invokeFunction(this._show.bind(this), widget, quickPickItems, context?.placeholder);
 	}
 

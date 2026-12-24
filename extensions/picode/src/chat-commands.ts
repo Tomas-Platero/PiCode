@@ -139,6 +139,8 @@ export interface SlashContext {
 	readonly extensionCommands: ReadonlySet<string>;
 	/** Skills the session loaded. */
 	readonly skills: ReadonlySet<string>;
+	/** Other names a skill is offered by, to the one pi knows. */
+	readonly skillAliases?: ReadonlyMap<string, string>;
 	/** What the chat learned by itself about a command that only works in pi's terminal (`learned-commands.ts`). */
 	readonly learnedTerminalOnly?: (name: string) => UnavailableCommand | undefined;
 }
@@ -176,7 +178,7 @@ export function withColonForm(prompt: string, isKnown: (name: string) => boolean
 
 /** Whether a command name is one the chat knows: the editor's own, pi's or a skill. */
 export function isKnownCommand(name: string, context: SlashContext): boolean {
-	return EDITOR_COMMAND_NAMES.has(name) || TERMINAL_ONLY_COMMANDS.has(name) || GENTLE_REVIEW_COMMANDS.has(name) || context.extensionCommands.has(name) || context.skills.has(name);
+	return EDITOR_COMMAND_NAMES.has(name) || TERMINAL_ONLY_COMMANDS.has(name) || GENTLE_REVIEW_COMMANDS.has(name) || context.extensionCommands.has(name) || context.skills.has(name) || context.skillAliases?.has(name) === true;
 }
 
 /**
@@ -215,8 +217,10 @@ export function routeSlash(prompt: string, context: SlashContext): SlashRoute | 
 	if (EDITOR_COMMAND_NAMES.has(name) && name !== 'mcp') {
 		return { kind: 'editor', name, args };
 	}
-	if (context.skills.has(name)) {
-		return { kind: 'pi', text: args.length === 0 ? `/skill:${name}` : `/skill:${name} ${args}` };
+	// A plugin's skill is offered as `plugin:skill`; pi knows it by its own name.
+	const skill = context.skillAliases?.get(name) ?? name;
+	if (context.skills.has(skill)) {
+		return { kind: 'pi', text: args.length === 0 ? `/skill:${skill}` : `/skill:${skill} ${args}` };
 	}
 	return { kind: 'pi', text: prompt.trim() };
 }

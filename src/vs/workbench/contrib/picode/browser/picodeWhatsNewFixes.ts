@@ -317,7 +317,7 @@ export function whatsNewFixes(): readonly IWhatsNewFix[] {
 		},
 		{
 			since: '3.1.13',
-			text: localize('picodeWhatsNew.fix.quietIssues', "**Issues only when connected.** GitHub and Jira issues no longer take room in Status until you connect them in Account › Connections."),
+			text: localize('picodeWhatsNew.fix.quietIssues', "**Issues only when connected.** GitHub and Jira issues no longer take room in Status until you connect them in Connectors."),
 		},
 		{
 			since: '3.1.12',

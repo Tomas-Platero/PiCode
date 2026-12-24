@@ -40,6 +40,7 @@ import { AICustomizationManagementEditorInput } from './aiCustomizationManagemen
 import { aiCustomizationManagementSectionRegistry, IAICustomizationManagementSectionWidget } from './aiCustomizationManagementSectionRegistry.js';
 import { PicodeSettingsNav } from './picodeSettingsNav.js';
 import { normalizeSettingsQuery } from '../../../picode/browser/settings/picodeSettingsData.js';
+import { PicodeSettingsMascot } from '../../../picode/browser/settings/picodeSettingsMascot.js';
 import { IPreferencesService } from '../../../../services/preferences/common/preferences.js';
 import { AICustomizationListWidget } from './aiCustomizationListWidget.js';
 import type { IAICustomizationItemSource } from './aiCustomizationItemSource.js';
@@ -452,6 +453,8 @@ export class AICustomizationManagementEditor extends EditorPane {
 
 		this.sidebarContainer = $('.management-sidebar');
 		this.contentContainer = $('.management-content');
+		// PiCode: the robot in front of each page's title, with that page's own scene.
+		this.picodeMascot = this._register(new PicodeSettingsMascot(this.contentContainer));
 
 		this.createSidebar();
 		this.createContent();
@@ -1784,9 +1787,9 @@ export class AICustomizationManagementEditor extends EditorPane {
 	 * Navigates to the welcome page (no section selected).
 	 */
 	public showWelcomePage(): void {
-		// Status replaces the overview as the home page.
-		if (this.sections.some(s => s.id === AICustomizationManagementSection.Status)) {
-			this.selectSection(AICustomizationManagementSection.Status);
+		// General is the home page, as Ctrl+, opens it.
+		if (this.sections.some(s => s.id === AICustomizationManagementSection.General)) {
+			this.selectSection(AICustomizationManagementSection.General);
 			return;
 		}
 		if (this.viewMode === 'editor') {
@@ -1988,6 +1991,8 @@ export class AICustomizationManagementEditor extends EditorPane {
 		this.applyPicodeAgentsTab();
 	}
 
+	private picodeMascot: PicodeSettingsMascot | undefined;
+
 	private updateContentVisibility(): void {
 		const isEditorMode = this.viewMode === 'editor';
 		const isMigrationMode = this.viewMode === 'migration';
@@ -2051,6 +2056,7 @@ export class AICustomizationManagementEditor extends EditorPane {
 				this.layout(this.dimension);
 			}
 		}
+		this.picodeMascot?.show(this.selectedSection);
 	}
 
 	private ensureContributedSectionWidget(section: AICustomizationManagementSection): IAICustomizationManagementSectionWidget | undefined {

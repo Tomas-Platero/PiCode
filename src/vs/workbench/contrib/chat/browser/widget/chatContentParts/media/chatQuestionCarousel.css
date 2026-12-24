@@ -642,3 +642,19 @@
 		font-size: var(--vscode-codiconFontSize-compact);
 	}
 }
+
+/* PiCode: the asking robot opens the question's line, centred on it, inside the header's padding. */
+.interactive-session .chat-question-carousel-container .chat-question-title-row.picode-asking {
+	align-items: center;
+	padding-left: var(--vscode-spacing-size80);
+
+	> .picode-mascot {
+		width: 30px;
+		height: 30px;
+		margin: -4px 0;
+	}
+
+	> .chat-question-title {
+		flex: 1;
+	}
+}

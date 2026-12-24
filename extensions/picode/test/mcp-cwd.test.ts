@@ -21,7 +21,9 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { createCwdSafeTransport, expandMcpHome, resolveMcpServerCwd } from '../src/mcp-cwd.ts';
+import * as path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { createCwdSafeTransport, expandMcpHome, mcpBuiltinWithExistingCwd, resolveMcpServerCwd } from '../src/mcp-cwd.ts';
 
 const home = mkdtempSync(join(tmpdir(), 'mcp-cwd-home-'));
 const session = mkdtempSync(join(tmpdir(), 'mcp-cwd-session-'));
@@ -126,3 +128,12 @@ test('a file where the directory should be counts as not there', () => {
 	assert.strictEqual((transport as { handed: string }).handed, session);
 	assert.ok(lines[0]?.includes('does not exist'));
 });
+
+test('the built-in MCP client is taught to ask before a change', async () => {
+	const dist = (name: string) => path.resolve(import.meta.dirname, '../../../node_modules/@earendil-works', name, 'dist/index.js');
+	const { McpClient } = await import(pathToFileURL(dist('pi-mcp')).href);
+	const before = McpClient.prototype.connect;
+	await mcpBuiltinWithExistingCwd(dist('pi-coding-agent'), () => { });
+	assert.notEqual(McpClient.prototype.connect, before);
+});
+

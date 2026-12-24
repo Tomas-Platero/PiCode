@@ -12,6 +12,7 @@
  */
 
 import './media/picodeControlPanel.css';
+import './media/picodePageHero.css';
 import { $, addDisposableListener, append, clearNode, EventType, getWindow } from '../../../../base/browser/dom.js';
 import { mainWindow } from '../../../../base/browser/window.js';
 import { CancellationToken } from '../../../../base/common/cancellation.js';
@@ -117,8 +118,8 @@ class PicodeControlPanelEditor extends EditorPane {
 
 	protected createEditor(parent: HTMLElement): void {
 		this.root = append(parent, $('.picode-cp', { tabindex: '-1' }));
-		const page = append(this.root, $('.picode-cp-page'));
-		const header = append(page, $('.picode-cp-header'));
+		const page = append(this.root, $('.picode-cp-page.picode-page'));
+		const header = append(page, $('.picode-cp-header.picode-page-hero'));
 		this.mascot = append(header, buildPicodeMascot('panel'));
 		this.mascot.classList.add('busy');
 		const titles = append(header, $('.picode-cp-titles'));

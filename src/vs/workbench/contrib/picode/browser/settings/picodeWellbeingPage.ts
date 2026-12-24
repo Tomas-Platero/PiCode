@@ -57,7 +57,7 @@ aiCustomizationManagementSectionRegistry.register({
 		const commandService = accessor.get(ICommandService);
 		const page = instantiationService.createInstance(PicodeSettingsPage, container,
 			localize('picodeWellbeingLabel', "Wellbeing"),
-			localize('picodeWellbeingLead', "Little habits that help you do your best work with PiCode, and rest well too. Everything here stays on this computer."));
+			localize('picodeWellbeingLead', 'Break reminders, quiet hours and a look back at how you use PiCode. Everything here stays on this computer.'));
 		const save = (key: string, value: unknown) => configurationService.updateValue(key, value, ConfigurationTarget.USER);
 
 		// ---- Time and focus ----

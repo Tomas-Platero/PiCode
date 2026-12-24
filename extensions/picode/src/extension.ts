@@ -6,6 +6,15 @@
 import * as vscode from 'vscode';
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { EVERY_APP, readAppClients } from './app-clients';
+import { googleScopesOf, readGoogleClient } from './google-plugins';
+import { accountState, pluginAccounts, runAccounts } from './plugin-accounts';
+import { accessToken, isSignedIn, NATIVE_CLOUDS, oneDriveDownload, oneDriveList, oneDrivePreview, pickPhotos, readMicrosoftClient, signIn as nativeSignIn, signOut as nativeSignOut, type NativeClient, type NativeCloud } from './cloud-native';
+import { cloudCall, cloudEntries, directChildren, downloadUrlIn, PREVIEW_IMAGE_BYTES, previewCall, previewOf, runCloudCall, type CloudEntry, type CloudPreview, type CloudRequest } from './cloud-files';
+import { sharedVaultKey, useVaultKey, vaultKey } from './token-vault';
+import { useConfirm } from './mcp-confirm';
+import { PLUGINS_LIST_COMMAND } from './plugins';
 import * as fs from 'node:fs';
 import { profileModelsSignature } from './profile-models-signature';
 import { changeReviewMode, readReviewMode, REVIEW_MODE_COMMAND, REVIEW_MODE_SET_COMMAND, type ReviewModeChange, type ReviewModeState } from './review-mode';
@@ -37,6 +46,7 @@ import {
 	packageDisplayInfo,
 	packageInstallPaths,
 	removePackage,
+	removeUndeclaredPackage,
 	type DisabledRecord,
 	type ManageFs,
 	type PiPackageRow,
@@ -728,6 +738,8 @@ export const PACKAGES_ENABLE_COMMAND = 'picode.packages.enable';
  * disable and the enable.
  */
 export const PACKAGES_UNINSTALL_COMMAND = 'picode.packages.uninstall';
+/** Removes a package folder no declaration names: the row the page lists with only Reinstall. */
+export const PACKAGES_REMOVE_UNDECLARED_COMMAND = 'picode.packages.removeUndeclared';
 
 /**
  * The Packages section's update **check**: for every installed package, whether npm's registry
@@ -1456,6 +1468,21 @@ function registerCustomizations(globalState: vscode.Memento): vscode.Disposable[
 		return result;
 	}));
 
+	disposables.push(vscode.commands.registerCommand(PACKAGES_REMOVE_UNDECLARED_COMMAND, async (dir?: string): Promise<{ ok: boolean; message: string }> => {
+		if (typeof dir !== 'string' || dir.trim().length === 0) {
+			return { ok: false, message: vscode.l10n.t('No package source was given.') };
+		}
+		const refusal = externalProfileRefusal();
+		if (refusal !== undefined) {
+			return { ok: false, message: refusal };
+		}
+		const result = await removeUndeclaredPackage(dir, profileInForce());
+		if (result.ok) {
+			fire();
+		}
+		return result;
+	}));
+
 	// The MCP section's "Add Server": it writes into pi's profile through `addMcpServer`, and a
 	// failure inside it is said there rather than rejected — the core falls back to the editor's
 	// own add flow on a rejection, and that flow writes a file pi never reads.
@@ -1603,6 +1630,155 @@ function registerCustomizations(globalState: vscode.Memento): vscode.Disposable[
 				: error.message;
 			void vscode.window.showErrorMessage(vscode.l10n.t('PiCode: "{0}" could not be signed in ({1}).', server, reason));
 		});
+	}));
+
+	// Sign-in for the servers plugins bring, asked for by the Connectors page (docs/PLUGINS.md).
+	const pluginRequest = async () => {
+		const profile = profileDirectory(requireProfileUri());
+		const sdkEntry = sdkCandidates(distributionRoot(requireProfileUri())).find(file => fs.existsSync(file));
+		if (sdkEntry === undefined) {
+			throw new Error('the agent is missing from this installation');
+		}
+		const raw: unknown = await vscode.commands.executeCommand(PLUGINS_LIST_COMMAND, true);
+		return {
+			raw,
+			accounts: pluginAccounts(raw, readGoogleClient(profile), readAppClients(profile)),
+			module: pathToFileURL(path.join(path.dirname(sdkEntry), 'extensions', 'mcp', 'oauth.js')).href,
+			env: mcpLoginEnv(profile, process.env),
+			key: await sharedVaultKey(),
+		};
+	};
+	disposables.push(vscode.commands.registerCommand('picode.plugins.accounts', async (): Promise<Record<string, string>> => {
+		const { accounts, module, env, key } = await pluginRequest();
+		const servers = accounts.flatMap(account => account.servers);
+		const look = servers.length > 0 ? await runAccounts('status', servers, module, env, undefined, key) : { signedIn: new Set<string>(), open: new Set<string>() };
+		return Object.fromEntries(accounts.map(account => [account.plugin, accountState(account, look.signedIn, look.open)]));
+	}));
+	let signingIn: AbortController | undefined;
+	disposables.push(vscode.commands.registerCommand('picode.plugins.signIn', async (plugin: string): Promise<void> => {
+		const { accounts, module, env, key } = await pluginRequest();
+		const servers = accounts.find(account => account.plugin === plugin)?.servers ?? [];
+		if (servers.length === 0) {
+			return;
+		}
+		signingIn?.abort();
+		const controller = signingIn = new AbortController();
+		try {
+			await runAccounts('signIn', servers, module, env, controller.signal, key);
+		} catch (error) {
+			// Cancelling is the person's choice, not a failure to report.
+			if (!controller.signal.aborted) {
+				throw error;
+			}
+		}
+	}));
+	disposables.push(vscode.commands.registerCommand('picode.plugins.cancelSignIn', () => signingIn?.abort()));
+	disposables.push(vscode.commands.registerCommand('picode.plugins.signOut', async (plugin: string): Promise<void> => {
+		const { raw, module, env, key } = await pluginRequest();
+		// Every address the plugin names, whether or not it could sign in today: nothing is left behind.
+		const own = (Array.isArray(raw) ? raw : []).filter(item => (item as { name?: unknown } | null)?.name === plugin);
+		const servers = pluginAccounts(own.map(item => ({ ...(item as object), official: true })), { clientId: '', clientSecret: '' }, EVERY_APP)
+			.flatMap(account => account.servers.map(({ name, url }) => ({ name, url, settings: {} })));
+		if (servers.length > 0) {
+			await runAccounts('signOut', servers, module, env, undefined, key);
+		}
+	}));
+	// The chat's + menu browses the cloud storage connectors through these two.
+	const cloudRun = async (plugin: string, call: { tool: string; args: Record<string, unknown> }): Promise<unknown> => {
+		const { accounts, module, env, key } = await pluginRequest();
+		const server = accounts.find(account => account.plugin === plugin)?.servers[0];
+		if (server === undefined) {
+			throw new Error(`${plugin} is not installed`);
+		}
+		const dist = path.dirname(fileURLToPath(module));
+		const client = [['node_modules', '@earendil-works'], ['..']]
+			.map(at => path.join(dist, '..', '..', '..', ...at, 'pi-mcp', 'dist', 'index.js'))
+			.find(file => fs.existsSync(file));
+		if (client === undefined) {
+			throw new Error('the agent is missing from this installation');
+		}
+		const privateUrls = googleScopesOf(server.url) !== undefined ? [server.url] : [];
+		return runCloudCall(server, call, { oauth: module, client: pathToFileURL(client).href }, env, privateUrls, key);
+	};
+	// Google Photos and OneDrive: no MCP server to use, so PiCode signs in and calls them itself.
+	const nativeClient = (cloud: NativeCloud): NativeClient | undefined => {
+		const profile = profileDirectory(requireProfileUri());
+		return cloud === 'google-photos' ? readGoogleClient(profile) : readMicrosoftClient(profile);
+	};
+	const nativeToken = async (cloud: NativeCloud): Promise<string> => {
+		const client = nativeClient(cloud);
+		if (client === undefined || nativeSecrets === undefined) {
+			throw new Error('not available in this copy of PiCode');
+		}
+		return accessToken(cloud, client, nativeSecrets);
+	};
+	/** Where picked photos and OneDrive files are saved before they join a message. */
+	const cloudFolder = (cloud: NativeCloud) => path.join(profileDirectory(requireProfileUri()), 'cloud-files', cloud, new Date().toISOString().slice(0, 10));
+	const openPage = (url: string) => void vscode.env.openExternal(vscode.Uri.parse(url));
+	disposables.push(vscode.commands.registerCommand('picode.cloudNative.accounts', async (): Promise<Record<string, string>> => {
+		const states: Record<string, string> = {};
+		for (const cloud of NATIVE_CLOUDS) {
+			states[cloud] = nativeClient(cloud) === undefined || nativeSecrets === undefined ? 'unavailable' : (await isSignedIn(cloud, nativeSecrets)) ? 'signedIn' : 'signedOut';
+		}
+		return states;
+	}));
+	let nativeSigningIn: AbortController | undefined;
+	disposables.push(vscode.commands.registerCommand('picode.cloudNative.signIn', async (cloud: NativeCloud): Promise<void> => {
+		const client = nativeClient(cloud);
+		if (client === undefined || nativeSecrets === undefined) {
+			throw new Error('not available in this copy of PiCode');
+		}
+		nativeSigningIn?.abort();
+		nativeSigningIn = new AbortController();
+		await nativeSignIn(cloud, client, nativeSecrets, openPage, nativeSigningIn.signal);
+	}));
+	disposables.push(vscode.commands.registerCommand('picode.cloudNative.cancelSignIn', () => nativeSigningIn?.abort()));
+	disposables.push(vscode.commands.registerCommand('picode.cloudNative.signOut', async (cloud: NativeCloud): Promise<void> => {
+		if (nativeSecrets !== undefined) {
+			await nativeSignOut(cloud, nativeSecrets);
+		}
+	}));
+	let picking: AbortController | undefined;
+	disposables.push(vscode.commands.registerCommand('picode.photos.pick', async (): Promise<string[]> => {
+		picking?.abort();
+		picking = new AbortController();
+		return pickPhotos(() => nativeToken('google-photos'), cloudFolder('google-photos'), openPage, picking.signal);
+	}));
+	disposables.push(vscode.commands.registerCommand('picode.photos.cancel', () => picking?.abort()));
+	disposables.push(vscode.commands.registerCommand('picode.cloud.download', async (plugin: string, entry: CloudEntry): Promise<string | undefined> =>
+		plugin === 'onedrive' ? oneDriveDownload(await nativeToken('onedrive'), entry, cloudFolder('onedrive')) : undefined));
+	disposables.push(vscode.commands.registerCommand('picode.cloud.files', async (plugin: string, request: CloudRequest = {}): Promise<CloudEntry[]> => {
+		if (plugin === 'onedrive') {
+			return oneDriveList(await nativeToken('onedrive'), request);
+		}
+		const call = cloudCall(plugin, request);
+		if (call === undefined) {
+			return [];
+		}
+		const entries = cloudEntries(await cloudRun(plugin, call));
+		return plugin === 'dropbox' && !request.query?.trim() ? directChildren(entries, request.folder) : entries;
+	}));
+	disposables.push(vscode.commands.registerCommand('picode.cloud.preview', async (plugin: string, entry: CloudEntry): Promise<CloudPreview> => {
+		if (plugin === 'onedrive') {
+			return oneDrivePreview(await nativeToken('onedrive'), entry);
+		}
+		const call = previewCall(plugin, entry);
+		if (call === undefined) {
+			return { kind: 'none' };
+		}
+		const result = await cloudRun(plugin, { tool: call.tool, args: call.args });
+		const address = call.image ? downloadUrlIn(result) : undefined;
+		if (address !== undefined) {
+			const response = await fetch(address, { signal: AbortSignal.timeout(20000) });
+			const length = Number(response.headers.get('content-length') ?? '0');
+			if (!response.ok || length > PREVIEW_IMAGE_BYTES) {
+				await response.body?.cancel();
+				return { kind: 'none' };
+			}
+			const bytes = new Uint8Array(await response.arrayBuffer());
+			return bytes.byteLength > PREVIEW_IMAGE_BYTES ? { kind: 'none' } : previewOf(entry, result, bytes);
+		}
+		return previewOf(entry, result);
 	}));
 
 	return disposables;
@@ -2727,7 +2903,8 @@ function registerUpdateChecks(context: vscode.ExtensionContext): void {
 		attempt();
 	};
 
-	let checking = false;
+	// The check in flight, so a click while a background check runs waits for its answer.
+	let checking: Promise<'done' | 'failed'> | undefined;
 	let firstBackgroundCheck = true;
 	/**
 	 * One check, run now: by the timer on its own rhythm, or by the owner asking (`picode.updates.check`).
@@ -2735,40 +2912,50 @@ function registerUpdateChecks(context: vscode.ExtensionContext): void {
 	 * `force` is that second case. The setting silences the **background** check; somebody asking for an
 	 * answer out loud has already overruled it, so a manual check runs even with the setting off.
 	 */
-	const scheduledCheck = async (force = false): Promise<void> => {
+	const scheduledCheck = async (force = false): Promise<'done' | 'failed' | 'skipped'> => {
 		// One flight at a time — a slow registry must not stack checks — and the setting is read
 		// at fire time, so turning it off silences the check without a restart.
-		if (checking || (!force && !updatesCheckEnabled())) {
-			return;
+		if (checking) {
+			return force ? checking : 'skipped';
+		}
+		if (!force && !updatesCheckEnabled()) {
+			return 'skipped';
 		}
 		// Asked for out loud ("Check again"): forget what was cached, so the answer describes the
 		// disk as it is now rather than as it was before the update.
 		if (force) {
 			forgetUpdateAnswers();
 		}
-		checking = true;
+		const run = (async (): Promise<'done' | 'failed'> => {
+			try {
+				const snapshot = await runUpdateCheck(context.globalState);
+				showStatus(snapshot);
+				// Automatic: no question to ask, the update just happens (once the chats are quiet).
+				if (!force && snapshot !== undefined && snapshot.targets.length > 0 && automaticUpdates() && readRuntimeMode() !== 'external') {
+					applyAutomatically();
+				} else if (firstBackgroundCheck && snapshot !== undefined && snapshot.targets.length > 0) {
+					// Say it once, on the first background check of the session, when something new appeared
+					// since the last time. After that the status bar carries the news until the owner acts.
+					void showUpdatesNotice(snapshot);
+				}
+				firstBackgroundCheck = false;
+			} catch (error) {
+				report(`updates: the check failed (${error instanceof Error ? error.message : String(error)})`);
+				// Offline on startup: the last answer is all there is, and it is still worth saying once.
+				const cached = readUpdatesSnapshot(context.globalState);
+				if (firstBackgroundCheck && cached !== undefined && cached.targets.length > 0) {
+					void showUpdatesNotice(cached);
+				}
+				firstBackgroundCheck = false;
+				return 'failed';
+			}
+			return 'done';
+		})();
+		checking = run;
 		try {
-			const snapshot = await runUpdateCheck(context.globalState);
-			showStatus(snapshot);
-			// Automatic: no question to ask, the update just happens (once the chats are quiet).
-			if (!force && snapshot !== undefined && snapshot.targets.length > 0 && automaticUpdates() && readRuntimeMode() !== 'external') {
-				applyAutomatically();
-			} else if (firstBackgroundCheck && snapshot !== undefined && snapshot.targets.length > 0) {
-				// Say it once, on the first background check of the session, when something new appeared
-				// since the last time. After that the status bar carries the news until the owner acts.
-				void showUpdatesNotice(snapshot);
-			}
-			firstBackgroundCheck = false;
-		} catch (error) {
-			report(`updates: the check failed (${error instanceof Error ? error.message : String(error)})`);
-			// Offline on startup: the last answer is all there is, and it is still worth saying once.
-			const cached = readUpdatesSnapshot(context.globalState);
-			if (firstBackgroundCheck && cached !== undefined && cached.targets.length > 0) {
-				void showUpdatesNotice(cached);
-			}
-			firstBackgroundCheck = false;
+			return await run;
 		} finally {
-			checking = false;
+			checking = undefined;
 		}
 	};
 
@@ -2910,12 +3097,26 @@ function customVoiceModel(): { readonly folder: string; readonly language: strin
 
 const makeVoice = () => new VoiceController(os.homedir(), voiceManifestFor(process.platform, process.arch, customVoiceModel() !== undefined), { install: installVoice, readState: readVoiceState, remove: removeVoice, downloadSize: voiceDownloadSize });
 let voice = makeVoice();
+/** The editor's encrypted secret storage, for the cloud services PiCode signs in to itself. */
+let nativeSecrets: vscode.SecretStorage | undefined;
 
 export function activate(context: vscode.ExtensionContext): void {
 	const activationStart = performance.now();
 	// The PiCode log, kept with the window's logs: what pi reports and any work that ran slow.
 	const picodeLog = vscode.window.createOutputChannel('PiCode', { log: true });
 	context.subscriptions.push(picodeLog);
+	nativeSecrets = context.secrets;
+	// Before any chat: Google sign-ins are opened with this key.
+	useVaultKey(vaultKey(context.secrets).catch(error => {
+		picodeLog.warn(`no key for Google sign-ins: ${error instanceof Error ? error.message : String(error)}`);
+		return undefined;
+	}), () => internalProfileDir(distributionRoot(requireProfileUri())));
+	// A server that asks before changing something: only the person's click says yes.
+	useConfirm(async (message, choices) => {
+		const buttons = choices ?? [vscode.l10n.t('Allow')];
+		const items = buttons.map((title, at) => ({ title, at }));
+		return (await vscode.window.showWarningMessage(vscode.l10n.t('A connected app asks you to confirm'), { modal: true, detail: message }, ...items))?.at;
+	});
 	// The live output of the commands the agent runs, in its own channel of the Output panel.
 	const commandLog = vscode.window.createOutputChannel('PiCode Commands', { log: true });
 	context.subscriptions.push(commandLog);

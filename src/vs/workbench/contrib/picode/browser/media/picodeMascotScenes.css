@@ -1,0 +1,221 @@
+/*---------------------------------------------------------------------------------------------
+ *  Copyright (c) PiCode. All rights reserved.
+ *  Licensed under the MIT License. See License.txt in the project root for license information.
+ *--------------------------------------------------------------------------------------------*/
+
+/* The Settings scenes (picodeMascotScenes.ts). Every moving part turns around its own box. */
+.picode-mascot.scene [class*='mascot-'] {
+	transform-box: fill-box;
+	transform-origin: 50% 50%;
+}
+
+.picode-mascot.scene .mascot-body {
+	transform-box: view-box;
+	transform-origin: 0 0;
+}
+
+/* Hands: a tap, a wave, a toss. */
+.picode-mascot.scene .mascot-tap { animation: pms-tap 0.9s ease-in-out infinite; }
+.picode-mascot.scene .mascot-wave { transform-origin: 0% 100%; animation: pms-wave 2.4s ease-in-out infinite; }
+.picode-mascot.scene .mascot-toss { transform-origin: 0% 100%; animation: pms-toss 3.2s ease-in-out infinite; }
+
+/* General */
+.picode-mascot.general .mascot-gear { animation: pms-spin 6s linear infinite; }
+.picode-mascot.general .mascot-gear.small { animation: pms-spin 3.6s linear infinite reverse; }
+
+/* Themes */
+.picode-mascot.themes .mascot-canvas,
+.picode-mascot.themes .mascot-tip { animation: pms-colors 6s steps(1) infinite; }
+.picode-mascot.themes .mascot-paint { stroke-dasharray: 320; animation: pms-draw 3s ease-in-out infinite; }
+.picode-mascot.themes .mascot-brush { transform-origin: 0% 50%; animation: pms-dab 1.5s ease-in-out infinite; }
+
+/* Editor and terminal */
+.picode-mascot.scene .mascot-code { transform-origin: 0% 50%; animation: pms-type 4s ease-out infinite; }
+.picode-mascot.scene .line-2 { animation-delay: 0.5s; }
+.picode-mascot.scene .line-3 { animation-delay: 1s; }
+.picode-mascot.scene .line-4 { animation-delay: 1.5s; }
+.picode-mascot.scene .mascot-caret { animation: pms-blink 1s steps(1) infinite; }
+.picode-mascot.terminal .mascot-output { animation: pms-scroll 3s ease-out infinite; }
+.picode-mascot.terminal .out-2 { animation-delay: 0.4s; }
+.picode-mascot.terminal .out-3 { animation-delay: 0.8s; }
+
+/* Files */
+.picode-mascot.files .mascot-page { animation: pms-page 3.2s ease-in-out infinite; }
+.picode-mascot.files .page-2 { animation-delay: 1.6s; }
+
+/* Chat and agent */
+.picode-mascot.chat .mascot-say.ask { transform-origin: 20% 100%; animation: pms-ask 4s ease-in-out infinite; }
+.picode-mascot.chat .mascot-say.reply { transform-origin: 80% 100%; animation: pms-reply 4s ease-in-out infinite; }
+.picode-mascot.chat .mascot-typing { animation: pms-bounce 1s ease-in-out infinite; }
+.picode-mascot.chat .dot-2 { animation-delay: 0.15s; }
+.picode-mascot.chat .dot-3 { animation-delay: 0.3s; }
+
+/* Updates: the ring keeps its own turn (it starts at the top). */
+.picode-mascot.updates .mascot-progress { transform-box: view-box; transform-origin: 0 0; }
+.picode-mascot.updates .mascot-progress { stroke-dashoffset: 880; animation: pms-fill 3.6s ease-in-out infinite; }
+.picode-mascot.updates .mascot-arrow { animation: pms-drop 1.2s ease-in-out infinite; }
+
+/* Accessibility */
+.picode-mascot.accessibility .mascot-lens { animation: pms-sweep 4s ease-in-out infinite; }
+.picode-mascot.accessibility .mascot-letters { transform-origin: 50% 100%; animation: pms-grow 4s ease-in-out infinite; }
+
+/* Keyboard */
+.picode-mascot.keyboard .mascot-key { animation: pms-key 1.6s ease-in-out infinite; }
+.picode-mascot.keyboard .key-2 { animation-delay: 0.4s; }
+.picode-mascot.keyboard .key-3 { animation-delay: 0.8s; }
+.picode-mascot.keyboard .key-4 { animation-delay: 1.2s; }
+
+/* Wellbeing */
+.picode-mascot.wellbeing .mascot-heart { animation: pms-beat 1.6s ease-in-out infinite; }
+.picode-mascot.wellbeing .mascot-steam { animation: pms-steam 2.4s ease-in-out infinite; }
+.picode-mascot.wellbeing .steam-2 { animation-delay: 0.6s; }
+.picode-mascot.wellbeing .steam-3 { animation-delay: 1.2s; }
+
+/* Import */
+.picode-mascot.import .mascot-drop { animation: pms-fall 3s cubic-bezier(0.5, 0, 0.75, 0) infinite; }
+.picode-mascot.import .drop-2 { animation-delay: 0.5s; }
+.picode-mascot.import .drop-3 { animation-delay: 1s; }
+
+/* Account and privacy */
+.picode-mascot.account .mascot-badge { transform-origin: 50% 0%; animation: pms-swing 3s ease-in-out infinite; }
+.picode-mascot.scene .mascot-shine { animation: pms-shine 3s ease-in-out infinite; }
+.picode-mascot.privacy .mascot-shackle { animation: pms-lock 3s ease-in-out infinite; }
+
+/* Cloud sync */
+.picode-mascot.cloud .mascot-cloud { animation: pms-float 3s ease-in-out infinite; }
+.picode-mascot.cloud .mascot-file.up { animation: pms-up 3s ease-in-out infinite; }
+.picode-mascot.cloud .mascot-file.down { animation: pms-down 3s ease-in-out 1.5s infinite; }
+.picode-mascot.cloud .mascot-hint { animation: pms-blink 1.5s steps(1) infinite; }
+
+/* Connections */
+.picode-mascot.connections .mascot-node { animation: pms-pulse 2.4s ease-in-out infinite; }
+.picode-mascot.connections .node-2 { animation-delay: 0.8s; }
+.picode-mascot.connections .node-3 { animation-delay: 1.6s; }
+.picode-mascot.connections .leg-1 { animation: pms-leg-1 2.4s ease-in-out infinite; }
+.picode-mascot.connections .leg-2 { animation: pms-leg-2 2.4s ease-in-out 1.2s infinite; }
+
+/* Status */
+.picode-mascot.status .mascot-ecg { stroke-dasharray: 520; animation: pms-ecg 2.4s linear infinite; }
+.picode-mascot.status .mascot-led { animation: pms-pulse 1.2s ease-in-out infinite; }
+
+/* Instructions */
+.picode-mascot.instructions .mascot-ink { stroke-dasharray: 240; animation: pms-write 4.8s ease-out infinite; }
+.picode-mascot.instructions .ink-2 { animation-delay: 0.6s; }
+.picode-mascot.instructions .ink-3 { animation-delay: 1.2s; }
+.picode-mascot.instructions .ink-4 { animation-delay: 1.8s; }
+.picode-mascot.instructions .mascot-pencil { transform-origin: 0% 100%; animation: pms-scribble 0.6s ease-in-out infinite; }
+
+/* Providers and models */
+.picode-mascot.models .mascot-core { animation: pms-pulse 1.8s ease-in-out infinite; }
+.picode-mascot.models .mascot-model { animation: pms-pick 3.6s steps(1) infinite; }
+.picode-mascot.models .model-2 { animation-delay: 1.2s; }
+.picode-mascot.models .model-3 { animation-delay: 2.4s; }
+
+/* Agents */
+.picode-mascot.agents .mascot-mate { animation: pms-nod 2.4s ease-in-out infinite; }
+.picode-mascot.agents .mate-2 { animation-delay: 0.3s; }
+.picode-mascot.agents .mate-3 { animation-delay: 0.6s; }
+
+/* Gentle AI */
+.picode-mascot.gentle .mascot-stem { stroke-dasharray: 300; animation: pms-grow-stem 5s ease-out infinite; }
+.picode-mascot.gentle .mascot-leaf { animation: pms-leaf 5s ease-out infinite; }
+.picode-mascot.gentle .leaf-2 { animation-delay: 0.4s; }
+.picode-mascot.gentle .mascot-bud { animation: pms-bud 5s ease-out infinite; }
+
+/* Skills */
+.picode-mascot.skills .mascot-cap { animation: pms-cap 3.2s ease-in-out infinite; }
+.picode-mascot.skills .mascot-star { animation: pms-twinkle 1.6s ease-in-out infinite; }
+.picode-mascot.skills .star-2 { animation-delay: 0.5s; }
+.picode-mascot.skills .star-3 { animation-delay: 1s; }
+
+/* MCP servers */
+.picode-mascot.servers .mascot-light-led { animation: pms-blink 1.2s steps(1) infinite; }
+.picode-mascot.servers .led-2 { animation-delay: 0.3s; }
+.picode-mascot.servers .led-3 { animation-delay: 0.7s; }
+.picode-mascot.servers .led-4 { animation-delay: 0.2s; }
+.picode-mascot.servers .led-5 { animation-delay: 0.9s; }
+.picode-mascot.servers .led-6 { animation-delay: 0.5s; }
+
+/* Packages */
+.picode-mascot.packages .mascot-lid { transform-origin: 0% 100%; animation: pms-lid 3.2s ease-in-out infinite; }
+.picode-mascot.packages .mascot-peek { animation: pms-peek 3.2s ease-in-out infinite; }
+
+/* Tools: the nut turns while the wrench rocks a little in the hand. */
+.picode-mascot.tools .mascot-nut { animation: pms-spin 3s linear infinite; }
+.picode-mascot.tools .mascot-wrench { transform-box: view-box; transform-origin: 1040px 369px; animation: pms-turn 1.8s ease-in-out infinite; }
+
+/* Usage limits */
+.picode-mascot.limits .mascot-hourglass { animation: pms-flip 5s ease-in-out infinite; }
+.picode-mascot.limits .mascot-sand.top { transform-origin: 50% 100%; animation: pms-empty 5s linear infinite; }
+.picode-mascot.limits .mascot-sand.bottom { transform-origin: 50% 100%; animation: pms-pile 5s linear infinite; }
+.picode-mascot.limits .mascot-stream { stroke-dasharray: 16 14; animation: pms-flow 0.6s linear infinite; }
+
+@keyframes pms-tap { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(14px); } }
+@keyframes pms-wave { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(-12deg); } 60% { transform: rotate(6deg); } }
+@keyframes pms-toss { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-22deg); } 40% { transform: rotate(0); } }
+@keyframes pms-spin { to { transform: rotate(360deg); } }
+@keyframes pms-colors { 0% { fill: #E8EAF0; } 25% { fill: #3B9BFF; } 50% { fill: #a855f7; } 75% { fill: #22c55e; } }
+@keyframes pms-draw { 0% { stroke-dashoffset: 320; } 60%, 100% { stroke-dashoffset: 0; } }
+@keyframes pms-dab { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-10deg); } }
+@keyframes pms-type { 0% { transform: scaleX(0); } 25%, 85% { transform: scaleX(1); } 100% { transform: scaleX(1); opacity: 0; } }
+@keyframes pms-blink { 0%, 50% { opacity: 1; } 51%, 100% { opacity: 0.15; } }
+@keyframes pms-scroll { 0% { transform: translateY(24px); opacity: 0; } 25%, 80% { transform: none; opacity: 1; } 100% { transform: translateY(-12px); opacity: 0; } }
+@keyframes pms-page { 0%, 20% { transform: none; opacity: 1; } 60% { transform: translate(30px, -150px) rotate(14deg); opacity: 0; } 61%, 100% { transform: none; opacity: 0; } }
+@keyframes pms-ask { 0% { transform: scale(0.3); opacity: 0; } 12%, 80% { transform: scale(1); opacity: 1; } 92%, 100% { transform: scale(0.9); opacity: 0; } }
+@keyframes pms-reply { 0%, 35% { transform: scale(0.3); opacity: 0; } 47%, 82% { transform: scale(1); opacity: 1; } 94%, 100% { transform: scale(0.9); opacity: 0; } }
+@keyframes pms-bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-14px); } }
+@keyframes pms-fill { 0% { stroke-dashoffset: 880; } 75%, 100% { stroke-dashoffset: 0; } }
+@keyframes pms-drop { 0%, 100% { transform: translateY(-14px); } 50% { transform: translateY(14px); } }
+@keyframes pms-sweep { 0%, 100% { transform: translateX(-40px); } 50% { transform: translateX(130px); } }
+@keyframes pms-grow { 0%, 100% { transform: scale(0.85); } 50% { transform: scale(1.08); } }
+@keyframes pms-key { 0%, 30%, 100% { transform: translateY(0); fill: #2c4f80; } 10% { transform: translateY(8px); fill: #3B9BFF; } }
+@keyframes pms-beat { 0%, 60%, 100% { transform: scale(1); } 15% { transform: scale(1.15); } 30% { transform: scale(1.02); } 45% { transform: scale(1.1); } }
+@keyframes pms-steam { 0% { transform: translateY(20px); opacity: 0; } 40% { opacity: 0.9; } 100% { transform: translateY(-40px); opacity: 0; } }
+@keyframes pms-fall { 0% { transform: translateY(-300px); opacity: 0; } 15% { opacity: 1; } 55% { transform: translateY(90px); opacity: 1; } 70%, 100% { transform: translateY(90px); opacity: 0; } }
+@keyframes pms-swing { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+@keyframes pms-shine { 0%, 60%, 100% { opacity: 0; } 70% { opacity: 1; } }
+@keyframes pms-lock { 0%, 25% { transform: translateY(-34px); } 45%, 85% { transform: none; } 100% { transform: translateY(-34px); } }
+@keyframes pms-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-14px); } }
+@keyframes pms-up { 0% { transform: none; opacity: 0; } 15% { opacity: 1; } 70% { transform: translateY(-230px) scale(0.6); opacity: 0; } 100% { opacity: 0; } }
+@keyframes pms-down { 0% { transform: translateY(-120px) scale(0.6); opacity: 0; } 20% { opacity: 1; } 70% { transform: translateY(110px); opacity: 1; } 85%, 100% { transform: translateY(110px); opacity: 0; } }
+@keyframes pms-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.14); } }
+@keyframes pms-leg-1 { 0% { transform: none; opacity: 0; } 10% { opacity: 1; } 50% { transform: translate(290px, -10px); opacity: 1; } 60%, 100% { transform: translate(290px, -10px); opacity: 0; } }
+@keyframes pms-leg-2 { 0% { transform: none; opacity: 0; } 10% { opacity: 1; } 50% { transform: translate(-10px, 320px); opacity: 1; } 60%, 100% { transform: translate(-10px, 320px); opacity: 0; } }
+@keyframes pms-ecg { from { stroke-dashoffset: 520; } to { stroke-dashoffset: -520; } }
+@keyframes pms-write { 0% { stroke-dashoffset: 240; } 30%, 85% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes pms-scribble { 0%, 100% { transform: translate(0, 0) rotate(0); } 50% { transform: translate(12px, -6px) rotate(-3deg); } }
+@keyframes pms-pick { 0% { opacity: 1; } 33%, 100% { opacity: 0.3; } }
+@keyframes pms-nod { 0%, 40%, 100% { transform: translateY(0); } 20% { transform: translateY(18px); } }
+@keyframes pms-grow-stem { 0% { stroke-dashoffset: 300; } 35%, 90% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 0; opacity: 0.6; } }
+@keyframes pms-leaf { 0%, 30% { transform: scale(0); } 50%, 90% { transform: scale(1); } 100% { transform: scale(0.95); } }
+@keyframes pms-bud { 0%, 45% { transform: scale(0); } 60%, 90% { transform: scale(1); } 100% { transform: scale(0.9); } }
+@keyframes pms-cap { 0%, 15%, 100% { transform: none; } 45% { transform: translateY(-110px) rotate(-200deg); } 70% { transform: translateY(-20px) rotate(-360deg); } 80% { transform: none; } }
+@keyframes pms-twinkle { 0%, 100% { transform: scale(0.4); opacity: 0.3; } 50% { transform: scale(1.1); opacity: 1; } }
+@keyframes pms-lid { 0%, 15% { transform: rotate(0); } 35%, 75% { transform: rotate(-30deg); } 90%, 100% { transform: rotate(0); } }
+@keyframes pms-peek { 0%, 25% { transform: translateY(40px); opacity: 0; } 45%, 70% { transform: translateY(-50px); opacity: 1; } 85%, 100% { transform: translateY(40px); opacity: 0; } }
+@keyframes pms-turn { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-8deg); } }
+@keyframes pms-flip { 0%, 85% { transform: rotate(0); } 100% { transform: rotate(180deg); } }
+@keyframes pms-empty { 0% { transform: scaleY(1); } 85%, 100% { transform: scaleY(0.05); } }
+@keyframes pms-pile { 0% { transform: scaleY(0.05); } 85%, 100% { transform: scaleY(1); } }
+@keyframes pms-flow { to { stroke-dashoffset: -30; } }
+
+.picode-still .picode-mascot.scene *,
+.monaco-reduce-motion .picode-mascot.scene * {
+	animation: none !important;
+}
+
+.picode-still .picode-mascot.scene :is(.mascot-paint, .mascot-ecg, .mascot-ink, .mascot-stem),
+.monaco-reduce-motion .picode-mascot.scene :is(.mascot-paint, .mascot-ecg, .mascot-ink, .mascot-stem) {
+	stroke-dashoffset: 0;
+}
+
+.picode-still .picode-mascot.updates .mascot-progress,
+.monaco-reduce-motion .picode-mascot.updates .mascot-progress {
+	stroke-dashoffset: 260;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.picode-mascot.scene * {
+		animation: none !important;
+	}
+}
