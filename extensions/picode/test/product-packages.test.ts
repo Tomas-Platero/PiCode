@@ -40,7 +40,7 @@ test('the packaged review runtime matches the gentle-pi version shipped by the p
 });
 
 test('the product pins gentle-pi, gentle-engram, pi-intercom and pi-web-access at exact versions', () => {
-	assert.deepEqual(PRODUCT_PACKAGES.map(pkg => `${pkg.name}@${pkg.version}`), ['gentle-pi@5.4.0', 'gentle-engram@0.9.0', 'pi-intercom@0.19.0', 'pi-web-access@0.49.0']);
+	assert.deepEqual(PRODUCT_PACKAGES.map(pkg => `${pkg.name}@${pkg.version}`), ['gentle-pi@5.4.0', 'gentle-engram@0.10.0', 'pi-intercom@0.19.0', 'pi-web-access@0.49.0']);
 	for (const pkg of PRODUCT_PACKAGES) {
 		assert.match(pkg.version, /^\d+\.\d+\.\d+$/, `${pkg.name} is pinned exactly, never a range`);
 	}
@@ -48,7 +48,7 @@ test('the product pins gentle-pi, gentle-engram, pi-intercom and pi-web-access a
 
 test('gentle-pi loses its terminal experience and keeps the rest; gentle-engram is whole', () => {
 	assert.deepEqual(productEntry(PRODUCT_PACKAGES[0]!), GENTLE_PI);
-	assert.equal(productEntry(PRODUCT_PACKAGES[1]!), 'npm:gentle-engram@0.9.0');
+	assert.equal(productEntry(PRODUCT_PACKAGES[1]!), 'npm:gentle-engram@0.10.0');
 	for (const name of ['startup-banner', 'gentle-notifications', 'pi-pretty', 'gentle-herdr-activity', 'gentle-stats', 'gentle-shell', 'runtime-metrics', 'gentle-music', 'gentle-voice', 'gentle-design']) {
 		assert.ok(GENTLE_PI_TERMINAL_EXTENSIONS.includes(`!extensions/${name}.ts`), `${name} is excluded`);
 	}
@@ -70,7 +70,7 @@ test('gentle-pi does not move the temporary folder of a process that several cha
 test('a profile with no settings gets every product package declared', () => {
 	const result = withProductPackages(undefined);
 	assert.equal(result.changed, true);
-	assert.deepEqual(JSON.parse(result.text!), { packages: [GENTLE_PI, 'npm:gentle-engram@0.9.0', 'npm:pi-intercom@0.19.0', 'npm:pi-web-access@0.49.0'] });
+	assert.deepEqual(JSON.parse(result.text!), { packages: [GENTLE_PI, 'npm:gentle-engram@0.10.0', 'npm:pi-intercom@0.19.0', 'npm:pi-web-access@0.49.0'] });
 });
 
 test('other entries and other keys stay exactly where they were', () => {
@@ -78,24 +78,24 @@ test('other entries and other keys stay exactly where they were', () => {
 	const result = withProductPackages(source);
 	const parsed = JSON.parse(result.text!);
 	assert.deepEqual(Object.keys(parsed), ['theme', 'packages', 'keepLast']);
-	assert.deepEqual(parsed.packages, ['npm:pi-lens', { source: 'npm:other', extensions: ['x.ts'] }, GENTLE_PI, 'npm:gentle-engram@0.9.0', 'npm:pi-intercom@0.19.0', 'npm:pi-web-access@0.49.0']);
+	assert.deepEqual(parsed.packages, ['npm:pi-lens', { source: 'npm:other', extensions: ['x.ts'] }, GENTLE_PI, 'npm:gentle-engram@0.10.0', 'npm:pi-intercom@0.19.0', 'npm:pi-web-access@0.49.0']);
 });
 
 test('a ranged, unpinned or differently filtered declaration is put back as the product pins it, in place', () => {
 	const source = JSON.stringify({ packages: ['npm:gentle-pi', 'npm:pi-lens', { source: 'npm:gentle-engram@^0.1.0', extensions: [] }] });
 	const result = withProductPackages(source);
 	assert.equal(result.changed, true);
-	assert.deepEqual(JSON.parse(result.text!).packages, [GENTLE_PI, 'npm:pi-lens', 'npm:gentle-engram@0.9.0', 'npm:pi-intercom@0.19.0', 'npm:pi-web-access@0.49.0']);
+	assert.deepEqual(JSON.parse(result.text!).packages, [GENTLE_PI, 'npm:pi-lens', 'npm:gentle-engram@0.10.0', 'npm:pi-intercom@0.19.0', 'npm:pi-web-access@0.49.0']);
 });
 
 test('a duplicate declaration is dropped', () => {
 	const source = JSON.stringify({ packages: ['npm:gentle-engram@0.1.15', 'npm:gentle-engram', 'npm:gentle-pi@4.2.0'] });
 	const parsed = JSON.parse(withProductPackages(source).text!);
-	assert.deepEqual(parsed.packages, ['npm:gentle-engram@0.9.0', GENTLE_PI, 'npm:pi-intercom@0.19.0', 'npm:pi-web-access@0.49.0']);
+	assert.deepEqual(parsed.packages, ['npm:gentle-engram@0.10.0', GENTLE_PI, 'npm:pi-intercom@0.19.0', 'npm:pi-web-access@0.49.0']);
 });
 
 test('a profile that already declares them as pinned is left byte for byte alone', () => {
-	const source = `${JSON.stringify({ packages: [GENTLE_PI, 'npm:gentle-engram@0.9.0', 'npm:pi-intercom@0.19.0', 'npm:pi-web-access@0.49.0'] }, undefined, '\t')}\n`;
+	const source = `${JSON.stringify({ packages: [GENTLE_PI, 'npm:gentle-engram@0.10.0', 'npm:pi-intercom@0.19.0', 'npm:pi-web-access@0.49.0'] }, undefined, '\t')}\n`;
 	const result = withProductPackages(source);
 	assert.equal(result.changed, false);
 	assert.equal(result.text, source);
@@ -104,7 +104,7 @@ test('a profile that already declares them as pinned is left byte for byte alone
 test('a name that merely contains a product name is not the product package', () => {
 	const source = JSON.stringify({ packages: ['npm:gentle-pi-extras', 'git:github.com/someone/gentle-pi'] });
 	const parsed = JSON.parse(withProductPackages(source).text!);
-	assert.deepEqual(parsed.packages, ['npm:gentle-pi-extras', 'git:github.com/someone/gentle-pi', GENTLE_PI, 'npm:gentle-engram@0.9.0', 'npm:pi-intercom@0.19.0', 'npm:pi-web-access@0.49.0']);
+	assert.deepEqual(parsed.packages, ['npm:gentle-pi-extras', 'git:github.com/someone/gentle-pi', GENTLE_PI, 'npm:gentle-engram@0.10.0', 'npm:pi-intercom@0.19.0', 'npm:pi-web-access@0.49.0']);
 });
 
 test('a settings file that is not a JSON object is never replaced by a guess', () => {

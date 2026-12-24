@@ -123,7 +123,7 @@ export const REMOVED_PACKAGE_NAMES: readonly string[] = [
 /** What the product pins, in the order it declares them. */
 export const PRODUCT_PACKAGES: readonly ProductPackage[] = [
 	{ name: 'gentle-pi', version: '5.4.0', extensions: GENTLE_PI_TERMINAL_EXTENSIONS, themes: [] },
-	{ name: 'gentle-engram', version: '0.9.0' },
+	{ name: 'gentle-engram', version: '0.10.0' },
 	{ name: 'pi-intercom', version: '0.19.0' },
 	// Gentle AI installs it next to gentle-pi: gentle-pi's explorer asks for its web tools
 	// (`web_search`, `fetch_content`...) and silently goes without them when it is missing.
