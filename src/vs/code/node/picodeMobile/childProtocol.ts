@@ -115,8 +115,8 @@ export function startConfigProblem(value: unknown): string | undefined {
 	if (typeof c['port'] !== 'number' || !Number.isInteger(c['port']) || c['port'] < 1 || c['port'] > 65535) {
 		return 'The port must be a whole number between 1 and 65535.';
 	}
-	if (!Array.isArray(c['roots']) || c['roots'].length === 0 || !c['roots'].every(r => typeof r === 'string' && r.length > 0)) {
-		return 'At least one allowed folder is required.';
+	if (!Array.isArray(c['roots']) || !c['roots'].every(r => typeof r === 'string' && r.length > 0)) {
+		return 'The allowed folders are not valid.';
 	}
 	for (const key of ['stateDir', 'execPath', 'cliPath', 'profileDir']) {
 		if (typeof c[key] !== 'string' || (c[key] as string).length === 0) {

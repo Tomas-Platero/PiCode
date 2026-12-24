@@ -95,7 +95,8 @@ contextBridge.exposeInMainWorld('picode', {
 
 	/** The Phone step: the connection and who is paired, and a new one-time code. */
 	phone: {
-		state: () => ipcRenderer.invoke(CHANNELS.phoneState),
+		/** `again` starts the connection once more if it had stopped with a problem. */
+		state: again => ipcRenderer.invoke(CHANNELS.phoneState, again === true),
 		pair: () => ipcRenderer.invoke(CHANNELS.phonePair),
 	},
 

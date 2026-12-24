@@ -255,6 +255,11 @@ export class PicodeMobileController extends Disposable {
 		return result;
 	}
 
+	/** Starts the connection again after a problem; nothing happens while it works or is off. */
+	retry(): void {
+		if (this.currentState().kind === 'error') { this.apply(); }
+	}
+
 	/** The paired phones, or none while the connection is off. */
 	async pairedPhones(): Promise<readonly { readonly id: string; readonly name: string }[]> {
 		if (this.supervisor.state.kind !== 'running') { return []; }

@@ -128,6 +128,8 @@ export interface OnboardingDeps {
 /** What the Phone step needs from the phone connection (`PicodeMobileController`). */
 export interface SetupPhone {
 	currentState(): { readonly kind: 'off' | 'starting' | 'running' | 'error'; readonly tunnel?: { readonly state: string } };
+	/** Starts it again if it stopped with a problem. */
+	retry(): void;
 	pairPhone(): Promise<{ readonly uri: string; readonly code: string; readonly expiresAt: number; readonly viaTunnel: boolean }>;
 	pairedPhones(): Promise<readonly { readonly id: string; readonly name: string }[]>;
 }
@@ -869,8 +871,9 @@ function registerIpc(deps: OnboardingDeps, options: IpcOptions): { dispose: () =
 
 	// The Phone step: how the connection is doing, who is paired, and a code to scan. The code goes
 	// only to this page, which drops it on leaving the step.
-	ipcMain.handle(CHANNELS.phoneState, guard(async () => {
+	ipcMain.handle(CHANNELS.phoneState, guard(async (again: unknown) => {
 		const phone = deps.phone?.();
+		if (again === true) { phone?.retry(); }
 		const state = phone?.currentState();
 		return {
 			ok: true,

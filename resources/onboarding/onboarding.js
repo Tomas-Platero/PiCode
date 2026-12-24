@@ -3157,7 +3157,8 @@ async function askPhoneCode() {
 /** The right-hand card: getting ready, the code, paired, expired or failed. */
 function phonePairing() {
 	const phone = state.phone;
-	const again = label => el('button', { type: 'button', class: 'secondary compact', key: 'again', onclick: () => {
+	const again = label => el('button', { type: 'button', class: 'secondary compact', key: 'again', onclick: async () => {
+		if (phone.failed) { await window.picode.phone.state(true).catch(() => undefined); }
 		forgetPhoneCode();
 		render();
 	} }, label);

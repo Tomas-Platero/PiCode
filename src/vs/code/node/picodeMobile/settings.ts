@@ -102,9 +102,8 @@ export function childConfigFor(settings: MobileSettings, paths: MobilePaths, env
 	if (host === undefined) {
 		return { problem: 'This computer has no usable network address.' };
 	}
-	if (settings.folders.length === 0) {
-		return { problem: 'Choose at least one folder the phone may work in.' };
-	}
+	// With no folder yet (a first run, a window with nothing open) a phone can pair and nothing else:
+	// it sees and starts nothing until PiCode opens a folder, which reaches the running bridge live.
 	// One unusable folder stops the start: silently dropping it would hide a choice the person made.
 	const folders = checkFolders(settings.folders, environment.folderRules);
 	if (folders.rejected.length > 0) {

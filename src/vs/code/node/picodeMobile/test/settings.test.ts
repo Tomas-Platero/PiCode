@@ -24,9 +24,10 @@ test('with the feature off nothing is configured, so nothing starts', () => {
 	assert.equal(childConfigFor({ ...on, enabled: false }, paths, environment), undefined);
 });
 
-test('the default settings are not enough to start: a phone needs a folder', () => {
+test('with no folder open yet the bridge starts with none allowed, so a phone can be paired', () => {
 	const result = childConfigFor({ ...on, folders: [] }, paths, environment);
-	assert.ok(result && 'problem' in result);
+	assert.ok(result && !('problem' in result));
+	assert.deepEqual(result.roots, []);
 });
 
 test('a wildcard address in the settings never reaches the child', () => {
