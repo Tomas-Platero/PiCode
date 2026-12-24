@@ -265,6 +265,7 @@
 	white-space: normal;
 	overflow-wrap: anywhere;
 	font-size: 12px;
+	line-height: 1.4;
 	color: var(--vscode-descriptionForeground);
 }
 
