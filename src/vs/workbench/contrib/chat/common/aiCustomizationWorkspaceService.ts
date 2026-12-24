@@ -80,32 +80,43 @@ export const AICustomizationManagementSection = {
 } as const;
 
 /** The groups of the Settings side list, in order. */
-export type PicodeSettingsGroup = 'preferences' | 'account' | 'agent';
+export type PicodeSettingsGroup = 'general' | 'editor' | 'agent' | 'models' | 'account' | 'more';
 
-/** Which group a section sits in. Everything that is not a preference or the account is about the agent. */
+/**
+ * Which group a section sits in, from everyday use to the technical: how PiCode looks and
+ * behaves, the editor, the agent, what the agent can use, the account, and the rarely used
+ * pages at the end (they sit under a line, with no heading). Everything not listed is about
+ * what the agent can use.
+ */
 export function picodeSettingsGroupOf(section: AICustomizationManagementSection): PicodeSettingsGroup {
 	switch (section) {
 		case AICustomizationManagementSection.General:
 		case AICustomizationManagementSection.Themes:
-		case AICustomizationManagementSection.EditorPreferences:
-		case AICustomizationManagementSection.Files:
-		case AICustomizationManagementSection.ChatAgent:
-		case AICustomizationManagementSection.Terminal:
-		case AICustomizationManagementSection.Memory:
-		case AICustomizationManagementSection.Updates:
 		case AICustomizationManagementSection.Accessibility:
 		case AICustomizationManagementSection.Keyboard:
 		case AICustomizationManagementSection.Wellbeing:
-		case AICustomizationManagementSection.Import:
-		case AICustomizationManagementSection.Mobile:
-			return 'preferences';
+			return 'general';
+		case AICustomizationManagementSection.EditorPreferences:
+		case AICustomizationManagementSection.Files:
+		case AICustomizationManagementSection.Terminal:
+			return 'editor';
+		case AICustomizationManagementSection.ChatAgent:
+		case AICustomizationManagementSection.PersonalInstructions:
+		case AICustomizationManagementSection.Agents:
+		case AICustomizationManagementSection.Gentle:
+		case AICustomizationManagementSection.Memory:
+			return 'agent';
 		case AICustomizationManagementSection.Account:
 		case AICustomizationManagementSection.CloudSync:
 		case AICustomizationManagementSection.Connections:
 		case AICustomizationManagementSection.Privacy:
+		case AICustomizationManagementSection.Mobile:
 			return 'account';
+		case AICustomizationManagementSection.Updates:
+		case AICustomizationManagementSection.Import:
+			return 'more';
 		default:
-			return 'agent';
+			return 'models';
 	}
 }
 

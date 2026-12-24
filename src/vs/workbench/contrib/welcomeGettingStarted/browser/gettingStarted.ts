@@ -61,6 +61,8 @@ import { RestoreWalkthroughsConfigurationValue, restoreWalkthroughsConfiguration
 import { GroupsOrder, IEditorGroup, IEditorGroupsService, preferredSideBySideGroupDirection } from '../../../services/editor/common/editorGroupsService.js';
 import { IExtensionService } from '../../../services/extensions/common/extensions.js';
 import { IHostService } from '../../../services/host/browser/host.js';
+import { IWorkspacesService, isRecentFolder } from '../../../../platform/workspaces/common/workspaces.js';
+import { basename, dirname } from '../../../../base/common/resources.js';
 import { IWorkbenchThemeService } from '../../../services/themes/common/workbenchThemeService.js';
 import { canShowAgentsBanner, createAgentsBanner } from '../../chat/browser/agentSessions/agentSessionsBanner.js';
 import { IChatEntitlementService } from '../../../services/chat/common/chatEntitlementService.js';
@@ -160,6 +162,7 @@ export class GettingStartedPage extends EditorPane {
 		@IAccessibilityService private readonly accessibilityService: IAccessibilityService,
 		@IMarkdownRendererService private readonly markdownRendererService: IMarkdownRendererService,
 		@IChatEntitlementService private readonly chatEntitlementService: IChatEntitlementService,
+		@IWorkspacesService private readonly workspacesService: IWorkspacesService,
 	) {
 
 		super(GettingStartedPage.ID, group, telemetryService, themeService, storageService);
@@ -847,34 +850,30 @@ export class GettingStartedPage extends EditorPane {
 			onShowOnStartupChanged();
 		}));
 
+		// The short name: the long one carries the build's own note and was cut off in a narrow editor.
 		const header = $('.header', {},
 			buildPicodeProductLogo(),
-			$('h1.product-name.caption', {}, this.productService.nameLong),
-			$('p.subtitle.description', {}, localize({ key: 'gettingStarted.editingEvolved', comment: ['Shown as subtitle on the Welcome page.'] }, "Editing evolved"))
+			$('h1.product-name.caption', {}, this.productService.nameShort),
 		);
 
 		// PiCode's welcome is its own, not the inherited start page: the agent is built in, and the
-		// questions are asked in a window of their own **before** this page exists. So this column
-		// does not grow a second set of them: it says what the setup covers and gives the one
-		// action that reopens it.
-		const setupDetail = localize('welcome.setup.detail', "which agent runs, which model answers and how it looks");
-		const setupButton = $('button.welcome-action.button-link', { tabindex: 0, title: setupDetail },
-			$('span.codicon.codicon-settings-gear'),
-			$('span.welcome-action-text', {},
-				$('span.welcome-action-label', {}, localize('welcome.setup', "Open the setup")),
-				$('span.welcome-action-detail', {}, setupDetail),
-			),
+		// questions are asked by the setup, shown over the editor. So this column does not grow a
+		// second set of them: it gives the few ways to start, the one action that reopens the setup,
+		// and the folders opened lately.
+		const openFolder = this.welcomeCard('folder-opened', localize('welcome.card.openFolder', "Open Folder"), localize('welcome.card.openFolder.detail', "Pick the project to work on"), () => this.runDispatchCommand('openFolder', ''));
+		const cards = $('ul.welcome-cards', {},
+			openFolder,
+			this.welcomeCard('repo-clone', localize('welcome.card.clone', "Clone Repository"), localize('welcome.card.clone.detail', "Bring a project from GitHub or another Git service"), () => void this.commandService.executeCommand('git.clone')),
+			this.welcomeCard('sparkle', localize('welcome.card.setup', "Set Up PiCode"), localize('welcome.card.setup.detail', "Your account, layout, agent and models"), () => void this.commandService.executeCommand(PICODE_OPEN_SETUP_COMMAND_ID)),
+			this.welcomeCard('settings-gear', localize('welcome.card.settings', "Settings"), localize('welcome.card.settings.detail', "Everything you can change, in one window"), () => void this.commandService.executeCommand('workbench.action.openSettings')),
 		);
-		this.categoriesSlideDisposables.add(addDisposableListener(setupButton, 'click', () => {
-			void this.commandService.executeCommand(PICODE_OPEN_SETUP_COMMAND_ID);
-		}));
+		const recent = $('.welcome-recent');
 		const welcomeColumn = $('.categories-column.categories-column-left', {},
 			$('p.welcome-intro.description', {}, localize('welcome.intro', "PiCode is your editor and your coding agent in one: the agent, your providers and your themes are all part of it.")),
-			$('ul.welcome-actions', {},
-				this.welcomeAction('openFolder', 'folder', localize('welcome.openFolder', "Open Folder"), undefined),
-				$('li', {}, setupButton),
-			),
+			cards,
+			recent,
 		);
+		void this.renderRecentFolders(recent);
 
 		const footerChildren: HTMLElement[] = [];
 		if (canShowAgentsBanner(this.chatEntitlementService)) {
@@ -932,17 +931,41 @@ export class GettingStartedPage extends EditorPane {
 	}
 
 	/** One row of the welcome column: what it does, and one line saying what it is. */
-	private welcomeAction(dispatch: string, icon: string, label: string, detail: string | undefined): HTMLElement {
-		const text = $('.welcome-action-text', {}, $('span.welcome-action-label', {}, label));
-		if (detail !== undefined) {
-			text.appendChild($('span.welcome-action-detail', {}, detail));
-		}
-		return $('li', {},
-			$('button.welcome-action.button-link', { 'x-dispatch': dispatch, 'tabindex': 0, 'title': detail ?? label },
-				$(`span.codicon.codicon-${icon}`),
-				text,
-			)
+	/** One way to start, as a card: an icon, what it does and one line of what it is for. */
+	private welcomeCard(icon: string, label: string, detail: string, run: () => void): HTMLElement {
+		const button = $('button.welcome-card', { type: 'button', title: detail },
+			$(`span.welcome-card-icon.codicon.codicon-${icon}`),
+			$('span.welcome-card-text', {},
+				$('span.welcome-card-label', {}, label),
+				$('span.welcome-card-detail', {}, detail),
+			),
 		);
+		this.categoriesSlideDisposables.add(addDisposableListener(button, 'click', run));
+		return $('li', {}, button);
+	}
+
+	/** The last folders opened, by name and the folder they sit in: no full paths on screen. */
+	private async renderRecentFolders(container: HTMLElement): Promise<void> {
+		const { workspaces } = await this.workspacesService.getRecentlyOpened();
+		const current = this.workspaceContextService.getWorkspace().folders.map(folder => folder.uri.toString());
+		const folders = workspaces.filter(isRecentFolder).filter(entry => !current.includes(entry.folderUri.toString())).slice(0, 5);
+		if (folders.length === 0 || !container.isConnected) {
+			return;
+		}
+		const list = $('ul.welcome-recent-list');
+		for (const entry of folders) {
+			// A folder at the root of a drive sits in `d:`: written as Windows shows it, `D:`.
+			const parent = basename(dirname(entry.folderUri)).replace(/^([a-z]):$/, (_, drive: string) => `${drive.toUpperCase()}:`);
+			const row = $('button.welcome-recent-row', { type: 'button', title: entry.label ?? basename(entry.folderUri) },
+				$('span.codicon.codicon-folder'),
+				$('span.welcome-recent-name', {}, entry.label ?? basename(entry.folderUri)),
+				...(parent ? [$('span.welcome-recent-parent', {}, parent)] : []),
+			);
+			this.categoriesSlideDisposables.add(addDisposableListener(row, 'click', () => void this.hostService.openWindow([{ folderUri: entry.folderUri }])));
+			list.appendChild($('li', {}, row));
+		}
+		container.append($('h2.welcome-recent-title', {}, localize('welcome.recent', "Recent")), list);
+		this.categoriesPageScrollbar?.scanDomNode();
 	}
 
 	layout(size: Dimension) {

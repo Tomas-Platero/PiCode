@@ -53,39 +53,41 @@ class AICustomizationWorkspaceService implements IAICustomizationWorkspaceServic
 	 * Copilot"). Harness descriptors can only hide sections, never re-show them.
 	 */
 	readonly managementSections: readonly AICustomizationManagementSection[] = [
-		// Preferences: the editor and chat options people change most, as rows.
+		// The order the side list shows them in; picodeSettingsGroupOf puts the headings between.
+		// General: how PiCode looks and behaves.
 		AICustomizationManagementSection.General,
 		AICustomizationManagementSection.Themes,
-		AICustomizationManagementSection.EditorPreferences,
-		AICustomizationManagementSection.Files,
-		AICustomizationManagementSection.ChatAgent,
-		AICustomizationManagementSection.Terminal,
-		AICustomizationManagementSection.Memory,
-		AICustomizationManagementSection.Updates,
 		AICustomizationManagementSection.Accessibility,
 		AICustomizationManagementSection.Keyboard,
 		AICustomizationManagementSection.Wellbeing,
-		AICustomizationManagementSection.Import,
-		AICustomizationManagementSection.Mobile,
-		// Account: everything that belongs to the PiCode account, Pro included.
-		AICustomizationManagementSection.Account,
-		AICustomizationManagementSection.CloudSync,
-		AICustomizationManagementSection.Privacy,
-		// Agent: pi itself and what it can use. The owner's instructions come first: the page people
-		// look for when they want to tell PiCode how they like to work (docs/INSTRUCCIONES.md).
-		// Status left (2026-12-24): its facts already live in Updates, Chat and agent, and Providers & Models.
+		// Editor: writing code.
+		AICustomizationManagementSection.EditorPreferences,
+		AICustomizationManagementSection.Files,
+		AICustomizationManagementSection.Terminal,
+		// Agent: how PiCode works with you. The owner's instructions sit right after the chat's
+		// options: the page people look for to tell PiCode how they like to work (docs/INSTRUCCIONES.md).
+		AICustomizationManagementSection.ChatAgent,
 		AICustomizationManagementSection.PersonalInstructions,
-		// Providers and models together, right after the agent's own overview.
-		AICustomizationManagementSection.ProvidersModels,
 		AICustomizationManagementSection.Agents,
 		// Gentle AI's own preferences, right after the agents it drives.
 		AICustomizationManagementSection.Gentle,
+		AICustomizationManagementSection.Memory,
+		// Models & tools: what the agent can use, and how much of each plan is left.
+		AICustomizationManagementSection.ProvidersModels,
 		AICustomizationManagementSection.Skills,
 		AICustomizationManagementSection.McpServers,
 		AICustomizationManagementSection.Plugins,
 		AICustomizationManagementSection.Tools,
-		// How much of each plan is left.
 		AICustomizationManagementSection.UsageLimits,
+		// Account: everything that belongs to the PiCode account, Pro and the phone included.
+		AICustomizationManagementSection.Account,
+		AICustomizationManagementSection.CloudSync,
+		AICustomizationManagementSection.Privacy,
+		AICustomizationManagementSection.Mobile,
+		// Used now and then, under a line at the end, next to All settings.
+		// Status left (2026-12-24): its facts already live in Updates, Chat and agent, and Providers & Models.
+		AICustomizationManagementSection.Updates,
+		AICustomizationManagementSection.Import,
 	];
 
 	readonly isSessionsWindow = false;
