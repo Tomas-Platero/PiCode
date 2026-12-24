@@ -136,6 +136,10 @@ const AGENT_REVIEW_WIDTH = 320;
 /** Set once a workspace's Agent columns are arranged: later starts keep what the user left. */
 export const AGENT_ARRANGED_KEY = 'picode.layout.agentArranged';
 
+/** The narrowest the files and the chat columns are left when the Editor layout comes back. */
+const EDITOR_SIDEBAR_WIDTH = 240;
+const EDITOR_CHAT_WIDTH = 340;
+
 /** The chat's share of what the review side bar leaves, while a file is open beside it. */
 const AGENT_CHAT_SHARE_WITH_EDITOR = 0.5;
 
@@ -566,6 +570,15 @@ class PicodeLayoutContribution extends Disposable implements IWorkbenchContribut
 		}
 		this.layoutService.setPartHidden(false, Parts.AUXILIARYBAR_PART);
 		await this.openLayoutPane(CHAT_CONTAINER_ID, ViewContainerLocation.AuxiliaryBar);
+		// Both columns come out of the Agent grid with whatever room was left there, which can be too
+		// little to read the chat in. A wider one is the person's own and stays.
+		await timeout(0);
+		for (const [part, least] of [[Parts.SIDEBAR_PART, EDITOR_SIDEBAR_WIDTH], [Parts.AUXILIARYBAR_PART, EDITOR_CHAT_WIDTH]] as const) {
+			const { width, height } = this.layoutService.getSize(part);
+			if (this.layoutService.isVisible(part) && width < least) {
+				this.layoutService.setSize(part, { width: least, height });
+			}
+		}
 	}
 
 	private async openLayoutPane(id: string, location: ViewContainerLocation) {

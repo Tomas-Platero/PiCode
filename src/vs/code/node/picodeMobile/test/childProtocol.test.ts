@@ -19,8 +19,8 @@ test('wildcard addresses are refused, however they are written', () => {
 	}
 });
 
-test('bad ports, no folders and missing paths are refused', () => {
-	for (const bad of [{ port: 0 }, { port: 70000 }, { port: 1.5 }, { port: '80' }, { roots: [] }, { roots: [''] }, { stateDir: '' }, { cliPath: undefined }, { profileDir: 3 }]) {
+test('bad ports, bad folders and missing paths are refused', () => {
+	for (const bad of [{ port: 0 }, { port: 70000 }, { port: 1.5 }, { port: '80' }, { roots: undefined }, { roots: [''] }, { stateDir: '' }, { cliPath: undefined }, { profileDir: 3 }]) {
 		assert.notEqual(startConfigProblem({ ...good, ...bad }), undefined, JSON.stringify(bad));
 	}
 	assert.notEqual(startConfigProblem(null), undefined);

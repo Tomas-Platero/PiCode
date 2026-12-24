@@ -22,10 +22,11 @@ import { dirname, joinPath } from '../../../../base/common/resources.js';
 import { localize } from '../../../../nls.js';
 import { ICommandService } from '../../../../platform/commands/common/commands.js';
 import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
-import { IEnvironmentService } from '../../../../platform/environment/common/environment.js';
 import { IFileService } from '../../../../platform/files/common/files.js';
 import { IStorageService, StorageScope } from '../../../../platform/storage/common/storage.js';
 import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase } from '../../../common/contributions.js';
+import { IWorkbenchEnvironmentService } from '../../../services/environment/common/environmentService.js';
+import { whenPicodeSetupDone } from '../../../services/environment/common/picodeSetupDone.js';
 import { IChatWidget, IChatWidgetService } from '../../chat/browser/chat.js';
 import { ChatAgentLocation } from '../../chat/common/constants.js';
 import { ILanguageModelsService } from '../../chat/common/languageModels.js';
@@ -52,7 +53,7 @@ class PicodeSetupNudgeContribution extends Disposable implements IWorkbenchContr
 		@ILanguageModelsService private readonly languageModelsService: ILanguageModelsService,
 		@IStorageService private readonly storageService: IStorageService,
 		@IFileService private readonly fileService: IFileService,
-		@IEnvironmentService private readonly environmentService: IEnvironmentService,
+		@IWorkbenchEnvironmentService private readonly environmentService: IWorkbenchEnvironmentService,
 	) {
 		super();
 		this._register(this.chatWidgetService.onDidAddWidget(() => this.paintAll()));
@@ -63,7 +64,7 @@ class PicodeSetupNudgeContribution extends Disposable implements IWorkbenchContr
 			}
 		}));
 		this._register(this.languageModelsService.onDidChangeLanguageModels(() => void this.refresh()));
-		void this.readSkipped().then(skipped => {
+		void whenPicodeSetupDone(environmentService).then(() => this.readSkipped()).then(skipped => {
 			this.skipped = skipped;
 			return this.refresh();
 		});

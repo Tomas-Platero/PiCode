@@ -523,7 +523,7 @@ import { pathToFileURL } from 'node:url';
 	/*
 	 * The workbench has no unit test runner in PiCode, so pure modules are tested with plain
 	 * `node:test` files. Any `.test.ts` in a `test/common` folder under `src/vs/workbench/contrib`
-	 * that imports `node:test` and does not import `src/vs/base` (whose sources use TS syntax that
+	 * that imports `node:test` and does not import upstream `src/vs/base` (PiCode's own files there are fine; upstream's sources use TS syntax that
 	 * `--experimental-strip-types` cannot strip) is considered a pure test. The `.js` -> `.ts` loader
 	 * hook lets those tests keep the repo import convention.
 	 *
@@ -548,7 +548,7 @@ import { pathToFileURL } from 'node:url';
 					walk(full);
 				} else if (entry.isFile() && entry.name.endsWith('.test.ts') && /(?:^|[\\/])test[\\/]common[\\/]/.test(full)) {
 					const content = fs.readFileSync(full, 'utf8');
-					if (/from\s+['"]node:test['"]/.test(content) && !/from\s+['"][^'"]*\/base\//.test(content)) {
+					if (/from\s+['"]node:test['"]/.test(content) && !/from\s+['"][^'"]*\/base\/(?!common\/picode)/.test(content)) {
 						files.push(full);
 					}
 				}

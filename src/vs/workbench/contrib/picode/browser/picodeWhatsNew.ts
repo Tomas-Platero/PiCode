@@ -16,6 +16,8 @@ import { IProductService } from '../../../../platform/product/common/productServ
 import { asJson, IRequestService } from '../../../../platform/request/common/request.js';
 import { IStorageService, StorageScope, StorageTarget } from '../../../../platform/storage/common/storage.js';
 import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase } from '../../../common/contributions.js';
+import { IWorkbenchEnvironmentService } from '../../../services/environment/common/environmentService.js';
+import { whenPicodeSetupDone } from '../../../services/environment/common/picodeSetupDone.js';
 import { IHostService } from '../../../services/host/browser/host.js';
 import { IWorkbenchLayoutService } from '../../../services/layout/browser/layoutService.js';
 import { IPaneCompositePartService } from '../../../services/panecomposite/browser/panecomposite.js';
@@ -138,12 +140,13 @@ export class PicodeWhatsNewContribution implements IWorkbenchContribution {
 		@IRequestService private readonly requestService: IRequestService,
 		@IInstantiationService private readonly instantiationService: IInstantiationService,
 		@ILifecycleService lifecycleService: ILifecycleService,
+		@IWorkbenchEnvironmentService environmentService: IWorkbenchEnvironmentService,
 	) {
 		// Read now, at startup: the core's release-notes check stores this start's version over
 		// it a moment later, and then an update could no longer be told from a first install.
 		this.editorLast = this.storageService.get(EDITOR_LAST_VERSION_KEY, StorageScope.APPLICATION, '');
 		// The window itself waits until the editor has settled, as it always did.
-		lifecycleService.when(LifecyclePhase.Eventually).then(() => hostService.hadLastFocus()).then(hadLastFocus => {
+		Promise.all([lifecycleService.when(LifecyclePhase.Eventually), whenPicodeSetupDone(environmentService)]).then(() => hostService.hadLastFocus()).then(hadLastFocus => {
 			if (hadLastFocus) {
 				return this.run();
 			}

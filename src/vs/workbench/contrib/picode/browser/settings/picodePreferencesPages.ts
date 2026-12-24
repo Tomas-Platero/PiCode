@@ -1060,7 +1060,7 @@ registerPage({
 			[],
 		));
 		repaint.push(page.customSegmentedRow<IGentleSettings['permissions']>(
-			{ name: localize('picodeGentlePermissions', "Permissions for new chats"), description: localize('picodeGentlePermissionsDesc', "Normal asks before acting. Auto lets a second model decide, which costs a little extra. YOLO handles everyday steps on its own and still asks before anything destructive. Super YOLO never asks, except before touching private files like keys and passwords."), keywords: 'permissions mode normal auto yolo super ask' },
+			{ name: localize('picodeGentlePermissions', "Permissions for new chats"), description: localize('picodeGentlePermissionsDesc', "Normal works in your project without asking at every step, and asks before writing outside it or taking delicate steps, like uploading your code or losing data. Auto has a second AI check each step, which costs a little more. YOLO does the everyday work, uploading included, and only asks before something destructive. Super YOLO never asks, not even before deleting; only your private files, like keys and passwords, stay closed to it."), keywords: 'permissions mode normal auto yolo super ask' },
 			[
 				{ value: 'normal', label: localize('picodeGentlePermNormal', "Normal") },
 				{ value: 'auto', label: localize('picodeGentlePermAuto', "Auto") },

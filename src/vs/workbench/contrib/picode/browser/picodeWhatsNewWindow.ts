@@ -27,7 +27,7 @@ import { IWorkbenchLayoutService } from '../../../services/layout/browser/layout
 import { IPaneCompositePartService } from '../../../services/panecomposite/browser/panecomposite.js';
 import { getProFeatures, IPicodeProEntitlement } from './account/picodeProEntitlement.js';
 import { PICODE_LAYOUT_SETTING, picodeLayoutOf } from './picodeLayoutStyle.js';
-import { encodeQr, qrToSvg } from '../common/picodeQr.js';
+import { encodeQr, qrToSvg } from '../../../../base/common/picodeQr.js';
 import { compareVersions } from './picodeWhatsNewData.js';
 import { IWhatsNewHighlight, WhatsNewAction, WhatsNewPreview } from './picodeWhatsNewHighlights.js';
 

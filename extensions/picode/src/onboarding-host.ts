@@ -37,7 +37,9 @@ import {
 	setPendingSession,
 	setContextMode,
 	readProfileSettings,
+	readExtras,
 	setExtras,
+	type SetupExtras,
 	setModel,
 	setRuntime,
 	setTheme,
@@ -201,17 +203,6 @@ export function accountAvailable(distributionRoot: string): boolean {
 	return false;
 }
 
-/** The extras step's two switches, as they are in force (each has its own default). */
-export interface SetupExtras {
-	readonly mcp: boolean;
-	readonly context: boolean;
-	/** Whether dictation is to be downloaded when the editor opens. Off unless the owner asked. */
-	readonly voice: boolean;
-	/** Memory on (the product default) and whether it asks before saving (off by default). */
-	readonly memory: boolean;
-	readonly memoryConfirm: boolean;
-}
-
 /** The whole picture the window renders, in one call. */
 export interface SetupSnapshot {
 	readonly internalPiVersion?: string;
@@ -257,28 +248,6 @@ function readDefaultModel(paths: SetupPaths): string | undefined {
 		return model.includes('/') ? model : typeof provider === 'string' && provider.length > 0 ? `${provider}/${model}` : model;
 	}
 	return undefined;
-}
-
-/**
- * The extras as they are in force.
- *
- * Each key carries its own default here because the declaration that used to supply one for
- * `picode.mcp.enabled` is gone (MCP is configured on its own page now). These are the defaults
- * every reader of those keys uses, so the switches show what the editor will do, not what the
- * file happens to contain.
- */
-function readExtras(paths: SetupPaths): SetupExtras {
-	const value = (key: string, fallback: boolean): boolean => {
-		const raw = readEditorSettings(paths).value[key];
-		return typeof raw === 'boolean' ? raw : fallback;
-	};
-	return {
-		mcp: value('picode.mcp.enabled', true),
-		context: value('picode.context.attach', true),
-		voice: value('picode.voice.downloadOnStart', false),
-		memory: value('picode.memory.enabled', true),
-		memoryConfirm: value('picode.memory.confirmSave', false),
-	};
 }
 
 /**

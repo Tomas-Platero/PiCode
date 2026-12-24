@@ -24,6 +24,10 @@ export interface IWhatsNewFix {
 export function whatsNewFixes(): readonly IWhatsNewFix[] {
 	return [
 		{
+			since: '5.0.9',
+			text: localize('picodeWhatsNew.fix.setupOverEditor', "**The setup now gets PiCode ready while you choose.** The first time, PiCode starts in your computer's language and the setup sits on top of it. What you pick is applied right away, so when you finish you can start working. You only need to restart if you switch to another language."),
+		},
+		{
 			since: '5.0.8',
 			text: localize('picodeWhatsNew.fix.folderAccount', "**A project's settings can no longer change your account.** Who is signed in and whether your chats are copied to the cloud are now read only from your own settings. If you open projects from other people, update."),
 		},
