@@ -733,7 +733,7 @@
 	"picodeGentlePermYolo": "YOLO",
 	"picodeGentlePermissions": "新しいチャットの権限",
 	"picodeGentlePermissionsBroken": "保存された権限を読み取れませんでした。ファイルを削除してもう一度お試しください。",
-	"picodeGentlePermissionsDesc": "Normal は実行前に確認します。Auto は別のモデルに判断させるため、少し費用がかかります。YOLO は日常的な作業を自分で進め、破壊的な操作の前には確認します。Super YOLO は一切確認しません。ただし、キーやパスワードなどの非公開ファイルに触れる前だけは確認します。",
+	"picodeGentlePermissionsDesc": "Normal はプロジェクトの中では毎回確認せずに作業し、外に書き込む前と、コードの送信やデータの消失など慎重さが必要な操作の前に確認します。Auto は別の AI が一つずつ確認するため、費用が少し増えます。YOLO は変更の送信も含めて普段の作業を進め、元に戻せない操作の前だけ確認します。Super YOLO は削除の前も含めて一切確認しません。触れられないのは、鍵やパスワードなどの個人的なファイルだけです。",
 	"picodeGentlePersona": "話し方",
 	"picodeGentlePersonaDesc": "Gentleman は率直で、各ステップの理由まで説明します。Neutral はシンプルでプロフェッショナルです。",
 	"picodeGentlePersonaGentleman": "Gentleman",

@@ -733,7 +733,7 @@
 	"picodeGentlePermYolo": "YOLO",
 	"picodeGentlePermissions": "새 채팅의 권한",
 	"picodeGentlePermissionsBroken": "저장된 권한을 읽을 수 없어요. 파일을 삭제하고 다시 시도하세요.",
-	"picodeGentlePermissionsDesc": "Normal은 실행 전에 물어봐요. Auto는 두 번째 모델이 판단해서 비용이 조금 더 들어요. YOLO는 일상적인 단계를 알아서 처리하고, 파괴적인 작업 전에는 여전히 물어봐요. Super YOLO는 아무것도 묻지 않아요. 단, 키나 비밀번호 같은 개인 파일을 건드리기 전에는 물어봐요.",
+	"picodeGentlePermissionsDesc": "Normal은 프로젝트 안에서 매번 묻지 않고 작업하고, 프로젝트 밖에 쓰기 전과 코드를 올리거나 데이터를 잃을 수 있는 조심스러운 작업 전에 물어봐요. Auto는 두 번째 AI가 단계마다 확인해서 비용이 조금 더 들어요. YOLO는 변경 사항을 올리는 일까지 일상적인 작업을 하고, 되돌리기 어려운 일 전에만 물어봐요. Super YOLO는 삭제하기 전에도 절대 묻지 않아요. 키나 비밀번호 같은 개인 파일만 건드릴 수 없어요.",
 	"picodeGentlePersona": "말투",
 	"picodeGentlePersonaDesc": "Gentleman은 직설적이고 각 단계의 이유까지 설명해요. Neutral은 간결하고 전문적이에요.",
 	"picodeGentlePersonaGentleman": "Gentleman",

@@ -733,7 +733,7 @@
 	"picodeGentlePermYolo": "YOLO",
 	"picodeGentlePermissions": "Uprawnienia nowych czatów",
 	"picodeGentlePermissionsBroken": "Nie udało się odczytać zapisanych uprawnień. Usuń plik i spróbuj ponownie.",
-	"picodeGentlePermissionsDesc": "Normal pyta, zanim coś zrobi. Auto pozwala zdecydować drugiemu modelowi, co kosztuje trochę więcej. YOLO sam załatwia codzienne kroki, a przed czymkolwiek destrukcyjnym i tak zapyta. Super YOLO nigdy nie pyta, chyba że ma dotknąć prywatnych plików, takich jak klucze i hasła.",
+	"picodeGentlePermissionsDesc": "Normal pracuje w Twoim projekcie bez pytania o każdy krok, a pyta przed zapisem poza nim i przed delikatnymi krokami, jak wysłanie kodu czy utrata danych. W trybie Auto każdy krok sprawdza druga AI, co kosztuje trochę więcej. YOLO robi codzienną pracę, także wysyła zmiany, i pyta tylko przed czymś destrukcyjnym. Super YOLO nigdy nie pyta, nawet przed usunięciem; zamknięte pozostają tylko prywatne pliki, jak klucze i hasła.",
 	"picodeGentlePersona": "Jak mówi",
 	"picodeGentlePersonaDesc": "Gentleman jest bezpośredni i tłumaczy, po co jest każdy krok. Neutral mówi prosto i profesjonalnie.",
 	"picodeGentlePersonaGentleman": "Gentleman",

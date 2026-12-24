@@ -733,7 +733,7 @@
 	"picodeGentlePermYolo": "YOLO",
 	"picodeGentlePermissions": "Berechtigungen für neue Chats",
 	"picodeGentlePermissionsBroken": "Die gespeicherten Berechtigungen ließen sich nicht lesen. Lösche die Datei und versuch es erneut.",
-	"picodeGentlePermissionsDesc": "Normal fragt, bevor etwas passiert. Auto lässt ein zweites Modell entscheiden, das kostet etwas mehr. YOLO erledigt alltägliche Schritte selbst und fragt vor allem Destruktiven trotzdem nach. Super YOLO fragt nie, außer bevor es private Dateien wie Schlüssel und Passwörter anfasst.",
+	"picodeGentlePermissionsDesc": "Normal arbeitet in deinem Projekt, ohne bei jedem Schritt zu fragen, und fragt, bevor es außerhalb schreibt oder heikle Schritte macht, etwa Code hochladen oder Daten verlieren. Bei Auto prüft eine zweite KI jeden Schritt, das kostet etwas mehr. YOLO erledigt die tägliche Arbeit samt Hochladen und fragt nur, bevor etwas zerstört wird. Super YOLO fragt nie, auch nicht vor dem Löschen; nur deine privaten Dateien wie Schlüssel und Passwörter bleiben gesperrt.",
 	"picodeGentlePersona": "Wie er spricht",
 	"picodeGentlePersonaDesc": "Gentleman ist direkt und erklärt dir das Warum hinter jedem Schritt. Neutral bleibt schlicht und professionell.",
 	"picodeGentlePersonaGentleman": "Gentleman",

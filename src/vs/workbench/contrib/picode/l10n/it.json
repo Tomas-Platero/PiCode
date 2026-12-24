@@ -733,7 +733,7 @@
 	"picodeGentlePermYolo": "YOLO",
 	"picodeGentlePermissions": "Permessi delle nuove chat",
 	"picodeGentlePermissionsBroken": "Non è stato possibile leggere i permessi salvati. Cancella il file e riprova.",
-	"picodeGentlePermissionsDesc": "Normal chiede prima di agire. Auto lascia decidere un secondo modello, e costa un po’ di più. YOLO gestisce da solo i passi di tutti i giorni e chiede comunque prima di qualsiasi cosa distruttiva. Super YOLO non chiede mai, tranne prima di toccare file privati come chiavi e password.",
+	"picodeGentlePermissionsDesc": "Normal lavora nel tuo progetto senza chiedere a ogni passo, e chiede prima di scrivere altrove o di fare passi delicati, come caricare il codice o perdere dati. Con Auto una seconda IA controlla ogni passo, e costa un po’ di più. YOLO fa il lavoro di tutti i giorni, caricamento compreso, e chiede solo prima di qualcosa di distruttivo. Super YOLO non chiede mai, nemmeno prima di eliminare; restano chiusi solo i tuoi file privati, come chiavi e password.",
 	"picodeGentlePersona": "Come parla",
 	"picodeGentlePersonaDesc": "Gentleman è diretto e ti spiega il perché di ogni passo. Neutral resta semplice e professionale.",
 	"picodeGentlePersonaGentleman": "Gentleman",

@@ -733,7 +733,7 @@
 	"picodeGentlePermYolo": "YOLO",
 	"picodeGentlePermissions": "Yeni sohbetlerin izinleri",
 	"picodeGentlePermissionsBroken": "Kayıtlı izinler okunamadı. Dosyayı silip yeniden deneyin.",
-	"picodeGentlePermissionsDesc": "Normal harekete geçmeden önce sorar. Auto kararı ikinci bir modele bırakır, bu biraz daha pahalıdır. YOLO günlük adımları kendisi halleder ve yıkıcı bir şeyden önce yine de sorar. Super YOLO hiç sormaz; yalnızca anahtarlar ve parolalar gibi özel dosyalara dokunmadan önce sorar.",
+	"picodeGentlePermissionsDesc": "Normal, projenizde her adımda sormadan çalışır; proje dışına yazmadan ve kodunuzu göndermek ya da veri kaybetmek gibi hassas adımlardan önce sorar. Auto’da ikinci bir yapay zekâ her adımı denetler, bu biraz daha pahalıdır. YOLO, değişiklikleri göndermek dahil günlük işleri yapar ve yalnızca yıkıcı bir şeyden önce sorar. Super YOLO hiç sormaz, silmeden önce bile; yalnızca anahtar ve parola gibi özel dosyalarınız ona kapalıdır.",
 	"picodeGentlePersona": "Konuşma tarzı",
 	"picodeGentlePersonaDesc": "Gentleman doğrudandır ve her adımın nedenini anlatır. Neutral sade ve profesyoneldir.",
 	"picodeGentlePersonaGentleman": "Gentleman",

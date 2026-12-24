@@ -733,7 +733,7 @@
 	"picodeGentlePermYolo": "YOLO",
 	"picodeGentlePermissions": "Oprávnění nových chatů",
 	"picodeGentlePermissionsBroken": "Uložená oprávnění se nepodařilo přečíst. Smažte soubor a zkuste to znovu.",
-	"picodeGentlePermissionsDesc": "Normal se ptá, než něco udělá. Auto nechá rozhodnout druhý model, což stojí trochu víc. YOLO zvládne běžné kroky sám a před čímkoli destruktivním se stejně zeptá. Super YOLO se neptá nikdy, kromě chvíle, kdy má sáhnout na soukromé soubory, jako jsou klíče a hesla.",
+	"picodeGentlePermissionsDesc": "Normal pracuje ve vašem projektu bez ptaní na každý krok a zeptá se, než něco zapíše mimo něj nebo udělá choulostivý krok, jako je odeslání kódu nebo ztráta dat. V režimu Auto každý krok kontroluje druhá AI, což stojí o něco víc. YOLO dělá běžnou práci včetně odesílání změn a zeptá se jen před něčím destruktivním. Super YOLO se neptá nikdy, ani před smazáním; zavřené zůstanou jen vaše soukromé soubory, jako klíče a hesla.",
 	"picodeGentlePersona": "Jak mluví",
 	"picodeGentlePersonaDesc": "Gentleman je přímý a vysvětlí, proč dělá každý krok. Neutral mluví jednoduše a profesionálně.",
 	"picodeGentlePersonaGentleman": "Gentleman",
