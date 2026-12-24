@@ -36,6 +36,7 @@ import { getMenuBarVisibility, IFolderToOpen, INativeWindowConfiguration, IWindo
 import { defaultBrowserWindowOptions, getAllWindowsExcludingOffscreen, IWindowsMainService, OpenContext, WindowStateValidator } from './windows.js';
 import { ISingleFolderWorkspaceIdentifier, IWorkspaceIdentifier, isSingleFolderWorkspaceIdentifier, isWorkspaceIdentifier, toWorkspaceIdentifier } from '../../workspace/common/workspace.js';
 import { IWorkspacesManagementMainService } from '../../workspaces/electron-main/workspacesManagementMainService.js';
+import { isPicodeSetupCovering } from '../../window/electron-main/picodeSetupCover.js';
 import { IWindowState, ICodeWindow, ILoadEvent, WindowMode, WindowError, LoadReason, defaultWindowState, IBaseWindow } from '../../window/electron-main/window.js';
 import { IPolicyService } from '../../policy/common/policy.js';
 import { IUserDataProfile } from '../../userDataProfile/common/userDataProfile.js';
@@ -1297,6 +1298,8 @@ export class CodeWindow extends BaseWindow implements ICodeWindow {
 		if (configuration.isCustomZoomLevel && configuration.partsSplash) {
 			configuration.partsSplash.zoomLevel = configuration.zoomLevel;
 		}
+
+		configuration.picodeSetupCover = !this.isOnboardingSyncWindow && isPicodeSetupCovering();
 
 		// Update with latest perf marks
 		mark('code/willOpenNewWindow');

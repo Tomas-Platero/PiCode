@@ -14,6 +14,7 @@ import { fileURLToPath } from 'node:url';
 import WebSocket from 'ws';
 import { type BridgeChildDeps, type ChildChannel, runBridgeChild } from '../child.js';
 import type { ChildMessage } from '../childProtocol.js';
+import { SessionManager } from '../sessionManager.js';
 import type { AwayTunnelOptions } from '../tunnel.js';
 
 async function freePort(): Promise<number> {
@@ -62,6 +63,32 @@ test('start listens on the exact address and reports its certificate; stop shuts
 		assert.match((message as { fingerprint: string }).fingerprint, /^[0-9a-f]{64}$/);
 		h.deliver({ type: 'stop' });
 		await h.done;
+	} finally {
+		rmSync(dir, { recursive: true, force: true });
+	}
+});
+
+test('with no folder a phone can pair but see and start nothing, and a folder opened later is allowed live', async () => {
+	const dir = mkdtempSync(join(tmpdir(), 'picode-child-'));
+	try {
+		const h = harness();
+		h.deliver({ type: 'start', config: await config(dir, { roots: [] }) });
+		assert.equal((await h.next()).type, 'listening');
+		h.deliver({ type: 'request', id: 'a', call: { kind: 'pair' } });
+		const reply = await h.next() as { ok?: boolean; result?: { kind: string } };
+		assert.equal(reply.ok, true);
+		assert.equal(reply.result?.kind, 'pair');
+		h.deliver({ type: 'stop' });
+		await h.done;
+
+		const manager = new SessionManager({ allowedRoots: [], sessionsDir: join(dir, 'sessions'), launch: () => { throw new Error('nothing may start'); } });
+		assert.deepEqual(manager.browse(), { path: null, parent: null, folders: [] });
+		assert.deepEqual(manager.history(), []);
+		assert.equal(manager.isAllowedCwd(dir), false);
+		assert.throws(() => manager.resolveCwd(), /Open a folder/);
+		assert.throws(() => manager.resolveCwd(dir), /allowlist/);
+		manager.setRoots([dir]);
+		assert.equal(manager.isAllowedCwd(dir), true);
 	} finally {
 		rmSync(dir, { recursive: true, force: true });
 	}

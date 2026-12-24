@@ -2911,7 +2911,11 @@ function customVoiceModel(): { readonly folder: string; readonly language: strin
 const makeVoice = () => new VoiceController(os.homedir(), voiceManifestFor(process.platform, process.arch, customVoiceModel() !== undefined), { install: installVoice, readState: readVoiceState, remove: removeVoice, downloadSize: voiceDownloadSize });
 let voice = makeVoice();
 
-export function activate(context: vscode.ExtensionContext): void {
+export async function activate(context: vscode.ExtensionContext): Promise<void> {
+	// The setup may still be on screen over this window, writing the profile: nothing here reads or
+	// writes it until it is done. Without a setup (or without that command) this returns at once.
+	await vscode.commands.executeCommand('_picode.setup.whenDone').then(undefined, () => undefined);
+
 	const activationStart = performance.now();
 	// The PiCode log, kept with the window's logs: what pi reports and any work that ran slow.
 	const picodeLog = vscode.window.createOutputChannel('PiCode', { log: true });

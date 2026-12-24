@@ -26,6 +26,7 @@ import {
 	editorSettingsPath,
 	readEditorSetting,
 	readEditorSettings,
+	readExtras,
 	readPackages,
 	setExtras,
 	setLayout,
@@ -146,9 +147,9 @@ test('the memory switches write the settings the memory page reads', () => {
 
 test('comfort choices write only the values the setup offers', () => {
 	const { paths } = profiles();
-	assert.deepStrictEqual(readComfort(paths), { fontSize: 14, autoSave: 'off', reduceMotion: 'auto' });
+	assert.deepStrictEqual(readComfort(paths), { fontSize: 14, autoSave: 'off', reduceMotion: 'auto', thinking: 'default' });
 
-	assert.deepStrictEqual(setComfort(paths, 'fontSize', 16), { fontSize: 16, autoSave: 'off', reduceMotion: 'auto' });
+	assert.deepStrictEqual(setComfort(paths, 'fontSize', 16), { fontSize: 16, autoSave: 'off', reduceMotion: 'auto', thinking: 'default' });
 	setComfort(paths, 'autoSave', 'afterDelay');
 	setComfort(paths, 'reduceMotion', 'on');
 	const settings = JSON.parse(readFileSync(editorSettingsPath(paths), 'utf8'));
@@ -255,4 +256,24 @@ test('writing the profile settings keeps what was already in them', () => {
 	assert.strictEqual(profileSettings['theme'], 'picode');
 	assert.deepStrictEqual(profileSettings['packages'], ['npm:kept']);
 	assert.strictEqual(profileSettings['defaultModel'], 'groq/llama');
+});
+
+test('every switch reads back what was chosen, so a reopened setup never undoes it', () => {
+	const { paths } = profiles();
+	assert.deepStrictEqual(readExtras(paths), { mcp: true, context: true, voice: false, memory: true, memoryConfirm: false, privacy: true, mobile: false });
+
+	const flipped = { mcp: false, context: false, voice: true, memory: false, memoryConfirm: true, privacy: false, mobile: true };
+	setExtras(paths, flipped);
+	assert.deepStrictEqual(readExtras(paths), flipped);
+	assert.deepStrictEqual(Object.keys(readExtras(paths)).sort(), Object.keys(EXTRA_SETTINGS).sort());
+	assert.strictEqual(readEditorSettings(paths).value['picode.mobile.enabled'], true);
+});
+
+test('the reasoning effort is one of the editor\'s own levels, and any of them reads as it is', () => {
+	const { paths } = profiles();
+	assert.strictEqual(readComfort(paths).thinking, 'default');
+	assert.strictEqual(setComfort(paths, 'thinking', 'high').thinking, 'high');
+	assert.strictEqual(readEditorSetting(paths, 'picode.pi.thinkingLevel'), 'high');
+	assert.throws(() => setComfort(paths, 'thinking', 'huge'), /not a choice/);
+	assert.strictEqual(readComfort(paths).thinking, 'high');
 });

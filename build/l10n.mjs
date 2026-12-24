@@ -512,6 +512,8 @@ function checkWindowKeys(errors) {
 		for (const [key, value] of Object.entries(node)) {
 			const path = prefix === '' ? key : `${prefix}.${key}`;
 			if (Array.isArray(value)) {
+				// The page asks for a list whole, by its own name.
+				present.add(path);
 				value.forEach((item, index) => present.add(`${path}.${index}`));
 			} else if (value !== null && typeof value === 'object') {
 				present.add(path);

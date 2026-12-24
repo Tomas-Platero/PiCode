@@ -211,7 +211,49 @@ export const EXTRA_SETTINGS: Readonly<Record<string, string>> = {
 	// Memory: whether PiCode remembers across chats, and whether it asks before saving.
 	memory: 'picode.memory.enabled',
 	memoryConfirm: 'picode.memory.confirmSave',
+	// Remote Mobile: the running editor starts or stops the phone connection as soon as this changes.
+	mobile: 'picode.mobile.enabled',
 };
+
+/** The extras step's two switches, as they are in force (each has its own default). */
+export interface SetupExtras {
+	readonly mcp: boolean;
+	readonly context: boolean;
+	/** Whether dictation is to be downloaded when the editor opens. Off unless the owner asked. */
+	readonly voice: boolean;
+	/** Memory on (the product default) and whether it asks before saving (off by default). */
+	readonly memory: boolean;
+	readonly memoryConfirm: boolean;
+	/** Anonymous usage counts with update checks. On unless the person turned it off. */
+	readonly privacy: boolean;
+	/** Whether a paired phone may connect. Off unless the person asked. */
+	readonly mobile: boolean;
+}
+
+/**
+ * The extras as they are in force.
+ *
+ * Each key carries its own default here because the declaration that used to supply one for
+ * `picode.mcp.enabled` is gone (MCP is configured on its own page now). These are the defaults
+ * every reader of those keys uses, so the switches show what the editor will do, not what the
+ * file happens to contain.
+ */
+export function readExtras(paths: SetupPaths): SetupExtras {
+	const value = (key: string, fallback: boolean): boolean => {
+		const raw = readEditorSettings(paths).value[key];
+		return typeof raw === 'boolean' ? raw : fallback;
+	};
+	return {
+		mcp: value('picode.mcp.enabled', true),
+		context: value('picode.context.attach', true),
+		voice: value('picode.voice.downloadOnStart', false),
+		memory: value('picode.memory.enabled', true),
+		memoryConfirm: value('picode.memory.confirmSave', false),
+		// The last step writes this switch back, so it must start from what the person chose before.
+		privacy: value('picode.privacy.shareUsage', true),
+		mobile: value('picode.mobile.enabled', false),
+	};
+}
 
 /**
  * The comfort choices the setup offers, each with the only values it may write. Like the extras, a
@@ -221,9 +263,11 @@ export const COMFORT_SETTINGS = {
 	fontSize: { key: 'editor.fontSize', values: [12, 14, 16, 18], fallback: 14 },
 	autoSave: { key: 'files.autoSave', values: ['off', 'afterDelay'], fallback: 'off' },
 	reduceMotion: { key: 'workbench.reduceMotion', values: ['auto', 'on'], fallback: 'auto' },
+	// How hard PiCode thinks before answering. `off` and `minimal` are in Settings only, but they are read as they are.
+	thinking: { key: 'picode.pi.thinkingLevel', values: ['default', 'off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'], fallback: 'default' },
 } as const;
 
-export type SetupComfort = { readonly fontSize: number; readonly autoSave: string; readonly reduceMotion: string };
+export type SetupComfort = { readonly fontSize: number; readonly autoSave: string; readonly reduceMotion: string; readonly thinking: string };
 
 /** What is in force for each comfort choice; a value the setup does not offer reads as its default. */
 export function readComfort(paths: SetupPaths): SetupComfort {
@@ -232,7 +276,7 @@ export function readComfort(paths: SetupPaths): SetupComfort {
 		const value = settings[entry.key] as T;
 		return entry.values.includes(value) ? value : entry.fallback;
 	};
-	return { fontSize: pick<number>(COMFORT_SETTINGS.fontSize), autoSave: pick<string>(COMFORT_SETTINGS.autoSave), reduceMotion: pick<string>(COMFORT_SETTINGS.reduceMotion) };
+	return { fontSize: pick<number>(COMFORT_SETTINGS.fontSize), autoSave: pick<string>(COMFORT_SETTINGS.autoSave), reduceMotion: pick<string>(COMFORT_SETTINGS.reduceMotion), thinking: pick<string>(COMFORT_SETTINGS.thinking) };
 }
 
 /** Writes one comfort choice, refusing a name or a value the setup does not offer. */

@@ -1,0 +1,82 @@
+/*---------------------------------------------------------------------------------------------
+ *  Copyright (c) PiCode. All rights reserved.
+ *  Licensed under the MIT License. See License.txt in the project root for license information.
+ *--------------------------------------------------------------------------------------------*/
+
+/* Over everything, notifications and dialogs included: nothing is seen until the setup is done.
+   It looks like the setup page while that one loads, so one gives way to the other unnoticed. */
+.picode-setup-cover {
+	position: fixed;
+	inset: 0;
+	z-index: 100000;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 18px;
+	/* The title bar, which the setup page leaves free. */
+	padding-top: 35px;
+	background: #0b0f19;
+	transition: opacity 260ms ease;
+}
+
+/* Only the title bar drags the window. A drag region counts for the whole window, the setup page on top
+   of it included: over the full cover, Windows takes every click on the setup for a drag. */
+.picode-setup-cover::before {
+	content: "";
+	position: absolute;
+	inset: 0 0 auto;
+	height: 35px;
+	-webkit-app-region: drag;
+}
+
+.picode-setup-cover.leaving {
+	opacity: 0;
+	pointer-events: none;
+}
+
+.picode-setup-cover-logo {
+	width: 64px;
+	height: 64px;
+	background: url('./picode.svg') center / contain no-repeat;
+	animation: picode-setup-bob 2.4s ease-in-out infinite;
+}
+
+.picode-setup-cover-dots {
+	display: flex;
+	gap: 6px;
+}
+
+.picode-setup-cover-dots i {
+	width: 7px;
+	height: 7px;
+	border-radius: 50%;
+	background: #2563eb;
+	opacity: 0.35;
+	animation: picode-setup-dot 1.2s ease-in-out infinite;
+}
+
+.picode-setup-cover-dots i:nth-child(2) {
+	animation-delay: 0.15s;
+}
+
+.picode-setup-cover-dots i:nth-child(3) {
+	animation-delay: 0.3s;
+}
+
+@keyframes picode-setup-bob {
+	0%, 100% { transform: translateY(0); }
+	50% { transform: translateY(-5px); }
+}
+
+@keyframes picode-setup-dot {
+	0%, 100% { opacity: 0.35; transform: scale(0.85); }
+	50% { opacity: 1; transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.picode-setup-cover-logo,
+	.picode-setup-cover-dots i {
+		animation: none;
+	}
+}

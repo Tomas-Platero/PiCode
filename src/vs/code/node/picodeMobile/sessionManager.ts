@@ -80,7 +80,6 @@ export class SessionManager {
 	private readonly scheduled = new Map<string, ScheduledEntry[]>();
 
 	constructor(options: SessionManagerOptions) {
-		if (options.allowedRoots.length === 0) throw new Error('at least one allowed root is required');
 		this.options = options;
 		this.roots = options.allowedRoots.map((root) => realpathSync(resolve(root)));
 	}
@@ -159,9 +158,11 @@ export class SessionManager {
 
 	/** Resolve a requested cwd against the allowlist (symlinks resolved). Throws if not allowed. */
 	resolveCwd(requested?: string): string {
+		const wanted = requested ?? this.roots[0];
+		if (wanted === undefined) throw new Error('Open a folder in PiCode first.');
 		let real: string;
 		try {
-			real = realpathSync(resolve(requested ?? this.roots[0]));
+			real = realpathSync(resolve(wanted));
 		} catch {
 			throw new Error('folder does not exist');
 		}

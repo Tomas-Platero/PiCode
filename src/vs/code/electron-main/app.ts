@@ -75,7 +75,8 @@ import { METERED_CONNECTION_CHANNEL } from '../../platform/meteredConnection/com
 import { MeteredConnectionChannel } from '../../platform/meteredConnection/electron-main/meteredConnectionChannel.js';
 import { MeteredConnectionMainService } from '../../platform/meteredConnection/electron-main/meteredConnectionMainService.js';
 import { IProductService } from '../../platform/product/common/productService.js';
-import { openSetupWindowFromEditor, registerSetupWindowOpener, requestSetupWindow, runOnboardingGate, type EditorApplicationStore } from './picodeOnboarding.js';
+import { openSetupWindowFromEditor, pendingSetup, prepareSetupLanguage, registerSetupWindowOpener, requestSetupWindow, runSetupOverEditor, type EditorApplicationStore, type OnboardingDeps } from './picodeOnboarding.js';
+import { setPicodeSetupCovering } from '../../platform/window/electron-main/picodeSetupCover.js';
 import { getRemoteAuthority } from '../../platform/remote/common/remoteHosts.js';
 import { SharedProcess } from '../../platform/sharedProcess/electron-main/sharedProcess.js';
 import { ISignService } from '../../platform/sign/common/sign.js';
@@ -222,6 +223,9 @@ type OSProxyConfigClassification = {
  */
 export class CodeApplication extends Disposable {
 
+	/** The phone connection, once started: the setup's Phone step asks it for a code. */
+	private picodeMobile: PicodeMobileController | undefined;
+
 	private static readonly SECURITY_PROTOCOL_HANDLING_CONFIRMATION_SETTING_KEY = {
 		[Schemas.file]: 'security.promptForLocalFileProtocolHandling' as const,
 		[Schemas.vscodeRemote]: 'security.promptForRemoteFileProtocolHandling' as const
@@ -231,7 +235,6 @@ export class CodeApplication extends Disposable {
 	private auxiliaryWindowsMainService: IAuxiliaryWindowsMainService | undefined;
 	private nativeHostMainService: INativeHostMainService | undefined;
 	/** The folder chosen in PiCode's setup, opened by the first workbench window. */
-	private picodeOnboardingFolder: string | undefined;
 
 	constructor(
 		private readonly mainProcessNodeIpcServer: NodeIPCServer,
@@ -793,6 +796,9 @@ export class CodeApplication extends Disposable {
 			applicationStorage: setupStorage,
 			encryptionService: accessor.get(IEncryptionMainService),
 			isSyncWindow: (id: number) => setupWindows.getWindowById(id)?.isOnboardingSyncWindow === true,
+			// Started a moment after the setup opens, so it is asked for when the page needs it.
+			phone: () => this.picodeMobile,
+			onLayoutChange: (layout: 'agent' | 'editor', windowId: number) => setupWindows.getWindowById(windowId)?.sendWhenReady('vscode:picodeSetup', CancellationToken.None, { layout }),
 			createSyncSession: async (signal: AbortSignal) => {
 				const storage = setupStorage;
 				const encryption = setupEncryption;
@@ -921,22 +927,26 @@ export class CodeApplication extends Disposable {
 		// Signal phase: ready - before opening first window
 		this.lifecycleMainService.phase = LifecycleMainPhase.Ready;
 
-		// PiCode setup: on a first run (and again after a major version change) the setup window
-		// comes first, and the workbench is opened only when it is done or skipped. It resolves with
-		// the folder the owner picked there, if any, and it never throws — a setup that fails opens
-		// the editor anyway, which is the one promise this window cannot break.
-		const onboarding = await runOnboardingGate(picodeSetupDeps);
-		this.picodeOnboardingFolder = onboarding.folder;
+		// PiCode setup: on a first run (and again after a major version change) the editor opens
+		// covered and the setup floats on top of it (ADR-062). On a first run the computer's language
+		// is applied first, with a restart nobody sees, so none is needed at the end.
+		const setup = pendingSetup(picodeSetupDeps);
 		const hasStartupFiles = () => (globalThis as { macOpenFiles?: string[] }).macOpenFiles?.length;
-		if (onboarding.firstRunLanguage && !initialProtocolUrls?.urls.length && !initialProtocolUrls?.openables.length && !hasStartupFiles()
-			&& await this.prepareFirstRunLanguage(onboarding.firstRunLanguage, startForOnboarding) && !hasStartupFiles()) {
-			const addArgs = onboarding.folder ? ['--folder-uri', URI.file(onboarding.folder).toString()] : undefined;
-			await this.lifecycleMainService.relaunch({ addArgs });
+		if (setup === 'first-run' && !initialProtocolUrls?.urls.length && !initialProtocolUrls?.openables.length && !hasStartupFiles()
+			&& await this.prepareSystemLanguage(picodeSetupDeps, startForOnboarding) && !hasStartupFiles()) {
+			await this.lifecycleMainService.relaunch();
 			return;
 		}
+		setPicodeSetupCovering(setup !== undefined);
 
 		// Open Windows
-		await appInstantiationService.invokeFunction(accessor => this.openFirstWindow(accessor, initialProtocolUrls));
+		const openedWindows = await appInstantiationService.invokeFunction(accessor => this.openFirstWindow(accessor, initialProtocolUrls));
+
+		if (setup !== undefined) {
+			const windowsMainService = appInstantiationService.invokeFunction(accessor => accessor.get(IWindowsMainService));
+			void this.runSetup(picodeSetupDeps, setup, openedWindows[0] ?? windowsMainService.getWindows()[0], windowsMainService)
+				.catch(error => this.logService.error('[picode-onboarding] the editor could not be uncovered', error));
+		}
 
 		// Signal phase: after window open
 		this.lifecycleMainService.phase = LifecycleMainPhase.AfterWindowOpen;
@@ -953,7 +963,7 @@ export class CodeApplication extends Disposable {
 
 		// PiCode: the phone bridge. Off by default; it watches its own setting and starts or stops with it.
 		if (isWindows) {
-			appInstantiationService.invokeFunction(accessor => this._register(new PicodeMobileController(
+			this.picodeMobile = appInstantiationService.invokeFunction(accessor => this._register(new PicodeMobileController(
 				accessor.get(IConfigurationService), accessor.get(IWindowsMainService), this.environmentMainService, this.logService)));
 		}
 
@@ -971,6 +981,35 @@ export class CodeApplication extends Disposable {
 		eventuallyPhaseScheduler.schedule();
 	}
 
+	/** Runs the setup over `window`, opens the folder chosen there, and lifts the cover. */
+	private async runSetup(deps: OnboardingDeps, setup: 'first-run' | 'update', window: ICodeWindow | undefined, windowsMainService: IWindowsMainService): Promise<void> {
+		try {
+			const { folder } = await runSetupOverEditor(deps, setup, window?.win ?? undefined);
+			if (folder) {
+				// In the same window, still covered while it loads the folder.
+				const [opened] = await windowsMainService.open({
+					context: OpenContext.API,
+					cli: this.environmentMainService.args,
+					urisToOpen: [{ folderUri: URI.file(folder) }],
+					forceReuseWindow: true,
+					contextWindowId: window?.id,
+				});
+				await opened?.ready();
+			}
+		} finally {
+			setPicodeSetupCovering(false);
+			for (const open of windowsMainService.getWindows()) {
+				open.sendWhenReady('vscode:picodeSetup', CancellationToken.None, { done: true });
+			}
+		}
+	}
+
+	/** Whether the computer's language was just applied, so the program should start again in it. */
+	private async prepareSystemLanguage(deps: OnboardingDeps, startForOnboarding: () => Promise<MessagePortClient>): Promise<boolean> {
+		const language = await raceTimeout(prepareSetupLanguage(deps), 15_000);
+		return language !== undefined && this.prepareFirstRunLanguage(language, startForOnboarding);
+	}
+
 	private async prepareFirstRunLanguage(language: string, startForOnboarding: () => Promise<MessagePortClient>): Promise<boolean> {
 		if (language === getNLSLanguage() || this.environmentMainService.args.locale) {
 			return false;
@@ -980,7 +1019,8 @@ export class CodeApplication extends Disposable {
 			const initial = await this.fileService.readFile(argv);
 			const content = initial.value.toString();
 			const settings = parse(content);
-			if (!settings || typeof settings !== 'object' || Array.isArray(settings)) {
+			// Already asked for in a previous start: asking again would restart for ever.
+			if (!settings || typeof settings !== 'object' || Array.isArray(settings) || (settings as { locale?: unknown }).locale === language) {
 				return false;
 			}
 
@@ -1829,12 +1869,10 @@ export class CodeApplication extends Disposable {
 			}
 		}
 
-		// default: read paths from cli. A folder chosen in PiCode's setup takes precedence: it is the
-		// one thing the owner picked with this start in front of them.
+		// default: read paths from cli
 		return windowsMainService.open({
 			context,
 			cli: args,
-			urisToOpen: this.picodeOnboardingFolder !== undefined ? [{ folderUri: URI.file(this.picodeOnboardingFolder) }] : undefined,
 			forceNewWindow: args['new-window'],
 			diffMode: args.diff,
 			mergeMode: args.merge,

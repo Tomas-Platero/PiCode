@@ -7,7 +7,7 @@ import * as assert from 'assert';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { ONBOARDING_VERSION, hasOwnContent, leavingIsSkip, majorVersion, onboardingReason, readOnboardingFlag, writeOnboardingFlag } from '../picodeOnboardingFlag.js';
+import { ONBOARDING_VERSION, hasOwnContent, leavingIsSkip, majorVersion, onboardingReason, readOnboardingFlag, SETUP_LANGUAGES, setupLanguageFor, writeOnboardingFlag } from '../picodeOnboardingFlag.js';
 
 /**
  * The start-up contract, as tests: a first run asks, every later run does not, an upgrade asks
@@ -117,6 +117,17 @@ suite('PiCode onboarding flag', () => {
 		const text = readFileSync(join(dataDir, 'onboarding.json'), 'utf8');
 		assert.ok(text.endsWith('\n'));
 		assert.strictEqual(JSON.parse(text).completed, true);
+	});
+
+	test('the first run takes the language the setup would pick for this computer', () => {
+		const pick = (...system: string[]) => setupLanguageFor(system, SETUP_LANGUAGES);
+		assert.strictEqual(pick('es-ES', 'en-US'), 'es');
+		assert.strictEqual(pick('pt-BR'), 'pt-br');
+		assert.strictEqual(pick('zh-Hant-HK'), 'zh-tw');
+		assert.strictEqual(pick('zh-Hans-SG'), 'zh-cn');
+		assert.strictEqual(pick('en-GB', 'es-ES'), 'en', 'English first means English');
+		assert.strictEqual(pick('sv-SE', 'fr-FR'), 'fr', 'the next language on the list');
+		assert.strictEqual(pick(), 'en');
 	});
 
 	test('a version with no major part answers an empty major version', () => {

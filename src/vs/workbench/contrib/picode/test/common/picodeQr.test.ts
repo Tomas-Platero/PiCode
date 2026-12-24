@@ -6,7 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { encodeQr, QR_MAX_BYTES } from '../../common/picodeQr.js';
+import { encodeQr, QR_MAX_BYTES } from '../../../../../base/common/picodeQr.js';
 
 /**
  * The fingerprints below were taken from the `qrcode` package (byte mode, level M) for the same

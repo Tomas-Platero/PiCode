@@ -19,7 +19,7 @@ import { ServicesAccessor } from '../../../../platform/instantiation/common/inst
 import { IWorkbenchLayoutService } from '../../../services/layout/browser/layoutService.js';
 import { buildPicodeMascot } from '../browser/picodeMascot.js';
 import { formatCountdown, groupedFingerprint, hostOfPairingLink, isLoopbackHost, shortFingerprint } from '../common/picodeMobilePairingFormat.js';
-import { encodeQr, qrToSvg } from '../common/picodeQr.js';
+import { encodeQr, qrToSvg } from '../../../../base/common/picodeQr.js';
 
 /**
  * The window for pairing a phone: a QR code and a link that expire in two minutes, the code to type

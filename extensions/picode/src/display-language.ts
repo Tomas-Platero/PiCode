@@ -171,6 +171,16 @@ export async function prepareEditorLanguage(input: PrepareInput, io: LanguageIo 
 		forget(folder);
 		return 'current';
 	}
+	if (language === 'en' && input.firstRun === true) {
+		// Nothing to download: the note alone lets the editor offer the switch back to English.
+		try {
+			mkdirSync(folder, { recursive: true });
+			writeFileSync(path.join(folder, PENDING_FILE), JSON.stringify({ language, label: input.label.slice(0, 40), firstRun: true }));
+			return 'ready';
+		} catch {
+			return 'unsupported';
+		}
+	}
 	if (pack === undefined) {
 		return 'unsupported';
 	}

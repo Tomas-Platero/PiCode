@@ -457,6 +457,8 @@ export interface IOSConfiguration {
 
 export interface INativeWindowConfiguration extends IWindowConfiguration, NativeParsedArgs, ISandboxConfiguration {
 	readonly isOnboardingSyncWindow?: boolean;
+	/** The setup is on screen over this window: it stays blank until the setup is done. */
+	picodeSetupCover?: boolean;
 	mainPid: number;
 	handle?: VSBuffer;
 

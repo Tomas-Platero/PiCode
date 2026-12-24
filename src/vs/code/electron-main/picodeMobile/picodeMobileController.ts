@@ -248,6 +248,25 @@ export class PicodeMobileController extends Disposable {
 		return this.supervisor.request(call);
 	}
 
+	/** A new one-time code for a phone. For the setup page, which is not a workbench window; never logged. */
+	async pairPhone(): Promise<ChildResult & { kind: 'pair' }> {
+		const result = await this.ask({ kind: 'pair' });
+		if (result.kind !== 'pair') { throw new Error('The phone connection did not answer.'); }
+		return result;
+	}
+
+	/** Starts the connection again after a problem; nothing happens while it works or is off. */
+	retry(): void {
+		if (this.currentState().kind === 'error') { this.apply(); }
+	}
+
+	/** The paired phones, or none while the connection is off. */
+	async pairedPhones(): Promise<readonly { readonly id: string; readonly name: string }[]> {
+		if (this.supervisor.state.kind !== 'running') { return []; }
+		const result = await this.ask({ kind: 'devices' });
+		return result.kind === 'devices' ? result.devices.map(({ id, name }) => ({ id, name })) : [];
+	}
+
 	currentState(): BridgeState {
 		return this.setupProblem !== undefined ? { kind: 'error', reason: this.setupProblem } : this.supervisor.state;
 	}
