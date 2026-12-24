@@ -2697,3 +2697,23 @@ Detalle: [`MOBILE-SYNC.md`](MOBILE-SYNC.md).
 **Addendum (2026-12-19) - no choices for the person.** *"quiero que usar el movil fuera de casa y la dirección de red y todo eso sea por defecto osea no quiero tener que elegir entre lan, red o fuera de casa"*. The *Remote Mobile* page no longer shows the network address dropdown or the away-from-home switch: when *Let my phone connect* is turned on, `chooseAddress` picks the best address on its own (real local network first, then Tailscale, then this computer; virtual adapters last) and the OpenTunnel tunnel starts by default (`picode.mobile.tunnelEnabled` becomes `true`). `picode.mobile.host` is empty by default and only serves to force an address; a configured address that disappears when changing network is replaced on its own by the best available one. With the tunnel ready the QR is `picode://pair?tunnel=…`; while it prepares (or with no internet) the QR uses the local address with its fingerprint, so pairing at home works at once. The tunnel identity is kept across starts. The Android app already accepts the tunnel link (`PiCode-mobile` 40d8d3d) and its Cloudflare relay was retired.
 
 **Addendum 2 (2026-12-19) - one switch and the tunnel is not shown.** *"lo que digo que al permitir que mi telefono se conecte ya carge el tunel por defecto, no me hagas 2 veces de arrancarlo ni lo muestres en la config de picode pq eso puede llegar a ser una filtración de la url"*. `picode.mobile.tunnelEnabled` is removed from the configuration and from the page: the tunnel starts and stops with *Remote Mobile* (`childConfigFor` sets `tunnel: true` whenever it is on). The page loses the *Away from home* block and its *Tunnel* row: the public address is not shown in Settings or on the page; it only travels inside the QR when pairing. If the tunnel is still preparing or fails, the QR uses the local address and it retries silently.
+
+---
+
+## ADR-062 — The setup floats over the editor, which is already open
+
+**Date:** 2026-12-24 · **Status:** accepted · **Supersedes:** "the setup runs before the editor exists" (and, in ADR-055, "the wizard runs before the editor")
+
+**Context:** «que abra el editor, se quede sin mostrar nada, y abra una ventana flotante que sea ese el onboarding […] Que no tenga que mandar luego todo al terminar y esperar que reinicie», «quiero que el editor cambie pero yo no lo vea hasta el final».
+
+**What is decided.**
+- **The editor opens first, covered.** On a first run and after a major version change, the window loads with a cover that shows only the logo; the setup is a modal child of it.
+- **Choices are applied as they are made.** Theme, account and layout reach the open editor at once (the layout through a message from the main process, because a setting written from outside does not move a window).
+- **One writer at a time.** PiCode's connector and settings sync do not start until the setup is done, so the profile, the packages and the sync account have a single writer. They then read everything that was chosen.
+- **The language comes first.** It is fixed when the program starts, so on a first run the computer's language is downloaded and applied before any window opens, with a restart nobody sees. A different language picked in the setup is offered at the end with the editor's own restart question.
+- **Finishing lifts the cover.** A folder chosen there opens in the same window, still covered while it loads.
+
+**Consequences.** The very first start takes a few seconds longer to show a window when the computer is not in English (15 s at most without a network). Agent packages and queued extensions install right after finishing. Closing or crashing the setup still uncovers the editor.
+
+**Reversal.** Call the setup before `openFirstWindow` again; the cover and the waits do nothing without it.
+

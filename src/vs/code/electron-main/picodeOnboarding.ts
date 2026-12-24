@@ -11,7 +11,7 @@ import { dirname, join } from 'node:path';
 import { IEnvironmentMainService } from '../../platform/environment/electron-main/environmentMainService.js';
 import { ILogService } from '../../platform/log/common/log.js';
 import { IProductService } from '../../platform/product/common/productService.js';
-import { cleanProgress, hasOwnContent, leavingIsSkip, onboardingReason, readOnboardingFlag, SetupProgress, writeOnboardingFlag } from './picodeOnboardingFlag.js';
+import { cleanProgress, hasOwnContent, leavingIsSkip, onboardingReason, readOnboardingFlag, SETUP_LANGUAGES, setupLanguageFor, SetupProgress, writeOnboardingFlag } from './picodeOnboardingFlag.js';
 import { registerSetupWindowState, signInFromSetup } from './picodeAccountSignIn.js';
 import { StorageScope, StorageTarget } from '../../platform/storage/common/storage.js';
 import { IEncryptionService } from '../../platform/encryption/common/encryptionService.js';
@@ -20,18 +20,18 @@ import { OnboardingSyncBridge, type OnboardingSyncSession } from './picodeOnboar
 import { OnboardingSync } from './picodeOnboardingSync.js';
 
 /**
- * PiCode's setup, in a window of its own and **before** the editor exists.
+ * PiCode's setup: a window of its own floating **over the editor**, which is already open
+ * underneath.
  *
- * Why before: the welcome page's cards compete with everything the editor already puts on
- * screen — a sidebar inviting a folder, a chat inviting a word, a status bar reporting things
- * nobody has configured yet. The setup asks three questions and then gets out of the way, so it
- * runs on its own window, with no workbench behind it, and the editor is opened only when the
- * setup answers or is skipped.
+ * On a first run (and after a major version change) the editor opens blank but for the logo, the
+ * setup sits on top of it as a modal window, and each choice is applied underneath as it is made.
+ * When the setup is done the cover is lifted: nothing is restarted and nothing was seen early.
+ * While it is up, PiCode's connector and settings sync wait, so only the setup writes (ADR-062).
  *
  * What it guarantees, in order of importance:
  *
- * 1. **The editor always opens.** Every failure — a missing file, a renderer that dies, a window
- *    closed halfway, a backend that never answers — ends in a resolved promise and an editor.
+ * 1. **The editor is always uncovered.** Every failure — a missing file, a renderer that dies, a
+ *    window closed halfway, a backend that never answers — ends in a resolved promise.
  *    Nothing here throws to its caller.
  * 2. **The flag is the only thing this module trusts.** `onboarding.json` next to the
  *    installation's data records `{ completed, onboardingVersion, productVersion }`. A later
@@ -118,6 +118,8 @@ export interface OnboardingDeps {
 	/** The provider must verify the current account and its Pro entitlement before returning. */
 	readonly createSyncSession?: (signal: AbortSignal) => Promise<OnboardingSyncSession>;
 	readonly isSyncWindow?: (id: number) => boolean;
+	/** The setup changed the layout: the editor window under it moves to it now. */
+	readonly onLayoutChange?: (layout: 'agent' | 'editor', windowId: number) => void;
 }
 
 
@@ -298,21 +300,13 @@ export function requestSetupWindow(mode: OnboardingMode = 'setup'): boolean {
 	return true;
 }
 
-/** What the page is told about the folder the owner picked on the last step. */
-export interface OnboardingOutcome {
-	/** A folder chosen on the last step, handed to the editor's first window. */
-	readonly folder?: string;
-	/** The display language requested before the first workbench opens. */
-	readonly firstRunLanguage?: string;
-}
-
 interface SetupWindowResult {
+	/** A folder chosen on the last step, opened in the editor window under the setup. */
 	readonly folder?: string;
-	readonly language?: string;
 }
 
 /**
- * Shows the setup and waits for it — with every path out leading to the editor.
+ * Shows the setup and waits for it — with every path out settling.
  *
  * The promise settles when the page says it is done, when the window is closed (the X means
  * "skip", and the flag is recorded so it does not come back), when the renderer dies, or when
@@ -408,7 +402,7 @@ let setupPending: SetupProgress = {};
 function setPending(progress: SetupProgress): void { setupPending = progress; }
 function getPending(): SetupProgress { return setupPending; }
 
-export async function showOnboardingWindow(deps: OnboardingDeps, mode: OnboardingMode): Promise<SetupWindowResult> {
+export async function showOnboardingWindow(deps: OnboardingDeps, mode: OnboardingMode, over?: BrowserWindow): Promise<SetupWindowResult> {
 	const earlier = readOnboardingFlag(onboardingDataDir(deps));
 	setupPending = { pending: earlier?.pending ?? [], seen: earlier?.seen ?? [], kept: earlier?.kept ?? [], ...(earlier?.at ? { at: earlier.at } : {}) };
 	const resources = onboardingResourceDir(deps);
@@ -418,9 +412,13 @@ export async function showOnboardingWindow(deps: OnboardingDeps, mode: Onboardin
 		return {};
 	}
 
-	// Opened from the editor: it belongs to that window, above it and centred on it, like a settings
-	// dialog, so a click on the editor never hides it behind.
-	const owner = mode === 'setup' || mode === 'import' ? editorOwner(deps) : undefined;
+	// It belongs to an editor window, above it and centred on it, like a settings dialog, so a click
+	// on the editor never hides it behind. Over a covered editor (`over`) it also blocks it.
+	const owner = over ?? editorOwner(deps);
+	// The first run takes the whole screen: the editor under it is what the person keeps.
+	if (over && mode === 'first-run' && !over.isDestroyed()) {
+		over.maximize();
+	}
 	const area = owner?.getBounds();
 	const width = area ? Math.max(880, Math.min(1240, area.width - 80)) : 1240;
 	const height = area ? Math.max(620, Math.min(820, area.height - 60)) : 820;
@@ -430,7 +428,7 @@ export async function showOnboardingWindow(deps: OnboardingDeps, mode: Onboardin
 		minWidth: 880,
 		minHeight: 620,
 		...(owner && area
-			? { parent: owner, x: Math.round(area.x + (area.width - width) / 2), y: Math.round(area.y + (area.height - height) / 2) }
+			? { parent: owner, modal: over !== undefined, x: Math.round(area.x + (area.width - width) / 2), y: Math.round(area.y + (area.height - height) / 2) }
 			: { center: true }),
 		show: false,
 		autoHideMenuBar: true,
@@ -455,14 +453,6 @@ export async function showOnboardingWindow(deps: OnboardingDeps, mode: Onboardin
 	currentMode = mode;
 
 	// One promise, and every way out of it goes through `finish()`.
-	//
-	// The rule that took a morning to learn: **this window must never be the reason the editor has
-	// zero windows.** VS Code quits when its last window closes (`window-all-closed` →
-	// `app.quit()`), and the setup window *is* the last one while the editor has not been opened
-	// yet. Closing it therefore disposed the whole application, and the editor that started right
-	// after failed with "Trying to add a disposable to a DisposableStore that has already been
-	// disposed of" and took the process down. So the window is **hidden** when the answer arrives,
-	// the editor opens with it still alive, and it is destroyed as soon as another window exists.
 	let settleOne: (result: SetupWindowResult) => void = () => { /* replaced below */ };
 	const closed = new Promise<SetupWindowResult>(resolveClosed => {
 		settleOne = resolveClosed;
@@ -481,7 +471,7 @@ export async function showOnboardingWindow(deps: OnboardingDeps, mode: Onboardin
 	let finishResult: SetupWindowResult | undefined;
 	let finishing = false;
 
-	/** Takes the window off screen and destroys it once the editor's own window exists. */
+	/** Takes the window off screen; it is destroyed after the cleanup. */
 	const finish = (result: SetupWindowResult, reason: string): void => {
 		deps.logService.info(`[picode-onboarding] the setup is finishing (${reason})`);
 		if (finishing) {
@@ -489,19 +479,14 @@ export async function showOnboardingWindow(deps: OnboardingDeps, mode: Onboardin
 		}
 		finishing = true;
 		finishResult = result;
-		if (window.isDestroyed()) {
-			settle(result);
-			return;
+		if (!window.isDestroyed()) {
+			window.hide();
 		}
-		// Opened from the editor (`PiCode: Setup`), so another window already exists: there is no
-		// zero-window moment to protect against, and it can go straight away.
-		window.hide();
 		settle(result);
 	};
 
 	// The owner closing the window is a skip, and `close` is the one event that can be held back:
-	// it is turned into the same path as "Skip setup", so the window goes away *after* the editor
-	// has a window of its own.
+	// it is turned into the same path as "Skip setup", so the sync cleanup still runs.
 	window.on('close', event => {
 		if (finishing) {
 			return; // our own `destroy()`, which has to be left alone
@@ -510,7 +495,7 @@ export async function showOnboardingWindow(deps: OnboardingDeps, mode: Onboardin
 		// The caller is the whole question here: a close request nobody asked for must be traceable
 		// to whatever sent it, or "the window closed itself" stays a mystery.
 		const caller = new Error('close request').stack?.split('\n').slice(2, 6).map(line => line.trim()).join(' <- ') ?? 'sin traza';
-		deps.logService.info(`[picode-onboarding] the setup window got a close request (focused=${!window.isDestroyed() && window.isFocused()}, visible=${!window.isDestroyed() && window.isVisible()}, windows=${BrowserWindow.getAllWindows().length}); opening the editor`);
+		deps.logService.info(`[picode-onboarding] the setup window got a close request (focused=${!window.isDestroyed() && window.isFocused()}, visible=${!window.isDestroyed() && window.isVisible()}, windows=${BrowserWindow.getAllWindows().length}); skipping`);
 		deps.logService.info(`[picode-onboarding] close request origin: ${caller}`);
 		// Closing the window before the end is a skip: the editor offers to finish preparing the chat,
 		// and reminds of the steps the page last reported as unfinished.
@@ -531,7 +516,7 @@ export async function showOnboardingWindow(deps: OnboardingDeps, mode: Onboardin
 	});
 
 	window.webContents.on('render-process-gone', (_event, details) => {
-		deps.logService.warn(`[picode-onboarding] the setup window stopped (${details.reason}); opening the editor`);
+		deps.logService.warn(`[picode-onboarding] the setup window stopped (${details.reason}); uncovering the editor`);
 		finish({}, 'render-process-gone');
 	});
 	window.webContents.on('did-fail-load', (_event, code, description, url) => {
@@ -612,35 +597,18 @@ export async function showOnboardingWindow(deps: OnboardingDeps, mode: Onboardin
 	try {
 		return await closed;
 	} finally {
-		// Cleaning up (the sync window above all) must never keep the editor from opening: a few
-		// seconds at most, then the editor opens and the cleanup finishes on its own.
+		// Cleaning up (the sync window above all) must never keep the editor covered: a few seconds
+		// at most, then it is uncovered and the cleanup finishes on its own.
 		const cleaned = await Promise.race([
 			channels.dispose().then(() => true, error => { deps.logService.warn('[picode-onboarding] the setup cleanup failed', error); return true; }),
 			new Promise<boolean>(resolve => setTimeout(() => resolve(false), 5000)),
 		]);
 		if (!cleaned) {
-			deps.logService.warn('[picode-onboarding] the setup cleanup is taking too long; opening the editor anyway');
+			deps.logService.warn('[picode-onboarding] the setup cleanup is taking too long; uncovering the editor anyway');
 		}
-		// Opened from the editor ("PiCode: Setup"/Import), nothing is waiting to open an editor afterwards:
-		// holding the window hidden would keep the application alive with no visible window.
-		if (mode === 'setup' || mode === 'import') {
-			if (!window.isDestroyed()) { window.destroy(); }
-		} else {
-		// Keep the setup window alive through sync cleanup and until a real editor exists.
-		// A dedicated sync renderer must never satisfy the last-window safeguard.
-		const destroyAfterEditor = (): void => {
-			if (window.isDestroyed()) { return; }
-			if (BrowserWindow.getAllWindows().some(other => other !== window && !other.isDestroyed() && !deps.isSyncWindow?.(other.id))) {
-				window.destroy();
-			}
-		};
-		const onCreated = (): void => { setTimeout(destroyAfterEditor, 0); };
-		if (!window.isDestroyed()) {
-			app.on('browser-window-created', onCreated);
-			window.once('closed', () => app.removeListener('browser-window-created', onCreated));
-			destroyAfterEditor();
-		}
-		}
+		// Destroyed, not only hidden: a modal window keeps the editor blocked while it exists.
+		if (!window.isDestroyed()) { window.destroy(); }
+		if (owner && !owner.isDestroyed()) { owner.focus(); }
 	}
 }
 
@@ -753,6 +721,19 @@ function registerIpc(deps: OnboardingDeps, options: IpcOptions): { dispose: () =
 	// attempt waits for them: two sync transactions on one account must never overlap.
 	let retiring: Promise<void> = Promise.resolve();
 
+	// The editor under the setup follows the layout the moment it is chosen. Theme, models and
+	// account reach it through the files and stores it already watches.
+	let layout: unknown;
+	const followLayout = (snapshot: unknown): void => {
+		const next = (snapshot as { layout?: unknown } | undefined)?.layout;
+		const previous = layout;
+		layout = next ?? layout;
+		const parent = options.window.isDestroyed() ? null : options.window.getParentWindow();
+		if (previous !== undefined && (next === 'agent' || next === 'editor') && next !== previous && parent) {
+			deps.onLayoutChange?.(next, parent.id);
+		}
+	};
+
 	const fromThisWindow = (event: Electron.IpcMainInvokeEvent): boolean => event.sender.id === sender;
 	const guard = <A extends unknown[], R>(handler: (...args: A) => Promise<R>): ((event: Electron.IpcMainInvokeEvent, ...args: A) => Promise<R | { ok: false; error: string }>) => {
 		return async (event, ...args) => {
@@ -787,6 +768,7 @@ function registerIpc(deps: OnboardingDeps, options: IpcOptions): { dispose: () =
 		const answer = await syncBridge.finish();
 		if (!answer.ok) { return answer; }
 		const state = await runHostCommand(deps, options.resources, options.connector, 'state', {});
+		if (state.ok) { followLayout(state.data); }
 		return state.ok
 			? { ...answer, snapshot: state.data }
 			: { ok: false, terminal: true, error: 'Could not refresh your restored settings. Reopen setup to continue.' };
@@ -797,6 +779,7 @@ function registerIpc(deps: OnboardingDeps, options: IpcOptions): { dispose: () =
 		const saved = readOnboardingFlag(onboardingDataDir(deps));
 		deps.logService.info(`[picode-onboarding] the setup page asked for its state (${options.mode})`);
 		const state = await runHostCommand(deps, options.resources, options.connector, 'state', {});
+		if (state.ok) { followLayout(state.data); }
 		return {
 			ok: true,
 			mode: options.mode,
@@ -837,10 +820,12 @@ function registerIpc(deps: OnboardingDeps, options: IpcOptions): { dispose: () =
 			return { ok: true };
 		}
 		const answer = await runHostCommand(deps, options.resources, options.connector, name, payload ?? {});
-		return { ...answer, snapshot: answer.ok ? ((answer.data as { snapshot?: unknown } | undefined)?.snapshot) : undefined };
+		const snapshot = answer.ok ? ((answer.data as { snapshot?: unknown } | undefined)?.snapshot) : undefined;
+		followLayout(snapshot);
+		return { ...answer, snapshot };
 	}));
 
-	ipcMain.handle(CHANNELS.finish, guard(async (result: { folder?: unknown; skipped?: unknown; language?: unknown; pending?: unknown; seen?: unknown; kept?: unknown } | undefined) => {
+	ipcMain.handle(CHANNELS.finish, guard(async (result: { folder?: unknown; skipped?: unknown; pending?: unknown; seen?: unknown; kept?: unknown } | undefined) => {
 		// Finished: no stopping point, the rest as reported. Skipped: where it stood stays.
 		const last = getPending();
 		const done = result?.skipped !== true;
@@ -851,9 +836,8 @@ function registerIpc(deps: OnboardingDeps, options: IpcOptions): { dispose: () =
 		});
 		writeOnboardingFlag(onboardingDataDir(deps), deps.productService.version, deps.logService, result?.skipped === true && leavingIsSkip(options.mode, readOnboardingFlag(onboardingDataDir(deps))), progress);
 		const folder = typeof result?.folder === 'string' && result.folder.length > 0 ? result.folder : undefined;
-		const language = typeof result?.language === 'string' && /^[a-z]{2}(?:-[a-z]{2})?$/.test(result.language) ? result.language : undefined;
 		// The reply goes first; `finish` only hides the window, so the page is alive to receive it.
-		setTimeout(() => options.finish({ folder, language }), 0);
+		setTimeout(() => options.finish({ folder }), 0);
 		return { ok: true };
 	}));
 
@@ -1096,47 +1080,50 @@ function registerIpc(deps: OnboardingDeps, options: IpcOptions): { dispose: () =
 }
 
 /* ------------------------------------------------------------------ *
- * The gate the application calls
+ * What the application calls
  * ------------------------------------------------------------------ */
 
 /**
- * Decides whether the setup runs, runs it, and says what the editor should open afterwards.
+ * Whether this start has a setup to run, and which.
  *
- * Skipped — silently and for free — when:
- *
- * - the flag says it is done and the version did not change;
- * - the start is not a plain one: `--agents`, a protocol URL, an extension test run or a CLI
- *   command all mean somebody asked for something specific, and a setup window in front of it
- *   would be in the way;
- * - the window is not installed.
- *
- * Never throws: the caller opens the editor with whatever comes back.
+ * None — silently and for free — when the flag says it is done and the version did not change, or
+ * when somebody asked for something specific (`--agents`, an extension test run).
  */
-export async function runOnboardingGate(deps: OnboardingDeps): Promise<OnboardingOutcome> {
-	// The launch path asks this before opening a window for a `picode://` URL: while the setup is on
-	// screen, an editor behind it is the glitch to avoid.
-	registerSetupWindowState(() => currentWindow !== undefined && !currentWindow.isDestroyed());
+export function pendingSetup(deps: OnboardingDeps): 'first-run' | 'update' | undefined {
 	const args = deps.environmentMainService.args;
-	if (args['agents'] || args.extensionTestsPath) {
-		return {};
+	if (args['agents'] || args.extensionTestsPath || !onboardingResourceDir(deps) || !connectorOutDir(deps)) {
+		return undefined;
 	}
-	const reason = onboardingReason(readOnboardingFlag(onboardingDataDir(deps)), deps.productService.version);
-	if (reason === undefined) {
-		return {};
+	return onboardingReason(readOnboardingFlag(onboardingDataDir(deps)), deps.productService.version);
+}
+
+/**
+ * Downloads the language pack for this computer's language, before any window opens: the editor's
+ * language is fixed when it starts, so this is what spares a restart at the end of the setup.
+ * Answers the language to apply, or nothing when there is none to change to (or no network).
+ */
+export async function prepareSetupLanguage(deps: OnboardingDeps): Promise<string | undefined> {
+	const resources = onboardingResourceDir(deps);
+	const connector = connectorOutDir(deps);
+	const language = setupLanguageFor(systemLanguages(), SETUP_LANGUAGES);
+	if (!resources || !connector || language === 'en') {
+		return undefined;
 	}
+	const answer = await runHostCommand(deps, resources, connector, 'prepareLanguage', { language, label: language, firstRun: true });
+	const outcome = (answer.data as { language?: unknown } | undefined)?.language;
+	return outcome === 'ready' || outcome === 'installed' ? language : undefined;
+}
+
+/** Runs the setup over the editor window `over`. Never throws: the editor is uncovered after it. */
+export async function runSetupOverEditor(deps: OnboardingDeps, reason: 'first-run' | 'update', over: BrowserWindow | undefined): Promise<SetupWindowResult> {
+	// The launch path asks this before opening a window for a `picode://` URL: that callback is
+	// the setup's own.
+	registerSetupWindowState(() => currentWindow !== undefined && !currentWindow.isDestroyed());
 	deps.logService.info(`[picode-onboarding] the setup runs (${reason})`);
 	try {
-		const result = await showOnboardingWindow(deps, reason);
-		// Back to the event loop before the caller creates the editor's first window. The setup's
-		// promise settles from inside the window's own `closed` event, and creating a BrowserWindow
-		// there is re-entering the platform's window loop mid-destruction — measured: the whole
-		// process died with an access violation, with nothing logged after it. One turn of the loop
-		// is all it takes for the close to be over.
-		await new Promise<void>(resolve => setImmediate(resolve));
-		const completed = onboardingReason(readOnboardingFlag(onboardingDataDir(deps)), deps.productService.version) === undefined;
-		return { folder: result.folder, firstRunLanguage: reason === 'first-run' && completed ? result.language : undefined };
+		return await showOnboardingWindow(deps, reason, over);
 	} catch (error) {
-		deps.logService.warn('[picode-onboarding] the setup failed; opening the editor', error);
+		deps.logService.warn('[picode-onboarding] the setup failed; uncovering the editor', error);
 		return {};
 	}
 }

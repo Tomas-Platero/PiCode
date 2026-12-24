@@ -3295,7 +3295,7 @@ async function finish(skipped) {
 				clearTimeout(limit);
 			}
 		}
-		await window.picode.finish({ skipped: skipped === true, folder: state.folder, language, pending: pendingSteps(), ...progressSteps() });
+		await window.picode.finish({ skipped: skipped === true, folder: state.folder, pending: pendingSteps(), ...progressSteps() });
 	});
 }
 

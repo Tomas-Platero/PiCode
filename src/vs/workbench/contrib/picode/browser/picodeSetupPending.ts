@@ -17,11 +17,12 @@ import { Disposable } from '../../../../base/common/lifecycle.js';
 import { dirname, joinPath } from '../../../../base/common/resources.js';
 import { localize } from '../../../../nls.js';
 import { ICommandService } from '../../../../platform/commands/common/commands.js';
-import { IEnvironmentService } from '../../../../platform/environment/common/environment.js';
 import { IFileService } from '../../../../platform/files/common/files.js';
 import { INotificationService, Severity } from '../../../../platform/notification/common/notification.js';
 import { IStorageService, StorageScope, StorageTarget } from '../../../../platform/storage/common/storage.js';
 import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase } from '../../../common/contributions.js';
+import { IWorkbenchEnvironmentService } from '../../../services/environment/common/environmentService.js';
+import { whenPicodeSetupDone } from '../../../services/environment/common/picodeSetupDone.js';
 import { PICODE_OPEN_SETUP_COMMAND_ID } from './picodeSetupCommands.js';
 import { reminderSteps } from './picodeSetupPendingData.js';
 
@@ -49,13 +50,13 @@ class PicodeSetupPendingContribution extends Disposable implements IWorkbenchCon
 
 	constructor(
 		@IFileService private readonly fileService: IFileService,
-		@IEnvironmentService private readonly environmentService: IEnvironmentService,
+		@IWorkbenchEnvironmentService private readonly environmentService: IWorkbenchEnvironmentService,
 		@INotificationService private readonly notificationService: INotificationService,
 		@IStorageService private readonly storageService: IStorageService,
 		@ICommandService private readonly commandService: ICommandService,
 	) {
 		super();
-		void this.remind();
+		void whenPicodeSetupDone(environmentService).then(() => this.remind());
 	}
 
 	/** The steps the setup left unfinished: the flag it writes beside the user data. */

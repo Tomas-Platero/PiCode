@@ -117,6 +117,9 @@ test('nothing is fetched when the editor already speaks the language, or has its
 	assert.strictEqual(await prepareEditorLanguage({ language: 'de', label: 'x', userDataPath: data, extensionsPath: extensions, env: IN_ENGLISH }, io), 'installed');
 
 	assert.strictEqual(await prepareEditorLanguage({ language: 'en', label: 'English', userDataPath: data, env: inSpanish }, io), 'unsupported');
+	// Picked in the first setup: a note without a file, so the editor can offer the switch back.
+	assert.strictEqual(await prepareEditorLanguage({ language: 'en', label: 'English', userDataPath: data, firstRun: true, env: inSpanish }, io), 'ready');
+	assert.deepStrictEqual(JSON.parse(readFileSync(path.join(data, LANGUAGE_FOLDER, PENDING_FILE), 'utf8')), { language: 'en', label: 'English', firstRun: true });
 	assert.deepStrictEqual(calls, []);
 	rmSync(data, { recursive: true, force: true });
 	rmSync(extensions, { recursive: true, force: true });

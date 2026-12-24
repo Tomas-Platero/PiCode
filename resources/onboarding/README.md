@@ -1,7 +1,9 @@
 # resources/onboarding/ — 🧭 The setup window
 
-The window PiCode shows **before the editor exists**: the account, the layout, the model pi uses, the
-theme and where to start. The same page serves four situations; [`onboarding.js`](onboarding.js) reads
+The window PiCode shows **over the editor, which is already open underneath**: the account, the
+layout, the model pi uses, the theme and where to start. On a first run and on an update the editor
+is covered (only the logo) until the setup is done, each choice is applied as it is made, and nothing
+restarts at the end (ADR-062 in `docs/DECISIONS.md`). The same page serves four situations; [`onboarding.js`](onboarding.js) reads
 `mode` and starts from what is already configured instead of asking again:
 
 | `mode` | When |
@@ -78,11 +80,14 @@ marks it with **!** and the summary paints it orange, but it does not block.
   cancelled one.
 - **Credentials are never checked by default** when importing, and the window does not say they are
   encrypted because `auth.json` is not.
-- **The editor always opens.** Closing the window, crashing or failing to load counts as
-  "skip"; the window is hidden (not destroyed) until the editor window exists, because VS Code
-  closes when it runs out of windows.
-- **The editor language** cannot be changed live from here: its pack is downloaded while
-  the steps run (`prepareLanguage`) and the editor installs it on start. See `docs/IDIOMAS.md`.
+- **The editor is always uncovered.** Closing the window, crashing or failing to load counts as
+  "skip".
+- **While the setup is up, only the setup writes.** The connector waits on
+  `_picode.setup.whenDone` before it activates, and settings sync waits too. Anything new that
+  writes the profile or talks to the person at start-up must wait with `whenPicodeSetupDone`.
+- **The editor language** cannot be changed live: on a first run the computer's language is applied
+  before any window opens; another one picked here is offered at the end with a restart question.
+  See `docs/IDIOMAS.md`.
 - **First time:** *Agent* is selected and saved from the start, and so is the PiCode Dark
   theme; a later setup respects what the person already has.
 
@@ -98,7 +103,7 @@ search box, Escape, Skip, theme preview and the API key flow.
 DevTools protocol (look for the target whose URL contains `onboarding/index.html`). The three checks that
 matter:
 
-1. **Skip** and **X** always end with an editor window and `onboarding.json` written.
+1. **Skip** and **X** always end with the editor uncovered and `onboarding.json` written.
 2. Without the file, the window appears again; with it, nothing new is created.
 3. `PICODE_ONBOARDING_CONNECTOR=<connector>/out … host.cjs state` answers JSON with the pi
    version: the backend working without the editor.

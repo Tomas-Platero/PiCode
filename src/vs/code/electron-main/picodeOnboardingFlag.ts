@@ -177,3 +177,24 @@ export function onboardingReason(flag: OnboardingFlag | undefined, productVersio
 	}
 	return undefined;
 }
+
+/**
+ * The setup's language for this computer, from the system's own list (`es-ES`, `zh-Hant-TW`…), or
+ * `en`. The same rule the setup page applies (`initialLanguage` in `onboarding.js`).
+ */
+export function setupLanguageFor(systemLanguages: readonly string[], known: readonly string[]): string {
+	for (const raw of systemLanguages) {
+		const parts = raw.toLowerCase().split('-');
+		const region = parts.find((part, index) => index > 0 && part.length === 2);
+		const script = parts.find((part, index) => index > 0 && part.length === 4);
+		const candidates = [region && `${parts[0]}-${region}`, script === 'hant' ? 'zh-tw' : script === 'hans' ? 'zh-cn' : undefined, parts[0]];
+		const match = candidates.find(code => code === 'en' || (code !== undefined && known.includes(code)));
+		if (match) {
+			return match;
+		}
+	}
+	return 'en';
+}
+
+/** The languages the setup is translated to, besides English. */
+export const SETUP_LANGUAGES: readonly string[] = ['cs', 'de', 'es', 'fr', 'it', 'ja', 'ko', 'pl', 'pt-br', 'ru', 'tr', 'zh-cn', 'zh-tw'];

@@ -39,9 +39,11 @@ Neither are the language files: `merge` writes them from the translated chunks.
 The wizard window (`resources/onboarding/`) takes the language **from the computer**, and the
 selector changes it. It doesn't read it from the browser: inside the editor the browser reports the *editor's* language (English
 while there's no language pack), not the computer's, so the main process gives it to the
-page (`systemLanguages` in `picodeOnboarding.ts`, with `app.getPreferredSystemLanguages()`). But the **editor's** language is fixed when the program starts, and the wizard
-opens before the editor exists, so it can't change it live. What it does do is leave everything
-ready, in two stages:
+page (`systemLanguages` in `picodeOnboarding.ts`, with `app.getPreferredSystemLanguages()`). The **editor's** language is
+fixed when the program starts, and the wizard floats over an editor that is already running. So on a
+**first run** the computer's language is downloaded and applied **before any window opens**, with a
+restart nobody sees (`prepareSetupLanguage` and `app.ts`; 15 s at most). What the wizard does covers
+the rest, in two stages:
 
 1. **In the wizard** (`extensions/picode/src/display-language.ts`, order `prepareLanguage`): while
    the person goes through the steps, it downloads Microsoft's language pack from Open VSX
@@ -50,10 +52,10 @@ ready, in two stages:
    it ends up `offline` and the final summary says so; the editor opens anyway.
 2. **In the editor** (`src/vs/workbench/contrib/picode/electron-browser/picodePendingLanguage.ts`):
    it installs the pack like any extension, on startup and every time the window regains focus
-   (so it picks up a wizard opened from inside the editor as soon as it closes). After the **first**
-   wizard it also switches to that language, which restarts the editor once (the note says so with
-   `firstRun`); after a later one, VS Code's notice (*Change Language and Restart*) offers the
-   switch. The note is deleted **before** installing, so a failure isn't retried on every launch.
+   (so it picks up a wizard opened from inside the editor as soon as it closes), but never while the
+   wizard is still on screen. A different language picked in the **first** wizard then gets the
+   editor's own restart question (the note says so with `firstRun`); after a later one, VS Code's
+   notice (*Change Language and Restart*) offers the switch. The note is deleted **before** installing, so a failure isn't retried on every launch.
 
 The wizard's final summary only counts the language while there's something left to do (pack ready, or
 unable to download it). The PiCode update isn't touched from here: the usual updater does it, which looks for and downloads the new version 30 s after

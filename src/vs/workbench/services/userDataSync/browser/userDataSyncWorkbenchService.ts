@@ -36,6 +36,7 @@ import { IEditorService } from '../../editor/common/editorService.js';
 import { IUriIdentityService } from '../../../../platform/uriIdentity/common/uriIdentity.js';
 import { isDiffEditorInput } from '../../../common/editor.js';
 import { IBrowserWorkbenchEnvironmentService } from '../../environment/browser/environmentService.js';
+import { whenPicodeSetupDone } from '../../environment/common/picodeSetupDone.js';
 import { IUserDataInitializationService } from '../../userData/browser/userDataInit.js';
 import { ISecretStorageService } from '../../../../platform/secrets/common/secrets.js';
 import { IFileService } from '../../../../platform/files/common/files.js';
@@ -157,6 +158,8 @@ export class UserDataSyncWorkbenchService extends Disposable implements IUserDat
 		try {
 			/* wait */
 			await Promise.all([this.extensionService.whenInstalledExtensionsRegistered(), this.userDataInitializationService.whenInitializationFinished()]);
+			// PiCode: the setup signs in and syncs by itself; two engines on one account would collide.
+			await whenPicodeSetupDone(this.environmentService);
 
 			/* initialize */
 			await this.initialize();
