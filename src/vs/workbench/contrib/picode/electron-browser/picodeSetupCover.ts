@@ -10,7 +10,7 @@
  */
 
 import '../browser/media/picodeSetupCover.css';
-import { raceTimeout } from '../../../../base/common/async.js';
+import { raceTimeout, timeout } from '../../../../base/common/async.js';
 import { $, append } from '../../../../base/browser/dom.js';
 import { mainWindow } from '../../../../base/browser/window.js';
 import { onUnexpectedError } from '../../../../base/common/errors.js';
@@ -33,6 +33,9 @@ interface SetupMessage {
 /** How long the cover waits for PiCode to be ready underneath before lifting anyway. */
 const READY_WAIT_MS = 8000;
 
+/** The cover's fade, as in its stylesheet. */
+const LIFT_MS = 260;
+
 // The connector asks this before touching the profile: the setup is writing it.
 CommandsRegistry.registerCommand('_picode.setup.whenDone', accessor => whenPicodeSetupDone(accessor.get(IWorkbenchEnvironmentService)));
 
@@ -52,6 +55,7 @@ class PicodeSetupCoverContribution extends Disposable implements IWorkbenchContr
 		if (environmentService.picodeSetupCover) {
 			this.cover = append(mainWindow.document.body, $('.picode-setup-cover'));
 			append(this.cover, $('.picode-setup-cover-logo'));
+			append(this.cover, $('.picode-setup-cover-dots', undefined, $('i'), $('i'), $('i')));
 		}
 		const listener = (_event: unknown, ...args: unknown[]) => { void this.receive(args[0] as SetupMessage).catch(onUnexpectedError); };
 		ipcRenderer.on('vscode:picodeSetup', listener);
@@ -71,6 +75,8 @@ class PicodeSetupCoverContribution extends Disposable implements IWorkbenchContr
 			this.cover = undefined;
 			// PiCode starts now; its own command answers once it is ready.
 			await raceTimeout(this.commandService.executeCommand('picode.setup.status').then(undefined, () => undefined), READY_WAIT_MS);
+			cover.classList.add('leaving');
+			await timeout(LIFT_MS);
 			cover.remove();
 		}
 	}

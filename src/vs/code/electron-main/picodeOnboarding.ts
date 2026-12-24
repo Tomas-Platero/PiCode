@@ -3,7 +3,7 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import { app, BrowserWindow, clipboard, dialog, ipcMain, shell } from 'electron';
+import { app, BrowserWindow, clipboard, dialog, ipcMain, shell, WebContentsView } from 'electron';
 import { execFile, spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { promisify } from 'node:util';
 import { existsSync, readFileSync } from 'node:fs';
@@ -20,11 +20,11 @@ import { OnboardingSyncBridge, type OnboardingSyncSession } from './picodeOnboar
 import { OnboardingSync } from './picodeOnboardingSync.js';
 
 /**
- * PiCode's setup: a window of its own floating **over the editor**, which is already open
- * underneath.
+ * PiCode's setup: a page that fills **the editor's own window**, over the editor, which is already
+ * open underneath.
  *
  * On a first run (and after a major version change) the editor opens blank but for the logo, the
- * setup sits on top of it as a modal window, and each choice is applied underneath as it is made.
+ * setup sits on top of it in the same window, and each choice is applied underneath as it is made.
  * When the setup is done the cover is lifted: nothing is restarted and nothing was seen early.
  * While it is up, PiCode's connector and settings sync wait, so only the setup writes (ADR-062).
  *
@@ -271,8 +271,99 @@ async function runHostCommand(deps: OnboardingDeps, resources: string, connector
  * The window
  * ------------------------------------------------------------------ */
 
-/** The one setup window, if one is open. */
-let currentWindow: BrowserWindow | undefined;
+/** The editor's title bar stays free above the setup: it moves, minimizes and closes the window. */
+const TITLE_BAR_HEIGHT = 35;
+
+/** How long the page takes to fade out before the setup leaves the window. */
+const LEAVE_MS = 220;
+
+/**
+ * The setup inside an editor window: a page that fills it below the title bar, so it is part of
+ * PiCode and not a window of its own. It moves and resizes with it, and nothing under it
+ * can be clicked.
+ */
+class SetupView {
+
+	private readonly view: WebContentsView;
+	private destroyed = false;
+	private readonly fit = (): void => {
+		if (!this.isDestroyed()) {
+			const { width, height } = this.editor.getContentBounds();
+			this.view.setBounds({ x: 0, y: TITLE_BAR_HEIGHT, width, height: Math.max(0, height - TITLE_BAR_HEIGHT) });
+		}
+	};
+	/** The keyboard belongs to the setup while it is there: the editor below must not take keys. */
+	private readonly takeFocus = (): void => {
+		if (!this.isDestroyed() && this.view.getVisible()) {
+			this.view.webContents.focus();
+		}
+	};
+
+	constructor(readonly editor: BrowserWindow, preload: string) {
+		this.view = new WebContentsView({
+			webPreferences: {
+				// A session of its own, and not only for tidiness: the editor's main process
+				// **refuses every `file://` request** on its default session
+				// (`protocolMainService.ts` intercepts the scheme and aborts it), which is exactly
+				// what a local page needs. An in-memory partition has neither that interception nor
+				// the editor's request filters, and it also keeps the setup's page away from the
+				// workbench's storage.
+				partition: 'picode-setup',
+				preload,
+				contextIsolation: true,
+				nodeIntegration: false,
+				sandbox: true,
+				spellcheck: false,
+			},
+		});
+		this.view.setBackgroundColor('#0B0F19');
+		this.view.setVisible(false);
+		editor.contentView.addChildView(this.view);
+		this.fit();
+		editor.on('resize', this.fit);
+		editor.on('focus', this.takeFocus);
+		editor.webContents.on('focus', this.takeFocus);
+	}
+
+	get webContents(): Electron.WebContents { return this.view.webContents; }
+
+	isDestroyed(): boolean {
+		return this.destroyed || this.editor.isDestroyed();
+	}
+
+	/** Shows the page and gives it the keyboard, bringing its editor window to the front. */
+	focus(): void {
+		if (this.isDestroyed()) {
+			return;
+		}
+		this.fit();
+		this.view.setVisible(true);
+		if (this.editor.isMinimized()) {
+			this.editor.restore();
+		}
+		this.editor.show();
+		this.editor.focus();
+		this.view.webContents.focus();
+	}
+
+	destroy(): void {
+		if (this.destroyed) {
+			return;
+		}
+		this.destroyed = true;
+		if (!this.editor.isDestroyed()) {
+			this.editor.off('resize', this.fit);
+			this.editor.off('focus', this.takeFocus);
+			this.editor.webContents.off('focus', this.takeFocus);
+			this.editor.contentView.removeChildView(this.view);
+			this.editor.webContents.focus();
+		}
+		this.view.webContents?.close();
+	}
+}
+
+/** The one setup, if one is open. */
+let currentWindow: SetupView | undefined;
 /** The opener the workbench command uses, registered by `CodeApplication`. */
 let setupWindowOpener: ((mode: OnboardingMode) => void) | undefined;
 /** The mode the open window was started in, so a second request can tell if it is already there. */
@@ -412,43 +503,16 @@ export async function showOnboardingWindow(deps: OnboardingDeps, mode: Onboardin
 		return {};
 	}
 
-	// It belongs to an editor window, above it and centred on it, like a settings dialog, so a click
-	// on the editor never hides it behind. Over a covered editor (`over`) it also blocks it.
-	const owner = over ?? editorOwner(deps);
+	const editor = over ?? editorOwner(deps);
+	if (editor === undefined || editor.isDestroyed()) {
+		deps.logService.warn('[picode-onboarding] there is no editor window to show the setup in');
+		return {};
+	}
 	// The first run takes the whole screen: the editor under it is what the person keeps.
-	if (over && mode === 'first-run' && !over.isDestroyed()) {
+	if (over && mode === 'first-run') {
 		over.maximize();
 	}
-	const area = owner?.getBounds();
-	const width = area ? Math.max(880, Math.min(1240, area.width - 80)) : 1240;
-	const height = area ? Math.max(620, Math.min(820, area.height - 60)) : 820;
-	const window = new BrowserWindow({
-		width,
-		height,
-		minWidth: 880,
-		minHeight: 620,
-		...(owner && area
-			? { parent: owner, modal: over !== undefined, x: Math.round(area.x + (area.width - width) / 2), y: Math.round(area.y + (area.height - height) / 2) }
-			: { center: true }),
-		show: false,
-		autoHideMenuBar: true,
-		title: 'PiCode',
-		backgroundColor: '#0b1016',
-		webPreferences: {
-			// A session of its own, and not only for tidiness: the editor's main process
-			// **refuses every `file://` request** on its default session
-			// (`protocolMainService.ts` intercepts the scheme and aborts it), which is exactly
-			// what a local page needs. An in-memory partition has neither that interception nor
-			// the editor's request filters, and it also keeps the setup's page away from the
-			// workbench's storage.
-			partition: 'picode-setup',
-			preload: join(resources, 'preload.cjs'),
-			contextIsolation: true,
-			nodeIntegration: false,
-			sandbox: true,
-			spellcheck: false,
-		},
-	});
+	const window = new SetupView(editor, join(resources, 'preload.cjs'));
 	currentWindow = window;
 	currentMode = mode;
 
@@ -467,53 +531,29 @@ export async function showOnboardingWindow(deps: OnboardingDeps, mode: Onboardin
 		settleOne(result);
 	};
 
-	/** Set once the page (or the owner) has answered; it carries the last step's result. */
-	let finishResult: SetupWindowResult | undefined;
 	let finishing = false;
 
-	/** Takes the window off screen; it is destroyed after the cleanup. */
+	/** Answers once; the page fades out and is taken away after the cleanup. */
 	const finish = (result: SetupWindowResult, reason: string): void => {
 		deps.logService.info(`[picode-onboarding] the setup is finishing (${reason})`);
 		if (finishing) {
 			return;
 		}
 		finishing = true;
-		finishResult = result;
-		if (!window.isDestroyed()) {
-			window.hide();
-		}
 		settle(result);
 	};
 
-	// The owner closing the window is a skip, and `close` is the one event that can be held back:
-	// it is turned into the same path as "Skip setup", so the sync cleanup still runs.
-	window.on('close', event => {
-		if (finishing) {
-			return; // our own `destroy()`, which has to be left alone
+	// Closing PiCode itself half way through. A first setup is not marked as done: it is there again
+	// the next time, with what was already chosen. A reopened one keeps where it was left.
+	const editorClosed = (): void => {
+		deps.logService.info('[picode-onboarding] the editor window was closed during the setup');
+		if (!finishing && mode === 'setup') {
+			const skipped = leavingIsSkip(mode, earlier);
+			writeOnboardingFlag(onboardingDataDir(deps), deps.productService.version, deps.logService, skipped, skipped ? setupPending : { ...setupPending, at: undefined });
 		}
-		event.preventDefault();
-		// The caller is the whole question here: a close request nobody asked for must be traceable
-		// to whatever sent it, or "the window closed itself" stays a mystery.
-		const caller = new Error('close request').stack?.split('\n').slice(2, 6).map(line => line.trim()).join(' <- ') ?? 'sin traza';
-		deps.logService.info(`[picode-onboarding] the setup window got a close request (focused=${!window.isDestroyed() && window.isFocused()}, visible=${!window.isDestroyed() && window.isVisible()}, windows=${BrowserWindow.getAllWindows().length}); skipping`);
-		deps.logService.info(`[picode-onboarding] close request origin: ${caller}`);
-		// Closing the window before the end is a skip: the editor offers to finish preparing the chat,
-		// and reminds of the steps the page last reported as unfinished.
-		const skipped = leavingIsSkip(mode, earlier);
-		writeOnboardingFlag(onboardingDataDir(deps), deps.productService.version, deps.logService, skipped, skipped ? setupPending : { ...setupPending, at: undefined });
-		finish({}, 'close-request');
-	});
-
-	// Reached when we destroyed it ourselves, or if it went away by some other route (a page
-	// crash destroys the renderer, not the window). Either way the gate settles here, once.
-	window.on('closed', () => {
-		if (currentWindow === window) {
-			unregisterIpc();
-			currentWindow = undefined;
-			currentMode = undefined;
-		}
-		settle(finishResult ?? {});
-	});
+		finish({}, 'editor-closed');
+	};
+	editor.once('closed', editorClosed);
 
 	window.webContents.on('render-process-gone', (_event, details) => {
 		deps.logService.warn(`[picode-onboarding] the setup window stopped (${details.reason}); uncovering the editor`);
@@ -527,7 +567,6 @@ export async function showOnboardingWindow(deps: OnboardingDeps, mode: Onboardin
 	unregisterIpc();
 	// The editor publishes its auth state in the settings file; watching it is what keeps the two
 	// surfaces in step while both are open — sign out in the editor and the card here says so.
-	const settingsFile = join(deps.environmentMainService.userDataPath, 'User', 'settings.json');
 	let lastEmail = `${readSignedInEmail(deps)}|${readSignedInPicture(deps)}`;
 	const watcher = setInterval(() => {
 		if (window.isDestroyed()) {
@@ -543,8 +582,6 @@ export async function showOnboardingWindow(deps: OnboardingDeps, mode: Onboardin
 			window.webContents.send(CHANNELS.accountState, { email, picture });
 		}
 	}, 1000);
-	window.on('closed', () => clearInterval(watcher));
-	void settingsFile;
 
 	const channels = registerIpc(deps, {
 		mode,
@@ -554,38 +591,9 @@ export async function showOnboardingWindow(deps: OnboardingDeps, mode: Onboardin
 		finish: result => finish(result, 'page'),
 	});
 
-	// Show on the first paint, and again after a successful load: a window that never paints
-	// would otherwise be an invisible window the owner cannot close.
-	//
-	// It is brought to the front on purpose. The setup is the first thing a new install has to
-	// say, and a window that opens *behind* whatever was already on screen is a window nobody
-	// answers — the editor then opens with the setup "skipped" and the owner never saw it.
-	// `setAlwaysOnTop` is dropped as soon as the page has focus, so it does not sit over the
-	// editor afterwards.
-	const reveal = (): void => {
-		if (window.isDestroyed()) {
-			return;
-		}
-		if (owner === undefined) {
-			window.setAlwaysOnTop(true);
-			// Opens maximized: the setup is the only thing on screen at that moment, and its steps
-			// (the model table, the galleries) read better with the room.
-			window.maximize();
-		}
-		window.show();
-		window.focus();
-		setTimeout(() => {
-			if (!window.isDestroyed()) {
-				window.setAlwaysOnTop(false);
-			}
-		}, 1500);
-	};
-	window.once('ready-to-show', reveal);
 	try {
-		await window.loadFile(join(resources, 'index.html'));
-		if (!window.isDestroyed() && !window.isVisible()) {
-			reveal();
-		}
+		await window.webContents.loadFile(join(resources, 'index.html'));
+		window.focus();
 		// Loaded without an error is not the same as painted: this says the page is on screen, and
 		// `bootstrap` below says its own script ran.
 		deps.logService.info('[picode-onboarding] the setup window is on screen');
@@ -595,8 +603,12 @@ export async function showOnboardingWindow(deps: OnboardingDeps, mode: Onboardin
 	}
 
 	try {
-		return await closed;
+		const result = await closed;
+		await new Promise(resolve => setTimeout(resolve, LEAVE_MS));
+		return result;
 	} finally {
+		clearInterval(watcher);
+		if (!editor.isDestroyed()) { editor.off('closed', editorClosed); }
 		// Cleaning up (the sync window above all) must never keep the editor covered: a few seconds
 		// at most, then it is uncovered and the cleanup finishes on its own.
 		const cleaned = await Promise.race([
@@ -606,9 +618,12 @@ export async function showOnboardingWindow(deps: OnboardingDeps, mode: Onboardin
 		if (!cleaned) {
 			deps.logService.warn('[picode-onboarding] the setup cleanup is taking too long; uncovering the editor anyway');
 		}
-		// Destroyed, not only hidden: a modal window keeps the editor blocked while it exists.
-		if (!window.isDestroyed()) { window.destroy(); }
-		if (owner && !owner.isDestroyed()) { owner.focus(); }
+		window.destroy();
+		if (currentWindow === window) {
+			unregisterIpc();
+			currentWindow = undefined;
+			currentMode = undefined;
+		}
 	}
 }
 
@@ -618,7 +633,7 @@ export async function showOnboardingWindow(deps: OnboardingDeps, mode: Onboardin
 
 interface IpcOptions {
 	readonly mode: OnboardingMode;
-	readonly window: BrowserWindow;
+	readonly window: SetupView;
 	readonly resources: string;
 	readonly connector: string;
 	readonly finish: (result: SetupWindowResult) => void;
@@ -728,9 +743,8 @@ function registerIpc(deps: OnboardingDeps, options: IpcOptions): { dispose: () =
 		const next = (snapshot as { layout?: unknown } | undefined)?.layout;
 		const previous = layout;
 		layout = next ?? layout;
-		const parent = options.window.isDestroyed() ? null : options.window.getParentWindow();
-		if (previous !== undefined && (next === 'agent' || next === 'editor') && next !== previous && parent) {
-			deps.onLayoutChange?.(next, parent.id);
+		if (previous !== undefined && (next === 'agent' || next === 'editor') && next !== previous && !options.window.isDestroyed()) {
+			deps.onLayoutChange?.(next, options.window.editor.id);
 		}
 	};
 
@@ -842,7 +856,7 @@ function registerIpc(deps: OnboardingDeps, options: IpcOptions): { dispose: () =
 	}));
 
 	ipcMain.handle(CHANNELS.chooseFolder, guard(async () => {
-		const picked = await dialog.showOpenDialog(options.window, {
+		const picked = await dialog.showOpenDialog(options.window.editor, {
 			title: 'Open a folder',
 			properties: ['openDirectory', 'createDirectory'],
 			buttonLabel: 'Open',
@@ -983,7 +997,6 @@ function registerIpc(deps: OnboardingDeps, options: IpcOptions): { dispose: () =
 		// The browser had focus while the owner approved; the window takes it back to show the result.
 		const bringBack = (): void => {
 			if (!options.window.isDestroyed()) {
-				options.window.show();
 				options.window.focus();
 			}
 		};
@@ -1045,7 +1058,7 @@ function registerIpc(deps: OnboardingDeps, options: IpcOptions): { dispose: () =
 		if (typeof url !== 'string' || !/^(https?:\/\/|git@)/.test(url.trim())) {
 			return { ok: false, error: 'that is not a repository address' };
 		}
-		const picked = await dialog.showOpenDialog(options.window, {
+		const picked = await dialog.showOpenDialog(options.window.editor, {
 			title: 'Choose where to clone',
 			properties: ['openDirectory', 'createDirectory'],
 			buttonLabel: 'Clone here',
@@ -1131,7 +1144,7 @@ export async function runSetupOverEditor(deps: OnboardingDeps, reason: 'first-ru
 /** The editor window a reopened setup belongs to: the focused one, else any visible editor. */
 function editorOwner(deps: OnboardingDeps): BrowserWindow | undefined {
 	const editor = (candidate: BrowserWindow | null | undefined): candidate is BrowserWindow =>
-		!!candidate && !candidate.isDestroyed() && candidate !== currentWindow && candidate.isVisible() && !deps.isSyncWindow?.(candidate.id);
+		!!candidate && !candidate.isDestroyed() && candidate.isVisible() && !deps.isSyncWindow?.(candidate.id);
 	const focused = BrowserWindow.getFocusedWindow();
 	return editor(focused) ? focused : BrowserWindow.getAllWindows().find(editor);
 }

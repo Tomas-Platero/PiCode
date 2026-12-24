@@ -1,6 +1,6 @@
-# resources/onboarding/ — 🧭 The setup window
+# resources/onboarding/ — 🧭 The setup
 
-The window PiCode shows **over the editor, which is already open underneath**: the account, the
+What PiCode shows **inside its own window, over the editor that is already open underneath**: the account, the
 layout, the model pi uses, the theme and where to start. On a first run and on an update the editor
 is covered (only the logo) until the setup is done, each choice is applied as it is made, and nothing
 restarts at the end (ADR-062 in `docs/DECISIONS.md`). The same page serves four situations; [`onboarding.js`](onboarding.js) reads
@@ -58,6 +58,14 @@ marks it with **!** and the summary paints it orange, but it does not block.
 - **Short motion** (≈200 ms) and **none** if the system asks for less motion
   (`prefers-reduced-motion`, at the end of `onboarding.css`).
 
+## 🤖 What PiCode says
+
+The bubble at the top (`COACH_SCENES`) is one short sentence per screen and, if it helps, a quieter
+second one. Both are there from the start and stay: nothing changes on its own while it is being read.
+Doing something gets a short reply in the same bubble. PiCode talks like a person beside you: everyday words
+(«an AI», not «a provider»), no explanation of how things work inside, and no nudging people to hurry or
+skip. The step itself has the details.
+
 ## ⌨️ Keys and buttons with a single meaning
 
 - **Skip setup** = open the editor now, keeping what has been chosen so far. It is on every step
@@ -80,8 +88,8 @@ marks it with **!** and the summary paints it orange, but it does not block.
   cancelled one.
 - **Credentials are never checked by default** when importing, and the window does not say they are
   encrypted because `auth.json` is not.
-- **The editor is always uncovered.** Closing the window, crashing or failing to load counts as
-  "skip".
+- **The editor is always uncovered.** Crashing or failing to load counts as "skip". Closing PiCode
+  halfway through a first run does not: the setup comes back on the next start.
 - **While the setup is up, only the setup writes.** The connector waits on
   `_picode.setup.whenDone` before it activates, and settings sync waits too. Anything new that
   writes the profile or talks to the person at start-up must wait with `whenPicodeSetupDone`.
@@ -103,7 +111,7 @@ search box, Escape, Skip, theme preview and the API key flow.
 DevTools protocol (look for the target whose URL contains `onboarding/index.html`). The three checks that
 matter:
 
-1. **Skip** and **X** always end with the editor uncovered and `onboarding.json` written.
+1. **Skip**, and the **×** it has when opened from the editor, always end with the editor uncovered and `onboarding.json` written.
 2. Without the file, the window appears again; with it, nothing new is created.
 3. `PICODE_ONBOARDING_CONNECTOR=<connector>/out … host.cjs state` answers JSON with the pi
    version: the backend working without the editor.

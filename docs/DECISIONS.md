@@ -2700,20 +2700,20 @@ Detalle: [`MOBILE-SYNC.md`](MOBILE-SYNC.md).
 
 ---
 
-## ADR-062 — The setup floats over the editor, which is already open
+## ADR-062 — The setup runs inside the editor's window, which is already open
 
 **Date:** 2026-12-24 · **Status:** accepted · **Supersedes:** "the setup runs before the editor exists" (and, in ADR-055, "the wizard runs before the editor")
 
-**Context:** «que abra el editor, se quede sin mostrar nada, y abra una ventana flotante que sea ese el onboarding […] Que no tenga que mandar luego todo al terminar y esperar que reinicie», «quiero que el editor cambie pero yo no lo vea hasta el final».
+**Context:** «que abra el editor, se quede sin mostrar nada, y abra una ventana flotante que sea ese el onboarding […] Que no tenga que mandar luego todo al terminar y esperar que reinicie», «quiero que el editor cambie pero yo no lo vea hasta el final». After seeing it as a floating window: «quiero una ventana PROPIA del editor», «haz que sea a pantalla completa».
 
 **What is decided.**
-- **The editor opens first, covered.** On a first run and after a major version change, the window loads with a cover that shows only the logo; the setup is a modal child of it.
+- **The editor opens first, covered.** On a first run and after a major version change, the window loads with a cover that shows only the logo. The setup fills that same window below its title bar (a view of its own, not another window), so PiCode can still be moved, resized and closed.
 - **Choices are applied as they are made.** Theme, account and layout reach the open editor at once (the layout through a message from the main process, because a setting written from outside does not move a window).
 - **One writer at a time.** PiCode's connector and settings sync do not start until the setup is done, so the profile, the packages and the sync account have a single writer. They then read everything that was chosen.
 - **The language comes first.** It is fixed when the program starts, so on a first run the computer's language is downloaded and applied before any window opens, with a restart nobody sees. A different language picked in the setup is offered at the end with the editor's own restart question.
 - **Finishing lifts the cover.** A folder chosen there opens in the same window, still covered while it loads.
 
-**Consequences.** The very first start takes a few seconds longer to show a window when the computer is not in English (15 s at most without a network). Agent packages and queued extensions install right after finishing. Closing or crashing the setup still uncovers the editor.
+**Consequences.** The very first start takes a few seconds longer to show a window when the computer is not in English (15 s at most without a network). Agent packages and queued extensions install right after finishing. A setup that crashes or fails to load still uncovers the editor. Closing PiCode halfway through a first run does not count as done: the setup is there again on the next start. Opened later from the editor, it has a × that goes back.
 
 **Reversal.** Call the setup before `openFirstWindow` again; the cover and the waits do nothing without it.
 

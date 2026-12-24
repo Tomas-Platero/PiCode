@@ -601,6 +601,8 @@ function renderRail() {
 		}
 	}
 	patch($('steps'), rows);
+	$('close').title = t('closeSetup');
+	$('close').setAttribute('aria-label', t('closeSetup'));
 	$('rail-subtitle').textContent = t('railSubtitle');
 	$('steps').setAttribute('aria-label', t('railSubtitle'));
 }
@@ -704,27 +706,27 @@ let shownStep = -1;
  * The coach: PiCode explains each screen in a speech bubble
  * ------------------------------------------------------------------ */
 
-const coach = { key: undefined, lines: [], index: 0, reaction: undefined, arrival: undefined, greeted: false, text: '', typed: 0, timer: undefined, wait: undefined, waitLeft: undefined, waitStart: 0, hover: false, quiet: false, pending: undefined, model: undefined, parts: undefined };
+const coach = { key: undefined, lines: [], reaction: undefined, arrival: undefined, greeting: undefined, text: '', timer: undefined, quiet: false, pending: undefined, model: undefined, parts: undefined };
 
-/** What PiCode says on each screen, one bubble after another. */
+/** What PiCode says on each screen: the sentence that matters and, if it helps, a quieter one under it. */
 const COACH_SCENES = {
-	coachWelcome: ['coachWelcome', 'coachWelcome2', 'coachWelcome3'],
-	coachSignedIn: ['coachSignedIn', 'coachSignedIn2'],
+	coachWelcome: ['coachWelcome', 'coachWelcome2'],
+	coachSignedIn: ['coachSignedIn'],
 	coachReady: ['coachReady', 'coachReady2'],
 	coachCloud: ['coachCloud', 'coachCloud2'],
 	coachConflicts: ['coachConflicts'],
-	coachImport: ['coachImport', 'coachImport2'],
-	coachLayout: ['coachLayout', 'coachLayout2', 'coachLayout3'],
-	coachAgent: ['coachAgent', 'coachAgent3'],
-	coachModel: ['coachAgent2', 'coachModel2'],
-	coachGentle: ['coachGentle', 'coachGentle2'],
-	coachMemory: ['coachGentle3', 'coachMemory2'],
+	coachImport: ['coachImport'],
+	coachLayout: ['coachLayout'],
+	coachAgent: ['coachAgent', 'coachAgent2'],
+	coachModel: ['coachModel', 'coachModel2'],
+	coachGentle: ['coachGentle'],
+	coachMemory: ['coachMemory', 'coachMemory2'],
 	coachYou: ['coachYou', 'coachYou2'],
-	coachAddons: ['coachAddons', 'coachAddons2'],
+	coachAddons: ['coachAddons'],
 	coachAddonsExt: ['coachAddonsExt', 'coachAddonsExt2'],
-	coachLook: ['coachLook', 'coachLook2', 'coachLook3'],
-	coachDone: ['coachDone', 'coachDone2'],
-	coachDoneMissing: ['coachDoneMissing', 'coachDoneMissing2'],
+	coachLook: ['coachLook', 'coachLook2'],
+	coachDone: ['coachDone'],
+	coachDoneMissing: ['coachDoneMissing'],
 };
 
 /** Which conversation fits the screen the person is looking at. */
@@ -821,36 +823,15 @@ function coachReaction() {
 function buildCoach(host) {
 	const mark = robotMark();
 	const spoken = el('span', { class: 'coach-spoken', 'aria-live': 'polite' });
-	const ghost = el('span', { class: 'coach-ghost', 'aria-hidden': 'true' });
-	const typed = el('span', { class: 'coach-typed', 'aria-hidden': 'true' });
+	const words = el('div', { class: 'coach-words', 'aria-hidden': 'true' });
 	const close = el('button', { type: 'button', class: 'coach-close', text: '×' });
-	const nav = el('div', { class: 'coach-nav' });
-	const bubble = el('div', { class: 'coach-bubble' }, el('div', { class: 'coach-text' }, ghost, typed), spoken, nav, close);
+	const bubble = el('div', { class: 'coach-bubble' }, words, spoken, close);
 	const face = el('button', { type: 'button', class: 'coach-face' }, mark);
 	bubble.addEventListener('click', event => {
-		if (event.target.closest('button')) { return; }
-		if (coach.typed < coach.text.length) {
-			finishTalking();
-		} else {
-			coachNext();
-		}
-	});
-	bubble.addEventListener('mouseenter', () => {
-		coach.hover = true;
-		host.classList.add('paused');
-		if (coach.waitLeft !== undefined) {
-			clearTimeout(coach.wait);
-			coach.waitLeft = Math.max(0, coach.waitLeft - (Date.now() - coach.waitStart));
-		}
-	});
-	bubble.addEventListener('mouseleave', () => {
-		coach.hover = false;
-		host.classList.remove('paused');
-		waitThenContinue();
+		if (!event.target.closest('button')) { finishTalking(); }
 	});
 	close.addEventListener('click', () => {
 		finishTalking();
-		clearTimeout(coach.wait);
 		coach.quiet = true;
 		host.classList.add('quiet');
 	});
@@ -860,116 +841,59 @@ function buildCoach(host) {
 		speak();
 	});
 	host.append(face, bubble);
-	return { host, mark, bubble, spoken, ghost, typed, nav, close, face };
+	return { host, mark, bubble, spoken, words, close, face };
 }
 
-function coachLine() {
-	return coach.reaction ?? coach.lines[coach.index];
+/** What is on the bubble: a reply to what was just done, a greeting and the screen's line, or the screen's lines. */
+function coachLines() {
+	if (coach.reaction !== undefined) { return [coach.reaction]; }
+	return (coach.greeting !== undefined ? [coach.greeting, coach.lines[0]] : coach.lines);
 }
 
-function coachGoTo(index) {
-	coach.reaction = undefined;
-	coach.index = Math.max(0, Math.min(index, coach.lines.length - 1));
-	speak();
-}
+/** How long after one word the next one shows. */
+const WORD_MS = 45;
 
-/** The next bubble of this screen; after a reply to a choice, the conversation carries on where it was. */
-function coachNext() {
-	if (coach.reaction !== undefined) {
-		coach.reaction = undefined;
-		// After a greeting the screen's first line has not been said yet.
-		if (coach.greeted) { coach.greeted = false; } else if (coach.index < coach.lines.length - 1) { coach.index++; }
-		speak();
-		return;
-	}
-	if (coach.index < coach.lines.length - 1) {
-		coachGoTo(coach.index + 1);
-	}
-}
-
-/** Leaves time to read the bubble, then goes on by itself; the current dot fills up meanwhile, and hovering the bubble holds both. */
-function waitThenContinue() {
-	clearTimeout(coach.wait);
-	if (coach.quiet || coach.hover || coach.typed < coach.text.length || coach.reaction !== undefined || coach.index >= coach.lines.length - 1) {
-		return;
-	}
-	if (coach.waitLeft === undefined) {
-		coach.waitLeft = 2200 + Array.from(coach.text).length * 40;
-		const fill = coach.parts.nav.querySelector('.coach-dot.current .coach-fill');
-		if (fill) {
-			fill.style.animationDuration = `${coach.waitLeft}ms`;
-			fill.classList.add('run');
-		}
-	}
-	coach.waitStart = Date.now();
-	coach.wait = setTimeout(coachNext, coach.waitLeft);
-}
-
-function renderCoachNav() {
-	const { nav } = coach.parts;
-	const many = coach.lines.length > 1;
-	nav.hidden = !many;
-	if (!many) { nav.replaceChildren(); return; }
-	const current = coach.reaction === undefined ? coach.index : -1;
-	const dots = coach.lines.map((_, index) => el('button', {
-		type: 'button', class: `coach-dot${index === current ? ' current' : ''}${index < current ? ' read' : ''}`, 'aria-label': `${index + 1} / ${coach.lines.length}`,
-		onclick: () => coachGoTo(index),
-	}, index === current ? el('span', { class: `coach-fill${index === coach.lines.length - 1 ? ' full' : ''}` }) : undefined));
-	const more = coach.reaction !== undefined || coach.index < coach.lines.length - 1;
-	nav.replaceChildren(...dots);
-	if (more) {
-		nav.append(el('button', { type: 'button', class: 'coach-next', text: `${t('coachNext')} ›`, onclick: () => coachNext() }));
-	}
-}
-
-function finishTalking() {
-	clearTimeout(coach.timer);
-	if (!coach.parts) { return; }
-	coach.typed = coach.text.length;
-	coach.parts.typed.textContent = coach.text;
-	coach.parts.mark.classList.remove('talking');
-	waitThenContinue();
-}
-
+/** The whole text is there from the start; its words show one after another while the mark talks. */
 function speak() {
-	renderCoachNav();
-	say(t(coachLine()));
-}
-
-/** Types the line out while the mark talks; with reduced motion it is simply there. */
-function say(text) {
-	const parts = coach.parts;
+	const { mark, bubble, spoken, words } = coach.parts;
+	const lines = coachLines().map(key => t(key));
+	coach.text = lines.join(' ');
 	clearTimeout(coach.timer);
-	clearTimeout(coach.wait);
-	coach.text = text;
-	coach.typed = 0;
-	coach.waitLeft = undefined;
-	parts.ghost.textContent = text;
-	parts.spoken.textContent = text;
-	parts.typed.textContent = '';
-	parts.bubble.classList.remove('coach-pop');
-	void parts.bubble.offsetWidth;
-	parts.bubble.classList.add('coach-pop');
+	let count = 0;
+	const splitter = new Intl.Segmenter(language, { granularity: 'word' });
+	words.replaceChildren(...lines.map((line, index) => {
+		// Punctuation and spaces go with the word before them, so a line never starts with a comma.
+		const pieces = [];
+		for (const { segment, isWordLike } of splitter.segment(line)) {
+			if (isWordLike || pieces.length === 0) { pieces.push(segment); } else { pieces[pieces.length - 1] += segment; }
+		}
+		const row = el('p', { class: index === 0 ? 'coach-main' : 'coach-more' }, ...pieces.map(text => {
+			const word = el('span', { class: 'coach-word', text });
+			word.style.animationDelay = `${120 + count * WORD_MS}ms`;
+			count++;
+			return word;
+		}));
+		// A breath between the two sentences.
+		count += 6;
+		return row;
+	}));
+	spoken.textContent = coach.text;
+	bubble.classList.remove('said', 'coach-pop');
+	void bubble.offsetWidth;
+	bubble.classList.add('coach-pop');
 	if (coach.quiet || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
 		finishTalking();
 		return;
 	}
-	const letters = Array.from(text);
-	const next = () => {
-		coach.typed++;
-		parts.typed.textContent = letters.slice(0, coach.typed).join('');
-		if (coach.typed >= letters.length) {
-			coach.typed = text.length;
-			parts.mark.classList.remove('talking');
-			waitThenContinue();
-			return;
-		}
-		const last = letters[coach.typed - 1];
-		const pause = '.!?。！？'.includes(last) ? 260 : ',:;，、：'.includes(last) ? 120 : 22;
-		parts.mark.classList.toggle('talking', pause === 22);
-		coach.timer = setTimeout(next, pause);
-	};
-	coach.timer = setTimeout(next, 250);
+	mark.classList.add('talking');
+	coach.timer = setTimeout(finishTalking, 120 + count * WORD_MS);
+}
+
+/** Every word at once, and the mark stops talking. */
+function finishTalking() {
+	clearTimeout(coach.timer);
+	coach.parts?.bubble.classList.add('said');
+	coach.parts?.mark.classList.remove('talking');
 }
 
 function renderCoach() {
@@ -985,11 +909,10 @@ function renderCoach() {
 		const moved = coach.key !== undefined;
 		coach.key = key;
 		coach.lines = COACH_SCENES[key];
-		coach.index = 0;
+		coach.reaction = undefined;
 		// Arriving for a reason (a step jumped over, one the chat needs, where the last setup stopped):
-		// PiCode says it first, then the usual explanation follows.
-		coach.reaction = coach.arrival;
-		coach.greeted = coach.arrival !== undefined;
+		// PiCode says it first, with the screen's own line under it.
+		coach.greeting = coach.arrival;
 		coach.arrival = undefined;
 		if (moved) { coach.parts.mark.dispatchEvent(new Event('mouseenter')); }
 		speak();
@@ -1001,7 +924,7 @@ function renderCoach() {
 		speak();
 		return;
 	}
-	if (t(coachLine()) !== coach.text) {
+	if (coachLines().map(line => t(line)).join(' ') !== coach.text) {
 		speak();
 	}
 }
@@ -3295,7 +3218,11 @@ async function finish(skipped) {
 				clearTimeout(limit);
 			}
 		}
-		await window.picode.finish({ skipped: skipped === true, folder: state.folder, pending: pendingSteps(), ...progressSteps() });
+		document.body.classList.add('leaving');
+		const answer = await window.picode.finish({ skipped: skipped === true, folder: state.folder, pending: pendingSteps(), ...progressSteps() });
+		if (answer?.ok === false) {
+			document.body.classList.remove('leaving');
+		}
 	});
 }
 
@@ -3322,6 +3249,7 @@ $('back').addEventListener('click', () => {
 });
 // Skip has one meaning everywhere: open the editor now, with whatever is already chosen.
 $('skip').addEventListener('click', () => void finish(true));
+$('close').addEventListener('click', () => void finish(true));
 $('notice-close').addEventListener('click', () => setNotice(undefined));
 
 /*
