@@ -144,7 +144,7 @@ export class PicodeMcpServersWidget extends Disposable implements IAICustomizati
 		this._register(addButton.onDidClick(() => { void this.runCommand(ADD_SERVER_COMMAND); }));
 
 		this.emptyContainer = DOM.append(this.root, $('.picode-mcp-empty'));
-		this.emptyContainer.textContent = localize('picodeMcpSectionEmpty', "No MCP servers configured. Click \"+ Add MCP Server\" to connect external capabilities.");
+		this.emptyContainer.textContent = localize('picodeMcpSectionEmpty', 'No MCP servers yet. Use Add MCP Server to give PiCode more tools.');
 
 		this.rowsContainer = DOM.append(this.root, $('.picode-mcp-rows'));
 
@@ -269,9 +269,9 @@ export class PicodeMcpServersWidget extends Disposable implements IAICustomizati
 		const subtitle = DOM.append(text, $('.picode-mcp-card-sub'));
 		subtitle.textContent = subtitleParts.join(' · ');
 		subtitle.title = row.origin === 'project'
-			? localize('picodeMcpSectionProjectTooltip', "Declared in this project's .pi/mcp.json. PiCode loads it for trusted projects; edit it in the project, not here.")
+			? localize('picodeMcpSectionProjectTooltip', 'This server comes with the project. Change it in the project\'s files, not here.')
 			: row.origin === 'discovered'
-				? localize('picodeMcpSectionDiscoveredTooltip', "Added to the live session by an extension or package. It has no entry here to edit or remove.")
+				? localize('picodeMcpSectionDiscoveredTooltip', 'An extension or package added this server while the chat runs, so it can\'t be changed or removed here.')
 				: subtitle.textContent;
 
 		// The badge says one of three things, and nothing else.
@@ -280,18 +280,18 @@ export class PicodeMcpServersWidget extends Disposable implements IAICustomizati
 		if (row.on === undefined) {
 			badge.classList.add('muted');
 			badge.textContent = localize('picodeMcpSectionUnknown', "Unknown");
-			badge.title = localize('picodeMcpSectionUnknownTooltip', "We couldn't read this server's state.");
+			badge.title = localize('picodeMcpSectionUnknownTooltip', 'PiCode couldn\'t check this server.');
 		} else if (!row.on) {
 			badge.classList.add('muted');
 			badge.textContent = localize('picodeMcpSectionBadgeDisabled', "Disabled");
 		} else if (row.signIn === 'needed') {
 			badge.classList.add('warn');
-			badge.textContent = localize('picodeMcpSectionBadgeSignIn', "Needs Sign-In");
-			badge.title = localize('picodeMcpSectionNeedsSignInTooltip', "PiCode has no sign-in stored for this server, so it can't use it yet. Use Sign in: a browser window opens, and the sign-in stays in PiCode.");
+			badge.textContent = localize('picodeMcpSectionBadgeSignIn', 'Needs sign-in');
+			badge.title = localize('picodeMcpSectionNeedsSignInTooltip', 'Sign in so PiCode can use this server. A browser window opens, and the sign-in stays in PiCode.');
 		} else if (row.signIn === 'unknown') {
 			badge.classList.add('muted');
 			badge.textContent = localize('picodeMcpSectionBadgeUnknownSignIn', "Active · sign-in unknown");
-			badge.title = localize('picodeMcpSectionSignInUnknownTooltip', "We couldn't tell whether PiCode can sign in to this server.");
+			badge.title = localize('picodeMcpSectionSignInUnknownTooltip', 'PiCode couldn\'t tell whether it can sign in to this server.');
 		} else {
 			badge.classList.add('ok');
 			badge.textContent = localize('picodeMcpSectionBadgeActive', "Active");
@@ -311,7 +311,7 @@ export class PicodeMcpServersWidget extends Disposable implements IAICustomizati
 		if (row.on !== false && row.signIn === 'needed') {
 			const signInButton = disposables.add(new Button(actions, defaultButtonStyles));
 			signInButton.label = localize('picodeMcpSectionSignIn', "Sign in");
-			signInButton.setTitle(localize('picodeMcpSectionSignInTooltip', "Sign in to this server: a browser window opens, and the sign-in stays in PiCode."));
+			signInButton.setTitle(localize('picodeMcpSectionSignInTooltip', 'Sign in to this server. A browser window opens, and the sign-in stays in PiCode.'));
 			disposables.add(signInButton.onDidClick(() => { void this.runCommand(SIGN_IN_SERVER_COMMAND, row.name); }));
 		} else if (row.on !== undefined) {
 			const toggle = DOM.append(actions, $('label.picode-mcp-switch'));

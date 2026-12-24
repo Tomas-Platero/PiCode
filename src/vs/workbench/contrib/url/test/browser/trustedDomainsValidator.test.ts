@@ -30,13 +30,9 @@ suite('OpenerValidatorContributions', () => {
 			undefined!,
 			undefined!,
 			undefined!,
-			undefined!,
-			undefined!,
-			undefined!,
-			undefined!,
-			undefined!,
 			workspaceTrustManagementService,
 			workspaceTrustRequestService,
+			undefined!,
 			undefined!,
 		);
 

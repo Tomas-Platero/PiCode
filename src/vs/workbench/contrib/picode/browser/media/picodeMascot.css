@@ -429,3 +429,209 @@
 		animation: none;
 	}
 }
+
+/* Asking: it pops in, tilts its head to wonder, blinks, waves the raised hand and the question mark bobs. */
+.picode-mascot.asking svg {
+	animation: picode-mascot-arrive 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.picode-mascot.asking .mascot-body {
+	transform-box: fill-box;
+	transform-origin: 50% 100%;
+	animation: picode-mascot-wonder 3s ease-in-out 0.5s infinite;
+}
+
+.picode-mascot.asking .mascot-eyes {
+	transform-box: fill-box;
+	transform-origin: 50% 50%;
+	animation: picode-mascot-blink 3.4s ease-in-out infinite;
+}
+
+.picode-mascot.asking .mascot-bubble {
+	transform-box: fill-box;
+	transform-origin: 0% 100%;
+	animation: picode-mascot-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) 0.25s both, picode-mascot-throb 2s ease-in-out 0.8s infinite;
+}
+
+.picode-mascot.asking .mascot-question {
+	transform-box: fill-box;
+	transform-origin: 50% 100%;
+	animation: picode-mascot-bob 1.2s ease-in-out 0.7s infinite;
+}
+
+.picode-mascot.asking .mascot-raise {
+	transform-box: fill-box;
+	transform-origin: 0% 100%;
+	animation: picode-mascot-raise 1.6s ease-in-out 0.6s infinite;
+}
+
+@keyframes picode-mascot-arrive {
+	from { transform: translateY(30%) scale(0.6); opacity: 0; }
+	to { transform: none; opacity: 1; }
+}
+
+@keyframes picode-mascot-wonder {
+	0%, 100% { transform: rotate(0); }
+	30% { transform: rotate(-7deg); }
+	60% { transform: rotate(4deg); }
+}
+
+@keyframes picode-mascot-throb {
+	0%, 100% { transform: scale(1); }
+	50% { transform: scale(1.08); }
+}
+
+@keyframes picode-mascot-pop {
+	from { transform: scale(0.2); opacity: 0; }
+	to { transform: scale(1); opacity: 1; }
+}
+
+@keyframes picode-mascot-bob {
+	0%, 100% { transform: translateY(0) rotate(0); }
+	50% { transform: translateY(-18%) rotate(-12deg); }
+}
+
+@keyframes picode-mascot-raise {
+	0%, 100% { transform: rotate(0); }
+	25% { transform: rotate(-16deg); }
+	50% { transform: rotate(8deg); }
+	75% { transform: rotate(-10deg); }
+}
+
+.picode-still .picode-mascot.asking *,
+.monaco-reduce-motion .picode-mascot.asking * {
+	animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.picode-mascot.asking * {
+		animation: none;
+	}
+}
+
+/* Extensions: the arm points, the missing piece flies in from the hand and snaps into the gap, the grid flashes. */
+.picode-mascot.extensions .mascot-eyes {
+	animation: picode-mascot-watch-piece 4.4s ease-in-out infinite;
+}
+
+.picode-mascot.extensions .mascot-point {
+	transform-box: fill-box;
+	transform-origin: 0% 100%;
+	animation: picode-mascot-point-piece 4.4s ease-in-out infinite;
+}
+
+.picode-mascot.extensions .mascot-piece {
+	transform-box: fill-box;
+	transform-origin: 50% 50%;
+	animation: picode-mascot-snap 4.4s cubic-bezier(0.34, 1.4, 0.64, 1) infinite;
+}
+
+.picode-mascot.extensions .mascot-slot {
+	animation: picode-mascot-slot 4.4s ease-in-out infinite;
+}
+
+.picode-mascot.extensions .mascot-grid {
+	transform-box: fill-box;
+	transform-origin: 50% 50%;
+	animation: picode-mascot-click 4.4s ease-out infinite;
+}
+
+@keyframes picode-mascot-watch-piece {
+	0%, 10% { transform: translate(24px, 10px); }
+	35%, 80% { transform: translate(40px, -16px); }
+	100% { transform: translate(24px, 10px); }
+}
+
+@keyframes picode-mascot-point-piece {
+	0%, 15% { transform: rotate(0); }
+	30% { transform: rotate(-10deg); }
+	45%, 100% { transform: rotate(0); }
+}
+
+@keyframes picode-mascot-snap {
+	0%, 12% { transform: translate(-200px, -30px) scale(0.5) rotate(-18deg); opacity: 0; }
+	18% { opacity: 1; }
+	40%, 82% { transform: none; opacity: 1; }
+	92%, 100% { transform: translateY(-30px) scale(0.9); opacity: 0; }
+}
+
+@keyframes picode-mascot-slot {
+	0%, 30% { opacity: 1; }
+	40%, 85% { opacity: 0; }
+	100% { opacity: 1; }
+}
+
+@keyframes picode-mascot-click {
+	0%, 39% { transform: scale(1); }
+	44% { transform: scale(1.05); }
+	52%, 100% { transform: scale(1); }
+}
+
+/* Connectors: the plug goes in, the light turns green, the signal waves go out, then it unplugs and tries again. */
+.picode-mascot.connectors .mascot-plug {
+	animation: picode-mascot-plug 4s ease-in-out infinite;
+}
+
+.picode-mascot.connectors .mascot-eyes {
+	animation: picode-mascot-watch-plug 4s ease-in-out infinite;
+}
+
+.picode-mascot.connectors .mascot-light {
+	animation: picode-mascot-light 4s ease-in-out infinite;
+}
+
+.picode-mascot.connectors .mascot-app {
+	transform-box: fill-box;
+	transform-origin: 0% 50%;
+	animation: picode-mascot-jolt 4s ease-out infinite;
+}
+
+.picode-mascot.connectors .mascot-signal path {
+	opacity: 0;
+	animation: picode-mascot-signal 4s ease-out infinite;
+}
+
+.picode-mascot.connectors .mascot-signal .outer {
+	animation-delay: 0.2s;
+}
+
+@keyframes picode-mascot-plug {
+	0%, 12% { transform: translateX(0); }
+	28%, 78% { transform: translateX(60px); }
+	90%, 100% { transform: translateX(0); }
+}
+
+@keyframes picode-mascot-watch-plug {
+	0%, 20% { transform: translate(28px, 14px); }
+	32%, 80% { transform: translate(40px, -10px); }
+	100% { transform: translate(28px, 14px); }
+}
+
+@keyframes picode-mascot-light {
+	0%, 28% { fill: #5B6B85; }
+	32%, 78% { fill: #22c55e; }
+	84%, 100% { fill: #5B6B85; }
+}
+
+@keyframes picode-mascot-jolt {
+	0%, 27% { transform: translateX(0); }
+	30% { transform: translateX(10px); }
+	36%, 100% { transform: translateX(0); }
+}
+
+@keyframes picode-mascot-signal {
+	0%, 32% { opacity: 0; }
+	42% { opacity: 1; }
+	60%, 100% { opacity: 0; }
+}
+
+.picode-still .picode-mascot:is(.extensions, .connectors) *,
+.monaco-reduce-motion .picode-mascot:is(.extensions, .connectors) * {
+	animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.picode-mascot:is(.extensions, .connectors) * {
+		animation: none;
+	}
+}

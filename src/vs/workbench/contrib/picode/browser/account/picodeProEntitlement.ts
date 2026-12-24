@@ -105,7 +105,7 @@ registerProFeature({
 });
 registerProFeature({
 	id: 'connections',
-	label: localize('picodeProFeatureConnections', "Connections"),
+	label: localize('picodeProFeatureConnections', "GitHub and Jira"),
 	description: localize('picodeProFeatureConnectionsDescription', "Bring the issues of GitHub and Jira into the chat."),
 	icon: Codicon.plug,
 	available: true,

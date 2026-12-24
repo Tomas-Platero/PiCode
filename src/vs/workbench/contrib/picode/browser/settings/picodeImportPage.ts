@@ -46,7 +46,7 @@ aiCustomizationManagementSectionRegistry.register({
 		const commandService = accessor.get(ICommandService);
 		const page = instantiationService.createInstance(PicodeSettingsPage, container,
 			localize('picodeImportLabel', "Import"),
-			localize('picodeImportLead', "Already set up somewhere else? Bring it with you. You pick exactly what comes over, and whatever you already have in PiCode stays as it is."));
+			localize('picodeImportLead', 'Bring your setup from another app. You choose what comes over, and what you already have in PiCode stays as it is.'));
 
 		const sources: IImportSource[] = [
 			{

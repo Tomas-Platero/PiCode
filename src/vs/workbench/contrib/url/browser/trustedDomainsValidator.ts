@@ -4,41 +4,32 @@
  *--------------------------------------------------------------------------------------------*/
 
 import { Schemas, matchesScheme } from '../../../../base/common/network.js';
-import Severity from '../../../../base/common/severity.js';
 import { URI } from '../../../../base/common/uri.js';
 import { localize } from '../../../../nls.js';
 import { IClipboardService } from '../../../../platform/clipboard/common/clipboardService.js';
 import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
-import { IDialogService } from '../../../../platform/dialogs/common/dialogs.js';
 import { IInstantiationService } from '../../../../platform/instantiation/common/instantiation.js';
 import { IOpenerService, OpenOptions } from '../../../../platform/opener/common/opener.js';
-import { IProductService } from '../../../../platform/product/common/productService.js';
-import { IQuickInputService } from '../../../../platform/quickinput/common/quickInput.js';
-import { IStorageService } from '../../../../platform/storage/common/storage.js';
-import { ITelemetryService } from '../../../../platform/telemetry/common/telemetry.js';
+import { IStorageService, StorageScope, StorageTarget } from '../../../../platform/storage/common/storage.js';
 import { IWorkspaceTrustManagementService, IWorkspaceTrustRequestService } from '../../../../platform/workspace/common/workspaceTrust.js';
 import { IWorkbenchContribution } from '../../../common/contributions.js';
 import { ITrustedDomainService } from './trustedDomainService.js';
-import { isURLDomainTrusted } from '../../../../platform/url/common/trustedDomains.js';
-import { configureOpenerTrustedDomainsHandler, readStaticTrustedDomains } from './trustedDomains.js';
-import { IEditorService } from '../../../services/editor/common/editorService.js';
+import { readStaticTrustedDomains, TRUSTED_DOMAINS_CONTENT_STORAGE_KEY, TRUSTED_DOMAINS_STORAGE_KEY } from './trustedDomains.js';
+import { IWorkbenchLayoutService } from '../../../services/layout/browser/layoutService.js';
+import { showPicodeOpenLink } from '../../picode/browser/picodeOpenLink.js';
 
 export class OpenerValidatorContributions implements IWorkbenchContribution {
 
 	constructor(
 		@IOpenerService private readonly _openerService: IOpenerService,
 		@IStorageService private readonly _storageService: IStorageService,
-		@IDialogService private readonly _dialogService: IDialogService,
-		@IProductService private readonly _productService: IProductService,
-		@IQuickInputService private readonly _quickInputService: IQuickInputService,
-		@IEditorService private readonly _editorService: IEditorService,
 		@IClipboardService private readonly _clipboardService: IClipboardService,
-		@ITelemetryService private readonly _telemetryService: ITelemetryService,
 		@IInstantiationService private readonly _instantiationService: IInstantiationService,
 		@IConfigurationService private readonly _configurationService: IConfigurationService,
 		@IWorkspaceTrustManagementService private readonly _workspaceTrustService: IWorkspaceTrustManagementService,
 		@IWorkspaceTrustRequestService private readonly _workspaceTrustRequestService: IWorkspaceTrustRequestService,
 		@ITrustedDomainService private readonly _trustedDomainService: ITrustedDomainService,
+		@IWorkbenchLayoutService private readonly _layoutService: IWorkbenchLayoutService,
 	) {
 		this._openerService.registerValidator({ shouldOpen: (uri, options) => this.validateLink(uri, options) });
 	}
@@ -89,58 +80,29 @@ export class OpenerValidatorContributions implements IWorkbenchContribution {
 				formattedLink += linkTail.charAt(0) + '...' + linkTail.substring(linkTail.length - linkTailLengthToKeep + 1);
 			}
 
-			const { result } = await this._dialogService.prompt<boolean>({
-				type: Severity.Info,
-				message: localize(
-					'openExternalLinkAt',
-					'Do you want {0} to open the external website?',
-					this._productService.nameShort
-				),
-				detail: typeof originalResource === 'string' ? originalResource : formattedLink,
-				buttons: [
-					{
-						label: localize({ key: 'open', comment: ['&& denotes a mnemonic'] }, '&&Open'),
-						run: () => true
-					},
-					{
-						label: localize({ key: 'copy', comment: ['&& denotes a mnemonic'] }, '&&Copy'),
-						run: () => {
-							this._clipboardService.writeText(typeof originalResource === 'string' ? originalResource : resourceUri.toString(true));
-							return false;
-						}
-					},
-					{
-						label: localize({ key: 'configureTrustedDomains', comment: ['&& denotes a mnemonic'] }, 'Configure &&Trusted Domains'),
-						run: async () => {
-							const { trustedDomains, } = this._instantiationService.invokeFunction(readStaticTrustedDomains);
-							const domainToOpen = `${scheme}://${authority}`;
-							const pickedDomains = await configureOpenerTrustedDomainsHandler(
-								trustedDomains,
-								domainToOpen,
-								resourceUri,
-								this._quickInputService,
-								this._storageService,
-								this._editorService,
-								this._telemetryService,
-							);
-							// Trust all domains
-							if (pickedDomains.indexOf('*') !== -1) {
-								return true;
-							}
-							// Trust current domain
-							if (isURLDomainTrusted(resourceUri, pickedDomains)) {
-								return true;
-							}
-							return false;
-						}
-					}
-				],
-				cancelButton: {
-					run: () => false
-				}
+			// PiCode: its own window instead of the system dialog.
+			const fullLink = typeof originalResource === 'string' ? originalResource : resourceUri.toString(true);
+			const { answer, trustSite } = await showPicodeOpenLink({
+				container: this._layoutService.activeContainer,
+				host: authority,
+				link: typeof originalResource === 'string' ? originalResource : formattedLink,
 			});
-
-			return result;
+			if (answer === 'copy') {
+				await this._clipboardService.writeText(fullLink);
+				return false;
+			}
+			if (answer !== 'open') {
+				return false;
+			}
+			if (trustSite) {
+				const { trustedDomains } = this._instantiationService.invokeFunction(readStaticTrustedDomains);
+				const site = `${scheme}://${authority}`;
+				if (!trustedDomains.includes(site)) {
+					this._storageService.remove(TRUSTED_DOMAINS_CONTENT_STORAGE_KEY, StorageScope.APPLICATION);
+					this._storageService.store(TRUSTED_DOMAINS_STORAGE_KEY, JSON.stringify([...trustedDomains, site]), StorageScope.APPLICATION, StorageTarget.USER);
+				}
+			}
+			return true;
 		}
 	}
 }

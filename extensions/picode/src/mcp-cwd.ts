@@ -30,6 +30,11 @@ import { statSync } from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import * as crypto from 'node:crypto';
+import * as fs from 'node:fs';
+import { googleScopesOf } from './google-plugins.ts';
+import { offerConfirmations } from './mcp-confirm.ts';
+import { encrypted, lazy, noVault, routed, sharedVaultKey, VAULT_FILE, vaultProfile, type CredentialStore } from './token-vault.ts';
 
 /** The server config this guard reads, reduced to the fields that decide the directory. */
 export interface McpServerEntryConfig {
@@ -55,7 +60,7 @@ interface McpRuntimeModule {
 }
 
 interface McpExtensionModule {
-	createMcpExtension: (options?: { createTransport?: McpTransportFactory }) => (pi: unknown) => void | Promise<void>;
+	createMcpExtension: (options?: { createTransport?: McpTransportFactory; credentials?: unknown }) => (pi: unknown) => void | Promise<void>;
 }
 
 /**
@@ -135,6 +140,46 @@ export function createCwdSafeTransport(deps: {
 }
 
 /**
+ * The agent's own store, with the sign-ins of Google's plugins encrypted. Only PiCode's own profile is
+ * affected: with the external agent, and for servers the person wrote in `mcp.json`, nothing changes.
+ */
+async function credentialStore(sdkEntry: string): Promise<CredentialStore | undefined> {
+	const profile = vaultProfile();
+	if (profile === undefined) {
+		return undefined;
+	}
+	const key = await sharedVaultKey();
+	const dist = path.dirname(sdkEntry);
+	const [oauth, storage, config] = await Promise.all([
+		importPiModule<{ McpOAuthCredentialStore: new (backend?: unknown, lockDir?: string) => CredentialStore }>(path.join(dist, 'extensions', 'mcp', 'oauth.js')),
+		importPiModule<{ FileAuthStorageBackend: new (file: string) => Parameters<typeof encrypted>[2] }>(path.join(dist, 'core', 'auth-storage.js')),
+		importPiModule<{ getAgentDir(): string }>(path.join(dist, 'config.js')),
+	]);
+	const file = (name: string) => new storage.FileAuthStorageBackend(path.join(profile, name));
+	const vault = key === undefined ? noVault()
+		: lazy(() => new oauth.McpOAuthCredentialStore(encrypted(crypto, Buffer.from(key, 'base64'), file(VAULT_FILE)), profile));
+	const own = lazy(() => new oauth.McpOAuthCredentialStore());
+	const legacy = lazy(() => new oauth.McpOAuthCredentialStore(file('mcp-auth.json'), profile));
+	const isPrivate = (url: string) => path.resolve(config.getAgentDir()) === path.resolve(profile)
+		&& googleScopesOf(url) !== undefined && !writtenInMcpJson(profile, url);
+	const secured = routed(vault, legacy, isPrivate);
+	const choose = (url: string) => isPrivate(url) ? secured : own;
+	return {
+		forServer: (name, url) => choose(url).forServer(name, url),
+		tokens: (name, url) => choose(url).tokens(name, url),
+		remove: (name, url) => choose(url).remove(name, url),
+	};
+}
+
+function writtenInMcpJson(profile: string, url: string): boolean {
+	try {
+		return fs.readFileSync(path.join(profile, 'mcp.json'), 'utf8').includes(url);
+	} catch {
+		return false;
+	}
+}
+
+/**
  * pi's built-in `mcp` extension, rebuilt with the guarded transport, from the install the session
  * is actually built against (`sdkEntry` — never from a searched-for pi, which could be another).
  *
@@ -151,9 +196,21 @@ export async function mcpBuiltinWithExistingCwd(
 			importPiModule<McpExtensionModule>(path.join(besideEntry, 'index.js')),
 			importPiModule<McpRuntimeModule>(path.join(besideEntry, 'runtime.js')),
 		]);
+		// The client the runtime above uses: nested under the SDK, or beside it.
+		const client = [['node_modules', '@earendil-works'], ['..']]
+			.map(at => path.join(path.dirname(sdkEntry), '..', ...at, 'pi-mcp', 'dist', 'index.js'))
+			.find(file => fs.existsSync(file));
+		if (client) {
+			offerConfirmations((await importPiModule<{ McpClient: Parameters<typeof offerConfirmations>[0] }>(client)).McpClient, log);
+		}
+		const credentials = await credentialStore(sdkEntry).catch(error => {
+			log(`Google sign-ins could not be opened: ${error instanceof Error ? error.message : String(error)}`);
+			return undefined;
+		});
 		return {
 			name: 'mcp',
 			factory: extension.createMcpExtension({
+				...(credentials ? { credentials } : {}),
 				createTransport: createCwdSafeTransport({
 					createDefaultTransport: (entry, cwd, authProvider) => runtime.createDefaultTransport(entry, cwd, authProvider),
 					home: os.homedir(),

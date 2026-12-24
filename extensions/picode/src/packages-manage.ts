@@ -26,7 +26,7 @@
  */
 
 import { execFile } from 'node:child_process';
-import { readFile } from 'node:fs/promises';
+import { readFile, rm, writeFile } from 'node:fs/promises';
 import * as path from 'node:path';
 import { parsePackageSource, projectPackageScope, userPackageScope, type PackageScope, type PiPackage } from './packages-data';
 import type { InstallContext, InstallResult, SpawnOptions, SpawnOutcome } from './packages-registry';
@@ -505,4 +505,44 @@ export async function removePackage(rawSource: string, context: InstallContext):
 		};
 	}
 	return { ok: true, message: l10n.t('Package {0} removed.', source) };
+}
+
+/**
+ * Removes a package that sits in the profile's install folders without a declaration in pi's
+ * settings, so `pi remove` has nothing to remove: pi never loads it, but the page still lists it,
+ * and the owner must be able to take it away.
+ *
+ * Only a folder inside `<profile>/npm/node_modules` or `<profile>/git` is touched. An npm folder
+ * also leaves the npm root's `package.json`, or the next install would put it back.
+ */
+export async function removeUndeclaredPackage(rawDir: string, profileDir: string): Promise<InstallResult> {
+	const dir = path.resolve(rawDir);
+	const npmRoot = path.resolve(profileDir, 'npm', 'node_modules');
+	const gitRoot = path.resolve(profileDir, 'git');
+	const inside = (root: string): string | undefined => {
+		const relative = path.relative(root, dir);
+		return relative.length > 0 && !relative.startsWith('..') && !path.isAbsolute(relative) ? relative : undefined;
+	};
+	const npmName = inside(npmRoot)?.split(path.sep).join('/');
+	if (npmName === undefined && inside(gitRoot) === undefined) {
+		return { ok: false, message: l10n.t('This package is not in PiCode\'s own folders, so PiCode leaves it alone.') };
+	}
+	const name = npmName ?? path.basename(dir);
+	try {
+		if (npmName !== undefined) {
+			const manifestPath = path.resolve(profileDir, 'npm', 'package.json');
+			const text = await readFile(manifestPath, 'utf8').catch(() => undefined);
+			if (text !== undefined) {
+				const manifest = JSON.parse(text) as { dependencies?: Record<string, string> };
+				if (manifest.dependencies && Object.prototype.hasOwnProperty.call(manifest.dependencies, npmName)) {
+					delete manifest.dependencies[npmName];
+					await writeFile(manifestPath, JSON.stringify(manifest, undefined, '\t') + '\n', 'utf8');
+				}
+			}
+		}
+		await rm(dir, { recursive: true, force: true });
+	} catch (error) {
+		return { ok: false, message: l10n.t('Package {0} could not be removed ({1}).', name, error instanceof Error ? error.message : String(error)) };
+	}
+	return { ok: true, message: l10n.t('Package {0} removed.', name) };
 }

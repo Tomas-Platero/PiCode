@@ -48,6 +48,7 @@ const {
 	packagesArrayWithout,
 	profileSettingsFile,
 	removePackage,
+	removeUndeclaredPackage,
 	workspaceSettingsFile,
 } = await import('../src/packages-manage.ts');
 
@@ -380,4 +381,26 @@ test('a removal pi refuses while the settings still declare the package stays a 
 		ok: false,
 		message: 'Package npm:gone-pkg could not be removed: No matching package found for npm:gone-pkg',
 	});
+});
+
+test('an undeclared package leaves its folder and the npm manifest, and nothing outside the profile is touched', async () => {
+	const { mkdtempSync, mkdirSync, writeFileSync, existsSync, readFileSync } = await import('node:fs');
+	const { tmpdir } = await import('node:os');
+	const profile = mkdtempSync(path.join(tmpdir(), 'picode-undeclared-'));
+	const dir = path.join(profile, 'npm', 'node_modules', '@someone', 'pi-pretty');
+	mkdirSync(dir, { recursive: true });
+	writeFileSync(path.join(dir, 'package.json'), '{}');
+	writeFileSync(path.join(profile, 'npm', 'package.json'), JSON.stringify({ private: true, dependencies: { '@someone/pi-pretty': '^0.10.5', 'gentle-pi': '5.4.0' } }));
+	const outside = mkdtempSync(path.join(tmpdir(), 'picode-outside-'));
+
+	const refused = await removeUndeclaredPackage(outside, profile);
+	assert.strictEqual(refused.ok, false);
+	assert.ok(existsSync(outside));
+	assert.strictEqual((await removeUndeclaredPackage(path.join(profile, 'npm', 'node_modules'), profile)).ok, false);
+
+	const removed = await removeUndeclaredPackage(dir, profile);
+	assert.strictEqual(removed.ok, true);
+	assert.strictEqual(existsSync(dir), false);
+	const manifest = JSON.parse(readFileSync(path.join(profile, 'npm', 'package.json'), 'utf8'));
+	assert.deepStrictEqual(manifest.dependencies, { 'gentle-pi': '5.4.0' });
 });

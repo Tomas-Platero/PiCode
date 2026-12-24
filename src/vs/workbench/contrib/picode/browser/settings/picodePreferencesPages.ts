@@ -327,7 +327,7 @@ registerPage({
 				{ value: 'onWindowChange', label: localize('picodeSetAutoSaveWindow', "On window change") },
 			],
 		});
-		page.numberRow({ key: 'files.autoSaveDelay', name: localize('picodeNewSaveDelay', "Auto save wait (ms)"), description: localize('picodeNewSaveDelayDesc', "How long PiCode waits before saving on its own, when Auto save is set to After delay."), min: 0, max: 600000, step: 100 });
+		page.numberRow({ key: 'files.autoSaveDelay', name: localize('picodeNewSaveDelay', 'Auto save delay (ms)'), description: localize('picodeNewSaveDelayDesc', "How long PiCode waits before saving on its own, when Auto save is set to After delay."), min: 0, max: 600000, step: 100 });
 		page.switchRow({ key: 'editor.formatOnSave', name: localize('picodePrefFormatOnSave', "Format on save"), description: localize('picodeSetFormatOnSaveDesc', "Format the file each time it's saved.") });
 		page.switchRow({ key: 'editor.formatOnPaste', name: localize('picodeNewPasteFormat', "Format on paste"), description: localize('picodeNewPasteFormatDesc', "Format pasted code when a formatter is available.") });
 		page.switchRow({ key: 'files.trimTrailingWhitespace', name: localize('picodeMoreTrim', "Remove trailing spaces on save"), description: localize('picodeMoreTrimDesc', "Remove spaces at the ends of lines when saving files.") });
@@ -360,7 +360,7 @@ registerPage({
 			{ value: 'inline', label: localize('picodeMoreInline', "Inline") },
 			{ value: 'offWhenInlineCompletions', label: localize('picodeMoreSuggestionInline', "Off when inline suggestions appear") },
 		], read: value => typeof value === 'string' ? value : value === true ? 'on' : value === false ? 'off' : 'custom' });
-		page.numberRow({ key: 'editor.quickSuggestionsDelay', name: localize('picodeMoreSuggestDelay', "Suggestion wait (ms)"), description: localize('picodeMoreSuggestDelayDesc', "How long to wait before suggestions show up."), min: 0, max: 10000, step: 50 });
+		page.numberRow({ key: 'editor.quickSuggestionsDelay', name: localize('picodeMoreSuggestDelay', 'Suggestion delay (ms)'), description: localize('picodeMoreSuggestDelayDesc', "How long to wait before suggestions show up."), min: 0, max: 10000, step: 50 });
 		page.switchRow({ key: 'workbench.editor.restoreViewState', name: localize('picodeMoreRestorePosition', "Remember file position"), description: localize('picodeMoreRestorePositionDesc', "Restore the cursor and scroll position when reopening a file.") });
 		page.group(localize('picodeMoreTabs', "Tabs"));
 		page.selectRow<string>({ key: 'workbench.editor.tabSizing', name: localize('picodeMoreTabSize', "Tab width"), choices: [
@@ -460,7 +460,7 @@ registerPage({
 			{ value: 'withThinking', label: localize('picodeExtraWithThinking', "With thinking") },
 			{ value: 'always', label: localize('picodeNewAll', "Always") },
 		] });
-		page.selectRow<string>({ key: 'chat.notifyWindowOnResponseReceived', name: localize('picodeExtraNotify', "Notify when a response arrives"), description: localize('picodeExtraNotifyDesc', "So you can do something else while PiCode answers."), choices: [
+		page.selectRow<string>({ key: 'chat.notifyWindowOnResponseReceived', name: localize('picodeExtraNotify', "Notify when a response arrives"), description: localize('picodeExtraNotifyDesc', 'Do something else while PiCode answers, and get a notice when it\'s done.'), choices: [
 			{ value: 'off', label: localize('picodePrefOff', "Off") },
 			{ value: 'windowNotFocused', label: localize('picodeExtraUnfocused', "When the window is inactive") },
 			{ value: 'always', label: localize('picodeNewAll', "Always") },
@@ -511,7 +511,7 @@ registerPage({
 		page.group(localize('picodePiNotices', "Notices in the chat"));
 		page.switchRow({ key: 'picode.pi.notices.cacheMisses', name: localize('picodePiNoticeCacheMisses', "When a message costs more than usual"), description: localize('picodePiNoticeCacheMissesDesc', "Let you know when PiCode couldn't reuse what it had already sent, so the message cost more.") });
 		page.switchRow({ key: 'picode.pi.notices.cacheWarming', name: localize('picodePiNoticeCacheWarming', "Keeping the conversation ready"), description: localize('picodePiNoticeCacheWarmingDesc', "Show what it costs when PiCode refreshes the conversation so your next message stays cheap.") });
-		page.switchRow({ key: 'picode.pi.notices.compactionCosts', name: localize('picodePiNoticeCompactionCosts', "Summing up long conversations"), description: localize('picodePiNoticeCompactionCostsDesc', "Show what it costs when PiCode shortens a long conversation to keep going.") });
+		page.switchRow({ key: 'picode.pi.notices.compactionCosts', name: localize('picodePiNoticeCompactionCosts', 'Shortening long conversations'), description: localize('picodePiNoticeCompactionCostsDesc', "Show what it costs when PiCode shortens a long conversation to keep going.") });
 		page.switchRow({ key: 'picode.pi.notices.reasoningDrops', name: localize('picodePiNoticeReasoningDrops', "Lost reasoning"), description: localize('picodePiNoticeReasoningDropsDesc', "Let you know when a provider drops PiCode's earlier reasoning.") });
 
 		page.group(localize('picodeSetContext', "Context"));
@@ -681,7 +681,7 @@ registerPage({
 				DOM.clearNode(result);
 				result.className = 'picode-set-memory-result checking';
 				DOM.append(result, DOM.$('span')).appendChild(renderIcon(ThemeIcon.modify(Codicon.loading, 'spin')));
-				DOM.append(result, DOM.$('span')).textContent = localize('picodeSetMemoryChecking', "Taking a look at your memories…");
+				DOM.append(result, DOM.$('span')).textContent = localize('picodeSetMemoryChecking', 'Checking your memory…');
 				checkButton.disabled = true;
 				let summary: IMemoryCheckSummary | undefined;
 				try {
@@ -714,22 +714,40 @@ registerPage({
 
 		const agentRow = page.row({ name: localize('picodeSetAgentParts', "Agent components"), description: localize('picodePrefDictationChecking', "Checking…"), keywords: 'pi packages gentle engram memory engine', icon: Codicon.package });
 		const agentDesc = agentRow.parentElement?.querySelector<HTMLElement>('.picode-set-row-desc');
-		const paintAgent = (status: IAgentStatus | undefined) => {
+		// `checked` says how the last Check now went, so a click always ends in a visible answer.
+		const paintAgent = (status: IAgentStatus | undefined, checked?: 'done' | 'failed') => {
 			DOM.clearNode(agentRow);
 			const targets = status?.updates?.targets ?? [];
 			if (agentDesc) {
-				agentDesc.textContent = !status?.updates
+				agentDesc.textContent = checked === 'failed'
+					? localize('picodeSetAgentCheckFailed', "Couldn't check for updates. Check your connection and try again.")
+					: !status?.updates
 					? localize('picodeMcpSectionUnknown', "Unknown")
 					: targets.length === 0
-					? localize('picodeSetAgentCurrent', "Agent {0}, packages and memory are up to date.", status.piVersion ?? '')
+					? (checked === 'done'
+						? localize('picodeSetAgentCurrentNow', "Agent {0}, packages and memory are up to date. Checked just now.", status.piVersion ?? '')
+						: localize('picodeSetAgentCurrent', "Agent {0}, packages and memory are up to date.", status.piVersion ?? ''))
 					: targets.map(t => `${t.name} ${t.installed} → ${t.latest}`).join(' · ');
 			}
 			if (targets.length > 0) {
 				page.button(agentRow, localize('picodePrefUpdateAll', "Update all ({0})", targets.length), () => commandService.executeCommand('picode.updates.apply'), { primary: true });
 			}
-			page.button(agentRow, localize('picodePrefCheckNow', "Check now"), async () => {
-				await commandService.executeCommand('picode.updates.check');
-				paintAgent(await commandService.executeCommand<IAgentStatus>(STATUS_DATA_COMMAND));
+			const check = page.button(agentRow, localize('picodePrefCheckNow', "Check now"), async () => {
+				check.disabled = true;
+				check.replaceChildren(renderIcon(ThemeIcon.modify(Codicon.loading, 'spin')), DOM.$('span', undefined, localize('picodeSetAgentChecking', "Checking…")));
+				let result: 'done' | 'failed';
+				try {
+					result = await commandService.executeCommand<string>('picode.updates.check') === 'failed' ? 'failed' : 'done';
+				} catch {
+					result = 'failed';
+				}
+				let fresh: IAgentStatus | undefined;
+				try {
+					fresh = await commandService.executeCommand<IAgentStatus>(STATUS_DATA_COMMAND);
+				} catch {
+					fresh = status;
+				}
+				paintAgent(fresh, result);
 			});
 		};
 		void commandService.executeCommand<IAgentStatus>(STATUS_DATA_COMMAND).then(paintAgent, () => paintAgent(undefined));
@@ -792,7 +810,7 @@ registerPage({
 		page.switchRow({
 			key: PICODE_PLAYFUL_ANIMATIONS_SETTING,
 			name: localize('picodeSetPlayful', "Playful animations"),
-			description: localize('picodeSetPlayfulDesc', "Little touches of life: the chat's robot waves and icons move when you point at them. Turn them off to keep things still and save a little power."),
+			description: localize('picodeSetPlayfulDesc', 'The chat\'s robot waves and icons move when you point at them. Turn this off to keep things still and use a little less power.'),
 			keywords: 'animation motion icons robot wave battery',
 		});
 		page.switchRow({ key: 'window.autoDetectHighContrast', name: localize('picodeSetContrast', "Auto-detect high contrast"), description: localize('picodeSetContrastDesc', "Use a high-contrast theme when your system does.") });
@@ -823,7 +841,7 @@ registerPage({
 			{ value: 'expand', label: localize('picodeNewExpand', "Expand") },
 			{ value: 'solid', label: localize('picodeNewSolid', "Steady") },
 		] });
-		page.switchRow({ key: 'accessibility.underlineLinks', name: localize('picodeSetUnderlineLinks', "Underline links"), description: localize('picodeSetUnderlineLinksDesc', "Makes links easy to spot without relying on colour.") });
+		page.switchRow({ key: 'accessibility.underlineLinks', name: localize('picodeSetUnderlineLinks', "Underline links"), description: localize('picodeSetUnderlineLinksDesc', 'Makes links easy to spot without relying on color.') });
 		page.switchRow({
 			key: 'editor.renderLineHighlight',
 			name: localize('picodeSetLineHighlight', "Highlight the current line"),

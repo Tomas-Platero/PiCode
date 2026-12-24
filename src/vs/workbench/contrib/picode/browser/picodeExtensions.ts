@@ -13,6 +13,8 @@
  */
 
 import './media/picodeExtensions.css';
+import './media/picodePageHero.css';
+import { drawPicodePageStats } from './picodePageHero.js';
 import { $, addDisposableListener, append, clearNode, EventType, getWindow } from '../../../../base/browser/dom.js';
 import { StandardKeyboardEvent } from '../../../../base/browser/keyboardEvent.js';
 import { IAction, Separator, toAction } from '../../../../base/common/actions.js';
@@ -24,6 +26,7 @@ import { KeyCode, KeyMod } from '../../../../base/common/keyCodes.js';
 import { DisposableStore, toDisposable } from '../../../../base/common/lifecycle.js';
 import { ThemeIcon } from '../../../../base/common/themables.js';
 import { localize, localize2 } from '../../../../nls.js';
+import { buildPicodeMascot } from './picodeMascot.js';
 import { Action2, registerAction2 } from '../../../../platform/actions/common/actions.js';
 import { KeybindingWeight, KeybindingsRegistry } from '../../../../platform/keybinding/common/keybindingsRegistry.js';
 import { IClipboardService } from '../../../../platform/clipboard/common/clipboardService.js';
@@ -105,6 +108,7 @@ class PicodeExtensionsEditor extends EditorPane {
 	private root!: HTMLElement;
 	private content!: HTMLElement;
 	private tabsHost!: HTMLElement;
+	private statsHost!: HTMLElement;
 	private chipsHost!: HTMLElement;
 	private sortSelect!: HTMLSelectElement;
 	private search!: HTMLInputElement;
@@ -142,11 +146,13 @@ class PicodeExtensionsEditor extends EditorPane {
 
 	protected createEditor(parent: HTMLElement): void {
 		this.root = append(parent, $('.picode-extensions', { tabindex: '-1' }));
-		const page = append(this.root, $('.picode-extensions-page'));
-		const header = append(page, $('.picode-extensions-header'));
-		const titles = append(header, $('div'));
+		const page = append(this.root, $('.picode-extensions-page.picode-page'));
+		const header = append(page, $('.picode-extensions-header.picode-page-hero'));
+		header.appendChild(buildPicodeMascot('extensions'));
+		const titles = append(header, $('div.picode-extensions-titles'));
 		append(titles, $('h1.picode-extensions-title')).textContent = localize('picode.extensions.title', "Extensions");
 		append(titles, $('p.picode-extensions-subtitle')).textContent = localize('picode.extensions.subtitle', "Add themes, languages and tools to PiCode.");
+		this.statsHost = append(header, $('.picode-page-stats'));
 		const more = append(header, $('button.picode-extensions-icon-button', { type: 'button', title: localize('picode.extensions.moreOptions', "More options"), 'aria-label': localize('picode.extensions.moreOptions', "More options") }));
 		append(more, $(`span${ThemeIcon.asCSSSelector(Codicon.ellipsis)}`));
 		this._register(addDisposableListener(more, EventType.CLICK, () => this.contextMenuService.showContextMenu({
@@ -313,6 +319,11 @@ class PicodeExtensionsEditor extends EditorPane {
 		if (!this.content) {
 			return;
 		}
+		const updates = this.outdated().length;
+		drawPicodePageStats(this.statsHost, [
+			{ value: this.userExtensions().length, label: localize('picode.extensions.statInstalled', "Installed") },
+			{ value: updates, label: localize('picode.extensions.statUpdates', "Updates"), ok: updates === 0 },
+		]);
 		const query = this.search.value.trim();
 		const home = this.tab === 'discover' && !query && !this.category;
 		const lists = this.tab !== 'discover' ? [] : home

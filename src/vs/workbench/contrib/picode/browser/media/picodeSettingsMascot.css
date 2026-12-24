@@ -1,0 +1,32 @@
+/*---------------------------------------------------------------------------------------------
+ *  Copyright (c) PiCode. All rights reserved.
+ *  Licensed under the MIT License. See License.txt in the project root for license information.
+ *--------------------------------------------------------------------------------------------*/
+
+/* The robot in front of each Settings page's title (settings/picodeSettingsMascot.ts). */
+.picode-set-head {
+	display: flex;
+	align-items: center;
+	gap: 16px;
+	min-width: 0;
+	margin-bottom: 8px;
+}
+
+.picode-set-head > .picode-mascot {
+	width: 76px;
+	height: 68px;
+	margin: 0 0 0 -6px;
+}
+
+.picode-set-head-text {
+	flex: 1;
+	min-width: 0;
+}
+
+.picode-set-head-text > h2 {
+	margin-top: 0;
+}
+
+.picode-set-head-text > p:last-child {
+	margin-bottom: 0;
+}

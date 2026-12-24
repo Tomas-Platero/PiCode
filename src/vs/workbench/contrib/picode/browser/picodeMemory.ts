@@ -13,6 +13,7 @@
  */
 
 import './media/picodeMemory.css';
+import './media/picodePageHero.css';
 import { $, addDisposableListener, append, clearNode, EventType, getWindow } from '../../../../base/browser/dom.js';
 import { StandardKeyboardEvent } from '../../../../base/browser/keyboardEvent.js';
 import { CancellationToken } from '../../../../base/common/cancellation.js';
@@ -131,8 +132,8 @@ class PicodeMemoryEditor extends EditorPane {
 
 	protected createEditor(parent: HTMLElement): void {
 		this.root = append(parent, $('.picode-memory', { tabindex: '-1' }));
-		const page = append(this.root, $('.picode-memory-page'));
-		const header = append(page, $('.picode-memory-header'));
+		const page = append(this.root, $('.picode-memory-page.picode-page'));
+		const header = append(page, $('.picode-memory-header.picode-page-hero'));
 		header.appendChild(buildPicodeMascot('thinking'));
 		const titles = append(header, $('.picode-memory-titles'));
 		append(titles, $('h1.picode-memory-title')).textContent = localize('picode.overview.memory', "Memory");
@@ -573,7 +574,7 @@ class PicodeMemoryEditor extends EditorPane {
 			const row = append(result, $('.picode-memory-scan'));
 			const orb = append(row, $('.picode-memory-orb.busy'));
 			append(orb, $(`span${ThemeIcon.asCSSSelector(Codicon.database)}`));
-			append(row, $('span')).textContent = localize('picodeSetMemoryChecking', "Taking a look at your memories…");
+			append(row, $('span')).textContent = localize('picodeSetMemoryChecking', 'Checking your memory…');
 			return;
 		}
 		if (!this.checked) {

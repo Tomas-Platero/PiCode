@@ -57,6 +57,68 @@ const KNOWN_DOMAINS: Readonly<Record<string, string>> = {
 	xiaomi: 'mi.com',
 	zai: 'z.ai',
 	qwen: 'qwen.ai',
+	// Connectors (docs/PLUGINS.md).
+	airtable: 'airtable.com',
+	canva: 'canva.com',
+	monday: 'monday.com',
+	todoist: 'todoist.com',
+	zapier: 'zapier.com',
+	gmail: 'mail.google.com',
+	'google-calendar': 'calendar.google.com',
+	'google-chat': 'chat.google.com',
+	'google-contacts': 'contacts.google.com',
+	'google-docs': 'docs.google.com',
+	'google-drive': 'drive.google.com',
+	'google-sheets': 'sheets.google.com',
+	'google-slides': 'slides.google.com',
+	'google-tasks': 'tasks.google.com',
+	'microsoft-learn': 'learn.microsoft.com',
+	clickup: 'clickup.com',
+	miro: 'miro.com',
+	intercom: 'intercom.com',
+	calendly: 'calendly.com',
+	dropbox: 'dropbox.com',
+	asana: 'asana.com',
+	box: 'box.com',
+	coda: 'coda.io',
+	basecamp: 'basecamp.com',
+	granola: 'granola.ai',
+	attio: 'attio.com',
+	close: 'close.com',
+	jotform: 'jotform.com',
+	surveymonkey: 'surveymonkey.com',
+	gamma: 'gamma.app',
+	wix: 'wix.com',
+	webflow: 'webflow.com',
+	wordpress: 'wordpress.com',
+	cloudinary: 'cloudinary.com',
+	gitlab: 'gitlab.com',
+	netlify: 'netlify.com',
+	'cloudflare-observability': 'cloudflare.com',
+	'cloudflare-docs': 'developers.cloudflare.com',
+	neon: 'neon.tech',
+	prisma: 'prisma.io',
+	railway: 'railway.com',
+	postman: 'postman.com',
+	buildkite: 'buildkite.com',
+	semgrep: 'semgrep.dev',
+	socket: 'socket.dev',
+	resend: 'resend.com',
+	mux: 'mux.com',
+	sanity: 'sanity.io',
+	contentful: 'contentful.com',
+	launchdarkly: 'launchdarkly.com',
+	newrelic: 'newrelic.com',
+	posthog: 'posthog.com',
+	amplitude: 'amplitude.com',
+	mixpanel: 'mixpanel.com',
+	svelte: 'svelte.dev',
+	deepwiki: 'deepwiki.com',
+	exa: 'exa.ai',
+	apify: 'apify.com',
+	globalping: 'globalping.io',
+	kiwi: 'kiwi.com',
+	paypal: 'paypal.com',
 	// MCP servers people commonly connect.
 	aikido: 'aikido.dev',
 	atlassian: 'atlassian.com',
@@ -67,7 +129,7 @@ const KNOWN_DOMAINS: Readonly<Record<string, string>> = {
 	'supabase-mcp-server': 'supabase.com',
 	vercel: 'vercel.com',
 	linear: 'linear.app',
-	notion: 'notion.so',
+	notion: 'developers.notion.com',
 	slack: 'slack.com',
 	stripe: 'stripe.com',
 	figma: 'figma.com',
@@ -96,6 +158,21 @@ const DISPLAY_NAMES: Readonly<Record<string, string>> = {
 	openai: 'OpenAI',
 	deepseek: 'DeepSeek',
 	nan: 'NaN',
+	monday: 'monday.com',
+	'microsoft-learn': 'Microsoft Learn',
+	clickup: 'ClickUp',
+	surveymonkey: 'SurveyMonkey',
+	wordpress: 'WordPress.com',
+	gitlab: 'GitLab',
+	'cloudflare-observability': 'Cloudflare Observability',
+	'cloudflare-docs': 'Cloudflare Docs',
+	launchdarkly: 'LaunchDarkly',
+	newrelic: 'New Relic',
+	posthog: 'PostHog',
+	huggingface: 'Hugging Face',
+	deepwiki: 'DeepWiki',
+	kiwi: 'Kiwi.com',
+	paypal: 'PayPal',
 };
 
 /** `atlassian-rovo-mcp` → `Atlassian Rovo`, `aikido` → `Aikido`: the name as a person would write it. */
@@ -148,7 +225,8 @@ export function hueOf(id: string): number {
  * `cloudflare-workers-ai` are regional or product variants of a service whose mark is the same.
  */
 function knownDomainOf(id: string): string | undefined {
-	const lower = id.toLowerCase();
+	// A server's display name ("Google Calendar") is the same service as its id.
+	const lower = id.toLowerCase().replace(/[ _]+/g, '-');
 	const exact = KNOWN_DOMAINS[lower];
 	if (exact !== undefined) {
 		return exact;
@@ -162,6 +240,12 @@ function knownDomainOf(id: string): string | undefined {
 	}
 	return undefined;
 }
+
+/** Google's apps share one favicon, so each takes its own product icon. PNG: the editor blocks remote SVG. */
+const PRODUCT_ICONS: Readonly<Record<string, string>> = Object.fromEntries(([
+	['mail', 'gmail_2020q4/v11'], ['calendar', 'calendar_2020q4/v13'], ['chat', 'chat_2020q4/v8'], ['contacts', 'contacts_2022/v2'],
+	['docs', 'docs_2020q4/v12'], ['drive', 'drive_2020q4/v10'], ['sheets', 'sheets_2020q4/v11'], ['slides', 'slides_2020q4/v12'], ['tasks', 'tasks/v10'],
+] as const).map(([app, icon]) => [`${app}.google.com`, `https://fonts.gstatic.com/s/i/productlogos/${icon}/web-64dp/logo_${icon.split('/')[0]}_color_2x_web_64dp.png`]));
 
 /**
  * The mark for one provider, as an element.
@@ -186,7 +270,7 @@ export function createServiceLogo(id: string, endpoint?: string): HTMLElement {
 	const image = document.createElement('img');
 	image.alt = '';
 	mark.classList.toggle('dark-ink', DARK_INK_DOMAINS.has(domain));
-	image.src = `https://icons.duckduckgo.com/ip3/${domain}.ico`;
+	image.src = PRODUCT_ICONS[domain] ?? `https://icons.duckduckgo.com/ip3/${domain}.ico`;
 	image.addEventListener('load', () => {
 		mark.textContent = '';
 		mark.style.background = 'transparent';

@@ -432,7 +432,7 @@ class PicodeAccountSyncSection extends Disposable {
 	/** What is already in the cloud: earlier copies, and the way to wipe it. Quiet, at the end. */
 	private renderCloudData(page: HTMLElement): void {
 		const foot = DOM.append(page, $('.picode-sync-foot'));
-		this.footLink(foot, Codicon.output, localize('picodeSyncShowLog', "Show sync log"), localize('picodeSyncShowLogDetail', "See what started each sync and which resources it updated."), SHOW_SYNC_LOG_COMMAND_ID);
+		this.footLink(foot, Codicon.output, localize('picodeSyncShowLog', "Show sync log"), localize('picodeSyncShowLogDetail', 'See what started each sync and which parts it updated.'), SHOW_SYNC_LOG_COMMAND_ID);
 		this.footLink(foot, Codicon.history, localize('picodeSyncBackups', "Earlier copies"), localize('picodeSyncBackupsDetail', "See what was synced and bring back an earlier copy."), COMMANDS.backups);
 		this.footLink(foot, Codicon.trash, localize('picodeSyncClear', "Delete from the cloud"), localize('picodeSyncClearDetail', "Removes your synced data from the cloud. This computer keeps its own."), COMMANDS.clearCloud);
 	}

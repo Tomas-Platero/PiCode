@@ -7,14 +7,13 @@
 	height: 100%;
 	overflow-y: auto;
 	outline: none;
+	scrollbar-width: thin;
+	scrollbar-color: var(--vscode-scrollbarSlider-background) transparent;
 	background: var(--vscode-editor-background);
 	color: var(--vscode-foreground);
 }
 
 .picode-artifacts-page {
-	max-width: 1080px;
-	margin: 0 auto;
-	padding: 56px 40px 64px;
 	animation: picode-artifacts-in 220ms ease-out both;
 }
 

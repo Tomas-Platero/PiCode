@@ -8,6 +8,7 @@ import { agentProgressExtension } from './agent-progress-live';
 import { GENTLE_REVIEW_SETTING, hasUnmanagedGentleRuntime, prepareGentleReview } from './gentle-review-runtime';
 import * as vscode from 'vscode';
 import { withContext } from './context';
+import { chatConfirm } from './mcp-confirm';
 import { isInsideAnyFolder, parseOutsidePathRequest, SharedAsks } from './outside-path';
 import { changedFiles, currentBranch, noteTurnBranch, renameRecordedBranch, updateSessionGitStore, withTitle } from './session-git';
 import { writeNamedTranscript } from './session-transcript';
@@ -27,6 +28,9 @@ import { mcpServerNameOfTool } from './mcp-provider';
 import { contextBreakdown, type IContextBreakdown } from './context-breakdown';
 import { resolveSessionCwd } from './session-cwd';
 import { bundledSkillPaths } from './bundled-skills';
+import { readAppClients } from './app-clients';
+import { readGoogleClient } from './google-plugins';
+import { loadedSkillAliases, NO_PLUGINS, type PluginSkill, pluginMcpExtension, PLUGINS_LIST_COMMAND, pluginsSignature, readPlugins } from './plugins';
 import { asPiCustomTools, piToolsFromEditor, type ToolTokenHolder } from './mcp';
 import { windowPastConversationTools } from './past-conversations-window';
 import { scheduleMessageTool } from './schedule-tool';
@@ -307,7 +311,7 @@ export interface PiSession {
 	exportToJsonl?(outputPath?: string): string;
 	getLastAssistantText?(): string | undefined;
 	readonly promptTemplates?: ReadonlyArray<{ readonly name: string; readonly description?: string; readonly argumentHint?: string }>;
-	readonly resourceLoader?: { getSkills?(): { readonly skills: ReadonlyArray<{ readonly name: string }> } };
+	readonly resourceLoader?: { getSkills?(): { readonly skills: ReadonlyArray<{ readonly name: string; readonly baseDir?: string }> } };
 	dispose(): void;
 }
 
@@ -1198,7 +1202,7 @@ export async function runTurn(session: PiSession, prompt: string, stream: vscode
 		const promptOptions = session.isStreaming || images.length > 0
 			? { ...(session.isStreaming ? { streamingBehavior: 'followUp' as const } : {}), ...(images.length > 0 ? { images } : {}) }
 			: undefined;
-		session.prompt(prompt, promptOptions).then(() => {
+		chatConfirm.run((message, choices, app) => askAppInChat(turn, message, choices, app, log), () => session.prompt(prompt, promptOptions)).then(() => {
 			// A command an extension answers itself ends when its handler does: no agent run begins, so
 			// pi never says `agent_settled` and the turn would stay "working" for ever. A moment is
 			// allowed for a command that hands its text on to the agent (a skill) to start its run.
@@ -1500,6 +1504,40 @@ async function askExtensionInChat(
 		return answer?.[EXTENSION_UI_QUESTION_ID];
 	} catch (error) {
 		log(`extension ${kind} question failed: ${error instanceof Error ? error.message : String(error)}`);
+		return undefined;
+	}
+}
+
+/**
+ * A connected app's question before it changes something, as a card in the chat: the app's own
+ * words, and its options as the answers. `undefined` (no) unless one of them is picked.
+ */
+async function askAppInChat(turn: TurnHolder, message: string, choices: string[] | undefined, app: string | undefined, log: (line: string) => void): Promise<number | undefined> {
+	const options = choices ?? [vscode.l10n.t('Allow'), vscode.l10n.t("Don't allow")];
+	const stream = turn.current?.stream;
+	if (stream === undefined || typeof stream.questionCarousel !== 'function') {
+		log('a connected app asked a question outside a chat turn');
+		return undefined;
+	}
+	noteCommandShown(turn);
+	const question = new vscode.ChatQuestion(
+		EXTENSION_UI_QUESTION_ID,
+		vscode.ChatQuestionType.SingleSelect,
+		app === undefined ? vscode.l10n.t('A connected app asks before it goes ahead') : vscode.l10n.t('{0} asks before it goes ahead', app),
+		{
+			// The card shows one text: who asks, then the app's own words.
+			message: new vscode.MarkdownString(`$(shield) ${app === undefined ? vscode.l10n.t('A connected app asks before it goes ahead') : vscode.l10n.t('{0} asks before it goes ahead', app)}\n\n${trimExtensionText(message)}`, true),
+			options: options.map((label, index) => ({ id: `option-${index}`, label: trimExtensionText(label), value: String(index) })),
+			allowFreeformInput: false,
+		},
+	);
+	try {
+		const picked = selectAnswerText((await stream.questionCarousel([question]))?.[EXTENSION_UI_QUESTION_ID]);
+		const index = picked === undefined ? NaN : Number(picked);
+		// Without choices, only the first answer (Allow) is a yes.
+		return Number.isInteger(index) && index >= 0 && index < options.length && (choices !== undefined || index === 0) ? index : undefined;
+	} catch (error) {
+		log(`a connected app's question failed: ${error instanceof Error ? error.message : String(error)}`);
 		return undefined;
 	}
 }
@@ -1888,8 +1926,8 @@ export async function bindSessionExtensions(session: PiSession, log: (line: stri
  * ------------------------------------------------------------------ */
 
 /** What the session can run by name right now: its extension commands and its skills. */
-function slashContextOf(session: PiSession, gentleReviewAvailable?: boolean): SlashContext {
-	let skills: readonly { readonly name: string }[] = [];
+function slashContextOf(session: PiSession, gentleReviewAvailable?: boolean, pluginSkills?: ReadonlyMap<string, PluginSkill>): SlashContext {
+	let skills: readonly { readonly name: string; readonly baseDir?: string }[] = [];
 	try {
 		skills = session.resourceLoader?.getSkills?.().skills ?? [];
 	} catch {
@@ -1900,6 +1938,7 @@ function slashContextOf(session: PiSession, gentleReviewAvailable?: boolean): Sl
 		gentleReviewAvailable,
 		extensionCommands: new Set(commands.map(command => command.name)),
 		skills: new Set(skills.map(skill => skill.name)),
+		skillAliases: pluginSkills && loadedSkillAliases(pluginSkills, skills),
 		learnedTerminalOnly: name => {
 			const command = commands.find(candidate => candidate.name === name);
 			return command !== undefined && isLearnedTerminalOnly(command) ? LEARNED_TERMINAL_ONLY : undefined;
@@ -2678,6 +2717,9 @@ interface ChatPi {
 	gentleReviewEnabled?: boolean;
 	/** The MCP tool set the session was built with. */
 	mcpSignature: string;
+	/** The plugins the session was built with, and the slash names of their skills. */
+	pluginsKey?: string;
+	pluginSkills?: ReadonlyMap<string, PluginSkill>;
 	/** The disabled tools the session was built with, so a change rebuilds it. */
 	disabledToolsKey: string;
 	lastUsed: number;
@@ -3236,6 +3278,18 @@ export function registerPiAgent(context: vscode.ExtensionContext, deps: AgentDep
 	// After the window has painted: loading pi holds this process's only thread.
 	warmup.schedule(WARMUP_DELAY_MS);
 
+	// The editor's installed plugins (docs/PLUGINS.md), as last read. They reach the agent the
+	// editor runs, never the one installed on the computer.
+	let plugins = NO_PLUGINS;
+	const refreshPlugins = async (): Promise<void> => {
+		try {
+			plugins = readPlugins(await vscode.commands.executeCommand(PLUGINS_LIST_COMMAND), readGoogleClient(internalProfileDir(deps.distributionRoot)), readAppClients(internalProfileDir(deps.distributionRoot)));
+		} catch (error) {
+			deps.log(`plugins: the list could not be read: ${error instanceof Error ? error.message : String(error)}`);
+		}
+	};
+	void refreshPlugins();
+
 	/** What the chat's session has to be built from right now, and whether the one it has is stale. */
 	const sessionPlan = (chat: ChatPi, scope: ReturnType<typeof resolveProjectScope>, picked: ReturnType<typeof resolveSessionCwd>, cwd: string, settings: ReturnType<typeof readPiChatSettings>) => {
 		const signature = currentEditorToolsSignature();
@@ -3251,15 +3305,20 @@ export function registerPiAgent(context: vscode.ExtensionContext, deps: AgentDep
 		const scopeChanged = chat.sessionScopeKey !== scopeKey;
 		const profileChanged = chat.sessionAgentDir !== agentDir;
 		const reviewEnabled = agentDir !== undefined && vscode.workspace.getConfiguration().get<boolean>(GENTLE_REVIEW_SETTING) === true;
+		const sessionPlugins = agentDir === undefined ? NO_PLUGINS : plugins;
 		// The disabled tools reshape the session like the MCP tools do: changing them rebuilds.
 		const stale = chat.session === undefined || scopeChanged || profileChanged || signature !== chat.mcpSignature
-			|| chat.disabledToolsKey !== settings.disabledTools.join('\u0000') || chat.gentleReviewEnabled !== reviewEnabled;
-		return { scope, picked, cwd, settings, signature, agentDir, scopeKey, scopeChanged, profileChanged, reviewEnabled, stale };
+			|| chat.disabledToolsKey !== settings.disabledTools.join('\u0000') || chat.gentleReviewEnabled !== reviewEnabled
+			|| (chat.pluginsKey ?? pluginsSignature(NO_PLUGINS)) !== pluginsSignature(sessionPlugins);
+		return { sessionPlugins, scope, picked, cwd, settings, signature, agentDir, scopeKey, scopeChanged, profileChanged, reviewEnabled, stale };
 	};
 
 	/** Builds the chat's session and starts its extensions. `false`: the agent was rolled back instead. */
 	const buildSession = async (chat: ChatPi, loaded: PiSdkWithBuiltins, plan: ReturnType<typeof sessionPlan>, selected: ReturnType<typeof modelRefOf>): Promise<boolean> => {
-		const { scope, picked, cwd, settings, signature, agentDir, scopeKey, scopeChanged, profileChanged, reviewEnabled } = plan;
+		const { scope, picked, cwd, settings, signature, agentDir, scopeKey, scopeChanged, profileChanged, reviewEnabled, sessionPlugins } = plan;
+		for (const line of sessionPlugins.skipped) {
+			deps.log(`plugins: ${line}`);
+		}
 		chat.disabledToolsKey = settings.disabledTools.join('\u0000');
 		chat.session?.dispose();
 		// The profile is pinned in the environment *before* anything pi loads can resolve it. pi's built-in
@@ -3297,9 +3356,9 @@ export function registerPiAgent(context: vscode.ExtensionContext, deps: AgentDep
 				...(omitUnmanagedGentle ? {
 					extensionsOverride: withoutGentleAi,
 				} : {}),
-				extensionFactories: [...loaded.builtins, permissionExtension(deps.log, chat.turn), usageHeadersExtension(), chatModelExtension(), agentProfilesExtension(chat.key, agentDir) as unknown as PiInlineExtension, planModeExtension(chat.key, { plansDir: plansDirOf(agentDir, plansFallbackRoot), open: file => showChatPlan(chat.key, file), labels: planLabels() }) as unknown as PiInlineExtension, newSessionOfferExtension({ enabled: newSessionOffersEnabled, start: (_title, brief) => startSessionWithBrief(brief), labels: newSessionLabels() }) as unknown as PiInlineExtension, chatStyleExtension() as unknown as PiInlineExtension, askPermissionExtension({ ask: async (title, message, options) => selectAnswerText(await askExtensionInChat(chat.turn, 'select', title, message, options, deps.log)), labels: permissionLabels() }) as unknown as PiInlineExtension, instructionProposalExtension({ enabled: instructionProposalsEnabled, profileDir: () => agentDir, ask: async (title, options) => selectAnswerText(await askExtensionInChat(chat.turn, 'select', title, undefined, options, deps.log)), labels: instructionLabels() }) as unknown as PiInlineExtension, reportChecksExtension({ enabled: () => vscode.workspace.getConfiguration().get<boolean>(REPORT_CHECKS_SETTING, true) }) as unknown as PiInlineExtension, imageGenerationExtension({ imagesDir: path.join(agentDir ?? plansFallbackRoot, 'images') }) as unknown as PiInlineExtension, agentProgressExtension((agents, source) => gentleAgents.publishProgress(agents, chat.key, source), source => gentleAgents.beginProgress(chat.key, source), source => gentleAgents.endProgress(chat.key, source)) as unknown as PiInlineExtension, ...(process.platform === 'win32' ? [computerExtension(chat.turn, deps.log)] : [])],
+				extensionFactories: [...loaded.builtins, pluginMcpExtension(sessionPlugins.servers, line => deps.log(`plugins: ${line}`)) as unknown as PiInlineExtension, permissionExtension(deps.log, chat.turn), usageHeadersExtension(), chatModelExtension(), agentProfilesExtension(chat.key, agentDir) as unknown as PiInlineExtension, planModeExtension(chat.key, { plansDir: plansDirOf(agentDir, plansFallbackRoot), open: file => showChatPlan(chat.key, file), labels: planLabels() }) as unknown as PiInlineExtension, newSessionOfferExtension({ enabled: newSessionOffersEnabled, start: (_title, brief) => startSessionWithBrief(brief), labels: newSessionLabels() }) as unknown as PiInlineExtension, chatStyleExtension() as unknown as PiInlineExtension, askPermissionExtension({ ask: async (title, message, options) => selectAnswerText(await askExtensionInChat(chat.turn, 'select', title, message, options, deps.log)), labels: permissionLabels() }) as unknown as PiInlineExtension, instructionProposalExtension({ enabled: instructionProposalsEnabled, profileDir: () => agentDir, ask: async (title, options) => selectAnswerText(await askExtensionInChat(chat.turn, 'select', title, undefined, options, deps.log)), labels: instructionLabels() }) as unknown as PiInlineExtension, reportChecksExtension({ enabled: () => vscode.workspace.getConfiguration().get<boolean>(REPORT_CHECKS_SETTING, true) }) as unknown as PiInlineExtension, imageGenerationExtension({ imagesDir: path.join(agentDir ?? plansFallbackRoot, 'images') }) as unknown as PiInlineExtension, agentProgressExtension((agents, source) => gentleAgents.publishProgress(agents, chat.key, source), source => gentleAgents.beginProgress(chat.key, source), source => gentleAgents.endProgress(chat.key, source)) as unknown as PiInlineExtension, ...(process.platform === 'win32' ? [computerExtension(chat.turn, deps.log)] : [])],
 				// PiCode's own skills (`skills/`), next to the profile's; `out/` is one level down.
-				additionalSkillPaths: bundledSkillPaths(path.join(__dirname, '..')),
+				additionalSkillPaths: [...bundledSkillPaths(path.join(__dirname, '..')), ...sessionPlugins.skillPaths],
 				// The editor has no terminal for git or npm to write to or ask a password in: their
 				// output is kept (a failure still carries its end) and they never wait on a prompt.
 				packageCommandOutput: 'capture',
@@ -3432,6 +3491,8 @@ export function registerPiAgent(context: vscode.ExtensionContext, deps: AgentDep
 		chat.sessionAgentDir = agentDir;
 		chat.gentleReviewEnabled = reviewEnabled;
 		chat.mcpSignature = signature;
+		chat.pluginsKey = pluginsSignature(sessionPlugins);
+		chat.pluginSkills = sessionPlugins.skillAliases;
 		sessionChangedEmitter.fire();
 		return true;
 	};
@@ -3688,6 +3749,7 @@ const handler: vscode.ChatRequestHandler = async (request, _context, stream, tok
 
 		try {
 			const selected = modelRefOf(request.model, VENDOR);
+			await refreshPlugins();
 			const plan = sessionPlan(chat, scope, picked, cwd, settings);
 			if (plan.stale) {
 				if (chat.session !== undefined) {
@@ -3740,7 +3802,7 @@ const handler: vscode.ChatRequestHandler = async (request, _context, stream, tok
 
 			// A slash command pi's session would not understand is answered here, or rewritten into the
 			// form pi does understand (a skill as `/skill:name`); see `chat-commands.ts`.
-			const slashContext = slashContextOf(chat.session, chat.gentleReviewAvailable);
+			const slashContext = slashContextOf(chat.session, chat.gentleReviewAvailable, chat.pluginSkills);
 			let prompt = planPrompt ?? withColonForm(request.prompt, name => isKnownCommand(name, slashContext));
 			const route = planPrompt === undefined && isSlashCommand(prompt) ? routeSlash(prompt, slashContext) : undefined;
 			if (route?.kind === 'unavailable') {
