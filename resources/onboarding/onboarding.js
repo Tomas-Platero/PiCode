@@ -499,6 +499,7 @@ function adopt(next) {
 	state.piChoice = next.runtime === 'external' ? 'external' : 'internal';
 	if (next.extras) {
 		state.extras = { ...state.extras, ...next.extras };
+		state.extrasRead = true;
 	}
 	state.voiceAvailable = next.voiceAvailable === true;
 	if (typeof next.contextMode === 'string') {
@@ -3089,15 +3090,19 @@ function qrPicture(key, qr) {
 	return el('div', { class: 'phone-qr', key, 'aria-hidden': 'true', html: `<svg viewBox="0 0 ${Number(qr.size)} ${Number(qr.size)}" shape-rendering="crispEdges"><path d="${escapeXml(qr.path)}"/></svg>` });
 }
 
+/** Drops the code and starts over: on leaving the step, on switching off or on, and on trying again. */
+function forgetPhoneCode() {
+	phoneSince = Date.now();
+	Object.assign(state.phone, { code: undefined, paired: undefined, failed: false });
+}
+
 /** Follows the connection while the step is on screen, and stops by itself on leaving it. */
 function followPhone() {
 	if (phoneTimer !== undefined) { return; }
 	phoneSince = Date.now();
 	const look = async () => {
 		if (STEPS[state.step] !== 'mobile') {
-			// The code is only for the screen that shows it.
 			phoneTimer = undefined;
-			state.phone = { ...state.phone, code: undefined, failed: false, paired: undefined };
 			return;
 		}
 		await readPhone().catch(() => undefined);
@@ -3137,6 +3142,8 @@ async function askPhoneCode() {
 	phone.asking = true;
 	try {
 		const answer = await window.picode.phone.pair();
+		// Left or switched off while asking: that code is not shown to anybody.
+		if (state.extras.mobile !== true || STEPS[state.step] !== 'mobile') { return; }
 		phone.failed = answer?.ok !== true;
 		phone.code = answer?.ok === true ? answer : undefined;
 	} catch {
@@ -3151,8 +3158,7 @@ async function askPhoneCode() {
 function phonePairing() {
 	const phone = state.phone;
 	const again = label => el('button', { type: 'button', class: 'secondary compact', key: 'again', onclick: () => {
-		phoneSince = Date.now();
-		Object.assign(phone, { code: undefined, paired: undefined, failed: false });
+		forgetPhoneCode();
 		render();
 	} }, label);
 	if (phone.paired !== undefined) {
@@ -3251,6 +3257,7 @@ function toggleRow(key, title, why) {
 			checked: state.extras[key] === true,
 			onchange: async event => {
 				state.extras[key] = event.target.checked;
+				if (key === 'mobile') { forgetPhoneCode(); }
 				render();
 				await withBusy('', async () => { await command('setExtras', { values: { [key]: state.extras[key] } }); });
 			},
@@ -3337,6 +3344,11 @@ function go(index) {
 	if (index === 0 && state.welcomeStage === 'ready') { state.welcomeStage = 'account'; }
 	if (STEPS[index] === 'packages') { switchAddons('package'); }
 	if (STEPS[index] === 'extensions') { switchAddons('extension'); }
+	if (STEPS[state.step] === 'mobile' && STEPS[index] !== 'mobile') {
+		// The code is only for the screen that shows it, so it does not stay in the hidden step either.
+		forgetPhoneCode();
+		document.querySelector('.step[data-step="mobile"]')?.replaceChildren();
+	}
 	state.step = index;
 	state.furthest = Math.max(state.furthest, index);
 	state.visited.add(index);
@@ -3353,7 +3365,8 @@ async function finish(skipped) {
 	await withBusy('', async () => {
 		// Whoever reached the last step saw the usage-sharing switch, so the choice is recorded even
 		// when left as it was; the editor then does not ask again. A skipped setup is asked there.
-		if (skipped !== true) {
+		// Never read: the switch shows our default, not their choice, so it must not replace it.
+		if (skipped !== true && state.extrasRead === true) {
 			await command('setExtras', { values: { privacy: state.extras.privacy === true } });
 		}
 		if (state.mode === 'first-run') {
@@ -3605,6 +3618,7 @@ async function main() {
 			state.piAdvancedOpen = state.piChoice === 'external';
 			if (boot.snapshot.extras) {
 				state.extras = { ...state.extras, ...boot.snapshot.extras };
+				state.extrasRead = true;
 			}
 			state.voiceAvailable = boot.snapshot.voiceAvailable === true;
 			if (typeof boot.snapshot.contextMode === 'string') {
