@@ -18,6 +18,15 @@
 	padding-top: 35px;
 	background: #0b0f19;
 	transition: opacity 260ms ease;
+}
+
+/* Only the title bar drags the window. A drag region counts for the whole window, the setup page on top
+   of it included: over the full cover, Windows takes every click on the setup for a drag. */
+.picode-setup-cover::before {
+	content: "";
+	position: absolute;
+	inset: 0 0 auto;
+	height: 35px;
 	-webkit-app-region: drag;
 }
 

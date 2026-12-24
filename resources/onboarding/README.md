@@ -116,6 +116,9 @@ matter:
 3. `PICODE_ONBOARDING_CONNECTOR=<connector>/out … host.cjs state` answers JSON with the pi
    version: the backend working without the editor.
 
+Clicks sent over DevTools skip Windows, so also click **with the real mouse**: a drag region in the page
+underneath (`-webkit-app-region: drag`) takes every click on the setup and nothing there shows it.
+
 ## 📍 Where the rest is
 
 - The gate, the window, the IPC and the marker file: `src/vs/code/electron-main/picodeOnboarding.ts`.
