@@ -223,6 +223,9 @@ type OSProxyConfigClassification = {
  */
 export class CodeApplication extends Disposable {
 
+	/** The phone connection, once started: the setup's Phone step asks it for a code. */
+	private picodeMobile: PicodeMobileController | undefined;
+
 	private static readonly SECURITY_PROTOCOL_HANDLING_CONFIRMATION_SETTING_KEY = {
 		[Schemas.file]: 'security.promptForLocalFileProtocolHandling' as const,
 		[Schemas.vscodeRemote]: 'security.promptForRemoteFileProtocolHandling' as const
@@ -793,7 +796,9 @@ export class CodeApplication extends Disposable {
 			applicationStorage: setupStorage,
 			encryptionService: accessor.get(IEncryptionMainService),
 			isSyncWindow: (id: number) => setupWindows.getWindowById(id)?.isOnboardingSyncWindow === true,
-		onLayoutChange: (layout: 'agent' | 'editor', windowId: number) => setupWindows.getWindowById(windowId)?.sendWhenReady('vscode:picodeSetup', CancellationToken.None, { layout }),
+			// Started a moment after the setup opens, so it is asked for when the page needs it.
+			phone: () => this.picodeMobile,
+			onLayoutChange: (layout: 'agent' | 'editor', windowId: number) => setupWindows.getWindowById(windowId)?.sendWhenReady('vscode:picodeSetup', CancellationToken.None, { layout }),
 			createSyncSession: async (signal: AbortSignal) => {
 				const storage = setupStorage;
 				const encryption = setupEncryption;
@@ -958,7 +963,7 @@ export class CodeApplication extends Disposable {
 
 		// PiCode: the phone bridge. Off by default; it watches its own setting and starts or stops with it.
 		if (isWindows) {
-			appInstantiationService.invokeFunction(accessor => this._register(new PicodeMobileController(
+			this.picodeMobile = appInstantiationService.invokeFunction(accessor => this._register(new PicodeMobileController(
 				accessor.get(IConfigurationService), accessor.get(IWindowsMainService), this.environmentMainService, this.logService)));
 		}
 

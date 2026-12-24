@@ -2717,3 +2717,4 @@ Detalle: [`MOBILE-SYNC.md`](MOBILE-SYNC.md).
 
 **Reversal.** Call the setup before `openFirstWindow` again; the cover and the waits do nothing without it.
 
+**Addendum (2026-12-24) - what the person accepts, said as it is.** *"el usuario tiene que entender lo que va a aceptar o no"*. The permission modes now say what gentle-pi really does (`docs/permission-modes.md` in the package): *Normal* works inside the project without asking and asks before writing outside it and before delicate steps; it never asked before each change, as the setup used to say. They carry the same names as Settings. Connecting a provider says that the chat and the files read go to that service. New in the setup: the *Phone* step (Remote Mobile) and the reasoning effort. Gentle's code review is left to Settings, because it does nothing until its four reviewers have a model. Fixed: a reopened setup no longer turns *Help Improve PiCode* back on.

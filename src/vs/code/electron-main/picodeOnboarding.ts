@@ -11,6 +11,7 @@ import { dirname, join } from 'node:path';
 import { IEnvironmentMainService } from '../../platform/environment/electron-main/environmentMainService.js';
 import { ILogService } from '../../platform/log/common/log.js';
 import { IProductService } from '../../platform/product/common/productService.js';
+import { encodeQr, qrToSvg } from '../../base/common/picodeQr.js';
 import { cleanProgress, hasOwnContent, leavingIsSkip, onboardingReason, readOnboardingFlag, SETUP_LANGUAGES, setupLanguageFor, SetupProgress, writeOnboardingFlag } from './picodeOnboardingFlag.js';
 import { registerSetupWindowState, signInFromSetup } from './picodeAccountSignIn.js';
 import { StorageScope, StorageTarget } from '../../platform/storage/common/storage.js';
@@ -120,6 +121,15 @@ export interface OnboardingDeps {
 	readonly isSyncWindow?: (id: number) => boolean;
 	/** The setup changed the layout: the editor window under it moves to it now. */
 	readonly onLayoutChange?: (layout: 'agent' | 'editor', windowId: number) => void;
+	/** The phone connection of the running editor; undefined until it exists, or where there is none. */
+	readonly phone?: () => SetupPhone | undefined;
+}
+
+/** What the Phone step needs from the phone connection (`PicodeMobileController`). */
+export interface SetupPhone {
+	currentState(): { readonly kind: 'off' | 'starting' | 'running' | 'error'; readonly tunnel?: { readonly state: string } };
+	pairPhone(): Promise<{ readonly uri: string; readonly code: string; readonly expiresAt: number; readonly viaTunnel: boolean }>;
+	pairedPhones(): Promise<readonly { readonly id: string; readonly name: string }[]>;
 }
 
 
@@ -663,6 +673,8 @@ const CHANNELS = {
 	syncFinish: 'picode-onboarding:sync-finish',
 	syncCancel: 'picode-onboarding:sync-cancel',
 	syncAbort: 'picode-onboarding:sync-abort',
+	phoneState: 'picode-onboarding:phone-state',
+	phonePair: 'picode-onboarding:phone-pair',
 } as const;
 
 /**
@@ -853,6 +865,28 @@ function registerIpc(deps: OnboardingDeps, options: IpcOptions): { dispose: () =
 		// The reply goes first; `finish` only hides the window, so the page is alive to receive it.
 		setTimeout(() => options.finish({ folder }), 0);
 		return { ok: true };
+	}));
+
+	// The Phone step: how the connection is doing, who is paired, and a code to scan. The code goes
+	// only to this page, which drops it on leaving the step.
+	ipcMain.handle(CHANNELS.phoneState, guard(async () => {
+		const phone = deps.phone?.();
+		const state = phone?.currentState();
+		return {
+			ok: true,
+			kind: state?.kind ?? 'off',
+			// Away from home the phone goes through a tunnel that takes a few seconds: a code given
+			// before it is ready would only work on this network.
+			preparing: state?.kind === 'starting' || (state?.kind === 'running' && (state.tunnel === undefined || state.tunnel.state === 'starting')),
+			phones: await phone?.pairedPhones() ?? [],
+			app: qrToSvg(encodeQr(`${deps.productService.picode?.webOrigin ?? 'https://www.getpicode.app'}/mobile/download`)),
+		};
+	}));
+	ipcMain.handle(CHANNELS.phonePair, guard(async () => {
+		const phone = deps.phone?.();
+		if (phone === undefined) { return { ok: false, error: 'the phone connection is not available' }; }
+		const { uri, code, expiresAt, viaTunnel } = await phone.pairPhone();
+		return { ok: true, code, expiresAt, viaTunnel, qr: qrToSvg(encodeQr(uri)) };
 	}));
 
 	ipcMain.handle(CHANNELS.chooseFolder, guard(async () => {

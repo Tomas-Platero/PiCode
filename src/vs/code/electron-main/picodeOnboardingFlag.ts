@@ -63,7 +63,7 @@ export function cleanProgress(value: unknown): Required<Omit<SetupProgress, 'at'
 }
 
 /** The setup's step ids; anything else in `pending` is ignored. */
-export const SETUP_STEP_IDS: readonly string[] = ['layout', 'provider', 'agent', 'gentle', 'memory', 'you', 'packages', 'extensions', 'look'];
+export const SETUP_STEP_IDS: readonly string[] = ['layout', 'provider', 'agent', 'gentle', 'memory', 'you', 'packages', 'extensions', 'look', 'mobile'];
 
 /** Only known step ids, each once, in the setup's order. */
 export function cleanPending(value: unknown): string[] {

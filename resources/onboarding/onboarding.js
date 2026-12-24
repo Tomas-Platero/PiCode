@@ -146,7 +146,7 @@ const PLANS_URL = 'https://www.getpicode.app/pricing';
 const PASTE_FALLBACK_MS = 30000;
 const SIGN_IN_OPEN_TIMEOUT_MS = 30000;
 
-const STEPS = ['welcome', 'layout', 'provider', 'agent', 'gentle', 'memory', 'you', 'packages', 'extensions', 'look', 'done'];
+const STEPS = ['welcome', 'layout', 'provider', 'agent', 'gentle', 'memory', 'you', 'packages', 'extensions', 'look', 'mobile', 'done'];
 /** Steps shown under a heading of their own in the rail: the heading's name and its steps. */
 const STEP_GROUPS = [
 	{ name: 'agentGroup', steps: ['provider', 'agent'] },
@@ -201,7 +201,9 @@ const state = {
 	/** How PiCode is laid out (`picode.appearance.layout`). */
 	layout: 'editor',
 	/** The switches, as the editor has them in force; the backend says. */
-	extras: { mcp: true, context: true, voice: false, privacy: true, memory: true, memoryConfirm: false },
+	extras: { mcp: true, context: true, voice: false, privacy: true, memory: true, memoryConfirm: false, mobile: false },
+	/** The phone connection as last told, the code on screen and the phone that just paired. */
+	phone: { info: undefined, code: undefined, asking: false, failed: false, paired: undefined, known: undefined },
 	voiceAvailable: false,
 	/** How much of the editor travels with a message (`picode.context.mode`). */
 	contextMode: 'project',
@@ -576,6 +578,9 @@ function stepStatus(step) {
 	if (step === 'you') {
 		return { text: (state.instructions ?? '').trim() ? t('railYouSet') : t('railYouNone') };
 	}
+	if (step === 'mobile') {
+		return { text: state.extras.mobile ? (state.phone.info?.phones[0]?.name ?? t('on')) : t('mobileOff') };
+	}
 	if (step === 'look') {
 		return { text: themeById(state.theme)?.label ?? state.theme };
 	}
@@ -725,6 +730,7 @@ const COACH_SCENES = {
 	coachAddons: ['coachAddons'],
 	coachAddonsExt: ['coachAddonsExt', 'coachAddonsExt2'],
 	coachLook: ['coachLook', 'coachLook2'],
+	coachMobile: ['coachMobile', 'coachMobile2'],
 	coachDone: ['coachDone'],
 	coachDoneMissing: ['coachDoneMissing'],
 };
@@ -733,7 +739,7 @@ const COACH_SCENES = {
 function coachKey() {
 	const name = STEPS[state.step];
 	if (name !== 'welcome') {
-		return { layout: 'coachLayout', provider: 'coachAgent', agent: 'coachModel', gentle: 'coachGentle', memory: 'coachMemory', you: 'coachYou', packages: 'coachAddons', extensions: 'coachAddonsExt', look: 'coachLook', done: pendingSteps().length > 0 ? 'coachDoneMissing' : 'coachDone' }[name];
+		return { layout: 'coachLayout', provider: 'coachAgent', agent: 'coachModel', gentle: 'coachGentle', memory: 'coachMemory', you: 'coachYou', packages: 'coachAddons', extensions: 'coachAddonsExt', look: 'coachLook', mobile: 'coachMobile', done: pendingSteps().length > 0 ? 'coachDoneMissing' : 'coachDone' }[name];
 	}
 	const signedIn = state.account.state === 'signed-in';
 	if (state.mode === 'first-run' && state.syncAvailable && state.welcomeStage === 'cloud' && signedIn && state.account.plan === 'pro') {
@@ -940,6 +946,7 @@ const VIEWS = {
 	packages: addonsView,
 	extensions: addonsView,
 	look: lookView,
+	mobile: mobileView,
 	done: doneView,
 };
 
@@ -1567,6 +1574,8 @@ function providerView() {
 	return [
 		el('h2', { class: 'step-title', tabindex: '-1', text: t('providerTitle') }),
 		el('p', { class: 'lead', text: t('providerLead') }),
+		// Where what they write goes, said before anything is connected.
+		el('p', { class: 'hint data-note', key: 'data-note', text: `🔒 ${t('providerData')}` }),
 		piRow(),
 		modelPanel(),
 		piAdvanced(),
@@ -1654,6 +1663,7 @@ function agentView() {
 			}),
 		),
 		groups.length > 0 ? groups : el('p', { class: 'hint', text: t('providerNoMatch', state.modelQuery.trim()) }),
+		thinkingRow(),
 		el('p', { class: 'hint', text: t('modelAgentsNote') }),
 	)];
 }
@@ -2316,9 +2326,16 @@ function comfortPanel() {
 	);
 }
 
+/** How hard PiCode thinks before answering, under the models it applies to. */
+const THINKING_VALUES = ['default', 'low', 'medium', 'high', 'xhigh', 'max'];
+function thinkingRow() {
+	const labels = t('thinkingLevels');
+	return comfortRow({ name: 'thinking', title: t('thinkingTitle'), why: t('thinkingWhy'), options: THINKING_VALUES.map((value, index) => [value, labels[index]]) });
+}
+
 /** One choice as a label and a small segmented control. */
 function comfortRow(row) {
-	const comfort = snapshot().comfort ?? { fontSize: 14, autoSave: 'off', reduceMotion: 'auto' };
+	const comfort = snapshot().comfort ?? { fontSize: 14, autoSave: 'off', reduceMotion: 'auto', thinking: 'default' };
 	return el('div', { class: 'comfort-row', key: row.name },
 		el('span', { class: 'switch-text' },
 			el('strong', { text: row.title }),
@@ -2684,6 +2701,7 @@ function keptAsCame(step) {
 		case 'you': return (state.instructions ?? '').trim().length === 0;
 		case 'packages': return (state.addons?.addedPackages.length ?? 0) === 0;
 		case 'extensions': return (state.addons?.queuedExtensions.length ?? 0) === 0;
+		case 'mobile': return state.extras.mobile !== true;
 		default: return false;
 	}
 }
@@ -2707,6 +2725,7 @@ function stepConfigured(step) {
 		case 'you': return (state.instructions ?? '').trim().length > 0;
 		case 'packages': return (state.addons?.addedPackages.length ?? 0) > 0;
 		case 'extensions': return (state.addons?.queuedExtensions.length ?? 0) > 0;
+		case 'mobile': return state.extras.mobile === true;
 		default: return false;
 	}
 }
@@ -2866,6 +2885,7 @@ function summary() {
 		(state.instructions ?? '').trim() ? { key: 'you', mark: '💬', label: t('youFact'), value: t('railYouSet'), step: 'you' } : undefined,
 		addonsCount() > 0 ? { key: 'addons', mark: '🧩', label: t('addonsFact'), value: t('addonsAdded', addonsCount()), step: 'packages' } : undefined,
 		{ key: 'theme', mark: '🎨', label: t('welcomeFactsTheme'), value: themeById(state.theme)?.label ?? state.theme ?? t('notSet'), step: 'look', byDefault: onDefault('look') },
+		state.extras.mobile ? { key: 'mobile', mark: '📱', label: t('steps').mobile, value: stepStatus('mobile').text, step: 'mobile' } : undefined,
 		languageRow(),
 	].filter(Boolean);
 	return el('div', { class: 'summary', key: 'summary' }, rows.map(row => el('div', { class: `summary-row${row.attention ? ' attention' : ''}`, key: row.key },
@@ -3052,6 +3072,132 @@ function gentleView() {
 			el('button', { type: 'button', class: 'link', onclick: () => void window.picode.openExternal('https://github.com/Gentleman-Programming') }, 'Gentleman Programming'),
 			`. ${t('gentleCreditThanks')}`,
 		),
+	];
+}
+
+/* ------------------------------------------------------------------ *
+ * The phone (Settings › Remote Mobile)
+ * ------------------------------------------------------------------ */
+
+/** How long the connection gets to be ready for away from home before the code is given anyway. */
+const PHONE_WAIT_MS = 30_000;
+let phoneTimer;
+let phoneSince = 0;
+
+function qrPicture(key, qr) {
+	// Only our own encoder's path and size reach the markup.
+	return el('div', { class: 'phone-qr', key, 'aria-hidden': 'true', html: `<svg viewBox="0 0 ${Number(qr.size)} ${Number(qr.size)}" shape-rendering="crispEdges"><path d="${escapeXml(qr.path)}"/></svg>` });
+}
+
+/** Follows the connection while the step is on screen, and stops by itself on leaving it. */
+function followPhone() {
+	if (phoneTimer !== undefined) { return; }
+	phoneSince = Date.now();
+	const look = async () => {
+		if (STEPS[state.step] !== 'mobile') {
+			// The code is only for the screen that shows it.
+			phoneTimer = undefined;
+			state.phone = { ...state.phone, code: undefined, failed: false, paired: undefined };
+			return;
+		}
+		await readPhone().catch(() => undefined);
+		phoneTimer = setTimeout(look, 1000);
+	};
+	phoneTimer = setTimeout(look, 0);
+}
+
+async function readPhone() {
+	const phone = state.phone;
+	const answer = await window.picode.phone.state();
+	if (answer?.ok !== true) { return; }
+	phone.info = answer;
+	// Phones paired before are only listed while the connection runs: they are not new ones.
+	phone.known = answer.kind === 'running' ? phone.known ?? new Set(answer.phones.map(device => device.id)) : undefined;
+	const added = phone.known === undefined ? undefined : answer.phones.find(device => !phone.known.has(device.id));
+	if (added !== undefined) {
+		phone.known.add(added.id);
+		phone.code = undefined;
+		phone.paired = added.name;
+		coachReact('coachMobilePaired');
+	}
+	const waited = Date.now() - phoneSince > PHONE_WAIT_MS;
+	if (state.extras.mobile !== true) {
+		phoneSince = Date.now();
+		phone.code = undefined;
+	} else if (answer.kind === 'error' || (answer.kind !== 'running' && waited)) {
+		phone.failed = true;
+	} else if (answer.kind === 'running' && (!answer.preparing || waited) && phone.code === undefined && phone.paired === undefined && !phone.failed && !phone.asking) {
+		await askPhoneCode();
+	}
+	render();
+}
+
+async function askPhoneCode() {
+	const phone = state.phone;
+	phone.asking = true;
+	try {
+		const answer = await window.picode.phone.pair();
+		phone.failed = answer?.ok !== true;
+		phone.code = answer?.ok === true ? answer : undefined;
+	} catch {
+		phone.failed = true;
+	} finally {
+		phone.asking = false;
+		render();
+	}
+}
+
+/** The right-hand card: getting ready, the code, paired, expired or failed. */
+function phonePairing() {
+	const phone = state.phone;
+	const again = label => el('button', { type: 'button', class: 'secondary compact', key: 'again', onclick: () => {
+		phoneSince = Date.now();
+		Object.assign(phone, { code: undefined, paired: undefined, failed: false });
+		render();
+	} }, label);
+	if (phone.paired !== undefined) {
+		return [el('p', { class: 'phone-done', key: 'paired', role: 'status', text: `✓ ${t('mobilePaired', phone.paired)}` }), again(t('mobileAnother'))];
+	}
+	if (phone.failed) {
+		return [el('p', { class: 'hint', key: 'failed', role: 'status', text: t('mobileFailed') }), again(t('subRetry'))];
+	}
+	if (phone.code === undefined) {
+		return [el('div', { class: 'phone-qr waiting', key: 'wait', 'aria-hidden': 'true' }), el('p', { class: 'hint', key: 'preparing', role: 'status', text: t('mobilePreparing') })];
+	}
+	const left = Math.ceil((phone.code.expiresAt - Date.now()) / 1000);
+	if (left <= 0) {
+		return [el('p', { class: 'hint', key: 'expired', role: 'status', text: t('mobileExpired') }), again(t('mobileAgain'))];
+	}
+	return [
+		qrPicture(`code-${phone.code.code}`, phone.code.qr),
+		el('p', { class: 'hint', key: 'scan', text: t('mobilePairWhy') }),
+		el('p', { class: 'phone-code', key: 'typed' }, el('span', { text: t('mobileCode') }), el('strong', { text: `${phone.code.code.slice(0, 5)} ${phone.code.code.slice(5)}` })),
+		el('p', { class: 'phone-left', key: 'left', text: `${t('mobileWaiting')} ${t('mobileExpires', `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`)}` }),
+		phone.code.viaTunnel ? undefined : el('p', { class: 'hint', key: 'local', text: t('mobileLocalOnly') }),
+	];
+}
+
+function mobileView() {
+	followPhone();
+	const app = state.phone.info?.app;
+	return [
+		el('h2', { class: 'step-title', tabindex: '-1', text: `📱 ${t('mobileTitle')}` }),
+		el('p', { class: 'lead', text: t('mobileLead') }),
+		el('div', { class: 'panel', key: 'phone' },
+			toggleRow('mobile', t('mobileOn'), t('mobileOnWhy')),
+			el('ul', { class: 'phone-points' }, t('mobilePoints').map((point, index) => el('li', {}, el('span', { 'aria-hidden': 'true', text: ['💬', '📂', '💻', '🔒'][index] }), el('span', { text: point })))),
+		),
+		state.extras.mobile ? el('div', { class: 'phone-grid', key: 'phone-grid' },
+			el('div', { class: 'panel', key: 'app' },
+				el('div', { class: 'panel-title', text: t('mobileApp') }),
+				app ? qrPicture('app-qr', app) : undefined,
+				el('p', { class: 'hint', text: t('mobileAppWhy') }),
+			),
+			el('div', { class: 'panel', key: 'pair' },
+				el('div', { class: 'panel-title', text: t('mobilePair') }),
+				phonePairing(),
+			),
+		) : undefined,
 	];
 }
 
@@ -3436,6 +3582,8 @@ async function main() {
 			}
 		}
 		state.mode = boot.mode ?? 'first-run';
+		// The phone connection only exists on Windows, so far.
+		if (boot.platform !== 'win32') { STEPS.splice(STEPS.indexOf('mobile'), 1); }
 		document.body.dataset.mode = state.mode;
 		state.version = boot.version ?? '';
 		if (typeof boot.accountEmail === 'string' && boot.accountEmail.length > 0) {

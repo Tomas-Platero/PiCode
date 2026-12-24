@@ -2446,3 +2446,20 @@ body[data-mode="setup"] .setup-close { display: grid; }
 .shell { transition: opacity 200ms ease; }
 body.leaving .shell { opacity: 0; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .shell { transition: none; } }
+
+/* The Phone step: what it means, then the app and the pairing code side by side. */
+.phone-points { list-style: none; margin: 14px 0 0; padding: 14px 0 0; border-top: 1px solid var(--line); display: grid; gap: 10px; }
+.phone-points li { display: flex; gap: 10px; color: var(--comment); font-size: 13px; line-height: 1.5; }
+.phone-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--gap); }
+.phone-grid > .panel { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; margin: 0; }
+.phone-grid .hint { margin: 0; }
+.phone-qr { width: 168px; height: 168px; padding: 6px; border-radius: 12px; background: #FFFFFF; flex-shrink: 0; }
+.phone-qr svg { width: 100%; height: 100%; display: block; }
+.phone-qr path { fill: #0B0F19; }
+.phone-qr.waiting { background: var(--panel-raised); animation: phone-wait 1.4s ease-in-out infinite alternate; }
+@keyframes phone-wait { from { opacity: .45; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .phone-qr.waiting { animation: none; } }
+.phone-code { margin: 0; display: grid; gap: 2px; color: var(--comment); font-size: 12px; }
+.phone-code strong { color: var(--fg); font-size: 18px; letter-spacing: 2px; font-variant-numeric: tabular-nums; user-select: text; }
+.phone-left { margin: 0; color: var(--comment); font-size: 12px; font-variant-numeric: tabular-nums; }
+.phone-done { margin: auto 0; color: var(--ok); font-weight: 600; }

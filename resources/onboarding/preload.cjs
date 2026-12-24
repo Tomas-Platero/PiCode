@@ -37,6 +37,8 @@ const CHANNELS = {
 	syncFinish: 'picode-onboarding:sync-finish',
 	syncCancel: 'picode-onboarding:sync-cancel',
 	syncAbort: 'picode-onboarding:sync-abort',
+	phoneState: 'picode-onboarding:phone-state',
+	phonePair: 'picode-onboarding:phone-pair',
 };
 
 contextBridge.exposeInMainWorld('picode', {
@@ -90,6 +92,12 @@ contextBridge.exposeInMainWorld('picode', {
 
 	/** Opens a provider's key page in the browser, from a list the main process allows. */
 	openExternal: url => ipcRenderer.invoke(CHANNELS.openExternal, url),
+
+	/** The Phone step: the connection and who is paired, and a new one-time code. */
+	phone: {
+		state: () => ipcRenderer.invoke(CHANNELS.phoneState),
+		pair: () => ipcRenderer.invoke(CHANNELS.phonePair),
+	},
 
 	/** Copies a short piece of text to the clipboard. */
 	copyText: text => ipcRenderer.invoke(CHANNELS.copyText, text),

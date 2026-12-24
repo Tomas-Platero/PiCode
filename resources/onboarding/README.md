@@ -21,6 +21,7 @@ restarts at the end (ADR-062 in `docs/DECISIONS.md`). The same page serves four 
 | **Layout** | *Agent* or *Editor*, with an SVG drawing of each | `setLayout` |
 | **Agent** | the model for new conversations, in **one list with a search box**: providers ready to use, subscriptions (browser sign-in) and API keys (OpenRouter, DeepSeek, Groq or another address). The bundled pi is the default and appears collapsed in one line; the computer's pi lives under *Advanced* | `setModel`, `addProvider`, `setRuntime` |
 | **Look** | the theme, with a **preview beside it** (editor and chat in the theme's colours) | `setTheme` |
+| **Phone** (Windows only) | Remote Mobile: what the phone may do, the switch, the app's QR and a one-time pairing code | `setExtras` (`mobile`), `phone.state`, `phone.pair` |
 | **Ready** | the summary with a *Change* per row, where to start (folder, clone, blank) and a collapsed *Advanced* block: MCP, dictation, chat context, Gentle's tone and permissions | `setExtras`, `setContextMode`, `setGentle` |
 
 No step is mandatory. Without a model, the Agent step says so, the rail

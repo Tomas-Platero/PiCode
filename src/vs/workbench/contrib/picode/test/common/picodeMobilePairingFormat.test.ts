@@ -6,7 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { formatCountdown, groupedFingerprint, hostOfPairingLink, isLoopbackHost, shortFingerprint } from '../../common/picodeMobilePairingFormat.js';
-import { encodeQr, qrToSvg } from '../../common/picodeQr.js';
+import { encodeQr, qrToSvg } from '../../../../../base/common/picodeQr.js';
 
 test('the countdown reads minutes and seconds and never goes below zero', () => {
 	assert.equal(formatCountdown(120_000), '2:00');
