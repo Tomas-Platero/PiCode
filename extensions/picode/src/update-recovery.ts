@@ -104,20 +104,33 @@ export async function beginNpmRecovery(profileDir: string, packages: readonly Up
 }
 
 /** Hash contents and link targets so later changes cannot be overwritten by rollback. */
+const FINGERPRINT_BATCH = 32;
+/** Larger files are streamed, so a batch never holds much in memory. */
+const FINGERPRINT_BUFFERED_BYTES = 1024 * 1024;
+
 async function fingerprint(root: string): Promise<string> {
 	if ((await lstat(root)).isSymbolicLink() || await realpath(root) !== root) { throw new Error('Invalid npm recovery directory'); }
 	const hash = createHash('sha256');
 	const walk = async (directory: string, relative: string): Promise<void> => {
 		const names = (await readdir(directory)).sort();
-		for (const name of names) {
-			const file = path.join(directory, name);
-			const rel = path.join(relative, name);
-			const stat = await lstat(file);
-			hash.update(JSON.stringify([rel, stat.isDirectory() ? 'd' : stat.isSymbolicLink() ? 'l' : 'f', stat.size]));
-			if (stat.isSymbolicLink()) { hash.update(await readlink(file)); }
-			else if (stat.isDirectory()) { await walk(file, rel); }
-			else if (stat.isFile()) { for await (const chunk of createReadStream(file)) { hash.update(chunk); } }
-			else { throw new Error('Unsupported file in npm project'); }
+		// Read a batch at a time and hash it in order: one file at a time took minutes on a real
+		// package tree, and the digest has to stay the one already sealed snapshots hold.
+		for (let index = 0; index < names.length; index += FINGERPRINT_BATCH) {
+			const batch = await Promise.all(names.slice(index, index + FINGERPRINT_BATCH).map(async name => {
+				const file = path.join(directory, name);
+				const stat = await lstat(file);
+				const content = stat.isFile() && stat.size <= FINGERPRINT_BUFFERED_BYTES ? await readFile(file) : undefined;
+				return { name, file, stat, content };
+			}));
+			for (const { name, file, stat, content } of batch) {
+				const rel = path.join(relative, name);
+				hash.update(JSON.stringify([rel, stat.isDirectory() ? 'd' : stat.isSymbolicLink() ? 'l' : 'f', stat.size]));
+				if (stat.isSymbolicLink()) { hash.update(await readlink(file)); }
+				else if (stat.isDirectory()) { await walk(file, rel); }
+				else if (content !== undefined) { hash.update(content); }
+				else if (stat.isFile()) { for await (const chunk of createReadStream(file)) { hash.update(chunk); } }
+				else { throw new Error('Unsupported file in npm project'); }
+			}
 		}
 	};
 	await walk(root, '');
@@ -255,7 +268,7 @@ export async function recoveryInterrupted(profileDir: string, kind: 'runtime' | 
 	return await exists(path.join(backup, 'restore-id'));
 }
 
-export async function recoverRuntimeOnStartup(profileDir: string, runtimeDir: string): Promise<boolean> {
+export async function recoverRuntimeOnStartup(profileDir: string, runtimeDir: string, onRestoring?: () => void): Promise<boolean> {
 	return withRecoveryLock(profileDir, async () => {
 		const profile = await realpath(profileDir);
 		const backup = path.join(profile, 'runtime-recovery');
@@ -266,11 +279,13 @@ export async function recoverRuntimeOnStartup(profileDir: string, runtimeDir: st
 		const state = JSON.parse(await readFile(metadata, 'utf8')) as { runtime?: unknown; after?: unknown };
 		if (typeof state.after === 'string') {
 			if (!(await exists(path.join(backup, 'restore-id')))) { return false; }
+			onRestoring?.();
 			await restoreRuntimeRecoveryLocked(profileDir, runtimeDir);
 			return true;
 		}
 		const runtime = path.join(await realpath(path.dirname(runtimeDir)), path.basename(runtimeDir));
 		if (state.runtime !== runtime) { throw new Error('Invalid runtime recovery state'); }
+		onRestoring?.();
 		const before = await fingerprint(path.join(backup, 'previous'));
 		const id = await recoveryId(backup);
 		const staged = `${runtime}.picode-restore-${id}`;
@@ -299,7 +314,7 @@ export async function npmRecoveryInterrupted(profileDir: string): Promise<boolea
 	return await exists(path.join(backup, 'failed'));
 }
 
-export async function recoverNpmOnStartup(profileDir: string): Promise<readonly UpdatedPackage[] | undefined> {
+export async function recoverNpmOnStartup(profileDir: string, onRestoring?: () => void): Promise<readonly UpdatedPackage[] | undefined> {
 	return withRecoveryLock(profileDir, async () => {
 		const profile = await realpath(profileDir);
 		const backup = path.join(profile, 'update-recovery');
@@ -309,10 +324,12 @@ export async function recoverNpmOnStartup(profileDir: string): Promise<readonly 
 		if (!(await exists(file))) { await rename(backup, path.join(profile, `update-recovery-incomplete-${randomUUID()}`)); return undefined; }
 		const state = JSON.parse(await readFile(file, 'utf8')) as { after?: unknown };
 		if (typeof state.after !== 'string') {
+			onRestoring?.();
 			if (!(await exists(path.join(profile, 'npm')))) { await restoreMissingDirectory(backup, path.join(profile, 'npm')); }
 			if (await exists(`${file}.new`)) { await rename(`${file}.new`, `${file}.incomplete-${randomUUID()}`); }
 			await sealNpmRecovery(profile);
 		} else if (!(await exists(path.join(backup, 'failed'))) && !(await exists(path.join(backup, 'staged'))) && !(await exists(path.join(backup, 'staged-settings.json')))) { return undefined; }
+		else { onRestoring?.(); }
 		return (await restoreNpmRecoveryLocked(profile)).packages;
 	});
 }

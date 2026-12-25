@@ -657,6 +657,7 @@
 	"This is part of PiCode Pro.": "Bu, PiCode Pro’nun bir parçası.",
 	"This is the default profile. Make another one the default first.": "Bu varsayılan profil. Önce başka birini varsayılan yapın.",
 	"This model is not available.": "Bu model kullanılamıyor.",
+	"This package is not in PiCode's own folders, so PiCode leaves it alone.": "Bu paket PiCode'un kendi klasörlerinde değil, bu yüzden PiCode ona dokunmaz.",
 	"This profile now declares the packages PiCode ships, at the versions it ships them.": "Bu profil artık PiCode'un birlikte getirdiği paketleri, getirdiği sürümlerde bildiriyor.",
 	"This profile’s packages could not be updated ({0}), so they stay on the version already installed.": "Bu profilin paketleri güncellenemedi ({0}), bu yüzden kurulu sürümde kalıyorlar.",
 	"This project": "Bu proje",
@@ -683,6 +684,7 @@
 	"Undo": "Geri al",
 	"Undo the changes in {0} file?": "{0} dosyadaki değişiklikler geri alınsın mı?",
 	"Undo the changes in {0} files?": "{0} dosyadaki değişiklikler geri alınsın mı?",
+	"Undoing an update that did not finish. This can take a few minutes…": "Tamamlanmayan bir güncelleme geri alınıyor. Bu birkaç dakika sürebilir…",
 	"Unknown thinking level “{0}”. Choose one of: {1}.": "Bilinmeyen düşünme düzeyi “{0}”. Şunlardan birini seçin: {1}.",
 	"Untitled": "Başlıksız",
 	"Update": "Güncelle",
@@ -886,6 +888,5 @@
 	"🤖 Answers": "🤖 Yanıtlar",
 	"🧠 Model": "🧠 Model",
 	"🧠 Thinking set to **{0}**.": "🧠 Düşünme **{0}** olarak ayarlandı.",
-	"🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.": "🧠 Düşünme: **{0}**. `/thinking <düzey>` ile birini seçin: {1}.",
-	"This package is not in PiCode's own folders, so PiCode leaves it alone.": "Bu paket PiCode'un kendi klasörlerinde değil, bu yüzden PiCode ona dokunmaz."
+	"🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.": "🧠 Düşünme: **{0}**. `/thinking <düzey>` ile birini seçin: {1}."
 }

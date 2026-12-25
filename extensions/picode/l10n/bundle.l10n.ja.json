@@ -657,6 +657,7 @@
 	"This is part of PiCode Pro.": "これは PiCode Pro の機能です。",
 	"This is the default profile. Make another one the default first.": "これは既定のプロファイルです。先に別のプロファイルを既定にしてください。",
 	"This model is not available.": "このモデルは使えません。",
+	"This package is not in PiCode's own folders, so PiCode leaves it alone.": "このパッケージは PiCode 自身のフォルダーにないため、PiCode は手を加えません。",
 	"This profile now declares the packages PiCode ships, at the versions it ships them.": "このプロファイルは、PiCodeが同梱するバージョンでパッケージを宣言しました。",
 	"This profile’s packages could not be updated ({0}), so they stay on the version already installed.": "このプロファイルのパッケージを更新できませんでした（{0}）。インストール済みのバージョンのままになります。",
 	"This project": "このプロジェクト",
@@ -683,6 +684,7 @@
 	"Undo": "元に戻す",
 	"Undo the changes in {0} file?": "{0} 個のファイルの変更を元に戻しますか？",
 	"Undo the changes in {0} files?": "{0} 個のファイルの変更を元に戻しますか？",
+	"Undoing an update that did not finish. This can take a few minutes…": "完了しなかった更新を元に戻しています。数分かかることがあります…",
 	"Unknown thinking level “{0}”. Choose one of: {1}.": "不明な思考レベル「{0}」です。次から選んでください: {1}。",
 	"Untitled": "無題",
 	"Update": "更新",
@@ -886,6 +888,5 @@
 	"🤖 Answers": "🤖 回答",
 	"🧠 Model": "🧠 モデル",
 	"🧠 Thinking set to **{0}**.": "🧠 思考レベルを**{0}**に設定しました。",
-	"🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.": "🧠 思考: **{0}**。`/thinking <level>`で選べます: {1}。",
-	"This package is not in PiCode's own folders, so PiCode leaves it alone.": "このパッケージは PiCode 自身のフォルダーにないため、PiCode は手を加えません。"
+	"🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.": "🧠 思考: **{0}**。`/thinking <level>`で選べます: {1}。"
 }
