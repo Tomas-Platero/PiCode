@@ -4336,5 +4336,8 @@
 	"picode.extensions.statUpdates": "Updates",
 	"picode.artifacts.statMade": "Erstellt",
 	"picode.artifacts.statShared": "Geteilt",
-	"picode.connectors.proBadge": "Pro"
+	"picode.connectors.proBadge": "Pro",
+	"picodeWhatsNew.fix.cutUpdate": "**Ein abgebrochenes Update lässt den Chat nicht mehr hängen.** PiCode macht es jetzt beim Start rückgängig und sagt dir Bescheid. Das kann ein paar Minuten dauern.",
+	"picodeWhatsNew.fix.gentle550": "**Eine neue Version von Gentle AI.** Mit gentle-pi 5.5.0 und Gentle AI 5.4.0 beheben die Agenten weiter, was eine Prüfung findet, solange sie vorankommen.",
+	"picodeWhatsNew.fix.oneMessaging": "**Ein Weg, über den sich deine Chats Nachrichten schicken.** PiCode nutzt jetzt den von Gentle AI und entfernt das Paket pi-intercom. Vor dem Senden fragt es um Erlaubnis, und /alias, /handover und /intercom-pool gibt es nicht mehr."
 }

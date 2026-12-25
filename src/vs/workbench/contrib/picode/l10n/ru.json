@@ -4336,5 +4336,8 @@
 	"picode.extensions.statUpdates": "Обновления",
 	"picode.artifacts.statMade": "Создано",
 	"picode.artifacts.statShared": "Общий доступ",
-	"picode.connectors.proBadge": "Pro"
+	"picode.connectors.proBadge": "Pro",
+	"picodeWhatsNew.fix.cutUpdate": "**Прерванное обновление больше не оставляет чат в ожидании.** Теперь PiCode отменяет его при запуске и сообщает об этом. Это может занять несколько минут.",
+	"picodeWhatsNew.fix.gentle550": "**Новая версия Gentle AI.** С gentle-pi 5.5.0 и Gentle AI 5.4.0 агенты продолжают исправлять найденное проверкой, пока продвигаются вперёд.",
+	"picodeWhatsNew.fix.oneMessaging": "**Один способ, которым чаты пишут друг другу.** Теперь PiCode использует способ из Gentle AI и удаляет пакет pi-intercom. Перед отправкой он спрашивает разрешение, а команд /alias, /handover и /intercom-pool больше нет."
 }

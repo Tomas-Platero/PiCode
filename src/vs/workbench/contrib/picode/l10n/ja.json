@@ -4336,5 +4336,8 @@
 	"picode.extensions.statUpdates": "更新",
 	"picode.artifacts.statMade": "作成済み",
 	"picode.artifacts.statShared": "共有済み",
-	"picode.connectors.proBadge": "Pro"
+	"picode.connectors.proBadge": "Pro",
+	"picodeWhatsNew.fix.cutUpdate": "**中断された更新でチャットが待ち続けることはなくなりました。** PiCode は起動時にその更新を元に戻し、そのことをお知らせします。数分かかることがあります。",
+	"picodeWhatsNew.fix.gentle550": "**Gentle AI の新しいバージョン。** gentle-pi 5.5.0 と Gentle AI 5.4.0 では、進展がある限り、エージェントは確認で見つかった点を直し続けます。",
+	"picodeWhatsNew.fix.oneMessaging": "**チャット同士のメッセージのやり方が一つになりました。** PiCode は Gentle AI の機能を使い、pi-intercom パッケージを削除します。送信前に許可を求めます。/alias、/handover、/intercom-pool は使えなくなりました。"
 }

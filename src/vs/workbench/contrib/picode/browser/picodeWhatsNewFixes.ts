@@ -24,6 +24,18 @@ export interface IWhatsNewFix {
 export function whatsNewFixes(): readonly IWhatsNewFix[] {
 	return [
 		{
+			since: '5.1.3',
+			text: localize('picodeWhatsNew.fix.cutUpdate', "**An update that was cut off no longer leaves the chat waiting.** PiCode now undoes it while it starts and tells you it is doing so. It can take a few minutes."),
+		},
+		{
+			since: '5.1.3',
+			text: localize('picodeWhatsNew.fix.gentle550', "**A new version of Gentle AI.** With gentle-pi 5.5.0 and Gentle AI 5.4.0, agents keep correcting what a check finds for as long as they are making progress."),
+		},
+		{
+			since: '5.1.3',
+			text: localize('picodeWhatsNew.fix.oneMessaging', "**One way for your chats to send each other messages.** PiCode now uses Gentle AI's own and removes the pi-intercom package. It asks your permission before sending, and /alias, /handover and /intercom-pool are gone."),
+		},
+		{
 			since: '5.1.0',
 			text: localize('picodeWhatsNew.fix.checkNow', "**Check now tells you what it found.** In *Settings › Updates* it shows that it is checking, then whether everything is up to date, what is new, or that it couldn't check."),
 		},
