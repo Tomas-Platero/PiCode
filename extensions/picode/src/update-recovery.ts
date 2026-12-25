@@ -334,6 +334,27 @@ export async function recoverNpmOnStartup(profileDir: string, onRestoring?: () =
 	});
 }
 
+/**
+ * Undo what an update left unfinished, before this window opens anything inside those folders:
+ * Windows does not let a folder with an open handle be renamed, so later it cannot be done.
+ * Answers the names that went back. Another window holding the profile leaves it for later.
+ */
+export async function settleUnfinishedUpdates(profileDir: string, runtimeDir: string, onRestoring: () => void): Promise<readonly string[]> {
+	if (process.platform !== 'win32' || !(await exists(profileDir))) { return []; }
+	const restored: string[] = [];
+	try {
+		if (await exists(path.join(profileDir, 'update-recovery'))) {
+			restored.push(...(await recoverNpmOnStartup(profileDir, onRestoring) ?? []).map(item => item.name));
+		}
+		if (await exists(path.join(profileDir, 'runtime-recovery')) && await recoverRuntimeOnStartup(profileDir, runtimeDir, onRestoring)) {
+			restored.push('PiCode');
+		}
+	} catch (error) {
+		if (!(error instanceof RecoveryBusyError)) { throw error; }
+	}
+	return restored;
+}
+
 /** Preserve the failed runtime beside the installation, then restore the saved tree. */
 export async function restoreRuntimeRecovery(profileDir: string, runtimeDir: string): Promise<void> {
 	return withRecoveryLock(profileDir, () => restoreRuntimeRecoveryLocked(profileDir, runtimeDir), runtimeDir);
