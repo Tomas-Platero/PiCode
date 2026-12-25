@@ -4339,5 +4339,7 @@
 	"picode.connectors.proBadge": "Pro",
 	"picodeWhatsNew.fix.cutUpdate": "**An update that was cut off no longer leaves the chat waiting.** PiCode now undoes it while it starts and tells you it is doing so. It can take a few minutes.",
 	"picodeWhatsNew.fix.gentle550": "**A new version of Gentle AI.** With gentle-pi 5.5.0 and Gentle AI 5.4.0, agents keep correcting what a check finds for as long as they are making progress.",
-	"picodeWhatsNew.fix.oneMessaging": "**One way for your chats to send each other messages.** PiCode now uses Gentle AI's own and removes the pi-intercom package. It asks your permission before sending, and /alias, /handover and /intercom-pool are gone."
+	"picodeWhatsNew.fix.oneMessaging": "**One way for your chats to send each other messages.** PiCode now uses Gentle AI's own and removes the pi-intercom package. It asks your permission before sending, and /alias, /handover and /intercom-pool are gone.",
+	"picodeWhatsNew.fix.otherChats": "**Messages from your other chats now show up.** The chat that receives one shows the message and what PiCode answered, also when you open it again later. If it arrives while that chat is answering, you see it when you reopen it.",
+	"picodeWhatsNew.fix.agent1120": "**A newer built-in agent.** It fixes a moderate security problem, and a command that runs out of time now shows the right duration."
 }
