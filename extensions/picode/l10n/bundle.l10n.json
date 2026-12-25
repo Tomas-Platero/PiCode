@@ -595,7 +595,6 @@
 	"The first {0} steps are not shown.": "The first {0} steps are not shown.",
 	"The folder for the dictation model could not be opened.": "The folder for the dictation model could not be opened.",
 	"The folder of this conversation is no longer there.": "The folder of this conversation is no longer there.",
-	"The intercom panel is only available in the terminal. Use /intercom-pool, /alias or /handover here.": "The intercom panel is only available in the terminal. Use /intercom-pool, /alias or /handover here.",
 	"The memory engine did not answer its check.": "The memory engine did not answer its check.",
 	"The memory engine did not answer the search. Nothing was changed.": "The memory engine did not answer the search. Nothing was changed.",
 	"The memory engine did not answer. Nothing was changed.": "The memory engine did not answer. Nothing was changed.",

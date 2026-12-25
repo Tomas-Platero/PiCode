@@ -1,6 +1,6 @@
 # 📌 The pinned pieces of Gentle AI: how they're kept up to date
 
-How a new version of gentle-pi, gentle-engram, pi-intercom, pi-web-access or the engram engine gets
+How a new version of gentle-pi, gentle-engram, pi-web-access or the engram engine gets
 from when its author publishes it to each person's profile. The decision is in
 [ADR-035](DECISIONS.md); the owner's words and their translation, in [`AGENTS.md`](../AGENTS.md).
 
@@ -8,7 +8,7 @@ from when its author publishes it to each person's profile. The decision is in
 
 ## 🧭 The idea
 
-The five pieces are **pinned to an exact version**: whoever installs PiCode gets exactly the versions
+The pieces are **pinned to an exact version**: whoever installs PiCode gets exactly the versions
 it was tested with, and their profile never moves by itself to one nobody looked at. Pinned doesn't
 mean frozen: a bot tests every new version and, if it passes, goes in without anyone having to approve
 it. And the pinned version is a **minimum**: from the app you can go ahead whenever you want (below).
@@ -18,11 +18,13 @@ it. And the pinned version is a **minimum**: from the app you can go ahead whene
 | 🤖 `pi` | `build/distribution/runtime.json` | the agent that ships inside the editor |
 | 🧠 `gentle-pi` | `extensions/picode/src/product-packages.ts` | the method, the agents, the skills and the review |
 | 🗂️ `gentle-engram` | `extensions/picode/src/product-packages.ts` | the pi side of memory |
-| 💬 `pi-intercom` | `extensions/picode/src/product-packages.ts` | so pi sessions can talk to each other |
 | 🌐 `pi-web-access` | `extensions/picode/src/product-packages.ts` | so agents can search and read on the internet |
 | 🗄️ engram engine | `build/distribution/engram.json` | the memory program (`engram.exe`) |
 
 They all follow the same path, pi and the engram engine too. Detail in [ADR-035](DECISIONS.md), addendum 4.
+
+`pi-intercom` left the product (ADR-033, addendum 4). `tested-packages.json` still names it, frozen at
+0.19.0, in every new row: released PiCode versions skip a row without it.
 
 ## 🛤️ The journey, in three moments
 
@@ -103,7 +105,7 @@ is offered.
 
 | Where | What |
 | --- | --- |
-| **Status → Updates** and the status bar notice | pi, its packages, gentle-pi, gentle-engram, pi-intercom, pi-web-access and the memory engine, each with its current version → the newest tested one. A single **Update** does it all |
+| **Status → Updates** and the status bar notice | pi, its packages, gentle-pi, gentle-engram, pi-web-access and the memory engine, each with its current version → the newest tested one. A single **Update** does it all |
 | **Packages page** | **Update** on each package row, Gentle's included |
 | **Memory view** | *Update memory engine*, as before |
 

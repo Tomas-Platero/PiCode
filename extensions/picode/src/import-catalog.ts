@@ -223,7 +223,7 @@ function profileHoldings(profile: string | undefined): { packages: Set<string>; 
  * What the external pi profile holds, item by item. Read-only.
  *
  * Only what PiCode does not have yet is offered: the packages the product ships itself (gentle-pi,
- * gentle-engram, pi-intercom) and anything PiCode's own profile (`ownProfile`) already holds are left
+ * gentle-engram) and anything PiCode's own profile (`ownProfile`) already holds are left
  * out, since an import never replaces them. Memory is not offered either: every pi on the machine
  * shares the same engram store.
  */

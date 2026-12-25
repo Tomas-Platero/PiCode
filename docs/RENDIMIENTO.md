@@ -61,7 +61,7 @@ Measured outside the editor (PiCode.exe as Node, copy of the profile without cre
 | Warm | ~5,6 s | ~1,8 s |
 
 - **The new chat session is prepared when opened** (`prepareSession`): with its extensions already started, the first message doesn't wait for the ~1,4 s of `session_start` (measured: engram ~0,7 s, gentle-ai ~0,5 s, the rest ~0,25 s). Only one new unused chat at a time; saved conversations, tasks from other apps, chats with a pending worktree and those asking for a name aren't prepared.
-- Cost: an open but unused chat shows up in pi-intercom and engram records it as a session.
+- Cost: an open but unused chat shows up in the list other sessions see and engram records it as a session.
 - The cost: loading pi occupies the extension's single thread, so the window may stutter on opening (about 3,5 s warm; cold it was seen up to ~47 s).
 - **Measured in the local build (2026-12-17)**, from pressing Enter until the message is written to the model: 0,5–0,7 s with the session already prepared; ~1,2 s on the window's first chat; ~3,1 s sending right after opening the chat. Preparing pi when opening the window took 9,6 s (freshly compiled build) and each session 1,2–2,2 s.
 

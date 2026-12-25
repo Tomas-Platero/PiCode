@@ -77,7 +77,6 @@ import { registerReviewCommands } from './review-commands';
 import { registerPlanMode } from './plan-mode-ui';
 import { applyProductEnv, pointChildPiAtThisPi, subagentInjectionEnv } from './product-env';
 import { explainTaskFailure } from './subagent-failure';
-import { applyIntercomBroker } from './intercom-config';
 import { askpassEnv, startAskpassServer } from './askpass';
 import { traceChildPi } from './child-trace';
 import { distributionRootOf } from './distribution-root';
@@ -3343,12 +3342,6 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 		row => { if (row !== undefined) { onDidChangeModels.fire(); } },
 		error => picodeLog.warn(`models: NaN's catalogue could not be refreshed (${error instanceof Error ? error.message : String(error)})`),
 	);
-	// pi-intercom's broker runs on the editor's binary as Node, so sessions can talk with no Node
-	// installed. Only for the pi this editor carries: an external pi has its own Node and its own files.
-	if (readRuntimeMode() === 'internal' && process.env['ELECTRON_RUN_AS_NODE'] === '1') {
-		applyIntercomBroker(profileDirectory(context.extensionUri), process.execPath);
-	}
-
 	// Memory: pi's engine, declared to this profile and woken for the editor's own surfaces. It is
 	// joined, never restarted, when it already serves this store — the same store another agent on
 	// the machine may be using right now. Detached on purpose: it outlives the window, so the next
@@ -3680,7 +3673,7 @@ function isPinnedSource(source: string): boolean {
 }
 
 /**
- * Moves the product's own packages — gentle-pi, gentle-engram, pi-intercom — to newer versions in
+ * Moves the product's own packages — gentle-pi, gentle-engram — to newer versions in
  * PiCode's profile, and installs them (ADR-035, addendum 1).
  *
  * The product's pin is a floor: the newer exact version is written into the profile's declaration,

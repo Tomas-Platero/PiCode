@@ -31,6 +31,8 @@ export const LEFT_BEHIND_PACKAGE_NAMES: readonly string[] = [
 	'pi-deepseek-search',
 	// Terminal-only, and its read/find/grep clash with gentle-pi's in every chat.
 	'@heyhuynhgiabuu/pi-pretty',
+	// gentle-pi's own session messaging takes its place (ADR-033, addendum 4).
+	'pi-intercom',
 ];
 
 /**

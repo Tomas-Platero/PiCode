@@ -14,7 +14,7 @@ The papers that decide **how everything fits together**. The owner's own words l
 | [CI.md](CI.md) | 🧪 The build and releases on GitHub: workflows, caches, urgency policy | EN |
 | [RELEASES.md](RELEASES.md) | 🚀 How a release is published | EN |
 | [HOTFIX.md](HOTFIX.md) | 🩹 Small updates: hotfix, minor update and release, and what protects them | EN |
-| [PINS.md](PINS.md) | 📌 How gentle-pi, gentle-engram, pi-intercom and engram stay up to date while staying pinned | EN |
+| [PINS.md](PINS.md) | 📌 How gentle-pi, gentle-engram and engram stay up to date while staying pinned | EN |
 | [AGENTE-DIARIO.md](AGENTE-DIARIO.md) | 🤖 The manual of the agent that adapts and integrates new pi and Gentle AI releases every day, and publishes | EN |
 | [NOVEDADES-MOTOR.md](NOVEDADES-MOTOR.md) | 🧾 What was done with each version of pi, Gentle AI and memory | EN |
 | [HARNESS.md](HARNESS.md) | 🤖 How the agent harness is integrated today: pi's layers | EN |
