@@ -21,7 +21,7 @@ import { IWorkspaceContextService } from '../../../../../../platform/workspace/c
 import { IAuthenticationService } from '../../../../../services/authentication/common/authentication.js';
 import { PICODE_AUTH_PROVIDER_ID, PICODE_PLAN_STORAGE_KEY } from '../../picodeAccountProvider.js';
 import {
-	atlassianAuthorizeUrl, IPicodeConnection, IPicodeDeviceCode,
+	atlassianAuthorizeUrl, chooseAtlassianSite, connectionChanges, IPicodeAtlassianSite, IPicodeConnection, IPicodeDeviceCode,
 	parseAtlassianSites, parseDeviceCode, parseDevicePoll, PicodeConnectorService, PicodeDevicePoll, readAtlassianAttemptState, readAtlassianAttemptStatus,
 } from './picodeConnectorAuth.js';
 import {
@@ -157,7 +157,7 @@ export interface IPicodeConnectorService {
 	pullDetail(repo: string, number: number): Promise<PicodePullDetail>;
 	/** What a failed check says about each line; empty when it says nothing. */
 	checkNotes(repo: string, checkId: number): Promise<readonly string[]>;
-	/** Asks the cloud service which plan the account is on, and remembers the answer. */
+	/** Asks the cloud service which plan the account is on and what it has connected, and follows the answer. */
 	refreshPlan(): Promise<void>;
 }
 
@@ -212,6 +212,8 @@ class PicodeConnectorServiceImpl extends Disposable implements IPicodeConnectorS
 	private readonly lastResults = new Map<string, readonly IPicodeIssue[]>();
 	private readonly lastAnswers = new Map<string, { readonly result: IPicodeIssuesResult; readonly at: number }>();
 	private lastWorkspaceRepoKey: string | undefined;
+	/** Counts what is connected or disconnected here, so an answer asked for before it is not followed. */
+	private connectionEdits = 0;
 
 	constructor(
 		@IProductService private readonly productService: IProductService,
@@ -234,6 +236,8 @@ class PicodeConnectorServiceImpl extends Disposable implements IPicodeConnectorS
 			if (providerId === PICODE_AUTH_PROVIDER_ID && (event.added?.length || event.removed?.length)) {
 				this.lastResults.clear();
 				this.lastAnswers.clear();
+				// Nor follow an answer that was about it.
+				this.connectionEdits++;
 			}
 		}));
 	}
@@ -377,12 +381,11 @@ class PicodeConnectorServiceImpl extends Disposable implements IPicodeConnectorS
 		if (finished !== 'connected') {
 			return finished;
 		}
-		const sites = await this.remote('GET', `${ATLASSIAN_API}/oauth/token/accessible-resources`).then(r => parseAtlassianSites(r.json), () => []);
-		if (sites.length === 0) {
+		const site = (await this.atlassianSites())[0];
+		if (!site) {
 			return 'failed';
 		}
-		// The first site is used; an account with several can switch later (the name is shown on the page).
-		this.save('atlassian', { site: sites[0], canWrite: write, canReadBoards: boards, canSearchUsers: write });
+		this.saveAtlassian(site);
 		return 'connected';
 	}
 
@@ -419,6 +422,7 @@ class PicodeConnectorServiceImpl extends Disposable implements IPicodeConnectorS
 	}
 
 	private forget(service: PicodeConnectorService): void {
+		this.connectionEdits++;
 		this.storageService.remove(CONNECTION_KEY(service), StorageScope.APPLICATION);
 		this.storageService.remove(CONNECTED_KEY(service), StorageScope.APPLICATION);
 		if (service === 'atlassian') {
@@ -438,6 +442,7 @@ class PicodeConnectorServiceImpl extends Disposable implements IPicodeConnectorS
 	// -- The connection ---------------------------------------------------------------------------
 
 	private save(service: PicodeConnectorService, connection: IPicodeConnection): void {
+		this.connectionEdits++;
 		this.storageService.store(CONNECTION_KEY(service), JSON.stringify(connection), StorageScope.APPLICATION, StorageTarget.MACHINE);
 		this.storageService.store(CONNECTED_KEY(service), true, StorageScope.APPLICATION, StorageTarget.MACHINE);
 		if (connection.site) {
@@ -492,12 +497,50 @@ class PicodeConnectorServiceImpl extends Disposable implements IPicodeConnectorS
 	}
 
 	async refreshPlan(): Promise<void> {
+		const edits = this.connectionEdits;
 		const answer = await this.callCloud('GET', '/v1/account');
 		const plan = answer?.status === 200 ? (answer.json as { plan?: unknown } | undefined)?.plan : undefined;
 		// Anything else says nothing about the account: what is known stays as it is.
 		if ((plan === 'pro' || plan === 'free') && plan !== this.storageService.get(PICODE_PLAN_STORAGE_KEY, StorageScope.APPLICATION)) {
 			this.storageService.store(PICODE_PLAN_STORAGE_KEY, plan, StorageScope.APPLICATION, StorageTarget.MACHINE);
 		}
+		if (answer?.status === 200 && edits === this.connectionEdits) {
+			await this.followAccount(answer.json);
+		}
+	}
+
+	/** Connections made or removed on the website, or on another computer of the account. */
+	private async followAccount(account: unknown): Promise<void> {
+		const { adopt, forget } = connectionChanges(account, service => this.isConnected(service));
+		for (const service of forget) {
+			this.forget(service);
+		}
+		if (adopt.includes('github')) {
+			this.save('github', {});
+		}
+		if (adopt.includes('atlassian') || this.isConnected('atlassian')) {
+			const edits = this.connectionEdits;
+			// Still connected can mean connected again elsewhere, with another Jira.
+			const saved = this.load('atlassian')?.site?.cloudId;
+			// Without its site there is nothing to show yet: the next refresh tries again.
+			const site = chooseAtlassianSite(await this.atlassianSites(), saved);
+			if (site && site.cloudId !== saved && edits === this.connectionEdits) {
+				if (saved) {
+					this.forget('atlassian');
+				}
+				this.saveAtlassian(site);
+			}
+		}
+	}
+
+	private atlassianSites(): Promise<IPicodeAtlassianSite[]> {
+		return this.remote('GET', `${ATLASSIAN_API}/oauth/token/accessible-resources`).then(r => parseAtlassianSites(r.json), () => []);
+	}
+
+	/** The first site is used; an account with several can switch later (the name is shown on the page). */
+	private saveAtlassian(site: IPicodeAtlassianSite): void {
+		// Both the editor and the website ask Atlassian for all of it at once.
+		this.save('atlassian', { site, canWrite: true, canReadBoards: true, canSearchUsers: true });
 	}
 
 	/** One signed-in call to PiCode's cloud service. `undefined` = no session, no address or unreachable. */

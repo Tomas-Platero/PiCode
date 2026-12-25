@@ -54,6 +54,13 @@ export const saveConnection = connections.save;
 export const deleteConnection = connections.remove;
 export const accessTokenFor = connections.accessTokenFor;
 
+/** Which services the account has connected, for the editor to follow what was done elsewhere. */
+export async function connectedServices(uid: string): Promise<Record<ConnectService, boolean>> {
+  const { docs } = await firestore().collection(FIRESTORE_COLLECTIONS.users).doc(uid).collection("connectors").select().get();
+  const ids = new Set(docs.map((doc) => doc.id));
+  return { github: ids.has("github"), atlassian: ids.has("atlassian") };
+}
+
 /**
  * Trades a Jira code for the account's connection. The provider's secret lives in this server's
  * environment and the tokens stay here, sealed.

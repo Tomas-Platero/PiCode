@@ -79,7 +79,7 @@ test/                     # pure rules: plans, retention
 | `v1/resource/[r]/[ref]/route.ts` | One specific revision by its ref. |
 | `v1/resource/route.ts` | Deletes all the user's data + manifest. |
 | `v1/collection/` · `v1/collection/[id]/` | Lists, creates and deletes collections (idempotent). |
-| `v1/account/route.ts` | The account, with CORS (called by the editor renderer). |
+| `v1/account/route.ts` | The account, its plan and what it has connected, with CORS (called by the editor renderer). |
 | `v1/connect/atlassian/route.ts` | 🔌 Opens a Jira connection attempt and reports how it is going. Pro only (`402`). |
 | `v1/connect/token/route.ts` | 🔌 For versions before attempts: exchanges an Atlassian code for the connection and stores it. Pro only (`402`); returns no tokens. |
 | `v1/connect/proxy/route.ts` | 🔌 Makes a GitHub or Jira call with the stored connection. Pro only (`402`), on every call; without Pro, deletes the connections. |

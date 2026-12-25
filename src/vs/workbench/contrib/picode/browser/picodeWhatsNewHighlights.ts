@@ -41,6 +41,21 @@ export interface IWhatsNewHighlight {
 export function whatsNewHighlights(): readonly IWhatsNewHighlight[] {
 	return [
 		{
+			id: 'webConnections',
+			since: '5.1.2',
+			plan: 'pro',
+			icon: Codicon.github,
+			title: localize('picodeWhatsNew.webConnections.title', "Connect GitHub and Jira from the website"),
+			summary: localize('picodeWhatsNew.webConnections.summary', "You can now connect GitHub and Jira from your account on the website. When you come back to PiCode, it already has them and shows the issues of the project you have open."),
+			points: [
+				localize('picodeWhatsNew.webConnections.point1', "On getpicode.app, open your account and find *Connections*. You need Pro."),
+				localize('picodeWhatsNew.webConnections.point2', "What you connect or disconnect on the website, or on another computer, also changes in this PiCode."),
+				localize('picodeWhatsNew.webConnections.point3', "For GitHub, use *Choose repositories* on the website to decide which ones PiCode can see."),
+			],
+			preview: 'proConnectors',
+			action: 'openConnectors',
+		},
+		{
 			id: 'accountDevices',
 			since: '5.1.1',
 			plan: 'pro',
