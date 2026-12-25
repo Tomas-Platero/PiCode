@@ -5,6 +5,7 @@
 
 import { Emitter, Event } from '../../../base/common/event.js';
 import { Disposable } from '../../../base/common/lifecycle.js';
+import { equals } from '../../../base/common/objects.js';
 import { isAndroid, isChrome, isEdge, isFirefox, isSafari, isWeb, Platform, platform, PlatformToString } from '../../../base/common/platform.js';
 import { escapeRegExpCharacters } from '../../../base/common/strings.js';
 import { localize } from '../../../nls.js';
@@ -21,6 +22,16 @@ export interface IMachineData {
 	name: string;
 	disabled?: boolean;
 	platform?: string;
+	/** The phones paired with this computer, for the account page. Left out when there are none. */
+	phones?: IMachinePhone[];
+	/** The phones, by `pairedAt`, that the account page asked this computer to unpair. */
+	unpair?: number[];
+}
+
+/** A paired phone as the account shows it. Never its id or anything it signs in with. */
+export interface IMachinePhone {
+	name: string;
+	pairedAt: number;
 }
 
 export interface IMachinesData {
@@ -42,6 +53,7 @@ export interface IUserDataSyncMachinesService {
 	removeCurrentMachine(manifest?: IUserDataManifest, isCurrent?: () => boolean): Promise<void>;
 	renameMachine(machineId: string, name: string): Promise<void>;
 	setEnablements(enbalements: [string, boolean][]): Promise<void>;
+	updateCurrentMachinePhones(phones: IMachinePhone[], unpaired: readonly number[], manifest?: IUserDataManifest): Promise<void>;
 }
 
 const currentMachineNameKey = 'sync.currentMachineName';
@@ -148,6 +160,24 @@ export class UserDataSyncMachinesService extends Disposable implements IUserData
 				machine.disabled = enabled ? undefined : true;
 			}
 		}
+		await this.writeMachinesData(machineData);
+	}
+
+	/** Writes only when something changed, so a sync with nothing new sends nothing. */
+	async updateCurrentMachinePhones(phones: IMachinePhone[], unpaired: readonly number[], manifest?: IUserDataManifest): Promise<void> {
+		const currentMachineId = await this.currentMachineIdPromise;
+		const machineData = await this.readMachinesData(manifest);
+		const machine = machineData.machines.find(({ id }) => id === currentMachineId);
+		if (!machine) {
+			return;
+		}
+		// The account may have asked for one more since: only what was done is crossed off.
+		const pending = (machine.unpair ?? []).filter(pairedAt => !unpaired.includes(pairedAt));
+		if (equals(machine.phones ?? [], phones) && pending.length === (machine.unpair ?? []).length) {
+			return;
+		}
+		machine.phones = phones.length > 0 ? phones : undefined;
+		machine.unpair = pending.length > 0 ? pending : undefined;
 		await this.writeMachinesData(machineData);
 	}
 

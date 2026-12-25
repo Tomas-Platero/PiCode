@@ -1,9 +1,11 @@
 import { DecodedIdToken, getAuth } from "firebase-admin/auth";
+import { getFirestore } from "firebase-admin/firestore";
 import { NextRequest, NextResponse } from "next/server";
 import { firebaseAdmin } from "./firebase-admin";
 import { SyncRequestContext } from "./contract";
 import { HttpError } from "./http";
 import { readUserPlan } from "./quota";
+import { isSignedOutBrowser } from "./signed-out";
 
 /**
  * The sync client authenticates every request with the Firebase ID token of
@@ -83,6 +85,14 @@ export async function authenticateRequest(
     decoded = await getAuth(firebaseAdmin()).verifyIdToken(token, false);
   } catch {
     throw new HttpError(401, "Unauthorized", "Invalid or expired token.");
+  }
+
+  const signedOut = await isSignedOutBrowser(decoded, async (authTime) => {
+    const user = getFirestore(firebaseAdmin()).collection("users").doc(decoded.uid);
+    return (await user.collection("signedOutSessions").doc(String(authTime)).get()).exists;
+  });
+  if (signedOut) {
+    throw new HttpError(401, "Unauthorized", "This browser was signed out of the account.");
   }
 
   const accountType = request.headers.get("x-account-type")?.trim();
