@@ -225,7 +225,8 @@ export function registerPiSessionsProvider(options: PiSessionsOptions): { fireCh
 			// A conversation the phone's own pi process is writing is live: it follows it from here on.
 			const phoneOwned = await isPhoneOwned(file.file);
 			// One still busy with work of its own has not been cut off.
-			const replay = phoneOwned || options.busy?.().has(id!) ? sessionReplay(text) : replayWithNotice(text, vscode.l10n.t('⏹️ This answer was cut off before it finished. Send another message to carry on.'));
+			const received = vscode.l10n.t('A message from another chat');
+			const replay = phoneOwned || options.busy?.().has(id!) ? sessionReplay(text, received) : replayWithNotice(text, vscode.l10n.t('⏹️ This answer was cut off before it finished. Send another message to carry on.'), received);
 			for (const turn of replay) {
 				if (turn.role === 'user') {
 					history.push(new vscode.ChatRequestTurn2(turn.text, undefined, [], PI_SESSION_SCHEME, [], undefined, undefined, undefined, undefined));

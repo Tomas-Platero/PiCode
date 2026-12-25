@@ -6,6 +6,7 @@
 import { createHash } from 'node:crypto';
 import { closeSync, existsSync, fstatSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, statSync, writeFileSync } from 'node:fs';
 import * as path from 'node:path';
+import { quoteOf, sessionMessageOf } from './late-turn.ts';
 import { timed } from './perf-timings.ts';
 
 /**
@@ -245,7 +246,7 @@ export interface PiReplayTurn extends PiSessionTurn {
  * generated images). A turn whose tools answered but that said nothing gets an empty answer of
  * its own, so its images are not lost.
  */
-export function sessionReplay(text: string): PiReplayTurn[] {
+export function sessionReplay(text: string, receivedLabel = 'A message from another chat'): PiReplayTurn[] {
 	const turns: PiReplayTurn[] = [];
 	let pending: PiToolResult[] = [];
 	let lastAnswer = -1;
@@ -261,6 +262,14 @@ export function sessionReplay(text: string): PiReplayTurn[] {
 		pending = [];
 	};
 	for (const entry of entries(text)) {
+		// A message from another chat is not a prompt of the person's: it opens what answers it.
+		const received = entry['type'] === 'custom_message' ? sessionMessageOf(entry) : undefined;
+		if (received !== undefined) {
+			settle();
+			lastAnswer = -1;
+			turns.push({ role: 'assistant', text: `\n\n*${receivedLabel}*\n\n${quoteOf(received)}\n\n` });
+			continue;
+		}
 		if (entry['type'] !== 'message') {
 			continue;
 		}
@@ -296,8 +305,8 @@ export function sessionReplay(text: string): PiReplayTurn[] {
  * the answer was stopped, while the agent was still at work. Without the notice the chat shows an
  * empty answer, or half of one, as if that were all there was.
  */
-export function replayWithNotice(text: string, notice: string): PiReplayTurn[] {
-	const turns = sessionReplay(text);
+export function replayWithNotice(text: string, notice: string, receivedLabel?: string): PiReplayTurn[] {
+	const turns = sessionReplay(text, receivedLabel);
 	let unfinished = false;
 	for (const entry of entries(text)) {
 		const message = entry['type'] === 'message' ? entry['message'] : undefined;

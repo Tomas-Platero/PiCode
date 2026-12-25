@@ -52,12 +52,17 @@ export function lateTurnRequest(job: GentleJob | undefined): string {
 const SESSION_MESSAGE_TYPE = 'gentle-agents.orchestrator-message';
 
 /** What another chat said, without the ids gentle-pi puts in front of it. */
-function sessionMessageOf(message: unknown): string | undefined {
+export function sessionMessageOf(message: unknown): string | undefined {
 	const record = message as { customType?: unknown; content?: unknown } | undefined;
 	if (record?.customType !== SESSION_MESSAGE_TYPE || typeof record.content !== 'string') {
 		return undefined;
 	}
 	return record.content.replace(/^Session message from \S+ \(correlation \S+\):\s*/, '').trim() || undefined;
+}
+
+/** What another chat said, as a quote. */
+export function quoteOf(text: string): string {
+	return text.split('\n').map(line => `> ${line}`).join('\n');
 }
 
 /** Follows one session's events and hands back each turn that ran with no chat turn around it. */
@@ -165,7 +170,7 @@ export class LateTurnCollector {
 			}
 			parts.push(...this.texts.map(text => `\n\n${text}\n\n`));
 		}
-		const quoted = this.received === undefined ? '' : `${this.received.split('\n').map(line => `> ${line}`).join('\n')}\n\n`;
+		const quoted = this.received === undefined ? '' : `${quoteOf(this.received)}\n\n`;
 		const turn = parts.length > 0
 			? { request: this.received === undefined ? lateTurnRequest(this.job) : l10n.t('A message from another chat'), answer: quoted + parts.join('').trim() }
 			: undefined;
