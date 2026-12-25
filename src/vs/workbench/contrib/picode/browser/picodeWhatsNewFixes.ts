@@ -24,8 +24,28 @@ export interface IWhatsNewFix {
 export function whatsNewFixes(): readonly IWhatsNewFix[] {
 	return [
 		{
-			since: '5.0.9',
-			text: localize('picodeWhatsNew.fix.setupOverEditor', "**The setup now gets PiCode ready while you choose.** The first time, PiCode starts in your computer's language and the setup sits on top of it. What you pick is applied right away, so when you finish you can start working. You only need to restart if you switch to another language."),
+			since: '5.1.0',
+			text: localize('picodeWhatsNew.fix.checkNow', "**Check now tells you what it found.** In *Settings › Updates* it shows that it is checking, then whether everything is up to date, what is new, or that it couldn't check."),
+		},
+		{
+			since: '5.1.0',
+			text: localize('picodeWhatsNew.fix.removeSkipped', "**You can remove packages PiCode doesn't load.** A package in PiCode's folder that the agent skips now has its own remove button in *Packages*."),
+		},
+		{
+			since: '5.1.0',
+			text: localize('picodeWhatsNew.fix.noStatusPage', "**One page less in Settings.** *Status* repeated what *Updates*, *Chat and agent* and *Providers & Models* already show. *Restart Agent* is still in the palette."),
+		},
+		{
+			since: '5.1.0',
+			text: localize('picodeWhatsNew.fix.openSite', "**PiCode asks before opening a website.** Its own window shows the site's logo and name, the full link, *Copy link*, and a box to always open links from that site."),
+		},
+		{
+			since: '5.1.0',
+			text: localize('picodeWhatsNew.fix.settingsTexts', "**Settings reads more clearly.** About sixty sentences were rewritten without file paths, and every error now says what to do."),
+		},
+		{
+			since: '5.1.0',
+			text: localize('picodeWhatsNew.fix.memory390', "**Memory engine 3.9.0.** PiCode's memory gets the latest fixes from engram 3.9.0 and gentle-engram 0.10.0."),
 		},
 		{
 			since: '5.0.8',

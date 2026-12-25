@@ -365,6 +365,8 @@ function actionLabel(action: WhatsNewAction, services: IWhatsNewWindowServices):
 			return localize('picodeWhatsNew.openSearch', "Search everything");
 		case 'openMemory':
 			return localize('picodeWhatsNew.openMemory', "Open Memory");
+		case 'openConnectors':
+			return localize('picodeWhatsNew.openConnectors', "Open Connectors");
 		case 'openControlPanel':
 			return localize('picodeWhatsNew.openControlPanel', "Open Control panel");
 		case 'openIconTheme':
@@ -489,6 +491,10 @@ function runAction(action: WhatsNewAction, services: IWhatsNewWindowServices, cl
 			close();
 			void services.commandService.executeCommand('picode.memory.show');
 			return;
+		case 'openConnectors':
+			close();
+			void services.commandService.executeCommand('picode.connectors.show');
+			return;
 		case 'openControlPanel':
 			close();
 			void services.commandService.executeCommand('picode.controlPanel.show');
@@ -544,7 +550,7 @@ function runAction(action: WhatsNewAction, services: IWhatsNewWindowServices, cl
 // -- The demos: drawn with the theme's own colours, with made-up content, and touching nothing real ----
 
 /** Previews that have a real screen recording instead of a drawn demo (files live in media/whatsnew). */
-const RECORDINGS: ReadonlySet<WhatsNewPreview> = new Set<WhatsNewPreview>(['changes', 'debug', 'packages', 'controlPanel', 'colorIcons']);
+const RECORDINGS: ReadonlySet<WhatsNewPreview> = new Set<WhatsNewPreview>(['changes', 'debug', 'packages', 'controlPanel', 'colorIcons', 'connectors', 'proConnectors', 'setupInside', 'settingsGroups', 'welcome']);
 
 function renderRecording(parent: HTMLElement, preview: WhatsNewPreview, title: string): void {
 	parent.classList.add('recording');
@@ -623,6 +629,11 @@ const PREVIEWS: Record<WhatsNewPreview, (parent: HTMLElement, store: DisposableS
 	controlPanel: () => { },
 	mobile: mobilePreview,
 	colorIcons: () => { },
+	connectors: () => { },
+	proConnectors: () => { },
+	setupInside: () => { },
+	settingsGroups: () => { },
+	welcome: () => { },
 	search: searchPreview,
 	tasks: tasksPreview,
 	voice: voicePreview,

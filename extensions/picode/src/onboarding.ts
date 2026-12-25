@@ -265,7 +265,8 @@ export function registerSetupCommands(deps: SetupDeps): vscode.Disposable[] {
 				publishAccountSession({ distributionRoot: deps.distributionRoot, profileDir: deps.profileDir, userDataPath: deps.userDataPath }, typeof email === 'string' ? email : '');
 			}
 		}),
-		vscode.commands.registerCommand(SETUP_COMMAND, () => vscode.commands.executeCommand('workbench.action.openWalkthrough')),
+		// The setup is the editor's own window now (picode.setup.reopen), not the old walkthrough.
+		vscode.commands.registerCommand(SETUP_COMMAND, () => vscode.commands.executeCommand('picode.setup.reopen')),
 		vscode.commands.registerCommand(GET_STATE_COMMAND, (): SetupState => state()),
 		vscode.commands.registerCommand(ABOUT_VERSIONS_COMMAND, async (): Promise<AboutVersions> => {
 			// The pi in force: the machine's when that is the runtime, the shipped one otherwise.
