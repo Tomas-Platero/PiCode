@@ -7,7 +7,7 @@
 
 import assert from 'assert';
 import { test } from 'node:test';
-import { connectionChanges, atlassianAuthorizeUrl, parseAtlassianSites, parseDeviceCode, parseDevicePoll, readAtlassianAttemptState, readAtlassianAttemptStatus } from '../../../src/vs/workbench/contrib/picode/browser/account/issues/picodeConnectorAuth.ts';
+import { chooseAtlassianSite, connectionChanges, atlassianAuthorizeUrl, parseAtlassianSites, parseDeviceCode, parseDevicePoll, readAtlassianAttemptState, readAtlassianAttemptStatus } from '../../../src/vs/workbench/contrib/picode/browser/account/issues/picodeConnectorAuth.ts';
 
 test('a device code from GitHub is read, with its wait in milliseconds', () => {
 	const code = parseDeviceCode({ device_code: 'd', user_code: 'ABCD-1234', verification_uri: 'https://github.com/login/device', interval: 5, expires_in: 900 });
@@ -86,4 +86,11 @@ test('a computer follows the connections made or removed elsewhere, and only a c
 	for (const unclear of [undefined, null, { plan: 'pro' }, { connections: null }, { connections: { github: 'yes' } }]) {
 		assert.deepEqual(connectionChanges(unclear, here('github')), { adopt: [], forget: [] });
 	}
+});
+
+test('the saved Jira site stays while it is reachable, and a new connection brings its own', () => {
+	const site = (cloudId: string) => ({ cloudId, url: 'https://a.atlassian.net', name: cloudId });
+	assert.equal(chooseAtlassianSite([site('a'), site('b')], 'b')?.cloudId, 'b');
+	assert.equal(chooseAtlassianSite([site('c')], 'b')?.cloudId, 'c');
+	assert.equal(chooseAtlassianSite([], 'b'), undefined);
 });

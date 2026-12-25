@@ -118,6 +118,11 @@ export function connectionChanges(account: unknown, isConnected: (service: 'gith
 	};
 }
 
+/** The Jira site to use: the one already saved while the connection still reaches it, or the first one. */
+export function chooseAtlassianSite(sites: readonly IPicodeAtlassianSite[], savedCloudId: string | undefined): IPicodeAtlassianSite | undefined {
+	return sites.find(site => site.cloudId === savedCloudId) ?? sites[0];
+}
+
 /** What reading a board's columns needs (Atlassian's own list for `GET /board` and `GET /board/{id}/configuration`). */
 const BOARD_SCOPES = ['read:board-scope:jira-software', 'read:board-scope.admin:jira-software', 'read:project:jira'];
 

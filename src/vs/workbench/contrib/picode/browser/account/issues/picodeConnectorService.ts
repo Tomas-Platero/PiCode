@@ -21,7 +21,7 @@ import { IWorkspaceContextService } from '../../../../../../platform/workspace/c
 import { IAuthenticationService } from '../../../../../services/authentication/common/authentication.js';
 import { PICODE_AUTH_PROVIDER_ID, PICODE_PLAN_STORAGE_KEY } from '../../picodeAccountProvider.js';
 import {
-	atlassianAuthorizeUrl, connectionChanges, IPicodeAtlassianSite, IPicodeConnection, IPicodeDeviceCode,
+	atlassianAuthorizeUrl, chooseAtlassianSite, connectionChanges, IPicodeAtlassianSite, IPicodeConnection, IPicodeDeviceCode,
 	parseAtlassianSites, parseDeviceCode, parseDevicePoll, PicodeConnectorService, PicodeDevicePoll, readAtlassianAttemptState, readAtlassianAttemptStatus,
 } from './picodeConnectorAuth.js';
 import {
@@ -236,6 +236,8 @@ class PicodeConnectorServiceImpl extends Disposable implements IPicodeConnectorS
 			if (providerId === PICODE_AUTH_PROVIDER_ID && (event.added?.length || event.removed?.length)) {
 				this.lastResults.clear();
 				this.lastAnswers.clear();
+				// Nor follow an answer that was about it.
+				this.connectionEdits++;
 			}
 		}));
 	}
@@ -379,7 +381,7 @@ class PicodeConnectorServiceImpl extends Disposable implements IPicodeConnectorS
 		if (finished !== 'connected') {
 			return finished;
 		}
-		const site = await this.firstAtlassianSite();
+		const site = (await this.atlassianSites())[0];
 		if (!site) {
 			return 'failed';
 		}
@@ -516,19 +518,23 @@ class PicodeConnectorServiceImpl extends Disposable implements IPicodeConnectorS
 		if (adopt.includes('github')) {
 			this.save('github', {});
 		}
-		if (adopt.includes('atlassian')) {
+		if (adopt.includes('atlassian') || this.isConnected('atlassian')) {
 			const edits = this.connectionEdits;
+			// Still connected can mean connected again elsewhere, with another Jira.
+			const saved = this.load('atlassian')?.site?.cloudId;
 			// Without its site there is nothing to show yet: the next refresh tries again.
-			const site = await this.firstAtlassianSite();
-			if (site && edits === this.connectionEdits) {
+			const site = chooseAtlassianSite(await this.atlassianSites(), saved);
+			if (site && site.cloudId !== saved && edits === this.connectionEdits) {
+				if (saved) {
+					this.forget('atlassian');
+				}
 				this.saveAtlassian(site);
 			}
 		}
 	}
 
-	private async firstAtlassianSite(): Promise<IPicodeAtlassianSite | undefined> {
-		const sites = await this.remote('GET', `${ATLASSIAN_API}/oauth/token/accessible-resources`).then(r => parseAtlassianSites(r.json), () => []);
-		return sites[0];
+	private atlassianSites(): Promise<IPicodeAtlassianSite[]> {
+		return this.remote('GET', `${ATLASSIAN_API}/oauth/token/accessible-resources`).then(r => parseAtlassianSites(r.json), () => []);
 	}
 
 	/** The first site is used; an account with several can switch later (the name is shown on the page). */
