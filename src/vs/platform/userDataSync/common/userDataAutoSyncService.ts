@@ -799,6 +799,12 @@ class AutoSync extends Disposable {
 		}
 
 		const currentMachine = machines.find(machine => machine.isCurrent);
+		const unpair = Array.isArray(currentMachine?.unpair) ? currentMachine.unpair : [];
+		if (currentMachine?.disabled && unpair.length > 0) {
+			// This computer is about to leave the list, and the request with it: do it first. If it
+			// fails, so does this sync, and the next one finds the request still there.
+			await this.syncPairedPhones(unpair);
+		}
 		// Check if sync was turned off from other machine
 		if (currentMachine?.disabled) {
 			// Throw TurnedOff error
@@ -853,7 +859,6 @@ class AutoSync extends Disposable {
 		// The phones paired with this computer, for the account page. They never make a sync fail:
 		// the next one tries again.
 		try {
-			const unpair = Array.isArray(currentMachine?.unpair) ? currentMachine.unpair : [];
 			const phones = await this.syncPairedPhones(unpair);
 			if (phones && !this.isCancelled(token)) {
 				await this.userDataSyncMachinesService.updateCurrentMachinePhones(phones, unpair, this.manifest || undefined);

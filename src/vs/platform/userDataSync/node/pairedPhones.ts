@@ -35,7 +35,8 @@ export function syncDeviceStore(path: string, unpair: readonly number[]): IMachi
 	}
 	const devices = store.devices.filter(device => !unpair.includes(device?.createdAt));
 	if (devices.length !== store.devices.length) {
-		// Read and written in one go, like the bridge does, so neither overwrites the other's change.
+		// Read and written with nothing in between, to keep the window with the bridge (another
+		// process, which writes the same way) as short as it can be. There is no lock.
 		const temporary = `${path}.sync.tmp`;
 		writeFileSync(temporary, JSON.stringify({ version: 1, devices }, null, 2), { mode: 0o600 });
 		renameSync(temporary, path);

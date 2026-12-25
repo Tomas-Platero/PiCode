@@ -363,6 +363,7 @@ With cloud sync on, the account page on the website lists the phones paired with
 
 - **What leaves the computer:** each phone's name and pairing date, encrypted like everything synced. They travel as `phones` in this computer's entry of the synced `machines` list, so the server needed no change.
 - **Unpairing from the website:** the page adds the phone's `pairedAt` to `unpair` in that entry. At its next sync, PiCode takes the phone out of `devices.json` and crosses the request off. A running bridge drops the phone within 15 seconds (its revocation sweep). If the computer is off, it happens when PiCode opens again.
+- **Unlinking the computer** does not unpair its phones. Requests still pending are carried out before it leaves the list.
 - **The website can only take phones away.** Nothing in the synced list can pair one.
 - **Code:** `syncDeviceStore` (`vs/platform/userDataSync/node/pairedPhones.ts`), called at the end of every sync. If it fails, the sync still succeeds and the next one tries again.
 - **Not run on a real build** with a real phone.

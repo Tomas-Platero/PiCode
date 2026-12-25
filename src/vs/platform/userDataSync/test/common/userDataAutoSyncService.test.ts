@@ -801,6 +801,28 @@ suite('UserDataAutoSyncService', () => {
 		});
 	});
 
+	test('a computer told to stop syncing unpairs the phones asked for before it leaves the list', async () => {
+		await runWithFakedTimers({}, async () => {
+			const testClient = disposableStore.add(new UserDataSyncClient(new UserDataSyncTestServer()));
+			await testClient.setUp();
+			const asked: number[][] = [];
+			class PhonesAutoSyncService extends TestUserDataAutoSyncService {
+				protected override async syncPairedPhones(unpair: readonly number[]) { asked.push([...unpair]); return []; }
+			}
+			const testObject = disposableStore.add(testClient.instantiationService.createInstance(PhonesAutoSyncService));
+			await testObject.sync();
+			const store = testClient.instantiationService.get(IUserDataSyncStoreService);
+			const { ref, content } = await store.readResource('machines', null);
+			const data = JSON.parse(content!);
+			Object.assign(data.machines[0], { disabled: true, unpair: [2] });
+			await store.writeResource('machines', JSON.stringify(data), ref);
+			const failed = Event.toPromise(testObject.onError);
+			await testObject.sync();
+			assert.strictEqual((await failed).code, UserDataSyncErrorCode.TurnedOff);
+			assert.deepStrictEqual(asked.at(-1), [2]);
+		});
+	});
+
 	test('a phone list that cannot be saved never makes the sync fail', async () => {
 		await runWithFakedTimers({}, async () => {
 			const testClient = disposableStore.add(new UserDataSyncClient(new UserDataSyncTestServer()));
