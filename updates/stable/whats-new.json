@@ -1,6 +1,10 @@
 {
 	"versions": [
 		{
+			"version": "5.0.8",
+			"notes": "### 🐛 Fixed\n\n- **A project's settings can no longer change your account.** Who is signed in and whether your chats are copied to the cloud are now read only from your own settings. If you open projects from other people, update."
+		},
+		{
 			"version": "5.0.7",
 			"notes": "### ✨ New\n\n- **A new version of the built-in agent.** Claude Opus 5.6 and Claude Sonnet 5.6 are now available with an Anthropic account, and the Google AI Ultra plan starts with Gemini Helium.\n\n### 🐛 Fixed\n\n- **Command cards in the chat remember how they ended.** Open an old conversation and each command still shows whether it worked and the end of its output.\n- **A card no longer stays on *Running*** when the message it belongs to fails."
 		},
@@ -115,10 +119,6 @@
 		{
 			"version": "3.1.20",
 			"notes": "### 🐛 Fixed\n\n- **Escape closes Settings.** Press Esc and the Settings window closes, even right after opening it. With text in its search box, the first Esc clears it.\n- **Switching layouts keeps your conversation.** Going between Agent and Editor no longer opens a new chat: the one you had open stays.\n- **The sessions list opens in Editor.** The button that shows your sessions next to the chat now always opens them.\n- **NaN usage is right again.** NaN now bills in credits, and *Usage limits* and the usage ring show what you really spent of your account's credits, and when they renew."
-		},
-		{
-			"version": "3.1.19",
-			"notes": "### 🐛 Fixed\n\n- **Atlassian and Vercel stay signed in.** PiCode no longer asks you to sign in to them each time you open it: it renews the sign-in on its own. For Vercel, sign in once more after this update and it keeps working from then on."
 		}
 	]
 }
