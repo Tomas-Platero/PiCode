@@ -1,6 +1,10 @@
 {
 	"versions": [
 		{
+			"version": "5.1.1",
+			"notes": "### ✨ New\n\n- remember when each computer joined the account\n- a page for the account's devices in 5.1.1\n- list paired phones in the account and unpair them from there\n\n### 🐛 Fixed\n\n- refuse signed-out browsers and unpair phones before a computer leaves"
+		},
+		{
 			"version": "5.1.0",
 			"notes": "**PiCode 5.1** brings Connectors, the setup inside PiCode and a tidier Settings window.\n\n**✨ New**\n- **Connectors:** connect Notion, Linear, Todoist, Sentry and other apps, and use them from the chat. Google apps and Asana are coming soon.\n- **GitHub and Jira issues** move to Connectors (Pro).\n- **The setup runs inside PiCode**, explains each choice, and can pair your phone.\n- **Settings in five groups**, with a mascot on every page.\n- **A new Welcome page** with four ways to start and your recent folders.\n- **Three free share links** for artifacts, with a verified email.\n\n**🐛 Fixed**\n- *Check now* in Updates shows what it found.\n- Packages the agent doesn't load can be removed.\n- PiCode asks before opening a website, in its own window.\n- Clearer Settings texts.\n\n**⬆️ Updated**\n- Memory engine 3.9.0 and gentle-engram 0.10.0."
 		},
@@ -115,10 +119,6 @@
 		{
 			"version": "3.1.22",
 			"notes": "### 🐛 Fixed\n\n- **Code review in one place.** Settings › Gentle AI now has a single Code review card: one switch for all your projects, an exception for the project you have open, and your four reviewers with their models, with a warning when one is missing. Changes apply right away, without opening a chat.\n- **Chat commands keep their name.** Picking a command like `/gentle:yolo` from the `/` menu now writes it as it is, with its colon, instead of `/gentle yolo`."
-		},
-		{
-			"version": "3.1.21",
-			"notes": "### 🐛 Fixed\n\n- **Importing never takes anything away.** Bringing providers, models, sign-ins or settings over from the agent installed on your computer only adds what you don't have yet: your own sign-ins, models and default model stay as they were, and the model list updates right after.\n- **Escape closes Settings straight away.** Open Settings and press Esc: it closes at once, with no need to click inside the window first.\n- **A cleaner Settings window.** Pages no longer sit on a grey panel: lists like Packages blend with the window."
 		}
 	]
 }

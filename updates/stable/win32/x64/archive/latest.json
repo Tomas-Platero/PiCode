@@ -1,10 +1,10 @@
 {
-  "version": "fcdd82ab03f321e9e5f380bef79a795ec46532b6",
-  "productVersion": "1.151.10",
-  "picodeVersion": "5.1.1",
+  "version": "420f08f1df0203bf4765d3acb33d2888ae21f596",
+  "productVersion": "1.151.11",
+  "picodeVersion": "5.1.2",
   "kind": "release",
-  "timestamp": 1798201691296,
-  "url": "https://github.com/Tomas-Platero/PiCode/releases/download/v5.1.1/PiCode-win32-x64-5.1.1.zip",
-  "sha256hash": "65eaeb6d29e7d2aa85e2dc54819b975d0fab4794367ae21b6b98ea457624bada",
-  "signature": "8BmUZLG5vVoEhKNUBArL5vJrObUETqRMVw5cggjVKT07P/2TnwU+Cn141fa7R8JjN912QMZ1dFkQdHAFtyabBg=="
+  "timestamp": 1798204416040,
+  "url": "https://github.com/Tomas-Platero/PiCode/releases/download/v5.1.2/PiCode-win32-x64-5.1.2.zip",
+  "sha256hash": "b1b020299daa515f26122f2d016764e83e1d8e7135f90e23fd2822c3a2cb1cbe",
+  "signature": "SYVMsTC2KVp5wB31TUn4ZDmxh08veQ5NTwB0aWhgTmaBnvLLjUgYHViJOrpBzCR2d3dvBHPDAs/J8WtH1ERgAw=="
 }
