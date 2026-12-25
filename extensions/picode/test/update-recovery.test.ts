@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
-import { cpSync, mkdtempSync, mkdirSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { cpSync, mkdtempSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { abandonRestoredEngineRecovery, beginEngineRecovery, beginNpmRecovery, beginRuntimeRecovery, classifyRecoveryResponse, confirmNpmRecovery, engineRecoveryNeedsResume, hasUpdatedExtensionError, pendingNpmRecovery, recoverEngineOnStartup, recoverNpmOnStartup, recoverRuntimeOnStartup, recoveryInterrupted, recoveryReadyForHost, restoreEngineRecovery, restoreNpmRecovery, restoreRuntimeRecovery, resumeEngineRecovery, runRecoverableNpmUpdate, runRecoverableRuntimeUpdate, sealEngineRecovery, sealNpmRecovery, sealRuntimeRecovery, withRecoveryLock } from '../src/update-recovery.ts';
+import { abandonRestoredEngineRecovery, beginEngineRecovery, beginNpmRecovery, beginRuntimeRecovery, classifyRecoveryResponse, confirmNpmRecovery, engineRecoveryNeedsResume, hasUpdatedExtensionError, pendingNpmRecovery, recoverEngineOnStartup, recoverNpmOnStartup, recoverRuntimeOnStartup, recoveryInterrupted, recoveryReadyForHost, restoreEngineRecovery, restoreNpmRecovery, restoreRuntimeRecovery, resumeEngineRecovery, runRecoverableNpmUpdate, runRecoverableRuntimeUpdate, sealEngineRecovery, sealNpmRecovery, sealRuntimeRecovery, settleUnfinishedUpdates, withRecoveryLock } from '../src/update-recovery.ts';
 
 test('only one window can restore the same profile at a time', async () => {
 	const profile = mkdtempSync(join(tmpdir(), 'picode-recovery-test-'));
@@ -369,4 +370,69 @@ test('a sealed update is listed as pending and its snapshot is discarded on conf
 	} finally {
 		rmSync(profile, { recursive: true, force: true });
 	}
+});
+
+test('startup says it is restoring only when there is something to undo', async () => {
+	const profile = mkdtempSync(join(tmpdir(), 'picode-recovery-test-'));
+	try {
+		const npm = join(profile, 'npm'); mkdirSync(npm); writeFileSync(join(npm, 'package.json'), 'old');
+		const packages = [{ name: 'gentle-pi', from: '5.1.0', to: '5.2.1' }];
+		let told = 0;
+		await recoverNpmOnStartup(profile, () => told++);
+		await beginNpmRecovery(profile, packages); writeFileSync(join(npm, 'package.json'), 'new'); await sealNpmRecovery(profile);
+		await recoverNpmOnStartup(profile, () => told++);
+		assert.equal(told, 0);
+		await confirmNpmRecovery(profile);
+		await beginNpmRecovery(profile, packages); writeFileSync(join(npm, 'package.json'), 'partial');
+		await recoverNpmOnStartup(profile, () => told++);
+		assert.equal(told, 1);
+	} finally { rmSync(profile, { recursive: true, force: true }); }
+});
+
+test('startup says it is restoring an interrupted runtime', async () => {
+	const root = mkdtempSync(join(tmpdir(), 'picode-recovery-test-'));
+	try {
+		const profile = join(root, 'profile'); const runtime = join(root, 'runtime');
+		mkdirSync(profile); mkdirSync(runtime); writeFileSync(join(runtime, 'sdk.js'), 'old');
+		await beginRuntimeRecovery(profile, runtime, '1.8.0', '1.9.0'); writeFileSync(join(runtime, 'sdk.js'), 'partial');
+		let told = 0;
+		assert.equal(await recoverRuntimeOnStartup(profile, runtime, () => told++), true);
+		assert.equal(told, 1);
+	} finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+// A snapshot sealed by an earlier version has to keep matching, so the digest must not change.
+test('the sealed digest covers every file in order, large ones included', async () => {
+	const profile = mkdtempSync(join(tmpdir(), 'picode-recovery-test-'));
+	try {
+		const npm = join(profile, 'npm'); mkdirSync(join(npm, 'b'), { recursive: true });
+		const files: [string, Buffer][] = [['a', Buffer.alloc(3 * 1024 * 1024, 1)], ...Array.from({ length: 150 }, (_, i): [string, Buffer] => [join('b', `f${String(i).padStart(3, '0')}`), Buffer.from(`file ${i}`)]), ['c', Buffer.from('last')]];
+		for (const [name, content] of files) { writeFileSync(join(npm, name), content); }
+		const expected = createHash('sha256');
+		const add = (name: string, kind: 'd' | 'f') => expected.update(JSON.stringify([name, kind, statSync(join(npm, name)).size]));
+		add('a', 'f'); expected.update(files[0][1]);
+		add('b', 'd');
+		for (const [name, content] of files.slice(1, -1)) { add(name, 'f'); expected.update(content); }
+		add('c', 'f'); expected.update('last');
+		await beginNpmRecovery(profile, [{ name: 'gentle-pi', from: '5.1.0', to: '5.2.1' }]);
+		await sealNpmRecovery(profile);
+		assert.equal(JSON.parse(readFileSync(join(profile, 'update-recovery', 'pending.json'), 'utf8')).after, expected.digest('hex'));
+	} finally { rmSync(profile, { recursive: true, force: true }); }
+});
+
+test('an unfinished update is undone before the window starts', { skip: process.platform !== 'win32' }, async () => {
+	const root = mkdtempSync(join(tmpdir(), 'picode-recovery-test-'));
+	try {
+		const profile = join(root, 'profile'); const runtime = join(root, 'runtime');
+		const npm = join(profile, 'npm'); mkdirSync(npm, { recursive: true }); mkdirSync(runtime); writeFileSync(join(npm, 'package.json'), 'old');
+		let told = 0;
+		assert.deepEqual(await settleUnfinishedUpdates(profile, runtime, () => told++), []);
+		await beginNpmRecovery(profile, [{ name: 'gentle-pi', from: '5.1.0', to: '5.2.1' }]); writeFileSync(join(npm, 'package.json'), 'partial');
+		await withRecoveryLock(profile, async () => {
+			assert.deepEqual(await settleUnfinishedUpdates(profile, runtime, () => told++), []);
+		});
+		assert.deepEqual(await settleUnfinishedUpdates(profile, runtime, () => told++), ['gentle-pi']);
+		assert.equal(readFileSync(join(npm, 'package.json'), 'utf8'), 'old');
+		assert.equal(told, 1);
+	} finally { rmSync(root, { recursive: true, force: true }); }
 });

@@ -657,6 +657,7 @@
 	"This is part of PiCode Pro.": "这是 PiCode Pro 的功能。",
 	"This is the default profile. Make another one the default first.": "这是默认配置文件。请先将另一个设为默认。",
 	"This model is not available.": "此模型不可用。",
+	"This package is not in PiCode's own folders, so PiCode leaves it alone.": "这个包不在 PiCode 自己的文件夹里，所以 PiCode 不会动它。",
 	"This profile now declares the packages PiCode ships, at the versions it ships them.": "此配置文件现已声明 PiCode 自带的包，并使用其随附的版本。",
 	"This profile’s packages could not be updated ({0}), so they stay on the version already installed.": "无法更新此配置文件的软件包（{0}），所以它们保持在已安装的版本。",
 	"This project": "此项目",
@@ -683,6 +684,7 @@
 	"Undo": "撤销",
 	"Undo the changes in {0} file?": "要撤销 {0} 个文件的更改吗？",
 	"Undo the changes in {0} files?": "要撤销 {0} 个文件的更改吗？",
+	"Undoing an update that did not finish. This can take a few minutes…": "正在撤销一次未完成的更新。这可能需要几分钟…",
 	"Unknown thinking level “{0}”. Choose one of: {1}.": "未知的思考强度“{0}”。请从以下之一中选择: {1}。",
 	"Untitled": "未命名",
 	"Update": "更新",
@@ -886,6 +888,5 @@
 	"🤖 Answers": "🤖 回答",
 	"🧠 Model": "🧠 模型",
 	"🧠 Thinking set to **{0}**.": "🧠 思考强度已设为 **{0}**。",
-	"🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.": "🧠 思考强度: **{0}**。可使用 `/thinking <level>` 选择: {1}。",
-	"This package is not in PiCode's own folders, so PiCode leaves it alone.": "这个包不在 PiCode 自己的文件夹里，所以 PiCode 不会动它。"
+	"🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.": "🧠 思考强度: **{0}**。可使用 `/thinking <level>` 选择: {1}。"
 }

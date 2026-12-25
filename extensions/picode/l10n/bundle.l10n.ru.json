@@ -657,6 +657,7 @@
 	"This is part of PiCode Pro.": "Это входит в PiCode Pro.",
 	"This is the default profile. Make another one the default first.": "Это профиль по умолчанию. Сначала сделайте профилем по умолчанию другой.",
 	"This model is not available.": "Эта модель недоступна.",
+	"This package is not in PiCode's own folders, so PiCode leaves it alone.": "Этот пакет находится не в папках PiCode, поэтому PiCode его не трогает.",
 	"This profile now declares the packages PiCode ships, at the versions it ships them.": "Теперь профиль объявляет пакеты, которые поставляет PiCode, в тех версиях, в которых он их поставляет.",
 	"This profile’s packages could not be updated ({0}), so they stay on the version already installed.": "Не удалось обновить пакеты этого профиля ({0}), поэтому они остаются на уже установленной версии.",
 	"This project": "Этот проект",
@@ -683,6 +684,7 @@
 	"Undo": "Отменить",
 	"Undo the changes in {0} file?": "Отменить изменения в {0} файле?",
 	"Undo the changes in {0} files?": "Отменить изменения в {0} файлах?",
+	"Undoing an update that did not finish. This can take a few minutes…": "Отменяем обновление, которое не завершилось. Это может занять несколько минут…",
 	"Unknown thinking level “{0}”. Choose one of: {1}.": "Неизвестный уровень рассуждений «{0}». Выберите один из: {1}.",
 	"Untitled": "Без названия",
 	"Update": "Обновить",
@@ -886,6 +888,5 @@
 	"🤖 Answers": "🤖 Ответы",
 	"🧠 Model": "🧠 Модель",
 	"🧠 Thinking set to **{0}**.": "🧠 Уровень рассуждений: **{0}**.",
-	"🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.": "🧠 Уровень рассуждений: **{0}**. Выберите командой `/thinking <level>`: {1}.",
-	"This package is not in PiCode's own folders, so PiCode leaves it alone.": "Этот пакет находится не в папках PiCode, поэтому PiCode его не трогает."
+	"🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.": "🧠 Уровень рассуждений: **{0}**. Выберите командой `/thinking <level>`: {1}."
 }

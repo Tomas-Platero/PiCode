@@ -657,6 +657,7 @@
 	"This is part of PiCode Pro.": "Das gehört zu PiCode Pro.",
 	"This is the default profile. Make another one the default first.": "Das ist das Standardprofil. Mach zuerst ein anderes zum Standard.",
 	"This model is not available.": "Dieses Modell ist nicht verfügbar.",
+	"This package is not in PiCode's own folders, so PiCode leaves it alone.": "Dieses Paket liegt nicht in den eigenen Ordnern von PiCode, deshalb lässt PiCode es in Ruhe.",
 	"This profile now declares the packages PiCode ships, at the versions it ships them.": "Dieses Profil deklariert jetzt die Pakete, die PiCode mitbringt, in den Versionen, die es mitbringt.",
 	"This profile’s packages could not be updated ({0}), so they stay on the version already installed.": "Die Pakete dieses Profils konnten nicht aktualisiert werden ({0}), daher bleiben sie auf der installierten Version.",
 	"This project": "Dieses Projekt",
@@ -683,6 +684,7 @@
 	"Undo": "Rückgängig",
 	"Undo the changes in {0} file?": "Änderungen in {0} Datei rückgängig machen?",
 	"Undo the changes in {0} files?": "Änderungen in {0} Dateien rückgängig machen?",
+	"Undoing an update that did not finish. This can take a few minutes…": "Ein nicht abgeschlossenes Update wird rückgängig gemacht. Das kann ein paar Minuten dauern…",
 	"Unknown thinking level “{0}”. Choose one of: {1}.": "Unbekannte Denkstufe „{0}“. Wähle eine von: {1}.",
 	"Untitled": "Ohne Titel",
 	"Update": "Aktualisieren",
@@ -886,6 +888,5 @@
 	"🤖 Answers": "🤖 Antworten",
 	"🧠 Model": "🧠 Modell",
 	"🧠 Thinking set to **{0}**.": "🧠 Nachdenken auf **{0}** gesetzt.",
-	"🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.": "🧠 Nachdenken: **{0}**. Wähle mit `/thinking <level>` eine: {1}.",
-	"This package is not in PiCode's own folders, so PiCode leaves it alone.": "Dieses Paket liegt nicht in den eigenen Ordnern von PiCode, deshalb lässt PiCode es in Ruhe."
+	"🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.": "🧠 Nachdenken: **{0}**. Wähle mit `/thinking <level>` eine: {1}."
 }

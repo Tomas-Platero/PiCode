@@ -657,6 +657,7 @@
 	"This is part of PiCode Pro.": "Toto je součást PiCode Pro.",
 	"This is the default profile. Make another one the default first.": "Toto je výchozí profil. Nejdřív nastavte jako výchozí jiný.",
 	"This model is not available.": "Tento model není dostupný.",
+	"This package is not in PiCode's own folders, so PiCode leaves it alone.": "Tento balíček není ve vlastních složkách PiCode, takže ho PiCode nechá být.",
 	"This profile now declares the packages PiCode ships, at the versions it ships them.": "Tento profil teď deklaruje balíčky, které PiCode dodává, v těch verzích, ve kterých je dodává.",
 	"This profile’s packages could not be updated ({0}), so they stay on the version already installed.": "Balíčky tohoto profilu se nepodařilo aktualizovat ({0}), takže zůstávají na již nainstalované verzi.",
 	"This project": "Tento projekt",
@@ -683,6 +684,7 @@
 	"Undo": "Vrátit",
 	"Undo the changes in {0} file?": "Vrátit změny v {0} souboru?",
 	"Undo the changes in {0} files?": "Vrátit změny v {0} souborech?",
+	"Undoing an update that did not finish. This can take a few minutes…": "Vracíme zpět aktualizaci, která se nedokončila. Může to pár minut trvat…",
 	"Unknown thinking level “{0}”. Choose one of: {1}.": "Neznámá úroveň uvažování „{0}“. Vyberte jednu z: {1}.",
 	"Untitled": "Bez názvu",
 	"Update": "Aktualizovat",
@@ -886,6 +888,5 @@
 	"🤖 Answers": "🤖 Odpovědi",
 	"🧠 Model": "🧠 Model",
 	"🧠 Thinking set to **{0}**.": "🧠 Úroveň uvažování: **{0}**.",
-	"🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.": "🧠 Úroveň uvažování: **{0}**. Vyberte ji přes `/thinking <level>`: {1}.",
-	"This package is not in PiCode's own folders, so PiCode leaves it alone.": "Tento balíček není ve vlastních složkách PiCode, takže ho PiCode nechá být."
+	"🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.": "🧠 Úroveň uvažování: **{0}**. Vyberte ji přes `/thinking <level>`: {1}."
 }
