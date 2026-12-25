@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { authenticateRequest } from "@/lib/auth";
+import { connectedServices } from "@/lib/connect-store";
 import { errorResponse, jsonResponse, operationIdHeaders } from "@/lib/http";
 
 export const dynamic = "force-dynamic";
@@ -29,11 +30,14 @@ function corsHeaders(request: NextRequest): Record<string, string> {
 export async function GET(request: NextRequest): Promise<NextResponse> {
   try {
     const context = await authenticateRequest(request);
+    // Left out when it cannot be read: the editor then keeps what it knows, and still gets the plan.
+    const connections = context.plan === "pro" ? await connectedServices(context.uid).catch(() => undefined) : undefined;
     return jsonResponse(
       {
         uid: context.uid,
         email: context.email ?? null,
         plan: context.plan,
+        ...(connections && { connections }),
       },
       200,
       corsHeaders(request),

@@ -104,6 +104,20 @@ export function readAtlassianAttemptStatus(json: unknown): PicodeAtlassianAttemp
 	}
 }
 
+/**
+ * What this computer has to change to match the connections the cloud service says the account has:
+ * they can be made or removed on the website or on another computer. An answer without them, or
+ * with something else in their place, changes nothing.
+ */
+export function connectionChanges(account: unknown, isConnected: (service: 'github' | 'atlassian') => boolean): { readonly adopt: ('github' | 'atlassian')[]; readonly forget: ('github' | 'atlassian')[] } {
+	const connections = asRecord(asRecord(account)?.connections);
+	const services = ['github', 'atlassian'] as const;
+	return {
+		adopt: services.filter(service => connections?.[service] === true && !isConnected(service)),
+		forget: services.filter(service => connections?.[service] === false && isConnected(service)),
+	};
+}
+
 /** What reading a board's columns needs (Atlassian's own list for `GET /board` and `GET /board/{id}/configuration`). */
 const BOARD_SCOPES = ['read:board-scope:jira-software', 'read:board-scope.admin:jira-software', 'read:project:jira'];
 
