@@ -227,6 +227,7 @@
 	"Let PiCode look at {0}? It will not click or type there.": "Let PiCode look at {0}? It will not click or type there.",
 	"Let PiCode look outside this project?": "Let PiCode look outside this project?",
 	"Let PiCode see {0} and use it in the background? You keep using your own mouse and keyboard.": "Let PiCode see {0} and use it in the background? You keep using your own mouse and keyboard.",
+	"Linking sessions between computers needs Gentle Shell, which PiCode does not include.": "Linking sessions between computers needs Gentle Shell, which PiCode does not include.",
 	"Listed the open windows": "Listed the open windows",
 	"Listing the open windows": "Listing the open windows",
 	"Live output": "Live output",

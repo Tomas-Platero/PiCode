@@ -125,6 +125,7 @@ export const TERMINAL_ONLY_COMMANDS: ReadonlyMap<string, UnavailableCommand> = n
 	['quit', { message: l10n.t('Close the chat or the window to quit.') }],
 	// Extension commands that draw a terminal panel.
 	['intercom', { message: l10n.t('The intercom panel is only available in the terminal. Use /intercom-pool, /alias or /handover here.') }],
+	['gentle:intercom', { message: l10n.t('Linking sessions between computers needs Gentle Shell, which PiCode does not include.') }],
 	['gentle:review-session-permission', { message: l10n.t('Review permissions are only available in the terminal.') }],
 	// Only a session with the verified runtime can open Gentle's review controls.
 	...Array.from(GENTLE_REVIEW_COMMANDS, name => [name, REVIEW_UNAVAILABLE] as const),

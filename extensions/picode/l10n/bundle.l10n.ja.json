@@ -473,6 +473,7 @@
 	"Restore {0} conversation file from PiCode Cloud? Files that differ from what this computer holds will be overwritten.": "PiCode Cloud から会話ファイル {0} 件を復元しますか？このコンピューターのファイルと異なるものは上書きされます。",
 	"Restore {0} conversation files from PiCode Cloud? Files that differ from what this computer holds will be overwritten.": "PiCode Cloud から会話ファイル {0} 件を復元しますか？このコンピューターのファイルと異なるものは上書きされます。",
 	"Review is unavailable in this session. Check that this PiCode build includes a compatible review runtime.": "このセッションではレビューを利用できません。このバージョンの PiCode に互換性のあるレビュープログラムが含まれているか確認してください。",
+	"Linking sessions between computers needs Gentle Shell, which PiCode does not include.": "コンピューター間でセッションをつなぐには Gentle Shell が必要ですが、PiCode には含まれていません。",
 	"Review permissions are only available in the terminal.": "レビューの権限はターミナルでのみ利用できます。",
 	"Reviewing the changes": "変更を確認中",
 	"Revisions": "リビジョン",

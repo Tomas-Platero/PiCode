@@ -473,6 +473,7 @@
 	"Restore {0} conversation file from PiCode Cloud? Files that differ from what this computer holds will be overwritten.": "要从 PiCode Cloud 恢复 {0} 个对话文件吗？与这台电脑上不同的文件将被覆盖。",
 	"Restore {0} conversation files from PiCode Cloud? Files that differ from what this computer holds will be overwritten.": "要从 PiCode Cloud 恢复 {0} 个对话文件吗？与这台电脑上不同的文件将被覆盖。",
 	"Review is unavailable in this session. Check that this PiCode build includes a compatible review runtime.": "此会话无法使用审查。请确认此版本的 PiCode 包含兼容的审查程序。",
+	"Linking sessions between computers needs Gentle Shell, which PiCode does not include.": "在电脑之间连接会话需要 Gentle Shell，而 PiCode 不包含它。",
 	"Review permissions are only available in the terminal.": "审查权限只能在终端中使用。",
 	"Reviewing the changes": "正在检查改动",
 	"Revisions": "修订次数",

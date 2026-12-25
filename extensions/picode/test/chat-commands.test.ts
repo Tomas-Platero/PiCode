@@ -167,3 +167,8 @@ test('both forms of /gentle:profiles open the agent profiles', () => {
 	assert.equal(isAgentModelsCommand('/gentle models '), true);
 	assert.equal(isAgentModelsCommand('/gentle profiles x'), false);
 });
+
+test('the LAN intercom command is not offered: PiCode has no Gentle Shell to link with', () => {
+	assert.equal(isListedCommand('gentle:intercom'), false);
+	assert.equal(routeSlash('/gentle:intercom status', { extensionCommands: new Set(['gentle:intercom']), skills: new Set() })?.kind, 'unavailable');
+});
