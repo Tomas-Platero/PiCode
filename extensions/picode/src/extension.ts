@@ -93,7 +93,7 @@ import { isCheckedPackage } from './reviewed-packages';
 import { isProductPackage, PRODUCT_PACKAGES, withProductPackageVersion } from './product-packages';
 import { compatibleTestedVersion, fetchTestedVersions } from './tested-versions';
 import { bundledGentleAiVersion } from './gentle-review-runtime';
-import { pendingNpmRecovery, runRecoverableNpmUpdate, runRecoverableRuntimeUpdate } from './update-recovery';
+import { pendingNpmRecovery, runRecoverableNpmUpdate, runRecoverableRuntimeUpdate, settleUnfinishedUpdates } from './update-recovery';
 import { probeEngineVersionAsync, updateEngine } from './memory-update';
 import { readDefaultModel, readGit, registerStatusDataCommand, registerUsagePanelCommand } from './status-data';
 import { readUsageHistory } from './usage-history';
@@ -3106,6 +3106,28 @@ let voice = makeVoice();
 /** The editor's encrypted secret storage, for the cloud services PiCode signs in to itself. */
 let nativeSecrets: vscode.SecretStorage | undefined;
 
+/** Undo an unfinished update while nothing is open, saying so: it can take minutes. */
+async function settleUpdatesBeforeStart(extensionUri: vscode.Uri, log: (line: string) => void): Promise<void> {
+	if (readRuntimeMode() !== 'internal') {
+		return;
+	}
+	let finished!: () => void;
+	const done = new Promise<void>(resolve => { finished = resolve; });
+	try {
+		const restored = await settleUnfinishedUpdates(profileDirectory(extensionUri), piRuntimeRoot(distributionRoot(extensionUri)), () => {
+			void vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: vscode.l10n.t('Undoing an update that did not finish. This can take a few minutes…') }, () => done);
+		});
+		if (restored.length > 0) {
+			void vscode.window.showWarningMessage(vscode.l10n.t('We went back to the previous version of {0} because the new one didn\'t work with PiCode.', restored.join(', ')));
+		}
+	} catch (error) {
+		// The first message tries again and says what went wrong.
+		log(`update recovery: could not undo the unfinished update (${String(error)})`);
+	} finally {
+		finished();
+	}
+}
+
 export async function activate(context: vscode.ExtensionContext): Promise<void> {
 	// The setup may still be on screen over this window, writing the profile: nothing here reads or
 	// writes it until it is done. Without a setup (or without that command) this returns at once.
@@ -3141,6 +3163,8 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 	// Everything this window starts — pi in process, npm, the helpers a package may run — inherits
 	// the product's fixed environment: nothing is fetched by an install script, nothing reports usage.
 	applyProductEnv(process.env, profileDirectory(context.extensionUri));
+	// Before anything here opens the agent's packages (see `settleUnfinishedUpdates`).
+	await settleUpdatesBeforeStart(context.extensionUri, line => picodeLog.warn(line));
 	// Passwords pi's commands ask for (git, ssh, sudo -A) are asked here, masked, and go only to
 	// that program (`askpass.ts`). Off in Settings, the commands fail as they did before.
 	if (vscode.workspace.getConfiguration().get<boolean>('picode.chat.askForPasswords') !== false) {

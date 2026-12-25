@@ -92,7 +92,7 @@ import {
 	type BackgroundCall,
 } from './background-cards';
 import { builtinsModuleOf, loadPiSdk, piBuiltinExtensions, type OfficialSdk } from './piSdk';
-import { trackStartup } from './startup-status';
+import { setStartupState, trackStartup } from './startup-status';
 import { canPrepareSession, createWarmup } from './agent-warmup';
 import { recordTiming } from './perf-timings';
 import { settingsForFolder } from './folder-trust';
@@ -3649,6 +3649,15 @@ const handler: vscode.ChatRequestHandler = async (request, _context, stream, tok
 			return {};
 		}
 		if (readRuntimeMode() === 'internal') {
+			// Undoing an unfinished update reads every installed file: the chat and the startup card
+			// both say so, or the message looks stuck.
+			let restoring = false;
+			const onRestoring = () => {
+				restoring = true;
+				setStartupState('pi', 'starting');
+				setStartupState('gentle', 'starting');
+				stream.progress(vscode.l10n.t('Undoing an update that did not finish. This can take a few minutes…'));
+			};
 			try {
 				const profile = internalProfileDir(deps.distributionRoot);
 				if (fs.existsSync(profile)) {
@@ -3660,15 +3669,24 @@ const handler: vscode.ChatRequestHandler = async (request, _context, stream, tok
 							}
 						}
 					};
-					const restored = fs.existsSync(path.join(profile, 'update-recovery')) ? await retry(() => recoverNpmOnStartup(profile)) : undefined;
+					const restored = fs.existsSync(path.join(profile, 'update-recovery')) ? await retry(() => recoverNpmOnStartup(profile, onRestoring)) : undefined;
 					if (restored !== undefined) {
 						void vscode.window.showWarningMessage(vscode.l10n.t('We went back to the previous version of {0} because the new one didn\'t work with PiCode.', restored.map(item => item.name).join(', ')));
 					}
-					if (fs.existsSync(path.join(profile, 'runtime-recovery')) && await retry(() => recoverRuntimeOnStartup(profile, piRuntimeRoot(deps.distributionRoot)))) {
+					if (fs.existsSync(path.join(profile, 'runtime-recovery')) && await retry(() => recoverRuntimeOnStartup(profile, piRuntimeRoot(deps.distributionRoot), onRestoring))) {
 						void vscode.window.showWarningMessage(vscode.l10n.t('We went back to the previous version of {0} because the new one didn\'t work with PiCode.', 'PiCode'));
 					}
 				}
+				// The load that follows reports its own progress.
+				if (restoring) {
+					setStartupState('pi', 'waiting');
+					setStartupState('gentle', 'waiting');
+				}
 			} catch (error) {
+				if (restoring) {
+					setStartupState('pi', 'failed');
+					setStartupState('gentle', 'failed');
+				}
 				deps.log(`update recovery: could not resume the agent (${String(error)})`);
 				stream.markdown(vscode.l10n.t('> PiCode: the turn could not finish — {0}', String(error)));
 				return {};

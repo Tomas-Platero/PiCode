@@ -657,6 +657,7 @@
 	"This is part of PiCode Pro.": "Fa parte di PiCode Pro.",
 	"This is the default profile. Make another one the default first.": "Questo è il profilo predefinito. Prima rendi predefinito un altro profilo.",
 	"This model is not available.": "Questo modello non è disponibile.",
+	"This package is not in PiCode's own folders, so PiCode leaves it alone.": "Questo pacchetto non è nelle cartelle di PiCode, quindi PiCode non lo tocca.",
 	"This profile now declares the packages PiCode ships, at the versions it ships them.": "Questo profilo ora dichiara i pacchetti che PiCode porta con sé, nelle versioni con cui li porta.",
 	"This profile’s packages could not be updated ({0}), so they stay on the version already installed.": "Non è stato possibile aggiornare i pacchetti di questo profilo ({0}), quindi restano alla versione già installata.",
 	"This project": "Questo progetto",
@@ -683,6 +684,7 @@
 	"Undo": "Annulla",
 	"Undo the changes in {0} file?": "Annullare le modifiche in {0} file?",
 	"Undo the changes in {0} files?": "Annullare le modifiche in {0} file?",
+	"Undoing an update that did not finish. This can take a few minutes…": "Annullamento di un aggiornamento non completato. Può volerci qualche minuto…",
 	"Unknown thinking level “{0}”. Choose one of: {1}.": "Livello di ragionamento «{0}» sconosciuto. Scegli fra: {1}.",
 	"Untitled": "Senza titolo",
 	"Update": "Aggiorna",
@@ -886,6 +888,5 @@
 	"🤖 Answers": "🤖 Risposte",
 	"🧠 Model": "🧠 Modello",
 	"🧠 Thinking set to **{0}**.": "🧠 Ragionamento impostato su **{0}**.",
-	"🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.": "🧠 Ragionamento: **{0}**. Scegline uno con `/thinking <livello>`: {1}.",
-	"This package is not in PiCode's own folders, so PiCode leaves it alone.": "Questo pacchetto non è nelle cartelle di PiCode, quindi PiCode non lo tocca."
+	"🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.": "🧠 Ragionamento: **{0}**. Scegline uno con `/thinking <livello>`: {1}."
 }

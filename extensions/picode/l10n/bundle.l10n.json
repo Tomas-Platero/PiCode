@@ -684,6 +684,7 @@
 	"Undo": "Undo",
 	"Undo the changes in {0} file?": "Undo the changes in {0} file?",
 	"Undo the changes in {0} files?": "Undo the changes in {0} files?",
+	"Undoing an update that did not finish. This can take a few minutes…": "Undoing an update that did not finish. This can take a few minutes…",
 	"Unknown thinking level “{0}”. Choose one of: {1}.": "Unknown thinking level “{0}”. Choose one of: {1}.",
 	"Untitled": "Untitled",
 	"Update": "Update",
