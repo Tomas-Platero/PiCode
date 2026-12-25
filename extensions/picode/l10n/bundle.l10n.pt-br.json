@@ -473,6 +473,7 @@
 	"Restore {0} conversation file from PiCode Cloud? Files that differ from what this computer holds will be overwritten.": "Restaurar {0} arquivo de conversa do PiCode Cloud? Os arquivos diferentes dos deste computador serão substituídos.",
 	"Restore {0} conversation files from PiCode Cloud? Files that differ from what this computer holds will be overwritten.": "Restaurar {0} arquivos de conversa do PiCode Cloud? Os arquivos diferentes dos deste computador serão substituídos.",
 	"Review is unavailable in this session. Check that this PiCode build includes a compatible review runtime.": "A revisão não está disponível nesta sessão. Confira se esta versão do PiCode inclui um programa de revisão compatível.",
+	"Linking sessions between computers needs Gentle Shell, which PiCode does not include.": "Para conectar sessões entre computadores é preciso o Gentle Shell, que o PiCode não inclui.",
 	"Review permissions are only available in the terminal.": "As permissões de revisão só estão disponíveis no terminal.",
 	"Reviewing the changes": "Revisando as mudanças",
 	"Revisions": "Revisões",

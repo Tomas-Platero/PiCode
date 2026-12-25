@@ -473,6 +473,7 @@
 	"Restore {0} conversation file from PiCode Cloud? Files that differ from what this computer holds will be overwritten.": "{0} sohbet dosyası PiCode Cloud'dan geri yüklensin mi? Bu bilgisayardakilerden farklı olan dosyaların üzerine yazılır.",
 	"Restore {0} conversation files from PiCode Cloud? Files that differ from what this computer holds will be overwritten.": "{0} sohbet dosyası PiCode Cloud'dan geri yüklensin mi? Bu bilgisayardakilerden farklı olan dosyaların üzerine yazılır.",
 	"Review is unavailable in this session. Check that this PiCode build includes a compatible review runtime.": "Bu oturumda inceleme kullanılamıyor. Bu PiCode sürümünün uyumlu bir inceleme programı içerdiğini kontrol edin.",
+	"Linking sessions between computers needs Gentle Shell, which PiCode does not include.": "Bilgisayarlar arasında oturum bağlamak için Gentle Shell gerekir ve PiCode bunu içermez.",
 	"Review permissions are only available in the terminal.": "İnceleme izinleri yalnızca terminalde var.",
 	"Reviewing the changes": "Değişiklikleri gözden geçiriyor",
 	"Revisions": "Revizyonlar",

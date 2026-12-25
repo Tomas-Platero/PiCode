@@ -227,6 +227,7 @@
 	"Let PiCode look at {0}? It will not click or type there.": "Let PiCode look at {0}? It will not click or type there.",
 	"Let PiCode look outside this project?": "Let PiCode look outside this project?",
 	"Let PiCode see {0} and use it in the background? You keep using your own mouse and keyboard.": "Let PiCode see {0} and use it in the background? You keep using your own mouse and keyboard.",
+	"Linking sessions between computers needs Gentle Shell, which PiCode does not include.": "Linking sessions between computers needs Gentle Shell, which PiCode does not include.",
 	"Listed the open windows": "Listed the open windows",
 	"Listing the open windows": "Listing the open windows",
 	"Live output": "Live output",
@@ -657,6 +658,7 @@
 	"This is part of PiCode Pro.": "This is part of PiCode Pro.",
 	"This is the default profile. Make another one the default first.": "This is the default profile. Make another one the default first.",
 	"This model is not available.": "This model is not available.",
+	"This package is not in PiCode's own folders, so PiCode leaves it alone.": "This package is not in PiCode's own folders, so PiCode leaves it alone.",
 	"This profile now declares the packages PiCode ships, at the versions it ships them.": "This profile now declares the packages PiCode ships, at the versions it ships them.",
 	"This profile’s packages could not be updated ({0}), so they stay on the version already installed.": "This profile’s packages could not be updated ({0}), so they stay on the version already installed.",
 	"This project": "This project",
@@ -886,6 +888,5 @@
 	"🤖 Answers": "🤖 Answers",
 	"🧠 Model": "🧠 Model",
 	"🧠 Thinking set to **{0}**.": "🧠 Thinking set to **{0}**.",
-	"🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.": "🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.",
-	"This package is not in PiCode's own folders, so PiCode leaves it alone.": "This package is not in PiCode's own folders, so PiCode leaves it alone."
+	"🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.": "🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}."
 }

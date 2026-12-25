@@ -473,6 +473,7 @@
 	"Restore {0} conversation file from PiCode Cloud? Files that differ from what this computer holds will be overwritten.": "PiCode Cloud에서 대화 파일 {0}개를 복원할까요? 이 컴퓨터의 파일과 다른 파일은 덮어써져요.",
 	"Restore {0} conversation files from PiCode Cloud? Files that differ from what this computer holds will be overwritten.": "PiCode Cloud에서 대화 파일 {0}개를 복원할까요? 이 컴퓨터의 파일과 다른 파일은 덮어써져요.",
 	"Review is unavailable in this session. Check that this PiCode build includes a compatible review runtime.": "이 세션에서는 검토를 사용할 수 없어요. 이 PiCode 버전에 호환되는 검토 프로그램이 포함되어 있는지 확인하세요.",
+	"Linking sessions between computers needs Gentle Shell, which PiCode does not include.": "컴퓨터 간에 세션을 연결하려면 Gentle Shell이 필요하지만 PiCode에는 포함되어 있지 않습니다.",
 	"Review permissions are only available in the terminal.": "리뷰 권한은 터미널에서만 쓸 수 있어요.",
 	"Reviewing the changes": "변경 사항 검토 중",
 	"Revisions": "리비전",
