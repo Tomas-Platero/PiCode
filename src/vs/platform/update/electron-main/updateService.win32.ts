@@ -874,6 +874,7 @@ export class Win32UpdateService extends AbstractUpdateService implements IRelaun
 	}
 
 	/**
+	 * Kept for upgrades from versions that shipped pi-intercom: its broker can still be running.
 	 * PiCode: pi-intercom's broker runs detached on this binary with its working folder inside the
 	 * profile, and outlives the editor. The installer must rename that profile folder to keep it across
 	 * the swap, and Windows refuses while the broker sits in it, so the swap would be skipped.

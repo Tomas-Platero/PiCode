@@ -1546,6 +1546,21 @@ numbering can break. Reviewed by hand against 0.18.1:
   before processing the message: a process that blocks its event loop for more than 5 s delays it, and that does not
   happen in the chat.
 
+**Addendum 4 (2026-12-25) · pi-intercom leaves the product.** The owner decided it: gentle-pi already provides local
+session messaging (`orchestrator_list`, `orchestrator_send_message`), and the product keeps one system, Gentle's.
+
+- **Why:** both deliver messages between chats, and neither shows them in the editor chat yet. Gentle's asks for
+  permission before sending. `/intercom`, `/intercom-id`, `/intercom-pool`, `/alias` and `/handover` are gone, with no
+  replacement.
+- **Profiles that already have it:** `pi-intercom` is in `REMOVED_PACKAGE_NAMES` and `LEFT_BEHIND_PACKAGE_NAMES`, like
+  `pi-deepseek-search` (ADR-031, addendum 7): the declaration is deleted at startup and on update, and imports leave it
+  behind. PiCode no longer writes its broker settings, so no broker starts. `<profile>/intercom` stays as it is, and
+  nothing outside PiCode's profile is touched.
+- **Kept:** the code that closes a running broker (`picodeIntercomBroker.ts`, the update service, `code.iss`), because
+  one started by the previous version can still lock the profile folder while updating.
+- **Older versions:** they only offer an update from a row of `tested-packages.json` that names `pi-intercom`, so new
+  rows keep it, frozen at 0.19.0, although the smoke no longer installs it.
+
 ## ADR-034 — Small updates: hotfix, minor update and release
 
 **Status:** accepted (2026-10-27).

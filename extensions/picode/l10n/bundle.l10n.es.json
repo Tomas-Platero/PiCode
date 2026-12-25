@@ -595,7 +595,6 @@
 	"The first {0} steps are not shown.": "No se muestran los primeros {0} pasos.",
 	"The folder for the dictation model could not be opened.": "No se pudo abrir la carpeta del modelo de dictado.",
 	"The folder of this conversation is no longer there.": "La carpeta de esta conversación ya no existe.",
-	"The intercom panel is only available in the terminal. Use /intercom-pool, /alias or /handover here.": "El panel de intercom solo está en el terminal. Aquí puedes usar /intercom-pool, /alias o /handover.",
 	"The memory engine did not answer its check.": "El motor de memoria no respondió a su comprobación.",
 	"The memory engine did not answer the search. Nothing was changed.": "El motor de memoria no respondió a la búsqueda. No se cambió nada.",
 	"The memory engine did not answer. Nothing was changed.": "La memoria no ha respondido. No se ha cambiado nada.",

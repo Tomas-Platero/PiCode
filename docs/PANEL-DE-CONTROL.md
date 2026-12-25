@@ -25,7 +25,7 @@ A page that says how PiCode is doing on this machine: what is running and how mu
 
 ## What was taken from `pi-sessions`
 
-Only ideas, not the package: its *Handoffs* board (state, age and stop actions per row) inspires *Running now*, and its local session index is left for a *Sessions* tab with search. It is not installed: it clashes with Gentle's subagents and pi-intercom, launches subagents in tmux/Herdr windows (does not fit Windows) and starts them as trusted.
+Only ideas, not the package: its *Handoffs* board (state, age and stop actions per row) inspires *Running now*, and its local session index is left for a *Sessions* tab with search. It is not installed: it clashes with Gentle's subagents and session messaging, launches subagents in tmux/Herdr windows (does not fit Windows) and starts them as trusted.
 
 ## Where it is
 

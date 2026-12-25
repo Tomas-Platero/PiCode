@@ -391,6 +391,7 @@
 │   ├── EXTENSIONES.md
 │   ├── gentle-pi-nan-issue-draft.md
 │   ├── GITHUB.md
+│   ├── GOOGLE-VERIFICATION.md
 │   ├── HARNESS.md
 │   ├── HOTFIX.md
 │   ├── howto-build.md
@@ -407,6 +408,7 @@
 │   ├── PERMISOS.md
 │   ├── PICODE-4.md
 │   ├── PINS.md
+│   ├── PLUGINS.md
 │   ├── PRO-NUBE.md
 │   ├── README.md
 │   ├── relay-test-vectors-v2.json
@@ -420,7 +422,7 @@
 │   ├── VISION.md
 │   ├── VOZ.md
 │   └── VSCODE-1148.md
-│   └── … 49 files in total
+│   └── … 51 files in total
 ├── extensions/ — Almost everything here is upstream: the extensions VS Code ships with (git, json, markdown, typescript-language-features…), as they descend from…
 │   ├── picode/ — The piece that makes the chat exist. It is the bridge between the editor and pi: it registers the agent in the chat, discovers providers and models,…
 │   │   ├── askpass/ — The helper git, ssh and sudo -A ask for a password when a pi command needs one: it asks the PiCode window, which prompts for it in a masked box, and…
@@ -459,11 +461,20 @@
 │   │   │   ├── README.md
 │   │   │   └── settings.schema.json
 │   │   ├── skills/ — Skills that PiCode gives pi on top of the ones in its profile, one folder each with its SKILL.md. They travel inside the editor and pi loads them for…
+│   │   │   ├── castilian-humanizer/
+│   │   │   │   ├── references/
+│   │   │   │   │   ├── fuentes.md
+│   │   │   │   │   ├── palabras-delatan.md
+│   │   │   │   │   └── patrones-estructurales.md
+│   │   │   │   └── SKILL.md
 │   │   │   ├── chat-visuals/
 │   │   │   │   └── SKILL.md
 │   │   │   ├── go-testing/
 │   │   │   │   ├── references/
 │   │   │   │   │   └── examples.md
+│   │   │   │   └── SKILL.md
+│   │   │   ├── humanizer/
+│   │   │   │   ├── LICENSE
 │   │   │   │   └── SKILL.md
 │   │   │   ├── systemic-issue-triage/
 │   │   │   │   └── SKILL.md
@@ -484,6 +495,7 @@
 │   │   │   ├── agent.ts
 │   │   │   ├── agents.ts
 │   │   │   ├── answer-text.ts
+│   │   │   ├── app-clients.ts
 │   │   │   ├── artifacts.ts
 │   │   │   ├── ask-permission.ts
 │   │   │   ├── askpass.ts
@@ -497,6 +509,9 @@
 │   │   │   ├── child-trace.ts
 │   │   │   ├── cloud-bundle.ts
 │   │   │   ├── cloud-copies.ts
+│   │   │   ├── cloud-files.ts
+│   │   │   ├── cloud-native.ts
+│   │   │   ├── command-card-files.ts
 │   │   │   ├── command-output.ts
 │   │   │   ├── command-registry.ts
 │   │   │   ├── commands.ts
@@ -528,6 +543,7 @@
 │   │   │   ├── gentle-models.ts
 │   │   │   ├── gentle-review-runtime.ts
 │   │   │   ├── gentle-settings.ts
+│   │   │   ├── google-plugins.ts
 │   │   │   ├── image-generation.ts
 │   │   │   ├── import-catalog.ts
 │   │   │   ├── import-extensions.ts
@@ -535,13 +551,14 @@
 │   │   │   ├── instruction-proposal.ts
 │   │   │   ├── instructions-ui.ts
 │   │   │   ├── instructions.ts
-│   │   │   ├── intercom-config.ts
 │   │   │   ├── l10n.ts
 │   │   │   ├── late-turn.ts
 │   │   │   ├── learned-commands.ts
 │   │   │   ├── left-behind-packages.ts
+│   │   │   ├── live-output-panel.ts
 │   │   │   ├── login.ts
 │   │   │   ├── mcp-add.ts
+│   │   │   ├── mcp-confirm.ts
 │   │   │   ├── mcp-cwd.ts
 │   │   │   ├── mcp-notice.ts
 │   │   │   ├── mcp-provider.ts
@@ -585,6 +602,8 @@
 │   │   │   ├── plan-mode-ui.ts
 │   │   │   ├── plan-mode.ts
 │   │   │   ├── plan-steps.ts
+│   │   │   ├── plugin-accounts.ts
+│   │   │   ├── plugins.ts
 │   │   │   ├── product-env.ts
 │   │   │   ├── product-mcp.ts
 │   │   │   ├── product-packages.ts
@@ -640,6 +659,7 @@
 │   │   │   ├── theme-gallery.ts
 │   │   │   ├── theme-types.ts
 │   │   │   ├── time-machine-live.ts
+│   │   │   ├── token-vault.ts
 │   │   │   ├── turn-snapshots.ts
 │   │   │   ├── unread-changes.ts
 │   │   │   ├── unread-live.ts
@@ -658,7 +678,7 @@
 │   │   │   ├── wellbeing-report.ts
 │   │   │   ├── wizard-models.ts
 │   │   │   └── workspace-area.ts
-│   │   │   └── … 187 files in total
+│   │   │   └── … 196 files in total
 │   │   ├── test/
 │   │   │   ├── fixtures/ — Test programs the tests compile and open themselves: computer-test-window.cs is the dedicated window used to test computer control without touching…
 │   │   │   │   ├── computer-test-window.cs
@@ -687,6 +707,8 @@
 │   │   │   ├── chat-style.test.ts
 │   │   │   ├── child-trace.test.ts
 │   │   │   ├── cloud-bundle.test.ts
+│   │   │   ├── cloud-files.test.ts
+│   │   │   ├── cloud-native.test.ts
 │   │   │   ├── command-output.test.ts
 │   │   │   ├── command-registry.test.ts
 │   │   │   ├── compare-models.test.ts
@@ -715,12 +737,12 @@
 │   │   │   ├── import-catalog.test.ts
 │   │   │   ├── instruction-proposal.test.ts
 │   │   │   ├── instructions.test.ts
-│   │   │   ├── intercom-config.test.ts
 │   │   │   ├── late-turn.test.ts
 │   │   │   ├── learned-commands.test.ts
 │   │   │   ├── left-behind-packages.test.ts
 │   │   │   ├── mcp-add.test.ts
 │   │   │   ├── mcp-command.test.ts
+│   │   │   ├── mcp-confirm.test.ts
 │   │   │   ├── mcp-cwd.test.ts
 │   │   │   ├── mcp-discovered.test.ts
 │   │   │   ├── mcp-notice.test.ts
@@ -766,6 +788,7 @@
 │   │   │   ├── pin-sync.test.ts
 │   │   │   ├── plan-mode.test.ts
 │   │   │   ├── plan-steps.test.ts
+│   │   │   ├── plugins.test.ts
 │   │   │   ├── product-mcp.test.ts
 │   │   │   ├── product-packages.test.ts
 │   │   │   ├── profile-import-merge.test.ts
@@ -799,12 +822,12 @@
 │   │   │   ├── setup-host-no-editor.test.ts
 │   │   │   ├── share-comments.test.ts
 │   │   │   ├── startup-status.test.ts
-│   │   │   ├── status-layout.test.ts
 │   │   │   ├── subagent-failure.test.ts
 │   │   │   ├── subscription-usage.test.ts
 │   │   │   ├── tasks-rows.test.ts
 │   │   │   ├── tested-versions.test.ts
 │   │   │   ├── theme-catalog.test.ts
+│   │   │   ├── token-vault.test.ts
 │   │   │   ├── turn-snapshots.test.ts
 │   │   │   ├── unread-changes.test.ts
 │   │   │   ├── update-intercom-broker.test.ts
@@ -821,7 +844,7 @@
 │   │   │   ├── voice-session.test.ts
 │   │   │   ├── wellbeing-report.test.ts
 │   │   │   └── workspace-area.test.ts
-│   │   │   └── … 158 files in total
+│   │   │   └── … 161 files in total
 │   │   ├── package.json
 │   │   ├── package.nls.cs.json
 │   │   ├── package.nls.de.json
@@ -857,12 +880,14 @@
 │   │   │   ├── src/
 │   │   │   │   ├── app/
 │   │   │   │   │   └── api/
+│   │   │   │   │       ├── cron/
 │   │   │   │   │       ├── feed/
 │   │   │   │   │       ├── health/
 │   │   │   │   │       ├── stats/
 │   │   │   │   │       └── v1/
 │   │   │   │   └── lib/
 │   │   │   │       ├── auth.ts
+│   │   │   │       ├── backup.ts
 │   │   │   │       ├── connect-attempts.ts
 │   │   │   │       ├── connect-proxy.ts
 │   │   │   │       ├── connect-renewal.ts
@@ -882,11 +907,14 @@
 │   │   │   │       ├── share-migration.ts
 │   │   │   │       ├── share-policy.ts
 │   │   │   │       ├── shares.ts
+│   │   │   │       ├── signed-out.ts
 │   │   │   │       ├── stats-auth.ts
 │   │   │   │       ├── store.ts
 │   │   │   │       ├── usage-store.ts
 │   │   │   │       └── usage.ts
+│   │   │   │       └── … 26 files in total
 │   │   │   ├── test/
+│   │   │   │   ├── backup.test.ts
 │   │   │   │   ├── connect-attempts.test.ts
 │   │   │   │   ├── connect-proxy.test.ts
 │   │   │   │   ├── connect-renewal.test.ts
@@ -899,6 +927,7 @@
 │   │   │   │   ├── retention.test.ts
 │   │   │   │   ├── share-migration.test.ts
 │   │   │   │   ├── share-policy.test.ts
+│   │   │   │   ├── signed-out.test.ts
 │   │   │   │   └── usage.test.ts
 │   │   │   ├── firebase.json
 │   │   │   ├── firestore.indexes.json
@@ -908,7 +937,8 @@
 │   │   │   ├── package-lock.json
 │   │   │   ├── package.json
 │   │   │   ├── README.md
-│   │   │   └── tsconfig.json
+│   │   │   ├── tsconfig.json
+│   │   │   └── vercel.json
 │   │   └── README.md
 │   ├── upstream/ — A single file that says where the tree comes from: the exact VS Code version and commit the tree descends from.
 │   │   ├── README.md

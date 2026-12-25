@@ -301,7 +301,7 @@ export interface PiSession {
 	/** The thinking levels the session's model accepts (pi 1.6: GPT-6.2 refuses `off` and `minimal`). */
 	getAvailableThinkingLevels?(): readonly string[];
 	readonly settingsManager?: { getCompactionSettings?(model?: PiModel): { readonly reserveTokens: number } | undefined };
-	/** Names the conversation: what pi-intercom calls the session, and what its transcript records. */
+	/** Names the conversation: what another session sees it as, and what its transcript records. */
 	setSessionName?(name: string): void;
 	/** The members the editor's answers to pi's terminal commands use (`chat-commands.ts`); optional, read defensively. */
 	readonly sessionName?: string;
@@ -1779,7 +1779,7 @@ function extensionUiContext(log: (line: string) => void, turn: TurnHolder, chatK
 			}
 			return undefined;
 		},
-		// Text an extension hands to the input (`/intercom-id`) lands in the chat's own input.
+		// Text an extension hands to the input lands in the chat's own input.
 		pasteToEditor: (text: string): void => putInChatInput(text),
 		setEditorText: (text: string): void => putInChatInput(text),
 		getEditorText: (): string => '',
@@ -2924,7 +2924,7 @@ export function registerPiAgent(context: vscode.ExtensionContext, deps: AgentDep
 	 *
 	 * Each chat the owner opens is its own conversation: its own pi session, its own transcript and
 	 * its own row in Sessions. With one session per window, a new chat kept writing into the previous
-	 * conversation — the agent remembered what the screen did not show, and pi-intercom saw a single
+	 * conversation — the agent remembered what the screen did not show, and other sessions saw a single
 	 * session however many chats were open. What a chat holds survives a rebuild: the transcript is in
 	 * the manager, not in the session.
 	 */
@@ -3855,7 +3855,7 @@ const handler: vscode.ChatRequestHandler = async (request, _context, stream, tok
 				// This chat's previous answer is over: its questions and editor tools are this request's now.
 				claimTurn();
 				// A conversation is called by what it was opened with, as the Sessions list calls it: that is
-				// the name another session addresses it by through pi-intercom.
+				// the name another session addresses it by.
 				if (chat.sessionManager?.getSessionName() === undefined) {
 					const name = conversationName(request.prompt);
 					if (name !== undefined) {

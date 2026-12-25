@@ -6,7 +6,7 @@
 /**
  * Two pi tools that let the chat look back at the owner's earlier conversations.
  *
- * pi-intercom only reaches conversations that are running right now, and the memory only holds
+ * Session messaging only reaches conversations that are running right now, and the memory only holds
  * what was saved on purpose: a conversation from yesterday, or one from before the editor was
  * closed, was out of reach ("what did I tell you my name was?"). These tools read the same list
  * the Sessions panel shows — the window's conversations — and the transcripts behind it, read

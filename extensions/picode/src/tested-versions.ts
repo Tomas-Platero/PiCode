@@ -3,7 +3,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 const TESTED_VERSIONS_URL = 'https://raw.githubusercontent.com/Tomas-Platero/PiCode/master/updates/stable/tested-packages.json';
-const COMPONENTS = ['pi', 'gentle-pi', 'gentle-engram', 'pi-intercom', 'pi-web-access', 'engram'] as const;
+const COMPONENTS = ['pi', 'gentle-pi', 'gentle-engram', 'pi-web-access', 'engram'] as const;
 
 /**
  * Select a tested upgrade only when every other installed component matches its test. gentle-pi

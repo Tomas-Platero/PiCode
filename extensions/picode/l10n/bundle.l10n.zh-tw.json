@@ -595,7 +595,6 @@
 	"The first {0} steps are not shown.": "前 {0} 個步驟未顯示。",
 	"The folder for the dictation model could not be opened.": "無法開啟聽寫模型所在的資料夾。",
 	"The folder of this conversation is no longer there.": "此對話所在的資料夾已不存在。",
-	"The intercom panel is only available in the terminal. Use /intercom-pool, /alias or /handover here.": "對講面板只能在終端機中使用。在這裡請使用 /intercom-pool、/alias 或 /handover。",
 	"The memory engine did not answer its check.": "記憶引擎沒有通過檢查。",
 	"The memory engine did not answer the search. Nothing was changed.": "記憶引擎沒有回應搜尋。未做任何變更。",
 	"The memory engine did not answer. Nothing was changed.": "記憶沒有回應。未做任何變更。",

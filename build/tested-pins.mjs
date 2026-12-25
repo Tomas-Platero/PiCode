@@ -8,6 +8,9 @@
  *
  * Rows go to `tested`. `combinations` is the list PiCode 3.1.26 to 4.0.3 read: it stays empty
  * because those versions do not check which Gentle AI program a gentle-pi release asks for.
+ *
+ * Every row still names pi-intercom, which left the product (ADR-033, addendum 4): released versions
+ * skip a row without it, so it stays frozen at the last version that shipped.
  */
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -15,6 +18,7 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const names = ['pi', 'gentle-pi', 'gentle-engram', 'pi-intercom', 'pi-web-access', 'engram', 'gentle-ai'];
+const retired = { 'pi-intercom': '0.19.0' };
 const exactVersion = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 
 export function isRecorded(feed, combination) {
@@ -29,14 +33,14 @@ export function recordTestedCombination(feed, combination) {
 }
 
 /** The versions this tree pins, all of them together. */
-function pinnedCombination(root) {
+export function pinnedCombination(root) {
 	const read = file => JSON.parse(readFileSync(resolve(root, 'build/distribution', file), 'utf8'));
 	const specs = JSON.parse(execFileSync(process.execPath, [resolve(root, 'build/pin-smoke-specs.mjs')], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }));
 	const combination = { pi: specs.runtime.slice(specs.runtime.lastIndexOf('@') + 1), engram: read('engram.json').version };
 	for (const spec of specs.packages) { const split = spec.lastIndexOf('@'); combination[spec.slice(0, split)] = spec.slice(split + 1); }
 	const gentle = read('gentle-ai.json');
 	if (gentle.gentlePiVersion !== combination['gentle-pi']) { throw new Error('gentle-pi and its Gentle AI program are pinned for different versions'); }
-	return { ...combination, 'gentle-ai': gentle.gentleAiVersion };
+	return { ...combination, ...retired, 'gentle-ai': gentle.gentleAiVersion };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {

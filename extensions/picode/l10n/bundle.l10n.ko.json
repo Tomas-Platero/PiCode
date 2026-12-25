@@ -595,7 +595,6 @@
 	"The first {0} steps are not shown.": "처음 {0}단계는 보여주지 않아요.",
 	"The folder for the dictation model could not be opened.": "받아쓰기 모델 폴더를 열 수 없어요.",
 	"The folder of this conversation is no longer there.": "이 대화의 폴더가 더 이상 없어요.",
-	"The intercom panel is only available in the terminal. Use /intercom-pool, /alias or /handover here.": "인터콤 패널은 터미널에서만 쓸 수 있어요. 여기서는 /intercom-pool, /alias, /handover를 쓰세요.",
 	"The memory engine did not answer its check.": "메모리 엔진이 점검에 응답하지 않았어요.",
 	"The memory engine did not answer the search. Nothing was changed.": "메모리 엔진이 검색에 응답하지 않았어요. 아무것도 바꾸지 않았어요.",
 	"The memory engine did not answer. Nothing was changed.": "메모리가 응답하지 않았어요. 변경된 것은 없어요.",

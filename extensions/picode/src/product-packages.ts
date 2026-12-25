@@ -7,9 +7,8 @@
  * The packages the product itself puts in PiCode's profile, at the versions it ships.
  *
  * PiCode is pi plus Gentle AI (ADR-030): gentle-pi brings the method, the roles and the review
- * tools; gentle-engram brings pi its memory; pi-intercom lets pi sessions talk to each other
- * (`intercom-config.ts` starts its broker on the editor's binary); pi-web-access gives gentle-pi's
- * explorer the web tools it asks for (ADR-031, addendum 6). They are declared at **exact
+ * tools; gentle-engram brings pi its memory; pi-web-access gives gentle-pi's explorer the web tools it asks
+ * for (ADR-031, addendum 6). They are declared at **exact
  * versions**, so a profile never floats on its own, and every run of the package installer puts
  * the declaration back the way the product wants it — an import, an old profile or a hand edit
  * cannot leave it ranged, unpinned or filtered differently.
@@ -118,13 +117,14 @@ export const REMOVED_PACKAGE_NAMES: readonly string[] = [
 	// A terminal prettifier: it re-registers read, find and grep, which gentle-pi's quiet-tools already
 	// own, so pi reports the clash in every chat, and the editor draws its own tool rows anyway.
 	'@heyhuynhgiabuu/pi-pretty',
+	// gentle-pi already carries messages between sessions: one system, Gentle's (ADR-033, addendum 4).
+	'pi-intercom',
 ];
 
 /** What the product pins, in the order it declares them. */
 export const PRODUCT_PACKAGES: readonly ProductPackage[] = [
 	{ name: 'gentle-pi', version: '5.5.0', extensions: GENTLE_PI_TERMINAL_EXTENSIONS, themes: [] },
 	{ name: 'gentle-engram', version: '0.10.0' },
-	{ name: 'pi-intercom', version: '0.19.0' },
 	// Gentle AI installs it next to gentle-pi: gentle-pi's explorer asks for its web tools
 	// (`web_search`, `fetch_content`...) and silently goes without them when it is missing.
 	{ name: 'pi-web-access', version: '0.49.0' },

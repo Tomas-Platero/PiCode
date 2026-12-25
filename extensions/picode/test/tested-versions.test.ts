@@ -10,7 +10,7 @@ test('a tested version is offered only with the other versions it was tested alo
 	];
 	assert.equal(compatibleTestedVersion(feed, 'gentle-pi', installed), '5.2.1');
 	assert.equal(compatibleTestedVersion(feed, 'pi', { ...installed, 'gentle-pi': '5.2.1' }), undefined);
-	assert.equal(compatibleTestedVersion(feed, 'pi', { ...installed, 'pi-intercom': undefined }), undefined);
+	assert.equal(compatibleTestedVersion(feed, 'pi', { ...installed, 'pi-web-access': undefined }), undefined);
 });
 
 test('gentle-pi is offered only when this PiCode carries the Gentle AI program it asks for', () => {
@@ -44,4 +44,11 @@ test('a missing or invalid feed never claims a tested release', async () => {
 	assert.equal(await fetchTestedVersions(async () => { throw new Error('offline'); }), undefined);
 	assert.equal(await fetchTestedVersions(async () => ({ ok: false, json: async () => ({}) })), undefined);
 	assert.deepEqual(await fetchTestedVersions(async () => ({ ok: true, json: async () => ({ combinations: [], tested: [{ pi: '1.8.0' }] }) })), [{ pi: '1.8.0' }]);
+});
+
+test('rows that still name the retired pi-intercom, as released versions need, are read without it installed', () => {
+	const installed = { pi: '1.11.0', 'gentle-pi': '5.5.0', 'gentle-engram': '0.10.0', 'pi-web-access': '0.49.0', engram: '3.9.0', 'gentle-ai': '5.4.0' };
+	assert.equal(compatibleTestedVersion([{ ...installed, 'pi-intercom': '0.19.0', pi: '1.12.0' }], 'pi', installed), '1.12.0');
+	assert.equal(compatibleTestedVersion([{ ...installed, pi: '1.12.0' }], 'pi', installed), '1.12.0');
+	assert.equal(compatibleTestedVersion([{ ...installed, 'pi-intercom': '0.20.0' }], 'pi-intercom', { ...installed, 'pi-intercom': '0.19.0' }), undefined);
 });

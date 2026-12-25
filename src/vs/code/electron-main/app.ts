@@ -737,6 +737,7 @@ export class CodeApplication extends Disposable {
 		// PiCode: the memory engine a window started is never left running after the editor quits,
 		// even when that window went down too fast to stop it itself.
 		Event.once(this.lifecycleMainService.onWillShutdown)(e => {
+			// Kept for upgrades from versions that shipped pi-intercom: its broker can still be running.
 			// pi-intercom's broker serves only this installation's chats: with every window gone it has
 			// nobody left, yet it can linger for up to a day.
 			try {
