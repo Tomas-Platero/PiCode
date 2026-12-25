@@ -8,10 +8,10 @@ import { ThemeIcon } from '../../../../base/common/themables.js';
 import { localize } from '../../../../nls.js';
 
 /** The little working demo beside a highlight's explanation. */
-export type WhatsNewPreview = 'mobile' | 'layout' | 'issues' | 'plan' | 'job' | 'plans' | 'sync' | 'import' | 'changedFiles' | 'exclude' | 'terminalDialogs' | 'problems' | 'statusSections' | 'context' | 'providers' | 'projects' | 'usage' | 'browser' | 'usageAlerts' | 'sessionBranches' | 'parallelSessions' | 'setup' | 'agentProfiles' | 'syncParts' | 'settings' | 'themes' | 'chatPreferences' | 'imageMarkup' | 'schedule' | 'inbox' | 'chatVisual' | 'browserSignIn' | 'askPassword' | 'controlled' | 'artifacts' | 'shareLink' | 'planMode' | 'imageGen' | 'wellbeing' | 'newSessionOffer' | 'askPermission' | 'enhance' | 'instructions' | 'pdf' | 'setupGuide' | 'cloudRestore' | 'aboutYou' | 'agentFreedom' | 'modelTable' | 'addOns' | 'chatReady' | 'syncOnce' | 'timeMachine' | 'unread' | 'checks' | 'pulse' | 'viewers' | 'safeCopies' | 'clientComments' | 'computer' | 'changes' | 'pulls' | 'debug' | 'instant' | 'packages' | 'controlPanel' | 'colorIcons' | 'search' | 'tasks' | 'voice' | 'memoryTools';
+export type WhatsNewPreview = 'mobile' | 'layout' | 'issues' | 'plan' | 'job' | 'plans' | 'sync' | 'import' | 'changedFiles' | 'exclude' | 'terminalDialogs' | 'problems' | 'statusSections' | 'context' | 'providers' | 'projects' | 'usage' | 'browser' | 'usageAlerts' | 'sessionBranches' | 'parallelSessions' | 'setup' | 'agentProfiles' | 'syncParts' | 'settings' | 'themes' | 'chatPreferences' | 'imageMarkup' | 'schedule' | 'inbox' | 'chatVisual' | 'browserSignIn' | 'askPassword' | 'controlled' | 'artifacts' | 'shareLink' | 'planMode' | 'imageGen' | 'wellbeing' | 'newSessionOffer' | 'askPermission' | 'enhance' | 'instructions' | 'pdf' | 'setupGuide' | 'cloudRestore' | 'aboutYou' | 'agentFreedom' | 'modelTable' | 'addOns' | 'chatReady' | 'syncOnce' | 'timeMachine' | 'unread' | 'checks' | 'pulse' | 'viewers' | 'safeCopies' | 'clientComments' | 'computer' | 'changes' | 'pulls' | 'debug' | 'instant' | 'packages' | 'controlPanel' | 'colorIcons' | 'search' | 'tasks' | 'voice' | 'memoryTools' | 'connectors' | 'proConnectors' | 'setupInside' | 'settingsGroups' | 'welcome';
 
 /** What a highlight's button does for real in the editor (see `picodeWhatsNewWindow.ts`). */
-export type WhatsNewAction = 'pairPhone' | 'switchLayout' | 'connect' | 'openAccount' | 'showTasks' | 'openImport' | 'fileList' | 'excludeSetting' | 'newTerminal' | 'browseExtensions' | 'chooseSections' | 'showStatus' | 'openProviders' | 'addProject' | 'showUsageLimits' | 'openBrowser' | 'newIsolatedSession' | 'openSetup' | 'openAgentProfiles' | 'openCloudSync' | 'openSettings' | 'openThemes' | 'openChat' | 'openScheduled' | 'tryAgentLayout' | 'openChatSettings' | 'openArtifacts' | 'openWellbeing' | 'openInstructions' | 'openChanges' | 'openDebug' | 'openControlPanel' | 'openIconTheme' | 'getMobileApp' | 'openSearch' | 'openMemory';
+export type WhatsNewAction = 'pairPhone' | 'switchLayout' | 'connect' | 'openAccount' | 'showTasks' | 'openImport' | 'fileList' | 'excludeSetting' | 'newTerminal' | 'browseExtensions' | 'chooseSections' | 'showStatus' | 'openProviders' | 'addProject' | 'showUsageLimits' | 'openBrowser' | 'newIsolatedSession' | 'openSetup' | 'openAgentProfiles' | 'openCloudSync' | 'openSettings' | 'openThemes' | 'openChat' | 'openScheduled' | 'tryAgentLayout' | 'openChatSettings' | 'openArtifacts' | 'openWellbeing' | 'openInstructions' | 'openChanges' | 'openDebug' | 'openControlPanel' | 'openIconTheme' | 'getMobileApp' | 'openSearch' | 'openMemory' | 'openConnectors';
 
 /**
  * One thing worth telling about a version, written for the person using PiCode: what it is, why it
@@ -40,6 +40,92 @@ export interface IWhatsNewHighlight {
 
 export function whatsNewHighlights(): readonly IWhatsNewHighlight[] {
 	return [
+		{
+			id: 'connectors',
+			since: '5.1.0',
+			plan: 'free',
+			icon: Codicon.plug,
+			title: localize('picodeWhatsNew.connectors.title', "Connectors"),
+			summary: localize('picodeWhatsNew.connectors.summary', "Connect PiCode to the apps you already use, like Notion, Linear, Todoist or Sentry, and ask for things in the chat. PiCode reads and updates them for you, with your account."),
+			points: [
+				localize('picodeWhatsNew.connectors.point1', "Open *Connectors* from the sessions column in Agent, or with *Show Connectors* in the palette. Apps are grouped by what they do, with a search box and filters."),
+				localize('picodeWhatsNew.connectors.point2', "*Install* adds an app, and *Sign in* connects your account from its card. Your sign-in stays on your computer."),
+				localize('picodeWhatsNew.connectors.point3', "PiCode asks before deleting, sending or publishing anything in an app."),
+				localize('picodeWhatsNew.connectors.point4', "Google apps and Asana show *Coming soon*: each service has to approve PiCode first."),
+			],
+			preview: 'connectors',
+			action: 'openConnectors',
+		},
+		{
+			id: 'proConnectors',
+			since: '5.1.0',
+			plan: 'pro',
+			icon: Codicon.github,
+			title: localize('picodeWhatsNew.proConnectors.title', "GitHub and Jira issues, in Connectors"),
+			summary: localize('picodeWhatsNew.proConnectors.summary', "GitHub and Jira now sit with the other apps, on their own cards. Connect them there to see the issues of the project you have open and send any of them to the chat."),
+			points: [
+				localize('picodeWhatsNew.proConnectors.point1', "The *Connections* page in *Account* is gone. Old links to it open *Connectors*."),
+				localize('picodeWhatsNew.proConnectors.point2', "Without Pro, the cards offer *Upgrade to Pro*."),
+			],
+			preview: 'proConnectors',
+			action: 'openConnectors',
+		},
+		{
+			id: 'setupInside',
+			since: '5.1.0',
+			plan: 'free',
+			icon: Codicon.sparkle,
+			title: localize('picodeWhatsNew.setupInside.title', "The setup runs inside PiCode"),
+			summary: localize('picodeWhatsNew.setupInside.summary', "The setup no longer opens in a separate window. It covers PiCode, which is already open behind it, and applies each choice as you make it. You only restart if you switch to another language."),
+			points: [
+				localize('picodeWhatsNew.setupInside.point1', "Each step says what an option does before you accept it."),
+				localize('picodeWhatsNew.setupInside.point2', "You can pair your phone from the setup."),
+				localize('picodeWhatsNew.setupInside.point3', "Open it again with *Set Up PiCode* on the Welcome page."),
+			],
+			preview: 'setupInside',
+			action: 'openSetup',
+		},
+		{
+			id: 'settingsGroups',
+			since: '5.1.0',
+			plan: 'free',
+			icon: Codicon.settingsGear,
+			title: localize('picodeWhatsNew.settingsGroups.title', "Settings, regrouped"),
+			summary: localize('picodeWhatsNew.settingsGroups.summary', "The Settings menu was a long list. It now has short groups, from what you change most to the technical: General, Code, Agent, Models & tools and Account."),
+			points: [
+				localize('picodeWhatsNew.settingsGroups.point1', "Everything about the agent is together: *Chat and agent* and *Memory* moved to *Agent*."),
+				localize('picodeWhatsNew.settingsGroups.point2', "*Remote Mobile* is in *Account*. *Updates* and *Import* are at the end, next to *All settings*."),
+				localize('picodeWhatsNew.settingsGroups.point3', "Each page has the PiCode mascot doing something of its own. *Playful animations* in *Accessibility* keeps it still."),
+			],
+			preview: 'settingsGroups',
+			action: 'openSettings',
+		},
+		{
+			id: 'welcome',
+			since: '5.1.0',
+			plan: 'free',
+			icon: Codicon.home,
+			title: localize('picodeWhatsNew.welcome.title', "A new Welcome page"),
+			summary: localize('picodeWhatsNew.welcome.summary', "The Welcome page gives you four ways to start, *Open Folder*, *Clone Repository*, *Set Up PiCode* and *Settings*, and lists the last folders you opened."),
+			points: [
+				localize('picodeWhatsNew.welcome.point1', "Recent folders show their name and the folder they are in, never the full path."),
+			],
+			preview: 'welcome',
+		},
+		{
+			id: 'freeLinks',
+			since: '5.1.0',
+			plan: 'free',
+			icon: Codicon.link,
+			title: localize('picodeWhatsNew.freeLinks.title', "Share links without Pro"),
+			summary: localize('picodeWhatsNew.freeLinks.summary', "With a free account you can now keep three share links for your artifacts. Anyone with the link opens the file in their browser, without PiCode."),
+			points: [
+				localize('picodeWhatsNew.freeLinks.point1', "Your account needs a verified email."),
+				localize('picodeWhatsNew.freeLinks.point2', "To share another one, stop sharing one of the three. With Pro you can keep up to 200."),
+			],
+			preview: 'shareLink',
+			action: 'openArtifacts',
+		},
 		{
 			id: 'mobile',
 			since: '5.0.0',
