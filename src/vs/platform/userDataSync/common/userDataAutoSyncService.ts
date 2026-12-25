@@ -20,7 +20,7 @@ import { IStorageService, StorageScope, StorageTarget } from '../../storage/comm
 import { ITelemetryService } from '../../telemetry/common/telemetry.js';
 import { AutoSyncStatus, IUserDataSyncTask, IUserDataAutoSyncService, IUserDataManifest, IUserDataSyncLogService, IUserDataSyncEnablementService, IUserDataSyncService, IUserDataSyncStoreManagementService, IUserDataSyncStoreService, UserDataAutoSyncError, UserDataSyncError, UserDataSyncErrorCode, SyncOptions, ALL_SYNC_RESOURCES, SyncResource } from './userDataSync.js';
 import { IUserDataSyncAccountService } from './userDataSyncAccount.js';
-import { IUserDataSyncMachinesService } from './userDataSyncMachines.js';
+import { IMachinePhone, IUserDataSyncMachinesService } from './userDataSyncMachines.js';
 import { LocalSyncRateLimitError, REQUEST_SESSION_INTERVAL } from './userDataSyncStoreService.js';
 
 const disableMachineEventuallyKey = 'sync.pendingDeviceRemoval';
@@ -183,7 +183,7 @@ export class UserDataAutoSyncService extends Disposable implements IUserDataAuto
 		const { enabled, message } = this.isAutoSyncEnabled();
 		if (enabled) {
 			if (this.autoSync.value === undefined) {
-				this.autoSync.value = new AutoSync(this.lastSyncUrl, this.syncInterval, this.userDataSyncStoreManagementService, this.userDataSyncStoreService, this.userDataSyncService, this.userDataSyncMachinesService, this.logService, this.telemetryService, this.storageService, this.pendingResources, () => this.syncAccountBinding());
+				this.autoSync.value = new AutoSync(this.lastSyncUrl, this.syncInterval, this.userDataSyncStoreManagementService, this.userDataSyncStoreService, this.userDataSyncService, this.userDataSyncMachinesService, this.logService, this.telemetryService, this.storageService, this.pendingResources, () => this.syncAccountBinding(), unpair => this.syncPairedPhones(unpair));
 				this.autoSync.value.register(this.autoSync.value.onDidStartSync(() => {
 					this.lastSyncTriggerTime = Date.now();
 					this.running = true;
@@ -430,6 +430,14 @@ export class UserDataAutoSyncService extends Disposable implements IUserDataAuto
 		}
 	}
 
+	/**
+	 * Unpairs the phones the account page asked for and returns the ones left, or `undefined` when
+	 * they are not known. Only a computer that runs the phone bridge has any.
+	 */
+	protected async syncPairedPhones(_unpair: readonly number[]): Promise<IMachinePhone[] | undefined> {
+		return undefined;
+	}
+
 	private syncAccountBinding(): string | undefined {
 		const account = this.userDataSyncAccountService.account;
 		const store = this.userDataSyncStoreManagementService.userDataSyncStore;
@@ -583,6 +591,7 @@ class AutoSync extends Disposable {
 		private readonly storageService: IStorageService,
 		private readonly pendingResources: ReadonlyMap<SyncResource, number>,
 		private readonly getAccountBinding: () => string | undefined,
+		private readonly syncPairedPhones: (unpair: readonly number[]) => Promise<IMachinePhone[] | undefined>,
 	) {
 		super();
 	}
@@ -839,6 +848,18 @@ class AutoSync extends Disposable {
 		// Add current machine
 		if (!currentMachine) {
 			await this.userDataSyncMachinesService.addCurrentMachine(this.manifest || undefined);
+		}
+
+		// The phones paired with this computer, for the account page. They never make a sync fail:
+		// the next one tries again.
+		try {
+			const unpair = Array.isArray(currentMachine?.unpair) ? currentMachine.unpair : [];
+			const phones = await this.syncPairedPhones(unpair);
+			if (phones && !this.isCancelled(token)) {
+				await this.userDataSyncMachinesService.updateCurrentMachinePhones(phones, unpair, this.manifest || undefined);
+			}
+		} catch (error) {
+			this.logService.warn('[AutoSync] Could not update the paired phones', toErrorMessage(error));
 		}
 		return resources;
 	}

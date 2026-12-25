@@ -329,7 +329,7 @@ Goal: the app opens on something to *ask PiCode*, and everything PiCode has done
 |---|---|---|
 | The phone cannot change how much PiCode asks | `promptGuardProblem` (`protocol.ts`) reads the text of `prompt`, `steer` and `follow_up` before the bridge forwards it. It refuses `/gentle:mode`, `/gentle:yolo`, `/gentle:super-yolo`, `/gentle:customize` and `/gentle:permissions`, in the `:` spelling and the space spelling the editor's menu writes. The text is first normalised (NFKC, so a full-width slash counts) and stripped of invisible characters, then compared in lower case. | 15 hostile spellings × 3 command types refused; ordinary text (including *talking about* a command, or `/gentle:modes`) passes; over the wire the error comes back and pi starts no turn. |
 | `picode://pair` never reaches the editor | `handleProtocolUrl` (`app.ts`) swallows a pairing link before logging or forwarding it. `electronUrlListener.ts` also writes pairing links to its trace log without their query. | `isPairingLink` tests (case, other hosts, other schemes). **Not seen on a real build**: clicking such a link on the computer. |
-| Nothing of the phone is synced to the cloud | The phone's state lives in `<user data>/mobile/`, outside the pi profile; the sync is an allowlist and has no entry for it. | Test of the path, and of the allowlist source. |
+| Nothing a phone signs in with is synced to the cloud | The phone's state lives in `<user data>/mobile/`, outside the pi profile; the sync is an allowlist and has no entry for it. The one exception is the list of phones in the account (below): names and pairing dates. | Test of the path, and of the allowlist source; `pairedPhones.test.ts` checks that no id or token hash leaves. |
 | No secret in a log | The bridge has no logging at all; its only output is the controller's state messages (ids and counts). | Test that no bridge source uses `console`. |
 | Revocation is immediate | Already in slice 4: `revalidate()` drops a revoked phone at once. | Slice 4 tests. |
 | Windows Firewall note | Already in the first-use text: "Windows may ask you to allow it the first time." | n/a |
@@ -356,3 +356,13 @@ Bridge tests: 125 pass.
 - A model asked in plain words to edit the mode file (`permission-mode.json`) could do it with its own file tools; the guard reads slash commands, not intent. Closing that needs pi or gentle-pi to protect its own file, which is outside this feature.
 - The guard list is a fixed set of names. A future Gentle command that changes the mode under another name would pass until it is added.
 - Not run on a real build: pairing by clicking a `picode://pair` link, the bridge from the packaged `bootstrap-fork`, the Windows firewall prompt, `npm audit` for `selfsigned`.
+
+## Paired phones in the account
+
+With cloud sync on, the account page on the website lists the phones paired with each computer and can unpair them.
+
+- **What leaves the computer:** each phone's name and pairing date, encrypted like everything synced. They travel as `phones` in this computer's entry of the synced `machines` list, so the server needed no change.
+- **Unpairing from the website:** the page adds the phone's `pairedAt` to `unpair` in that entry. At its next sync, PiCode takes the phone out of `devices.json` and crosses the request off. A running bridge drops the phone within 15 seconds (its revocation sweep). If the computer is off, it happens when PiCode opens again.
+- **The website can only take phones away.** Nothing in the synced list can pair one.
+- **Code:** `syncDeviceStore` (`vs/platform/userDataSync/node/pairedPhones.ts`), called at the end of every sync. If it fails, the sync still succeeds and the next one tries again.
+- **Not run on a real build** with a real phone.

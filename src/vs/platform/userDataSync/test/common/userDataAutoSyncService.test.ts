@@ -760,6 +760,62 @@ suite('UserDataAutoSyncService', () => {
 		});
 	});
 
+	test('the paired phones follow the machine, and what the account asked to unpair is done once', async () => {
+		await runWithFakedTimers({}, async () => {
+			const target = new UserDataSyncTestServer();
+			const testClient = disposableStore.add(new UserDataSyncClient(target));
+			await testClient.setUp();
+			let phones = [{ name: 'Pixel 9', pairedAt: 1 }, { name: 'Lost phone', pairedAt: 2 }];
+			const asked: number[][] = [];
+			class PhonesAutoSyncService extends TestUserDataAutoSyncService {
+				protected override async syncPairedPhones(unpair: readonly number[]) {
+					asked.push([...unpair]);
+					phones = phones.filter(phone => !unpair.includes(phone.pairedAt));
+					return phones;
+				}
+			}
+			const testObject = disposableStore.add(testClient.instantiationService.createInstance(PhonesAutoSyncService));
+			const machinesService = testClient.instantiationService.get(IUserDataSyncMachinesService);
+			const current = async () => (await machinesService.getMachines()).find(machine => machine.isCurrent)!;
+			await testObject.sync();
+			assert.deepStrictEqual((await current()).phones, phones);
+
+			// Nothing new: nothing is written.
+			await testObject.sync();
+			target.reset();
+			await testObject.sync();
+			assert.deepStrictEqual(target.requests.filter(request => request.type === 'POST'), []);
+
+			// The account page leaves its request in the machine's entry.
+			const store = testClient.instantiationService.get(IUserDataSyncStoreService);
+			const { ref, content } = await store.readResource('machines', null);
+			const data = JSON.parse(content!);
+			data.machines[0].unpair = [2];
+			await store.writeResource('machines', JSON.stringify(data), ref);
+			await testObject.sync();
+			assert.deepStrictEqual(asked.at(-1), [2]);
+			assert.deepStrictEqual((await current()).phones, [{ name: 'Pixel 9', pairedAt: 1 }]);
+			assert.strictEqual((await current()).unpair, undefined);
+			await testObject.sync();
+			assert.deepStrictEqual(asked.at(-1), []);
+		});
+	});
+
+	test('a phone list that cannot be saved never makes the sync fail', async () => {
+		await runWithFakedTimers({}, async () => {
+			const testClient = disposableStore.add(new UserDataSyncClient(new UserDataSyncTestServer()));
+			await testClient.setUp();
+			class BrokenPhonesAutoSyncService extends TestUserDataAutoSyncService {
+				protected override async syncPairedPhones(): Promise<never> { throw new Error('disk full'); }
+			}
+			const testObject = disposableStore.add(testClient.instantiationService.createInstance(BrokenPhonesAutoSyncService));
+			const errors: unknown[] = [];
+			disposableStore.add(testObject.onError(error => errors.push(error)));
+			await testObject.sync();
+			assert.deepStrictEqual(errors, []);
+		});
+	});
+
 	test('test removing the machine adds machine back', async () => {
 		await runWithFakedTimers({}, async () => {
 			const target = new UserDataSyncTestServer();
