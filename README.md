@@ -68,7 +68,7 @@
 ## ⚡ Install in three steps
 
 1. **Download PiCode.** Head to the [latest release](https://github.com/Tomas-Platero/PiCode/releases/latest) and pick the file ending in `-setup.exe`. If you'd rather not install anything, grab the `.zip` and run it from any folder.
-2. **Open it.** A short setup walks you through your language, your AI and your theme. You can skip whatever you like and come back to it later.
+2. **Open it.** A short setup, right inside PiCode, walks you through your account, your layout, your AI and your phone. Each choice applies as you make it, and you can come back to it from the Welcome page.
 3. **Ask for something.** Open one of your projects and tell the agent what you'd like to change. Something small is a lovely way to start.
 
 > [!NOTE]
@@ -155,12 +155,13 @@ You can use one model for everything, or give each agent its own, with a backup 
 
 - **Everything at a glance.** The Status column shows what changed, what's still running, which tools are connected and which issues are waiting for you.
 - **A home for what the agent makes.** Reports, web pages, pictures, PDFs, spreadsheets, Word documents, video and audio, all opened right inside the Artifacts page.
-- **Settings in one place.** Your preferences, your account and your AI share one window with a search box. Every advanced setting is still there when you need it.
+- **Settings in one place.** Your preferences, your account and your AI share one window with a search box, in five short groups. Every advanced setting is still there when you need it.
 - **Themes you can try on.** Hover over a theme to see how it looks, and install it from Open VSX with a click.
 - **Shortcuts you can look up.** The Keyboard page lists them all, with a search box.
 
 **Making it yours**
 
+- **Connect your apps.** The Connectors page adds Notion, Linear, Todoist, Sentry and other apps in a click, and you sign in from their card. Google apps and Asana are coming soon.
 - **Connect your tools.** Add MCP servers and skills so the agent can use your docs, your databases or your favorite services.
 - **Start a chat from another app.** A task board or a script on your computer can hand the agent a job. Only your own Windows account can connect, and each job starts just once.
 - **PiCode on your phone.** With the PiCode Mobile app on Android, you can start or continue a chat on your computer, answer its questions and read what it made. It is off until you turn it on in *Settings › Remote Mobile*, it only works in the folders you allow, and each phone is paired with a QR and can be revoked.
@@ -192,7 +193,8 @@ Everything that runs on your computer is free, and you don't need an account to 
 | Your setup on every computer (your keys stay on yours) | — | ✅ |
 | Last week's chats, wherever you are | — | ✅ |
 | Your GitHub and Jira issues in the editor | — | ✅ |
-| Share anything the agent made with a link, and get comments back | — | ✅ |
+| Share what the agent made with a link | 3 links | Up to 200 |
+| Get comments back on what you share | — | ✅ |
 | Safe copies in the cloud of the files the agent changes | — | ✅ |
 | Your memory on every computer | — | ✅ |
 
@@ -221,7 +223,7 @@ Stuck on something, found a bug, or have an idea? We'd love to hear from you.
 It's fair to wonder what an editor with AI sends over the internet. PiCode connects to:
 
 - **The AI providers you set up**, to send them your prompts.
-- **`getpicode.app`**, to check for updates and sign you in to your account. With Pro, it also syncs your settings and chats, brings in your GitHub and Jira issues, and shares the links you create.
+- **`getpicode.app`**, to check for updates, sign you in to your account and share the links you create. With Pro, it also syncs your settings and chats and brings in your GitHub and Jira issues.
 - **Open VSX**, for extensions, themes and languages, and the services its agent packages and updates come from.
 - **The tools and pages you or the agent use**, such as MCP servers and websites.
 
