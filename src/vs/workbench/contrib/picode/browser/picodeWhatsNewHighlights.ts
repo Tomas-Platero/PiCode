@@ -41,6 +41,22 @@ export interface IWhatsNewHighlight {
 export function whatsNewHighlights(): readonly IWhatsNewHighlight[] {
 	return [
 		{
+			id: 'accountDevices',
+			since: '5.1.1',
+			plan: 'pro',
+			icon: Codicon.vm,
+			title: localize('picodeWhatsNew.accountDevices.title', "Your devices on the website"),
+			summary: localize('picodeWhatsNew.accountDevices.summary', "The website now lists the devices that use your account: the computers that sync, the phones paired with each one and the browsers where you signed in. You can unlink any of them from there."),
+			points: [
+				localize('picodeWhatsNew.accountDevices.point1', "On getpicode.app, open your account and go to *Devices*."),
+				localize('picodeWhatsNew.accountDevices.point2', "A computer or a phone is unlinked the next time PiCode syncs on that computer."),
+				localize('picodeWhatsNew.accountDevices.point3', "Computers and phones need Pro, with sync on. Browsers are listed with any account."),
+				localize('picodeWhatsNew.accountDevices.point4', "From each phone, your account only keeps its name and the date you paired it, encrypted."),
+			],
+			preview: 'mobile',
+			action: 'openCloudSync',
+		},
+		{
 			id: 'connectors',
 			since: '5.1.0',
 			plan: 'free',

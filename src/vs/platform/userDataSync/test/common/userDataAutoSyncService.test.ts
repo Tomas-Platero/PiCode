@@ -801,6 +801,21 @@ suite('UserDataAutoSyncService', () => {
 		});
 	});
 
+	test('a computer joins the list with the date, and later syncs keep it', async () => {
+		await runWithFakedTimers({}, async () => {
+			const testClient = disposableStore.add(new UserDataSyncClient(new UserDataSyncTestServer()));
+			await testClient.setUp();
+			const testObject: TestUserDataAutoSyncService = disposableStore.add(testClient.instantiationService.createInstance(TestUserDataAutoSyncService));
+			const read = async () => JSON.parse((await testClient.instantiationService.get(IUserDataSyncStoreService).readResource('machines', null)).content!).machines[0].addedAt;
+			const before = Date.now();
+			await testObject.sync();
+			const added = await read();
+			assert.ok(added >= before && added <= Date.now());
+			await testObject.sync();
+			assert.strictEqual(await read(), added);
+		});
+	});
+
 	test('a computer told to stop syncing unpairs the phones asked for before it leaves the list', async () => {
 		await runWithFakedTimers({}, async () => {
 			const testClient = disposableStore.add(new UserDataSyncClient(new UserDataSyncTestServer()));

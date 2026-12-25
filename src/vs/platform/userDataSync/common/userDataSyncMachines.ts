@@ -22,6 +22,8 @@ export interface IMachineData {
 	name: string;
 	disabled?: boolean;
 	platform?: string;
+	/** When this computer joined the list, for the account page. Entries from before 5.1.1 have none. */
+	addedAt?: number;
 	/** The phones paired with this computer, for the account page. Left out when there are none. */
 	phones?: IMachinePhone[];
 	/** The phones, by `pairedAt`, that the account page asked this computer to unpair. */
@@ -121,7 +123,7 @@ export class UserDataSyncMachinesService extends Disposable implements IUserData
 		const currentMachineId = await this.currentMachineIdPromise;
 		const machineData = await this.readMachinesData(manifest);
 		if (!machineData.machines.some(({ id }) => id === currentMachineId)) {
-			machineData.machines.push({ id: currentMachineId, name: this.computeCurrentMachineName(machineData.machines), platform: getPlatformName() });
+			machineData.machines.push({ id: currentMachineId, name: this.computeCurrentMachineName(machineData.machines), platform: getPlatformName(), addedAt: Date.now() });
 			await this.writeMachinesData(machineData);
 		}
 	}
