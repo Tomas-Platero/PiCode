@@ -4336,5 +4336,8 @@
 	"picode.extensions.statUpdates": "Güncellemeler",
 	"picode.artifacts.statMade": "Oluşturulan",
 	"picode.artifacts.statShared": "Paylaşılan",
-	"picode.connectors.proBadge": "Pro"
+	"picode.connectors.proBadge": "Pro",
+	"picodeWhatsNew.fix.cutUpdate": "**Yarıda kalan bir güncelleme artık sohbeti bekletmiyor.** PiCode bunu artık açılırken geri alıyor ve size haber veriyor. Birkaç dakika sürebilir.",
+	"picodeWhatsNew.fix.gentle550": "**Gentle AI’ın yeni sürümü.** gentle-pi 5.5.0 ve Gentle AI 5.4.0 ile ajanlar, ilerleme kaydettikleri sürece bir denetimin bulduklarını düzeltmeye devam ediyor.",
+	"picodeWhatsNew.fix.oneMessaging": "**Sohbetlerinizin mesajlaşması için tek yol.** PiCode artık Gentle AI’ınkini kullanıyor ve pi-intercom paketini kaldırıyor. Göndermeden önce izin istiyor; /alias, /handover ve /intercom-pool artık yok."
 }

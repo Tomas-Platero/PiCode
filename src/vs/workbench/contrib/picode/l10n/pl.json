@@ -4336,5 +4336,8 @@
 	"picode.extensions.statUpdates": "Aktualizacje",
 	"picode.artifacts.statMade": "Utworzone",
 	"picode.artifacts.statShared": "Udostępnione",
-	"picode.connectors.proBadge": "Pro"
+	"picode.connectors.proBadge": "Pro",
+	"picodeWhatsNew.fix.cutUpdate": "**Przerwana aktualizacja nie zostawia już czatu w zawieszeniu.** PiCode cofa ją teraz przy uruchamianiu i informuje o tym. Może to potrwać kilka minut.",
+	"picodeWhatsNew.fix.gentle550": "**Nowa wersja Gentle AI.** Z gentle-pi 5.5.0 i Gentle AI 5.4.0 agenci poprawiają to, co wykryje sprawdzenie, dopóki robią postępy.",
+	"picodeWhatsNew.fix.oneMessaging": "**Jeden sposób, by czaty wysyłały sobie wiadomości.** PiCode używa teraz tego z Gentle AI i usuwa pakiet pi-intercom. Przed wysłaniem prosi o zgodę, a /alias, /handover i /intercom-pool znikają."
 }

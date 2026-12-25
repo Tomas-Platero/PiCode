@@ -4336,5 +4336,8 @@
 	"picode.extensions.statUpdates": "Aktualizace",
 	"picode.artifacts.statMade": "Vytvořeno",
 	"picode.artifacts.statShared": "Sdíleno",
-	"picode.connectors.proBadge": "Pro"
+	"picode.connectors.proBadge": "Pro",
+	"picodeWhatsNew.fix.cutUpdate": "**Přerušená aktualizace už nenechá chat čekat.** PiCode ji teď vrátí zpět při spuštění a dá vám o tom vědět. Může to trvat několik minut.",
+	"picodeWhatsNew.fix.gentle550": "**Nová verze Gentle AI.** S gentle-pi 5.5.0 a Gentle AI 5.4.0 agenti opravují, co kontrola najde, dokud se posouvají dál.",
+	"picodeWhatsNew.fix.oneMessaging": "**Jeden způsob, jak si chaty posílají zprávy.** PiCode teď používá ten od Gentle AI a balíček pi-intercom odstraňuje. Před odesláním se vás zeptá na svolení a příkazy /alias, /handover a /intercom-pool už nejsou."
 }

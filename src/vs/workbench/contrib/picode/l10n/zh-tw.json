@@ -4336,5 +4336,8 @@
 	"picode.extensions.statUpdates": "更新",
 	"picode.artifacts.statMade": "已建立",
 	"picode.artifacts.statShared": "已分享",
-	"picode.connectors.proBadge": "Pro"
+	"picode.connectors.proBadge": "Pro",
+	"picodeWhatsNew.fix.cutUpdate": "**中斷的更新不會再讓聊天一直等待。** PiCode 現在會在啟動時復原它，並告訴你正在處理。這可能需要幾分鐘。",
+	"picodeWhatsNew.fix.gentle550": "**Gentle AI 新版本。** 使用 gentle-pi 5.5.0 與 Gentle AI 5.4.0 時，只要仍有進展，代理就會繼續修正檢查找到的問題。",
+	"picodeWhatsNew.fix.oneMessaging": "**聊天之間傳訊息只保留一種方式。** PiCode 現在使用 Gentle AI 內建的方式，並移除 pi-intercom 套件。傳送前會徵求你的同意，/alias、/handover 與 /intercom-pool 已取消。"
 }
