@@ -48,10 +48,24 @@ export function lateTurnRequest(job: GentleJob | undefined): string {
 	}
 }
 
+/** gentle-pi's entry for a message another session sent (`orchestrator_send_message`). */
+const SESSION_MESSAGE_TYPE = 'gentle-agents.orchestrator-message';
+
+/** What another chat said, without the ids gentle-pi puts in front of it. */
+function sessionMessageOf(message: unknown): string | undefined {
+	const record = message as { customType?: unknown; content?: unknown } | undefined;
+	if (record?.customType !== SESSION_MESSAGE_TYPE || typeof record.content !== 'string') {
+		return undefined;
+	}
+	return record.content.replace(/^Session message from \S+ \(correlation \S+\):\s*/, '').trim() || undefined;
+}
+
 /** Follows one session's events and hands back each turn that ran with no chat turn around it. */
 export class LateTurnCollector {
 	private collecting = false;
 	private job: GentleJob | undefined;
+	/** What another chat sent, when that is what set this turn off. */
+	private received: string | undefined;
 	/** The steps it took, in order. */
 	private steps: string[] = [];
 	/** What it wrote, paragraph by paragraph. */
@@ -90,6 +104,9 @@ export class LateTurnCollector {
 				const job = chatTurnOpen ? undefined : gentleJobNoticeOf(event.message);
 				if (job !== undefined) {
 					this.job = job;
+				}
+				if (!chatTurnOpen) {
+					this.received = sessionMessageOf(event.message) ?? this.received;
 				}
 				this.endText();
 				return undefined;
@@ -148,9 +165,11 @@ export class LateTurnCollector {
 			}
 			parts.push(...this.texts.map(text => `\n\n${text}\n\n`));
 		}
+		const quoted = this.received === undefined ? '' : `${this.received.split('\n').map(line => `> ${line}`).join('\n')}\n\n`;
 		const turn = parts.length > 0
-			? { request: lateTurnRequest(this.job), answer: parts.join('').trim() }
+			? { request: this.received === undefined ? lateTurnRequest(this.job) : l10n.t('A message from another chat'), answer: quoted + parts.join('').trim() }
 			: undefined;
+		this.received = undefined;
 		this.collecting = false;
 		this.job = undefined;
 		this.steps = [];

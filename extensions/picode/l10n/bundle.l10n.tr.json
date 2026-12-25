@@ -107,6 +107,7 @@
 	"Context compacted (cost: ${0}).": "Bağlam sıkıştırıldı (maliyet: ${0}).",
 	"Continue here": "Burada devam et",
 	"Continue here to keep going in the folder that is open now, or copy the conversation into it so it opens without asking next time.": "Şu an açık olan klasörde burada devam edin ya da konuşmayı bu klasöre kopyalayın; böylece bir dahaki sefere sormadan açılır.",
+	"A message from another chat": "Başka bir sohbetten mesaj",
 	"Continued on its own": "Kendi kendine devam etti",
 	"Continued on its own after \"{0}\" failed": "\"{0}\" başarısız olunca kendi kendine devam etti",
 	"Continued on its own after \"{0}\" finished": "\"{0}\" bitince kendi kendine devam etti",

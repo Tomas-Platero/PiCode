@@ -29,6 +29,7 @@
 	"A file with that name already exists. Choose another name.": "A file with that name already exists. Choose another name.",
 	"A local path; npm cannot say whether it is behind": "A local path; npm cannot say whether it is behind",
 	"A local server needs the command that starts it.": "A local server needs the command that starts it.",
+	"A message from another chat": "A message from another chat",
 	"A model is written provider/model, without spaces.": "A model is written provider/model, without spaces.",
 	"A name holds letters, digits, dashes and underscores, and starts with a letter or a digit.": "A name holds letters, digits, dashes and underscores, and starts with a letter or a digit.",
 	"A profile called {0} already exists.": "A profile called {0} already exists.",

@@ -107,6 +107,7 @@
 	"Context compacted (cost: ${0}).": "Kontext zhuštěn (cena: ${0}).",
 	"Continue here": "Pokračovat zde",
 	"Continue here to keep going in the folder that is open now, or copy the conversation into it so it opens without asking next time.": "Pokračujte zde v právě otevřené složce, nebo konverzaci zkopírujte do ní, aby se příště otevřela bez dotazu.",
+	"A message from another chat": "Zpráva z jiného chatu",
 	"Continued on its own": "Pokračoval sám",
 	"Continued on its own after \"{0}\" failed": "Pokračoval sám po selhání „{0}“",
 	"Continued on its own after \"{0}\" finished": "Pokračoval sám po dokončení „{0}“",

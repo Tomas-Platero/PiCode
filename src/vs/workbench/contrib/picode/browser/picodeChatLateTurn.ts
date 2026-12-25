@@ -3,13 +3,15 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
+import { CancellationToken } from '../../../../base/common/cancellation.js';
 import { MarkdownString } from '../../../../base/common/htmlContent.js';
 import { URI } from '../../../../base/common/uri.js';
 import { generateUuid } from '../../../../base/common/uuid.js';
 import { CommandsRegistry } from '../../../../platform/commands/common/commands.js';
 import { IInstantiationService } from '../../../../platform/instantiation/common/instantiation.js';
 import { ILogService } from '../../../../platform/log/common/log.js';
-import { IChatService } from '../../chat/common/chatService/chatService.js';
+import { ChatAgentLocation } from '../../chat/common/constants.js';
+import { IChatModelReference, IChatService } from '../../chat/common/chatService/chatService.js';
 import { ChatModel } from '../../chat/common/model/chatModel.js';
 import { IChatAgentService } from '../../chat/common/participants/chatAgents.js';
 import { ChatRequestParser } from '../../chat/common/requestParser/chatRequestParser.js';
@@ -32,8 +34,8 @@ export const PICODE_LATE_TURN_ID_PREFIX = 'picode-late-';
  * system-initiated request, which the chat draws as a quiet line across the conversation
  * ("Continued on its own after … finished"), followed by pi's answer.
  *
- * A conversation that is not open has nowhere to show it, and that is not a fault: pi's own
- * transcript keeps what was said.
+ * A conversation that is not on screen is loaded to take the entry and let go again, which saves it:
+ * a message from another chat usually arrives while that one is behind another tab.
  */
 CommandsRegistry.registerCommand('picode.chat.addLateTurn', async (accessor, sessionResource: unknown, request: unknown, answer: unknown) => {
 	if (typeof sessionResource !== 'string' || !sessionResource.includes(':') || typeof request !== 'string' || typeof answer !== 'string') {
@@ -43,11 +45,13 @@ CommandsRegistry.registerCommand('picode.chat.addLateTurn', async (accessor, ses
 	const agentService = accessor.get(IChatAgentService);
 	const instantiationService = accessor.get(IInstantiationService);
 	const logService = accessor.get(ILogService);
+	let reference: IChatModelReference | undefined;
 	try {
 		const resource = URI.parse(sessionResource);
-		const model = chatService.getSession(resource);
+		reference = await chatService.acquireOrLoadSession(resource, ChatAgentLocation.Chat, CancellationToken.None, 'picodeLateTurn');
+		const model = reference?.object;
 		if (!(model instanceof ChatModel)) {
-			logService.trace('[picode.chat] a late turn found no open conversation');
+			logService.trace('[picode.chat] a late turn found no conversation');
 			return;
 		}
 		const parsed = instantiationService.createInstance(ChatRequestParser).parseChatRequest(resource, request);
@@ -63,6 +67,8 @@ CommandsRegistry.registerCommand('picode.chat.addLateTurn', async (accessor, ses
 		}
 		entry.response?.complete();
 	} catch (error) {
-		logService.trace('[picode.chat] a late turn could not be added', error);
+		logService.warn('[picode.chat] a late turn could not be added', error);
+	} finally {
+		reference?.dispose();
 	}
 });

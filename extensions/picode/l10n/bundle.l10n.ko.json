@@ -107,6 +107,7 @@
 	"Context compacted (cost: ${0}).": "컨텍스트를 압축했어요(비용: ${0}).",
 	"Continue here": "여기서 계속",
 	"Continue here to keep going in the folder that is open now, or copy the conversation into it so it opens without asking next time.": "지금 열려 있는 폴더에서 계속하거나, 대화를 그 폴더로 복사해 다음부터 묻지 않고 열리게 할 수 있어요.",
+	"A message from another chat": "다른 채팅에서 온 메시지",
 	"Continued on its own": "스스로 이어서 작업함",
 	"Continued on its own after \"{0}\" failed": "“{0}” 실패 후 스스로 이어서 작업함",
 	"Continued on its own after \"{0}\" finished": "“{0}” 완료 후 스스로 이어서 작업함",

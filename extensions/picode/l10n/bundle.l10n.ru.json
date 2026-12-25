@@ -107,6 +107,7 @@
 	"Context compacted (cost: ${0}).": "Контекст сжат (стоимость: ${0}).",
 	"Continue here": "Продолжить здесь",
 	"Continue here to keep going in the folder that is open now, or copy the conversation into it so it opens without asking next time.": "Продолжите здесь, в открытой сейчас папке, или скопируйте разговор в неё, чтобы в следующий раз он открывался без вопросов.",
+	"A message from another chat": "Сообщение из другого чата",
 	"Continued on its own": "Продолжил сам",
 	"Continued on its own after \"{0}\" failed": "Продолжил сам после сбоя «{0}»",
 	"Continued on its own after \"{0}\" finished": "Продолжил сам, когда «{0}» завершилось",

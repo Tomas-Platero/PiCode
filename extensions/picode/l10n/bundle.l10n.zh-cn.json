@@ -107,6 +107,7 @@
 	"Context compacted (cost: ${0}).": "上下文已压缩（费用：${0}）。",
 	"Continue here": "在此继续",
 	"Continue here to keep going in the folder that is open now, or copy the conversation into it so it opens without asking next time.": "可在当前打开的文件夹中继续，或将对话复制到该文件夹，这样下次打开时就不会再询问。",
+	"A message from another chat": "来自另一个聊天的消息",
 	"Continued on its own": "自己接着做了下去",
 	"Continued on its own after \"{0}\" failed": "“{0}”失败后，自己接着做了下去",
 	"Continued on its own after \"{0}\" finished": "“{0}”完成后，自己接着做了下去",
