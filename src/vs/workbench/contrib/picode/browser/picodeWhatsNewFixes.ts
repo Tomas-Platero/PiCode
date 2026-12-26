@@ -24,6 +24,14 @@ export interface IWhatsNewFix {
 export function whatsNewFixes(): readonly IWhatsNewFix[] {
 	return [
 		{
+			since: '5.1.6',
+			text: localize('picodeWhatsNew.fix.phoneConnectors', "**Connectors on your phone.** PiCode Mobile 1.2 shows your connected apps and whether any needs you to sign in again. With Pro, you can also attach GitHub and Jira issues to a message."),
+		},
+		{
+			since: '5.1.6',
+			text: localize('picodeWhatsNew.fix.memoryUpdate', "**The memory engine updates again.** After one update, the next ones could stop with \"could not be updated\". They now install normally, and your memories stay as they are."),
+		},
+		{
 			since: '5.1.5',
 			text: localize('picodeWhatsNew.fix.connectorsIcon', "**Connectors in one click in the Editor layout.** A new icon on the left, below Extensions, opens the page where you connect your apps."),
 		},

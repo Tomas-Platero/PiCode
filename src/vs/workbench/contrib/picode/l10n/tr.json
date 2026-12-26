@@ -4340,6 +4340,8 @@
 	"picodeWhatsNew.fix.cutUpdate": "**Yarıda kalan bir güncelleme artık sohbeti bekletmiyor.** PiCode bunu artık açılırken geri alıyor ve size haber veriyor. Birkaç dakika sürebilir.",
 	"picodeWhatsNew.fix.gentle550": "**Gentle AI’ın yeni sürümü.** gentle-pi 5.5.0 ve Gentle AI 5.4.0 ile ajanlar, ilerleme kaydettikleri sürece bir denetimin bulduklarını düzeltmeye devam ediyor.",
 	"picodeWhatsNew.fix.oneMessaging": "**Sohbetlerinizin mesajlaşması için tek yol.** PiCode artık Gentle AI’ınkini kullanıyor ve pi-intercom paketini kaldırıyor. Göndermeden önce izin istiyor; /alias, /handover ve /intercom-pool artık yok.",
+	"picodeWhatsNew.fix.memoryUpdate": "**Hafıza motoru yeniden güncelleniyor.** Bir güncellemeden sonra sıradakiler başarısız olabiliyordu. Artık sorunsuz yükleniyor ve anılarınız olduğu gibi kalıyor.",
+	"picodeWhatsNew.fix.phoneConnectors": "**Bağlayıcılar telefonunuzda.** PiCode Mobile 1.2, bağladığınız uygulamaları ve yeniden oturum açmanız gerekenleri gösterir. Pro ile bir mesaja GitHub ve Jira sorunlarını da ekleyebilirsiniz.",
 	"picodeWhatsNew.fix.connectorsIcon": "**Editor düzeninde Bağlayıcılar tek tık uzakta.** Solda, Uzantılar'ın altındaki yeni simge, uygulamalarınızı bağladığınız sayfayı açar.",
 	"picodeWhatsNew.fix.otherChats": "**Diğer sohbetlerinizden gelen mesajlar artık görünüyor.** Mesajı alan sohbet, mesajı ve PiCode’un yanıtını gösterir; sohbeti sonradan açtığınızda da oradadır. Mesaj o sohbet yanıt verirken gelirse, sohbeti yeniden açtığınızda görürsünüz.",
 	"picodeWhatsNew.fix.agent1120": "**Yerleşik aracı güncellendi.** Orta düzeyde bir güvenlik sorunu giderildi; süresi dolan bir komutun ne kadar çalıştığı da artık doğru gösteriliyor."
