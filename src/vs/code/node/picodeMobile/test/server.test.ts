@@ -10,6 +10,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import WebSocket from 'ws';
 import { AuthService, DeviceStore, FailureThrottle } from '../auth.js';
+import { type IssuesCall, parseConnectorsSnapshot } from '../connectors.js';
 import { startBridgeServer, type BridgeServer } from '../server.js';
 import { SessionManager } from '../sessionManager.js';
 import type { MobileSharedSettings } from '../sharedSettings.js';
@@ -731,7 +732,9 @@ test('host_action open_providers reaches the hook and its answer goes back to th
 	const c = await connect({ port: hooked.port });
 	c.send({ type: 'host_action', action: 'open_providers' });
 	assert.deepEqual(await c.waitFor((m) => m.type === 'host_action_result'), { type: 'host_action_result', action: 'open_providers', handled: true });
-	assert.deepEqual(seen, ['open_providers']);
+	c.send({ type: 'host_action', id: 'open_connectors', action: 'open_connectors' });
+	assert.deepEqual(await c.waitFor((m) => m.type === 'host_action_result' && m.action === 'open_connectors'), { type: 'host_action_result', action: 'open_connectors', handled: true });
+	assert.deepEqual(seen, ['open_providers', 'open_connectors']);
 	c.ws.close();
 	await hooked.close();
 });
@@ -1143,4 +1146,120 @@ test('a scheduled message is listed, can be cancelled and fires into the session
 	assert.equal((await c.waitFor((m) => m.type === 'response' && m.id === 'sc3')).response.success, true);
 	await c.waitFor((m) => m.type === 'event' && m.event.method === 'confirm' && String(m.event.message).includes('scheduled hello'), 4000);
 	c.ws.close();
+});
+
+test('connectors: answered with the id, pushed without it, and only their plain fields', async () => {
+	let state = 'signedOut';
+	const own = await startBridgeServer({
+		host: '127.0.0.1', port: 0, manager, auth, authDeadlineMs: 400, revalidateMs: 50,
+		listConnectors: () => parseConnectorsSnapshot({ available: true, items: [
+			{ id: 'sentry', name: 'Sentry', kind: 'app', state, brand: 'sentry', toolPrefixes: ['mcp__sentry__', 'C:\\x'], url: 'https://secret', token: 't' },
+			{ id: 'odd', name: 'Odd', kind: 'app', state: 'whatever' },
+		] }),
+	});
+	const c = await connect({ port: own.port });
+	c.send({ type: 'get_connectors', id: 'c1' });
+	const item = { id: 'sentry', name: 'Sentry', kind: 'app', state: 'signedOut', brand: 'sentry', toolPrefixes: ['mcp__sentry__'] };
+	assert.deepEqual(await c.waitFor((m) => m.type === 'connectors'), { type: 'connectors', id: 'c1', available: true, items: [item] });
+	c.messages.length = 0;
+	state = 'connected';
+	own.pushConnectors();
+	assert.deepEqual(await c.waitFor((m) => m.type === 'connectors'), { type: 'connectors', available: true, items: [{ ...item, state: 'connected' }] });
+	c.ws.close();
+	await own.close();
+	// Before any window has reported them.
+	const d = await connect();
+	d.send({ type: 'get_connectors', id: 'c2' });
+	assert.deepEqual(await d.waitFor((m) => m.type === 'connectors'), { type: 'connectors', id: 'c2', available: false, items: [] });
+	d.ws.close();
+});
+
+test('list_issues asks for the folder of the chat and never passes on more than the list needs', async () => {
+	manager.closeAll();
+	const asked: IssuesCall[] = [];
+	let answer: unknown = { state: 'ok', stale: false, items: [{ key: 'o/r#1', title: 'A\nB\u202E', project: 'o/r', updatedAt: '2026-01-01T00:00:00.000Z', labels: ['bug', 3], external: true, body: 'secret', url: 'https://x' }] };
+	const own = await startBridgeServer({ host: '127.0.0.1', port: 0, manager, auth, authDeadlineMs: 400, revalidateMs: 50, askIssues: async call => { asked.push(call); return answer; } });
+	const c = await connect({ port: own.port });
+	c.send({ type: 'create_session', cwd: join(root, 'proj') });
+	const { session } = await c.waitFor((m) => m.type === 'session_created');
+	c.send({ type: 'list_issues', id: 'l1', source: 'github', sessionId: session.sessionId });
+	assert.deepEqual(await c.waitFor((m) => m.type === 'issues'), {
+		type: 'issues', id: 'l1', source: 'github', state: 'ok', stale: false,
+		items: [{ key: 'o/r#1', title: 'A B', project: 'o/r', updatedAt: '2026-01-01T00:00:00.000Z', labels: ['bug'], external: true }],
+	});
+	answer = { state: 'noRepository', stale: false, items: [] };
+	c.send({ type: 'list_issues', id: 'l2', source: 'jira', sessionId: session.sessionId });
+	assert.equal((await c.waitFor((m) => m.type === 'issues' && m.id === 'l2')).state, 'noRepository');
+	assert.deepEqual(asked, [{ kind: 'list', source: 'github', cwd: session.cwd }, { kind: 'list', source: 'jira' }]);
+	answer = undefined;
+	c.send({ type: 'list_issues', id: 'l3', source: 'github' });
+	assert.equal((await c.waitFor((m) => m.type === 'issues' && m.id === 'l3')).state, 'offline');
+	c.send({ type: 'list_issues', id: 'l4', source: 'gitlab' });
+	assert.match((await c.waitFor((m) => m.type === 'error' && m.id === 'l4')).message, /unknown issue source/);
+	c.send({ type: 'list_issues', id: 'l5', source: 'github', sessionId: 'nope' });
+	assert.match((await c.waitFor((m) => m.type === 'error' && m.id === 'l5')).message, /unknown session/);
+	c.ws.close();
+	await own.close();
+	// No PiCode window to ask.
+	const d = await connect();
+	d.send({ type: 'list_issues', id: 'l6', source: 'github' });
+	assert.deepEqual(await d.waitFor((m) => m.type === 'issues'), { type: 'issues', id: 'l6', source: 'github', state: 'noWindow', stale: false, items: [] });
+	d.ws.close();
+});
+
+test('a prompt with issues reaches pi with their framed text, or not at all', async () => {
+	manager.closeAll();
+	let answer: unknown = { state: 'ok', texts: ['[Issue attached: o/r#1] A\nframed\n[End of issue o/r#1]'] };
+	const own = await startBridgeServer({ host: '127.0.0.1', port: 0, manager, auth, uploadsDir, authDeadlineMs: 400, revalidateMs: 50, askIssues: async () => answer });
+	const c = await connect({ port: own.port });
+	c.send({ type: 'create_session', cwd: join(root, 'proj') });
+	const { session } = await c.waitFor((m) => m.type === 'session_created');
+	const prompt = (id: string, command: Msg) => c.send({ type: 'command', sessionId: session.sessionId, id, command: { type: 'prompt', message: '', ...command } });
+	const refusal = async (id: string) => (await c.waitFor((m) => m.type === 'error' && m.id === id)).message;
+	const github = { source: 'github', key: 'o/r#1' };
+
+	answer = { state: 'offline' };
+	prompt('p1', { message: 'fix it', issues: [github] });
+	assert.equal(await refusal('p1'), 'That issue could not be read.');
+	answer = { state: 'noWindow' };
+	prompt('p2', { message: 'fix it', issues: [github] });
+	assert.equal(await refusal('p2'), 'Open PiCode on your PC to attach issues.');
+	prompt('p3', { issues: [{ source: 'github', key: '../../etc' }] });
+	assert.match(await refusal('p3'), /not valid/);
+	prompt('p4', { issues: [github, github, github, github] });
+	assert.match(await refusal('p4'), /At most 3/);
+	c.send({ type: 'command', sessionId: session.sessionId, id: 'p5', command: { type: 'steer', message: 'x', issues: [github] } });
+	assert.match(await refusal('p5'), /only be attached to a new message/);
+	assert.ok(!c.messages.some((m) => m.type === 'event' && m.event.method === 'confirm'), 'pi received nothing');
+
+	answer = { state: 'ok', texts: ['[Issue attached: o/r#1] A\nframed\n[End of issue o/r#1]'] };
+	prompt('p6', { message: 'fix it', issues: [github], attachments: [{ name: 'n.txt', mime: 'text/plain', data: 'aG9sYQ==' }] });
+	assert.equal((await c.waitFor((m) => m.type === 'response' && m.id === 'p6')).response.success, true);
+	const confirm = await c.waitFor((m) => m.type === 'event' && m.event.method === 'confirm');
+	assert.match(String(confirm.event.message), /fix it\n\n\[File attached: n\.txt\]\nPath on this computer: [^\n]*\n\n\[Issue attached: o\/r#1\] A\nframed\n\[End of issue o\/r#1\]/);
+	c.ws.close();
+	await own.close();
+});
+
+test('an issue with no text reaches a chat the editor owns', async () => {
+	manager.closeAll();
+	manager.setHeld([storedA]);
+	forwardedPrompts.length = 0;
+	acceptForwarded = true;
+	const text = '[Issue attached: ATW-1] A\nframed\n[End of issue ATW-1]';
+	const own = await startBridgeServer({ host: '127.0.0.1', port: 0, manager, auth, uploadsDir, authDeadlineMs: 400, revalidateMs: 50, askIssues: async () => ({ state: 'ok', texts: [text] }) });
+	try {
+		const c = await connect({ port: own.port });
+		c.send({ type: 'create_session', resumeId: '11111111-aaaa' });
+		const { session } = await c.waitFor((m) => m.type === 'session_created');
+		assert.equal(session.owner, 'editor');
+		c.send({ type: 'command', sessionId: session.sessionId, id: 'm1', command: { type: 'prompt', message: '', issues: [{ source: 'jira', key: 'ATW-1' }] } });
+		assert.equal((await c.waitFor((m) => m.type === 'response' && m.id === 'm1')).response.success, true);
+		assert.deepEqual(forwardedPrompts, [{ file: storedA, message: text }]);
+		c.ws.close();
+	} finally {
+		acceptForwarded = false;
+		manager.setHeld([]);
+		await own.close();
+	}
 });

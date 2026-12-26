@@ -237,3 +237,26 @@ test('a host action with no handler, or a handler that fails, answers no', async
 	await new Promise(resolve => setTimeout(resolve, 10));
 	assert.deepEqual(children[0].sent.at(-1), { type: 'host_action_result', id: 'h2', handled: false });
 });
+
+test('issues are read by the one handler; without it the bridge hears there is no window', async () => {
+	const { supervisor, children } = setup();
+	supervisor.start(config);
+	say(children[0], { type: 'listening', port: 8787, fingerprint: 'ab' });
+	const call = { kind: 'list', source: 'jira' } as const;
+	say(children[0], { type: 'issues_request', id: 'i1', call });
+	assert.deepEqual(children[0].sent.at(-1), { type: 'issues_result', id: 'i1', result: { state: 'noWindow' } });
+	supervisor.onIssuesRequest(async asked => ({ asked }));
+	say(children[0], { type: 'issues_request', id: 'i2', call });
+	await new Promise(resolve => setTimeout(resolve, 10));
+	assert.deepEqual(children[0].sent.at(-1), { type: 'issues_result', id: 'i2', result: { asked: call } });
+});
+
+test('connectors reach the running bridge without a restart and are kept for the next start', () => {
+	const { supervisor, children } = setup();
+	supervisor.start(config);
+	const connectors = { available: true, items: [] };
+	supervisor.updateConnectors(connectors);
+	assert.deepEqual(children[0].sent.at(-1), { type: 'connectors', connectors });
+	children[0].events.onExit(1);
+	assert.deepEqual(children[1].sent[0], { type: 'start', config: { ...config, connectors } });
+});

@@ -23,6 +23,7 @@ const HELD_COMMAND = 'picode.agent.heldTranscripts';
 const REFRESH_COMMAND = 'picode.mobile.refreshSessions';
 const HELD_EVERY_MS = 5_000;
 const PROVIDERS_COMMAND = 'picode.providersModels.open';
+const CONNECTORS_COMMAND = 'picode.connectors.show';
 
 class PicodeMobileSync extends Disposable implements IWorkbenchContribution {
 	static readonly ID = 'workbench.contrib.picodeMobileSync';
@@ -44,6 +45,9 @@ class PicodeMobileSync extends Disposable implements IWorkbenchContribution {
 		const openProviders = () => { this.commandService.executeCommand(PROVIDERS_COMMAND, 'providers').then(undefined, onUnexpectedError); };
 		ipcRenderer.on('vscode:picodeMobileOpenProviders', openProviders);
 		this._register({ dispose: () => ipcRenderer.removeListener('vscode:picodeMobileOpenProviders', openProviders) });
+		const openConnectors = () => { this.commandService.executeCommand(CONNECTORS_COMMAND).then(undefined, onUnexpectedError); };
+		ipcRenderer.on('vscode:picodeMobileOpenConnectors', openConnectors);
+		this._register({ dispose: () => ipcRenderer.removeListener('vscode:picodeMobileOpenConnectors', openConnectors) });
 		this._register({ dispose: () => this.stop() });
 		mobileState().then(state => this.follow(state), onUnexpectedError);
 		// The connector asks these to keep the editor and the phone's pi sessions in step.

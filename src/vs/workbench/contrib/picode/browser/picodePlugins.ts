@@ -3,6 +3,7 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
+import { Emitter } from '../../../../base/common/event.js';
 import { isLinux } from '../../../../base/common/platform.js';
 import { dirname } from '../../../../base/common/resources.js';
 import { CommandsRegistry } from '../../../../platform/commands/common/commands.js';
@@ -17,6 +18,10 @@ import { isInstalledByPerson, serverWithCwd } from '../common/picodePluginsData.
 
 /** PiCode's own list of apps. A person's own `chat.plugins.marketplaces` replaces it. */
 export const MAIN_LIST = 'Tomas-Platero/picode-plugin';
+
+/** The Connectors page has just read the sign-ins: how each installed plugin stands, by name. */
+export const pluginAccountsRead = new Emitter<Readonly<Record<string, string>>>();
+export const onDidReadPluginAccounts = pluginAccountsRead.event;
 
 export function isMainList(plugin: IMarketplacePlugin): boolean {
 	return plugin.marketplaceReference.canonicalId === parseMarketplaceReference(MAIN_LIST)?.canonicalId;

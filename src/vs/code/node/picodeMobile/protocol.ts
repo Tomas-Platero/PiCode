@@ -3,6 +3,7 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
+import type { MobileConnector, MobileIssueItem, MobileIssuesState, MobileIssueSource } from './connectors.js';
 import type { MemoryDetail, MemoryItem, MemoryOverview } from './memory.js';
 import type { PerformanceSnapshot } from './performance.js';
 import type { ProcessList } from './processes.js';
@@ -89,7 +90,7 @@ export function reportsNoProvider(response: JsonObject): boolean {
 export const PRE_AUTH_MESSAGE_TYPES: ReadonlySet<string> = new Set(['pair', 'auth']);
 
 /** Things the phone may ask PiCode on the computer to do for it. A closed list: the phone never sends a command. */
-export const HOST_ACTIONS = ['open_providers'] as const;
+export const HOST_ACTIONS = ['open_providers', 'open_connectors'] as const;
 export type HostAction = (typeof HOST_ACTIONS)[number];
 
 export type ClientMessage =
@@ -112,6 +113,8 @@ export type ClientMessage =
 	| { type: 'list_memories'; project?: string; query?: string }
 	| { type: 'get_memory_item'; id: number }
 	| { type: 'host_action'; action: HostAction }
+	| { type: 'get_connectors'; id: string }
+	| { type: 'list_issues'; id: string; source: MobileIssueSource; sessionId?: string }
 	| { type: 'transcribe'; id: string; mime: string; audio: string; language?: string; interim?: boolean }
 	| { type: 'create_session'; cwd?: string; name?: string; resumeId?: string; workspaceId?: string }
 	| { type: 'attach'; sessionId: string; since?: number }
@@ -158,6 +161,10 @@ export type ServerMessage =
 	/** `handled` false: no PiCode window could do it; the phone tells the person to do it on the computer. */
 	| { type: 'host_action_result'; action: HostAction; handled: boolean }
 	| { type: 'session_updated'; session: SessionInfo }
+	/** PiCode's connectors. Without an `id` it was pushed because they changed. */
+	| { type: 'connectors'; id?: string; available: boolean; items: readonly MobileConnector[] }
+	/** Open issues to attach to a prompt; never their text. */
+	| { type: 'issues'; id: string; source: MobileIssueSource; state: MobileIssuesState; stale: boolean; items: readonly MobileIssueItem[] }
 	/** The bridge is shutting down on purpose; the socket closes right after with code 1001. */
 	| { type: 'server_closing' }
 	/** Answer to a `transcribe` frame: the model's text, punctuation included. */
@@ -206,6 +213,17 @@ export function parseClientMessage(value: unknown): ClientMessage | string {
 		case 'host_action': {
 			const action = HOST_ACTIONS.find(candidate => candidate === value.action);
 			return action ? { type: 'host_action', action } : 'unknown host action';
+		}
+		case 'get_connectors': {
+			const id = str('id');
+			return id ? { type: 'get_connectors', id } : 'id required';
+		}
+		case 'list_issues': {
+			const id = str('id');
+			if (!id) return 'id required';
+			if (value.source !== 'github' && value.source !== 'jira') return 'unknown issue source';
+			if (value.sessionId !== undefined && str('sessionId') === undefined) return 'sessionId must be a non-empty string';
+			return { type: 'list_issues', id, source: value.source, sessionId: str('sessionId') };
 		}
 		case 'transcribe': {
 			const id = str('id');

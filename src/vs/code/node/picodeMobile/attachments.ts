@@ -100,9 +100,10 @@ function noteFor(name: string, path: string): string {
 /**
  * Validates the attachments of a `prompt`/`steer`/`follow_up` command, saves uploaded files under
  * `uploadsDir`, and returns the command pi should receive: clean images plus a text note naming
- * each saved file's path so pi's tools can read it. Non-attachment commands pass through unchanged.
+ * each saved file's path so pi's tools can read it. `issues` are the already framed texts of the
+ * issues the person attached: they go last. Non-attachment commands pass through unchanged.
  */
-export function preparePromptCommand(command: JsonObject, uploadsDir: string | undefined, saveImagesAsFiles = false): PreparedCommand | string {
+export function preparePromptCommand(command: JsonObject, uploadsDir: string | undefined, saveImagesAsFiles = false, issues: readonly { readonly key: string; readonly text: string }[] = []): PreparedCommand | string {
 	const type = typeof command['type'] === 'string' ? command['type'] : '';
 	const originalMessage = typeof command['message'] === 'string' ? command['message'] : '';
 	if (type !== 'prompt' && type !== 'steer' && type !== 'follow_up') {
@@ -176,6 +177,10 @@ export function preparePromptCommand(command: JsonObject, uploadsDir: string | u
 	}
 	if (message.trim().length === 0 && imageResult.images.length > 0) {
 		message = 'See the attached image.';
+	}
+	if (issues.length > 0) {
+		message = [message, ...issues.map(issue => issue.text)].filter(part => part.trim().length > 0).join('\n\n');
+		savedNames.push(...issues.map(issue => issue.key));
 	}
 	const forwarded: JsonObject = {
 		type,

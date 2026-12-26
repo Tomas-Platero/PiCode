@@ -15,7 +15,9 @@ import { IEnvironmentMainService } from '../../../platform/environment/electron-
 import { ILogService } from '../../../platform/log/common/log.js';
 import { FocusMode } from '../../../platform/native/common/native.js';
 import { IWindowsMainService } from '../../../platform/windows/electron-main/windows.js';
+import { emptyConnectors, parseConnectorsSnapshot, sameConnectors, type IssuesCall, type MobileConnectorsSnapshot } from '../../node/picodeMobile/connectors.js';
 import type { ChildMessage, ChildResult, ControllerMessage } from '../../node/picodeMobile/childProtocol.js';
+import type { HostAction } from '../../node/picodeMobile/protocol.js';
 import { offeredAddresses } from '../../node/picodeMobile/network.js';
 import {
 	childConfigFor, DEFAULT_MOBILE_HOST, DEFAULT_MOBILE_PORT, MOBILE_SETTING_DEFAULT_MODEL, MOBILE_SETTING_DEFAULT_PLAN, MOBILE_SETTING_DEFAULT_THINKING,
@@ -57,6 +59,13 @@ const HELD_CHANNEL = 'vscode:picodeMobileHeld';
 const SESSIONS_CHANGED_CHANNEL = 'vscode:picodeMobileSessionsChanged';
 /** The phone asked for PiCode's provider setup: the window it is sent to shows it. */
 const OPEN_PROVIDERS_CHANNEL = 'vscode:picodeMobileOpenProviders';
+/** The phone asked for the Connectors page. */
+const OPEN_CONNECTORS_CHANNEL = 'vscode:picodeMobileOpenConnectors';
+/** Each window reports PiCode's connectors, for the phone's Connectors page. */
+const SET_CONNECTORS_CHANNEL = 'vscode:picodeMobileSetConnectors';
+/** One window reads GitHub or Jira issues for the phone, and answers with the same id. */
+const ISSUES_CHANNEL = 'vscode:picodeMobileIssues';
+const ISSUES_RESULT_CHANNEL = 'vscode:picodeMobileIssuesResult';
 /** A message written on the phone for a conversation a PiCode chat owns: windows put it in the open chat. */
 const EDITOR_PROMPT_CHANNEL = 'vscode:picodeMobileEditorPrompt';
 const EDITOR_PLAN_CHANNEL = 'vscode:picodeMobileEditorPlan';
@@ -88,7 +97,8 @@ export class PicodeMobileController extends Disposable {
 		super();
 		this.supervisor = new BridgeSupervisor(events => this.spawn(events));
 		this.supervisor.onDidChange(state => this.publish(state));
-		this.supervisor.onHostAction(async () => this.openProviders());
+		this.supervisor.onHostAction(async action => this.openPage(action));
+		this.supervisor.onIssuesRequest(call => this.askWindowIssues(call));
 		this.supervisor.onEditorPrompt((file, message) => this.forwardEditorPrompt(file, message));
 		this.supervisor.onEditorPlan((file, on) => this.forwardEditorPlan(file, on));
 		validatedIpcMain.handle(PHONE_FILES_CHANNEL, async () => {
@@ -195,11 +205,28 @@ export class PicodeMobileController extends Disposable {
 			return next;
 		});
 		this._register(toDisposable(() => validatedIpcMain.removeHandler(SET_TASKS_CHANNEL)));
+		validatedIpcMain.handle(SET_CONNECTORS_CHANNEL, async (_event, snapshot: unknown) => {
+			const next = parseConnectorsSnapshot(snapshot);
+			if (next.available && !sameConnectors(next, this.connectors)) {
+				this.connectors = next;
+				this.supervisor.updateConnectors(next);
+			}
+		});
+		this._register(toDisposable(() => validatedIpcMain.removeHandler(SET_CONNECTORS_CHANNEL)));
+		validatedIpcMain.handle(ISSUES_RESULT_CHANNEL, async (_event, id: unknown, result: unknown) => {
+			if (typeof id === 'string') {
+				this.issueRequests.get(id)?.(result);
+			}
+		});
+		this._register(toDisposable(() => validatedIpcMain.removeHandler(ISSUES_RESULT_CHANNEL)));
 		this.apply();
 	}
 
 	private workspaces: MobileWorkspacesSnapshot = emptyWorkspaces();
 	private tasks: MobileTasksSnapshot = emptyTasks();
+	private connectors: MobileConnectorsSnapshot = emptyConnectors();
+	private readonly issueRequests = new Map<string, (result: unknown) => void>();
+	private nextIssueRequest = 1;
 
 	private readonly heldByWindow = new Map<number, string[]>();
 	private readonly editorPrompts = new Map<string, { readonly resolve: (ok: boolean) => void; readonly timer: ReturnType<typeof setTimeout>; waiting: number }>();
@@ -241,6 +268,26 @@ export class PicodeMobileController extends Disposable {
 			for (const window of windows) {
 				window.send(EDITOR_PLAN_CHANNEL, { id, file, on });
 			}
+		});
+	}
+
+	/** The connections belong to the account, not to a window, so the last active one answers. */
+	private askWindowIssues(call: IssuesCall): Promise<unknown> {
+		const window = this.windowsMainService.getLastActiveWindow() ?? this.windowsMainService.getWindows()[0];
+		if (window === undefined) {
+			return Promise.resolve({ state: 'noWindow' });
+		}
+		const id = `i${this.nextIssueRequest++}`;
+		return new Promise(resolve => {
+			const settle = (result: unknown) => {
+				clearTimeout(timer);
+				this.issueRequests.delete(id);
+				resolve(result);
+			};
+			const timer = setTimeout(() => settle({ state: 'offline' }), 45_000);
+			unref(timer);
+			this.issueRequests.set(id, settle);
+			window.send(ISSUES_CHANNEL, { id, call });
 		});
 	}
 
@@ -316,7 +363,7 @@ export class PicodeMobileController extends Disposable {
 			this.setupProblem = config.problem;
 			this.publish(this.currentState());
 		} else {
-			this.supervisor.start({ ...config, workspaces: this.workspaces, tasks: this.tasks });
+			this.supervisor.start({ ...config, workspaces: this.workspaces, tasks: this.tasks, connectors: this.connectors });
 		}
 	}
 
@@ -364,14 +411,14 @@ export class PicodeMobileController extends Disposable {
 		};
 	}
 
-	/** Bring a PiCode window forward and have it open the provider setup. `false` when there is no window. */
-	private async openProviders(): Promise<boolean> {
+	/** Bring a PiCode window forward and have it open the page the phone asked for. `false` when there is no window. */
+	private async openPage(action: HostAction): Promise<boolean> {
 		const window = this.windowsMainService.getLastActiveWindow() ?? this.windowsMainService.getWindows()[0];
 		if (window === undefined) {
 			return false;
 		}
 		window.focus({ mode: FocusMode.Force });
-		window.send(OPEN_PROVIDERS_CHANNEL);
+		window.send(action === 'open_connectors' ? OPEN_CONNECTORS_CHANNEL : OPEN_PROVIDERS_CHANNEL);
 		return true;
 	}
 

@@ -86,6 +86,33 @@ export async function setMobileTasks(snapshot: unknown): Promise<boolean> {
 	}
 }
 
+/** Sends PiCode's connectors, for the phone's Connectors page; true when the main process took it. */
+export async function setMobileConnectors(snapshot: unknown): Promise<boolean> {
+	try {
+		await ipcRenderer.invoke('vscode:picodeMobileSetConnectors', snapshot);
+		return true;
+	} catch {
+		return false;
+	}
+}
+
+export type MobileIssuesCall =
+	| { readonly kind: 'list'; readonly source: 'github' | 'jira'; readonly cwd?: string }
+	| { readonly kind: 'texts'; readonly issues: readonly { readonly source: 'github' | 'jira'; readonly key: string }[] };
+
+/** The phone needs issues. The bridge has checked the request; the answer goes back with the same id. */
+export function onMobileIssuesRequest(listener: (request: { readonly id: string; readonly call: MobileIssuesCall }) => void): IDisposable {
+	return listen('vscode:picodeMobileIssues', request => listener(request as { id: string; call: MobileIssuesCall }));
+}
+
+export async function mobileIssuesResult(id: string, result: unknown): Promise<void> {
+	try {
+		await ipcRenderer.invoke('vscode:picodeMobileIssuesResult', id, result);
+	} catch {
+		// the bridge went away; nothing left to answer
+	}
+}
+
 /** Transcripts the phone's own sessions are writing right now. */
 export async function mobilePhoneFiles(): Promise<string[]> {
 	try {

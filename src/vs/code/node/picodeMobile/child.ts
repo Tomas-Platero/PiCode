@@ -6,11 +6,13 @@
 import { join } from 'node:path';
 import { AuthService, DeviceStore } from './auth.js';
 import { type BridgeChildConfig, type ChildCall, type ChildMessage, type ChildResult, type ControllerMessage, parseControllerMessage, startConfigProblem } from './childProtocol.js';
+import { emptyConnectors, type IssuesCall, type MobileConnectorsSnapshot, parseConnectorsSnapshot } from './connectors.js';
 import { DeviceActivity } from './deviceActivity.js';
 import { enhanceDraft } from './enhance.js';
 import { piLaunchSpec, sessionsDirOf } from './launch.js';
 import { buildPairingUri, buildTunnelPairingUri } from './pairingUri.js';
 import { planModeFlagDir, writePlanModeExtension } from './planModeExtension.js';
+import type { HostAction } from './protocol.js';
 import { startBridgeServer, type BridgeServer } from './server.js';
 import type { BridgeSession } from './session.js';
 import { SessionManager } from './sessionManager.js';
@@ -56,6 +58,9 @@ export function runBridgeChild(channel: ChildChannel, exit: () => void, deps: Br
 	let sharedSettings: MobileSharedSettings = DEFAULT_SHARED_SETTINGS;
 	let workspaces: MobileWorkspacesSnapshot = emptyWorkspaces();
 	let tasks: MobileTasksSnapshot = emptyTasks();
+	let connectors: MobileConnectorsSnapshot = emptyConnectors();
+	const issueRequests = new Map<string, (result: unknown) => void>();
+	let nextIssueRequest = 1;
 	const hostActions = new Map<string, (handled: boolean) => void>();
 	let nextHostAction = 1;
 	const editorPrompts = new Map<string, (ok: boolean) => void>();
@@ -107,6 +112,7 @@ export function runBridgeChild(channel: ChildChannel, exit: () => void, deps: Br
 			const flagDir = planModeFlagDir(config.stateDir);
 			workspaces = config.workspaces ?? readMobileWorkspaces(config.stateDir);
 			tasks = config.tasks ?? emptyTasks();
+			connectors = parseConnectorsSnapshot(config.connectors);
 			const bridgeTasks = new BridgeTaskTracker();
 			manager = new SessionManager({
 				allowedRoots: [...config.roots],
@@ -151,13 +157,22 @@ export function runBridgeChild(channel: ChildChannel, exit: () => void, deps: Br
 				const item = [...board.running, ...board.finished].find(candidate => candidate.id === taskId);
 				return item === undefined ? { available: false, content: '' } : taskDetailOfEntry(item);
 			};
-			const onHostAction = (action: 'open_providers'): Promise<boolean> => new Promise<boolean>(resolve => {
+			const onHostAction = (action: HostAction): Promise<boolean> => new Promise<boolean>(resolve => {
 				const id = `h${nextHostAction++}`;
 				const timer = setTimeout(() => { hostActions.delete(id); resolve(false); }, 8_000);
 				unref(timer);
 				hostActions.set(id, handled => { clearTimeout(timer); resolve(handled); });
 				channel.send({ type: 'host_action', id, action });
 			});
+			const askIssues = (call: IssuesCall): Promise<unknown> => new Promise(resolve => {
+				const id = `i${nextIssueRequest++}`;
+				// GitHub is read one repository after another, so this can take a while.
+				const timer = setTimeout(() => { issueRequests.delete(id); resolve(undefined); }, 50_000);
+				unref(timer);
+				issueRequests.set(id, result => { clearTimeout(timer); resolve(result); });
+				channel.send({ type: 'issues_request', id, call });
+			});
+			const listConnectors = () => connectors;
 			const onDeviceEvent = (event: { type: 'connected' | 'disconnected' | 'paired'; deviceId: string }): void => {
 				if (event.type === 'connected') {
 					watched.connected(event.deviceId);
@@ -182,6 +197,8 @@ export function runBridgeChild(channel: ChildChannel, exit: () => void, deps: Br
 				onEnhance,
 				transcribe,
 				listWorkspaces,
+				listConnectors,
+				askIssues,
 				listTasks: sessionId => boardOfSession(sessionId),
 				taskDetail: (sessionId, taskId) => detailOfTask(sessionId, taskId),
 				sharedSettings: () => sharedSettings,
@@ -200,6 +217,8 @@ export function runBridgeChild(channel: ChildChannel, exit: () => void, deps: Br
 					onEnhance,
 					transcribe,
 					listWorkspaces,
+					listConnectors,
+					askIssues,
 					listTasks: sessionId => boardOfSession(sessionId),
 					taskDetail: (sessionId, taskId) => detailOfTask(sessionId, taskId),
 					sharedSettings: () => sharedSettings,
@@ -301,6 +320,14 @@ export function runBridgeChild(channel: ChildChannel, exit: () => void, deps: Br
 			manager?.setWorkspaceScope(currentWorkspaceFolders(workspaces));
 			server?.pushWorkspaces();
 			plainServer?.pushWorkspaces();
+		} else if (message?.type === 'issues_result') {
+			const settle = issueRequests.get(message.id);
+			issueRequests.delete(message.id);
+			settle?.(message.result);
+		} else if (message?.type === 'connectors') {
+			connectors = message.connectors;
+			server?.pushConnectors();
+			plainServer?.pushConnectors();
 		} else if (message?.type === 'tasks') {
 			tasks = message.tasks;
 		} else if (message?.type === 'stop') {
