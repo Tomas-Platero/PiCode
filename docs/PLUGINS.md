@@ -179,12 +179,14 @@ list below, with search, *Install*, *Sign in* (with *Cancel*), *Turn on*, *Sign 
 from the main list asks no trust question; an entry of that list that points elsewhere is asked about. Texts are translated into the 13 languages; the description of each app comes from the list
 and is in English. Not built: updates on the page.
 
+In the Editor layout the page has its own icon in the activity bar, between Extensions and Artifacts, and an
+entry in the View menu (2026-12-26).
+
 Known limits, from the review of 2026-12-23:
 
 - Removing a plugin from the editor's Extensions view does not sign it out.
 - The editor's own plugin update check applies to the main list, so an update can arrive without a question
   (read in the code, not tried).
-- The Editor layout has no activity bar icon for the page.
 
 ### Questions from a connected app
 

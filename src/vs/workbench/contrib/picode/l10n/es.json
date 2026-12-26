@@ -4340,6 +4340,7 @@
 	"picodeWhatsNew.fix.cutUpdate": "**Una actualización cortada ya no deja el chat esperando.** PiCode ahora la deshace al arrancar y te avisa de que lo está haciendo. Puede tardar unos minutos.",
 	"picodeWhatsNew.fix.gentle550": "**Nueva versión de Gentle AI.** Con gentle-pi 5.5.0 y Gentle AI 5.4.0, los agentes siguen corrigiendo lo que encuentra una revisión mientras sigan avanzando.",
 	"picodeWhatsNew.fix.oneMessaging": "**Una sola forma de que tus chats se manden mensajes.** PiCode usa ahora la de Gentle AI y quita el paquete pi-intercom. Te pide permiso antes de enviar, y desaparecen /alias, /handover y /intercom-pool.",
+	"picodeWhatsNew.fix.connectorsIcon": "**Conectores, a un clic en el diseño Editor.** Un icono nuevo a la izquierda, debajo de Extensiones, abre la página donde conectas tus aplicaciones.",
 	"picodeWhatsNew.fix.otherChats": "**Ya se ven los mensajes que te mandan otros chats.** El chat que recibe uno muestra el mensaje y lo que respondió PiCode, también si lo abres más tarde. Si llega mientras ese chat está respondiendo, lo verás al volver a abrirlo.",
 	"picodeWhatsNew.fix.agent1120": "**El agente integrado se actualiza.** Corrige un problema de seguridad moderado y, cuando un comando se pasa de tiempo, ya muestra bien cuánto ha durado."
 }

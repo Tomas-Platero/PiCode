@@ -24,6 +24,10 @@ export interface IWhatsNewFix {
 export function whatsNewFixes(): readonly IWhatsNewFix[] {
 	return [
 		{
+			since: '5.1.5',
+			text: localize('picodeWhatsNew.fix.connectorsIcon', "**Connectors in one click in the Editor layout.** A new icon on the left, below Extensions, opens the page where you connect your apps."),
+		},
+		{
 			since: '5.1.4',
 			text: localize('picodeWhatsNew.fix.otherChats', "**Messages from your other chats now show up.** The chat that receives one shows the message and what PiCode answered, also when you open it again later. If it arrives while that chat is answering, you see it when you reopen it."),
 		},

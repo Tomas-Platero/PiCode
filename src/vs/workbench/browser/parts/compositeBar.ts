@@ -700,12 +700,15 @@ interface ICompositeBarModelItem extends ICompositeBarItem {
 	readonly activity: IActivity[];
 }
 
+/** PiCode's own container, first in the bar. */
+const PICODE_OWN_CONTAINER_ID = 'workbench.view.extension.picode-status';
+
 class CompositeBarModel {
 
 	private _items: ICompositeBarModelItem[] = [];
 	get items(): ICompositeBarModelItem[] {
 		// PiCode: its own icon always leads the bar, whatever order was saved or dragged.
-		const own = this._items.findIndex(item => item.id === 'workbench.view.extension.picode-status');
+		const own = this._items.findIndex(item => item.id === PICODE_OWN_CONTAINER_ID);
 		if (own > 0) {
 			this._items.unshift(...this._items.splice(own, 1));
 		}
@@ -785,11 +788,18 @@ class CompositeBarModel {
 			} else if (isUndefinedOrNull(order)) {
 				this.items.push(item);
 			} else {
+				// PiCode: right after the closest lower order, wherever the saved list has it. Stopping
+				// at the first higher one put every new icon on top, as PiCode's own always leads.
+				const items = this.items;
 				let index = 0;
-				while (index < this.items.length && typeof this.items[index].order === 'number' && this.items[index].order! < order) {
-					index++;
-				}
-				this.items.splice(index, 0, item);
+				let closest = -Infinity;
+				items.forEach((other, position) => {
+					if (other.id !== PICODE_OWN_CONTAINER_ID && typeof other.order === 'number' && other.order < order && other.order >= closest) {
+						closest = other.order;
+						index = position + 1;
+					}
+				});
+				items.splice(index, 0, item);
 			}
 
 			return true;
