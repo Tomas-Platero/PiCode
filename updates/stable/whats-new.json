@@ -1,6 +1,10 @@
 {
 	"versions": [
 		{
+			"version": "5.1.4",
+			"notes": "### 🐛 Fixed\n\n- **Messages from your other chats now show up.** The chat that receives one shows the message and what PiCode answered, also when you open it again later. If it arrives while that chat is answering, you see it when you reopen it.\n\n### 🔧 Other changes\n\n- **A newer built-in agent.** It fixes a moderate security problem, and a command that runs out of time now shows the right duration."
+		},
+		{
 			"version": "5.1.3",
 			"notes": "### 🐛 Fixed\n\n- **An update that was cut off no longer leaves the chat waiting.** PiCode now undoes it while it starts and tells you it is doing so. It can take a few minutes.\n\n### 🔧 Other changes\n\n- **A new version of Gentle AI.** With gentle-pi 5.5.0 and Gentle AI 5.4.0, agents keep correcting what a check finds for as long as they are making progress.\n- **One way for your chats to send each other messages.** PiCode now uses Gentle AI's own and removes the pi-intercom package. It asks your permission before sending, and /alias, /handover and /intercom-pool are gone."
 		},
@@ -115,10 +119,6 @@
 		{
 			"version": "3.1.25",
 			"notes": "### 🐛 Fixed\n\n- **Agents start sooner.** Each agent now starts with only what it needs, so it's ready to work in about half the time it took before."
-		},
-		{
-			"version": "3.1.24",
-			"notes": "### 🐛 Fixed\n\n- **See what an agent thought.** Opening an agent from its card shows its reasoning right away, in the same soft amber as the chat. Each tool folds under its name, and inside it the command and its output, on light green when it worked and light red when it failed.\n- **Each file with its own icon.** In Cloud sync › Earlier copies, files no longer show a folder icon beside their own."
 		}
 	]
 }
