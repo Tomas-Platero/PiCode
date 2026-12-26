@@ -56,7 +56,7 @@ import { parseMarketplaceReferences } from '../../chat/common/plugins/marketplac
 import { currentPicodeLayout, PICODE_LAYOUT_SETTING, picodeLayoutOf } from './picodeLayoutStyle.js';
 import { PICODE_PI_RUNTIME_SETTING } from './picodeConfiguration.js';
 import { openPicodePage } from './picodePageBesideChat.js';
-import { isMainList, isOfficial, MAIN_LIST, personPlugins } from './picodePlugins.js';
+import { isMainList, isOfficial, MAIN_LIST, personPlugins, pluginAccountsRead } from './picodePlugins.js';
 import { createServiceLogo, displayNameOf } from './picodeServiceLogo.js';
 import { skeletonBlock } from './picodeSkeleton.js';
 import { drawPicodePageStats } from './picodePageHero.js';
@@ -295,6 +295,7 @@ class PicodeConnectorsEditor extends EditorPane {
 				return;
 			}
 			this.accounts = accounts;
+			pluginAccountsRead.fire(accounts);
 			this.statusRetries = 0;
 		} catch (error) {
 			// Usually the agent is still starting: look again a few times.

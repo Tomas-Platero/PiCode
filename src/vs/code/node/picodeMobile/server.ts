@@ -9,6 +9,7 @@ import type { AddressInfo } from 'node:net';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { preparePromptCommand } from './attachments.js';
 import type { AuthService } from './auth.js';
+import { emptyConnectors, issueRefsOf, type IssuesCall, type MobileConnectorsSnapshot, parseIssuesList, parseIssueTexts } from './connectors.js';
 import {
 	ALLOWED_PI_COMMANDS,
 	PRE_AUTH_MESSAGE_TYPES,
@@ -78,6 +79,10 @@ export interface BridgeServerOptions {
 	listTasks?: (sessionId: string) => MobileTaskBoard;
 	/** One task's live output or transcript, read when the phone opens it. */
 	taskDetail?: (sessionId: string, taskId: string) => Promise<MobileTaskDetail>;
+	/** PiCode's connectors, as last reported by the window. */
+	listConnectors?: () => MobileConnectorsSnapshot;
+	/** Asks a PiCode window about issues. The answer is not trusted: it is parsed here. */
+	askIssues?: (call: IssuesCall) => Promise<unknown>;
 	/** Where files the phone attaches are saved on this computer. */
 	uploadsDir?: string;
 	onDeviceEvent?(event: { type: 'connected' | 'disconnected' | 'paired'; deviceId: string }): void;
@@ -93,6 +98,8 @@ export interface BridgeServer {
 	pushSharedSettings(): void;
 	/** PiCode switched workspace/project: send the new snapshot plus the sessions and history it scopes. */
 	pushWorkspaces(): void;
+	/** The connectors changed: tell every authenticated phone. */
+	pushConnectors(): void;
 	close(): Promise<void>;
 }
 
@@ -133,6 +140,11 @@ export function startBridgeServer(options: BridgeServerOptions): Promise<BridgeS
 		const board = options.listTasks?.(sessionId) ?? emptyBoard();
 		return { type: 'tasks', sessionId, running: board.running.map(publicTaskItem), finished: board.finished.map(publicTaskItem) };
 	};
+	const connectorsMessage = (id?: string): ServerMessage => {
+		const { available, items } = options.listConnectors?.() ?? emptyConnectors();
+		return { type: 'connectors', ...(id === undefined ? {} : { id }), available, items };
+	};
+	const askIssues = async (call: IssuesCall): Promise<unknown> => options.askIssues === undefined ? { state: 'noWindow' } : options.askIssues(call).catch(() => undefined);
 	const workspacesMessage = (): ServerMessage => {
 		const snapshot = options.listWorkspaces?.() ?? emptyWorkspaces();
 		const allowed = snapshot.workspaces.filter(workspace => workspace.folders.every(folder => manager.isAllowedCwd(folder)));
@@ -277,6 +289,16 @@ export function startBridgeServer(options: BridgeServerOptions): Promise<BridgeS
 					});
 					break;
 				}
+				case 'get_connectors':
+					send(connectorsMessage(message.id));
+					break;
+				case 'list_issues': {
+					// The folder of the chat narrows GitHub to its repository; Jira has no such link.
+					const cwd = message.source === 'github' && message.sessionId !== undefined ? requireSession(message.sessionId).cwd : undefined;
+					const list = parseIssuesList(await askIssues({ kind: 'list', source: message.source, ...(cwd === undefined ? {} : { cwd }) }));
+					send({ type: 'issues', id: message.id, source: message.source, ...list });
+					break;
+				}
 				case 'get_memory':
 					send({ type: 'memory', ...(await memoryOverview(memory)) });
 					break;
@@ -398,7 +420,17 @@ export function startBridgeServer(options: BridgeServerOptions): Promise<BridgeS
 					if (!ALLOWED_PI_COMMANDS.has(type)) throw new Error(`command not allowed: ${type}`);
 					const guard = promptGuardProblem(message.command);
 					if (guard !== undefined) throw new Error(guard);
-					const prepared = preparePromptCommand(message.command, options.uploadsDir, session.owner === 'editor');
+					const refs = issueRefsOf(message.command);
+					if (typeof refs === 'string') throw new Error(refs);
+					let issues: { key: string; text: string }[] = [];
+					if (refs.length > 0) {
+						const texts = parseIssueTexts(await askIssues({ kind: 'texts', issues: refs }), refs.length);
+						if ('problem' in texts) throw new Error(texts.problem);
+						// Reading them takes a moment. A phone that left meanwhile was told nothing, so nothing is sent.
+						if (ws.readyState !== ws.OPEN) break;
+						issues = refs.map((ref, index) => ({ key: ref.key, text: texts[index] }));
+					}
+					const prepared = preparePromptCommand(message.command, options.uploadsDir, session.owner === 'editor', issues);
 					if (typeof prepared === 'string') throw new Error(prepared);
 					if (type === 'prompt') await manager.nameFromFirstPrompt(session, prepared.originalMessage);
 					let response = await session.proc.request(prepared.command);
@@ -505,7 +537,7 @@ export function startBridgeServer(options: BridgeServerOptions): Promise<BridgeS
 			}
 
 			handle(parsed).catch((error: unknown) => {
-				const id = parsed.type === 'command' || parsed.type === 'transcribe' ? parsed.id : undefined;
+				const id = parsed.type === 'command' || parsed.type === 'transcribe' || parsed.type === 'list_issues' ? parsed.id : undefined;
 				send({ type: 'error', id, message: error instanceof Error ? error.message : String(error) });
 			});
 		});
@@ -547,6 +579,7 @@ export function startBridgeServer(options: BridgeServerOptions): Promise<BridgeS
 					broadcast({ type: 'sessions', sessions: manager.list() });
 					broadcast({ type: 'history', items: manager.history() });
 				},
+				pushConnectors: () => broadcast(connectorsMessage()),
 				close: () =>
 					new Promise<void>((done) => {
 						clearInterval(sweep);

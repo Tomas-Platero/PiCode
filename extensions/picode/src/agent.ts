@@ -98,6 +98,7 @@ import { recordTiming } from './perf-timings';
 import { settingsForFolder } from './folder-trust';
 import { ensureProfilePackages } from './packages-install';
 import { classifyRecoveryResponse, confirmEngineRecovery, confirmNpmRecovery, confirmRuntimeRecovery, hasUpdatedExtensionError, pendingEngineRecovery, pendingEngineVersion, pendingNpmRecovery, pendingRuntimeRecovery, recoverNpmOnStartup, recoverRuntimeOnStartup, RecoveryBusyError, recoveryReadyForHost, restoreNpmRecovery, restoreRuntimeRecovery } from './update-recovery';
+import { compareVersions } from './memory-update';
 import { activeMemoryVersion, awaitMemoryReady, restoreMemoryEngine } from './engram-activation';
 import { locateNpmCli } from './npm-run';
 import { areaFamilySlugs, listProjectSessionFiles, piProjectSlug } from './sessions-provider';
@@ -2835,7 +2836,9 @@ async function settleFirstRecoveryResponse(profileDir: string, runtimeDir: strin
 			if (runtimeAction === 'confirm') { await confirmRuntimeRecovery(profileDir); }
 			if (engineAction === 'confirm') {
 				const expected = await pendingEngineVersion(profileDir);
-				if (expected !== undefined && await activeMemoryVersion() === expected) { await confirmEngineRecovery(profileDir); }
+				const active = await activeMemoryVersion();
+				// A newer engine (PiCode brought its own) settles it too: the updated one is no longer in use.
+				if (expected !== undefined && active !== undefined && compareVersions(active, expected) >= 0) { await confirmEngineRecovery(profileDir); }
 			}
 		}
 	} catch (error) {

@@ -5,6 +5,8 @@
 
 import { unref } from './unref.js';
 import type { BridgeChildConfig, ChildCall, ChildMessage, ChildResult, ControllerMessage } from './childProtocol.js';
+import type { IssuesCall, MobileConnectorsSnapshot } from './connectors.js';
+import type { HostAction } from './protocol.js';
 import type { MobileSharedSettings } from './sharedSettings.js';
 import type { MobileTasksSnapshot } from './tasks.js';
 import type { TunnelStatus } from './tunnel.js';
@@ -56,9 +58,10 @@ export class BridgeSupervisor {
 	private readonly listeners = new Set<(state: BridgeState) => void>();
 	private readonly deviceListeners = new Set<() => void>();
 	private readonly sessionListeners = new Set<() => void>();
-	private hostActionHandler: ((action: 'open_providers') => Promise<boolean>) | undefined;
+	private hostActionHandler: ((action: HostAction) => Promise<boolean>) | undefined;
 	private editorPromptHandler: ((file: string, message: string) => Promise<boolean>) | undefined;
 	private editorPlanHandler: ((file: string, on: boolean) => Promise<boolean>) | undefined;
+	private issuesHandler: ((call: IssuesCall) => Promise<unknown>) | undefined;
 	private held: readonly string[] = [];
 	private readonly pending = new Map<string, { readonly resolve: (result: ChildResult) => void; readonly reject: (error: Error) => void; readonly timer: ReturnType<typeof setTimeout> }>();
 	private nextRequest = 1;
@@ -88,7 +91,7 @@ export class BridgeSupervisor {
 	}
 
 	/** Who does what the phone asks PiCode to do. One handler: without it, or if it fails, the answer is no. */
-	onHostAction(handler: (action: 'open_providers') => Promise<boolean>): void {
+	onHostAction(handler: (action: HostAction) => Promise<boolean>): void {
 		this.hostActionHandler = handler;
 	}
 
@@ -100,6 +103,11 @@ export class BridgeSupervisor {
 	/** Who toggles plan mode in the PiCode chat that owns a conversation. */
 	onEditorPlan(handler: (file: string, on: boolean) => Promise<boolean>): void {
 		this.editorPlanHandler = handler;
+	}
+
+	/** Who reads GitHub and Jira issues for the phone: a PiCode window. */
+	onIssuesRequest(handler: (call: IssuesCall) => Promise<unknown>): void {
+		this.issuesHandler = handler;
 	}
 
 	/** The conversations a chat in PiCode has open. Kept, and sent again to every bridge process that starts. */
@@ -130,6 +138,14 @@ export class BridgeSupervisor {
 			this.config = { ...this.config, tasks };
 		}
 		this.current?.handle.send({ type: 'tasks', tasks });
+	}
+
+	/** The connectors changed: keep them for the next start and tell the running child without a restart. */
+	updateConnectors(connectors: MobileConnectorsSnapshot): void {
+		if (this.config !== undefined) {
+			this.config = { ...this.config, connectors };
+		}
+		this.current?.handle.send({ type: 'connectors', connectors });
 	}
 
 	onDevicesChanged(listener: () => void): () => void {
@@ -227,6 +243,15 @@ export class BridgeSupervisor {
 							answer(false);
 						} else {
 							handler(message.action).then(answer, () => answer(false));
+						}
+					} else if (message.type === 'issues_request') {
+						const answering = handle;
+						const reply = (result: unknown) => { if (mine()) { answering?.send({ type: 'issues_result', id: message.id, result }); } };
+						const handler = this.issuesHandler;
+						if (handler === undefined) {
+							reply({ state: 'noWindow' });
+						} else {
+							handler(message.call).then(reply, () => reply({ state: 'offline' }));
 						}
 					} else if (message.type === 'editor_prompt') {
 						const answering = handle;

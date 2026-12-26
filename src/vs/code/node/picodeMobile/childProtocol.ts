@@ -9,6 +9,8 @@
  * them and the window gets them only through a later, explicit message.
  */
 
+import { type IssuesCall, type MobileConnectorsSnapshot, parseConnectorsSnapshot } from './connectors.js';
+import type { HostAction } from './protocol.js';
 import { normalizeSharedSettings, type MobileSharedSettings } from './sharedSettings.js';
 import { parseTasksSnapshot, type MobileTasksSnapshot } from './tasks.js';
 import type { TunnelStatus } from './tunnel.js';
@@ -36,6 +38,8 @@ export interface BridgeChildConfig {
 	readonly workspaces?: MobileWorkspacesSnapshot;
 	/** Tasks and agents PiCode is running right now, as last reported by the window. */
 	readonly tasks?: MobileTasksSnapshot;
+	/** PiCode's connectors, as last reported by the window. */
+	readonly connectors?: MobileConnectorsSnapshot;
 }
 
 /** A paired phone, as the windows show it. No token, no hash. */
@@ -73,6 +77,10 @@ export type ControllerMessage =
 	| { readonly type: 'workspaces'; readonly workspaces: MobileWorkspacesSnapshot; readonly roots: readonly string[] }
 	/** The tasks PiCode is running changed: the bridge keeps the latest list and tells connected phones. */
 	| { readonly type: 'tasks'; readonly tasks: MobileTasksSnapshot }
+	/** PiCode's connectors changed. */
+	| { readonly type: 'connectors'; readonly connectors: MobileConnectorsSnapshot }
+	/** The answer to an `issues_request`, as the window gave it: whoever asked parses it. */
+	| { readonly type: 'issues_result'; readonly id: string; readonly result: unknown }
 	| { readonly type: 'request'; readonly id: string; readonly call: ChildCall }
 	/** Transcript files that a chat open in PiCode holds right now: the phone may not write to them. */
 	| { readonly type: 'held'; readonly files: readonly string[] }
@@ -93,7 +101,9 @@ export type ChildMessage =
 	/** A phone session started, changed or ended: the editor's list of conversations may need to look again. */
 	| { readonly type: 'sessions_changed' }
 	/** The phone asked PiCode to do one of the allowed things; the answer comes back as `host_action_result`. */
-	| { readonly type: 'host_action'; readonly id: string; readonly action: 'open_providers' }
+	| { readonly type: 'host_action'; readonly id: string; readonly action: HostAction }
+	/** The phone needs issues, which only a PiCode window can read; the answer comes back as `issues_result`. */
+	| { readonly type: 'issues_request'; readonly id: string; readonly call: IssuesCall }
 	/** A message written from the phone to a conversation a PiCode chat owns: the window puts it in that chat. */
 	| { readonly type: 'editor_prompt'; readonly id: string; readonly file: string; readonly message: string }
 	/** The phone toggled plan mode on a conversation a PiCode chat owns: the window updates that chat. */
@@ -167,6 +177,12 @@ export function parseControllerMessage(value: unknown): ControllerMessage | unde
 	}
 	if (m['type'] === 'tasks' && typeof m['tasks'] === 'object' && m['tasks'] !== null) {
 		return { type: 'tasks', tasks: parseTasksSnapshot(m['tasks']) };
+	}
+	if (m['type'] === 'connectors' && typeof m['connectors'] === 'object' && m['connectors'] !== null) {
+		return { type: 'connectors', connectors: parseConnectorsSnapshot(m['connectors']) };
+	}
+	if (m['type'] === 'issues_result' && typeof m['id'] === 'string' && m['id'].length > 0 && m['id'].length <= 64) {
+		return { type: 'issues_result', id: m['id'], result: m['result'] };
 	}
 	if (m['type'] === 'request' && typeof m['id'] === 'string' && m['id'].length > 0 && m['id'].length <= 64 && typeof m['call'] === 'object' && m['call'] !== null) {
 		const call = m['call'] as Record<string, unknown>;
