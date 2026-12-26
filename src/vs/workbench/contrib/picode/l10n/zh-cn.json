@@ -4340,6 +4340,7 @@
 	"picodeWhatsNew.fix.cutUpdate": "**中断的更新不会再让聊天一直等待。** PiCode 现在会在启动时撤销它，并告知你正在处理。这可能需要几分钟。",
 	"picodeWhatsNew.fix.gentle550": "**Gentle AI 新版本。** 使用 gentle-pi 5.5.0 和 Gentle AI 5.4.0 时，只要仍有进展，代理就会继续修正检查发现的问题。",
 	"picodeWhatsNew.fix.oneMessaging": "**聊天之间发消息只保留一种方式。** PiCode 现在使用 Gentle AI 自带的方式，并移除 pi-intercom 包。发送前会征求你的许可，/alias、/handover 和 /intercom-pool 已取消。",
+	"picodeWhatsNew.fix.connectorsIcon": "**在 Editor 布局中一键打开连接器。** 左侧“扩展”下方的新图标可以打开连接应用的页面。",
 	"picodeWhatsNew.fix.otherChats": "**其他聊天发来的消息现在能看到了。** 收到消息的聊天会显示这条消息和 PiCode 的回复，以后重新打开也还在。如果消息到达时该聊天正在回答，重新打开它就能看到。",
 	"picodeWhatsNew.fix.agent1120": "**内置代理已更新。** 修复了一个中等程度的安全问题；命令超时后，现在显示的运行时间也是正确的。"
 }

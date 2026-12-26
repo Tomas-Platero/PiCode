@@ -4340,6 +4340,7 @@
 	"picodeWhatsNew.fix.cutUpdate": "**Přerušená aktualizace už nenechá chat čekat.** PiCode ji teď vrátí zpět při spuštění a dá vám o tom vědět. Může to trvat několik minut.",
 	"picodeWhatsNew.fix.gentle550": "**Nová verze Gentle AI.** S gentle-pi 5.5.0 a Gentle AI 5.4.0 agenti opravují, co kontrola najde, dokud se posouvají dál.",
 	"picodeWhatsNew.fix.oneMessaging": "**Jeden způsob, jak si chaty posílají zprávy.** PiCode teď používá ten od Gentle AI a balíček pi-intercom odstraňuje. Před odesláním se vás zeptá na svolení a příkazy /alias, /handover a /intercom-pool už nejsou.",
+	"picodeWhatsNew.fix.connectorsIcon": "**Konektory jedním kliknutím v rozvržení Editor.** Nová ikona vlevo, pod Rozšířeními, otevře stránku, kde připojíte své aplikace.",
 	"picodeWhatsNew.fix.otherChats": "**Zprávy z ostatních chatů už jsou vidět.** Chat, který zprávu dostane, ukáže ji i odpověď od PiCode, a to i když ho otevřete později. Pokud přijde, zatímco chat zrovna odpovídá, uvidíte ji po jeho opětovném otevření.",
 	"picodeWhatsNew.fix.agent1120": "**Novější vestavěný agent.** Opravuje středně závažný bezpečnostní problém a u příkazu, kterému vyprší čas, už ukazuje správnou dobu běhu."
 }

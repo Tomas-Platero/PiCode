@@ -18,15 +18,18 @@ import { autorun } from '../../../../base/common/observable.js';
 import { ThemeIcon } from '../../../../base/common/themables.js';
 import { localize, localize2 } from '../../../../nls.js';
 import { buildPicodeMascot } from './picodeMascot.js';
-import { Action2, registerAction2 } from '../../../../platform/actions/common/actions.js';
+import { Action2, MenuId, MenuRegistry, registerAction2 } from '../../../../platform/actions/common/actions.js';
 import { ICommandService } from '../../../../platform/commands/common/commands.js';
 import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
 import { ConfigurationScope, Extensions as ConfigurationExtensions, IConfigurationRegistry } from '../../../../platform/configuration/common/configurationRegistry.js';
+import { ContextKeyExpr, IContextKeyService } from '../../../../platform/contextkey/common/contextkey.js';
 import { IContextMenuService } from '../../../../platform/contextview/browser/contextView.js';
 import { IDialogService } from '../../../../platform/dialogs/common/dialogs.js';
 import { IEditorOptions } from '../../../../platform/editor/common/editor.js';
+import { IHoverService } from '../../../../platform/hover/browser/hover.js';
 import { SyncDescriptor } from '../../../../platform/instantiation/common/descriptors.js';
-import { ServicesAccessor } from '../../../../platform/instantiation/common/instantiation.js';
+import { IInstantiationService, ServicesAccessor } from '../../../../platform/instantiation/common/instantiation.js';
+import { IKeybindingService } from '../../../../platform/keybinding/common/keybinding.js';
 import { ILogService } from '../../../../platform/log/common/log.js';
 import { INotificationService } from '../../../../platform/notification/common/notification.js';
 import { Registry } from '../../../../platform/registry/common/platform.js';
@@ -35,8 +38,12 @@ import { ITelemetryService } from '../../../../platform/telemetry/common/telemet
 import { IThemeService } from '../../../../platform/theme/common/themeService.js';
 import { EditorPaneDescriptor, IEditorPaneRegistry } from '../../../browser/editor.js';
 import { EditorPane } from '../../../browser/parts/editor/editorPane.js';
+import { ViewPaneContainer } from '../../../browser/parts/views/viewPaneContainer.js';
+import { IViewPaneOptions, ViewPane } from '../../../browser/parts/views/viewPane.js';
+import { picodeActivityPages } from '../../../common/picodeActivityPages.js';
 import { EditorExtensions, IEditorFactoryRegistry, IEditorOpenContext, IEditorSerializer } from '../../../common/editor.js';
 import { EditorInput } from '../../../common/editor/editorInput.js';
+import { Extensions as ViewExtensions, IViewContainersRegistry, IViewDescriptorService, IViewsRegistry, ViewContainerLocation } from '../../../common/views.js';
 import { IEditorGroup } from '../../../services/editor/common/editorGroupsService.js';
 import { IPathService } from '../../../services/path/common/pathService.js';
 import { ChatConfiguration } from '../../chat/common/constants.js';
@@ -46,7 +53,7 @@ import { IPluginInstallService } from '../../chat/common/plugins/pluginInstallSe
 import { IMarketplacePlugin, IPluginMarketplaceService } from '../../chat/common/plugins/pluginMarketplaceService.js';
 import { PICODE_CONNECTORS_EDITOR_ID, PICODE_CONNECTORS_INPUT_ID, PicodeConnectorsInput } from './picodeConnectorsInput.js';
 import { parseMarketplaceReferences } from '../../chat/common/plugins/marketplaceReference.js';
-import { currentPicodeLayout } from './picodeLayoutStyle.js';
+import { currentPicodeLayout, PICODE_LAYOUT_SETTING, picodeLayoutOf } from './picodeLayoutStyle.js';
 import { PICODE_PI_RUNTIME_SETTING } from './picodeConfiguration.js';
 import { openPicodePage } from './picodePageBesideChat.js';
 import { isMainList, isOfficial, MAIN_LIST, personPlugins } from './picodePlugins.js';
@@ -665,6 +672,32 @@ class PicodeConnectorsEditor extends EditorPane {
 	}
 }
 
+/** Behind the activity bar icon: one button to the page. */
+class PicodeConnectorsLauncherView extends ViewPane {
+	constructor(
+		options: IViewPaneOptions,
+		@IKeybindingService keybindingService: IKeybindingService,
+		@IContextMenuService contextMenuService: IContextMenuService,
+		@IConfigurationService configurationService: IConfigurationService,
+		@IContextKeyService contextKeyService: IContextKeyService,
+		@IViewDescriptorService viewDescriptorService: IViewDescriptorService,
+		@IInstantiationService instantiationService: IInstantiationService,
+		@IOpenerService openerService: IOpenerService,
+		@IThemeService themeService: IThemeService,
+		@IHoverService hoverService: IHoverService,
+		@ICommandService private readonly commandService: ICommandService,
+	) {
+		super(options, keybindingService, contextMenuService, configurationService, contextKeyService, viewDescriptorService, instantiationService, openerService, themeService, hoverService);
+	}
+
+	protected override renderBody(parent: HTMLElement): void {
+		super.renderBody(parent);
+		const button = append(append(parent, $('.picode-connectors-launcher')), $('button.picode-connectors-button.primary', { type: 'button' }));
+		button.textContent = localize('picodeWhatsNew.openConnectors', "Open Connectors");
+		this._register(addDisposableListener(button, EventType.CLICK, () => void this.commandService.executeCommand(PICODE_SHOW_CONNECTORS_COMMAND_ID)));
+	}
+}
+
 Registry.as<IEditorPaneRegistry>(EditorExtensions.EditorPane).registerEditorPane(
 	EditorPaneDescriptor.create(PicodeConnectorsEditor, PICODE_CONNECTORS_EDITOR_ID, localize('picode.connectors.title', "Connectors")),
 	// SAFETY: the registry never builds the input itself; the command and the serializer do.
@@ -698,6 +731,43 @@ registerAction2(class extends Action2 {
 	run(accessor: ServicesAccessor): Promise<void> {
 		return openPicodePage(accessor, PicodeConnectorsInput, () => new PicodeConnectorsInput());
 	}
+});
+
+// The Editor layout's activity bar gets a Connectors icon; clicking it opens the page.
+const CONNECTORS_CONTAINER_ID = 'workbench.view.picodeConnectors';
+const CONNECTORS_VIEW_ID = 'picode.connectors.launcher';
+
+const connectorsContainer = Registry.as<IViewContainersRegistry>(ViewExtensions.ViewContainersRegistry).registerViewContainer({
+	id: CONNECTORS_CONTAINER_ID,
+	title: localize2('picode.connectors.title', "Connectors"),
+	icon: Codicon.plug,
+	ctorDescriptor: new SyncDescriptor(ViewPaneContainer, [CONNECTORS_CONTAINER_ID, { mergeViewWithContainerWhenSingleView: true }]),
+	storageId: CONNECTORS_CONTAINER_ID,
+	hideIfEmpty: true,
+	// Between Extensions (4) and Artifacts (5), as in the Agent layout's column.
+	order: 4.5,
+}, ViewContainerLocation.Sidebar, { doNotRegisterOpenCommand: true });
+
+Registry.as<IViewsRegistry>(ViewExtensions.ViewsRegistry).registerViews([{
+	id: CONNECTORS_VIEW_ID,
+	name: localize2('picode.connectors.title', "Connectors"),
+	containerIcon: Codicon.plug,
+	ctorDescriptor: new SyncDescriptor(PicodeConnectorsLauncherView),
+	canToggleVisibility: false,
+	canMoveView: false,
+	when: ContextKeyExpr.equals(`config.${PICODE_LAYOUT_SETTING}`, 'editor'),
+}], connectorsContainer);
+
+picodeActivityPages.set(CONNECTORS_CONTAINER_ID, {
+	commandId: PICODE_SHOW_CONNECTORS_COMMAND_ID,
+	applies: configurationService => picodeLayoutOf(configurationService) === 'editor',
+	shows: editor => editor instanceof PicodeConnectorsInput,
+});
+
+MenuRegistry.appendMenuItem(MenuId.MenubarViewMenu, {
+	group: '3_views',
+	command: { id: PICODE_SHOW_CONNECTORS_COMMAND_ID, title: localize('picode.connectors.title', "Connectors") },
+	order: 5.5,
 });
 
 /** The brand an app belongs to, for its tint: the first word of its name (`google-drive` → `google`). */

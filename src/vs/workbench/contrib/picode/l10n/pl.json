@@ -4340,6 +4340,7 @@
 	"picodeWhatsNew.fix.cutUpdate": "**Przerwana aktualizacja nie zostawia już czatu w zawieszeniu.** PiCode cofa ją teraz przy uruchamianiu i informuje o tym. Może to potrwać kilka minut.",
 	"picodeWhatsNew.fix.gentle550": "**Nowa wersja Gentle AI.** Z gentle-pi 5.5.0 i Gentle AI 5.4.0 agenci poprawiają to, co wykryje sprawdzenie, dopóki robią postępy.",
 	"picodeWhatsNew.fix.oneMessaging": "**Jeden sposób, by czaty wysyłały sobie wiadomości.** PiCode używa teraz tego z Gentle AI i usuwa pakiet pi-intercom. Przed wysłaniem prosi o zgodę, a /alias, /handover i /intercom-pool znikają.",
+	"picodeWhatsNew.fix.connectorsIcon": "**Łączniki jednym kliknięciem w układzie Editor.** Nowa ikona po lewej, pod Rozszerzeniami, otwiera stronę, na której połączysz swoje aplikacje.",
 	"picodeWhatsNew.fix.otherChats": "**Wiadomości z innych czatów są teraz widoczne.** Czat, który dostaje wiadomość, pokazuje ją razem z odpowiedzią PiCode, także po ponownym otwarciu. Jeśli przyjdzie, gdy ten czat akurat odpowiada, zobaczysz ją po otwarciu go jeszcze raz.",
 	"picodeWhatsNew.fix.agent1120": "**Nowsza wersja wbudowanego agenta.** Usuwa problem z bezpieczeństwem o umiarkowanej wadze, a przy poleceniu, któremu skończył się czas, pokazuje teraz właściwy czas działania."
 }
