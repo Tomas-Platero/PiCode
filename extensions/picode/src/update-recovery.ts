@@ -428,6 +428,17 @@ export async function beginEngineRecovery(profileDir: string, currentBinary: str
 	await rename(path.join(backup, 'pending.json.new'), path.join(backup, 'pending.json'));
 }
 
+/**
+ * Close an earlier engine update nobody confirmed, so it cannot block every later one. Only a sealed
+ * one whose rollback never started, and only for a caller that saw the engine in use answer: the new
+ * update keeps that engine as its own way back. An unfinished one is left for the next start.
+ */
+export async function supersedeEngineRecovery(profileDir: string): Promise<void> {
+	if (await pendingEngineRecovery(profileDir) && !(await engineRecoveryNeedsResume(profileDir))) {
+		await confirmRecoveryLocked(profileDir, 'engine-recovery');
+	}
+}
+
 export async function sealEngineRecovery(profileDir: string, targetBinary: string): Promise<void> {
 	const profile = await realpath(profileDir);
 	const file = path.join(profile, 'engine-recovery', 'pending.json');

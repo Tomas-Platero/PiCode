@@ -25,7 +25,7 @@ import { execFile, spawnSync } from 'child_process';
 import { ENGRAM_VERSION_FILE, engramBinaryName } from './engram';
 import { l10n } from './l10n.ts';
 import { compatibleTestedVersion } from './tested-versions';
-import { abandonRestoredEngineRecovery, beginEngineRecovery, sealEngineRecovery, withRecoveryLock } from './update-recovery';
+import { abandonRestoredEngineRecovery, beginEngineRecovery, sealEngineRecovery, supersedeEngineRecovery, withRecoveryLock } from './update-recovery';
 
 const REPO = 'Gentleman-Programming/engram';
 const API = `https://api.github.com/repos/${REPO}/releases/latest`;
@@ -253,6 +253,20 @@ export function probeEngineVersion(binary: string): string | undefined {
 }
 
 /**
+ * Clears the copies earlier updates left beside the engine. Windows does not delete a program that is
+ * still running, so the engine being replaced always leaves its `.bak`; it can be renamed, though.
+ */
+export function clearOldBackups(backup: string): void {
+	const folder = path.dirname(backup);
+	for (const name of fs.readdirSync(folder)) {
+		if (name === path.basename(backup) || name.startsWith(`${path.basename(backup)}.`)) {
+			try { fs.rmSync(path.join(folder, name), { force: true }); } catch { /* still running */ }
+		}
+	}
+	if (fs.existsSync(backup)) { fs.renameSync(backup, `${backup}.old-${Date.now()}`); }
+}
+
+/**
  * The whole flow: ask, confirm, download, verify, extract, probe, install, report.
  *
  * `confirm` is the editor's dialog; `progress` is where the owner reads what is happening. Both
@@ -385,10 +399,14 @@ export async function updateEngine(options: {
 			return { ok: false, message: l10n.t('Package {0} could not be updated.', 'memory engine') };
 		}
 		return await withRecoveryLock(options.profileDir, async () => {
-		if (fs.existsSync(backup)) { return { ok: false, message: l10n.t('Package {0} could not be updated.', 'memory engine') }; }
 		const markerBefore = fs.existsSync(marker) ? fs.readFileSync(marker) : undefined;
-		try { await beginEngineRecovery(options.profileDir, currentBinary, target, currentVersion, release.version); }
-		catch (error) { progress(`Could not create engine backup: ${String(error)}`); return { ok: false, message: l10n.t('Package {0} could not be updated.', 'memory engine') }; }
+		try {
+			// What an earlier update left behind must not block this one, once the engine in use answers.
+			if (probeEngineVersion(currentBinary) === currentVersion) { await supersedeEngineRecovery(options.profileDir); }
+			// With a recovery still open the copy is part of it, and `beginEngineRecovery` refuses.
+			if (!fs.existsSync(path.join(options.profileDir, 'engine-recovery'))) { clearOldBackups(backup); }
+			await beginEngineRecovery(options.profileDir, currentBinary, target, currentVersion, release.version);
+		} catch (error) { progress(`Could not create engine backup: ${String(error)}`); return { ok: false, message: l10n.t('Package {0} could not be updated.', 'memory engine') }; }
 		let hadBackup = false;
 		let installing = false;
 		try {

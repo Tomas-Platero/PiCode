@@ -4,7 +4,7 @@ import { cpSync, mkdtempSync, mkdirSync, readFileSync, renameSync, rmSync, statS
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { abandonRestoredEngineRecovery, beginEngineRecovery, beginNpmRecovery, beginRuntimeRecovery, classifyRecoveryResponse, confirmNpmRecovery, engineRecoveryNeedsResume, hasUpdatedExtensionError, pendingNpmRecovery, recoverEngineOnStartup, recoverNpmOnStartup, recoverRuntimeOnStartup, recoveryInterrupted, recoveryReadyForHost, restoreEngineRecovery, restoreNpmRecovery, restoreRuntimeRecovery, resumeEngineRecovery, runRecoverableNpmUpdate, runRecoverableRuntimeUpdate, sealEngineRecovery, sealNpmRecovery, sealRuntimeRecovery, settleUnfinishedUpdates, withRecoveryLock } from '../src/update-recovery.ts';
+import { abandonRestoredEngineRecovery, beginEngineRecovery, beginNpmRecovery, beginRuntimeRecovery, classifyRecoveryResponse, confirmNpmRecovery, engineRecoveryNeedsResume, hasUpdatedExtensionError, pendingNpmRecovery, supersedeEngineRecovery, recoverEngineOnStartup, recoverNpmOnStartup, recoverRuntimeOnStartup, recoveryInterrupted, recoveryReadyForHost, restoreEngineRecovery, restoreNpmRecovery, restoreRuntimeRecovery, resumeEngineRecovery, runRecoverableNpmUpdate, runRecoverableRuntimeUpdate, sealEngineRecovery, sealNpmRecovery, sealRuntimeRecovery, settleUnfinishedUpdates, withRecoveryLock } from '../src/update-recovery.ts';
 
 test('only one window can restore the same profile at a time', async () => {
 	const profile = mkdtempSync(join(tmpdir(), 'picode-recovery-test-'));
@@ -434,5 +434,25 @@ test('an unfinished update is undone before the window starts', { skip: process.
 		assert.deepEqual(await settleUnfinishedUpdates(profile, runtime, () => told++), ['gentle-pi']);
 		assert.equal(readFileSync(join(npm, 'package.json'), 'utf8'), 'old');
 		assert.equal(told, 1);
+	} finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('an engine update nobody confirmed does not block the next one', async () => {
+	const root = mkdtempSync(join(tmpdir(), 'picode-recovery-test-'));
+	try {
+		const profile = join(root, 'profile'); const target = join(root, 'engram.exe');
+		mkdirSync(profile); writeFileSync(target, '3.8.0'); writeFileSync(join(root, 'engram.version'), '3.8.0');
+		await supersedeEngineRecovery(profile); // nothing pending
+		await beginEngineRecovery(profile, target, target, '3.7.2', '3.8.0');
+		await supersedeEngineRecovery(profile); // unfinished: kept for the next start
+		await assert.rejects(beginEngineRecovery(profile, target, target, '3.8.0', '3.9.0'));
+		await sealEngineRecovery(profile, target);
+		writeFileSync(join(profile, 'engine-recovery', 'restore-id'), 'going-back');
+		await supersedeEngineRecovery(profile); // a rollback already started: kept too
+		await assert.rejects(beginEngineRecovery(profile, target, target, '3.8.0', '3.9.0'));
+		rmSync(join(profile, 'engine-recovery', 'restore-id'));
+		await supersedeEngineRecovery(profile);
+		await beginEngineRecovery(profile, target, target, '3.8.0', '3.9.0');
+		assert.equal(readFileSync(join(profile, 'engine-recovery', 'previous-engine'), 'utf8'), '3.8.0');
 	} finally { rmSync(root, { recursive: true, force: true }); }
 });
