@@ -24,6 +24,14 @@ export interface IWhatsNewFix {
 export function whatsNewFixes(): readonly IWhatsNewFix[] {
 	return [
 		{
+			since: '5.1.4',
+			text: localize('picodeWhatsNew.fix.otherChats', "**Messages from your other chats now show up.** The chat that receives one shows the message and what PiCode answered, also when you open it again later. If it arrives while that chat is answering, you see it when you reopen it."),
+		},
+		{
+			since: '5.1.4',
+			text: localize('picodeWhatsNew.fix.agent1120', "**A newer built-in agent.** It fixes a moderate security problem, and a command that runs out of time now shows the right duration."),
+		},
+		{
 			since: '5.1.3',
 			text: localize('picodeWhatsNew.fix.cutUpdate', "**An update that was cut off no longer leaves the chat waiting.** PiCode now undoes it while it starts and tells you it is doing so. It can take a few minutes."),
 		},

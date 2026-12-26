@@ -4339,5 +4339,7 @@
 	"picode.connectors.proBadge": "Pro",
 	"picodeWhatsNew.fix.cutUpdate": "**중단된 업데이트 때문에 채팅이 계속 기다리는 일이 없어졌습니다.** 이제 PiCode가 시작할 때 업데이트를 되돌리고 그 사실을 알려 줍니다. 몇 분 걸릴 수 있습니다.",
 	"picodeWhatsNew.fix.gentle550": "**Gentle AI 새 버전.** gentle-pi 5.5.0과 Gentle AI 5.4.0에서는 진전이 있는 한 에이전트가 검토에서 발견한 문제를 계속 고칩니다.",
-	"picodeWhatsNew.fix.oneMessaging": "**채팅끼리 메시지를 보내는 방법이 하나가 되었습니다.** 이제 PiCode는 Gentle AI의 기능을 사용하고 pi-intercom 패키지를 제거합니다. 보내기 전에 허락을 구하며 /alias, /handover, /intercom-pool은 없어졌습니다."
+	"picodeWhatsNew.fix.oneMessaging": "**채팅끼리 메시지를 보내는 방법이 하나가 되었습니다.** 이제 PiCode는 Gentle AI의 기능을 사용하고 pi-intercom 패키지를 제거합니다. 보내기 전에 허락을 구하며 /alias, /handover, /intercom-pool은 없어졌습니다.",
+	"picodeWhatsNew.fix.otherChats": "**다른 채팅에서 보낸 메시지가 이제 보여요.** 메시지를 받은 채팅에 그 메시지와 PiCode의 답변이 함께 표시되고, 나중에 다시 열어도 남아 있어요. 그 채팅이 답변하는 중에 도착하면, 다시 열 때 볼 수 있어요.",
+	"picodeWhatsNew.fix.agent1120": "**내장 에이전트가 새 버전으로 바뀌었어요.** 중간 수준의 보안 문제를 고쳤고, 시간이 초과된 명령의 실행 시간도 이제 정확하게 보여줘요."
 }

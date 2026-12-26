@@ -11,6 +11,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { LateTurnCollector, lateTurnRequest, type LateTurnEvent } from '../src/late-turn.ts';
+import { sessionReplay } from '../src/sessions-provider.ts';
 
 /** The fenced cards in an answer, in order. */
 function blocks(answer: string): Array<{ language: string; data: unknown }> {
@@ -96,4 +97,25 @@ test('the line says pi carried on, and how the job that set it off ended', () =>
 test('a job that exits with an error is told apart from one that went well', () => {
 	const turn = run(new LateTurnCollector(), [notice('exited', 1), { type: 'agent_start' }, say('It broke.'), { type: 'agent_settled' }]);
 	assert.equal(turn?.request, 'Continued on its own after "UI job" failed');
+});
+
+test('a message from another chat is shown with what it said and what pi answered', () => {
+	const collector = new LateTurnCollector('chat');
+	collector.accept({ type: 'message_end', message: { role: 'custom', customType: 'gentle-agents.orchestrator-message', content: 'Session message from 01a2-b (correlation e157): Reply PING\nplease' } }, false);
+	collector.accept({ type: 'agent_start' }, false);
+	collector.accept({ type: 'message_update', assistantMessageEvent: { type: 'text_delta', delta: 'PING' } }, false);
+	const turn = collector.accept({ type: 'agent_settled' }, false);
+	assert.deepEqual(turn, { request: 'A message from another chat', answer: '> Reply PING\n> please\n\nPING' });
+	collector.accept({ type: 'agent_start' }, false);
+	collector.accept({ type: 'message_update', assistantMessageEvent: { type: 'text_delta', delta: 'later' } }, false);
+	assert.deepEqual(collector.accept({ type: 'agent_settled' }, false), { request: 'Continued on its own', answer: 'later' });
+});
+
+test('a reopened conversation keeps what another chat sent, before the answer to it', () => {
+	const lines = [
+		{ type: 'custom_message', customType: 'gentle-agents.orchestrator-message', content: 'Session message from a (correlation b): Reply PING' },
+		{ type: 'message', message: { role: 'assistant', content: [{ type: 'text', text: 'PING' }] } },
+	];
+	const replay = sessionReplay(lines.map(line => JSON.stringify(line)).join('\n'), 'Received');
+	assert.deepEqual(replay.map(turn => [turn.role, turn.text]), [['assistant', '\n\n*Received*\n\n> Reply PING\n\n'], ['assistant', 'PING']]);
 });

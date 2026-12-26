@@ -107,6 +107,7 @@
 	"Context compacted (cost: ${0}).": "コンテキストを圧縮しました (コスト: ${0})。",
 	"Continue here": "ここで続ける",
 	"Continue here to keep going in the folder that is open now, or copy the conversation into it so it opens without asking next time.": "現在開いているフォルダーでそのまま続けるか、会話をそこにコピーして、次回から確認なしで開けるようにします。",
+	"A message from another chat": "別のチャットからのメッセージ",
 	"Continued on its own": "自分で作業を続けました",
 	"Continued on its own after \"{0}\" failed": "「{0}」が失敗したあと、自分で作業を続けました",
 	"Continued on its own after \"{0}\" finished": "「{0}」が終わったあと、自分で作業を続けました",

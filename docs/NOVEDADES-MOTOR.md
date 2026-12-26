@@ -8,6 +8,7 @@ the missing ones. Newest at the top.
 
 | Piece | Version | Date | What it brings and what was done |
 | --- | --- | --- | --- |
+| pi | 1.12.0 | 2026-12-25 | ✅ A moderate security fix in version parsing (semver) and the right run time when a command times out. ➖ Two sign-in texts and the Radius description need nothing from PiCode |
 | pi-intercom | 0.19.0 | 2026-12-25 | ❌ Removed from PiCode: gentle-pi already sends messages between local sessions (ADR-033, addendum 4). Profiles that have it lose it at startup and on update |
 | engram | 3.9.0 | 2026-12-22 | ✅ Memory search finds more: a memory no longer has to contain every word of the query, and a question in Spanish can find a memory saved in English. Long prompts are no longer cut at 2,000 characters, nested private blocks are removed completely and `ENGRAM_DATA_DIR` accepts forward slashes on Windows again. Searches take about twice as long (still tens of milliseconds). 🖥️ Homebrew, `engram setup …` and the OpenCode and Claude Code plugins belong to other programs |
 | gentle-engram | 0.10.0 | 2026-12-22 | ✅ Goes with engram 3.9.0: asks agents for 2-3 keywords in the language of the memories and sends whole prompts. No new commands or anything to adapt |

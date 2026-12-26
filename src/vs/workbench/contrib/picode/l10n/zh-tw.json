@@ -4339,5 +4339,7 @@
 	"picode.connectors.proBadge": "Pro",
 	"picodeWhatsNew.fix.cutUpdate": "**中斷的更新不會再讓聊天一直等待。** PiCode 現在會在啟動時復原它，並告訴你正在處理。這可能需要幾分鐘。",
 	"picodeWhatsNew.fix.gentle550": "**Gentle AI 新版本。** 使用 gentle-pi 5.5.0 與 Gentle AI 5.4.0 時，只要仍有進展，代理就會繼續修正檢查找到的問題。",
-	"picodeWhatsNew.fix.oneMessaging": "**聊天之間傳訊息只保留一種方式。** PiCode 現在使用 Gentle AI 內建的方式，並移除 pi-intercom 套件。傳送前會徵求你的同意，/alias、/handover 與 /intercom-pool 已取消。"
+	"picodeWhatsNew.fix.oneMessaging": "**聊天之間傳訊息只保留一種方式。** PiCode 現在使用 Gentle AI 內建的方式，並移除 pi-intercom 套件。傳送前會徵求你的同意，/alias、/handover 與 /intercom-pool 已取消。",
+	"picodeWhatsNew.fix.otherChats": "**現在看得到其他聊天傳來的訊息了。** 收到訊息的聊天會顯示這則訊息和 PiCode 的回覆，之後重新開啟也還在。如果訊息送達時那個聊天正在回答，重新開啟就能看到。",
+	"picodeWhatsNew.fix.agent1120": "**內建代理程式已更新。** 修正了一個中等程度的安全性問題；指令逾時後，現在顯示的執行時間也正確了。"
 }

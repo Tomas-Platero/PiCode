@@ -107,6 +107,7 @@
 	"Context compacted (cost: ${0}).": "Contesto compattato (costo: ${0}).",
 	"Continue here": "Continua qui",
 	"Continue here to keep going in the folder that is open now, or copy the conversation into it so it opens without asking next time.": "Continua qui nella cartella aperta ora, oppure copia la conversazione al suo interno così la prossima volta si aprirà senza chiedere.",
+	"A message from another chat": "Un messaggio da un’altra chat",
 	"Continued on its own": "Ha proseguito da solo",
 	"Continued on its own after \"{0}\" failed": "Ha proseguito da solo dopo che «{0}» è fallito",
 	"Continued on its own after \"{0}\" finished": "Ha proseguito da solo al termine di «{0}»",

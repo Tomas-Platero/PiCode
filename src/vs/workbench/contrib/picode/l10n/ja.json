@@ -4339,5 +4339,7 @@
 	"picode.connectors.proBadge": "Pro",
 	"picodeWhatsNew.fix.cutUpdate": "**中断された更新でチャットが待ち続けることはなくなりました。** PiCode は起動時にその更新を元に戻し、そのことをお知らせします。数分かかることがあります。",
 	"picodeWhatsNew.fix.gentle550": "**Gentle AI の新しいバージョン。** gentle-pi 5.5.0 と Gentle AI 5.4.0 では、進展がある限り、エージェントは確認で見つかった点を直し続けます。",
-	"picodeWhatsNew.fix.oneMessaging": "**チャット同士のメッセージのやり方が一つになりました。** PiCode は Gentle AI の機能を使い、pi-intercom パッケージを削除します。送信前に許可を求めます。/alias、/handover、/intercom-pool は使えなくなりました。"
+	"picodeWhatsNew.fix.oneMessaging": "**チャット同士のメッセージのやり方が一つになりました。** PiCode は Gentle AI の機能を使い、pi-intercom パッケージを削除します。送信前に許可を求めます。/alias、/handover、/intercom-pool は使えなくなりました。",
+	"picodeWhatsNew.fix.otherChats": "**ほかのチャットから届いたメッセージが表示されるようになりました。** 受け取ったチャットには、メッセージと PiCode の返答が表示されます。あとで開き直しても残っています。そのチャットが返答している最中に届いた場合は、開き直すと表示されます。",
+	"picodeWhatsNew.fix.agent1120": "**内蔵エージェントが新しくなりました。** 中程度のセキュリティ上の問題が修正され、コマンドが時間切れになったときの実行時間が正しく表示されます。"
 }
