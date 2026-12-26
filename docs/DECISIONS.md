@@ -1561,6 +1561,8 @@ session messaging (`orchestrator_list`, `orchestrator_send_message`), and the pr
 - **Older versions:** they only offer an update from a row of `tested-packages.json` that names `pi-intercom`, so new
   rows keep it, frozen at 0.19.0, although the smoke no longer installs it.
 
+**Addendum 5 (2026-12-26, PiCode 5.1.4) · What another chat sends is shown.** The chat that receives a message draws it, with the answer, as its own turn, also when the conversation is reopened. gentle-pi delivers it as a `gentle-agents.orchestrator-message` entry. Known limit: a message that arrives while that chat is answering only shows when it is reopened.
+
 ## ADR-034 — Small updates: hotfix, minor update and release
 
 **Status:** accepted (2026-10-27).
