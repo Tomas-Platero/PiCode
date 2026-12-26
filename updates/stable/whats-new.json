@@ -1,6 +1,10 @@
 {
 	"versions": [
 		{
+			"version": "5.1.5",
+			"notes": "### 🐛 Fixed\n\n- **Connectors in one click in the Editor layout.** A new icon on the left, below Extensions, opens the page where you connect your apps. It's also in the View menu.\n- **New icons appear in their place.** After an update, an icon added to the left bar no longer jumps to the top."
+		},
+		{
 			"version": "5.1.4",
 			"notes": "### 🐛 Fixed\n\n- **Messages from your other chats now show up.** The chat that receives one shows the message and what PiCode answered, also when you open it again later. If it arrives while that chat is answering, you see it when you reopen it.\n\n### 🔧 Other changes\n\n- **A newer built-in agent.** It fixes a moderate security problem, and a command that runs out of time now shows the right duration."
 		},
@@ -115,10 +119,6 @@
 		{
 			"version": "3.1.26",
 			"notes": "### 🐛 Fixed\n\n- Gentle AI updates can no longer break PiCode in PiCode 3.1.26"
-		},
-		{
-			"version": "3.1.25",
-			"notes": "### 🐛 Fixed\n\n- **Agents start sooner.** Each agent now starts with only what it needs, so it's ready to work in about half the time it took before."
 		}
 	]
 }
