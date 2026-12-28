@@ -50,6 +50,7 @@ import { isLeftBehindPackage } from './left-behind-packages';
 import { PRODUCT_PACKAGES, withProductPackages, type ProductPackage } from './product-packages';
 import { PRODUCT_SEEDS_FILE, withProductMcpServers } from './product-mcp';
 import { parsePackageSource, parseSettings, type SettingsDocument } from './packages-data';
+import { failureReason } from './failure-details';
 import { l10n } from './l10n.ts';
 
 /** The whitelist this module enforces before any profile-derived spec reaches npm's shell. */
@@ -591,13 +592,9 @@ const realIo: PackagesFileIo = {
 	},
 };
 
-/** The last meaningful line of a process's error stream, or a short fallback. */
+/** The reason a process gave, or a short fallback. */
 function reasonOf(stderr: string): string {
-	const line = stderr.split(/\r?\n/).map(part => part.trim()).filter(part => part.length > 0).pop();
-	if (line === undefined) {
-		return l10n.t('npm gave no reason');
-	}
-	return line.length > 200 ? `${line.slice(0, 200)}…` : line;
+	return failureReason(stderr) ?? l10n.t('npm gave no reason');
 }
 
 /**
@@ -711,7 +708,7 @@ async function runEnsure(options: EnsureProfilePackagesOptions): Promise<Package
 				} else {
 					throw new Error(reasonOf(outcome.stderr));
 				}
-			} catch (batchError) {
+			} catch {
 				// npm is all or nothing: only a failed batch is retried one spec at a time.
 				for (const spec of scan.specs) {
 					const onePlan = planNpmRun(runArgs([spec]), { npmCli: options.npmCli });
@@ -728,9 +725,9 @@ async function runEnsure(options: EnsureProfilePackagesOptions): Promise<Package
 						} else {
 							throw new Error(reasonOf(outcome.stderr));
 						}
-					} catch {
+					} catch (error) {
 						failed += 1;
-						log(l10n.t('Package {0} could not be installed ({1}).', spec, batchError instanceof Error ? batchError.message : String(batchError)));
+						log(l10n.t('Package {0} could not be installed ({1}).', spec, error instanceof Error ? error.message : String(error)));
 					}
 				}
 			}
