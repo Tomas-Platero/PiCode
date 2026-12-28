@@ -229,7 +229,8 @@ describe('files a rebuild changes without changing what they do', () => {
 	});
 
 	/** Gentle AI as a build carries it: the program and the record of what it was built from. */
-	const gentle = (program, record = {}, { version = '5.4.0' } = {}) => ({
+	const gentle = (program, record = {}, { version = '5.4.0', pin = {} } = {}) => ({
+		'resources/gentle-ai/pin.json': JSON.stringify({ gentlePiVersion: '5.5.0', gentleAiVersion: '5.4.0', goModuleChecksum: 'h1:one', ...pin }),
 		[`resources/gentle-ai/v${version}/gentle-ai.exe`]: program,
 		[`resources/gentle-ai/v${version}/integrity.json`]: `${JSON.stringify({
 			version, method: 'go-sumdb-source-build', binarySha256: createHash('sha256').update(program).digest('hex'),
@@ -251,6 +252,16 @@ describe('files a rebuild changes without changing what they do', () => {
 		assert.match(check.stdout, /2 kept/, 'the program and its record are kept together');
 	});
 
+	test('a newer gentle-pi around the same Gentle AI still makes a small package', () => {
+		const newDir = makeBuild('gentle-pi-newer', { 'resources/app/product.json': product('1.0.8', 'bbbbbbbb'), ...gentle('built in gai-Zk93xT', {}, { pin: { gentlePiVersion: '5.6.0' } }) });
+		const out = join(root, 'delta-gentle-pi');
+		const made = hotfix('make', ...gentleArgs(newDir, out));
+		assert.equal(made.status, 0, made.stderr);
+		const check = hotfix('check', '--old', gentleOld, '--new', newDir, '--delta', out);
+		assert.equal(check.status, 0, check.stderr);
+		assert.match(check.stdout, /3 kept/);
+	});
+
 	test('Gentle AI built from anything else, or not matching its record, needs the full download', () => {
 		for (const [name, files] of [
 			['source', gentle('built in gai-Zk93xT', { moduleChecksum: 'h1:two' })],
@@ -258,6 +269,7 @@ describe('files a rebuild changes without changing what they do', () => {
 			['method', gentle('built in gai-Zk93xT', { method: 'signed-release' })],
 			['record', gentle('built in gai-Zk93xT', { binarySha256: 'f'.repeat(64) })],
 			['version', gentle('built in gai-Zk93xT', {}, { version: '5.4.1' })],
+			['pin', gentle('built in gai-1gEIQA', {}, { pin: { goModuleChecksum: 'h1:two' } })],
 			['unreadable', { ...gentle('built in gai-Zk93xT'), 'resources/gentle-ai/v5.4.0/integrity.json': 'not json' }],
 		]) {
 			const newDir = makeBuild(`gentle-${name}`, { 'resources/app/product.json': product('1.0.8', 'bbbbbbbb'), ...files });

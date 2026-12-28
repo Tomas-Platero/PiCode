@@ -270,6 +270,18 @@ export function isRebuildNoise(path, oldBuffer, newBuffer, oldStamps, newStamps)
 /** The Gentle AI program and its record, whatever version folder they are in. */
 const GENTLE_PROGRAM = /^resources\/gentle-ai\/v[^/]+\/gentle-ai\.exe$/;
 
+const GENTLE_PIN = 'resources/gentle-ai/pin.json';
+
+/** The packaged pin without the gentle-pi version, which only the build reads. */
+async function gentlePin(directory) {
+	try {
+		const { gentlePiVersion, ...pin } = JSON.parse(await readFile(join(directory, GENTLE_PIN), 'utf8'));
+		return pin.gentleAiVersion ? JSON.stringify(pin) : undefined;
+	} catch {
+		return undefined;
+	}
+}
+
 /** What a Gentle AI program was built from, or undefined when it does not match its own record. */
 async function gentleSource(directory, program, record) {
 	try {
@@ -287,11 +299,19 @@ async function gentleSource(directory, program, record) {
  * Gentle AI is compiled on every release inside a randomly named folder, and Go writes that
  * folder into the program, so its bytes always differ. Its record says what it was built from:
  * when only the program's own hash differs there, it is the same program. Both files are kept
- * together, because the record names the program's hash.
+ * together, because the record names the program's hash. The pin next to them is kept too when
+ * only the gentle-pi version changed: the app reads nothing from it but the Gentle AI version.
  */
 async function rebuiltGentle(oldDir, newDir, paths) {
 	const kept = [];
 	for (const program of paths) {
+		if (program === GENTLE_PIN) {
+			const [before, after] = await Promise.all([gentlePin(oldDir), gentlePin(newDir)]);
+			if (before !== undefined && before === after) {
+				kept.push(program);
+			}
+			continue;
+		}
 		if (!GENTLE_PROGRAM.test(program)) {
 			continue;
 		}

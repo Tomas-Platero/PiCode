@@ -112,7 +112,8 @@ checking) or the loop in `docs/howto-build.md` still works.
 > 🌹 **And Gentle AI (2026-12-28):** 5.1.6 and 5.1.7 came out whole because Gentle AI is compiled on every release
 > in a randomly named folder, and Go writes that folder into the program. `build/hotfix.mjs` now compares the
 > `integrity.json` each build carries: if the version, source checksum, compiler and the rest match, and each program
-> matches its own record, the person keeps the program and the record they have. Anything else needs the full download.
+> matches its own record, the person keeps the program and the record they have. `pin.json` is kept too when only
+> `gentlePiVersion` changed, because the app reads only the Gentle AI version from it. Anything else needs the full download.
 > Checked by compiling it twice for real on top of the published 5.1.7: 2 files kept, 19,156 identical.
 
 ## 🔑 The signing key
