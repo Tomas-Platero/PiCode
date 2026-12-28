@@ -41,7 +41,7 @@ Only ideas, not the package: its *Handoffs* board (state, age and stop actions p
 
 ## If an update fails
 
-PiCode's notice offers *Copy details* and *Report on GitHub*: they copy or open an issue with the message, version and platform, without paths, accounts or chat text. If an earlier update is still waiting for a chat to confirm it, the notice says so in those words.
+PiCode's notice offers *Copy details* and *Report on GitHub*: they copy or open an issue with the message, its cause, the version and the platform, without paths, accounts, keys or chat text. If an earlier update is still waiting for a chat to confirm it, the notice says so in those words.
 
 ## Pending
 
