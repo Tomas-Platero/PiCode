@@ -7,6 +7,7 @@ import { ChildProcess, spawn } from 'child_process';
 import { app } from 'electron';
 import { unlinkSync, writeFileSync } from 'fs';
 import { cp, mkdir, mkdtemp, readFile, unlink } from 'fs/promises';
+import * as originalFs from 'original-fs';
 import { release, tmpdir } from 'os';
 import { Delayer, ProcessTimeRunOnceScheduler, timeout } from '../../../base/common/async.js';
 import { VSBuffer } from '../../../base/common/buffer.js';
@@ -36,6 +37,7 @@ import { IRequestService, NO_FETCH_TELEMETRY } from '../../request/common/reques
 import { IApplicationStorageMainService } from '../../storage/electron-main/storageMainService.js';
 import { ITelemetryService } from '../../telemetry/common/telemetry.js';
 import { AvailableForDownload, DisablementReason, IUpdate, State, StateType, Target, UpdateType } from '../common/update.js';
+import { removeLeftoverStagings, removeStagedFolder } from '../node/archiveStaging.js';
 import { applyDelta, DeltaError, readManifest } from '../node/deltaPackage.js';
 import { AbstractUpdateService, createUpdateURL, IUpdateURLOptions } from './abstractUpdateService.js';
 import { getRelaunchArguments } from './updateRelaunchArguments.js';
@@ -93,6 +95,9 @@ export class Win32UpdateService extends AbstractUpdateService implements IRelaun
 		return mkdir(result, { recursive: true }).then(() => result);
 	}
 
+	/** Settles once the copies earlier updates left behind are gone; portable build only. */
+	private leftoversRemoved: Promise<void> = Promise.resolve();
+
 	@memoize
 	private get mutex(): Promise<typeof import('@vscode/windows-mutex')> {
 		return import('@vscode/windows-mutex');
@@ -130,7 +135,7 @@ export class Win32UpdateService extends AbstractUpdateService implements IRelaun
 		}));
 
 		if (getUpdateType() === UpdateType.Archive) {
-			void this.confirmUpdateStarted();
+			this.leftoversRemoved = this.confirmUpdateStarted().then(() => this.removeLeftovers());
 		}
 	}
 
@@ -458,6 +463,7 @@ export class Win32UpdateService extends AbstractUpdateService implements IRelaun
 	private async prepareArchiveUpdate(packagePath: string): Promise<void> {
 		const appDir = path.dirname(process.execPath);
 		let stagingDir = `${appDir}.update`;
+		await this.leftoversRemoved;
 		try {
 			// A staging left behind by a cancelled or failed update is the stale
 			// version's contents; the new extraction must start from nothing. If
@@ -465,7 +471,7 @@ export class Win32UpdateService extends AbstractUpdateService implements IRelaun
 			// stale copy, antivirus), stage in a fresh sibling folder instead of
 			// failing the whole update.
 			try {
-				await pfs.Promises.rm(stagingDir);
+				await removeStagedFolder(stagingDir, originalFs.promises);
 			} catch (error) {
 				this.logService.warn(`update#prepareArchiveUpdate: the previous staging is locked, using a fresh folder`, error);
 				stagingDir = `${appDir}.update-${Date.now()}`;
@@ -489,7 +495,7 @@ export class Win32UpdateService extends AbstractUpdateService implements IRelaun
 		} catch (error) {
 			this.logService.error('update#prepareArchiveUpdate: failed to stage the portable update', error);
 			this.availableUpdate = undefined;
-			await pfs.Promises.rm(stagingDir).catch(() => { });
+			await removeStagedFolder(stagingDir, originalFs.promises).catch(() => { });
 			throw error; // the caller's error path reports it and falls back to Idle
 		}
 	}
@@ -527,8 +533,9 @@ export class Win32UpdateService extends AbstractUpdateService implements IRelaun
 		const cachePath = await this.cachePath;
 		const downloadPath = path.join(cachePath, `delta-${update.version}.zip`);
 		let workDir: string | undefined;
+		await this.leftoversRemoved;
 		try {
-			await pfs.Promises.rm(stagingDir);
+			await removeStagedFolder(stagingDir, originalFs.promises);
 
 			const context = await this.requestService.request({ url: delta.url, callSite: NO_FETCH_TELEMETRY }, token);
 			await this.fileService.writeFile(URI.file(`${downloadPath}.tmp`), context.stream);
@@ -563,11 +570,11 @@ export class Win32UpdateService extends AbstractUpdateService implements IRelaun
 			const reason = error instanceof DeltaError ? `${error.code}: ${error.message}` : String(error);
 			this.logService.warn(`update#tryDeltaUpdate: the small update was not used (${reason}); downloading the full build`);
 			this.availableUpdate = undefined;
-			await pfs.Promises.rm(stagingDir).catch(() => { });
+			await removeStagedFolder(stagingDir, originalFs.promises).catch(() => { });
 			return false;
 		} finally {
 			if (workDir) {
-				await pfs.Promises.rm(workDir).catch(() => { });
+				await removeStagedFolder(workDir, originalFs.promises).catch(() => { });
 			}
 			await this.unlink(`${downloadPath}.tmp`);
 		}
@@ -592,6 +599,24 @@ export class Win32UpdateService extends AbstractUpdateService implements IRelaun
 			await this.unlink(flag);
 		} catch (error) {
 			this.logService.error('update#confirmUpdateStarted: could not confirm the update', error);
+		}
+	}
+
+	/**
+	 * Deletes the copies earlier updates left beside the app, about 900 MB each. It runs once per
+	 * start, before anything new is staged: staging an update waits for it.
+	 */
+	private async removeLeftovers(): Promise<void> {
+		try {
+			await this.lifecycleMainService.when(LifecycleMainPhase.Eventually);
+			const appDir = path.dirname(process.execPath);
+			const removed = await removeLeftoverStagings(path.dirname(appDir), path.basename(appDir), originalFs.promises,
+				(name, error) => this.logService.warn(`update#removeLeftovers: ${name} could not be deleted`, error));
+			if (removed.length > 0) {
+				this.logService.info(`update#removeLeftovers: deleted ${removed.join(', ')}`);
+			}
+		} catch (error) {
+			this.logService.warn('update#removeLeftovers: could not look for earlier copies', error);
 		}
 	}
 
@@ -849,7 +874,7 @@ export class Win32UpdateService extends AbstractUpdateService implements IRelaun
 		// A staged portable update goes away with its folder; the zip stays in the
 		// cache, where the next update's cleanup finds it.
 		if (this.availableUpdate.stagingDir) {
-			await pfs.Promises.rm(this.availableUpdate.stagingDir).catch(err => {
+			await removeStagedFolder(this.availableUpdate.stagingDir, originalFs.promises).catch(err => {
 				this.logService.warn('update#cancelPendingUpdate: failed to remove the staged folder', err);
 			});
 		}
