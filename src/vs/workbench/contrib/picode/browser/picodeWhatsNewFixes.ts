@@ -24,6 +24,18 @@ export interface IWhatsNewFix {
 export function whatsNewFixes(): readonly IWhatsNewFix[] {
 	return [
 		{
+			since: '5.1.8',
+			text: localize('picodeWhatsNew.fix.portableInstall', "**The portable version updates itself again.** It downloaded the new version and closed, but didn't install it or open again. It now installs it, keeps your data and opens when it finishes. If something goes wrong, it opens the version you had."),
+		},
+		{
+			since: '5.1.8',
+			text: localize('picodeWhatsNew.fix.chatModelsOnly', "**Only chat models in the model list.** Models that make images or classify text no longer show up among the ones you can chat with, and they stay saved when you change a provider."),
+		},
+		{
+			since: '5.1.8',
+			text: localize('picodeWhatsNew.fix.gentle560', "**A new version of Gentle AI.** With gentle-pi 5.6.0, your agents can write to other chats on this computer without asking you first, and code review, if you have it on, starts without asking either."),
+		},
+		{
 			since: '5.1.7',
 			text: localize('picodeWhatsNew.fix.updateLeftovers', "**Updates no longer take up disk space.** The portable version of PiCode could leave a copy of about 900 MB next to its folder after each update. It now deletes the ones it left and doesn't leave new ones."),
 		},
