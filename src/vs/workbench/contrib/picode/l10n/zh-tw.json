@@ -4340,6 +4340,8 @@
 	"picodeWhatsNew.fix.cutUpdate": "**中斷的更新不會再讓聊天一直等待。** PiCode 現在會在啟動時復原它，並告訴你正在處理。這可能需要幾分鐘。",
 	"picodeWhatsNew.fix.gentle550": "**Gentle AI 新版本。** 使用 gentle-pi 5.5.0 與 Gentle AI 5.4.0 時，只要仍有進展，代理就會繼續修正檢查找到的問題。",
 	"picodeWhatsNew.fix.oneMessaging": "**聊天之間傳訊息只保留一種方式。** PiCode 現在使用 Gentle AI 內建的方式，並移除 pi-intercom 套件。傳送前會徵求你的同意，/alias、/handover 與 /intercom-pool 已取消。",
+	"picodeWhatsNew.fix.updateLeftovers": "**更新不再佔用額外空間。** 可攜版 PiCode 每次更新後，可能會在自己的資料夾旁留下約 900 MB 的副本。現在它會刪除之前留下的副本，也不再留下新的。",
+	"picodeWhatsNew.fix.failureCause": "**更新失敗時會說明原因。** 如果套件、記憶引擎或內建代理無法更新，通知裡的「複製詳細資料」和「在 GitHub 上回報」現在會包含原因。其中不含你的資料夾、帳號和金鑰，傳送前你也可以先看一遍。",
 	"picodeWhatsNew.fix.memoryUpdate": "**記憶引擎又能正常更新了。** 更新過一次之後，後續更新可能會失敗。現在可以正常安裝，你的記憶也會保持不變。",
 	"picodeWhatsNew.fix.phoneConnectors": "**在手機上查看連接器。** PiCode Mobile 1.2 會顯示你已連接的應用程式，以及哪些需要重新登入。使用 Pro，還可以把 GitHub 和 Jira 的問題附加到訊息中。",
 	"picodeWhatsNew.fix.connectorsIcon": "**在 Editor 版面中一鍵開啟連接器。** 左側「擴充功能」下方的新圖示可開啟連接應用程式的頁面。",

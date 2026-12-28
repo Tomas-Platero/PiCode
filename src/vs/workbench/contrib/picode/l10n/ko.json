@@ -4340,6 +4340,8 @@
 	"picodeWhatsNew.fix.cutUpdate": "**중단된 업데이트 때문에 채팅이 계속 기다리는 일이 없어졌습니다.** 이제 PiCode가 시작할 때 업데이트를 되돌리고 그 사실을 알려 줍니다. 몇 분 걸릴 수 있습니다.",
 	"picodeWhatsNew.fix.gentle550": "**Gentle AI 새 버전.** gentle-pi 5.5.0과 Gentle AI 5.4.0에서는 진전이 있는 한 에이전트가 검토에서 발견한 문제를 계속 고칩니다.",
 	"picodeWhatsNew.fix.oneMessaging": "**채팅끼리 메시지를 보내는 방법이 하나가 되었습니다.** 이제 PiCode는 Gentle AI의 기능을 사용하고 pi-intercom 패키지를 제거합니다. 보내기 전에 허락을 구하며 /alias, /handover, /intercom-pool은 없어졌습니다.",
+	"picodeWhatsNew.fix.updateLeftovers": "**업데이트가 더 이상 공간을 차지하지 않아요.** 포터블 버전의 PiCode는 업데이트할 때마다 폴더 옆에 약 900MB의 복사본을 남길 수 있었어요. 이제 남아 있던 복사본을 지우고 새로 남기지 않아요.",
+	"picodeWhatsNew.fix.failureCause": "**업데이트가 실패하면 이유를 알려 줘요.** 패키지, 메모리 엔진 또는 내장 에이전트를 업데이트할 수 없을 때 알림의 ‘세부 정보 복사’와 ‘GitHub에 보고’에 이제 원인이 포함돼요. 폴더, 계정, 키는 들어가지 않고, 보내기 전에 내용을 읽어 볼 수 있어요.",
 	"picodeWhatsNew.fix.memoryUpdate": "**메모리 엔진이 다시 업데이트돼요.** 한 번 업데이트한 뒤에는 다음 업데이트가 실패할 수 있었어요. 이제 정상적으로 설치되고, 저장된 기억은 그대로 남아요.",
 	"picodeWhatsNew.fix.phoneConnectors": "**휴대폰에서도 커넥터를 볼 수 있어요.** PiCode Mobile 1.2에서 연결한 앱과 다시 로그인해야 하는 앱을 확인할 수 있어요. Pro를 쓰면 GitHub와 Jira 이슈를 메시지에 첨부할 수도 있어요.",
 	"picodeWhatsNew.fix.connectorsIcon": "**Editor 레이아웃에서 커넥터를 한 번에 열어요.** 왼쪽 확장 아래에 있는 새 아이콘으로 앱을 연결하는 페이지를 열 수 있어요.",
