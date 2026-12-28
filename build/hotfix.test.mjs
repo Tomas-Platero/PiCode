@@ -9,7 +9,7 @@
 
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { generateKeyPairSync } from 'node:crypto';
+import { createHash, generateKeyPairSync } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -226,6 +226,44 @@ describe('files a rebuild changes without changing what they do', () => {
 		const check = hotfix('check', '--old', oldDir, '--new', newDir, '--delta', out, ...vouch);
 		assert.equal(check.status, 0, check.stderr);
 		assert.match(check.stdout, /4 kept/);
+	});
+
+	/** Gentle AI as a build carries it: the program and the record of what it was built from. */
+	const gentle = (program, record = {}, { version = '5.4.0' } = {}) => ({
+		[`resources/gentle-ai/v${version}/gentle-ai.exe`]: program,
+		[`resources/gentle-ai/v${version}/integrity.json`]: `${JSON.stringify({
+			version, method: 'go-sumdb-source-build', binarySha256: createHash('sha256').update(program).digest('hex'),
+			moduleChecksum: 'h1:one', goVersion: 'go1.25.14', ...record,
+		})}\n`,
+	});
+	const gentleOld = makeBuild('gentle-old', { 'resources/app/product.json': product('1.0.7', 'aaaaaaaa'), ...gentle('built in gai-1gEIQA') });
+	const gentleArgs = (newDir, out) => ['--old', gentleOld, '--new', newDir, '--from', '0.4.0', '--to', '0.4.1', '--kind', 'hotfix', '--out', out];
+
+	test('Gentle AI compiled again from the same source stays as the person has it', () => {
+		const newDir = makeBuild('gentle-new', { 'resources/app/product.json': product('1.0.8', 'bbbbbbbb'), ...gentle('built in gai-Zk93xT') });
+		const out = join(root, 'delta-gentle');
+		const made = hotfix('make', ...gentleArgs(newDir, out));
+		assert.equal(made.status, 0, made.stderr);
+		const manifest = JSON.parse(readFileSync(join(out, 'manifest.json'), 'utf8'));
+		assert.deepEqual(manifest.files.map(file => file.path), ['resources/app/product.json'], 'neither the program nor its record travels');
+		const check = hotfix('check', '--old', gentleOld, '--new', newDir, '--delta', out);
+		assert.equal(check.status, 0, check.stderr);
+		assert.match(check.stdout, /2 kept/, 'the program and its record are kept together');
+	});
+
+	test('Gentle AI built from anything else, or not matching its record, needs the full download', () => {
+		for (const [name, files] of [
+			['source', gentle('built in gai-Zk93xT', { moduleChecksum: 'h1:two' })],
+			['compiler', gentle('built in gai-Zk93xT', { goVersion: 'go1.25.15' })],
+			['method', gentle('built in gai-Zk93xT', { method: 'signed-release' })],
+			['record', gentle('built in gai-Zk93xT', { binarySha256: 'f'.repeat(64) })],
+			['version', gentle('built in gai-Zk93xT', {}, { version: '5.4.1' })],
+			['unreadable', { ...gentle('built in gai-Zk93xT'), 'resources/gentle-ai/v5.4.0/integrity.json': 'not json' }],
+		]) {
+			const newDir = makeBuild(`gentle-${name}`, { 'resources/app/product.json': product('1.0.8', 'bbbbbbbb'), ...files });
+			const made = hotfix('make', ...gentleArgs(newDir, join(root, `delta-gentle-${name}`)));
+			assert.equal(made.status, 3, `${name}: ${made.stderr}`);
+		}
 	});
 
 	test('a real change hidden among the stamps still needs the full download', () => {

@@ -267,19 +267,57 @@ export function isRebuildNoise(path, oldBuffer, newBuffer, oldStamps, newStamps)
 	}
 }
 
+/** The Gentle AI program and its record, whatever version folder they are in. */
+const GENTLE_PROGRAM = /^resources\/gentle-ai\/v[^/]+\/gentle-ai\.exe$/;
+
+/** What a Gentle AI program was built from, or undefined when it does not match its own record. */
+async function gentleSource(directory, program, record) {
+	try {
+		const { binarySha256, ...source } = JSON.parse(await readFile(join(directory, record), 'utf8'));
+		if (source.method !== 'go-sumdb-source-build' || !source.moduleChecksum || !source.goVersion) {
+			return undefined;
+		}
+		return binarySha256 === await hashFile(join(directory, program)) ? JSON.stringify(source) : undefined;
+	} catch {
+		return undefined;
+	}
+}
+
+/**
+ * Gentle AI is compiled on every release inside a randomly named folder, and Go writes that
+ * folder into the program, so its bytes always differ. Its record says what it was built from:
+ * when only the program's own hash differs there, it is the same program. Both files are kept
+ * together, because the record names the program's hash.
+ */
+async function rebuiltGentle(oldDir, newDir, paths) {
+	const kept = [];
+	for (const program of paths) {
+		if (!GENTLE_PROGRAM.test(program)) {
+			continue;
+		}
+		const record = `${dirname(program)}/integrity.json`;
+		const [before, after] = await Promise.all([gentleSource(oldDir, program, record), gentleSource(newDir, program, record)]);
+		if (before !== undefined && before === after) {
+			kept.push(program, record);
+		}
+	}
+	return kept;
+}
+
 /**
  * The changed files outside what a small update may carry whose difference is rebuild noise, or
- * that the caller vouches were rebuilt from unchanged sources (`--rebuilt-unchanged`). The
- * person keeps their copy of each.
+ * that were rebuilt from unchanged sources: Gentle AI, proven by its record, and what the caller
+ * vouches for (`--rebuilt-unchanged`). The person keeps their copy of each.
  */
 async function keptFiles(diff, oldDir, newDir, rebuiltUnchanged) {
 	const [oldStamps, newStamps] = await Promise.all([buildStamps(oldDir), buildStamps(newDir)]);
+	const unchanged = [...rebuiltUnchanged, ...await rebuiltGentle(oldDir, newDir, diff.changed)];
 	const kept = [];
 	for (const path of diff.changed) {
 		if (isDeltaPathAllowed(path)) {
 			continue;
 		}
-		if (rebuiltUnchanged.includes(path)) {
+		if (unchanged.includes(path)) {
 			kept.push(path);
 			continue;
 		}
@@ -382,7 +420,7 @@ async function cmdCheck(flags) {
 		const [rebuilt, expected] = [await walk(work), await walk(newDir)];
 		await Promise.all([hashAll(rebuilt), hashAll(expected)]);
 		const problems = [];
-		const vouched = rebuiltUnchangedOf(flags);
+		const vouched = [...rebuiltUnchangedOf(flags), ...await rebuiltGentle(oldDir, newDir, expected.keys())];
 		const [oldStamps, newStamps] = await Promise.all([buildStamps(oldDir), buildStamps(newDir)]);
 		let kept = 0;
 		for (const [path, file] of expected) {
