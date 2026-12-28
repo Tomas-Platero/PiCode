@@ -12,7 +12,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import * as path from 'node:path';
 import { applyPiImport, applyVsCodeImport, scanPiProfile, scanVsCode, type ImportChoice, type ImportOutcome, type SourceCatalog } from './import-catalog';
 import { externalProfileDir, importProfile, scanExternalProfile, type ImportReport, type ImportSelection, type ProfilePreview } from './profile-import';
-import { NO_KEY_PLACEHOLDER, projectDeclaration } from './declarations';
+import { isChatModelEntry, NO_KEY_PLACEHOLDER, projectDeclaration } from './declarations';
 import { probeEndpoint, type EndpointProbe } from './endpoint';
 import { externalSdkEntry } from './piLocate';
 import { ensureProfilePackages } from './packages-install';
@@ -109,7 +109,7 @@ export function profileProviders(paths: SetupPaths): ProviderFacts[] {
 	for (const [id, raw] of Object.entries(providers)) {
 		const entry = typeof raw === 'object' && raw !== null && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
 		const models = Array.isArray(entry['models'])
-			? entry['models'].flatMap(model => {
+			? entry['models'].filter(isChatModelEntry).flatMap(model => {
 				const value = typeof model === 'string' ? model : typeof model === 'object' && model !== null ? (model as Record<string, unknown>)['id'] : undefined;
 				return typeof value === 'string' && value.length > 0 ? [value] : [];
 			})

@@ -18,7 +18,7 @@
 
 import assert from 'assert';
 import { test } from 'node:test';
-import { mergeModelsFile, NO_KEY_PLACEHOLDER, withKeyPlaceholders, type ModelDraft } from '../src/declarations.ts';
+import { isChatModelEntry, mergeModelsFile, NO_KEY_PLACEHOLDER, withKeyPlaceholders, type ModelDraft } from '../src/declarations.ts';
 
 const EXISTING = {
 	providers: {
@@ -104,4 +104,20 @@ test('mergeModelsFile drops the placeholder once the provider is given a real ke
 	const provider = (merged['providers'] as Record<string, Record<string, unknown>>)['omni'];
 	assert.strictEqual(provider['apiKey'], undefined);
 	assert.strictEqual(provider['authHeader'], true);
+});
+
+test('only entries without a type, or typed chat, are models to chat with', () => {
+	assert.deepStrictEqual(
+		[{ id: 'a' }, { id: 'a', type: 'chat' }, 'a', { id: 'a', type: 'image' }, { id: 'a', type: 'classifier' }].map(isChatModelEntry),
+		[true, true, true, false, false],
+	);
+});
+
+test('mergeModelsFile keeps the image and decision models a draft cannot name', () => {
+	const image = { id: 'paint', type: 'image', api: 'openai-images' };
+	const decision = { id: 'm1', type: 'classifier' };
+	const existing = { providers: { omni: { baseUrl: 'https://e/v1', api: 'openai-completions', models: [{ id: 'm1', reasoning: true }, image, decision] } } };
+	const merged = mergeModelsFile(existing, { id: 'omni', baseUrl: 'https://e/v1', api: 'openai-completions' }, [{ id: 'm1' }, { id: 'paint' }]);
+	const providers = merged['providers'] as Record<string, { models: unknown }>;
+	assert.deepStrictEqual(providers['omni'].models, [{ id: 'm1', reasoning: true }, image, decision]);
 });
