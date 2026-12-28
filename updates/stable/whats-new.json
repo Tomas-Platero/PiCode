@@ -1,6 +1,10 @@
 {
 	"versions": [
 		{
+			"version": "5.1.6",
+			"notes": "### ✨ New\n\n- **Connectors on your phone.** PiCode Mobile 1.2 shows your connected apps and whether any needs you to sign in again. With Pro, you can also attach GitHub and Jira issues to a message.\n\n### 🐛 Fixed\n\n- **The memory engine updates again.** After one update, the next ones could stop with \"could not be updated\". They now install normally, and your memories stay as they are."
+		},
+		{
 			"version": "5.1.5",
 			"notes": "### 🐛 Fixed\n\n- **Connectors in one click in the Editor layout.** A new icon on the left, below Extensions, opens the page where you connect your apps. It's also in the View menu.\n- **New icons appear in their place.** After an update, an icon added to the left bar no longer jumps to the top."
 		},
@@ -115,10 +119,6 @@
 		{
 			"version": "3.1.27",
 			"notes": "### 🐛 Fixed\n\n- cloud sync keeps working in PiCode 3.1.27\n- accept a ref that still arrives framed as an ETag\n- cloud sync rejected the ref it had stored with ETag quotes"
-		},
-		{
-			"version": "3.1.26",
-			"notes": "### 🐛 Fixed\n\n- Gentle AI updates can no longer break PiCode in PiCode 3.1.26"
 		}
 	]
 }
