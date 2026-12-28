@@ -69,7 +69,8 @@ To add a folder to the list you have to change `DELTA_ALLOWED_PREFIXES` in
 | the zip is cut off or corrupted | SHA-256 check of the zip and of every file, before and after copying it |
 | it's applied halfway | it's applied on a **copy** of the installation, not on the open one; if anything fails, the copy is deleted and nothing happened |
 | Windows doesn't let open files be changed | the change is made with the app closed, by a script that waits for it to finish |
-| the new version doesn't start | the script doesn't delete the previous one until the new one **proves it started**; if it doesn't within about 3 minutes, it kills it and **puts the previous one back with the profile** |
+| the new version doesn't start | the script doesn't delete the previous one until the new one **proves it started**; if it doesn't within about 3 minutes, it closes it (only what runs from that folder, never another PiCode) and **puts the previous one back with the profile** |
+| the folder can't be moved (another program is using it) | the script tries for about 30 seconds and then **opens the version that was there**: PiCode never stays closed |
 | the portable profile (`data/`) | it's never in the zip and is always kept |
 
 The proof that the new version started is: the script leaves an `update-verify`; the editor,
@@ -145,6 +146,20 @@ full update then used a new `<app>.update-<timestamp>` of about 900 MB, and the 
 emptying the folder, was never used on those computers. Since 5.1.7 it is deleted with `original-fs`
 ([`archiveStaging.ts`](../src/vs/platform/update/node/archiveStaging.ts)), and PiCode clears earlier copies once
 per start. `<app>.old` and `<app>.bad` are left alone: they can still hold the profile.
+
+## 🔁 The script that changes the folder
+
+[`archiveSwapScript.ts`](../src/vs/platform/update/electron-main/archiveSwapScript.ts). Three conditions, each one
+measured on Windows, and without any of them a portable update downloads and never installs:
+
+- **It outlives the editor.** Windows closes the editor's children when it quits. The script is started through a
+  hidden `cmd` with `start /b`, which leaves it outside that group and opens no window.
+- **It works from outside the app.** The editor's working folder is the app folder; a script that inherits it stops
+  Windows from moving that folder.
+- **It lives beside the app** (`picode-update-<pid>.cmd`), not in the temporary folder, because a portable copy keeps
+  its own in `data/tmp`. It deletes itself when it finishes.
+
+Copies up to 5.1.7 carry the earlier script, so they need one last manual download.
 
 ## ⚠️ Known limits
 
