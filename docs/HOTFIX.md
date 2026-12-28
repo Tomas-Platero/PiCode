@@ -130,6 +130,15 @@ dependency / pi / identity changes (rejected), tampered file, original different
 signature (missing, tampered, from another key) and the folder change script on Windows, both
 when the new version starts and when it doesn't.
 
+## 🧹 Copies left behind
+
+A portable update is prepared in `<app>.update`, next to the app. Until 5.1.6 PiCode could never delete that
+folder: Electron's own `fs` takes the `node_modules.asar` inside for a folder and always answers EBUSY. Every
+full update then used a new `<app>.update-<timestamp>` of about 900 MB, and the small update, which starts by
+emptying the folder, was never used on those computers. Since 5.1.7 it is deleted with `original-fs`
+([`archiveStaging.ts`](../src/vs/platform/update/node/archiveStaging.ts)), and PiCode clears earlier copies once
+per start. `<app>.old` and `<app>.bad` are left alone: they can still hold the profile.
+
 ## ⚠️ Known limits
 
 - **Only the portable version** receives the small zip. The installed one (Inno) updates with its

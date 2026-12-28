@@ -28,6 +28,7 @@ import { isCheckedPackage } from './reviewed-packages';
 import { execFile } from 'node:child_process';
 import { cacheKey, cachedModels, storeModels, type CacheEntry } from './models-cache';
 import { withProductEnv } from './product-env';
+import { failureReason } from './failure-details';
 import { l10n } from './l10n.ts';
 
 /* ------------------------------------------------------------------ *
@@ -402,16 +403,6 @@ export interface InstallContext {
 /** How long pi may take to install one package before the run is cut. */
 const INSTALL_TIMEOUT_MS = 180_000;
 
-/** The stderr line the failure message carries, or nothing when pi said nothing usable. */
-function lastMeaningfulLine(text: string): string | undefined {
-	const lines = text.split(/\r?\n/).map(line => line.trim()).filter(line => line.length > 0);
-	const last = lines[lines.length - 1];
-	if (last === undefined) {
-		return undefined;
-	}
-	return last.length > 200 ? `${last.slice(0, 200)}…` : last;
-}
-
 /**
  * One install, run now.
  *
@@ -441,7 +432,7 @@ async function runInstall(rawTarget: string, context: InstallContext): Promise<I
 		return { ok: false, message: l10n.t('Package {0} could not be installed ({1}).', target, error instanceof Error ? error.message : String(error)) };
 	}
 	if (!outcome.ok) {
-		const reason = lastMeaningfulLine(outcome.stderr);
+		const reason = failureReason(outcome.stderr);
 		return {
 			ok: false,
 			message: reason === undefined

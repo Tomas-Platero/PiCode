@@ -86,6 +86,7 @@ import { gentleAgents } from './gentle-agents-store';
 import { disposeResumedSessions } from './sessions-resume';
 import { readInternalPiVersion, registerSetupCommands } from './onboarding';
 import { registerPendingExtensions } from './import-extensions';
+import { failureDetails } from './failure-details';
 import { ensureGentleCompatibility, ensureProfilePackages, pinInstalledProductDependencies } from './packages-install';
 import { LEFT_BEHIND_PACKAGE_NAMES } from './left-behind-packages';
 import { packageWarning } from './package-warnings';
@@ -2588,14 +2589,14 @@ async function installedCompatibilityVersions(profileDir: string): Promise<Recor
 }
 
 /** An unrelated npm install must not float PiCode's own packages. */
-async function updateUnmanagedPackage(source: string, profileDir: string): Promise<{ ok: boolean; message: string }> {
+async function updateUnmanagedPackage(source: string, profileDir: string, log: (line: string) => void = report): Promise<{ ok: boolean; message: string }> {
 	try {
 		pinInstalledProductDependencies(profileDir);
 		const result = await updatePackage(source, { npmProject: npmProjectFor(source, profileDir), npmCli: locateNpmCli() });
 		pinInstalledProductDependencies(profileDir);
 		return result;
 	} catch (error) {
-		report(`Could not protect installed product packages: ${String(error)}`);
+		log(`Could not protect installed product packages: ${String(error)}`);
 		return { ok: false, message: vscode.l10n.t('Package {0} could not be updated.', source) };
 	}
 }
@@ -2672,20 +2673,49 @@ async function gatherUpdateCandidates(tested: unknown, installed: Readonly<Recor
 	return candidates;
 }
 
+/** The PiCode version, as the person knows it; the editor's own number is a different one. */
+function picodeVersion(): string | undefined {
+	try {
+		const product: unknown = JSON.parse(fs.readFileSync(path.join(vscode.env.appRoot, 'product.json'), 'utf8'));
+		return isRecord(product) && typeof product['picodeVersion'] === 'string' ? product['picodeVersion'] : undefined;
+	} catch {
+		return undefined;
+	}
+}
+
+/** The user and computer names, which can show up in what a command prints. */
+function personalNames(): string[] {
+	const names = [os.hostname(), path.basename(os.homedir())];
+	try {
+		names.push(os.userInfo().username);
+	} catch {
+		// Without a user entry the other two are enough.
+	}
+	return names;
+}
+
 /**
  * A failure the person can act on: the message, plus a way to copy what happened or report it on GitHub.
- * Only the message, the editor version and the system go out; no paths, accounts or chat text.
+ * The details carry `cause`, what the update logged, without paths, accounts, keys or chat text
+ * (`failure-details.ts`). GitHub opens with the report filled in, and the person decides whether to send it.
  */
-async function showFailureWithHelp(message: string): Promise<void> {
+async function showFailureWithHelp(message: string, cause: readonly string[]): Promise<void> {
 	const copy = vscode.l10n.t('Copy details');
 	const reportIssue = vscode.l10n.t('Report on GitHub');
-	const details = [message, '', `${vscode.env.appName} · editor ${vscode.version} · ${process.platform} ${process.arch}`, new Date().toISOString()].join('\n');
+	const version = picodeVersion();
+	const details = failureDetails({
+		message,
+		cause,
+		environment: [`${vscode.env.appName}${version === undefined ? '' : ` ${version}`} · editor ${vscode.version} · ${process.platform} ${process.arch}`],
+		names: personalNames(),
+		at: new Date(),
+	});
 	const choice = await vscode.window.showWarningMessage(message, copy, reportIssue);
 	if (choice === copy) {
 		await vscode.env.clipboard.writeText(details);
 		void vscode.window.showInformationMessage(vscode.l10n.t('Copied. Paste it wherever you need to share it.'));
 	} else if (choice === reportIssue) {
-		const url = `https://github.com/Tomas-Platero/PiCode/issues/new?title=${encodeURIComponent(message.slice(0, 120))}&body=${encodeURIComponent(`What happened:\n\n${details}\n`)}`;
+		const url = `https://github.com/Tomas-Platero/PiCode/issues/new?title=${encodeURIComponent(details.split('\n', 1)[0]!.slice(0, 120))}&body=${encodeURIComponent(`What happened:\n\n${details}\n`)}`;
 		await vscode.env.openExternal(vscode.Uri.parse(url));
 	}
 }
@@ -2736,12 +2766,18 @@ function registerUpdateChecks(context: vscode.ExtensionContext): void {
 	 * gently, without asking for anything.
 	 */
 	const runUpdateFlow = async (quiet = false): Promise<boolean> => {
+		// What this run logged, for the person who wants to copy or report a failure.
+		const cause: string[] = [];
+		const note = (line: string): void => {
+			cause.push(line);
+			report(line);
+		};
 		const tell = (message: string): void => {
 			if (quiet) {
 				report(`updates: the automatic update stopped (${message})`);
 				showUpdatesNotice(readUpdatesSnapshot(context.globalState));
 			} else {
-				void showFailureWithHelp(message);
+				void showFailureWithHelp(message, cause);
 			}
 		};
 		// The check is quiet with the machine's pi in force, but a snapshot from before a runtime switch
@@ -2782,7 +2818,7 @@ function registerUpdateChecks(context: vscode.ExtensionContext): void {
 			const updated = await runRecoverableRuntimeUpdate(profileDir, piRuntimeDir(), runtime.installed, runtime.latest, async () => {
 				result = await runPiUpdate({ testedVersions: tested, installedVersions: installed, version: runtime.latest, cliEntry, runtimeDir: piRuntimeDir(), profileDir, npmCli: locateNpmCli() });
 				return result.ok;
-			}, report);
+			}, note);
 			if (!updated) {
 				tell(result?.message ?? vscode.l10n.t('PiCode could not update its agent.'));
 				return false;
@@ -2790,14 +2826,14 @@ function registerUpdateChecks(context: vscode.ExtensionContext): void {
 			try {
 				ensureGentleCompatibility(profileInForce());
 			} catch (error) {
-				report(`gentle-pi compatibility fix failed: ${String(error)}`);
+				note(`gentle-pi compatibility fix failed: ${String(error)}`);
 				tell(vscode.l10n.t('Package {0} could not be updated.', 'gentle-pi'));
 				return false;
 			}
 		}
 		for (const target of piPackages) {
 			const source = `npm:${target.name}`;
-			const result = await updateUnmanagedPackage(source, profileInForce());
+			const result = await updateUnmanagedPackage(source, profileInForce(), note);
 			if (!result.ok) {
 				tell(result.message);
 				return false;
@@ -2805,13 +2841,13 @@ function registerUpdateChecks(context: vscode.ExtensionContext): void {
 			try {
 				ensureGentleCompatibility(profileInForce());
 			} catch (error) {
-				report(`gentle-pi compatibility fix failed: ${String(error)}`);
+				note(`gentle-pi compatibility fix failed: ${String(error)}`);
 				tell(vscode.l10n.t('Package {0} could not be updated.', 'gentle-pi'));
 				return false;
 			}
 		}
 		if (products.length > 0) {
-			const result = await updateProductPackages(products);
+			const result = await updateProductPackages(products, note);
 			if (!result.ok) {
 				tell(result.message);
 				return false;
@@ -2819,14 +2855,14 @@ function registerUpdateChecks(context: vscode.ExtensionContext): void {
 		}
 		if (engine !== undefined) {
 			// The owner already said Update: the engine's own question is answered yes.
-			const result = await updateEngine({ profileDir: profileInForce(), home: os.homedir(), currentVersion: engine.installed, testedVersions: tested, installedVersions: installed, confirm: async () => true, progress: line => report(`updates: ${line}`) });
+			const result = await updateEngine({ profileDir: profileInForce(), home: os.homedir(), currentVersion: engine.installed, testedVersions: tested, installedVersions: installed, confirm: async () => true, progress: line => note(`updates: ${line}`) });
 			if (!result.ok) {
 				tell(vscode.l10n.t('PiCode: the memory engine was not updated. {0}', result.message));
 				return false;
 			}
 			// The old engine keeps serving until it is restarted: do it now, so the update takes effect.
 			if (result.restart === true) {
-				const restart = await restartMemory(line => report(`updates: ${line}`), profileInForce());
+				const restart = await restartMemory(line => note(`updates: ${line}`), profileInForce());
 				engineRestarted = restart === 'restarted';
 				if (restart === 'failed') { tell(vscode.l10n.t('Package {0} could not be updated.', vscode.l10n.t('Memory engine'))); return false; }
 			}
@@ -3680,11 +3716,12 @@ function isPinnedSource(source: string): boolean {
  * which the package installer keeps from then on. If the install fails the declaration is put back,
  * so pi never finds a version declared that is not on disk.
  */
-async function updateProductPackages(targets: readonly { readonly name: string; readonly latest: string }[]): Promise<{ ok: boolean; message: string }> {
+async function updateProductPackages(targets: readonly { readonly name: string; readonly latest: string }[], log: (line: string) => void = report): Promise<{ ok: boolean; message: string }> {
 	const tested = await fetchTestedVersions();
 	const profileDir = profileDirectory(requireProfileUri());
 	const installed = await installedCompatibilityVersions(profileDir);
 	if (targets.length > 1 || targets.some(target => !isProductPackage(target.name) || compatibleTestedVersion(tested, target.name, installed) !== target.latest)) {
+		log(`Not an update PiCode tested with what is installed: ${targets.map(target => `${target.name} ${installed[target.name] ?? 'unknown'} -> ${target.latest}`).join(', ')}`);
 		return { ok: false, message: vscode.l10n.t('PiCode could not update {0}. The previous versions stay in use.', targets.map(target => target.name).join(', ')) };
 	}
 	const settingsFile = path.join(profileDir, 'settings.json');
@@ -3709,7 +3746,7 @@ async function updateProductPackages(targets: readonly { readonly name: string; 
 	const recovery = targets
 		.map(target => ({ name: target.name, from: installed[target.name], to: target.latest }))
 		.filter((item): item is { name: string; from: string; to: string } => typeof item.from === 'string' && item.from.length > 0);
-	return updateProductPackagesWithRecovery(profileDir, settingsFile, text, recovery, moved);
+	return updateProductPackagesWithRecovery(profileDir, settingsFile, text, recovery, moved, log);
 }
 
 /**
@@ -3726,15 +3763,17 @@ async function updateProductPackagesWithRecovery(
 	text: string,
 	recovery: readonly { name: string; from: string; to: string }[],
 	moved: readonly string[],
+	log: (line: string) => void,
 ): Promise<{ ok: boolean; message: string }> {
 	const ok = await runRecoverableNpmUpdate(profileDir, recovery, async () => {
 		resetChatSession();
 		forgetPiRuntime();
 		fs.writeFileSync(settingsFile, text);
-		const outcome = await ensureProfilePackages({ profileDir, runtimeRoot: piRuntimeRoot(distributionRoot(requireProfileUri())), npmCli: locateNpmCli(), log: report });
+		const outcome = await ensureProfilePackages({ profileDir, runtimeRoot: piRuntimeRoot(distributionRoot(requireProfileUri())), npmCli: locateNpmCli(), log });
 		return outcome.failed === 0 && outcome.rejected.length === 0;
-	}, report);
+	}, log);
 	if (!ok) {
+		log(`Versions: ${recovery.map(item => `${item.name} ${item.from} -> ${item.to}`).join(', ')}`);
 		// An earlier update that no chat has confirmed yet blocks a new one: say so, it fixes itself with a message.
 		const waiting = await pendingNpmRecovery(profileDir).catch(() => undefined);
 		if (waiting !== undefined && waiting.length > 0) {

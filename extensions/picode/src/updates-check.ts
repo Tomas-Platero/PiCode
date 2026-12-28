@@ -20,6 +20,7 @@
  */
 
 import { execFile } from 'node:child_process';
+import { failureReason } from './failure-details';
 import { l10n } from './l10n.ts';
 import { npmRunEnv, planNpmRun } from './npm-run';
 import { isTestedUpdate } from './tested-versions';
@@ -376,16 +377,6 @@ export const PI_RUNTIME_PACKAGE = '@earendil-works/pi-coding-agent';
 /** How long each half of the update may run — the runtime and then every package, so a generous leash. */
 export const UPDATE_TIMEOUT_MS = 300_000;
 
-/** The stderr line the failure message carries, or nothing when pi said nothing usable. */
-function lastMeaningfulLine(text: string): string | undefined {
-	const lines = text.split(/\r?\n/).map(line => line.trim()).filter(line => line.length > 0);
-	const last = lines.at(-1);
-	if (last === undefined) {
-		return undefined;
-	}
-	return last.length > 200 ? `${last.slice(0, 200)}…` : last;
-}
-
 /**
  * One update of everything pi owns, run now.
  *
@@ -409,7 +400,7 @@ export async function runPiUpdate(context: UpdateRunContext): Promise<{ ok: bool
 		return { ok: false, message: l10n.t('PiCode could not update its agent.') };
 	}
 	const failed = (outcome: SpawnOutcome, plain: string, withReason: (reason: string) => string): { ok: boolean; message: string } => {
-		const reason = lastMeaningfulLine(outcome.stderr);
+		const reason = failureReason(outcome.stderr);
 		return { ok: false, message: reason === undefined ? plain : withReason(reason) };
 	};
 	const run = async (spawn: SpawnFn): Promise<{ ok: boolean; message: string }> => {

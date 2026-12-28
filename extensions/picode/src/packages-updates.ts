@@ -55,6 +55,7 @@ import { npmRunEnv, planNpmRun } from './npm-run';
 import { isProductPackage } from './product-packages';
 import { compatibleTestedVersion } from './tested-versions';
 import { compareVersions, fetchNpmLatest, isComparableVersion, type FetchFn } from './updates-check';
+import { failureReason } from './failure-details';
 import { l10n } from './l10n.ts';
 
 /* ------------------------------------------------------------------ *
@@ -320,16 +321,6 @@ export function packageUpdateArgs(name: string): string[] {
 	return ['install', '--save', '--no-audit', '--no-fund', `${name}@latest`];
 }
 
-/** The stderr line the failure message carries, or nothing when npm said nothing usable. */
-function lastMeaningfulLine(text: string): string | undefined {
-	const lines = text.split(/\r?\n/).map(line => line.trim()).filter(line => line.length > 0);
-	const last = lines.at(-1);
-	if (last === undefined) {
-		return undefined;
-	}
-	return last.length > 200 ? `${last.slice(0, 200)}…` : last;
-}
-
 /**
  * One update of one package, run now, on the profile in force.
  *
@@ -363,7 +354,7 @@ export async function updatePackage(source: string, context: PackageUpdateContex
 			shell: plan.shell,
 		});
 		if (!outcome.ok) {
-			const reason = lastMeaningfulLine(outcome.stderr);
+			const reason = failureReason(outcome.stderr);
 			return {
 				ok: false,
 				message: reason === undefined

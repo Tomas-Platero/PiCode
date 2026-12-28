@@ -1397,6 +1397,8 @@
 	"picodeSafeCopiesDesc": "Keep a copy in the cloud of the files PiCode changes, so you can get them back on any computer. Files with keys or passwords stay on this one. Part of PiCode Pro.",
 	"picodeCloudMemorySetting": "Your memory on every computer (Pro)",
 	"picodeCloudMemoryDesc": "Everything in your memory travels to your other computers, including the messages you've written to PiCode and to other AI tools that share it. Part of PiCode Pro.",
+	"picodeWhatsNew.fix.updateLeftovers": "**Updates no longer take up disk space.** The portable version of PiCode could leave a copy of about 900 MB next to its folder after each update. It now deletes the ones it left and doesn't leave new ones.",
+	"picodeWhatsNew.fix.failureCause": "**Failed updates say why.** If a package, the memory engine or the built-in agent can't be updated, \"Copy details\" and \"Report on GitHub\" in the notice now include the cause. Your folders, accounts and keys are left out, and you can read the report before sending it.",
 	"picodeWhatsNew.fix.memoryUpdate": "**The memory engine updates again.** After one update, the next ones could stop with \"could not be updated\". They now install normally, and your memories stay as they are.",
 	"picodeWhatsNew.fix.phoneConnectors": "**Connectors on your phone.** PiCode Mobile 1.2 shows your connected apps and whether any needs you to sign in again. With Pro, you can also attach GitHub and Jira issues to a message.",
 	"picodeWhatsNew.fix.connectorsIcon": "**Connectors in one click in the Editor layout.** A new icon on the left, below Extensions, opens the page where you connect your apps.",

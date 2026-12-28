@@ -4340,6 +4340,8 @@
 	"picodeWhatsNew.fix.cutUpdate": "**Přerušená aktualizace už nenechá chat čekat.** PiCode ji teď vrátí zpět při spuštění a dá vám o tom vědět. Může to trvat několik minut.",
 	"picodeWhatsNew.fix.gentle550": "**Nová verze Gentle AI.** S gentle-pi 5.5.0 a Gentle AI 5.4.0 agenti opravují, co kontrola najde, dokud se posouvají dál.",
 	"picodeWhatsNew.fix.oneMessaging": "**Jeden způsob, jak si chaty posílají zprávy.** PiCode teď používá ten od Gentle AI a balíček pi-intercom odstraňuje. Před odesláním se vás zeptá na svolení a příkazy /alias, /handover a /intercom-pool už nejsou.",
+	"picodeWhatsNew.fix.updateLeftovers": "**Aktualizace už nezabírají místo navíc.** Přenosná verze PiCode mohla po každé aktualizaci nechat vedle své složky kopii o velikosti asi 900 MB. Teď smaže ty, které zůstaly, a nové už nenechává.",
+	"picodeWhatsNew.fix.failureCause": "**Nepovedená aktualizace řekne proč.** Když nejde aktualizovat balíček, paměťový engine nebo vestavěný agent, „Kopírovat podrobnosti“ a „Nahlásit na GitHubu“ teď obsahují příčinu. Vaše složky, účty a klíče v hlášení nejsou a před odesláním si ho můžete přečíst.",
 	"picodeWhatsNew.fix.memoryUpdate": "**Paměťový engine se zase aktualizuje.** Po jedné aktualizaci mohly ty další skončit hláškou, že se nepodařily. Teď se nainstalují normálně a vaše vzpomínky zůstanou, jak byly.",
 	"picodeWhatsNew.fix.phoneConnectors": "**Konektory v telefonu.** PiCode Mobile 1.2 ukazuje vaše připojené aplikace a to, jestli se do některé musíte znovu přihlásit. S Pro můžete ke zprávě také připojit issues z GitHubu a Jiry.",
 	"picodeWhatsNew.fix.connectorsIcon": "**Konektory jedním kliknutím v rozvržení Editor.** Nová ikona vlevo, pod Rozšířeními, otevře stránku, kde připojíte své aplikace.",

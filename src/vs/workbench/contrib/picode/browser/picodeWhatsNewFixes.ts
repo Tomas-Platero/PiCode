@@ -24,6 +24,14 @@ export interface IWhatsNewFix {
 export function whatsNewFixes(): readonly IWhatsNewFix[] {
 	return [
 		{
+			since: '5.1.7',
+			text: localize('picodeWhatsNew.fix.updateLeftovers', "**Updates no longer take up disk space.** The portable version of PiCode could leave a copy of about 900 MB next to its folder after each update. It now deletes the ones it left and doesn't leave new ones."),
+		},
+		{
+			since: '5.1.7',
+			text: localize('picodeWhatsNew.fix.failureCause', "**Failed updates say why.** If a package, the memory engine or the built-in agent can't be updated, \"Copy details\" and \"Report on GitHub\" in the notice now include the cause. Your folders, accounts and keys are left out, and you can read the report before sending it."),
+		},
+		{
 			since: '5.1.6',
 			text: localize('picodeWhatsNew.fix.phoneConnectors', "**Connectors on your phone.** PiCode Mobile 1.2 shows your connected apps and whether any needs you to sign in again. With Pro, you can also attach GitHub and Jira issues to a message."),
 		},

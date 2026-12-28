@@ -30,6 +30,7 @@ import { readFile, rm, writeFile } from 'node:fs/promises';
 import * as path from 'node:path';
 import { parsePackageSource, projectPackageScope, userPackageScope, type PackageScope, type PiPackage } from './packages-data';
 import type { InstallContext, InstallResult, SpawnOptions, SpawnOutcome } from './packages-registry';
+import { failureReason } from './failure-details';
 import { l10n } from './l10n.ts';
 
 /* ------------------------------------------------------------------ *
@@ -405,16 +406,6 @@ function defaultSpawn(file: string, args: readonly string[], options: SpawnOptio
 	});
 }
 
-/** The stderr line the failure message carries, or nothing when pi said nothing usable. */
-function lastMeaningfulLine(text: string): string | undefined {
-	const lines = text.split(/\r?\n/).map(line => line.trim()).filter(line => line.length > 0);
-	const last = lines[lines.length - 1];
-	if (last === undefined) {
-		return undefined;
-	}
-	return last.length > 200 ? `${last.slice(0, 200)}…` : last;
-}
-
 /** How long pi may take to remove one package before the run is cut — the installer's leash. */
 const REMOVE_TIMEOUT_MS = 180_000;
 
@@ -488,7 +479,7 @@ export async function removePackage(rawSource: string, context: InstallContext):
 		return { ok: false, message: l10n.t('Package {0} could not be removed ({1}).', source, error instanceof Error ? error.message : String(error)) };
 	}
 	if (!outcome.ok) {
-		const reason = lastMeaningfulLine(outcome.stderr);
+		const reason = failureReason(outcome.stderr);
 		// pi refuses a source the settings no longer declare. After one successful removal —
 		// or a click on a row the page has not refreshed yet — that is the removal having
 		// already happened, and saying "could not be removed" would read as the opposite of
