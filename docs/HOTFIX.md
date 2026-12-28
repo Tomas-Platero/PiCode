@@ -149,11 +149,13 @@ per start. `<app>.old` and `<app>.bad` are left alone: they can still hold the p
 
 ## 🔁 The script that changes the folder
 
-[`archiveSwapScript.ts`](../src/vs/platform/update/electron-main/archiveSwapScript.ts). Three conditions, each one
+[`archiveSwapScript.ts`](../src/vs/platform/update/electron-main/archiveSwapScript.ts). Four conditions, each one
 measured on Windows, and without any of them a portable update downloads and never installs:
 
-- **It outlives the editor.** Windows closes the editor's children when it quits. The script is started through a
-  hidden `cmd` with `start /b`, which leaves it outside that group and opens no window.
+- **It outlives the editor.** Windows closes the editor's children when it quits, so PowerShell starts the
+  script through the Windows shell, hidden, which leaves it outside that group.
+- **It inherits nothing open.** Electron keeps files of its own folder open and a plain child inherits them, so the
+  script itself stopped Windows from moving the folder. The Windows shell passes none on.
 - **It works from outside the app.** The editor's working folder is the app folder; a script that inherits it stops
   Windows from moving that folder.
 - **It lives beside the app** (`picode-update-<pid>.cmd`), not in the temporary folder, because a portable copy keeps

@@ -21,7 +21,17 @@ import { archiveSwapCommand, archiveSwapScript, archiveSwapScriptPath } from '..
 
 const HOTFIX = join(dirname(fileURLToPath(import.meta.url)), 'hotfix.mjs');
 const root = mkdtempSync(join(tmpdir(), 'picode-hotfix-test-'));
-after(() => rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 }));
+after(async () => {
+	// The last console of a swap test can take a moment to let go of its folder.
+	for (let tries = 0; tries < 20; tries++) {
+		try {
+			rmSync(root, { recursive: true, force: true });
+			return;
+		} catch {
+			await new Promise(resolve => setTimeout(resolve, 500));
+		}
+	}
+});
 
 function write(base, file, content) {
 	const target = join(base, file);
@@ -338,6 +348,10 @@ describe('the swap script (Windows)', { skip: process.platform !== 'win32' || !p
 			process.exit(status ?? 1);`;
 		const started = spawnSync(process.execPath, ['-e', starter], { stdio: 'ignore', timeout: 30000 }); // no pipes: the script would hold them
 		assert.equal(started.status, 0);
+		finished(app, script, onPending);
+	}
+
+	function finished(app, script, onPending = () => { }) {
 		for (let tries = 0; tries < 240 && existsSync(script); tries++) {
 			if (existsSync(join(app, 'update-verify'))) {
 				onPending();
@@ -369,13 +383,32 @@ describe('the swap script (Windows)', { skip: process.platform !== 'win32' || !p
 	});
 
 	test('a folder with accents and symbols in its name is replaced too', () => {
-		const { app, script } = scenario(true, 'José & co! 100% (ñ)');
+		const { app, script } = scenario(true, 'José & co! 100% (ñ) [1]');
 		// A real program that ends at once: Windows cannot open a `.cmd` under such a path.
 		cpSync(join(process.env.SystemRoot, 'System32', 'where.exe'), join(`${app}.update`, 'PiCode.exe'));
 		writeFileSync(script, readFileSync(script, 'utf8').replace('EXE=PiCode.cmd', 'EXE=PiCode.exe'));
 		swap(app, script, () => writeFileSync(join(app, 'data', '.update-ok'), 'ok'));
 		assert.equal(readFileSync(join(app, 'version.txt'), 'utf8'), 'new');
 		assert.equal(readFileSync(join(app, 'data/profile.txt'), 'utf8'), 'the owner\'s settings');
+	});
+
+	test('files the editor keeps open inside its folder do not stop the swap', () => {
+		const { app, script, base } = scenario(true);
+		const { command, args, options } = archiveSwapCommand(script);
+		// Electron's own files are open and inheritable, which Node cannot reproduce: 19 is
+		// shared for reading and writing, and inheritable.
+		const starter = join(base, 'starter.ps1');
+		writeFileSync(starter, `$ErrorActionPreference = 'Stop'
+$held = New-Object IO.FileStream('${join(app, 'version.txt')}', [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]19)
+$info = New-Object Diagnostics.ProcessStartInfo('${command}', '${args.map(arg => arg.includes(' ') ? `"${arg}"` : arg).join(' ').replaceAll("'", "''")}')
+$info.UseShellExecute = $false; $info.CreateNoWindow = $true; $info.WorkingDirectory = '${options.cwd}'
+[Diagnostics.Process]::Start($info).WaitForExit()
+$held.Close()
+`);
+		const started = spawnSync(command, ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', starter], { stdio: 'ignore', timeout: 30000 });
+		assert.equal(started.status, 0);
+		finished(app, script);
+		assert.equal(readFileSync(join(app, 'version.txt'), 'utf8'), 'new');
 	});
 
 	test('when the folder cannot be moved, the old build is opened again', () => {

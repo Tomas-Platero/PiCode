@@ -974,7 +974,7 @@ export class Win32UpdateService extends AbstractUpdateService implements IRelaun
 			const swap = archiveSwapCommand(scriptPath);
 			const started = spawnSync(swap.command, swap.args, swap.options);
 			if (started.status !== 0) {
-				throw started.error ?? new Error(`cmd.exe ended with ${started.status}`);
+				throw started.error ?? new Error(`the swap could not be launched (${started.status})`);
 			}
 		} catch (error) {
 			this.logService.error('update#doQuitAndInstall: the swap could not be started, opening this version again', error);

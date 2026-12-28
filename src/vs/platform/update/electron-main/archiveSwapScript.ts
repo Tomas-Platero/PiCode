@@ -13,23 +13,30 @@ export interface IArchiveSwapCommand {
 }
 
 /**
- * How the swap script is started, so that it outlives the editor without showing a console.
+ * How the swap script is started, so that it outlives the editor without holding its folder.
  *
- * Windows closes a child of the editor when the editor quits (Node keeps its children in a job that
- * ends with it), and `detached` avoids that at the price of a visible console: next to it Windows
- * ignores `windowsHide`, and every tool the script runs opens an empty window. A child of that child
- * is outside the job, so a hidden `cmd` starts the script with `start /b`, which shares its hidden
- * console, and ends. Run it with `spawnSync`: when it returns, the script no longer depends on the editor.
+ * A plain child fails twice. Windows closes it when the editor quits (Node keeps its children in a
+ * job that ends with it), and it inherits the files Electron keeps open inside the app folder, so the
+ * script itself stops Windows from moving that folder. `detached` solves only the first, and shows a
+ * console. So PowerShell starts it through the shell, which passes no open files on, in a hidden
+ * window. Run it with `spawnSync`: when it returns, the script no longer depends on the editor.
  *
  * `cwd` is the folder above the app. The editor's own working folder is the app folder, and Windows
  * refuses to move a folder some process is working in.
  */
 export function archiveSwapCommand(scriptPath: string): IArchiveSwapCommand {
 	return {
-		command: 'cmd.exe',
+		command: join(process.env['SystemRoot'] ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'),
 		// By name, not by path: `cmd` reads symbols such as `&` in a path, and the name has none. With
 		// `.\\`, because Windows can be set not to run programs from the working folder by name alone.
-		args: ['/d', '/c', 'start', '/b', 'cmd.exe', '/d', '/c', `.\\${basename(scriptPath)}`],
+		args: ['-NoProfile', '-NonInteractive', '-Command', [
+			`$start = New-Object Diagnostics.ProcessStartInfo('cmd.exe', '/d /c .\\${basename(scriptPath)}')`,
+			// Through the shell. Not `Start-Process`, which cannot start in a folder with brackets in its name.
+			'$start.UseShellExecute = $true',
+			`$start.WindowStyle = 'Hidden'`,
+			'$start.WorkingDirectory = [Environment]::CurrentDirectory',
+			'[void][Diagnostics.Process]::Start($start)',
+		].join('; ')],
 		options: { windowsHide: true, stdio: 'ignore', cwd: dirname(scriptPath) },
 	};
 }

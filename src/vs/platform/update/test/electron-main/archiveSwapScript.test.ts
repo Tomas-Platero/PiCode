@@ -20,7 +20,6 @@ suite('ArchiveSwapScript', () => {
 		const { args, options } = archiveSwapCommand(script);
 		assert.strictEqual(script, join(parent, 'picode-update-42.cmd'));
 		assert.deepStrictEqual(options, { windowsHide: true, stdio: 'ignore', cwd: parent });
-		assert.deepStrictEqual(args.slice(2, 4), ['start', '/b']);
-		assert.strictEqual(args.at(-1), '.\\picode-update-42.cmd');
+		assert.match(args.at(-1) ?? '', /'\/d \/c \.\\picode-update-42\.cmd'.*UseShellExecute = \$true.*'Hidden'/);
 	});
 });
