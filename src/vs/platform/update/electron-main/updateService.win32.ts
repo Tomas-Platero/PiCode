@@ -3,7 +3,7 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import { ChildProcess, spawn } from 'child_process';
+import { ChildProcess, spawn, spawnSync } from 'child_process';
 import { app } from 'electron';
 import { unlinkSync, writeFileSync } from 'fs';
 import { cp, mkdir, mkdtemp, readFile, unlink } from 'fs/promises';
@@ -41,7 +41,7 @@ import { removeLeftoverStagings, removeStagedFolder } from '../node/archiveStagi
 import { applyDelta, DeltaError, readManifest } from '../node/deltaPackage.js';
 import { AbstractUpdateService, createUpdateURL, IUpdateURLOptions } from './abstractUpdateService.js';
 import { getRelaunchArguments } from './updateRelaunchArguments.js';
-import { archiveSwapScript, archiveSwapSpawnOptions } from './archiveSwapScript.js';
+import { archiveSwapCommand, archiveSwapScript, archiveSwapScriptPath } from './archiveSwapScript.js';
 import { isInnoSetupInstall } from './win32UpdateType.js';
 
 interface IAvailableUpdate {
@@ -500,19 +500,13 @@ export class Win32UpdateService extends AbstractUpdateService implements IRelaun
 		}
 	}
 
-	/** The last step of staging, shared by the full and the small update: the swap script and the pending state. */
+	/** The last step of staging, shared by the full and the small update: checks it and leaves it pending. */
 	private async finishArchiveStaging(packagePath: string, appDir: string, stagingDir: string): Promise<void> {
 		const exeName = path.basename(process.execPath);
 		if (!await pfs.Promises.exists(path.join(stagingDir, exeName))) {
 			throw new Error(`the update does not carry ${exeName}`);
 		}
-		// The script must live OUTSIDE both folders it moves. Inside the staged one, the swap
-		// moves the file out from under the running script, Windows can no longer read the next
-		// line and the update stops half done (measured: the profile is never moved back and the
-		// editor is never started).
-		const scriptPath = path.join(await this.cachePath, `swap-${process.pid}.cmd`);
-		await pfs.Promises.writeFile(scriptPath, archiveSwapScript(appDir, stagingDir, exeName, process.pid));
-		this.availableUpdate = { packagePath, updateFilePath: scriptPath, stagingDir };
+		this.availableUpdate = { packagePath, stagingDir };
 		this.logService.info(`update#prepareArchiveUpdate: the portable update is staged in ${stagingDir}`);
 	}
 
@@ -928,9 +922,8 @@ export class Win32UpdateService extends AbstractUpdateService implements IRelaun
 		// The portable build has no installer to run: the staged copy is swapped in
 		// by its script once this process quits, and the new build starts itself.
 		// The swap script carries the relaunch; quitting is all this side does.
-		if (getUpdateType() === UpdateType.Archive && this.availableUpdate.stagingDir && this.availableUpdate.updateFilePath) {
-			this.logService.info(`update#doQuitAndInstall - swapping the portable build from ${this.availableUpdate.stagingDir}`);
-			spawn('cmd.exe', ['/c', this.availableUpdate.updateFilePath], archiveSwapSpawnOptions()).unref();
+		if (getUpdateType() === UpdateType.Archive && this.availableUpdate.stagingDir) {
+			this.startArchiveSwap(this.availableUpdate.stagingDir);
 			return;
 		}
 
@@ -968,6 +961,24 @@ export class Win32UpdateService extends AbstractUpdateService implements IRelaun
 					env: { ...process.env, __COMPAT_LAYER: 'RunAsInvoker' }
 				});
 			}
+		}
+	}
+
+	/** Written only now, so an update that is never applied leaves no script beside the app. */
+	private startArchiveSwap(stagingDir: string): void {
+		const appDir = path.dirname(process.execPath);
+		const scriptPath = archiveSwapScriptPath(appDir, process.pid);
+		this.logService.info(`update#doQuitAndInstall - swapping the portable build from ${stagingDir}`);
+		try {
+			writeFileSync(scriptPath, archiveSwapScript(appDir, stagingDir, path.basename(process.execPath), process.pid));
+			const swap = archiveSwapCommand(scriptPath);
+			const started = spawnSync(swap.command, swap.args, swap.options);
+			if (started.status !== 0) {
+				throw started.error ?? new Error(`the swap could not be launched (${started.status})`);
+			}
+		} catch (error) {
+			this.logService.error('update#doQuitAndInstall: the swap could not be started, opening this version again', error);
+			app.relaunch();
 		}
 	}
 

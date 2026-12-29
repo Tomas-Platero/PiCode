@@ -8,7 +8,7 @@
  */
 
 import assert from 'node:assert/strict';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { createHash, generateKeyPairSync } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -17,11 +17,21 @@ import { after, before, describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { isDeltaPathAllowed, validateManifest } from '../src/vs/platform/update/node/deltaPackage.ts';
-import { archiveSwapScript } from '../src/vs/platform/update/electron-main/archiveSwapScript.ts';
+import { archiveSwapCommand, archiveSwapScript, archiveSwapScriptPath } from '../src/vs/platform/update/electron-main/archiveSwapScript.ts';
 
 const HOTFIX = join(dirname(fileURLToPath(import.meta.url)), 'hotfix.mjs');
 const root = mkdtempSync(join(tmpdir(), 'picode-hotfix-test-'));
-after(() => rmSync(root, { recursive: true, force: true }));
+after(async () => {
+	// The last console of a swap test can take a moment to let go of its folder.
+	for (let tries = 0; tries < 20; tries++) {
+		try {
+			rmSync(root, { recursive: true, force: true });
+			return;
+		} catch {
+			await new Promise(resolve => setTimeout(resolve, 500));
+		}
+	}
+});
 
 function write(base, file, content) {
 	const target = join(base, file);
@@ -308,28 +318,52 @@ describe('the swap script (Windows)', { skip: process.platform !== 'win32' || !p
 	let counter = 0;
 
 	/** A fake installation: `PiCode.cmd` stands in for the executable. */
-	function scenario(newBuildIsHealthy) {
-		const base = join(root, `swap-${counter++}`);
+	function scenario(newBuildIsHealthy, folder = 'swap') {
+		const base = join(root, `${folder}-${counter++}`);
 		const app = join(base, 'app');
 		const staging = join(base, 'app.update');
-		write(app, 'PiCode.cmd', '@echo off\r\necho old> "%~dp0old-started.txt"\r\n');
+		write(app, 'PiCode.cmd', '@echo off\r\necho old> "%~dp0old-started.txt"\r\nexit\r\n');
 		write(app, 'version.txt', 'old');
 		write(app, 'data/profile.txt', 'the owner\'s settings');
 		write(staging, 'version.txt', 'new');
 		write(staging, 'PiCode.cmd', newBuildIsHealthy
-			? '@echo off\r\nif exist "%~dp0update-verify" (\r\n  if not exist "%~dp0data" mkdir "%~dp0data"\r\n  echo ok> "%~dp0data\\.update-ok"\r\n  del "%~dp0update-verify"\r\n)\r\n'
-			: '@echo off\r\nrem a build that never comes up\r\n');
-		const script = join(base, 'update.cmd');
-		writeFileSync(script, archiveSwapScript(app, staging, 'PiCode.cmd', 4999999, 2));
+			? '@echo off\r\nif exist "%~dp0update-verify" (\r\n  if not exist "%~dp0data" mkdir "%~dp0data"\r\n  echo ok> "%~dp0data\\.update-ok"\r\n  del "%~dp0update-verify"\r\n)\r\nexit\r\n'
+			: '@echo off\r\nrem a build that never comes up\r\nexit\r\n');
+		const script = archiveSwapScriptPath(app, counter);
+		writeFileSync(script, archiveSwapScript(app, staging, 'PiCode.cmd', 4999999, newBuildIsHealthy ? 20 : 2));
 		return { base, app, script };
 	}
 
 	const sleep = ms => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 
+	/**
+	 * Runs the script the way the editor does: started by a process that then quits, whose working
+	 * folder is the folder being replaced (on Windows the editor always moves into its own folder).
+	 * The script deletes itself when it is done.
+	 */
+	function swap(app, script, onPending = () => { }) {
+		const { command, args, options } = archiveSwapCommand(script);
+		const starter = `process.chdir(${JSON.stringify(app)});
+			const { status } = require('node:child_process').spawnSync(${JSON.stringify(command)}, ${JSON.stringify(args)}, ${JSON.stringify(options)});
+			process.exit(status ?? 1);`;
+		const started = spawnSync(process.execPath, ['-e', starter], { stdio: 'ignore', timeout: 30000 }); // no pipes: the script would hold them
+		assert.equal(started.status, 0);
+		finished(app, script, onPending);
+	}
+
+	function finished(app, script, onPending = () => { }) {
+		for (let tries = 0; tries < 240 && existsSync(script); tries++) {
+			if (existsSync(join(app, 'update-verify'))) {
+				onPending();
+			}
+			sleep(500);
+		}
+		assert.equal(existsSync(script), false, 'the script finished and deleted itself');
+	}
+
 	test('a build that comes up replaces the old one and keeps the profile', () => {
 		const { app, script, base } = scenario(true);
-		const result = spawnSync('cmd.exe', ['/c', script], { encoding: 'utf8', timeout: 90000 });
-		assert.equal(result.status, 0, result.stdout + result.stderr);
+		swap(app, script);
 		assert.equal(readFileSync(join(app, 'version.txt'), 'utf8'), 'new');
 		assert.equal(readFileSync(join(app, 'data/profile.txt'), 'utf8'), 'the owner\'s settings');
 		assert.equal(existsSync(`${app}.old`), false, 'the old build is cleaned up once the new one proved itself');
@@ -339,14 +373,76 @@ describe('the swap script (Windows)', { skip: process.platform !== 'win32' || !p
 
 	test('a build that never comes up is replaced by the old one, profile included', () => {
 		const { app, script } = scenario(false);
-		const result = spawnSync('cmd.exe', ['/c', script], { encoding: 'utf8', timeout: 90000 });
-		assert.equal(result.status, 1, result.stdout + result.stderr);
+		swap(app, script);
 		assert.equal(readFileSync(join(app, 'version.txt'), 'utf8'), 'old', 'the old build is back');
 		assert.equal(readFileSync(join(app, 'data/profile.txt'), 'utf8'), 'the owner\'s settings');
 		sleep(1500); // the old build is started again by the script
 		assert.equal(existsSync(join(app, 'old-started.txt')), true, 'and it was started');
 		assert.equal(existsSync(`${app}.bad`), false);
 		assert.equal(existsSync(`${app}.old`), false);
+	});
+
+	test('a folder with accents and symbols in its name is replaced too', () => {
+		const { app, script } = scenario(true, 'José & co! 100% (ñ) [1]');
+		// A real program that ends at once: Windows cannot open a `.cmd` under such a path.
+		cpSync(join(process.env.SystemRoot, 'System32', 'where.exe'), join(`${app}.update`, 'PiCode.exe'));
+		writeFileSync(script, readFileSync(script, 'utf8').replace('EXE=PiCode.cmd', 'EXE=PiCode.exe'));
+		swap(app, script, () => writeFileSync(join(app, 'data', '.update-ok'), 'ok'));
+		assert.equal(readFileSync(join(app, 'version.txt'), 'utf8'), 'new');
+		assert.equal(readFileSync(join(app, 'data/profile.txt'), 'utf8'), 'the owner\'s settings');
+	});
+
+	test('files the editor keeps open inside its folder do not stop the swap', () => {
+		const { app, script, base } = scenario(true);
+		const { command, args, options } = archiveSwapCommand(script);
+		// Electron's own files are open and inheritable, which Node cannot reproduce: 19 is
+		// shared for reading and writing, and inheritable.
+		const starter = join(base, 'starter.ps1');
+		writeFileSync(starter, `$ErrorActionPreference = 'Stop'
+$held = New-Object IO.FileStream('${join(app, 'version.txt')}', [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]19)
+$info = New-Object Diagnostics.ProcessStartInfo('${command}', '${args.map(arg => arg.includes(' ') ? `"${arg}"` : arg).join(' ').replaceAll("'", "''")}')
+$info.UseShellExecute = $false; $info.CreateNoWindow = $true; $info.WorkingDirectory = '${options.cwd}'
+[Diagnostics.Process]::Start($info).WaitForExit()
+$held.Close()
+`);
+		const started = spawnSync(command, ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', starter], { stdio: 'ignore', timeout: 30000 });
+		assert.equal(started.status, 0);
+		finished(app, script);
+		assert.equal(readFileSync(join(app, 'version.txt'), 'utf8'), 'new');
+	});
+
+	test('when the folder cannot be moved, the old build is opened again', () => {
+		const { app, script } = scenario(true);
+		writeFileSync(script, readFileSync(script, 'utf8').replace('lss 30', 'lss 2'));
+		// Something outside the editor keeps working inside the folder.
+		const holder = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60000)'], { cwd: app, stdio: 'ignore' });
+		try {
+			swap(app, script);
+			sleep(1500);
+			assert.equal(readFileSync(join(app, 'version.txt'), 'utf8'), 'old');
+			assert.equal(existsSync(join(app, 'old-started.txt')), true, 'nobody is left with a closed editor');
+			assert.equal(existsSync(`${app}.update`), true);
+		} finally {
+			holder.kill();
+		}
+	});
+
+	test('going back closes only the build that failed, never another copy with the same name', () => {
+		const { app, script } = scenario(false);
+		const lines = readFileSync(script, 'utf8');
+		assert.doesNotMatch(lines, /taskkill/i);
+		// Another copy, running from its own folder, under the name the script is told to close.
+		const other = join(dirname(app), 'other');
+		mkdirSync(other);
+		cpSync(process.execPath, join(other, 'PiCode.exe'));
+		const running = spawn(join(other, 'PiCode.exe'), ['-e', 'setTimeout(() => {}, 120000)'], { stdio: 'ignore' });
+		try {
+			swap(app, script);
+			assert.equal(readFileSync(join(app, 'version.txt'), 'utf8'), 'old');
+			process.kill(running.pid, 0); // throws when it is gone
+		} finally {
+			running.kill();
+		}
 	});
 });
 

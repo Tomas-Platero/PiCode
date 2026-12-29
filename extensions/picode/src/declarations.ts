@@ -243,6 +243,14 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /**
+ * Whether a `models.json` entry is a model to chat with. The same list can declare decision and
+ * image models (`"type": "classifier"` or `"image"`); without a type, it is a chat model.
+ */
+export function isChatModelEntry(entry: unknown): boolean {
+	return !isRecord(entry) || entry['type'] === undefined || entry['type'] === 'chat';
+}
+
+/**
  * `models.json` with this provider written into it, keeping every other provider.
  *
  * A merge and not a replacement: the owner may have several connected, and rewriting the file
@@ -273,20 +281,27 @@ export function mergeModelsFile(existing: unknown, draft: ProviderDraft, models:
 	const previousModels = previous !== undefined && Array.isArray(previous['models']) ? previous['models'] : [];
 	const previousModelById = new Map<string, Record<string, unknown>>();
 	for (const entry of previousModels) {
-		if (isRecord(entry) && typeof entry['id'] === 'string') {
+		if (isRecord(entry) && typeof entry['id'] === 'string' && isChatModelEntry(entry)) {
 			previousModelById.set(entry['id'], entry);
 		}
 	}
+	// The draft only knows chat models, so the others the owner declared are kept as they are.
+	const otherModels = previousModels.filter(entry => !isChatModelEntry(entry));
+	const otherIds = new Set(otherModels.flatMap(entry => isRecord(entry) ? [entry['id']] : []));
 	providers[draft.id] = {
 		baseUrl: draft.baseUrl,
 		api: draft.api,
 		...(apiKey === undefined || apiKey.length === 0 ? {} : { apiKey }),
 		...(authHeader ? { authHeader: true } : {}),
-		models: models.map(model => ({
-			...(previousModelById.get(model.id) ?? {}),
-			id: model.id,
-			...(model.name === undefined ? {} : { name: model.name }),
-		})),
+		models: [
+			// An earlier version listed the others as chat models, so a draft can still name one.
+			...models.filter(model => previousModelById.has(model.id) || !otherIds.has(model.id)).map(model => ({
+				...(previousModelById.get(model.id) ?? {}),
+				id: model.id,
+				...(model.name === undefined ? {} : { name: model.name }),
+			})),
+			...otherModels,
+		],
 	};
 	root.providers = providers;
 	return root;

@@ -21,7 +21,7 @@ import { changeReviewMode, readReviewMode, REVIEW_MODE_COMMAND, REVIEW_MODE_SET_
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { agentRoots, coalesce, discoverAgents, discoverSkills, nodeFs, skillRoots, type ResourceRoot } from './customizations';
-import { declarationsFromSetting, fillKeylessProviders, isRecord, projectDeclaration } from './declarations';
+import { declarationsFromSetting, fillKeylessProviders, isChatModelEntry, isRecord, projectDeclaration } from './declarations';
 import { memoryBinary, memoryEnabled, restartMemory, startMemory, stopStartedMemory } from './engram-activation';
 import { CONTROL_PANEL_PARTS_COMMAND, CONTROL_PANEL_PROCESSES_COMMAND, CONTROL_PANEL_STOP_COMMAND, folderBytes, readInstalledPackages, readPanelProcesses, stopPanelProcess } from './control-panel';
 import { STARTUP_STATUS_COMMAND, startupStatus } from './startup-status';
@@ -245,7 +245,7 @@ function toChatInformation(models: PiModelsFile): vscode.LanguageModelChatInform
 	const out: vscode.LanguageModelChatInformation[] = [];
 	for (const [providerId, provider] of Object.entries(models.providers ?? {})) {
 		for (const model of provider.models ?? []) {
-			if (typeof model.id !== 'string' || model.id.length === 0) {
+			if (typeof model.id !== 'string' || model.id.length === 0 || !isChatModelEntry(model)) {
 				continue;
 			}
 			out.push({
@@ -2344,7 +2344,7 @@ const provider: vscode.LanguageModelChatProvider = {
 				`Model ${model.id} points at a provider that is not declared in PiCode's profile.`,
 			);
 		}
-		const modelApi = entry.models?.find(candidate => candidate.id === modelId)?.api ?? entry.api;
+		const modelApi = entry.models?.find(candidate => candidate.id === modelId && isChatModelEntry(candidate))?.api ?? entry.api;
 
 		// The key is kept in `auth.json` for providers connected through pi's own login, and
 		// in `models.json` for an endpoint declared by hand. Both are read; the value never
