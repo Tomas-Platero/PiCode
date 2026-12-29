@@ -59,6 +59,7 @@ Si algo cambia en el proyecto, se actualiza la frase o se añade una nueva, pero
 * **Antes de escribir o traducir cualquier texto que lea una persona** (botones, avisos, ajustes, errores, *What's New*, la release, la web o los correos) **se lee [`docs/ESCRIBIR.md`](docs/ESCRIBIR.md)** y se sigue.
 * **En corto:** el título dice qué es, sin preguntas ni eslóganes; después, qué puedes hacer ahora, los límites y dónde está. Cada idioma se escribe de nuevo, como lo diría alguien de allí.
 * **Si el dueño corrige un texto,** la lección se apunta en esa guía.
+* **Humanizado, en cada idioma** (*"la parte visible para el usuario tiene que estar humanizado para su lenguaje"*, 2026-12-29): vale para *What's New*, el editor, la web y lo que PiCode escribe en pantalla. Antes de darlo por bueno se pasa por las skills `humanizer` y `castilian-humanizer`.
 
 ### En pantalla se dice PiCode, no pi
 >
