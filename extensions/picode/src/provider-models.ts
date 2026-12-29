@@ -241,9 +241,16 @@ export function removeProviderFromProfile(profileDir: string, providerId: string
  * NaN's chat entries are written into the profile's `models.json` under the provider, where pi
  * composes them onto gentle-pi's provider: the same address, the same stored key, the same stream.
  *
- * Only entries the service marks as `mode: "chat"` are taken: NaN also lists voice, embeddings,
- * image and video entries, and those are not models a chat can pick.
+ * NaN also lists voice, embeddings, image and video entries, and those are not models a chat can
+ * pick. Only the kinds known not to chat are left out: a model that takes text and also sees images,
+ * or one of a kind the service adds later, stays in the list.
  */
+
+/** The service's `mode` values for models that cannot hold a conversation. */
+const NAN_MODES_WITHOUT_CHAT: ReadonlySet<string> = new Set([
+	'audio_speech', 'audio_transcription', 'embedding', 'image_edit', 'image_generation',
+	'moderation', 'ocr', 'rerank', 'video_generation',
+]);
 
 export const NAN_BASE_URL = 'https://api.nan.builders/v1';
 
@@ -317,9 +324,8 @@ function thinkingLevelMapOf(raw: unknown): Record<string, string | null> | undef
 /**
  * The chat models of NaN's `/v1/models` answer.
  *
- * Nothing is invented: an id, a name and the numbers the service sent. A row the service did not
- * mark as chat (or marked as something else) is skipped. Rows without a `mode` are taken as chat
- * because that is what the endpoint listed before it had one.
+ * Nothing is invented: an id, a name and the numbers the service sent. A row whose
+ * `mode` cannot chat is skipped; one without a `mode`, or with a `mode` not known here, is kept.
  */
 export function parseNanChatModels(payload: unknown): NanChatModel[] {
 	const rows = isRecord(payload) && Array.isArray(payload['data']) ? payload['data'] : [];
@@ -334,12 +340,12 @@ export function parseNanChatModels(payload: unknown): NanChatModel[] {
 			continue;
 		}
 		const mode = typeof row['mode'] === 'string' ? row['mode'] : undefined;
-		if (mode !== undefined && mode !== 'chat') {
+		if (mode !== undefined && NAN_MODES_WITHOUT_CHAT.has(mode)) {
 			continue;
 		}
 		seen.add(id);
 		const thinkingLevelMap = thinkingLevelMapOf(row['reasoning_effort_levels']);
-		const api = nanResponsesApiOf(row['function_calling_endpoints']);
+		const api = nanResponsesApiOf(row['function_calling_endpoints']) ?? (mode === 'responses' ? 'openai-responses' : undefined);
 		const label = typeof row['display_name'] === 'string' && row['display_name'].trim().length > 0 ? row['display_name'].trim() : id;
 		models.push({
 			id,

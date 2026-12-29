@@ -108,8 +108,8 @@ test('mergeModelsFile drops the placeholder once the provider is given a real ke
 
 test('only entries without a type, or typed chat, are models to chat with', () => {
 	assert.deepStrictEqual(
-		[{ id: 'a' }, { id: 'a', type: 'chat' }, 'a', { id: 'a', type: 'image' }, { id: 'a', type: 'classifier' }].map(isChatModelEntry),
-		[true, true, true, false, false],
+		[{ id: 'a' }, { id: 'a', type: 'chat' }, 'a', { id: 'a', input: ['text', 'image'] }, { id: 'a', type: 'image' }, { id: 'a', type: 'classifier' }].map(isChatModelEntry),
+		[true, true, true, true, false, false],
 	);
 });
 

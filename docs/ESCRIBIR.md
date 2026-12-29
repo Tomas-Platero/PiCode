@@ -88,6 +88,10 @@ Nothing about how it was broken inside.
 - Titles that talk to the reader instead of naming the thing. «Le pides algo y sigues a lo tuyo» is
   «Varios agentes a la vez»; «También sirve para escribir código tú» is «Dos diseños: Agent y Editor».
   This also applies to promo text, not only the app (2026-12-13).
+- Package names and version numbers. «Con gentle-pi 5.6.0…» is «con la nueva versión de Gentle AI», and only
+  after saying what changes.
+- Titles that only announce a version. «Nueva versión de Gentle AI» is «Mensajes entre chats sin pedirte
+  permiso» (2026-12-29).
 
 ## 🌍 In each language
 
@@ -116,9 +120,10 @@ How languages are stored and checked: [`IDIOMAS.md`](IDIOMAS.md).
 
 ## 🔍 Before calling it good
 
-1. Read only the title: do you know what it is?
-2. Read it aloud: would a person say it?
-3. Is it true, with its limits and the place where it is?
-4. Could it sit in VS Code's or Linear's notes without clashing?
-5. Does it say the same in the app, the website, the release page and the email images?
-6. `node build/l10n.mjs check`, and check in the app that it isn't cut off.
+1. Pass it through the `humanizer` skill (English) or `castilian-humanizer` (Spanish).
+2. Read only the title: do you know what it is?
+3. Read it aloud: would a person say it?
+4. Is it true, with its limits and the place where it is?
+5. Could it sit in VS Code's or Linear's notes without clashing?
+6. Does it say the same in the app, the website, the release page and the email images?
+7. `node build/l10n.mjs check`, and check in the app that it isn't cut off.

@@ -3154,7 +3154,8 @@ async function settleUpdatesBeforeStart(extensionUri: vscode.Uri, log: (line: st
 			void vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: vscode.l10n.t('Undoing an update that did not finish. This can take a few minutes…') }, () => done);
 		});
 		if (restored.length > 0) {
-			void vscode.window.showWarningMessage(vscode.l10n.t('We went back to the previous version of {0} because the new one didn\'t work with PiCode.', restored.join(', ')));
+			log(`update recovery: an unfinished update of ${restored.join(', ')} was undone`);
+			void vscode.window.showInformationMessage(vscode.l10n.t('An agent update didn\'t finish, so PiCode went back to the version you had. You can update again whenever you want.'));
 		}
 	} catch (error) {
 		// The first message tries again and says what went wrong.

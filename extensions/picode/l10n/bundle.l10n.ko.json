@@ -709,6 +709,7 @@
 	"Waiting for your answer": "답변을 기다리는 중",
 	"Waiting to start": "시작 대기",
 	"We went back to the previous version of {0} because the new one didn't work with PiCode.": "새 버전이 PiCode에서 작동하지 않아 {0}을(를) 이전 버전으로 되돌렸어요.",
+	"An agent update didn't finish, so PiCode went back to the version you had. You can update again whenever you want.": "에이전트 업데이트가 끝나지 않아서 PiCode가 쓰던 버전으로 되돌렸어요. 원할 때 다시 업데이트할 수 있어요.",
 	"What it did": "한 일",
 	"What should they answer?": "무엇을 답하게 할까요?",
 	"What’s new": "새로운 기능",

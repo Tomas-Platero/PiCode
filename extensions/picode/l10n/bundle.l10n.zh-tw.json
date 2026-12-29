@@ -709,6 +709,7 @@
 	"Waiting for your answer": "正在等你回覆",
 	"Waiting to start": "等待開始",
 	"We went back to the previous version of {0} because the new one didn't work with PiCode.": "由於新版本無法與 PiCode 搭配使用，我們已將 {0} 回復為上一個版本。",
+	"An agent update didn't finish, so PiCode went back to the version you had. You can update again whenever you want.": "代理的更新沒有完成，所以 PiCode 恢復了你原本的版本。你可以隨時再次更新。",
 	"What it did": "它做了什麼",
 	"What should they answer?": "它們應該如何回答？",
 	"What’s new": "新增內容",

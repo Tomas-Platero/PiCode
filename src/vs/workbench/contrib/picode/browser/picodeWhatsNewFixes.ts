@@ -25,15 +25,19 @@ export function whatsNewFixes(): readonly IWhatsNewFix[] {
 	return [
 		{
 			since: '5.1.8',
-			text: localize('picodeWhatsNew.fix.portableInstall', "**The portable version updates itself again.** It downloaded the new version and closed, but didn't install it or open again. It now installs it, keeps your data and opens when it finishes. If something goes wrong, it opens the version you had."),
+			text: localize('picodeWhatsNew.fix.portableInstall', "**The portable version updates itself again.** When you updated, PiCode closed and didn't come back with the new version. Now it updates, keeps your data and opens again when it finishes. If something goes wrong, it opens the version you had."),
 		},
 		{
 			since: '5.1.8',
-			text: localize('picodeWhatsNew.fix.chatModelsOnly', "**Only chat models in the model list.** Models that make images or classify text no longer show up among the ones you can chat with, and they stay saved when you change a provider."),
+			text: localize('picodeWhatsNew.fix.chatModelsOnly', "**Models for other uses, out of the chat list.** If a model is set up for something else, like creating images, it no longer shows up when you choose one to chat with. Chat models that can also see images are still there."),
 		},
 		{
 			since: '5.1.8',
-			text: localize('picodeWhatsNew.fix.gentle560', "**A new version of Gentle AI.** With gentle-pi 5.6.0, your agents can write to other chats on this computer without asking you first, and code review, if you have it on, starts without asking either."),
+			text: localize('picodeWhatsNew.fix.gentle560', "**Messages between chats without asking you.** Your agents can now write to other chats on this computer without asking you first. If you have code review on, it also starts without asking. Both come with the new version of Gentle AI."),
+		},
+		{
+			since: '5.1.8',
+			text: localize('picodeWhatsNew.fix.updateCutShort', "**A clearer message when an update is cut short.** If you close PiCode while its agent is updating, it goes back to the version you had when you open it again. The message used to say the new version didn't work. It now says the update didn't finish and that you can update again."),
 		},
 		{
 			since: '5.1.7',

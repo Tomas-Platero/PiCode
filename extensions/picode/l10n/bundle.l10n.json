@@ -709,6 +709,7 @@
 	"Waiting for your answer": "Waiting for your answer",
 	"Waiting to start": "Waiting to start",
 	"We went back to the previous version of {0} because the new one didn't work with PiCode.": "We went back to the previous version of {0} because the new one didn't work with PiCode.",
+	"An agent update didn't finish, so PiCode went back to the version you had. You can update again whenever you want.": "An agent update didn't finish, so PiCode went back to the version you had. You can update again whenever you want.",
 	"What it did": "What it did",
 	"What should they answer?": "What should they answer?",
 	"What’s new": "What’s new",

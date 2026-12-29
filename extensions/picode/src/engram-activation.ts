@@ -306,7 +306,7 @@ export function startMemory(profileDir: string, log: (line: string) => void): vo
 async function startMemoryAttempt(profileDir: string, log: (line: string) => void, attempt: number): Promise<void> {
 	try {
 		const resumed = await recoverEngineOnStartup(profileDir, userEngineBinary(os.homedir()), () => startMemoryReady(profileDir, log));
-		if (resumed) { void vscode.window.showWarningMessage(vscode.l10n.t('We went back to the previous version of {0} because the new one didn\'t work with PiCode.', vscode.l10n.t('Memory engine'))); }
+		if (resumed) { void vscode.window.showInformationMessage(vscode.l10n.t('An agent update didn\'t finish, so PiCode went back to the version you had. You can update again whenever you want.')); }
 	} catch (error) {
 		if (error instanceof RecoveryBusyError && attempt < 120) {
 			await new Promise<void>(resolve => setTimeout(resolve, 1000));
