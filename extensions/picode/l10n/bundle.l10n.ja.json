@@ -709,6 +709,7 @@
 	"Waiting for your answer": "あなたの返答を待っています",
 	"Waiting to start": "開始待ち",
 	"We went back to the previous version of {0} because the new one didn't work with PiCode.": "新しいバージョンがPiCodeで動作しなかったため、{0}を以前のバージョンに戻しました。",
+	"An agent update didn't finish, so PiCode went back to the version you had. You can update again whenever you want.": "エージェントの更新が最後まで終わらなかったため、PiCode は元のバージョンに戻しました。いつでももう一度更新できます。",
 	"What it did": "実行内容",
 	"What should they answer?": "何を答えさせますか？",
 	"What’s new": "新機能",

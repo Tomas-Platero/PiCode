@@ -709,6 +709,7 @@
 	"Waiting for your answer": "Aspetta la tua risposta",
 	"Waiting to start": "In attesa di partire",
 	"We went back to the previous version of {0} because the new one didn't work with PiCode.": "Siamo tornati alla versione precedente di {0} perché quella nuova non funzionava con PiCode.",
+	"An agent update didn't finish, so PiCode went back to the version you had. You can update again whenever you want.": "Un aggiornamento dell’agente non è arrivato alla fine, quindi PiCode è tornato alla versione che avevi. Puoi aggiornare di nuovo quando vuoi.",
 	"What it did": "Che cosa ha fatto",
 	"What should they answer?": "Che cosa devono rispondere?",
 	"What’s new": "Novità",

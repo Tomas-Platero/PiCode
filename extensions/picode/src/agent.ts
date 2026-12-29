@@ -3674,10 +3674,11 @@ const handler: vscode.ChatRequestHandler = async (request, _context, stream, tok
 					};
 					const restored = fs.existsSync(path.join(profile, 'update-recovery')) ? await retry(() => recoverNpmOnStartup(profile, onRestoring)) : undefined;
 					if (restored !== undefined) {
-						void vscode.window.showWarningMessage(vscode.l10n.t('We went back to the previous version of {0} because the new one didn\'t work with PiCode.', restored.map(item => item.name).join(', ')));
+						deps.log(`update recovery: an unfinished update of ${restored.map(item => item.name).join(', ')} was undone`);
+						void vscode.window.showInformationMessage(vscode.l10n.t('An agent update didn\'t finish, so PiCode went back to the version you had. You can update again whenever you want.'));
 					}
 					if (fs.existsSync(path.join(profile, 'runtime-recovery')) && await retry(() => recoverRuntimeOnStartup(profile, piRuntimeRoot(deps.distributionRoot), onRestoring))) {
-						void vscode.window.showWarningMessage(vscode.l10n.t('We went back to the previous version of {0} because the new one didn\'t work with PiCode.', 'PiCode'));
+						void vscode.window.showInformationMessage(vscode.l10n.t('An agent update didn\'t finish, so PiCode went back to the version you had. You can update again whenever you want.'));
 					}
 				}
 				// The load that follows reports its own progress.

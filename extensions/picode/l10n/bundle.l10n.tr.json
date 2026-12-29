@@ -709,6 +709,7 @@
 	"Waiting for your answer": "Yanıtınızı bekliyor",
 	"Waiting to start": "Başlamayı bekliyor",
 	"We went back to the previous version of {0} because the new one didn't work with PiCode.": "Yeni sürüm PiCode ile çalışmadığı için {0} uygulamasının önceki sürümüne geri döndük.",
+	"An agent update didn't finish, so PiCode went back to the version you had. You can update again whenever you want.": "Ajan güncellemesi tamamlanmadı, bu yüzden PiCode kullandığınız sürüme geri döndü. İstediğiniz zaman yeniden güncelleyebilirsiniz.",
 	"What it did": "Ne yaptığı",
 	"What should they answer?": "Neye yanıt vermeliler?",
 	"What’s new": "Yenilikler",

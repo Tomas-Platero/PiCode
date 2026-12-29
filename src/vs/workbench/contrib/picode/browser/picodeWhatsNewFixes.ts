@@ -36,6 +36,10 @@ export function whatsNewFixes(): readonly IWhatsNewFix[] {
 			text: localize('picodeWhatsNew.fix.gentle560', "**Messages between chats without asking you.** Your agents can now write to other chats on this computer without asking you first. If you have code review on, it also starts without asking. Both come with the new version of Gentle AI."),
 		},
 		{
+			since: '5.1.8',
+			text: localize('picodeWhatsNew.fix.updateCutShort', "**A clearer message when an update is cut short.** If you close PiCode while its agent is updating, it goes back to the version you had when you open it again. The message used to say the new version didn't work. It now says the update didn't finish and that you can update again."),
+		},
+		{
 			since: '5.1.7',
 			text: localize('picodeWhatsNew.fix.updateLeftovers', "**Updates no longer take up disk space.** The portable version of PiCode could leave a copy of about 900 MB next to its folder after each update. It now deletes the ones it left and doesn't leave new ones."),
 		},
