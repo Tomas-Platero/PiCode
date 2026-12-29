@@ -213,6 +213,22 @@ test('parseNanChatModels keeps the chat rows and leaves the audio, image and vid
 	});
 });
 
+test('parseNanChatModels keeps any model that can chat, whatever else it does', () => {
+	const models = parseNanChatModels({
+		data: [
+			{ id: 'deepseek-vision', mode: 'chat', supports_vision: true },
+			{ id: 'by-responses', mode: 'responses' },
+			{ id: 'new-kind', mode: 'multimodal', supports_vision: true },
+			...['audio_speech', 'audio_transcription', 'embedding', 'image_generation', 'image_edit', 'video_generation', 'rerank', 'moderation', 'ocr'].map(mode => ({ id: mode, mode })),
+		],
+	});
+	assert.deepStrictEqual(models.map(model => [model.id, model.input.join('+'), model.api]), [
+		['deepseek-vision', 'text+image', undefined],
+		['by-responses', 'text', 'openai-responses'],
+		['new-kind', 'text+image', undefined],
+	]);
+});
+
 test('parseNanChatModels turns off the levels a model does not take, and keeps its own when the service is silent', () => {
 	const models = parseNanChatModels(NAN_PAYLOAD);
 	const opus = models.find(model => model.id === 'claude-opus-5-5')!;
