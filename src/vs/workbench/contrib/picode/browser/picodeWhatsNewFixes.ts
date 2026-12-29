@@ -29,7 +29,7 @@ export function whatsNewFixes(): readonly IWhatsNewFix[] {
 		},
 		{
 			since: '5.1.8',
-			text: localize('picodeWhatsNew.fix.chatModelsOnly', "**Only chat models in the model list.** Models made for other things, like creating images, no longer show up when you choose one to chat with. They stay saved, even if you change a provider."),
+			text: localize('picodeWhatsNew.fix.chatModelsOnly', "**Models for other uses, out of the chat list.** If a model is set up for something else, like creating images, it no longer shows up when you choose one to chat with. Chat models that can also see images are still there."),
 		},
 		{
 			since: '5.1.8',
