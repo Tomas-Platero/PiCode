@@ -1,6 +1,10 @@
 {
 	"versions": [
 		{
+			"version": "5.1.7",
+			"notes": "### 🐛 Fixed\n\n- **Updates no longer take up disk space.** The portable version of PiCode could leave a copy of about 900 MB next to its folder after each update. It now deletes the ones it left and doesn't leave new ones.\n- **Failed updates say why.** If a package, the memory engine or the built-in agent can't be updated, \"Copy details\" and \"Report on GitHub\" in the notice now include the cause. Your folders, accounts and keys are left out, and you can read the report before sending it."
+		},
+		{
 			"version": "5.1.6",
 			"notes": "### ✨ New\n\n- **Connectors on your phone.** PiCode Mobile 1.2 shows your connected apps and whether any needs you to sign in again. With Pro, you can also attach GitHub and Jira issues to a message.\n\n### 🐛 Fixed\n\n- **The memory engine updates again.** After one update, the next ones could stop with \"could not be updated\". They now install normally, and your memories stay as they are."
 		},
@@ -115,10 +119,6 @@
 		{
 			"version": "3.1.28",
 			"notes": "### ✨ New\n\n- tell about PDF previews in What's New\n- open PDFs inside PiCode\n- duplicate a tab in the integrated browser\n\n### 🐛 Fixed\n\n- accept canonical Windows engine paths\n- recover interrupted component updates"
-		},
-		{
-			"version": "3.1.27",
-			"notes": "### 🐛 Fixed\n\n- cloud sync keeps working in PiCode 3.1.27\n- accept a ref that still arrives framed as an ETag\n- cloud sync rejected the ref it had stored with ETag quotes"
 		}
 	]
 }
