@@ -4350,5 +4350,7 @@
 	"picodeWhatsNew.fix.phoneConnectors": "**Bağlayıcılar telefonunuzda.** PiCode Mobile 1.2, bağladığınız uygulamaları ve yeniden oturum açmanız gerekenleri gösterir. Pro ile bir mesaja GitHub ve Jira sorunlarını da ekleyebilirsiniz.",
 	"picodeWhatsNew.fix.connectorsIcon": "**Editor düzeninde Bağlayıcılar tek tık uzakta.** Solda, Uzantılar'ın altındaki yeni simge, uygulamalarınızı bağladığınız sayfayı açar.",
 	"picodeWhatsNew.fix.otherChats": "**Diğer sohbetlerinizden gelen mesajlar artık görünüyor.** Mesajı alan sohbet, mesajı ve PiCode’un yanıtını gösterir; sohbeti sonradan açtığınızda da oradadır. Mesaj o sohbet yanıt verirken gelirse, sohbeti yeniden açtığınızda görürsünüz.",
-	"picodeWhatsNew.fix.agent1120": "**Yerleşik aracı güncellendi.** Orta düzeyde bir güvenlik sorunu giderildi; süresi dolan bir komutun ne kadar çalıştığı da artık doğru gösteriliyor."
+	"picodeWhatsNew.fix.agent1120": "**Yerleşik aracı güncellendi.** Orta düzeyde bir güvenlik sorunu giderildi; süresi dolan bir komutun ne kadar çalıştığı da artık doğru gösteriliyor.",
+	"picodeWhatsNew.fix.packageWayBack": "**Paketleriniz de önceki sürüme dönebiliyor.** PiCode artık kendi eklediğiniz paketlerin önceki sürümünü saklıyor. Yenisi yüklenmezse önceki sürüme dönüyor ve size haber veriyor.",
+	"picodeWhatsNew.fix.smallerUpdates": "**Güncellemeler daha az indiriyor.** Bir sonraki sürümden itibaren PiCode yalnızca değişenleri indiriyor. Kurulu sürümü de taşınabilir sürümü de kullansanız, birkaç sürüm atlamış da olsanız fark etmiyor. Yeni sürüm açılmazsa PiCode önceki sürümünüze dönüyor."
 }

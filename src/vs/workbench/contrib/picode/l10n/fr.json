@@ -4350,5 +4350,7 @@
 	"picodeWhatsNew.fix.phoneConnectors": "**Les connecteurs sur votre téléphone.** PiCode Mobile 1.2 affiche vos applications connectées et indique si l’une d’elles demande de vous reconnecter. Avec Pro, vous pouvez aussi joindre des tickets GitHub et Jira à un message.",
 	"picodeWhatsNew.fix.connectorsIcon": "**Les connecteurs, à un clic dans la disposition Editor.** Une nouvelle icône à gauche, sous Extensions, ouvre la page où vous connectez vos applications.",
 	"picodeWhatsNew.fix.otherChats": "**Les messages de vos autres chats s’affichent désormais.** Le chat qui en reçoit un montre le message et la réponse de PiCode, même quand vous le rouvrez plus tard. S’il arrive pendant que ce chat est en train de répondre, vous le verrez en le rouvrant.",
-	"picodeWhatsNew.fix.agent1120": "**L’agent intégré est mis à jour.** Il corrige un problème de sécurité de gravité modérée et, quand une commande dépasse son délai, la durée affichée est désormais la bonne."
+	"picodeWhatsNew.fix.agent1120": "**L’agent intégré est mis à jour.** Il corrige un problème de sécurité de gravité modérée et, quand une commande dépasse son délai, la durée affichée est désormais la bonne.",
+	"picodeWhatsNew.fix.packageWayBack": "**Vos paquets peuvent aussi revenir en arrière.** PiCode garde désormais la version précédente des paquets que vous avez ajoutés. Si une nouvelle version ne se charge pas, il remet l'ancienne et vous prévient.",
+	"picodeWhatsNew.fix.smallerUpdates": "**Des mises à jour plus légères.** Dès la prochaine version, PiCode ne téléchargera que ce qui a changé, que vous l'ayez installé ou que vous utilisiez la version portable, et même si vous avez sauté quelques versions. Si une nouvelle version ne s'ouvre pas, PiCode remet celle que vous aviez."
 }

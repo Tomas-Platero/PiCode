@@ -4350,5 +4350,7 @@
 	"picodeWhatsNew.fix.phoneConnectors": "**Łączniki w telefonie.** PiCode Mobile 1.2 pokazuje połączone aplikacje i to, czy w którejś trzeba zalogować się ponownie. W wersji Pro możesz też dołączać do wiadomości zgłoszenia z GitHuba i Jiry.",
 	"picodeWhatsNew.fix.connectorsIcon": "**Łączniki jednym kliknięciem w układzie Editor.** Nowa ikona po lewej, pod Rozszerzeniami, otwiera stronę, na której połączysz swoje aplikacje.",
 	"picodeWhatsNew.fix.otherChats": "**Wiadomości z innych czatów są teraz widoczne.** Czat, który dostaje wiadomość, pokazuje ją razem z odpowiedzią PiCode, także po ponownym otwarciu. Jeśli przyjdzie, gdy ten czat akurat odpowiada, zobaczysz ją po otwarciu go jeszcze raz.",
-	"picodeWhatsNew.fix.agent1120": "**Nowsza wersja wbudowanego agenta.** Usuwa problem z bezpieczeństwem o umiarkowanej wadze, a przy poleceniu, któremu skończył się czas, pokazuje teraz właściwy czas działania."
+	"picodeWhatsNew.fix.agent1120": "**Nowsza wersja wbudowanego agenta.** Usuwa problem z bezpieczeństwem o umiarkowanej wadze, a przy poleceniu, któremu skończył się czas, pokazuje teraz właściwy czas działania.",
+	"picodeWhatsNew.fix.packageWayBack": "**Twoje pakiety też mogą wrócić do poprzedniej wersji.** PiCode zachowuje teraz poprzednie wersje pakietów dodanych przez ciebie. Jeśli nowa się nie wczyta, przywróci starą i da ci znać.",
+	"picodeWhatsNew.fix.smallerUpdates": "**Aktualizacje pobierają mniej.** Od następnej wersji PiCode pobiera tylko to, co się zmieniło – zarówno po instalacji, jak i w wersji przenośnej, a także po pominięciu kilku wersji. Jeśli nowa wersja się nie otworzy, PiCode przywróci poprzednią."
 }
