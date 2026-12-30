@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url';
 import { applyDelta, isDeltaPathAllowed, readManifest, validateManifest } from '../src/vs/platform/update/node/deltaPackage.ts';
 import { isRebuildNoise } from './hotfix.mjs';
 import { deltaSteps } from '../src/vs/platform/update/node/deltaChain.ts';
-import { failedUpdate, forgetStagedUpdate, keepInstallerFiles, readStagedUpdate, rememberStagedUpdate } from '../src/vs/platform/update/node/stagedUpdate.ts';
+import { couldNotPlaceUpdate, failedUpdate, forgetStagedUpdate, keepInstallerFiles, readStagedUpdate, rememberStagedUpdate } from '../src/vs/platform/update/node/stagedUpdate.ts';
 import { archiveSwapCommand, archiveSwapScript, archiveSwapScriptPath } from '../src/vs/platform/update/electron-main/archiveSwapScript.ts';
 
 const HOTFIX = join(dirname(fileURLToPath(import.meta.url)), 'hotfix.mjs');
@@ -467,17 +467,18 @@ describe('an update that waits beside the app', () => {
 	function waiting(name, commit = 'new-commit') {
 		const app = makeBuild(join(name, 'PiCode'));
 		const stagingDir = `${app}.update`;
-		makeBuild(join(name, 'PiCode.update'), { 'resources/app/product.json': JSON.stringify({ commit }) });
+		makeBuild(join(name, 'PiCode.update'), { 'resources/app/product.json': JSON.stringify({ commit, version: '1.151.18' }) });
 		return { app, stagingDir };
 	}
-	const read = app => readStagedUpdate(app, 'PiCode.exe', 'current-commit');
+	const read = app => readStagedUpdate(app, 'PiCode.exe', '1.151.9');
 
 	test('is found again when PiCode opens, until it is forgotten', async () => {
 		const { app, stagingDir } = waiting('ready');
 		assert.equal(await read(app), undefined, 'nothing was remembered yet');
 		await rememberStagedUpdate(app, { stagingDir, update });
 		assert.deepEqual(await read(app), { stagingDir, update });
-		assert.equal(await readStagedUpdate(app, 'PiCode.exe', 'new-commit'), undefined, 'it is the version already running');
+		assert.equal(await readStagedUpdate(app, 'PiCode.exe', '1.151.18'), undefined, 'it is the version already running');
+		assert.equal(await readStagedUpdate(app, 'PiCode.exe', '1.152.0'), undefined, 'a later one was installed by hand meanwhile');
 		await forgetStagedUpdate(app);
 		assert.equal(await read(app), undefined);
 	});
@@ -499,6 +500,15 @@ describe('an update that waits beside the app', () => {
 		assert.equal(await read(gone.app), undefined, 'the folder is gone');
 		write(gone.app, 'data/.update-ready.json', JSON.stringify({ folder: '../../elsewhere', update }));
 		assert.equal(await read(gone.app), undefined, 'never a folder somewhere else');
+	});
+
+	test('a folder that could not be moved is remembered only by the build it happened to', () => {
+		const { app } = waiting('held');
+		assert.equal(couldNotPlaceUpdate(app, 'current-commit'), false);
+		write(app, 'data/.update-not-placed', 'current-commit\r\n');
+		assert.equal(couldNotPlaceUpdate(app, 'current-commit'), true);
+		assert.equal(couldNotPlaceUpdate(app, 'new-commit'), false);
+		assert.equal(existsSync(join(app, 'data/.update-not-placed')), false);
 	});
 
 	test('an installed copy keeps its uninstaller, and nothing else of the old build', async () => {
@@ -543,7 +553,7 @@ describe('the swap script (Windows)', { skip: process.platform !== 'win32' || !p
 			? '@echo off\r\nif exist "%~dp0update-verify" (\r\n  if not exist "%~dp0data" mkdir "%~dp0data"\r\n  echo ok> "%~dp0data\\.update-ok"\r\n  del "%~dp0update-verify"\r\n)\r\nexit\r\n'
 			: '@echo off\r\nrem a build that never comes up\r\nexit\r\n');
 		const script = archiveSwapScriptPath(app, counter);
-		writeFileSync(script, archiveSwapScript(app, staging, 'PiCode.cmd', 4999999, newBuildIsHealthy ? 20 : 2, 'new-commit'));
+		writeFileSync(script, archiveSwapScript(app, staging, 'PiCode.cmd', 4999999, newBuildIsHealthy ? 20 : 2, 'new-commit', 'old-commit'));
 		return { base, app, script };
 	}
 
@@ -576,9 +586,13 @@ describe('the swap script (Windows)', { skip: process.platform !== 'win32' || !p
 
 	test('a build that comes up replaces the old one and keeps the profile', () => {
 		const { app, script, base } = scenario(true);
+		write(app, 'my notes & 50%! ñ.txt', 'mine');
+		write(app, 'my folder/inside.txt', 'mine too');
 		swap(app, script);
 		assert.equal(readFileSync(join(app, 'version.txt'), 'utf8'), 'new');
 		assert.equal(readFileSync(join(app, 'data/profile.txt'), 'utf8'), 'the owner\'s settings');
+		assert.equal(readFileSync(join(app, 'my notes & 50%! ñ.txt'), 'utf8'), 'mine', 'what the person kept there stays');
+		assert.equal(readFileSync(join(app, 'my folder/inside.txt'), 'utf8'), 'mine too');
 		assert.equal(existsSync(`${app}.old`), false, 'the old build is cleaned up once the new one proved itself');
 		assert.equal(existsSync(join(app, 'update-verify')), false);
 		assert.equal(existsSync(base), true);
@@ -635,6 +649,7 @@ $held.Close()
 			sleep(1500);
 			assert.equal(readFileSync(join(app, 'version.txt'), 'utf8'), 'old');
 			assert.equal(existsSync(join(app, 'old-started.txt')), true, 'nobody is left with a closed editor');
+			assert.equal(readFileSync(join(app, 'data/.update-not-placed'), 'utf8').trim(), 'old-commit', 'an installed copy will use its installer');
 			assert.equal(existsSync(`${app}.update`), true);
 		} finally {
 			holder.kill();

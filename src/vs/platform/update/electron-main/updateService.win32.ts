@@ -40,7 +40,7 @@ import { AvailableForDownload, DisablementReason, IUpdate, State, StateType, Tar
 import { removeLeftoverStagings, removeStagedFolder } from '../node/archiveStaging.js';
 import { deltaSteps } from '../node/deltaChain.js';
 import { applyDelta, DeltaError, IDeltaManifest, readManifest, writeInstallTarget } from '../node/deltaPackage.js';
-import { failedUpdate, forgetStagedUpdate, IStagedUpdate, keepInstallerFiles, readStagedUpdate, rememberStagedUpdate } from '../node/stagedUpdate.js';
+import { couldNotPlaceUpdate, failedUpdate, forgetStagedUpdate, IStagedUpdate, keepInstallerFiles, readStagedUpdate, rememberStagedUpdate } from '../node/stagedUpdate.js';
 import { AbstractUpdateService, createUpdateURL, IUpdateURLOptions } from './abstractUpdateService.js';
 import { getRelaunchArguments } from './updateRelaunchArguments.js';
 import { archiveSwapCommand, archiveSwapScript, archiveSwapScriptPath } from './archiveSwapScript.js';
@@ -115,6 +115,12 @@ export class Win32UpdateService extends AbstractUpdateService implements IRelaun
 		return getUpdateType() === UpdateType.Setup && this.productService.target === 'user';
 	}
 
+	/** Something keeps this copy's folder in use, so moving it did not work last time. */
+	@memoize
+	private get couldNotPlace(): boolean {
+		return couldNotPlaceUpdate(path.dirname(process.execPath), this.productService.commit);
+	}
+
 	@memoize
 	private get mutex(): Promise<typeof import('@vscode/windows-mutex')> {
 		return import('@vscode/windows-mutex');
@@ -151,6 +157,7 @@ export class Win32UpdateService extends AbstractUpdateService implements IRelaun
 			}
 		}));
 
+		this.useInstaller = this.couldNotPlace && this.isInstalledForUser;
 		if (this.swapsFolder) {
 			this.leftoversRemoved = this.confirmUpdateStarted().then(() => this.removeLeftovers());
 		}
@@ -204,7 +211,7 @@ export class Win32UpdateService extends AbstractUpdateService implements IRelaun
 
 	protected override async postInitialize(): Promise<void> {
 		if (this.swapsFolder && this.state.type === StateType.Idle) {
-			const staged = await readStagedUpdate(path.dirname(process.execPath), path.basename(process.execPath), this.productService.commit);
+			const staged = await readStagedUpdate(path.dirname(process.execPath), path.basename(process.execPath), this.productService.version);
 			if (staged) {
 				this.availableUpdate = { packagePath: staged.stagingDir, stagingDir: staged.stagingDir };
 				this.setState(State.Ready(staged.update, false, false));
@@ -679,12 +686,12 @@ export class Win32UpdateService extends AbstractUpdateService implements IRelaun
 	 * open, that comes first and the update waits for "Restart to update".
 	 */
 	async applyStagedUpdateAtStartup(): Promise<boolean> {
-		if (!this.swapsFolder || !this.environmentMainService.isBuilt || this.environmentMainService.disableUpdates || process.argv.length > 1
+		if (!this.swapsFolder || this.couldNotPlace || !this.environmentMainService.isBuilt || this.environmentMainService.disableUpdates || process.argv.length > 1
 			|| this.configurationService.getValue('update.mode') === 'none') {
 			return false;
 		}
 		const appDir = path.dirname(process.execPath);
-		const staged = await readStagedUpdate(appDir, path.basename(process.execPath), this.productService.commit);
+		const staged = await readStagedUpdate(appDir, path.basename(process.execPath), this.productService.version);
 		if (!staged || (this.isInstalledForUser && await this.nativeHostMainService.isAdmin(undefined))) {
 			return false;
 		}
@@ -703,7 +710,7 @@ export class Win32UpdateService extends AbstractUpdateService implements IRelaun
 		try {
 			await this.lifecycleMainService.when(LifecycleMainPhase.Eventually);
 			const appDir = path.dirname(process.execPath);
-			if (await readStagedUpdate(appDir, path.basename(process.execPath), this.productService.commit)) {
+			if (await readStagedUpdate(appDir, path.basename(process.execPath), this.productService.version)) {
 				return; // that copy is the update waiting to be applied
 			}
 			await forgetStagedUpdate(appDir);
@@ -1076,7 +1083,7 @@ export class Win32UpdateService extends AbstractUpdateService implements IRelaun
 		const scriptPath = archiveSwapScriptPath(appDir, process.pid);
 		this.logService.info(`update#startArchiveSwap - replacing this build with ${stagingDir}`);
 		try {
-			writeFileSync(scriptPath, archiveSwapScript(appDir, stagingDir, path.basename(process.execPath), process.pid, undefined, update.version));
+			writeFileSync(scriptPath, archiveSwapScript(appDir, stagingDir, path.basename(process.execPath), process.pid, undefined, update.version, this.productService.commit));
 			const swap = archiveSwapCommand(scriptPath);
 			const started = spawnSync(swap.command, swap.args, swap.options);
 			if (started.status !== 0) {

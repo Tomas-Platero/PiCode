@@ -14,11 +14,14 @@
  */
 
 import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { readFileSync, rmSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import type { IUpdate } from '../common/update.js';
 
 /** Written by the swap script (`archiveSwapScript.ts`). */
 const FAILED_UPDATE_FILE = '.update-failed';
+/** Also written by the script: the build whose folder Windows did not let it move. */
+const NOT_PLACED_FILE = '.update-not-placed';
 const READY_FILE = '.update-ready.json';
 
 export interface IStagedUpdate {
@@ -38,16 +41,29 @@ export async function forgetStagedUpdate(appDir: string): Promise<void> {
 	await rm(join(appDir, 'data', READY_FILE), { force: true });
 }
 
-/** The update waiting beside the app, or `undefined` when there is none or it is not the one that was staged. */
-export async function readStagedUpdate(appDir: string, exeName: string, currentCommit: string | undefined): Promise<IStagedUpdate | undefined> {
+/** Whether `candidate` is a later version than `current`, both as `1.151.18`. */
+function isNewer(candidate: unknown, current: string): boolean {
+	if (typeof candidate !== 'string') {
+		return false;
+	}
+	const [a, b] = [candidate, current].map(version => version.split(/[.-]/).slice(0, 3).map(Number));
+	const at = a.findIndex((part, index) => part !== b[index]);
+	return at !== -1 && a[at] > b[at];
+}
+
+/**
+ * The update waiting beside the app, or `undefined` when there is none, it is not the one that was
+ * staged, or this PiCode is already as new: someone may have installed a later one by hand meanwhile.
+ */
+export async function readStagedUpdate(appDir: string, exeName: string, currentVersion: string): Promise<IStagedUpdate | undefined> {
 	try {
 		const { folder, update } = JSON.parse(await readFile(join(appDir, 'data', READY_FILE), 'utf8')) as { folder?: unknown; update?: IUpdate };
-		if (!isFolderName(folder) || !folder.startsWith(`${basename(appDir)}.update`) || typeof update?.version !== 'string' || update.version === currentCommit) {
+		if (!isFolderName(folder) || !folder.startsWith(`${basename(appDir)}.update`) || typeof update?.version !== 'string') {
 			return undefined;
 		}
 		const stagingDir = join(dirname(appDir), folder);
-		const product = JSON.parse(await readFile(join(stagingDir, 'resources', 'app', 'product.json'), 'utf8')) as { commit?: unknown };
-		if (product.commit !== update.version || !(await readdir(stagingDir)).includes(exeName) || await failedUpdate(appDir) === update.version) {
+		const product = JSON.parse(await readFile(join(stagingDir, 'resources', 'app', 'product.json'), 'utf8')) as { commit?: unknown; version?: unknown };
+		if (product.commit !== update.version || !isNewer(product.version, currentVersion) || !(await readdir(stagingDir)).includes(exeName) || await failedUpdate(appDir) === update.version) {
 			return undefined;
 		}
 		return { stagingDir, update };
@@ -63,6 +79,20 @@ export async function failedUpdate(appDir: string): Promise<string | undefined> 
 	} catch {
 		return undefined;
 	}
+}
+
+/** Whether this same build tried to update by moving folders and could not. A later build forgets it. */
+export function couldNotPlaceUpdate(appDir: string, currentCommit: string | undefined): boolean {
+	const file = join(appDir, 'data', NOT_PLACED_FILE);
+	try {
+		if (readFileSync(file, 'utf8').trim() === currentCommit) {
+			return true;
+		}
+		rmSync(file, { force: true });
+	} catch {
+		// nothing written there
+	}
+	return false;
 }
 
 /** What only the installer puts in the folder: the uninstaller and its tools. */

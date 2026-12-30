@@ -18,7 +18,7 @@ Every release is a real version (`0.5.0` → `0.5.1` → `0.6.0`). The only thin
 | an earlier version, up to five small zips behind | those small zips, one after another |
 | anything older, or any case where a small zip fails | the full release, on its own |
 
-The result is **identical** in all three cases: the same files, the same version. There's no
+The result is **the same** in all three cases: the same version, doing the same. There's no
 "fixes" counter or separate numbering.
 
 ## 🏷️ The labels
@@ -147,7 +147,10 @@ the portable's path: it reads the `archive` feed, prepares the new build in `<ap
 put it in place. What the installer added stays (`unins000.*`, `tools`), `product.json` keeps `"target": "user"`, and once the
 new build has started, Windows' list of installed apps gets the new number.
 
-If PiCode can't write next to its own folder, it falls back to the installer and the `user` feed, as before.
+If PiCode can't write next to its own folder, or Windows doesn't let it move it (`data/.update-not-placed`), it falls back to the installer
+and the `user` feed, as before.
+
+Files a person keeps inside the PiCode folder are not part of any build: the script takes them to the new folder before it deletes the old one.
 
 ## ⏭️ Skipped versions
 
@@ -161,7 +164,8 @@ list again. `delta`, the single one, stays for PiCode 5.1.8 and earlier.
 
 An update that is ready is remembered in `data/.update-ready.json`
 ([`stagedUpdate.ts`](../src/vs/platform/update/node/stagedUpdate.ts)). The next plain start applies it before any window
-opens. With a file, a folder or a link to open, that comes first and *Restart to update* is there as usual.
+opens. An update no newer than the PiCode that opens is
+deleted: someone may have installed a later one by hand. With a file, a folder or a link to open, that comes first and *Restart to update* is there as usual.
 
 When a new version doesn't come up, the script leaves its number in `data/.update-failed`: PiCode doesn't take the person
 back to it on its own. Looking for updates by hand still offers it.

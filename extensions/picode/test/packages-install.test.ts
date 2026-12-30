@@ -45,6 +45,7 @@ const {
 	patchGentleNanProvider,
 	removeStaleAgentWrites,
 	withExactProductDependencies,
+	untestedInner,
 	withInnerVersions,
 	isSafeNpmInstallSpec,
 	runtimeFamilyPins,
@@ -588,4 +589,19 @@ test('without a runtime root the run is exactly what it was: declarations only',
 	assert.equal(calls.length, 0);
 	assert.deepEqual(fixture.written, []);
 	assert.ok(npmRoot.length > 0);
+});
+
+test('finds what a product package brought at another version, and leaves the person\'s own alone', () => {
+	const manifest = JSON.stringify({ dependencies: { 'pi-web-access': '1.0.0', undici: '6.0.0' }, overrides: { 'pi-web-access': { 'a@1.1.0': '1.1.0', 'b@2.0.0': '2.0.0', 'undici@7.0.0': '7.0.0' } } });
+	const lock = (packages: object): string => JSON.stringify({ packages: { '': {}, 'node_modules/pi-web-access': { version: '1.0.0', dependencies: { a: '^1.0.0', undici: '*' }, optionalDependencies: { missing: '1' } }, ...packages } });
+	assert.deepEqual(untestedInner(manifest, lock({
+		'node_modules/a': { version: '1.0.0', dependencies: { b: '^2.0.0' } },
+		'node_modules/b': { version: '1.0.0' },
+		'node_modules/a/node_modules/b': { version: '2.0.0', dependencies: { a: '*' } },
+		'node_modules/undici': { version: '6.0.0' },
+		'node_modules/other': { version: '1.0.0', dependencies: { b: '*' } },
+	})), ['a'], 'the nested b is the tested one; the outer b belongs to another package');
+	assert.deepEqual(untestedInner(manifest, lock({ 'node_modules/a': { version: '1.1.0' } })), []);
+	assert.deepEqual(untestedInner(manifest, undefined), []);
+	assert.deepEqual(untestedInner('{"overrides":{"pi-web-access":{"a":"1.0.0"}}}', lock({ 'node_modules/a': { version: '1.0.0' } })), [], 'overrides the person wrote are not a tested list');
 });

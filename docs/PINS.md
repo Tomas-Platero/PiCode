@@ -155,6 +155,8 @@ writes them all down when a pin moves:
 
 - The packages use overrides and not a lockfile because their folder is shared with what the person installed. An override
   reaches nothing outside its package, and what the person wrote in `overrides` stays.
+- npm doesn't apply an override to what is already installed, so a profile from before gets those pieces updated by name, once. A package that
+  npm shares with the agent stays at the agent's own exact version, the same on every computer.
 - The app refuses a list that is missing, asks for another version or has anything that doesn't come from npm with its sum.
 - After installing, `package.json` and `package-lock.json` are written again exactly as published. That is why updating from the app and
   updating PiCode leave the same bytes.

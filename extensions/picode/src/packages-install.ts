@@ -101,6 +101,48 @@ export function withInnerVersions(text: string | undefined, versions: Readonly<R
 	return `${JSON.stringify({ ...manifest, overrides: next }, null, '\t')}\n`;
 }
 
+/**
+ * What the product packages brought into this profile at a version other than the tested one.
+ *
+ * npm applies overrides only to what it resolves anew: a package already in the lockfile stays as it
+ * was, override or not, until it is updated by name. What the person asks for themselves is left out.
+ */
+export function untestedInner(manifestText: string | undefined, lockText: string | undefined): string[] {
+	const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
+	const read = (text: string | undefined): Record<string, unknown> => {
+		try { const value: unknown = JSON.parse(text ?? ''); return isRecord(value) ? value : {}; } catch { return {}; }
+	};
+	const manifest = read(manifestText);
+	const installed = read(lockText)['packages'];
+	const overrides = manifest['overrides'];
+	if (!isRecord(installed) || !isRecord(overrides)) { return []; }
+	const own = isRecord(manifest['dependencies']) ? manifest['dependencies'] : {};
+	const names = new Set<string>();
+	for (const pkg of PRODUCT_PACKAGES) {
+		const tested = overrides[pkg.name];
+		const root = `node_modules/${pkg.name}`;
+		if (!isRecord(tested) || !(root in installed) || !Object.keys(tested).some(key => key.lastIndexOf('@') > 0)) { continue; }
+		const seen = new Set<string>([root]);
+		for (const at of seen) { // grows while it is walked
+			const entry: unknown = installed[at];
+			if (!isRecord(entry)) { continue; }
+			for (const field of ['dependencies', 'optionalDependencies']) {
+				for (const name of Object.keys(isRecord(entry[field]) ? entry[field] : {})) {
+					// Node's own lookup: the nearest `node_modules` that has it.
+					let folder = at;
+					while (folder !== '' && !(`${folder}/node_modules/${name}` in installed)) { folder = folder.slice(0, Math.max(0, folder.lastIndexOf('/node_modules/'))); }
+					const found = folder === '' ? `node_modules/${name}` : `${folder}/node_modules/${name}`;
+					const child = installed[found];
+					if (!isRecord(child) || seen.has(found)) { continue; }
+					seen.add(found);
+					if (tested[`${name}@${String(child['version'])}`] === undefined && !(name in own)) { names.add(name); }
+				}
+			}
+		}
+	}
+	return [...names].sort();
+}
+
 /** Freeze already-installed product versions before and after npm changes another package. */
 export function pinInstalledProductDependencies(profileDir: string): void {
 	const npm = path.join(profileDir, 'npm');
@@ -660,6 +702,33 @@ function offerProductMcpServers(profileDir: string, io: PackagesFileIo, log: (li
 	}
 }
 
+/** Moves what {@link untestedInner} finds to the tested versions. Without network it stays as it is until the next time. */
+async function bringTestedInner(npmProject: string, options: EnsureProfilePackagesOptions, env: NodeJS.ProcessEnv, log: (line: string) => void): Promise<void> {
+	const read = (name: string): string | undefined => { try { return readFileSync(path.join(npmProject, name), 'utf8'); } catch { return undefined; } };
+	const pending = (): string[] => untestedInner(read('package.json'), read('package-lock.json'));
+	const names = pending();
+	// What npm keeps shared with the agent, at the agent's own exact version, is not tried on every start.
+	const triedFile = path.join(npmProject, '.picode-inner-tried');
+	const tried = (left: readonly string[]): string => JSON.stringify([left, PRODUCT_PACKAGES.map(pkg => `${pkg.name}@${pkg.version}`)]);
+	if (names.length === 0 || read('.picode-inner-tried') === tried(names)) {
+		return;
+	}
+	log(l10n.t('Updating this profile’s packages so they match the version PiCode runs…'));
+	const plan = planNpmRun(['update', '--no-audit', '--no-fund', ...names], { npmCli: options.npmCli });
+	try {
+		const outcome = await (options.spawn ?? defaultSpawn)(plan.file, plan.args, { cwd: npmProject, env: npmRunEnv(plan, env), windowsHide: true, timeoutMs: BATCH_TIMEOUT_MS, shell: plan.shell });
+		if (!outcome.ok) {
+			throw new Error(reasonOf(outcome.stderr));
+		}
+		const left = pending();
+		if (left.length > 0) {
+			writeFileSync(triedFile, tried(left));
+		}
+	} catch (error) {
+		log(l10n.t('This profile’s packages could not be updated ({0}), so they stay on the version already installed.', error instanceof Error ? error.message : String(error)));
+	}
+}
+
 async function runEnsure(options: EnsureProfilePackagesOptions): Promise<PackagesInstallOutcome> {
 	const io = options.io ?? realIo;
 	const spawn = options.spawn ?? defaultSpawn;
@@ -810,6 +879,10 @@ async function runEnsure(options: EnsureProfilePackagesOptions): Promise<Package
 				log(l10n.t('This profile’s packages could not be updated ({0}), so they stay on the version already installed.', error instanceof Error ? error.message : String(error)));
 			}
 		}
+	}
+
+	if (options.io === undefined) {
+		await bringTestedInner(npmProject, options, env, log);
 	}
 
 	for (const checkout of scan.gitClones) {

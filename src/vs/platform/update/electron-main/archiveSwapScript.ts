@@ -58,9 +58,10 @@ export function archiveSwapScriptPath(appDir: string, pid: number): string {
  * still in the old folder when it is deleted. Whatever happens, the script ends
  * by leaving one build open, and deletes itself.
  */
-export function archiveSwapScript(appDir: string, stagingDir: string, exeName: string, pid: number, healthTries = 60, version = ''): string {
+export function archiveSwapScript(appDir: string, stagingDir: string, exeName: string, pid: number, healthTries = 60, version = '', current = ''): string {
 	// A percent sign is the one character a quoted `set` would still expand.
 	const literal = (value: string) => value.replaceAll('%', '%%');
+	const isCommit = (value: string) => /^[\w.-]+$/.test(value);
 	return [
 		'@echo off',
 		'rem PiCode portable self-update: waits for the editor to quit, moves the',
@@ -127,7 +128,11 @@ export function archiveSwapScript(appDir: string, stagingDir: string, exeName: s
 		'goto health',
 		':healthy',
 		'del "%OLD%\\data\\.update-ok" >nul 2>&1',
-		'rd /s /q "%OLD%.old" >nul 2>&1',
+		// What the person kept in this folder is not part of any build: it goes across before the old
+		// one is deleted, and if something cannot be moved the old folder stays.
+		'set "KEEP="',
+		`for /f "delims=" %%F in ('dir /b /a "%OLD%.old" 2^>nul') do if /i not "%%F"=="update-verify" if not exist "%OLD%\\%%F" move "%OLD%.old\\%%F" "%OLD%\\%%F" >nul 2>&1 || set "KEEP=1"`,
+		'if not defined KEEP rd /s /q "%OLD%.old" >nul 2>&1',
 		'del "%~f0" & exit /b 0',
 		':rollback',
 		'rem The new build never came up: stop it, then bring back the profile and the old build.',
@@ -152,13 +157,15 @@ export function archiveSwapScript(appDir: string, stagingDir: string, exeName: s
 		'move /y "%OLD%" "%OLD%.bad" >nul 2>&1',
 		'move /y "%OLD%.old" "%OLD%" >nul 2>&1',
 		// `stagedUpdate.ts` reads which build failed, so it does not take the person back to it on its own.
-		...(/^[\w.-]+$/.test(version) ? [`>"%OLD%\\data\\.update-failed" echo ${version}`] : []),
+		...(isCommit(version) ? [`>"%OLD%\\data\\.update-failed" echo ${version}`] : []),
 		'start "" "%OLD%\\%EXE%"',
 		'rd /s /q "%OLD%.bad" >nul 2>&1',
 		'del "%~f0" & exit /b 1',
 		':fail',
 		'rem The old build goes back where it was and opens again, so nobody is left without PiCode.',
 		'if not exist "%OLD%\\%EXE%" move /y "%OLD%.old" "%OLD%" >nul 2>&1',
+		// An installed copy that reads this updates with its installer, which can close what holds the folder.
+		...(isCommit(current) ? [`>"%OLD%\\data\\.update-not-placed" echo ${current}`] : []),
 		'start "" "%OLD%\\%EXE%"',
 		'del "%~f0" & exit /b 1',
 		'',
