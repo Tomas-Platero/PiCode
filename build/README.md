@@ -121,7 +121,8 @@ files, grouped by what it is for, each command keeping the name it always had:
 | `branding.mjs` | `brand-copy`, `ico-to-png`, `make-inno-images`, `patch-inno-updater` |
 | `checks.mjs` | `check-mcp`, `patch-languageserver`, `patch-gulp-electron`, `prune-binaries` |
 | `auto-release.mjs` | `status`, `guard`, `bump`, `ready` (the brakes of the daily agent, `docs/AGENTE-DIARIO.md`; tests in `auto-release.test.mjs`) |
-| `pins.mjs` | `check`, `bump`, `audit` (the Gentle AI pins; run daily by `.github/workflows/pins.yml`, tests in `pins.test.mjs`) |
+| `pins.mjs` | `check`, `bump`, `audit` (the Gentle AI pins; run every hour by `.github/workflows/pins.yml`, tests in `pins.test.mjs`) |
+| `piece-lists.mjs` | `agent`, `packages` (the exact versions of what each pinned piece brings, `docs/PINS.md`; `smoke-lists.mjs` puts them in the smoke's folders) |
 
 Run one with `node build/<file>.mjs <command>`; run the file with no command (or
 an unknown one) and it prints the commands it accepts.

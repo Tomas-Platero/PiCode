@@ -14,9 +14,9 @@ Every release is a real version (`0.5.0` → `0.5.1` → `0.6.0`). The only thin
 
 | Who is on… | Receives |
 | --- | --- |
-| the exact previous version, with the portable app | a **small zip** with only the files that changed |
-| any other version, or with an installer | the usual full release |
-| any case where the small zip fails | the full release, alone and without warning of anything strange |
+| the previous version, portable or installed | a **small zip** with only the files that changed |
+| an earlier version, up to five small zips behind | those small zips, one after another |
+| anything older, or any case where a small zip fails | the full release, on its own |
 
 The result is **identical** in all three cases: the same files, the same version. There's no
 "fixes" counter or separate numbering.
@@ -30,7 +30,7 @@ can change it with the repository variable `UPDATE_KIND_OVERRIDE`.
 | --- | --- | --- |
 | **Hotfix** | fixes, performance and maintenance only | raises the last digit |
 | **Minor update** | there's some new feature (`feat`) | raises the middle one |
-| **Release** | doesn't fit in a small zip: touches the engine, dependencies, pi or the identity | whatever the owner decides |
+| **Release** | doesn't fit in a small zip: it changes Electron or the identity | whatever the owner decides |
 
 The label doesn't decide the download: a Minor update can arrive as a small zip, and a Hotfix
 can arrive whole if needed. In the editor it reads "Latest Version: Minor update 0.5.0".
@@ -40,23 +40,25 @@ isn't touched; what changes is the wait. The other labels wait the usual.
 
 ## ✅ What can travel in a small zip
 
-It's a **list of what's allowed**, not of what's forbidden: anything not on the list forces a
-full release, without anyone having to remember.
+Since ADR-063, everything PiCode is made of travels except its engine:
 
 | Goes in | Doesn't go in (→ full release) |
 | --- | --- |
-| `resources/app/out/` (the editor, the chat, the screens, the styles) | Electron: the `.exe`, the `.dll`, `.pak`, `locales`, snapshots |
-| `resources/app/extensions/` (including the `extensions/picode` connector) | dependencies (`node_modules.asar`, native modules `.node`) |
-| `resources/app/resources/` (icons and media) | pi and its pinned packages (`resources/pi-runtime`) |
-| `resources/onboarding/` (the first-run wizard) | engram (`resources/memory`) |
-| `product.json` and `package.json`, **only** the `version`, `picodeVersion`, `commit`, `date` and `checksums` fields | the product identity (name, AppId, mutex, `updateUrl`…) |
+| `resources/`: the editor and its extensions, dependencies, the built-in agent, Gentle AI and the memory engine, programs included | Electron: `PiCode.exe`, the `.dll`, `.pak`, `locales`, snapshots |
+| `bin/`: the `picode` command | the product identity (name, AppId, mutex, `updateUrl`…) |
+| `product.json` and `package.json`, **only** the `version`, `picodeVersion`, `commit`, `date` and `checksums` fields | |
 
-Also, no `.exe .dll .node .asar .pak .dat .bin .so .dylib .sys .msi` file ever travels, even if
-it's in an allowed folder. A change that migrates user data (chats, settings, `~/.engram`)
-doesn't go in either: **undoing** gives the files back, not the data that was already
-transformed. That rule can't be checked by a tool; it's applied by whoever reviews the change.
+`PiCode.exe` and the other binaries carry the version number, so every build changes them. `build/hotfix.mjs`
+compares the program itself, without that stamp: when it is the same, the person keeps the file they have.
 
-To add a folder to the list you have to change `DELTA_ALLOWED_PREFIXES` in
+A change that migrates user data (chats, settings, `~/.engram`) still can't travel: **undoing** gives the files
+back, not the data that was already transformed. That rule can't be checked by a tool; whoever reviews the
+change applies it.
+
+Someone may have updated the agent from the app before the release arrives. That is fine: both install the same list
+([`PINS.md`](PINS.md)), so the small update finds those files already as it wants them and goes on.
+
+To add a folder you have to change `DELTA_ALLOWED_PREFIXES` in
 [`deltaPackage.ts`](../src/vs/platform/update/node/deltaPackage.ts) and note it in the ADR.
 
 ## 🛡️ What protects the person
@@ -133,19 +135,45 @@ checking) or the loop in `docs/howto-build.md` still works.
 node --test build/hotfix.test.mjs
 ```
 
-Tests without mocks: allowed and forbidden paths, package and equivalence, engine /
-dependency / pi / identity changes (rejected), Gentle AI compiled again (kept) or changed (rejected), tampered file, original different from expected,
-signature (missing, tampered, from another key) and the folder change script on Windows, both
-when the new version starts and when it doesn't.
+Tests without mocks: allowed and forbidden paths, package and equivalence, an installed copy, programs that travel, engine and
+identity changes (rejected), Gentle AI compiled again (kept), an agent already updated from the app, several packages in a row,
+an update that waits, tampered file, signature (missing, tampered, from another key) and, on Windows with `CI=1`, the script that
+changes the folder, both when the new version starts and when it doesn't.
+
+## 🧳 The same for installed copies
+
+An installed copy used to run its installer, which downloads everything and can't go back. Since ADR-063 it follows
+the portable's path: it reads the `archive` feed, prepares the new build in `<app>.update` and lets the swap script
+put it in place. What the installer added stays (`unins000.*`, `tools`), `product.json` keeps `"target": "user"`, and once the
+new build has started, Windows' list of installed apps gets the new number.
+
+If PiCode can't write next to its own folder, it falls back to the installer and the `user` feed, as before.
+
+## ⏭️ Skipped versions
+
+GitHub keeps one release, so each release also carries the small zips of the ones before it
+(`node build/release.mjs carry-deltas`): five at most and 80 MB together. The feed lists them in `deltas`, oldest first,
+and [`deltaChain.ts`](../src/vs/platform/update/node/deltaChain.ts) picks the ones that lead from the person's version
+to the new one. All of them are downloaded and checked before anything is copied. A release without a small zip starts the
+list again. `delta`, the single one, stays for PiCode 5.1.8 and earlier.
+
+## 🚪 Closing without restarting
+
+An update that is ready is remembered in `data/.update-ready.json`
+([`stagedUpdate.ts`](../src/vs/platform/update/node/stagedUpdate.ts)). The next plain start applies it before any window
+opens. With a file, a folder or a link to open, that comes first and *Restart to update* is there as usual.
+
+When a new version doesn't come up, the script leaves its number in `data/.update-failed`: PiCode doesn't take the person
+back to it on its own. Looking for updates by hand still offers it.
 
 ## 🧹 Copies left behind
 
-A portable update is prepared in `<app>.update`, next to the app. Until 5.1.6 PiCode could never delete that
+An update is prepared in `<app>.update`, next to the app. Until 5.1.6 PiCode could never delete that
 folder: Electron's own `fs` takes the `node_modules.asar` inside for a folder and always answers EBUSY. Every
 full update then used a new `<app>.update-<timestamp>` of about 900 MB, and the small update, which starts by
 emptying the folder, was never used on those computers. Since 5.1.7 it is deleted with `original-fs`
 ([`archiveStaging.ts`](../src/vs/platform/update/node/archiveStaging.ts)), and PiCode clears earlier copies once
-per start. `<app>.old` and `<app>.bad` are left alone: they can still hold the profile.
+per start, except one that is ready to be applied. `<app>.old` and `<app>.bad` are left alone: they can still hold the profile.
 
 ## 🔁 The script that changes the folder
 
@@ -165,20 +193,14 @@ Copies up to 5.1.7 carry the earlier script, so they need one last manual downlo
 
 ## ⚠️ Known limits
 
-- **Only the portable version** receives the small zip. The installed one (Inno) updates with its
-  installer; giving it a folder of changes makes no sense.
-- **Only from the previous version.** The "one release per channel" rule deletes previous
-  ones; anyone two versions behind receives the full one.
-- **Pi, engram and dependencies** never travel in a small zip (see the table). When we
-  look at what's in `resources/pi-runtime`, that door can be opened with its own check.
+- **It starts with the second update.** PiCode 5.1.8 and earlier refuse what the new packages carry and download the
+  whole version, as they always did.
+- **A new Electron is a full release.** Nothing else forces one, except the identity.
 - **The startup test isn't a functional test:** a broken screen that doesn't stop the window
   opening doesn't undo itself.
 - **There's no channel yet to push a fix to whoever already has the latest version** without raising the
   number: every hotfix is a new version.
-- **When the internal version changes length** (`1.142.9` → `1.142.10`, `1.142.99` → `1.142.100`)
-  the release comes out whole: that version is stamped into all binaries, and with a different length the rest of the file shifts, so you can no longer prove only the stamp changed. It happened in 0.5.6;
-  the following ones (`1.142.10` → `1.142.11`…) carry a small zip again.
 
 ## 📱 Remote Mobile
 
-The first release that carries Remote Mobile adds `selfsigned` to the dependencies (`node_modules.asar`), so it must be a **full release**. The bridge and its screens live under `resources/app/out/`, so later changes to them can travel as a hotfix, as long as they add no dependency and migrate no data. Details: ADR-058.
+Changes to the bridge and its screens travel like the rest of the editor, as long as they migrate no data. Details: ADR-058.

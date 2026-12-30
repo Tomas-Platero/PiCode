@@ -6,7 +6,7 @@
 
 ## 📊 Status
 
-- **25** folders documented · **22** without a README.
+- **26** folders documented · **22** without a README.
 - Root files described: 13.
 
 ## 🌳 Tree
@@ -305,6 +305,7 @@
 │   │   ├── inno_updater.exe
 │   │   ├── signature.ts
 │   │   └── vcruntime140.dll
+│   ├── archive-staging.test.mjs
 │   ├── auto-release.mjs
 │   ├── auto-release.test.mjs
 │   ├── branding.mjs
@@ -347,6 +348,7 @@
 │   ├── package-lock.json
 │   ├── package.json
 │   ├── pi-runtime.sh
+│   ├── piece-lists.mjs
 │   ├── pin-smoke-specs.mjs
 │   ├── pin-smoke.ps1
 │   ├── pins.mjs
@@ -355,6 +357,7 @@
 │   ├── release.mjs
 │   ├── release.test.mjs
 │   ├── setup-npm-registry.ts
+│   ├── smoke-lists.mjs
 │   ├── smoke-pins.mjs
 │   ├── smoke-pins.test.mjs
 │   ├── stage-distribution.sh
@@ -365,7 +368,7 @@
 │   ├── ts-resolve-loader.mjs
 │   ├── tsconfig.json
 │   └── verify-gentle-runtime.mjs
-│   └── … 60 files in total
+│   └── … 63 files in total
 ├── cli/ — Upstream folder: files are not documented one by one here. It is the source of the code command (the VS Code CLI) as it descends from… · ⬆️ upstream, no breakdown
 ├── docs/ — The papers that decide how everything fits together. The owner's own words live in AGENTS.md; the public face (README, wiki) is written from these,…
 │   ├── examples/ — Examples you can run as they are to try PiCode features from outside the editor.
@@ -535,6 +538,7 @@
 │   │   │   ├── engram.ts
 │   │   │   ├── extension-notices.ts
 │   │   │   ├── extension.ts
+│   │   │   ├── failure-details.ts
 │   │   │   ├── fetch-retry.ts
 │   │   │   ├── folder-trust.ts
 │   │   │   ├── generated-images.ts
@@ -605,6 +609,7 @@
 │   │   │   ├── plugin-accounts.ts
 │   │   │   ├── plugins.ts
 │   │   │   ├── product-env.ts
+│   │   │   ├── product-inner.ts
 │   │   │   ├── product-mcp.ts
 │   │   │   ├── product-packages.ts
 │   │   │   ├── profile-import.ts
@@ -678,7 +683,7 @@
 │   │   │   ├── wellbeing-report.ts
 │   │   │   ├── wizard-models.ts
 │   │   │   └── workspace-area.ts
-│   │   │   └── … 196 files in total
+│   │   │   └── … 198 files in total
 │   │   ├── test/
 │   │   │   ├── fixtures/ — Test programs the tests compile and open themselves: computer-test-window.cs is the dedicated window used to test computer control without touching…
 │   │   │   │   ├── computer-test-window.cs
@@ -728,6 +733,7 @@
 │   │   │   ├── engram-runtime.test.ts
 │   │   │   ├── engram.test.ts
 │   │   │   ├── extension-notices.test.ts
+│   │   │   ├── failure-details.test.ts
 │   │   │   ├── generated-images.test.ts
 │   │   │   ├── gentle-agents-store.test.ts
 │   │   │   ├── gentle-models.test.ts
@@ -753,6 +759,7 @@
 │   │   │   ├── memory-client.test.ts
 │   │   │   ├── memory-paging.test.ts
 │   │   │   ├── memory-tools.test.ts
+│   │   │   ├── memory-update.test.ts
 │   │   │   ├── model-info.test.ts
 │   │   │   ├── models-cache.test.ts
 │   │   │   ├── new-session-offer.test.ts
@@ -844,7 +851,7 @@
 │   │   │   ├── voice-session.test.ts
 │   │   │   ├── wellbeing-report.test.ts
 │   │   │   └── workspace-area.test.ts
-│   │   │   └── … 161 files in total
+│   │   │   └── … 163 files in total
 │   │   ├── package.json
 │   │   ├── package.nls.cs.json
 │   │   ├── package.nls.de.json
@@ -985,6 +992,9 @@
 │   │   ├── README.md
 │   │   └── whats-new.json
 │   ├── stable/ — ⚠️ no README
+│   │   ├── agent/ — The exact version of the built-in agent and of everything it brings, one npm lockfile per version. The build and the Update button install from the…
+│   │   │   ├── 1.12.0.json
+│   │   │   └── README.md
 │   │   ├── win32/
 │   │   │   └── x64/
 │   │   │       ├── archive/

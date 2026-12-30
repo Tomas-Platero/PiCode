@@ -180,6 +180,9 @@ Si algo cambia en el proyecto, se actualiza la frase o se añade una nueva, pero
 * Detalle y uso: [`docs/PINS.md`](docs/PINS.md) · decisión: ADR-035.
 
 ### Nadie aprueba las versiones nuevas
+
+> ⚠️ **Sustituido en parte el 2026-12-30** por «Nada sale sin mi aprobación» (abajo): las pruebas siguen decidiendo si algo funciona, pero quien decide que sale es el dueño. Se conserva la frase original.
+
 >
 > *"Que yo no quiero dar ningun vusto bueno para upgradear pi o gentle"* — 2026-12-13
 
@@ -189,6 +192,9 @@ Si algo cambia en el proyecto, se actualiza la frase o se añade una nueva, pero
 * Detalle: ADR-035, adenda 4 · [`docs/PINS.md`](docs/PINS.md).
 
 ### Un agente diario integra lo nuevo y lo publica
+
+> ⚠️ **Sustituido en parte el 2026-12-30** por «Nada sale sin mi aprobación» (abajo): el agente sigue probando, adaptando e integrando, pero ya no publica ni fusiona por su cuenta. Se conserva la frase original.
+
 >
 > *"es algo que yo no quiero tener control pero no quiero perder ni nuevas funcionalidades ni mejoras en las versiones de Pi o Gentle"* · *"Sí, móntalo"* — 2026-12-13
 
@@ -197,6 +203,21 @@ Si algo cambia en el proyecto, se actualiza la frase o se añade una nueva, pero
 * **No toca el trabajo del dueño:** si hay algo suyo sin publicar, no saca la release.
 * **Al dueño le llega un resumen,** no preguntas.
 * Detalle: [`docs/AGENTE-DIARIO.md`](docs/AGENTE-DIARIO.md) · decisión: ADR-035, adenda 5.
+
+### Nada sale sin mi aprobación
+>
+> *"No esperes 24 horas, en cuanto quiera sacar algo a release pruebas las cosas. O si sale una update de la pieza, directo a probar y revisar si que hay que añadir algo […] y mandarme a mi un mensaje de que vas a trabajarlo), lo trabajas y ahí esperas a que yo lo apruebe. La aprovación humana ha de existir para terminar uan release nueva. Todo esto da igual si es portable o instalado."* — 2026-12-30
+>
+> *"Esto incluye cualquier trabajo nuestro, vale? no solo piezas externas."*
+>
+> *"Añade también un paso para revisar la humanización de los textos, esto es importante, para cualquier texto, sea del editor, del whats news, de una pieza de lo que sea."*
+
+* **Se prueba al momento:** cada hora se mira si hay algo nuevo y se prueba en cuanto sale, sin esperar un día.
+* **Se avisa y se trabaja:** el dueño recibe un mensaje con lo que trae y lo que se va a hacer (comandos del chat, opciones, piezas nuevas).
+* **Se leen todos los textos,** también los que enseña una pieza de fuera, idioma por idioma; los nuevos se le enseñan en español al pedir la aprobación.
+* **El dueño dice sí o no:** sin su sí no sale nada, ni una versión de PiCode, ni una pieza suelta, ni nuestro propio trabajo.
+* **Igual en portable e instalado:** se descarga solo lo que cambia y, si la versión nueva no abre, vuelve la anterior.
+* Detalle: ADR-063 · [`docs/PINS.md`](docs/PINS.md) · [`docs/HOTFIX.md`](docs/HOTFIX.md) · [`docs/AGENTE-DIARIO.md`](docs/AGENTE-DIARIO.md).
 
 ### Todo se actualiza desde la app; lo fijado es el mínimo
 
@@ -423,6 +444,7 @@ Si algo cambia en el proyecto, se actualiza la frase o se añade una nueva, pero
 > *"y en vez de hablar de fixes solo añadimos también "minor update" en plan un pack de fixes + alguna mejora nueva"*
 
 * **Una sola numeración:** cada hotfix es una versión de verdad (`0.5.0` → `0.5.1`). Lo que cambia es la descarga: quien está en la versión anterior (portable) baja solo lo que cambió; el resto, la release completa. Mismo resultado.
+* **Desde el 2026-12-30** (ADR-063) también baja solo lo que cambió quien instaló PiCode o se saltó alguna versión, y viajan todas las piezas menos Electron; donde lo de abajo dice que no entran dependencias, pi o engram, manda esto.
 * **Tres etiquetas, que se ponen solas:** *Hotfix* (solo arreglos), *Minor update* (arreglos y alguna novedad) y *Release* (no cabe en un zip pequeño).
 * **Nunca peor que antes:** el paquete se prueba antes de publicarse, va firmado, se aplica sobre una copia y, si la versión nueva no arranca, se vuelve sola a la anterior con el perfil. Cualquier fallo termina en la descarga completa.
 * **Qué entra y qué no:** el editor, las pantallas y la extensión sí; Electron, dependencias, pi, engram y la identidad del producto, no. Un cambio que migre datos del usuario tampoco entra en un hotfix.
@@ -924,3 +946,4 @@ Si algo cambia en el proyecto, se actualiza la frase o se añade una nueva, pero
 * **2026-12-26** · PiCode 5.1.6 («Si y revisa antes pq al actualizar no va»): los conectores se ven en el móvil, con PiCode Mobile 1.2, y con Pro se adjuntan incidencias de GitHub y Jira a un mensaje; los chats que nacen en el móvil siguen sin poder usar esas apps. Y el motor de memoria vuelve a actualizarse: los restos de una actualización anterior bloqueaban las siguientes. Sus dos notas salen en *What's New*, en «Bugs fixed».
 * **2026-12-28** · Fallos con su causa y sin copias de actualizaciones («Si 1 y 3»): cuando no se puede actualizar un paquete, la memoria o el agente integrado, *Copy details* y *Report on GitHub* incluyen el motivo, sin carpetas, cuentas ni claves. Y la portable borra las copias de unos 900 MB que dejaba junto a su carpeta: no podía borrarlas nunca, y eso también le impedía usar la descarga pequeña. Sus dos notas salen en *What's New*, en «Bugs fixed», como parte de la 5.1.7.
 * **2026-12-29** · PiCode 5.1.8 («Arregla todo lo necesario… No añadas nuevas features, pero sí arregla lo que hay ya»): la portable vuelve a instalar sus actualizaciones y nunca se queda cerrada (hasta la 5.1.7 las descargaba y no las instalaba, así que quien la use tiene que bajar esta a mano una última vez); la descarga pequeña ya no se pierde porque Gentle AI se compile de nuevo; los modelos configurados para otra cosa dejan de salir en la lista, y se queda todo el que pueda leer texto y contestar («no me cojas los modelos que, por ejemplo, tienen visión… y me los quites de la lista»); si una actualización del agente se queda a medias, el aviso lo dice bien; y gentle-pi sube a la 5.6.1. Cuatro notas en *What's New*, en «Bugs fixed».
+* **2026-12-30** · Nada sale sin la aprobación del dueño, y todo se actualiza igual («Ponte a ello, hazlo todo en una rama a parte»): lo nuevo se prueba en menos de una hora y espera su sí, también nuestro trabajo; se leen todos los textos antes de pedirlo; todas las copias instalan exactamente las mismas piezas, por dentro también; la instalada baja solo lo que cambia y vuelve a la anterior si la nueva no abre, como la portable; quien se salta versiones suma las descargas pequeñas; y los paquetes que añade cada persona guardan su versión anterior. ADR-063.
