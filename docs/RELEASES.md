@@ -30,7 +30,7 @@ flowchart LR
 
 4. The **Release** workflow does the rest.
 
-Those that only bring pi or Gentle AI news are published by the [daily agent](AGENTE-DIARIO.md), with its brakes.
+New versions of pi or Gentle AI are prepared and tested by the [daily agent](AGENTE-DIARIO.md), and they too wait for the owner's yes.
 
 ## 🔢 `product.json`'s two versions
 
@@ -43,11 +43,12 @@ Those that only bring pi or Gentle AI news are published by the [daily agent](AG
 
 ## 🩹 How it reaches each person
 
-Every release is a full version; besides, if it doesn't touch the engine, the dependencies, pi or the
-product identity, the pipeline publishes a **small zip** with only what changed from the
-previous release, tests it (old build + zip = new build) and announces it in the feed next to the
-**Hotfix**, **Minor update** or **Release** tag. People on the previous version (portable) download
-the small one; everyone else, the full one. All the detail, in [`HOTFIX.md`](HOTFIX.md).
+Every release is a full version. Unless the engine (Electron) changed, the pipeline also publishes a
+**small zip** with only what differs from the previous release, tests it (old build + zip = new build) and
+announces it in the feed next to the **Hotfix**, **Minor update** or **Release** tag. Portable and installed copies
+download the small ones, adding up those of the versions they skipped; whoever has no complete chain, or meets any
+failure, downloads the full version. Copies on 5.1.8 or earlier download the next release whole. All the detail, in
+[`HOTFIX.md`](HOTFIX.md).
 
 ## 🛡️ What the pipeline watches by itself
 
