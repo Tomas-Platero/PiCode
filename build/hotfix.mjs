@@ -142,9 +142,13 @@ export async function diffBuilds(oldDir, newDir) {
  * the product version. Two builds of the same sources therefore differ in bytes that say nothing
  * about what the file does: the link time, the debug GUID, the version resource, the commit or
  * version written into a launcher, and the order of the files inside node_modules.asar. A small
- * update keeps the copy the person already has for such a file - it never ships it - so these
- * differences must not force the full download. Anything beyond them still does.
+ * update keeps the copy the person already has for such a file: it does not make the download
+ * bigger, and for Electron's own program it does not force the full one. A program that did change
+ * travels, unless it is Electron.
  */
+
+/** Files that every build compiles or packs again. */
+const REBUILT = /\.(exe|dll|node|asar)$/i;
 
 /** The stamps that change with every release, from the build's own product.json. */
 async function buildStamps(dir) {
@@ -229,6 +233,65 @@ export function maskPortableExecutable(buffer) {
 	return out;
 }
 
+/** The sections of a Windows binary by name, and what its resources hold except the version. */
+function programParts(buffer) {
+	const pe = buffer.readUInt32LE(0x3c);
+	const optional = pe + 24;
+	const table = optional + buffer.readUInt16LE(pe + 20);
+	const directories = optional + (buffer.readUInt16LE(optional) === 0x20b ? 112 : 96);
+	const sections = new Map();
+	for (let index = 0; index < buffer.readUInt16LE(pe + 6); index++) {
+		const header = table + index * 40;
+		const name = buffer.toString('latin1', header, header + 8).replace(/\0+$/, '');
+		const raw = buffer.readUInt32LE(header + 20);
+		sections.set(name, { address: buffer.readUInt32LE(header + 12), raw, data: buffer.subarray(raw, raw + buffer.readUInt32LE(header + 16)) });
+	}
+	const resources = [];
+	const holder = sections.get('.rsrc');
+	if (holder && buffer.readUInt32LE(directories + 2 * 8) === holder.address) {
+		const { data, address } = holder;
+		const visit = (at, path) => {
+			const count = data.readUInt16LE(at + 12) + data.readUInt16LE(at + 14);
+			for (let index = 0; index < count; index++) {
+				const entry = at + 16 + index * 8;
+				const id = data.readUInt32LE(entry);
+				const next = data.readUInt32LE(entry + 4);
+				const name = id >= 0x80000000
+					? data.toString('utf16le', id - 0x80000000 + 2, id - 0x80000000 + 2 + data.readUInt16LE(id - 0x80000000) * 2)
+					: String(id);
+				if (path.length === 0 && name === '16') {
+					continue; // the version text
+				}
+				if (next >= 0x80000000) {
+					visit(next - 0x80000000, [...path, name]);
+				} else {
+					const start = data.readUInt32LE(next) - address;
+					resources.push(`${[...path, name].join('/')} ${createHash('sha256').update(data.subarray(start, start + data.readUInt32LE(next + 4))).digest('hex')}`);
+				}
+			}
+		};
+		visit(0, []);
+	}
+	sections.delete('.rsrc');
+	const end = Math.max(...[...sections.values(), ...(holder ? [holder] : [])].map(section => section.raw + section.data.length));
+	return { machine: buffer.readUInt16LE(pe + 4), sections, resources: resources.sort(), rest: buffer.subarray(end) };
+}
+
+/**
+ * Whether two Windows binaries hold the same code, data and resources. A version one digit longer
+ * (5.1.9 and 5.1.10) makes the version text bigger and moves what comes after it, so the bytes
+ * cannot be compared one by one.
+ */
+function sameProgram(oldBuffer, newBuffer) {
+	const [before, after] = [programParts(oldBuffer), programParts(newBuffer)];
+	return before.machine === after.machine
+		&& before.sections.size > 0
+		&& before.sections.size === after.sections.size
+		&& [...before.sections].every(([name, { data }]) => after.sections.get(name)?.data.equals(data))
+		&& before.resources.join('\n') === after.resources.join('\n')
+		&& before.rest.equals(after.rest);
+}
+
 /** What an asar archive holds, in a fixed order: each file's path, flags and content hash. */
 function asarContents(buffer) {
 	const headerSize = buffer.readUInt32LE(4);
@@ -261,7 +324,12 @@ export function isRebuildNoise(path, oldBuffer, newBuffer, oldStamps, newStamps)
 		if (path.toLowerCase().endsWith('.asar')) {
 			return asarContents(oldBuffer) === asarContents(newBuffer);
 		}
-		return maskPortableExecutable(restamp(oldBuffer, oldStamps, newStamps)).equals(maskPortableExecutable(newBuffer));
+		const after = maskPortableExecutable(newBuffer);
+		if (maskPortableExecutable(restamp(oldBuffer, oldStamps, newStamps)).equals(after)) {
+			return true;
+		}
+		// Without the stamps: Electron carries numbers of its own that look like PiCode's version.
+		return after.toString('latin1', 0, 2) === 'MZ' && sameProgram(maskPortableExecutable(oldBuffer), after);
 	} catch {
 		return false;
 	}
@@ -269,18 +337,6 @@ export function isRebuildNoise(path, oldBuffer, newBuffer, oldStamps, newStamps)
 
 /** The Gentle AI program and its record, whatever version folder they are in. */
 const GENTLE_PROGRAM = /^resources\/gentle-ai\/v[^/]+\/gentle-ai\.exe$/;
-
-const GENTLE_PIN = 'resources/gentle-ai/pin.json';
-
-/** The packaged pin without the gentle-pi version, which only the build reads. */
-async function gentlePin(directory) {
-	try {
-		const { gentlePiVersion, ...pin } = JSON.parse(await readFile(join(directory, GENTLE_PIN), 'utf8'));
-		return pin.gentleAiVersion ? JSON.stringify(pin) : undefined;
-	} catch {
-		return undefined;
-	}
-}
 
 /** What a Gentle AI program was built from, or undefined when it does not match its own record. */
 async function gentleSource(directory, program, record) {
@@ -299,19 +355,11 @@ async function gentleSource(directory, program, record) {
  * Gentle AI is compiled on every release inside a randomly named folder, and Go writes that
  * folder into the program, so its bytes always differ. Its record says what it was built from:
  * when only the program's own hash differs there, it is the same program. Both files are kept
- * together, because the record names the program's hash. The pin next to them is kept too when
- * only the gentle-pi version changed: the app reads nothing from it but the Gentle AI version.
+ * together, because the record names the program's hash.
  */
 async function rebuiltGentle(oldDir, newDir, paths) {
 	const kept = [];
 	for (const program of paths) {
-		if (program === GENTLE_PIN) {
-			const [before, after] = await Promise.all([gentlePin(oldDir), gentlePin(newDir)]);
-			if (before !== undefined && before === after) {
-				kept.push(program);
-			}
-			continue;
-		}
 		if (!GENTLE_PROGRAM.test(program)) {
 			continue;
 		}
@@ -324,21 +372,31 @@ async function rebuiltGentle(oldDir, newDir, paths) {
 	return kept;
 }
 
+/** A text file that may travel does: it is small, and it arrives exactly as the release has it. */
+function mayBeNoise(path) {
+	return REBUILT.test(path) || !isDeltaPathAllowed(path);
+}
+
+/** Whether the person's copy may differ from the release's, because an earlier small update kept it. */
+function mayBeKept(path) {
+	return REBUILT.test(path) || path.startsWith('resources/gentle-ai/');
+}
+
 /**
- * The changed files outside what a small update may carry whose difference is rebuild noise, or
- * that were rebuilt from unchanged sources: Gentle AI, proven by its record, and what the caller
- * vouches for (`--rebuilt-unchanged`). The person keeps their copy of each.
+ * The changed files whose difference is rebuild noise, or that were rebuilt from unchanged
+ * sources: Gentle AI, proven by its record, and what the caller vouches for
+ * (`--rebuilt-unchanged`). The person keeps their copy of each.
  */
 async function keptFiles(diff, oldDir, newDir, rebuiltUnchanged) {
 	const [oldStamps, newStamps] = await Promise.all([buildStamps(oldDir), buildStamps(newDir)]);
 	const unchanged = [...rebuiltUnchanged, ...await rebuiltGentle(oldDir, newDir, diff.changed)];
 	const kept = [];
 	for (const path of diff.changed) {
-		if (isDeltaPathAllowed(path)) {
-			continue;
-		}
 		if (unchanged.includes(path)) {
 			kept.push(path);
+			continue;
+		}
+		if (!mayBeNoise(path)) {
 			continue;
 		}
 		const [before, after] = await Promise.all([readFile(diff.before.get(path).absolute), readFile(diff.after.get(path).absolute)]);
@@ -402,10 +460,10 @@ async function cmdMake(flags) {
 		await mkdir(dirname(join(out, 'files', path)), { recursive: true });
 		await copyFile(file.absolute, join(out, 'files', path));
 		const before = diff.before.get(path);
-		files.push({ path, sha256: file.sha256, size: file.size, ...(before ? { before: before.sha256 } : {}) });
+		files.push({ path, sha256: file.sha256, size: file.size, ...(before ? { before: before.sha256 } : {}), ...(before && mayBeKept(path) ? { anyBefore: true } : {}) });
 		bytes += file.size;
 	}
-	const removed = diff.removed.sort().map(path => ({ path, sha256: diff.before.get(path).sha256 }));
+	const removed = diff.removed.sort().map(path => ({ path, sha256: diff.before.get(path).sha256, ...(mayBeKept(path) ? { anyBefore: true } : {}) }));
 
 	const manifest = { schema: DELTA_SCHEMA, kind, from: need(flags, 'from'), to: need(flags, 'to'), files, removed };
 	const raw = Buffer.from(`${JSON.stringify(manifest, null, 2)}\n`);
@@ -449,8 +507,8 @@ async function cmdCheck(flags) {
 				problems.push(`missing after applying: ${path}`);
 			} else if (got.sha256 !== file.sha256) {
 				// A file the package keeps must be one only a rebuild changed, proven again here.
-				const noise = !isDeltaPathAllowed(path) && (vouched.includes(path)
-					|| isRebuildNoise(path, await readFile(got.absolute), await readFile(file.absolute), oldStamps, newStamps));
+				const noise = vouched.includes(path)
+					|| (mayBeNoise(path) && isRebuildNoise(path, await readFile(got.absolute), await readFile(file.absolute), oldStamps, newStamps));
 				if (noise) {
 					kept++;
 				} else {
