@@ -100,14 +100,11 @@ function assertAllowed(found, approval) {
 	if (!decision.allowed) { throw new Error(`No release: ${decision.blockers.join(' · ')}`); }
 }
 
-function replaceVersion(file, key, from, to, times) {
+function replaceVersion(file, key, from, to) {
 	const path = resolve(ROOT, file);
-	let text = readFileSync(path, 'utf8');
-	for (let index = 0; index < times; index++) {
-		if (!text.includes(`"${key}": "${from}"`)) { throw new Error(`${file} does not say ${key} ${from}`); }
-		text = text.replace(`"${key}": "${from}"`, `"${key}": "${to}"`);
-	}
-	writeFileSync(path, text);
+	const text = readFileSync(path, 'utf8');
+	if (!text.includes(`"${key}": "${from}"`)) { throw new Error(`${file} does not say ${key} ${from}`); }
+	writeFileSync(path, text.replace(`"${key}": "${from}"`, `"${key}": "${to}"`));
 }
 
 function main([command, ...options]) {
@@ -137,10 +134,9 @@ function main([command, ...options]) {
 		if (product.picodeVersion !== found.released) { throw new Error(`product.json says ${product.picodeVersion}, and ${found.released} is the last release`); }
 		const editor = nextPatch(product.version);
 		const picode = nextPatch(product.picodeVersion);
-		replaceVersion('product.json', 'version', product.version, editor, 1);
-		replaceVersion('product.json', 'picodeVersion', product.picodeVersion, picode, 1);
-		replaceVersion('package.json', 'version', product.version, editor, 1);
-		replaceVersion('package-lock.json', 'version', product.version, editor, 2);
+		// Only product.json: the build writes its version into package.json by itself (build/build.sh).
+		replaceVersion('product.json', 'version', product.version, editor);
+		replaceVersion('product.json', 'picodeVersion', product.picodeVersion, picode);
 		process.stdout.write(`${picode}\n`);
 	} else if (command === 'ready') {
 		const found = facts('origin/master');
