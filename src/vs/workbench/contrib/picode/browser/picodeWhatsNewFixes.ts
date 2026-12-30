@@ -24,6 +24,14 @@ export interface IWhatsNewFix {
 export function whatsNewFixes(): readonly IWhatsNewFix[] {
 	return [
 		{
+			since: '5.1.9',
+			text: localize('picodeWhatsNew.fix.smallerUpdates', "**Updates download less.** From the next version on, PiCode downloads only what changed, whether you installed it or use the portable version, and even if you skipped a few versions. If a new version doesn't open, PiCode puts back the one you had."),
+		},
+		{
+			since: '5.1.9',
+			text: localize('picodeWhatsNew.fix.packageWayBack', "**Your packages can go back too.** PiCode now keeps the previous version of the packages you added yourself. If a new one doesn't load, PiCode puts back the one you had and tells you."),
+		},
+		{
 			since: '5.1.8',
 			text: localize('picodeWhatsNew.fix.portableInstall', "**The portable version updates itself again.** When you updated, PiCode closed and didn't come back with the new version. Now it updates, keeps your data and opens again when it finishes. If something goes wrong, it opens the version you had."),
 		},

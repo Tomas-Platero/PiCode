@@ -3,6 +3,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 const TESTED_VERSIONS_URL = 'https://raw.githubusercontent.com/Tomas-Platero/PiCode/master/updates/stable/tested-packages.json';
+const AGENT_LISTS_URL = 'https://raw.githubusercontent.com/Tomas-Platero/PiCode/master/updates/stable/agent/';
 const COMPONENTS = ['pi', 'gentle-pi', 'gentle-engram', 'pi-web-access', 'engram'] as const;
 
 /**
@@ -40,6 +41,34 @@ export async function fetchTestedVersions(fetchFn: (url: string, init: { signal:
 		return Array.isArray(tested) ? tested : undefined;
 	} catch {
 		return undefined;
+	}
+}
+
+type FetchText = (url: string, init: { signal: AbortSignal }) => Promise<{ ok: boolean; text(): Promise<string> }>;
+
+/** The exact list of everything one version of the agent brings, as it was tested; `undefined` when it cannot be had. */
+export async function fetchAgentList(version: string, fetchFn: FetchText = fetch): Promise<string | undefined> {
+	try {
+		if (!/^\d+\.\d+\.\d+$/.test(version)) { return undefined; }
+		const response = await fetchFn(`${AGENT_LISTS_URL}${version}.json`, { signal: AbortSignal.timeout(8_000) });
+		return response.ok ? await response.text() : undefined;
+	} catch {
+		return undefined;
+	}
+}
+
+/** What the tested product packages bring inside (`inner` of the published list), or nothing when it is missing or malformed. */
+export async function fetchTestedInner(fetchFn: (url: string, init: { signal: AbortSignal }) => Promise<{ ok: boolean; json(): Promise<unknown> }> = fetch): Promise<Record<string, Record<string, string>>> {
+	const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
+	try {
+		const response = await fetchFn(TESTED_VERSIONS_URL, { signal: AbortSignal.timeout(8_000) });
+		const payload: unknown = response.ok ? await response.json() : undefined;
+		const inner = isRecord(payload) ? payload['inner'] : undefined;
+		const exact = /^(?:@[a-z0-9._-]+\/)?[a-z0-9._-]+@(\d+\.\d+\.\d+)$/i;
+		return Object.fromEntries(Object.entries(isRecord(inner) ? inner : {}).filter((entry): entry is [string, Record<string, string>] =>
+			exact.test(entry[0]) && isRecord(entry[1]) && Object.entries(entry[1]).every(([key, version]) => exact.exec(key)?.[1] === version)));
+	} catch {
+		return {};
 	}
 }
 

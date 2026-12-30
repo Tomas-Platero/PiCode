@@ -2737,3 +2737,36 @@ Detalle: [`MOBILE-SYNC.md`](MOBILE-SYNC.md).
 **Reversal.** Call the setup before `openFirstWindow` again; the cover and the waits do nothing without it.
 
 **Addendum (2026-12-24) - what the person accepts, said as it is.** *"el usuario tiene que entender lo que va a aceptar o no"*. The permission modes now say what gentle-pi really does (`docs/permission-modes.md` in the package): *Normal* works inside the project without asking and asks before writing outside it and before delicate steps; it never asked before each change, as the setup used to say. They carry the same names as Settings. Connecting a provider says that the chat and the files read go to that service. New in the setup: the *Phone* step (Remote Mobile) and the reasoning effort. Gentle's code review is left to Settings, because it does nothing until its four reviewers have a model. Fixed: a reopened setup no longer turns *Help Improve PiCode* back on.
+
+## ADR-063 — One tested list, one way to update, and nothing goes out without the owner
+
+**Date:** 2026-12-30 · **Status:** accepted · replaces addenda 4 and 5 of ADR-035 where they let versions and releases go out on their own, and the "portable only, previous version only" limits of ADR-034
+
+> *"No hay forma de que esas piezas externas tambien se actualicen asi?"*
+>
+> *"No esperes 24 horas […] si sale una update de la pieza, directo a probar y revisar si que hay que añadir algo […] lo trabajas y ahí esperas a que yo lo apruebe. La aprovación humana ha de existir para terminar uan release nueva. Todo esto da igual si es portable o instalado."*
+>
+> *"Esto incluye cualquier trabajo nuestro, vale? no solo piezas externas."*
+>
+> *"Añade también un paso para revisar la humanización de los textos"*
+
+**Context.** Three things made updates bigger and less certain than they had to be:
+
+- the packages inside a pinned piece floated, so the release, the app and the test could each install different ones, and the small update could not carry the agent because nobody knew what a person had;
+- installed copies always ran a 200 MB installer, with no way back;
+- new versions waited 24 hours, and then went out with nobody looking.
+
+**Decision.**
+
+1. **One list.** Every pinned piece has the exact versions of what it brings (`build/piece-lists.mjs`). The build, the smoke and the app install from it ([`PINS.md`](PINS.md)).
+2. **One way to update.** Installed and portable copies prepare the new version on a copy, swap it when PiCode closes and go back if it doesn't start. Everything but Electron travels in the small download, and small downloads add up for people who skipped versions ([`HOTFIX.md`](HOTFIX.md)).
+3. **A way back for the person's own packages**, until a chat has started with the new ones.
+4. **Tested within the hour, approved by the owner.** The bot looks every hour and opens a PR; it never merges. The same goes for PiCode's own work, loose pieces and releases. `build/auto-release.mjs` refuses to prepare a release without the owner's words.
+5. **Every text is read before asking for approval**, in each language, the ones a piece brings included ([`AGENTE-DIARIO.md`](AGENTE-DIARIO.md)).
+
+**Consequences.**
+
+- PiCode 5.1.8 and earlier download the first release with this as a whole, once.
+- Without the 24 hours, a compromised version is caught only by the tests and by reading what changed. The PR lists the inner packages that are new or moved.
+- A version can wait days if the owner is away. PiCode keeps working with the one it has.
+- The approval is a rule for whoever works here, not a lock: anyone with write access to the repository can still merge. A required reviewer on a protected GitHub environment would make it one; that is a repository setting, and the owner's to turn on.

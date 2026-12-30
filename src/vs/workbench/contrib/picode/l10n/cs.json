@@ -4350,5 +4350,7 @@
 	"picodeWhatsNew.fix.phoneConnectors": "**Konektory v telefonu.** PiCode Mobile 1.2 ukazuje vaše připojené aplikace a to, jestli se do některé musíte znovu přihlásit. S Pro můžete ke zprávě také připojit issues z GitHubu a Jiry.",
 	"picodeWhatsNew.fix.connectorsIcon": "**Konektory jedním kliknutím v rozvržení Editor.** Nová ikona vlevo, pod Rozšířeními, otevře stránku, kde připojíte své aplikace.",
 	"picodeWhatsNew.fix.otherChats": "**Zprávy z ostatních chatů už jsou vidět.** Chat, který zprávu dostane, ukáže ji i odpověď od PiCode, a to i když ho otevřete později. Pokud přijde, zatímco chat zrovna odpovídá, uvidíte ji po jeho opětovném otevření.",
-	"picodeWhatsNew.fix.agent1120": "**Novější vestavěný agent.** Opravuje středně závažný bezpečnostní problém a u příkazu, kterému vyprší čas, už ukazuje správnou dobu běhu."
+	"picodeWhatsNew.fix.agent1120": "**Novější vestavěný agent.** Opravuje středně závažný bezpečnostní problém a u příkazu, kterému vyprší čas, už ukazuje správnou dobu běhu.",
+	"picodeWhatsNew.fix.packageWayBack": "**I vaše balíčky se můžou vrátit.** PiCode si teď nechává předchozí verzi balíčků, které jste přidali sami. Když se nová nenačte, vrátí tu původní a dá vám vědět.",
+	"picodeWhatsNew.fix.smallerUpdates": "**Aktualizace stahují méně.** Od příští verze stahuje PiCode jen to, co se změnilo, ať už ho máte nainstalovaný, nebo používáte přenosnou verzi, a to i když jste pár verzí přeskočili. Pokud se nová verze neotevře, PiCode vrátí tu předchozí."
 }

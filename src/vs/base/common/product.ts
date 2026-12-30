@@ -121,6 +121,9 @@ export interface IProductConfiguration {
 
 	readonly win32AppUserModelId?: string;
 	readonly win32MutexName?: string;
+	/** The id Windows lists an installed copy under, as Inno Setup spells it (`{{GUID}`). */
+	readonly win32x64UserAppId?: string;
+	readonly win32arm64UserAppId?: string;
 	readonly win32SetupMutexName?: string;
 	readonly win32RegValueName?: string;
 	readonly win32NameVersion?: string;

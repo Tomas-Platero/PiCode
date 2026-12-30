@@ -10,8 +10,10 @@ from when its author publishes it to each person's profile. The decision is in
 
 The pieces are **pinned to an exact version**: whoever installs PiCode gets exactly the versions
 it was tested with, and their profile never moves by itself to one nobody looked at. Pinned doesn't
-mean frozen: a bot tests every new version and, if it passes, goes in without anyone having to approve
-it. And the pinned version is a **minimum**: from the app you can go ahead whenever you want (below).
+mean frozen: a bot tests every new version within the hour, and it reaches people when **the owner approves it**
+([ADR-063](DECISIONS.md)). The pinned version is a **minimum**: an approved newer one can be taken from the app (below).
+
+What each piece brings with it is pinned too. See [One list](#-one-list-for-everything).
 
 | Piece | Where it's pinned | What it is |
 | --- | --- | --- |
@@ -30,22 +32,25 @@ They all follow the same path, pi and the engram engine too. Detail in [ADR-035]
 
 ```mermaid
 flowchart LR
-  A[The author publishes] -->|at least 24 h| B{The bot looks at it}
-  B -->|tests green| C[Merges itself into master]
-  B -->|something fails| D[PR opened with the reason]
-  D -->|the next day| B
+  A[The author publishes] -->|within the hour| B{The bot tests it}
+  B -->|tests green| R[What it brings is reviewed, and its texts]
+  B -->|something fails| D[PR with the reason: PiCode is adapted]
+  D --> B
+  R --> O{The owner approves}
+  O -->|yes| C[Merged into master]
+  O -->|no| X[PR closed: that version is skipped]
   C -->|the app offers it on its own| G
   C --> E[Ships in the next release]
   E -->|Hotfix: 6 h · rest: 120 h| F[The editor offers it]
   F --> G[The person updates PiCode and their profile gets the new pin]
 ```
 
-### 1️⃣ The bot approves it (in the repository)
+### 1️⃣ The bot tests it and the owner approves it
 
-Once a day (`.github/workflows/pins.yml`, 06:17 UTC), for each piece:
+Every hour (`.github/workflows/pins.yml`), for each piece:
 
-1. Looks for the newest **stable** version published **at least 24 hours** ago. A broken or
-   compromised version is usually pulled within hours.
+1. Looks for the newest **stable** version. There is no waiting time: a compromised version is caught by
+   reading what changed before approving it, not by the clock.
 2. On npm, **never above the `latest` tag**. What the author publishes as `candidate` or
    `next` hasn't been declared finished yet (on 2026-10-29, gentle-engram 0.5.1 was like that and
    wasn't taken).
@@ -58,23 +63,19 @@ Once a day (`.github/workflows/pins.yml`, 06:17 UTC), for each piece:
    loads the extensions with pi's real loader and exercises the NaN provider without credentials
    (`build/smoke-pins.mjs`). Only if that passes too does it record the combination as tested in
    `updates/stable/tested-packages.json` (`build/tested-pins.mjs`).
-6. Opens a PR against `master` on its own branch, `bot/pin-<piece>`:
-   - **tests green** → merges itself, without anyone approving it;
-   - **something fails** → stays open, with the reason written in the description.
+6. Opens a PR against `master` on its own branch, `bot/pin-<piece>`, with what changed, inner packages
+   included. **It never merges itself.** Merging it is the owner's yes.
 
-**What's bumped by hand is recorded too.** When a pin changes in `master`, and every day before looking
-for anything new, the `current` job of `pins.yml` runs the same tests on the pinned versions and, if
-they pass, adds them to the list. Without that starting point, the app would have nothing to compare
-against.
+**What's bumped by hand is recorded too.** When a pin changes in `master`, the `current` job of `pins.yml` runs the
+same tests on the pinned versions and, if they pass, proposes the list in a PR. Without that starting point, the app would
+have nothing to compare against.
 
-From here the app can already offer it on its own ("The shortcut", below).
+Once merged, the app offers it on its own ("The shortcut", below).
 
-### 2️⃣ It ships in a release (the daily agent or the owner)
+### 2️⃣ It ships in a release (when the owner says so)
 
-What's merged travels with the next release of the channel, like any other change. The bot doesn't
-publish releases: when a version needs one, the [daily agent](AGENTE-DIARIO.md) publishes it. A bump of
-pi's packages fits in a **Hotfix** (it's extension code);
-the engram engine's doesn't: it always goes in a full **Release** ([HOTFIX.md](HOTFIX.md)).
+What's merged travels with the next release, like any other change, in the small download
+([HOTFIX.md](HOTFIX.md)).
 
 ### 3️⃣ The editor offers it to each person
 
@@ -83,16 +84,12 @@ Once the release is published, the editor doesn't offer it right away ([HOTFIX.m
 | Release tag | Offered after |
 | --- | --- |
 | **Hotfix** (e.g. gentle-pi 4.5.0 → 4.5.1) | 6 h |
-| **Minor update** or **Release** (the engram engine always) | 120 h (5 days) |
+| **Minor update** or **Release** | 120 h (5 days) |
 
 When the person updates PiCode, the editor puts **the exact new version** into their profile before
 pi loads anything (when the chat opens, in the first-run wizard, when changing models…), and
 installs it if it's missing. If an import or a manual edit had left another version, it's corrected.
 If the person already had a **newer** one (they updated it from the app), they keep theirs.
-
-**Minimum time** along this path from when the author publishes to when someone gets it: about
-**30 hours** for a small fix (24 h + 6 h), plus however long the release takes to ship. Anyone who
-doesn't want to wait has the shortcut below.
 
 ## ⚡ The shortcut: update from the app
 
@@ -143,12 +140,35 @@ The list that matters is `tested`. `combinations` is the one read by PiCode 3.1.
 empty on purpose: those versions don't check which program gentle-pi requires and could end up without
 review.
 
+## 📦 One list for everything
+
+> *"No hay forma de que esas piezas externas tambien se actualicen asi?"* — 2026-12-29
+
+A pin says which gentle-pi, but gentle-pi asks npm for *ranges* of some eighty other packages. Two computers
+installing on different days could end up with different ones, and neither with what was tested. `build/piece-lists.mjs`
+writes them all down when a pin moves:
+
+| Piece | Its list | Who installs from it |
+| --- | --- | --- |
+| pi | `updates/stable/agent/<version>.json`, an npm lockfile | the build, the smoke and *Update* in the app |
+| gentle-pi, gentle-engram, pi-web-access | `product-inner.ts`, and `inner` in `tested-packages.json` for the ones newer than the app | the profile, as npm `overrides` under each package |
+
+- The packages use overrides and not a lockfile because their folder is shared with what the person installed. An override
+  reaches nothing outside its package, and what the person wrote in `overrides` stays.
+- npm doesn't apply an override to what is already installed, so a profile from before gets those pieces updated by name, once. A package that
+  npm shares with the agent stays at the agent's own exact version, the same on every computer.
+- The app refuses a list that is missing, asks for another version or has anything that doesn't come from npm with its sum.
+- After installing, `package.json` and `package-lock.json` are written again exactly as published. That is why updating from the app and
+  updating PiCode leave the same bytes.
+
+**Packages the person installed** aren't on the list: PiCode doesn't test them. It keeps the versions they had until a chat has
+started with the new ones; if one doesn't load, it puts them back, says so and doesn't try that version again on its own.
+
 ## 🚦 What the bot decides
 
-> *"Que yo no quiero dar ningun vusto bueno para upgradear pi o gentle"* — 2026-12-13
+> *"ahí esperas a que yo lo apruebe. La aprovación humana ha de existir"* — 2026-12-30
 
-**Nobody approves a version.** If the tests pass, it goes in; if not, PiCode keeps the one it has and
-the bot tries again the next day. It's only left out in these cases:
+Whether a version works, never whether it goes out. It says "not ready" in these cases:
 
 | Reason | What's missing |
 | --- | --- |
@@ -157,10 +177,10 @@ the bot tries again the next day. It's only left out in these cases:
 | gentle-pi changes `lib/gentle-ai-binary.ts` | checking `gentle-review-runtime.ts` against the new file: until then code review would stay off |
 | The engram engine leaves the MIT license | deciding whether PiCode can keep shipping it |
 
-In all of them a PR stays open with the reason, and the [daily agent](AGENTE-DIARIO.md) adapts PiCode. Nobody has to approve it: when a version that does pass comes along, the
-same PR is updated and merges itself.
+In all of them the PR stays open with the reason, and the [daily agent](AGENTE-DIARIO.md) prepares the adaptation. The same version is tried again
+after a day, and a newer one refreshes the same PR.
 
-What used to make you wait is now noted in the PR and moves on:
+The rest is noted in the PR, for whoever reviews it:
 
 | Change | What covers it |
 | --- | --- |
@@ -171,13 +191,12 @@ What used to make you wait is now noted in the PR and moves on:
 
 ## 👤 What the owner can do
 
-Nothing is mandatory.
-
 | I want to… | I do |
 | --- | --- |
+| **say yes** | tell the agent, or merge the PR: the app offers the version from then on |
 | **say "not this one"** | close the PR without merging: the bot doesn't propose that version again, but it will the next one |
 | ship to people right away what needs a release | publish it as usual |
-| run it without waiting for the next day | *Actions → Pins → Run workflow* |
+| run it without waiting for the next hour | *Actions → Pins → Run workflow* |
 
 ## 🧰 By hand
 
@@ -185,7 +204,7 @@ Nothing is mandatory.
 node build/pins.mjs check
 ```
 
-What's new for each piece (`--min-age 0` to also see what was published less than 24 h ago).
+What's new for each piece.
 
 ```bash
 node build/pins.mjs audit gentle-pi 4.3.0 4.4.0
@@ -199,6 +218,13 @@ node build/pins.mjs bump gentle-pi
 
 Moves the pin in the tree and says whether it's safe. The rules have their tests in
 `build/pins.test.mjs`.
+
+```bash
+node build/piece-lists.mjs agent
+node build/piece-lists.mjs packages
+```
+
+Writes the lists for the pinned versions; `bump` already does it.
 
 ```bash
 node build/tested-pins.mjs check
@@ -217,4 +243,4 @@ records them.
   which installs the pins in a temporary profile, starts the engine and loads the extensions with the
   real loader; without it, a combination isn't published as tested.
 - A PR opened with the workflow token doesn't trigger CI; that's why the extension tests run
-  inside the workflow itself before merging.
+  inside the workflow itself.

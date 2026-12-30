@@ -40,6 +40,13 @@ fi
 
 TARGET="${PACK_DIR}/resources/pi-runtime"
 ENTRY="${TARGET}/node_modules/${PACKAGE}/dist/index.js"
+# The exact version of pi and of everything it brings: the list that was tested, and the one the
+# update button of the app installs from. Without it npm would choose what is newest today.
+LIST="./updates/stable/agent/${VERSION}.json"
+if [[ ! -f "${LIST}" ]]; then
+  echo "error: ${LIST} is missing; run 'node build/piece-lists.mjs agent'." >&2
+  exit 2
+fi
 
 # The pruning is idempotent and cheap, so it also runs on a tree that already has pi: a build that
 # found pi installed would otherwise keep the other platforms' binaries for ever.
@@ -52,7 +59,7 @@ if [[ -f "${ENTRY}" ]]; then
 	# pin moves, or an editor built today would silently ship the version installed months
 	# ago. Compare the installed version against the pin and reinstall when they differ.
 	INSTALLED=$( node -p "try { require('./' + process.argv[1]).version } catch { '' }" "${TARGET}/node_modules/${PACKAGE}/package.json" 2>/dev/null || true )
-	if [[ "${INSTALLED}" == "${VERSION}" ]]; then
+	if [[ "${INSTALLED}" == "${VERSION}" ]] && cmp -s "${LIST}" "${TARGET}/package-lock.json"; then
 		echo "pi ${VERSION} is already in ${TARGET}"
 		prune_platforms
 		exit 0
@@ -69,28 +76,16 @@ esac
 
 echo "installing ${PACKAGE}@${VERSION} into ${TARGET}"
 mkdir -p "${TARGET}"
+write_list() {
+  node -e 'const { readFileSync, writeFileSync } = require("fs"); const [list, dir] = process.argv.slice(1); const text = readFileSync(list, "utf8"); writeFileSync(`${dir}/package-lock.json`, text); writeFileSync(`${dir}/package.json`, `${JSON.stringify({ name: "picode-agent", dependencies: JSON.parse(text).packages[""].dependencies }, undefined, 2)}\n`)' "${LIST}" "${TARGET}"
+}
+write_list
+npm ci --prefix "${TARGET}" --no-audit --no-fund --loglevel=error
+# npm notes what it did in these files, and how depends on its version. Every copy of PiCode
+# carries the same bytes here, however it got them.
+write_list
+rm -f "${TARGET}/node_modules/.package-lock.json"
 
-# `--prefix` and not a `cd`: the install belongs to that directory and nothing about the
-# caller's working directory should leak into it. npm's own cache means a second build does
-# not download it again.
-#
-# `--save-exact` because the pin is the whole point: without it npm writes `^1.0.1` and the one
-# line that says which pi the editor carries stops saying it. Since pi 1.0.1 the package no
-# longer ships `npm-shrinkwrap.json`, so its transitive dependencies resolve at install time
-# and a lockfile of our own is the only thing that could hold them - the direct version is
-# therefore the only pin left to keep exact.
-#
-# A dependency published a moment ago can be listed before its download exists (a 404 on the
-# tarball: it broke the 2.4.3 release on 2026-11-21). One retry then takes only what was
-# published until an hour ago, which leaves out that half-published version and nothing else.
-if ! npm install --prefix "${TARGET}" --no-audit --no-fund --loglevel=error --save-exact "${PACKAGE}@${VERSION}"; then
-	BEFORE="$(date -u -d '1 hour ago' +%Y-%m-%dT%H:%M:%SZ)"
-	echo "pi: the install failed; trying again with what was published before ${BEFORE}." >&2
-	npm install --prefix "${TARGET}" --no-audit --no-fund --loglevel=error --save-exact --before="${BEFORE}" "${PACKAGE}@${VERSION}"
-fi
-
-# The check that matters: the connector looks for this exact file, and a runtime that
-# installed "successfully" without it would leave the editor saying it cannot find pi.
 if [[ ! -f "${ENTRY}" ]]; then
   echo "error: ${ENTRY} is missing after installing; the editor would have no pi to run." >&2
   exit 1

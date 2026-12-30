@@ -4350,5 +4350,7 @@
 	"picodeWhatsNew.fix.phoneConnectors": "**在手机上查看连接器。** PiCode Mobile 1.2 会显示你已连接的应用，以及哪些需要重新登录。使用 Pro，还可以把 GitHub 和 Jira 的问题附加到消息中。",
 	"picodeWhatsNew.fix.connectorsIcon": "**在 Editor 布局中一键打开连接器。** 左侧“扩展”下方的新图标可以打开连接应用的页面。",
 	"picodeWhatsNew.fix.otherChats": "**其他聊天发来的消息现在能看到了。** 收到消息的聊天会显示这条消息和 PiCode 的回复，以后重新打开也还在。如果消息到达时该聊天正在回答，重新打开它就能看到。",
-	"picodeWhatsNew.fix.agent1120": "**内置代理已更新。** 修复了一个中等程度的安全问题；命令超时后，现在显示的运行时间也是正确的。"
+	"picodeWhatsNew.fix.agent1120": "**内置代理已更新。** 修复了一个中等程度的安全问题；命令超时后，现在显示的运行时间也是正确的。",
+	"picodeWhatsNew.fix.packageWayBack": "**你自己加的包也能退回去。** PiCode 现在会留着你自己添加的包的上一个版本。如果新版本加载不了，它会换回原来的版本并告诉你。",
+	"picodeWhatsNew.fix.smallerUpdates": "**更新时下载得更少。** 从下个版本开始，PiCode 只下载有变化的部分。安装版和便携版都一样，跳过几个版本也没关系。如果新版本打不开，PiCode 会换回你原来的版本。"
 }

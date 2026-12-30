@@ -36,8 +36,8 @@ PiCode ships one release with two artifacts, and each is updated from a differen
 
 | Build | Update type | Target the editor asks for | Feed |
 | --- | --- | --- | --- |
-| Portable zip, run in place | `Archive` | `archive` | `updates/<channel>/win32/x64/archive/latest.json` |
-| Installed with the Inno user setup | `Setup` | `user` (the `user-setup` task injects `target: "user"` into the product it ships) | `updates/<channel>/win32/x64/user/latest.json` |
+| Portable zip, and installed copies since 5.1.9 (ADR-063) | `Archive`, `Setup` | `archive` | `updates/<channel>/win32/x64/archive/latest.json` |
+| Installed copies up to 5.1.8, and any that can't write next to their own folder | `Setup` | `user` (the `user-setup` task injects `target: "user"` into the product it ships) | `updates/<channel>/win32/x64/user/latest.json` |
 
 `<channel>` is `stable`, and the feed lives on `master` (ADR-048). Older installs that still
 ask for `beta` or `experimental` are served those folders from `master` too, by the update server.

@@ -9,6 +9,9 @@
  * Rows go to `tested`. `combinations` is the list PiCode 3.1.26 to 4.0.3 read: it stays empty
  * because those versions do not check which Gentle AI program a gentle-pi release asks for.
  *
+ * `inner` holds, for the latest versions of each package, the exact versions of everything it brings
+ * (`build/piece-lists.mjs`): the app installs those and not whatever is newest that day.
+ *
  * Every row still names pi-intercom, which left the product (ADR-033, addendum 4): released versions
  * skip a row without it, so it stays frozen at the last version that shipped.
  */
@@ -30,6 +33,17 @@ export function recordTestedCombination(feed, combination) {
 	if (typeof combination !== 'object' || combination === null || names.some(name => typeof combination[name] !== 'string' || !exactVersion.test(combination[name]))) { throw new Error('Invalid tested combination'); }
 	const row = Object.fromEntries(names.map(name => [name, combination[name]]));
 	return isRecorded(feed, row) ? feed : { ...feed, tested: [...feed.tested, row] };
+}
+
+/** How many versions of each package keep their inner list: the ones a copy may still be offered. */
+const KEPT_INNER = 5;
+
+/** The feed with what the pinned packages bring. */
+export function recordInner(feed, inner) {
+	const next = { ...feed.inner, ...inner };
+	const name = key => key.slice(0, key.lastIndexOf('@'));
+	const keys = Object.keys(next);
+	return { ...feed, inner: Object.fromEntries(keys.filter((key, index) => keys.slice(index + 1).filter(later => name(later) === name(key)).length < KEPT_INNER).map(key => [key, next[key]])) };
 }
 
 /** The versions this tree pins, all of them together. */
@@ -56,7 +70,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
 	} else if (command === 'record') {
 		const [name, version] = args;
 		if (name !== undefined && (!names.includes(name) || combination[name] !== version)) { throw new Error('The tested combination does not match the candidate'); }
-		writeFileSync(file, `${JSON.stringify(recordTestedCombination(feed, combination), null, 2)}\n`);
+		const { PRODUCT_INNER } = await import(pathToFileURL(resolve(root, 'extensions/picode/src/product-inner.ts')).href);
+		writeFileSync(file, `${JSON.stringify(recordInner(recordTestedCombination(feed, combination), PRODUCT_INNER), null, 2)}\n`);
 	} else {
 		throw new Error('usage: node build/tested-pins.mjs <check [--github-output <file>]|record [<name> <version>]>');
 	}

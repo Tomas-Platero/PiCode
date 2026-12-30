@@ -9,8 +9,8 @@
  * notice it. This file is that help: it finds the newer release, reads what changed between the
  * two published artifacts, and says whether PiCode can take the step.
  *
- * Nobody approves a step (ADR-035, addendum 4): it merges itself once the tests pass. A step is
- * **blocked** only when PiCode would stop working with it until its own code changes:
+ * The owner approves every step (ADR-063): the pull request says what it brings and waits. A step is
+ * **blocked** when PiCode would stop working with it until its own code changes:
  *   - the package's peer range for pi no longer includes the pi this product ships (`runtime.json`);
  *   - gentle-pi changes the one file PiCode adapts, so code review would stay off;
  *   - the memory engine is no longer under the MIT licence PiCode ships it with.
@@ -21,8 +21,7 @@
  * to it (`build/distribution/gentle-ai.json`). Both move together, read from the package itself and
  * checked against the public Go checksum database.
  *
- * Only stable releases at least `--min-age` hours old are taken (24 by default): a compromised
- * or broken publish is usually pulled within hours, and the pin should not catch it. An npm
+ * A stable release is looked at as soon as it is published (`--min-age <hours>` waits longer). An npm
  * package is never taken past its `latest` tag (a `candidate` or `next` is not finished).
  *
  * Usage:
@@ -41,6 +40,7 @@ import { appendFileSync, readFileSync, readdirSync, writeFileSync } from 'node:f
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { gunzipSync } from 'node:zlib';
+import { AGENT_LISTS, INNER_FILE, innerVersions, writeAgentList, writePackageLists } from './piece-lists.mjs';
 
 const REPO = resolve(import.meta.dirname, '..');
 const PRODUCT_PACKAGES = join(REPO, 'extensions', 'picode', 'src', 'product-packages.ts');
@@ -508,13 +508,47 @@ function option(cli, name, fallback) {
 	return i >= 0 && cli[i + 1] !== undefined ? cli[i + 1] : fallback;
 }
 
+const pullTitle = (name, version) => `deps(gentle): update ${name} to ${version}`;
+
+/** What moved among the packages a piece brings: `before` and `after` map `name@version` to anything. */
+function innerChanges(before, after) {
+	const name = key => key.slice(0, key.lastIndexOf('@'));
+	const only = (a, b) => Object.keys(a).filter(key => !(key in b));
+	const names = keys => new Set(keys.map(name));
+	const [gone, come] = [only(before, after), only(after, before)];
+	const [had, has] = [names(Object.keys(before)), names(Object.keys(after))];
+	const list = keys => keys.map(key => `\`${key}\``).join(', ');
+	const added = come.filter(key => !had.has(name(key)));
+	const removed = gone.filter(key => !has.has(name(key)));
+	const moved = come.filter(key => had.has(name(key)));
+	return [
+		...(added.length > 0 ? [`Packages it did not bring before: ${list(added)}.`] : []),
+		...(removed.length > 0 ? [`Packages it no longer brings: ${list(removed)}.`] : []),
+		...(moved.length > 0 ? [`Packages inside it at another version: ${list(moved)}.`] : []),
+	];
+}
+
+/** Everything the pinned agent, or a pinned package, brings today. */
+async function innerOf(pin) {
+	const version = pinnedVersion(pin);
+	if (pin.kind === 'runtime') {
+		return innerVersions(JSON.parse(readFileSync(join(AGENT_LISTS, `${version}.json`), 'utf8')), pin.package);
+	}
+	const { PRODUCT_INNER } = await import(`${pathToFileURL(INNER_FILE).href}?${version}`);
+	return PRODUCT_INNER[`${pin.name}@${version}`] ?? {};
+}
+
 async function cmdCheck(cli) {
-	const minAge = Number(option(cli, 'min-age', '24'));
+	const minAge = Number(option(cli, 'min-age', '0'));
 	const rows = [];
 	for (const pin of PINS) {
 		const current = pinnedVersion(pin);
 		const latest = await latestRelease(pin, minAge);
 		rows.push({ name: pin.name, pinned: current, latest: latest?.version ?? current, outdated: latest !== undefined && compareVersions(latest.version, current) > 0 });
+	}
+	const output = option(cli, 'github-output');
+	if (output) {
+		appendFileSync(output, `outdated=${JSON.stringify(rows.filter(row => row.outdated).map(row => ({ pin: row.name, title: pullTitle(row.name, row.latest) })))}\n`);
 	}
 	if (cli.includes('--json')) {
 		process.stdout.write(`${JSON.stringify(rows, undefined, '\t')}\n`);
@@ -532,7 +566,7 @@ async function cmdBump(cli) {
 		process.stderr.write(`error: unknown pin '${name ?? ''}'; one of ${PINS.map(p => p.name).join(', ')}\n`);
 		process.exit(2);
 	}
-	const minAge = Number(option(cli, 'min-age', '24'));
+	const minAge = Number(option(cli, 'min-age', '0'));
 	const output = option(cli, 'github-output');
 	const emit = values => {
 		if (output) {
@@ -543,7 +577,7 @@ async function cmdBump(cli) {
 	const from = pinnedVersion(pin);
 	const latest = await latestRelease(pin, minAge);
 	if (!latest || compareVersions(latest.version, from) <= 0) {
-		process.stdout.write(`${name} ${from} is the newest release at least ${minAge} h old\n`);
+		process.stdout.write(`${name} ${from} is the newest release${minAge > 0 ? ` at least ${minAge} h old` : ''}\n`);
 		emit({ changed: 'false' });
 		return;
 	}
@@ -551,6 +585,7 @@ async function cmdBump(cli) {
 
 	let audit;
 	let touched = [];
+	const innerBefore = pin.kind === 'github' ? undefined : await innerOf(pin);
 	if (pin.kind === 'npm') {
 		audit = await auditNpm(name, from, to);
 		const companion = name === 'gentle-pi' ? await auditGentleCompanion(to) : undefined;
@@ -572,15 +607,19 @@ async function cmdBump(cli) {
 		audit = await auditEngram(from, to, latest.release);
 		writeEngramPin(to, audit.pin, audit.blocked.length === 0 ? audit.license : undefined);
 	}
+	if (innerBefore !== undefined) {
+		if (pin.kind === 'runtime') { writeAgentList(to); } else { await writePackageLists(); }
+		audit.notes.push(...innerChanges(innerBefore, await innerOf(pin)));
+	}
 	const verdict = audit.blocked.length === 0 ? 'safe' : 'blocked';
-	const title = `deps(gentle): update ${name} to ${to}`;
+	const title = pullTitle(name, to);
 
 	const report = [
 		`Moves the **${name}** pin from **${from}** to **${to}** (published ${latest.date.slice(0, 10)}).`,
 		'',
 		verdict === 'safe'
-			? '✅ **It merges itself** once the connector tests and the installed-package smoke pass.'
-			: '⛔ **PiCode has to change first.** Nothing to approve here: PiCode stays on the version it has.',
+			? '🙋 **It waits for the owner.** Merging it offers this version to everyone at once, so what it brings is reviewed first: chat commands, options, new pieces and the texts people will read.'
+			: '⛔ **PiCode has to change first.** Until then it stays on the version it has.',
 		'',
 		...(audit.blocked.length > 0 ? ['### ⛔ What has to change', '', ...audit.blocked.map(line => `- ${line}`), ''] : []),
 		'### 📋 What changed',
@@ -644,4 +683,4 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
 	});
 }
 
-export { excludeExtensions, extensionEntryPoints, gentleCompanion, isBreakingStep, isMitLicense, isPublishedModule, nextRuntimePin, satisfies, tarFiles };
+export { excludeExtensions, extensionEntryPoints, gentleCompanion, isBreakingStep, isMitLicense, isPublishedModule, innerChanges, nextRuntimePin, satisfies, tarFiles };

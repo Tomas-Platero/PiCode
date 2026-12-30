@@ -928,6 +928,14 @@ export class CodeApplication extends Disposable {
 		// Signal phase: ready - before opening first window
 		this.lifecycleMainService.phase = LifecycleMainPhase.Ready;
 
+		// PiCode: an update that was ready when the editor was last closed takes its place now.
+		const updateService = appInstantiationService.invokeFunction(accessor => accessor.get(IUpdateService));
+		if (updateService instanceof Win32UpdateService && !initialProtocolUrls?.urls.length && !initialProtocolUrls?.openables.length
+			&& await updateService.applyStagedUpdateAtStartup()) {
+			await this.lifecycleMainService.quit();
+			return;
+		}
+
 		// PiCode setup: on a first run (and again after a major version change) the editor opens
 		// covered and the setup floats on top of it (ADR-062). On a first run the computer's language
 		// is applied first, with a restart nobody sees, so none is needed at the end.

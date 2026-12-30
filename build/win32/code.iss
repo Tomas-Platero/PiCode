@@ -91,6 +91,13 @@ Type: files; Name: "{app}\{#VersionedResourcesFolder}\resources\app\Credits_45.0
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}\_"
 Type: filesandordirs; Name: "{app}\bin"
+// Files that later updates added are not in this installer's list.
+Type: filesandordirs; Name: "{app}\resources\app"
+Type: filesandordirs; Name: "{app}\resources\gentle-ai"
+Type: filesandordirs; Name: "{app}\resources\memory"
+Type: filesandordirs; Name: "{app}\resources\onboarding"
+Type: filesandordirs; Name: "{app}\resources\pi-runtime"
+Type: files; Name: "{app}\locales\*.pak"
 Type: files; Name: "{app}\old_*"
 Type: files; Name: "{app}\new_*"
 Type: files; Name: "{app}\updating_version"

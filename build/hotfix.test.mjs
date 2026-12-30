@@ -16,7 +16,10 @@ import { dirname, join } from 'node:path';
 import { after, before, describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { isDeltaPathAllowed, validateManifest } from '../src/vs/platform/update/node/deltaPackage.ts';
+import { applyDelta, isDeltaPathAllowed, readManifest, validateManifest } from '../src/vs/platform/update/node/deltaPackage.ts';
+import { isRebuildNoise } from './hotfix.mjs';
+import { deltaSteps } from '../src/vs/platform/update/node/deltaChain.ts';
+import { couldNotPlaceUpdate, failedUpdate, forgetStagedUpdate, keepInstallerFiles, readStagedUpdate, rememberStagedUpdate } from '../src/vs/platform/update/node/stagedUpdate.ts';
 import { archiveSwapCommand, archiveSwapScript, archiveSwapScriptPath } from '../src/vs/platform/update/electron-main/archiveSwapScript.ts';
 
 const HOTFIX = join(dirname(fileURLToPath(import.meta.url)), 'hotfix.mjs');
@@ -66,15 +69,14 @@ function makeBuild(name, overrides = {}) {
 }
 
 describe('which paths a small update may touch', () => {
-	test('allows the editor, extensions, media and onboarding', () => {
-		for (const path of ['resources/app/out/a.js', 'resources/app/extensions/x/y.js', 'resources/app/resources/icon.png', 'resources/onboarding/index.html', 'resources/app/product.json']) {
+	test('allows everything PiCode puts next to Electron', () => {
+		for (const path of ['resources/app/node_modules.asar', 'resources/app/node_modules/x.js', 'resources/pi-runtime/pi.js', 'resources/memory/engram.exe', 'resources/gentle-ai/v5.4.0/gentle-ai.exe', 'bin/picode', 'resources/app/out/a.js', 'resources/app/extensions/x/y.js', 'resources/app/resources/icon.png', 'resources/onboarding/index.html', 'resources/app/product.json']) {
 			assert.equal(isDeltaPathAllowed(path), true, path);
 		}
 	});
 
-	test('refuses the engine, dependencies, pi and anything that could escape', () => {
-		for (const path of ['PiCode.exe', 'ffmpeg.dll', 'resources/app/node_modules.asar', 'resources/app/node_modules/x.js', 'resources/pi-runtime/pi.js', 'resources/memory/engram.exe',
-			'../x.js', 'resources/app/out/../../x.js', '/etc/passwd', 'C:/Windows/x.js', 'resources/app/out/native.node', 'resources/app/out/x.dll', '']) {
+	test('refuses Electron, the profile and anything that could escape', () => {
+		for (const path of ['PiCode.exe', 'ffmpeg.dll', 'locales/es.pak', 'data/settings.json', 'unins000.exe', 'resources', 'resources/', '../x.js', 'resources/app/out/../../x.js', '/etc/passwd', 'C:/Windows/x.js', '']) {
 			assert.equal(isDeltaPathAllowed(path), false, path);
 		}
 	});
@@ -111,8 +113,54 @@ describe('making and applying a package', () => {
 		assert.equal(check.status, 0, check.stderr);
 	});
 
-	test('a release that changes the engine, dependencies or pi is not offered as a package', () => {
-		for (const [file, content] of [['PiCode.exe', 'engine v2'], ['resources/app/node_modules.asar', 'asar v2'], ['resources/pi-runtime/pi.js', 'pi v2']]) {
+	test('dependencies, the agent, the memory engine and Gentle AI travel in a package', () => {
+		const files = { 'resources/app/node_modules.asar': 'asar v2', 'resources/pi-runtime/pi.js': 'pi v2', 'resources/memory/engram.exe': 'engine v2', 'resources/gentle-ai/v2/gentle-ai.exe': 'gentle v2' };
+		const changed = makeBuild('new-programs', files);
+		const out = join(root, 'delta-programs');
+		const made = hotfix('make', '--old', oldDir, '--new', changed, '--from', '0.4.0', '--to', '0.4.1', '--kind', 'minor', '--out', out);
+		assert.equal(made.status, 0, made.stderr);
+		assert.deepEqual(JSON.parse(readFileSync(join(out, 'manifest.json'), 'utf8')).files.map(file => file.path), Object.keys(files).sort());
+		assert.equal(hotfix('check', '--old', oldDir, '--new', changed, '--delta', out).status, 0);
+	});
+
+	test('a file the person already has as the package brings it does not stop the update', () => {
+		const files = { 'resources/pi-runtime/pi.js': 'pi v2', 'resources/pi-runtime/extra.js': 'new in v2', 'resources/app/out/vs/workbench.css': null };
+		const changed = makeBuild('new-agent', files);
+		const out = join(root, 'delta-agent');
+		assert.equal(hotfix('make', '--old', oldDir, '--new', changed, '--from', '0.4.0', '--to', '0.4.1', '--kind', 'minor', '--out', out).status, 0);
+		const target = cpTree(oldDir, 'target-agent');
+		write(target, 'resources/pi-runtime/pi.js', 'pi v2');
+		write(target, 'resources/pi-runtime/extra.js', 'new in v2');
+		rmSync(join(target, 'resources/app/out/vs/workbench.css'));
+		const applied = hotfix('apply', '--target', target, '--delta', out, '--from', '0.4.0');
+		assert.equal(applied.status, 0, applied.stderr);
+		write(target, 'resources/pi-runtime/pi.js', 'a third version');
+		assert.equal(hotfix('apply', '--target', target, '--delta', out, '--from', '0.4.0').status, 1, 'any other content still does');
+	});
+
+	test('an installed copy takes the same package and stays an installed copy', async () => {
+		const out = join(root, 'delta-installed');
+		assert.equal(hotfix('make', ...pair(), '--out', out).status, 0);
+		const manifest = await readManifest(out);
+		const product = 'resources/app/product.json';
+		const installed = name => {
+			const target = cpTree(oldDir, name);
+			write(target, product, JSON.stringify({ ...JSON.parse(readFileSync(join(oldDir, product), 'utf8')), target: 'user' }, undefined, '\t'));
+			write(target, 'unins000.exe', 'uninstaller');
+			return target;
+		};
+		const target = installed('target-installed');
+		await applyDelta({ targetDir: target, deltaDir: out, manifest, expectedFrom: '0.4.0', installTarget: 'user' });
+		assert.deepEqual(JSON.parse(readFileSync(join(target, product), 'utf8')), { ...JSON.parse(readFileSync(join(newDir, product), 'utf8')), target: 'user' });
+		assert.equal(readFileSync(join(target, 'unins000.exe'), 'utf8'), 'uninstaller');
+		assert.equal(readFileSync(join(target, 'resources/app/out/main.js'), 'utf8'), 'main v2');
+
+		await assert.rejects(applyDelta({ targetDir: installed('target-installed-2'), deltaDir: out, manifest, expectedFrom: '0.4.0' }), { code: 'base' }, 'a portable update never lands on an installed copy');
+		await assert.rejects(applyDelta({ targetDir: cpTree(oldDir, 'target-installed-3'), deltaDir: out, manifest, expectedFrom: '0.4.0', installTarget: 'user' }), { code: 'base' });
+	});
+
+	test('a release that changes Electron is not offered as a package', () => {
+		for (const [file, content] of [['PiCode.exe', 'engine v2'], ['ffmpeg.dll', 'new'], ['locales/es.pak', 'new']]) {
 			const changed = makeBuild(`new-${file.replaceAll('/', '_')}`, { [file]: content });
 			const made = hotfix('make', '--old', oldDir, '--new', changed, '--from', '0.4.0', '--to', '0.4.1', '--kind', 'hotfix', '--out', join(root, 'delta-no'));
 			assert.equal(made.status, 3, `${file}: ${made.stderr}`);
@@ -232,10 +280,10 @@ describe('files a rebuild changes without changing what they do', () => {
 		const made = hotfix('make', ...args(newDir, out, vouch));
 		assert.equal(made.status, 0, made.stderr);
 		const manifest = JSON.parse(readFileSync(join(out, 'manifest.json'), 'utf8'));
-		assert.deepEqual(manifest.files.map(file => file.path), ['resources/app/product.json'], 'the binaries never travel');
+		assert.deepEqual(manifest.files.map(file => file.path), ['bin/picode', 'resources/app/product.json'], 'the binaries stay; the launcher is text and travels');
 		const check = hotfix('check', '--old', oldDir, '--new', newDir, '--delta', out, ...vouch);
 		assert.equal(check.status, 0, check.stderr);
-		assert.match(check.stdout, /4 kept/);
+		assert.match(check.stdout, /3 kept/);
 	});
 
 	/** Gentle AI as a build carries it: the program and the record of what it was built from. */
@@ -269,10 +317,10 @@ describe('files a rebuild changes without changing what they do', () => {
 		assert.equal(made.status, 0, made.stderr);
 		const check = hotfix('check', '--old', gentleOld, '--new', newDir, '--delta', out);
 		assert.equal(check.status, 0, check.stderr);
-		assert.match(check.stdout, /3 kept/);
+		assert.match(check.stdout, /2 kept/);
 	});
 
-	test('Gentle AI built from anything else, or not matching its record, needs the full download', () => {
+	test('Gentle AI built from anything else, or not matching its record, travels', () => {
 		for (const [name, files] of [
 			['source', gentle('built in gai-Zk93xT', { moduleChecksum: 'h1:two' })],
 			['compiler', gentle('built in gai-Zk93xT', { goVersion: 'go1.25.15' })],
@@ -283,22 +331,197 @@ describe('files a rebuild changes without changing what they do', () => {
 			['unreadable', { ...gentle('built in gai-Zk93xT'), 'resources/gentle-ai/v5.4.0/integrity.json': 'not json' }],
 		]) {
 			const newDir = makeBuild(`gentle-${name}`, { 'resources/app/product.json': product('1.0.8', 'bbbbbbbb'), ...files });
-			const made = hotfix('make', ...gentleArgs(newDir, join(root, `delta-gentle-${name}`)));
-			assert.equal(made.status, 3, `${name}: ${made.stderr}`);
+			const out = join(root, `delta-gentle-${name}`);
+			const made = hotfix('make', ...gentleArgs(newDir, out));
+			assert.equal(made.status, 0, `${name}: ${made.stderr}`);
+			assert.ok(readFileSync(join(out, 'manifest.json'), 'utf8').includes('resources/gentle-ai/'), name);
+			// The person may hold another build of the same Gentle AI, kept by an earlier small update.
+			const target = join(root, `target-gentle-${name}`);
+			cpSync(gentleOld, target, { recursive: true });
+			write(target, 'resources/gentle-ai/v5.4.0/gentle-ai.exe', 'built in gai-another');
+			const applied = hotfix('apply', '--target', target, '--delta', out, '--from', '0.4.0');
+			assert.equal(applied.status, 0, `${name}: ${applied.stderr}`);
 		}
 	});
 
-	test('a real change hidden among the stamps still needs the full download', () => {
-		for (const [file, content] of [
-			['PiCode.exe', Buffer.concat([binary(2000, 22, '1.0.8').subarray(0, 500), Buffer.from('new code!!!!')])],
-			['bin/picode', `${launcher('1.0.8', 'bbbbbbbb')}echo more\n`],
-			['resources/app/node_modules.asar', asar([['b.js', 'two'], ['a.js', 'ONE']])],
-			['bin/picode-cli.exe', 'cli built twice'],
+	test('a real change hidden among the stamps is never kept', () => {
+		const vouch = ['--rebuilt-unchanged', 'bin/picode-cli.exe'];
+		for (const [file, content, extra] of [
+			['bin/picode', `${launcher('1.0.8', 'bbbbbbbb')}echo more\n`, vouch],
+			['resources/app/node_modules.asar', asar([['b.js', 'two'], ['a.js', 'ONE']]), vouch],
+			['bin/picode-cli.exe', 'cli built twice', []],
 		]) {
 			const newDir = makeBuild(`noise-real-${file.replaceAll('/', '_')}`, { ...rebuilt, [file]: content });
-			const made = hotfix('make', ...args(newDir, join(root, 'delta-noise-real'), file === 'bin/picode-cli.exe' ? [] : ['--rebuilt-unchanged', 'bin/picode-cli.exe']));
-			assert.equal(made.status, 3, `${file}: ${made.stderr}`);
+			const out = join(root, 'delta-noise-real');
+			const made = hotfix('make', ...args(newDir, out, extra));
+			assert.equal(made.status, 0, `${file}: ${made.stderr}`);
+			assert.ok(JSON.parse(readFileSync(join(out, 'manifest.json'), 'utf8')).files.some(item => item.path === file), file);
 		}
+		const engine = makeBuild('noise-real-engine', { ...rebuilt, 'PiCode.exe': Buffer.concat([binary(2000, 22, '1.0.8').subarray(0, 500), Buffer.from('new code!!!!')]) });
+		assert.equal(hotfix('make', ...args(engine, join(root, 'delta-noise-engine'), vouch)).status, 3, 'Electron still needs the full download');
+	});
+});
+
+describe('a Windows program whose version text changed its length', () => {
+	/** A binary with a code section, a resource section (an icon and the version text) and one after it. */
+	function program({ version, code = 'uses library 5.1.9', icon = 'icon' }) {
+		const align = value => Math.ceil(value / 512) * 512;
+		const texts = [[3, Buffer.from(icon)], [16, Buffer.from(version, 'utf16le')]];
+		const address = 0x3000;
+		// One directory level for the types, whose entries point straight at the data.
+		const head = 16 + texts.length * 8;
+		const rsrc = Buffer.alloc(head + texts.length * 16 + texts.reduce((sum, [, data]) => sum + data.length, 0));
+		rsrc.writeUInt16LE(texts.length, 14);
+		let at = head + texts.length * 16;
+		texts.forEach(([type, data], index) => {
+			const entry = head + index * 16;
+			rsrc.writeUInt32LE(type, 16 + index * 8);
+			rsrc.writeUInt32LE(entry, 20 + index * 8);
+			rsrc.writeUInt32LE(address + at, entry);
+			rsrc.writeUInt32LE(data.length, entry + 4);
+			data.copy(rsrc, at);
+			at += data.length;
+		});
+		const sections = [['.text', 0x1000, Buffer.from(code)], ['.rsrc', address, rsrc], ['.reloc', 0x9000, Buffer.from('relocations')]];
+		const header = Buffer.alloc(1024);
+		header.write('MZ', 0, 'latin1');
+		header.writeUInt32LE(0x80, 0x3c);
+		header.write('PE\0\0', 0x80, 'latin1');
+		header.writeUInt16LE(0x8664, 0x84);
+		header.writeUInt16LE(sections.length, 0x86);
+		header.writeUInt16LE(240, 0x94);
+		header.writeUInt16LE(0x20b, 0x98);
+		header.writeUInt32LE(address, 0x98 + 112 + 16);
+		let raw = 1024;
+		const bodies = sections.map(([name, rva, data], index) => {
+			const entry = 0x98 + 240 + index * 40;
+			const body = Buffer.alloc(align(data.length));
+			data.copy(body);
+			header.write(name, entry, 'latin1');
+			header.writeUInt32LE(data.length, entry + 8);
+			header.writeUInt32LE(rva, entry + 12);
+			header.writeUInt32LE(body.length, entry + 16);
+			header.writeUInt32LE(raw, entry + 20);
+			raw += body.length;
+			return body;
+		});
+		return Buffer.concat([header, ...bodies]);
+	}
+	const same = (before, after) => isRebuildNoise('PiCode.exe', program(before), program(after), ['a'.repeat(40), '1.151.9', '5.1.9'], ['b'.repeat(40), '1.151.10', '5.1.10']);
+
+	test('is the same program, however long the text is', () => {
+		assert.equal(same({ version: '5.1.9' }, { version: '5.1.10' }), true);
+		assert.equal(same({ version: '5.1.9' }, { version: `5.1.10 ${'long '.repeat(200)}` }), true, 'what comes after it moves');
+	});
+
+	test('is another program when its code or its icon changed', () => {
+		assert.equal(same({ version: '5.1.9' }, { version: '5.1.10', code: 'uses library 5.1.8' }), false);
+		assert.equal(same({ version: '5.1.9' }, { version: '5.1.10', icon: 'another' }), false);
+	});
+});
+
+describe('someone who skipped versions', () => {
+	const step = (from, to) => ({ url: `https://x.test/${from}-${to}.zip`, sha256hash: 'a'.repeat(64), from, to });
+	const update = { version: 'c', picodeVersion: '5.2.0', delta: { url: 'https://x.test/last.zip', sha256hash: 'a'.repeat(64), from: '5.1.9' }, deltas: [step('5.1.7', '5.1.8'), step('5.1.8', '5.1.9'), step('5.1.9', '5.2.0')] };
+	const path = (current, feed = update) => deltaSteps(feed, current)?.map(item => `${item.from}>${item.to}`);
+
+	test('takes every small package between their version and the new one, in order', () => {
+		assert.deepEqual(path('5.1.9'), ['5.1.9>5.2.0']);
+		assert.deepEqual(path('5.1.7'), ['5.1.7>5.1.8', '5.1.8>5.1.9', '5.1.9>5.2.0']);
+	});
+
+	test('downloads the whole version when the packages do not lead there', () => {
+		assert.equal(path('5.1.6'), undefined, 'too far behind');
+		assert.equal(path('5.2.0'), undefined, 'already there');
+		assert.equal(path(undefined), undefined);
+		assert.equal(path('5.1.7', { ...update, deltas: [step('5.1.7', '5.1.8'), step('5.1.9', '5.2.0')] }), undefined, 'one is missing');
+		assert.equal(path('5.1.7', { ...update, deltas: [step('5.1.7', '5.1.8'), step('5.1.8', '5.1.7')] }), undefined, 'going round in circles');
+	});
+
+	test('reads a feed that names a single package', () => {
+		assert.deepEqual(path('5.1.9', { ...update, deltas: undefined }), ['5.1.9>5.2.0']);
+	});
+
+	test('two packages applied one after another give the last build', async () => {
+		const versions = ['1.0.0', '1.0.1', '1.0.2'].map((version, index) => makeBuild(`chain-${index}`, {
+			'resources/app/product.json': JSON.stringify({ nameShort: 'PiCode', version, picodeVersion: version, commit: String(index), date: 'd', checksums: {} }),
+			'resources/app/out/main.js': `main v${index}`,
+			[`resources/pi-runtime/only-in-${index}.js`]: 'x',
+		}));
+		const target = join(root, 'target-chain');
+		cpSync(versions[0], target, { recursive: true });
+		for (const index of [0, 1]) {
+			const out = join(root, `delta-chain-${index}`);
+			assert.equal(hotfix('make', '--old', versions[index], '--new', versions[index + 1], '--from', `1.0.${index}`, '--to', `1.0.${index + 1}`, '--kind', 'minor', '--out', out).status, 0);
+			await applyDelta({ targetDir: target, deltaDir: out, manifest: await readManifest(out), expectedFrom: `1.0.${index}` });
+		}
+		assert.equal(readFileSync(join(target, 'resources/app/out/main.js'), 'utf8'), 'main v2');
+		assert.equal(existsSync(join(target, 'resources/pi-runtime/only-in-2.js')), true);
+		assert.equal(existsSync(join(target, 'resources/pi-runtime/only-in-0.js')), false);
+	});
+});
+
+describe('an update that waits beside the app', () => {
+	const update = { version: 'new-commit', picodeVersion: '0.4.1' };
+	/** An app and the build prepared beside it. */
+	function waiting(name, commit = 'new-commit') {
+		const app = makeBuild(join(name, 'PiCode'));
+		const stagingDir = `${app}.update`;
+		makeBuild(join(name, 'PiCode.update'), { 'resources/app/product.json': JSON.stringify({ commit, version: '1.151.18' }) });
+		return { app, stagingDir };
+	}
+	const read = app => readStagedUpdate(app, 'PiCode.exe', '1.151.9');
+
+	test('is found again when PiCode opens, until it is forgotten', async () => {
+		const { app, stagingDir } = waiting('ready');
+		assert.equal(await read(app), undefined, 'nothing was remembered yet');
+		await rememberStagedUpdate(app, { stagingDir, update });
+		assert.deepEqual(await read(app), { stagingDir, update });
+		assert.equal(await readStagedUpdate(app, 'PiCode.exe', '1.151.18'), undefined, 'it is the version already running');
+		assert.equal(await readStagedUpdate(app, 'PiCode.exe', '1.152.0'), undefined, 'a later one was installed by hand meanwhile');
+		await forgetStagedUpdate(app);
+		assert.equal(await read(app), undefined);
+	});
+
+	test('is not used when the folder is gone, is another build, or did not come up before', async () => {
+		const other = waiting('other', 'another-commit');
+		await rememberStagedUpdate(other.app, { stagingDir: other.stagingDir, update });
+		assert.equal(await read(other.app), undefined, 'another build');
+
+		const failed = waiting('failed');
+		await rememberStagedUpdate(failed.app, { stagingDir: failed.stagingDir, update });
+		write(failed.app, 'data/.update-failed', 'new-commit\r\n');
+		assert.equal(await failedUpdate(failed.app), 'new-commit');
+		assert.equal(await read(failed.app), undefined, 'it failed');
+
+		const gone = waiting('gone');
+		await rememberStagedUpdate(gone.app, { stagingDir: gone.stagingDir, update });
+		rmSync(gone.stagingDir, { recursive: true });
+		assert.equal(await read(gone.app), undefined, 'the folder is gone');
+		write(gone.app, 'data/.update-ready.json', JSON.stringify({ folder: '../../elsewhere', update }));
+		assert.equal(await read(gone.app), undefined, 'never a folder somewhere else');
+	});
+
+	test('a folder that could not be moved is remembered only by the build it happened to', () => {
+		const { app } = waiting('held');
+		assert.equal(couldNotPlaceUpdate(app, 'current-commit'), false);
+		write(app, 'data/.update-not-placed', 'current-commit\r\n');
+		assert.equal(couldNotPlaceUpdate(app, 'current-commit'), true);
+		assert.equal(couldNotPlaceUpdate(app, 'new-commit'), false);
+		assert.equal(existsSync(join(app, 'data/.update-not-placed')), false);
+	});
+
+	test('an installed copy keeps its uninstaller, and nothing else of the old build', async () => {
+		const { app, stagingDir } = waiting('installer');
+		for (const file of ['unins000.exe', 'unins000.dat', 'tools/inno_updater.exe', 'old-library.dll', 'data/profile.json']) {
+			write(app, file, file);
+		}
+		await keepInstallerFiles(app, stagingDir);
+		for (const file of ['unins000.exe', 'unins000.dat', 'tools/inno_updater.exe']) {
+			assert.equal(readFileSync(join(stagingDir, file), 'utf8'), file);
+		}
+		assert.equal(existsSync(join(stagingDir, 'old-library.dll')), false);
+		assert.equal(existsSync(join(stagingDir, 'data')), false);
 	});
 });
 
@@ -330,7 +553,7 @@ describe('the swap script (Windows)', { skip: process.platform !== 'win32' || !p
 			? '@echo off\r\nif exist "%~dp0update-verify" (\r\n  if not exist "%~dp0data" mkdir "%~dp0data"\r\n  echo ok> "%~dp0data\\.update-ok"\r\n  del "%~dp0update-verify"\r\n)\r\nexit\r\n'
 			: '@echo off\r\nrem a build that never comes up\r\nexit\r\n');
 		const script = archiveSwapScriptPath(app, counter);
-		writeFileSync(script, archiveSwapScript(app, staging, 'PiCode.cmd', 4999999, newBuildIsHealthy ? 20 : 2));
+		writeFileSync(script, archiveSwapScript(app, staging, 'PiCode.cmd', 4999999, newBuildIsHealthy ? 20 : 2, 'new-commit', 'old-commit'));
 		return { base, app, script };
 	}
 
@@ -363,9 +586,13 @@ describe('the swap script (Windows)', { skip: process.platform !== 'win32' || !p
 
 	test('a build that comes up replaces the old one and keeps the profile', () => {
 		const { app, script, base } = scenario(true);
+		write(app, 'my notes & 50%! ñ.txt', 'mine');
+		write(app, 'my folder/inside.txt', 'mine too');
 		swap(app, script);
 		assert.equal(readFileSync(join(app, 'version.txt'), 'utf8'), 'new');
 		assert.equal(readFileSync(join(app, 'data/profile.txt'), 'utf8'), 'the owner\'s settings');
+		assert.equal(readFileSync(join(app, 'my notes & 50%! ñ.txt'), 'utf8'), 'mine', 'what the person kept there stays');
+		assert.equal(readFileSync(join(app, 'my folder/inside.txt'), 'utf8'), 'mine too');
 		assert.equal(existsSync(`${app}.old`), false, 'the old build is cleaned up once the new one proved itself');
 		assert.equal(existsSync(join(app, 'update-verify')), false);
 		assert.equal(existsSync(base), true);
@@ -375,6 +602,7 @@ describe('the swap script (Windows)', { skip: process.platform !== 'win32' || !p
 		const { app, script } = scenario(false);
 		swap(app, script);
 		assert.equal(readFileSync(join(app, 'version.txt'), 'utf8'), 'old', 'the old build is back');
+		assert.equal(readFileSync(join(app, 'data/.update-failed'), 'utf8').trim(), 'new-commit', 'and knows which one did not come up');
 		assert.equal(readFileSync(join(app, 'data/profile.txt'), 'utf8'), 'the owner\'s settings');
 		sleep(1500); // the old build is started again by the script
 		assert.equal(existsSync(join(app, 'old-started.txt')), true, 'and it was started');
@@ -421,6 +649,7 @@ $held.Close()
 			sleep(1500);
 			assert.equal(readFileSync(join(app, 'version.txt'), 'utf8'), 'old');
 			assert.equal(existsSync(join(app, 'old-started.txt')), true, 'nobody is left with a closed editor');
+			assert.equal(readFileSync(join(app, 'data/.update-not-placed'), 'utf8').trim(), 'old-commit', 'an installed copy will use its installer');
 			assert.equal(existsSync(`${app}.update`), true);
 		} finally {
 			holder.kill();

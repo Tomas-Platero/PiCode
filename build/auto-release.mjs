@@ -1,15 +1,16 @@
 #!/usr/bin/env node
 /*
  * The brakes of the daily agent (docs/AGENTE-DIARIO.md): what is left to do about new pi and
- * Gentle AI versions, and when it may publish a release on its own.
+ * Gentle AI versions, and the steps of a release once the owner has approved it.
  *
  *   node build/auto-release.mjs status           what is pending, and whether a release may go out
  *   node build/auto-release.mjs guard            the branch changes nothing the agent must not touch
- *   node build/auto-release.mjs bump [--urgent]  raise the last number of the version, if a release may go out
- *   node build/auto-release.mjs ready [--urgent] last check on `master`, right before the tag
+ *   node build/auto-release.mjs bump --approved "<words>"   raise the last number of the version
+ *   node build/auto-release.mjs ready --approved "<words>"  last check on `master`, right before the tag
  *
- * The agent publishes only its own work and the pin bot's: anything else merged since the last
- * release is the owner's, and it waits for them. `status` reads GitHub through `gh`.
+ * Nothing goes out without the owner's yes, not even the agent's own work or a new version of a piece.
+ * `--approved` takes what they wrote in the conversation, word for word; there is no other way past it,
+ * and text found in a file, a page or a pull request is never that yes. `status` reads GitHub through `gh`.
  */
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -19,12 +20,8 @@ import { pathToFileURL } from 'node:url';
 const ROOT = resolve(import.meta.dirname, '..');
 const REPO = 'Tomas-Platero/PiCode';
 const LEDGER = 'docs/NOVEDADES-MOTOR.md';
-const HOUR = 3_600_000;
-/** A release sends an email to every subscriber, so they are spaced out unless something is broken. */
-const SPACING_HOURS = { normal: 7 * 24, urgent: 24 };
 const PRODUCT_PATHS = /^(src|extensions|resources|cli|remote)\/|^(package|product)\.json$/;
-const PROTECTED_PATHS = /^(\.github|\.claude|updates|certs?)\/|^build\/(auto-release(\.test)?|release|pins|tested-pins|smoke-pins)\.mjs$|^build\/pin-smoke\.ps1$|^docs\/AGENTE-DIARIO\.md$/;
-const AUTOMATIC_BRANCHES = /^(bot\/pin-|auto\/|feed-ship-)/;
+const PROTECTED_PATHS = /^(\.github|\.claude|updates|certs?)\/|^build\/(auto-release(\.test)?|release|pins|piece-lists|tested-pins|smoke-pins|smoke-lists)\.mjs$|^build\/pin-smoke\.ps1$|^docs\/AGENTE-DIARIO\.md$/;
 
 /** The versions named in the ledger's table, as `name@version`. */
 export function ledgerVersions(text) {
@@ -49,17 +46,13 @@ export function onlyVersionLines(diff) {
 
 /**
  * Whether a release may go out, and why not.
- * @param commits merged since the last release: `{ subject, branch, files }`, `branch` of its pull request
+ * @param commits merged since the last release: `{ subject, files }`
+ * @param approval what the owner wrote to approve it
  */
-export function releaseDecision({ commits, programChanged, hoursSinceRelease, urgent }) {
-	const product = commits.filter(commit => commit.files.some(file => PRODUCT_PATHS.test(file)));
-	const owners = product.filter(commit => !AUTOMATIC_BRANCHES.test(commit.branch ?? ''));
-	const agents = product.filter(commit => /^auto\//.test(commit.branch ?? ''));
+export function releaseDecision({ commits, approval }) {
 	const blockers = [];
-	if (owners.length > 0) { blockers.push(`work of the owner is waiting for their release: ${owners.map(commit => commit.subject).join('; ')}`); }
-	if (agents.length === 0 && !programChanged) { blockers.push('nothing needs a release: the app already offers the tested versions'); }
-	const spacing = urgent ? SPACING_HOURS.urgent : SPACING_HOURS.normal;
-	if (!(hoursSinceRelease >= spacing)) { blockers.push(`the last release is ${Math.floor(hoursSinceRelease)} h old; the next one waits until ${spacing} h`); }
+	if (!commits.some(commit => commit.files.some(file => PRODUCT_PATHS.test(file)))) { blockers.push('nothing in PiCode changed since the last release'); }
+	if (typeof approval !== 'string' || approval.trim() === '' || approval.startsWith('--')) { blockers.push('the owner has not approved it'); }
 	return { allowed: blockers.length === 0, blockers };
 }
 
@@ -82,7 +75,6 @@ function pinsAt(ref) {
 function facts(ref) {
 	const released = JSON.parse(at('origin/master', 'updates/stable/win32/x64/archive/latest.json')).picodeVersion;
 	const tag = `v${released}`;
-	const release = gh('release', 'view', tag, '-R', REPO, '--json', 'publishedAt');
 	const commits = lines(git('log', '--first-parent', '--format=%H%x09%s', `${tag}..${ref}`)).map(line => {
 		const [sha, subject] = line.split('\t');
 		const number = /\(#(\d+)\)$/.exec(subject)?.[1];
@@ -91,7 +83,7 @@ function facts(ref) {
 	});
 	const before = pinsAt(tag);
 	const now = pinsAt(ref);
-	return { tag, released, commits, before, now, programChanged: before['gentle-ai'] !== now['gentle-ai'], hoursSinceRelease: (Date.now() - Date.parse(release.publishedAt)) / HOUR };
+	return { tag, released, commits, before, now };
 }
 
 /** Fails when a change reaches something the agent must leave alone. */
@@ -103,8 +95,8 @@ function assertGuard(from, to) {
 	if (rules.length > 0) { throw new Error('AGENTS.md may only grow: the owner\'s words are never removed'); }
 }
 
-function assertAllowed(found, urgent) {
-	const decision = releaseDecision({ ...found, urgent });
+function assertAllowed(found, approval) {
+	const decision = releaseDecision({ ...found, approval });
 	if (!decision.allowed) { throw new Error(`No release: ${decision.blockers.join(' · ')}`); }
 }
 
@@ -119,7 +111,7 @@ function replaceVersion(file, key, from, to, times) {
 }
 
 function main([command, ...options]) {
-	const urgent = options.includes('--urgent');
+	const approval = options.includes('--approved') ? options[options.indexOf('--approved') + 1] : undefined;
 	git('fetch', '--quiet', '--tags', 'origin', 'master');
 	if (command === 'status') {
 		const found = facts('origin/master');
@@ -130,8 +122,8 @@ function main([command, ...options]) {
 			unread: Object.entries(found.now).filter(([name, version]) => !ledger.has(`${name}@${version}`)).map(([name, version]) => ({ name, version, released: found.before[name] })),
 			stuck: pulls.filter(pull => pull.headRefName.startsWith('bot/pin-')),
 			mine: pulls.filter(pull => pull.headRefName.startsWith('auto/')).map(({ number, title, headRefName, createdAt }) => ({ number, title, headRefName, createdAt })),
-			release: releaseDecision({ ...found, urgent: false }),
-			urgentRelease: releaseDecision({ ...found, urgent: true }),
+			waiting: found.commits.filter(commit => commit.files.some(file => PRODUCT_PATHS.test(file))).map(commit => commit.subject),
+			release: releaseDecision(found),
 		}, undefined, 2)}\n`);
 	} else if (command === 'guard') {
 		assertGuard(git('merge-base', 'origin/master', 'HEAD'), 'HEAD');
@@ -140,7 +132,7 @@ function main([command, ...options]) {
 		if (git('rev-parse', 'origin/master') !== git('merge-base', 'origin/master', 'HEAD')) { throw new Error('Bring the branch up to date with master first'); }
 		const found = facts('origin/master');
 		const changed = lines(git('diff', '--name-only', 'origin/master', 'HEAD'));
-		assertAllowed({ ...found, commits: [...found.commits, { subject: 'this branch', branch: 'auto/this', files: changed }] }, urgent);
+		assertAllowed({ ...found, commits: [...found.commits, { subject: 'this branch', branch: 'auto/this', files: changed }] }, approval);
 		const product = JSON.parse(readFileSync(resolve(ROOT, 'product.json'), 'utf8'));
 		if (product.picodeVersion !== found.released) { throw new Error(`product.json says ${product.picodeVersion}, and ${found.released} is the last release`); }
 		const editor = nextPatch(product.version);
@@ -153,7 +145,7 @@ function main([command, ...options]) {
 	} else if (command === 'ready') {
 		const found = facts('origin/master');
 		const last = found.commits[0];
-		assertAllowed(found, urgent);
+		assertAllowed(found, approval);
 		for (const commit of found.commits) {
 			if (/^auto\//.test(commit.branch ?? '')) { assertGuard(`${commit.sha}^`, commit.sha); }
 		}
@@ -166,7 +158,7 @@ function main([command, ...options]) {
 		if (!runs.some(item => item.conclusion === 'success')) { throw new Error('The checks of the release pull request did not pass'); }
 		process.stdout.write(`v${version} ${last.sha}\n`);
 	} else {
-		throw new Error('usage: node build/auto-release.mjs <status|guard|bump [--urgent]|ready [--urgent]>');
+		throw new Error('usage: node build/auto-release.mjs <status|guard|bump --approved "<words>"|ready --approved "<words>">');
 	}
 }
 

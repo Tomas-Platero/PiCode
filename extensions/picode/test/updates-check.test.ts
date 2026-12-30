@@ -15,7 +15,10 @@
 
 import assert from 'assert';
 import { registerHooks } from 'node:module';
-import { test } from 'node:test';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { after, test } from 'node:test';
 
 registerHooks({
 	resolve(specifier, context, nextResolve) {
@@ -232,10 +235,16 @@ test('a failed or meaningless npm answer is no version, said out loud once', asy
 
 const installedVersions = { pi: '1.7.0', 'gentle-pi': '5.1.0', 'gentle-engram': '0.8.0', 'pi-intercom': '0.19.0', 'pi-web-access': '0.48.0', engram: '3.7.2' };
 const testedVersions = [{ ...installedVersions, pi: '1.8.0' }];
+const PI = '@earendil-works/pi-coding-agent';
+const fromNpm = (name: string, version: string) => ({ version, resolved: `https://registry.npmjs.org/${name}/-/x-${version}.tgz`, integrity: 'sha512-abc' });
+const listOf = (extra: object = {}, root: object = { [PI]: '1.8.0' }) => `${JSON.stringify({ name: 'picode-agent', lockfileVersion: 3, packages: { '': { dependencies: root }, [`node_modules/${PI}`]: fromNpm(PI, '1.8.0'), ...extra } })}\n`;
+const agentList = listOf();
+const runtimeDir = mkdtempSync(join(tmpdir(), 'picode - runtime '));
+after(() => rmSync(runtimeDir, { recursive: true, force: true }));
 
 test("the update installs the selected runtime version without updating other packages", async () => {
 	const spawn = spawnAnswering({ ok: true, stderr: '' });
-	const result = await runPiUpdate({ testedVersions, installedVersions, version: '1.8.0', cliEntry: '/runtime/cli.js', runtimeDir: '/runtime', profileDir: '/profile', spawn });
+	const result = await runPiUpdate({ testedVersions, installedVersions, version: '1.8.0', cliEntry: '/runtime/cli.js', runtimeDir, agentList, profileDir: '/profile', spawn });
 
 	assert.deepStrictEqual(result, { ok: true, message: 'PiCode updated.' });
 	assert.strictEqual(spawn.calls.length, 1);
@@ -245,8 +254,7 @@ test("the update installs the selected runtime version without updating other pa
 	const npm = spawn.calls[0];
 	assert.strictEqual(npm.file, 'npm');
 	assert.deepStrictEqual([...npm.args], [
-		'install', '--prefix', '/runtime', '--no-audit', '--no-fund', '--save-exact',
-		'@earendil-works/pi-coding-agent@1.8.0',
+		'install', '--prefix', npm.args[2], '--no-audit', '--no-fund',
 	]);
 	assert.strictEqual(npm.options.shell, true);
 	assert.strictEqual(npm.options.windowsHide, true);
@@ -257,33 +265,67 @@ test("the update installs the selected runtime version without updating other pa
 
 test('a runtime version absent from the tested feed cannot be installed', async () => {
 	const spawn = spawnAnswering({ ok: true, stderr: '' });
-	const result = await runPiUpdate({ testedVersions: undefined, installedVersions, version: '1.8.0', cliEntry: '/runtime/cli.js', runtimeDir: '/runtime', profileDir: '/profile', spawn });
+	const result = await runPiUpdate({ testedVersions: undefined, installedVersions, version: '1.8.0', cliEntry: '/runtime/cli.js', runtimeDir, agentList, profileDir: '/profile', spawn });
 	assert.equal(result.ok, false);
 	assert.equal(spawn.calls.length, 0);
 });
 
+test('the agent is installed from the tested list, and its files end up as published', async () => {
+	mkdirSync(join(runtimeDir, 'node_modules'), { recursive: true });
+	const seen: string[] = [];
+	const spawn: SpawnFn = async () => {
+		seen.push(readFileSync(join(runtimeDir, 'package-lock.json'), 'utf8'), readFileSync(join(runtimeDir, 'package.json'), 'utf8'));
+		for (const file of ['package-lock.json', 'package.json', 'node_modules/.package-lock.json']) { writeFileSync(join(runtimeDir, file), 'npm wrote this'); }
+		return { ok: true, stderr: '' };
+	};
+	assert.equal((await runPiUpdate({ testedVersions, installedVersions, version: '1.8.0', cliEntry: '/cli.js', runtimeDir, agentList, profileDir: '/profile', spawn })).ok, true);
+	assert.equal(seen[0], agentList);
+	assert.deepEqual(JSON.parse(seen[1]!).dependencies, { [PI]: '1.8.0' });
+	assert.deepEqual([readFileSync(join(runtimeDir, 'package-lock.json'), 'utf8'), readFileSync(join(runtimeDir, 'package.json'), 'utf8')], seen);
+	assert.equal(existsSync(join(runtimeDir, 'node_modules', '.package-lock.json')), false);
+});
+
+test('without a complete list from npm nothing is installed', async () => {
+	const bad = {
+		missing: undefined,
+		'not JSON': '404: Not Found',
+		'another version': listOf({}, { [PI]: '1.9.0' }),
+		'something else at the top': listOf({}, { [PI]: '1.8.0', extra: '1.0.0' }),
+		'from elsewhere': listOf({ 'node_modules/x': { ...fromNpm('x', '1.0.0'), resolved: 'https://example.com/x.tgz' } }),
+		'without its sum': listOf({ 'node_modules/x': { ...fromNpm('x', '1.0.0'), integrity: undefined } }),
+		'outside node_modules': listOf({ '../x': fromNpm('x', '1.0.0') }),
+		'climbing out': listOf({ 'node_modules/..': fromNpm('x', '1.0.0') }),
+	};
+	for (const [name, list] of Object.entries(bad)) {
+		const spawn = spawnAnswering({ ok: true, stderr: '' });
+		const result = await runPiUpdate({ testedVersions, installedVersions, version: '1.8.0', cliEntry: '/cli.js', runtimeDir, agentList: list, profileDir: '/profile', spawn });
+		assert.equal(result.ok, false, name);
+		assert.equal(spawn.calls.length, 0, name);
+	}
+});
+
 test("a failed update carries the last meaningful line of the command's stderr", async () => {
 	const spawn = spawnAnswering({ ok: false, stderr: 'npm warn deprecated\nnpm error code EACCES\n' });
-	const result = await runPiUpdate({ testedVersions, installedVersions, version: '1.8.0', cliEntry: '/cli.js', runtimeDir: '/runtime', profileDir: '/profile', spawn });
+	const result = await runPiUpdate({ testedVersions, installedVersions, version: '1.8.0', cliEntry: '/cli.js', runtimeDir, agentList, profileDir: '/profile', spawn });
 	assert.deepStrictEqual(result, { ok: false, message: 'PiCode could not update its agent: npm error code EACCES' });
 });
 
 test('a spawn that throws is a failed update, not a rejection the window sees', async () => {
 	const spawn: SpawnFn = () => Promise.reject(new Error('spawn ENOENT'));
-	const result = await runPiUpdate({ testedVersions, installedVersions, version: '1.8.0', cliEntry: '/cli.js', runtimeDir: '/runtime', profileDir: '/profile', spawn });
+	const result = await runPiUpdate({ testedVersions, installedVersions, version: '1.8.0', cliEntry: '/cli.js', runtimeDir, agentList, profileDir: '/profile', spawn });
 	assert.strictEqual(result.ok, false);
 	assert.ok(result.message.includes('could not be updated'));
 });
 
 test("with npm's CLI script, the runtime update runs node over it: no shell, the spaced prefix whole", async () => {
 	const spawn = spawnAnswering({ ok: true, stderr: '' });
-	const runtimeDir = 'D:\\PiCode-win32-x64 - experimental2\\resources\\pi-runtime';
 	const result = await runPiUpdate({
 		testedVersions,
 		installedVersions,
 		version: '1.8.0',
 		cliEntry: '/runtime/cli.js',
 		runtimeDir,
+		agentList,
 		profileDir: '/profile',
 		npmCli: 'C:\\Program Files\\nodejs\\node_modules\\npm\\bin\\npm-cli.js',
 		spawn,
@@ -293,8 +335,7 @@ test("with npm's CLI script, the runtime update runs node over it: no shell, the
 	assert.strictEqual(npm.file, process.execPath, "npm's CLI is a Node script: the editor binary runs it as Node");
 	assert.deepStrictEqual([...npm.args], [
 		'C:\\Program Files\\nodejs\\node_modules\\npm\\bin\\npm-cli.js',
-		'install', '--prefix', runtimeDir, '--no-audit', '--no-fund', '--save-exact',
-		'@earendil-works/pi-coding-agent@1.8.0',
+		'install', '--prefix', runtimeDir, '--no-audit', '--no-fund',
 	], 'the spaced runtimeDir is one argv element — the shape the shell split into three');
 	assert.strictEqual(npm.options.shell, false);
 	assert.strictEqual(npm.options.env.ELECTRON_RUN_AS_NODE, '1');
@@ -303,7 +344,7 @@ test("with npm's CLI script, the runtime update runs node over it: no shell, the
 
 test("the runtime update leaves packages to the editor's own hidden runs", async () => {
 	const spawn = spawnAnswering({ ok: true, stderr: '' });
-	const result = await runPiUpdate({ testedVersions, installedVersions, version: '1.8.0', cliEntry: '/runtime/cli.js', runtimeDir: '/runtime', profileDir: '/profile', spawn });
+	const result = await runPiUpdate({ testedVersions, installedVersions, version: '1.8.0', cliEntry: '/runtime/cli.js', runtimeDir, agentList, profileDir: '/profile', spawn });
 
 	assert.deepStrictEqual(result, { ok: true, message: 'PiCode updated.' });
 	// Only the runtime's npm run: `pi update --extensions` would open a console window per package.

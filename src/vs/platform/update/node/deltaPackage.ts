@@ -25,30 +25,24 @@
 
 import { createHash, createPublicKey, verify } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { copyFile, mkdir, readFile, rm, stat } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
 export const DELTA_SCHEMA = 1;
 
-/** The folders a small update may change. Everything else needs a full release. */
-export const DELTA_ALLOWED_PREFIXES: readonly string[] = [
-	'resources/app/out/',
-	'resources/app/extensions/',
-	'resources/app/resources/',
-	'resources/onboarding/',
-];
+/**
+ * The folders a small update may change: everything PiCode puts next to Electron, with the agent,
+ * Gentle AI and the memory engine. Electron itself (the files at the top and `locales/`) is
+ * never among them: a package applies only to the exact release it was made from, so what it
+ * carries always meets the Electron it was built for, and a new Electron needs a full release.
+ */
+export const DELTA_ALLOWED_PREFIXES: readonly string[] = ['resources/', 'bin/'];
 
 /** Files that change in every release; only their listed fields may differ. */
 export const DELTA_PRODUCT_FILE = 'resources/app/product.json';
 export const DELTA_PACKAGE_FILE = 'resources/app/package.json';
-export const DELTA_ALLOWED_FILES: readonly string[] = [DELTA_PRODUCT_FILE, DELTA_PACKAGE_FILE];
 export const PRODUCT_JSON_VOLATILE_FIELDS: readonly string[] = ['version', 'picodeVersion', 'commit', 'date', 'checksums'];
 export const PACKAGE_JSON_VOLATILE_FIELDS: readonly string[] = ['version'];
-
-/** Native or binary files never travel in a small update, even inside an allowed folder. */
-export const DELTA_BLOCKED_EXTENSIONS: ReadonlySet<string> = new Set([
-	'.exe', '.dll', '.node', '.asar', '.pak', '.dat', '.bin', '.so', '.dylib', '.sys', '.msi',
-]);
 
 export type DeltaKind = 'hotfix' | 'minor';
 
@@ -59,11 +53,14 @@ export interface IDeltaFile {
 	size: number;
 	/** Hash of the file this one replaces; absent for a file that is new. */
 	before?: string;
+	/** For a program every build compiles again: an earlier small update may have kept another copy of it. */
+	anyBefore?: boolean;
 }
 
 export interface IDeltaRemoved {
 	path: string;
 	sha256: string;
+	anyBefore?: boolean;
 }
 
 export interface IDeltaManifest {
@@ -115,11 +112,7 @@ export function isDeltaPathAllowed(path: string): boolean {
 	if (relative === undefined) {
 		return false;
 	}
-	const dot = relative.lastIndexOf('.');
-	if (dot > relative.lastIndexOf('/') && DELTA_BLOCKED_EXTENSIONS.has(relative.slice(dot).toLowerCase())) {
-		return false;
-	}
-	return DELTA_ALLOWED_FILES.includes(relative) || DELTA_ALLOWED_PREFIXES.some(prefix => relative.startsWith(prefix));
+	return DELTA_ALLOWED_PREFIXES.some(prefix => relative.startsWith(prefix));
 }
 
 export function hashFile(file: string): Promise<string> {
@@ -184,9 +177,15 @@ export function validateManifest(value: unknown): IDeltaManifest {
 		if (file.before !== undefined && (typeof file.before !== 'string' || !SHA256.test(file.before))) {
 			fail(`the previous hash of ${file.path} is not valid`);
 		}
+		if (file.anyBefore !== undefined && typeof file.anyBefore !== 'boolean') {
+			fail(`the entry of ${file.path} is not valid`);
+		}
 	}
 	for (const removed of manifest.removed) {
 		check(removed?.path, removed?.sha256);
+		if (removed.anyBefore !== undefined && typeof removed.anyBefore !== 'boolean') {
+			fail(`the entry of ${removed.path} is not valid`);
+		}
 	}
 	return manifest as IDeltaManifest;
 }
@@ -229,6 +228,11 @@ export interface IApplyDeltaOptions {
 	manifest: IDeltaManifest;
 	/** The release the copy must be; anything else is refused. */
 	expectedFrom: string;
+	/**
+	 * An installed copy differs from the portable one in a single line: its installer writes
+	 * `target` in product.json. When it is given, that line is expected and kept.
+	 */
+	installTarget?: string;
 }
 
 export interface IApplyDeltaResult {
@@ -236,28 +240,58 @@ export interface IApplyDeltaResult {
 	removed: number;
 }
 
+async function readProduct(file: string): Promise<Record<string, unknown> | undefined> {
+	try {
+		const value: unknown = JSON.parse(await readFile(file, 'utf8'));
+		return typeof value === 'object' && value !== null ? value as Record<string, unknown> : undefined;
+	} catch {
+		return undefined;
+	}
+}
+
+/** Writes the line that makes a build an installed one. The installer writes the file the same way. */
+export async function writeInstallTarget(appDir: string, target: string): Promise<void> {
+	const file = join(appDir, DELTA_PRODUCT_FILE);
+	const product = await readProduct(file);
+	if (!product) {
+		throw new DeltaError('result', 'the build has no readable product.json');
+	}
+	await writeFile(file, JSON.stringify({ ...product, target }, undefined, '\t'));
+	if ((await readProduct(file))?.['target'] !== target) {
+		throw new DeltaError('result', 'the install target was not kept');
+	}
+}
+
 /** Applies a verified package to a copy of the installation, checking every step. */
 export async function applyDelta(options: IApplyDeltaOptions): Promise<IApplyDeltaResult> {
-	const { targetDir, deltaDir, manifest, expectedFrom } = options;
+	const { targetDir, deltaDir, manifest, expectedFrom, installTarget } = options;
 
 	if (manifest.from !== expectedFrom) {
 		throw new DeltaError('base', `the package is for ${manifest.from}, not ${expectedFrom}`);
 	}
 
-	// 1. The copy is exactly the release the package was made for.
+	// 1. The copy is exactly the release the package was made for. A file that already is what the
+	// package brings also counts: the person may have updated the agent from inside the app.
 	for (const file of manifest.files) {
 		const target = join(targetDir, file.path);
-		if (file.before === undefined) {
-			if (await exists(target)) {
-				throw new DeltaError('base', `${file.path} should not exist yet`);
+		if (file.anyBefore) {
+			continue;
+		}
+		if (installTarget !== undefined && file.path === DELTA_PRODUCT_FILE) {
+			const product = await readProduct(target);
+			if (product?.['picodeVersion'] !== expectedFrom || product['target'] !== installTarget) {
+				throw new DeltaError('base', `${file.path} is not the one ${expectedFrom} installs`);
 			}
-		} else if (!await exists(target) || await hashFile(target) !== file.before) {
-			throw new DeltaError('base', `${file.path} is not the file this package expects`);
+			continue;
+		}
+		const current = await exists(target) ? await hashFile(target) : undefined;
+		if (current !== file.before && current !== file.sha256) {
+			throw new DeltaError('base', file.before === undefined ? `${file.path} should not exist yet` : `${file.path} is not the file this package expects`);
 		}
 	}
 	for (const removed of manifest.removed) {
 		const target = join(targetDir, removed.path);
-		if (!await exists(target) || await hashFile(target) !== removed.sha256) {
+		if (!removed.anyBefore && await exists(target) && await hashFile(target) !== removed.sha256) {
 			throw new DeltaError('base', `${removed.path} is not the file this package expects`);
 		}
 	}
@@ -291,6 +325,9 @@ export async function applyDelta(options: IApplyDeltaOptions): Promise<IApplyDel
 		if (await exists(join(targetDir, removed.path))) {
 			throw new DeltaError('result', `${removed.path} is still there`);
 		}
+	}
+	if (installTarget !== undefined) {
+		await writeInstallTarget(targetDir, installTarget);
 	}
 
 	return { changed: manifest.files.length, removed: manifest.removed.length };

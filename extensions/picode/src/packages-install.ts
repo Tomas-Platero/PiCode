@@ -47,6 +47,7 @@ import { isSafeNpmInstallSpec, npmInstallSpec } from './packages-registry';
 import { npmRunEnv, planNpmRun } from './npm-run';
 import { withProductEnv } from './product-env';
 import { isLeftBehindPackage } from './left-behind-packages';
+import { PRODUCT_INNER } from './product-inner';
 import { PRODUCT_PACKAGES, withProductPackages, type ProductPackage } from './product-packages';
 import { PRODUCT_SEEDS_FILE, withProductMcpServers } from './product-mcp';
 import { parsePackageSource, parseSettings, type SettingsDocument } from './packages-data';
@@ -73,6 +74,75 @@ export function withExactProductDependencies(text: string | undefined, versions:
 	return `${JSON.stringify({ ...manifest, dependencies: next }, null, '\t')}\n`;
 }
 
+/** `name@version` to the exact versions of what that package brings (`build/piece-lists.mjs`). */
+export type InnerVersions = Readonly<Record<string, Readonly<Record<string, string>>>>;
+
+/**
+ * Holds what a product package brings at the versions PiCode tested, as npm overrides that reach
+ * nothing outside that package. What the person wrote in `overrides` stays.
+ */
+export function withInnerVersions(text: string | undefined, versions: Readonly<Record<string, string>>, inner: InnerVersions = PRODUCT_INNER): string | undefined {
+	const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
+	const manifest: unknown = text === undefined ? { private: true } : JSON.parse(text);
+	if (!isRecord(manifest)) { throw new Error('Invalid npm manifest'); }
+	const current = manifest['overrides'];
+	if (current !== undefined && !isRecord(current)) { return text; }
+	const next = { ...current };
+	for (const [name, version] of Object.entries(versions)) {
+		const tested = inner[`${name}@${version}`];
+		const existing = next[name];
+		// A version this PiCode has no list for keeps the one the app wrote when it installed it.
+		if (tested === undefined || (existing !== undefined && !isRecord(existing))) { continue; }
+		const theirs = Object.entries(existing ?? {}).filter(([key, value]) => !key.endsWith(`@${String(value)}`));
+		const all = { ...Object.fromEntries(theirs), ...tested };
+		if (Object.keys(all).length > 0) { next[name] = all; } else { delete next[name]; }
+	}
+	if (JSON.stringify(next) === JSON.stringify(current ?? {})) { return text; }
+	return `${JSON.stringify({ ...manifest, overrides: next }, null, '\t')}\n`;
+}
+
+/**
+ * What the product packages brought into this profile at a version other than the tested one.
+ *
+ * npm applies overrides only to what it resolves anew: a package already in the lockfile stays as it
+ * was, override or not, until it is updated by name. What the person asks for themselves is left out.
+ */
+export function untestedInner(manifestText: string | undefined, lockText: string | undefined): string[] {
+	const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
+	const read = (text: string | undefined): Record<string, unknown> => {
+		try { const value: unknown = JSON.parse(text ?? ''); return isRecord(value) ? value : {}; } catch { return {}; }
+	};
+	const manifest = read(manifestText);
+	const installed = read(lockText)['packages'];
+	const overrides = manifest['overrides'];
+	if (!isRecord(installed) || !isRecord(overrides)) { return []; }
+	const own = isRecord(manifest['dependencies']) ? manifest['dependencies'] : {};
+	const names = new Set<string>();
+	for (const pkg of PRODUCT_PACKAGES) {
+		const tested = overrides[pkg.name];
+		const root = `node_modules/${pkg.name}`;
+		if (!isRecord(tested) || !(root in installed) || !Object.keys(tested).some(key => key.lastIndexOf('@') > 0)) { continue; }
+		const seen = new Set<string>([root]);
+		for (const at of seen) { // grows while it is walked
+			const entry: unknown = installed[at];
+			if (!isRecord(entry)) { continue; }
+			for (const field of ['dependencies', 'optionalDependencies']) {
+				for (const name of Object.keys(isRecord(entry[field]) ? entry[field] : {})) {
+					// Node's own lookup: the nearest `node_modules` that has it.
+					let folder = at;
+					while (folder !== '' && !(`${folder}/node_modules/${name}` in installed)) { folder = folder.slice(0, Math.max(0, folder.lastIndexOf('/node_modules/'))); }
+					const found = folder === '' ? `node_modules/${name}` : `${folder}/node_modules/${name}`;
+					const child = installed[found];
+					if (!isRecord(child) || seen.has(found)) { continue; }
+					seen.add(found);
+					if (tested[`${name}@${String(child['version'])}`] === undefined && !(name in own)) { names.add(name); }
+				}
+			}
+		}
+	}
+	return [...names].sort();
+}
+
 /** Freeze already-installed product versions before and after npm changes another package. */
 export function pinInstalledProductDependencies(profileDir: string): void {
 	const npm = path.join(profileDir, 'npm');
@@ -94,7 +164,7 @@ export function pinInstalledProductDependencies(profileDir: string): void {
 		}
 		versions[pkg.name] = version;
 	}
-	const result = withExactProductDependencies(text, versions);
+	const result = withInnerVersions(withExactProductDependencies(text, versions), versions) ?? text;
 	if (JSON.stringify(JSON.parse(text)) !== JSON.stringify(JSON.parse(result))) { writeFileSync(file, result); }
 }
 
@@ -550,6 +620,8 @@ export interface EnsureProfilePackagesOptions {
 	readonly log?: (line: string) => void;
 	/** The packages the product pins in the profile; the product's own list unless a test says otherwise. */
 	readonly productPackages?: readonly ProductPackage[];
+	/** The inner pieces of a version newer than the ones this PiCode ships, from the tested list. */
+	readonly testedInner?: InnerVersions;
 }
 
 /** The real filesystem. */
@@ -630,6 +702,33 @@ function offerProductMcpServers(profileDir: string, io: PackagesFileIo, log: (li
 	}
 }
 
+/** Moves what {@link untestedInner} finds to the tested versions. Without network it stays as it is until the next time. */
+async function bringTestedInner(npmProject: string, options: EnsureProfilePackagesOptions, env: NodeJS.ProcessEnv, log: (line: string) => void): Promise<void> {
+	const read = (name: string): string | undefined => { try { return readFileSync(path.join(npmProject, name), 'utf8'); } catch { return undefined; } };
+	const pending = (): string[] => untestedInner(read('package.json'), read('package-lock.json'));
+	const names = pending();
+	// What npm keeps shared with the agent, at the agent's own exact version, is not tried on every start.
+	const triedFile = path.join(npmProject, '.picode-inner-tried');
+	const tried = (left: readonly string[]): string => JSON.stringify([left, PRODUCT_PACKAGES.map(pkg => `${pkg.name}@${pkg.version}`)]);
+	if (names.length === 0 || read('.picode-inner-tried') === tried(names)) {
+		return;
+	}
+	log(l10n.t('Updating this profile’s packages so they match the version PiCode runs…'));
+	const plan = planNpmRun(['update', '--no-audit', '--no-fund', ...names], { npmCli: options.npmCli });
+	try {
+		const outcome = await (options.spawn ?? defaultSpawn)(plan.file, plan.args, { cwd: npmProject, env: npmRunEnv(plan, env), windowsHide: true, timeoutMs: BATCH_TIMEOUT_MS, shell: plan.shell });
+		if (!outcome.ok) {
+			throw new Error(reasonOf(outcome.stderr));
+		}
+		const left = pending();
+		if (left.length > 0) {
+			writeFileSync(triedFile, tried(left));
+		}
+	} catch (error) {
+		log(l10n.t('This profile’s packages could not be updated ({0}), so they stay on the version already installed.', error instanceof Error ? error.message : String(error)));
+	}
+}
+
 async function runEnsure(options: EnsureProfilePackagesOptions): Promise<PackagesInstallOutcome> {
 	const io = options.io ?? realIo;
 	const spawn = options.spawn ?? defaultSpawn;
@@ -683,6 +782,13 @@ async function runEnsure(options: EnsureProfilePackagesOptions): Promise<Package
 			const manifest = path.join(npmProject, 'package.json');
 			if (!existsSync(manifest)) {
 				writeFileSync(manifest, '{\n\t"private": true\n}\n');
+			}
+			// Written before npm resolves anything, so the packages arrive with what was tested inside.
+			const versions = Object.fromEntries(scan.specs.map(spec => [spec.slice(0, spec.lastIndexOf('@')), spec.slice(spec.lastIndexOf('@') + 1)]));
+			const current = readFileSync(manifest, 'utf8');
+			const next = withInnerVersions(current, versions, { ...options.testedInner, ...PRODUCT_INNER });
+			if (next !== undefined && next !== current) {
+				writeFileSync(manifest, next);
 			}
 		} catch (error) {
 			failed += scan.specs.length;
@@ -773,6 +879,10 @@ async function runEnsure(options: EnsureProfilePackagesOptions): Promise<Package
 				log(l10n.t('This profile’s packages could not be updated ({0}), so they stay on the version already installed.', error instanceof Error ? error.message : String(error)));
 			}
 		}
+	}
+
+	if (options.io === undefined) {
+		await bringTestedInner(npmProject, options, env, log);
 	}
 
 	for (const checkout of scan.gitClones) {

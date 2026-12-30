@@ -97,7 +97,7 @@ import { canPrepareSession, createWarmup } from './agent-warmup';
 import { recordTiming } from './perf-timings';
 import { settingsForFolder } from './folder-trust';
 import { ensureProfilePackages } from './packages-install';
-import { classifyRecoveryResponse, confirmEngineRecovery, confirmNpmRecovery, confirmRuntimeRecovery, hasUpdatedExtensionError, pendingEngineRecovery, pendingEngineVersion, pendingNpmRecovery, pendingRuntimeRecovery, recoverNpmOnStartup, recoverRuntimeOnStartup, RecoveryBusyError, recoveryReadyForHost, restoreNpmRecovery, restoreRuntimeRecovery } from './update-recovery';
+import { classifyRecoveryResponse, confirmEngineRecovery, confirmNpmRecovery, confirmRuntimeRecovery, hasUpdatedExtensionError, pendingEngineRecovery, pendingEngineVersion, pendingNpmRecovery, pendingRuntimeRecovery, recoverNpmOnStartup, recoverRuntimeOnStartup, RecoveryBusyError, recoveryReadyForHost, rememberFailedVersions, restoreNpmRecovery, restoreRuntimeRecovery } from './update-recovery';
 import { compareVersions } from './memory-update';
 import { activeMemoryVersion, awaitMemoryReady, restoreMemoryEngine } from './engram-activation';
 import { locateNpmCli } from './npm-run';
@@ -2798,6 +2798,7 @@ async function settlePendingUpdateRecovery(profileDir: string, extensionErrors: 
 		if (pending === undefined || !await recoveryReadyForHost(profileDir, 'npm', recoveryHostStartedAt) || !hasUpdatedExtensionError(extensionErrors, pending)) { return false; }
 		affected = pending;
 		await restoreNpmRecovery(profileDir);
+		await rememberFailedVersions(profileDir, pending.filter(item => hasUpdatedExtensionError(extensionErrors, [item]))).catch(error => log(`update recovery: ${String(error)}`));
 		const names = pending.map(item => item.name).join(', ');
 		log(`update recovery: went back to the previous version of ${names}`);
 		void vscode.window.showWarningMessage(vscode.l10n.t('We went back to the previous version of {0} because the new one didn\'t work with PiCode.', names));
@@ -2821,6 +2822,7 @@ async function settleFirstRecoveryResponse(profileDir: string, runtimeDir: strin
 		const engineAction = enginePending ? classifyRecoveryResponse(message, [{ name: 'gentle-engram', from: '', to: '' }], cancelled) : 'keep';
 		if (action === 'restore' && pending !== undefined) {
 			await restoreNpmRecovery(profileDir);
+			await rememberFailedVersions(profileDir, pending.filter(item => classifyRecoveryResponse(message, [item], cancelled) === 'restore')).catch(error => log(`update recovery: ${String(error)}`));
 			const names = pending.map(item => item.name).join(', ');
 			void vscode.window.showWarningMessage(vscode.l10n.t('We went back to the previous version of {0} because the new one didn\'t work with PiCode.', names));
 			await vscode.commands.executeCommand('workbench.action.reloadWindow');

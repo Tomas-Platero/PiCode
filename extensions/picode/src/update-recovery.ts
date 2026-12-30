@@ -42,6 +42,52 @@ export async function runRecoverableNpmUpdate(profileDir: string, packages: read
 	catch (error) { log(`Could not lock update recovery: ${String(error)}`); return false; }
 }
 
+const FAILED_VERSIONS = 'update-failed.json';
+
+/** The versions PiCode went back from, by package: an automatic update leaves them alone until there is a newer one. */
+export async function failedVersions(profileDir: string): Promise<Readonly<Record<string, string>>> {
+	try {
+		const value: unknown = JSON.parse(await readFile(path.join(profileDir, FAILED_VERSIONS), 'utf8'));
+		return typeof value === 'object' && value !== null && !Array.isArray(value) ? value as Record<string, string> : {};
+	} catch {
+		return {};
+	}
+}
+
+export async function rememberFailedVersions(profileDir: string, packages: readonly UpdatedPackage[]): Promise<void> {
+	if (packages.length === 0) { return; }
+	const next = { ...await failedVersions(profileDir), ...Object.fromEntries(packages.map(item => [item.name, item.to])) };
+	await writeFile(path.join(profileDir, FAILED_VERSIONS), `${JSON.stringify(next, undefined, '\t')}\n`);
+}
+
+/**
+ * An update of packages the person installed. It never waits for a chat to confirm the one before:
+ * that one's snapshot then covers both, and going back returns to where the first one started. npm
+ * itself undoes an install that fails, so only the finished state has to be recorded again.
+ */
+export async function runJoinedNpmUpdate(profileDir: string, packages: readonly UpdatedPackage[], update: () => Promise<boolean>, log: (message: string) => void = () => undefined): Promise<boolean> {
+	try {
+		return await withRecoveryLock(profileDir, async () => {
+			if (await pendingNpmRecovery(profileDir) === undefined) { return runRecoverableNpmUpdateLocked(profileDir, packages, update, log); }
+			const profile = await realpath(profileDir);
+			const file = path.join(profile, 'update-recovery', 'pending.json');
+			const state = JSON.parse(await readFile(file, 'utf8')) as { packages: UpdatedPackage[]; previous: unknown[]; after: string };
+			// Something else changed the packages since: what was saved no longer leads back.
+			const joinable = await fingerprint(path.join(profile, 'npm')) === state.after;
+			let succeeded = false;
+			try { succeeded = await update(); } catch (error) { log(`Package update failed: ${String(error)}`); }
+			if (!joinable) { return succeeded; }
+			const added = succeeded ? packages.filter(item => !state.packages.some(known => known.name === item.name)) : [];
+			const settings = JSON.parse(await readProfileSettings(profile) ?? '{}') as { packages?: unknown[] };
+			const previous = (settings.packages ?? []).filter(entry => added.some(item => sourceNamesPackage(packageSource(entry), item.name)));
+			await writeFile(`${file}.new`, JSON.stringify({ ...state, packages: [...state.packages, ...added], previous: [...state.previous, ...previous] }), { flag: 'wx' });
+			await rename(`${file}.new`, file);
+			await sealNpmRecovery(profileDir);
+			return succeeded;
+		});
+	} catch (error) { log(`Could not finish update recovery: ${String(error)}`); return false; }
+}
+
 async function runRecoverableNpmUpdateLocked(profileDir: string, packages: readonly UpdatedPackage[], update: () => Promise<boolean>, log: (message: string) => void): Promise<boolean> {
 	try {
 		await beginNpmRecovery(profileDir, packages);

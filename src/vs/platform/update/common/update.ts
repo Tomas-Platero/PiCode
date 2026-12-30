@@ -23,6 +23,8 @@ export interface IUpdate {
 	 * differ. Anyone on another version, or whose copy cannot take it, uses `url` instead.
 	 */
 	delta?: IDeltaUpdate;
+	/** The small packages of this release and of the ones before it, oldest first, for people who skipped versions. */
+	deltas?: readonly IDeltaStep[];
 	timestamp?: number;
 	url?: string;
 	sha256hash?: string;
@@ -37,6 +39,11 @@ export interface IDeltaUpdate {
 	sha256hash: string;
 	/** The PiCode version this package applies to. */
 	from: string;
+}
+
+export interface IDeltaStep extends IDeltaUpdate {
+	/** The PiCode version it produces. */
+	to: string;
 }
 
 /**
