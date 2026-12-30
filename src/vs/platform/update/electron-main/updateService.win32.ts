@@ -38,7 +38,9 @@ import { IApplicationStorageMainService } from '../../storage/electron-main/stor
 import { ITelemetryService } from '../../telemetry/common/telemetry.js';
 import { AvailableForDownload, DisablementReason, IUpdate, State, StateType, Target, UpdateType } from '../common/update.js';
 import { removeLeftoverStagings, removeStagedFolder } from '../node/archiveStaging.js';
-import { applyDelta, DeltaError, readManifest } from '../node/deltaPackage.js';
+import { deltaSteps } from '../node/deltaChain.js';
+import { applyDelta, DeltaError, IDeltaManifest, readManifest, writeInstallTarget } from '../node/deltaPackage.js';
+import { failedUpdate, forgetStagedUpdate, IStagedUpdate, keepInstallerFiles, readStagedUpdate, rememberStagedUpdate } from '../node/stagedUpdate.js';
 import { AbstractUpdateService, createUpdateURL, IUpdateURLOptions } from './abstractUpdateService.js';
 import { getRelaunchArguments } from './updateRelaunchArguments.js';
 import { archiveSwapCommand, archiveSwapScript, archiveSwapScriptPath } from './archiveSwapScript.js';
@@ -51,7 +53,7 @@ interface IAvailableUpdate {
 	cancelFilePath?: string;
 	/** The Inno Setup process that is applying the update in the background */
 	updateProcess?: ChildProcess;
-	/** For a portable (archive) update: the folder the new build was extracted to, swapped into place on relaunch. */
+	/** The folder the new build was prepared in, swapped into place on relaunch. */
 	stagingDir?: string;
 }
 
@@ -95,8 +97,23 @@ export class Win32UpdateService extends AbstractUpdateService implements IRelaun
 		return mkdir(result, { recursive: true }).then(() => result);
 	}
 
-	/** Settles once the copies earlier updates left behind are gone; portable build only. */
+	/** Settles once the copies earlier updates left behind are gone. */
 	private leftoversRemoved: Promise<void> = Promise.resolve();
+
+	/** An installed copy whose folder could not be replaced goes back to its installer. */
+	private useInstaller = false;
+
+	/**
+	 * Portable or installed, PiCode updates the same way: the new build is prepared beside the app,
+	 * takes its place when PiCode closes, and the previous one comes back if it does not start.
+	 */
+	private get swapsFolder(): boolean {
+		return getUpdateType() === UpdateType.Archive || (this.isInstalledForUser && !this.useInstaller);
+	}
+
+	private get isInstalledForUser(): boolean {
+		return getUpdateType() === UpdateType.Setup && this.productService.target === 'user';
+	}
 
 	@memoize
 	private get mutex(): Promise<typeof import('@vscode/windows-mutex')> {
@@ -134,7 +151,7 @@ export class Win32UpdateService extends AbstractUpdateService implements IRelaun
 			}
 		}));
 
-		if (getUpdateType() === UpdateType.Archive) {
+		if (this.swapsFolder) {
 			this.leftoversRemoved = this.confirmUpdateStarted().then(() => this.removeLeftovers());
 		}
 	}
@@ -186,6 +203,13 @@ export class Win32UpdateService extends AbstractUpdateService implements IRelaun
 	}
 
 	protected override async postInitialize(): Promise<void> {
+		if (this.swapsFolder && this.state.type === StateType.Idle) {
+			const staged = await readStagedUpdate(path.dirname(process.execPath), path.basename(process.execPath), this.productService.commit);
+			if (staged) {
+				this.availableUpdate = { packagePath: staged.stagingDir, stagingDir: staged.stagingDir };
+				this.setState(State.Ready(staged.update, false, false));
+			}
+		}
 		if (!this.productService.win32VersionedUpdate) {
 			return;
 		}
@@ -249,10 +273,11 @@ export class Win32UpdateService extends AbstractUpdateService implements IRelaun
 	protected buildUpdateFeedUrl(quality: string, _options?: IUpdateURLOptions): string | undefined {
 		let target: Target;
 
+		if (this.swapsFolder) {
+			return createUpdateURL(this.productService, quality, process.platform, process.arch, 'archive');
+		}
+
 		switch (getUpdateType()) {
-			case UpdateType.Archive:
-				target = 'archive';
-				break;
 			case UpdateType.WindowsInstaller:
 				target = 'msi';
 				break;
@@ -295,8 +320,9 @@ export class Win32UpdateService extends AbstractUpdateService implements IRelaun
 		this.logService.info('update#doCheckForUpdates', { url, explicit, background });
 
 		const promise = this._isLatestVersion(url, explicit, pendingVersion)
-			.then((result) => {
- 				const updateType = getUpdateType();
+			.then(async (result) => {
+				const updateType = getUpdateType();
+				const swapsFolder = this.swapsFolder;
 
 				if (token.isCancellationRequested) {
 					return Promise.resolve(null);
@@ -321,6 +347,13 @@ export class Win32UpdateService extends AbstractUpdateService implements IRelaun
 					return Promise.resolve(null);
 				}
 
+				// A build that did not come up is offered again only to someone who asks for it.
+				if (!explicit && swapsFolder && await failedUpdate(path.dirname(process.execPath)) === update.version) {
+					this.logService.warn(`update#doCheckForUpdates: ${update.version} did not start here before; waiting for the next one`);
+					this.setState(State.Idle(updateType));
+					return null;
+				}
+
 				if (updateType === UpdateType.Archive) {
 					// The portable build updates itself like the installed one: the zip is
 					// downloaded, verified and extracted here, and "Restart to update"
@@ -333,7 +366,7 @@ export class Win32UpdateService extends AbstractUpdateService implements IRelaun
 				this.setState(State.Downloading(update, explicit, this._overwrite, 0, undefined, startTime));
 
 				const downloadFull = () => this.cleanup(update.version).then(() => {
-					return this.getUpdatePackagePath(update.version, updateType).then(updatePackagePath => {
+					return this.getUpdatePackagePath(update.version, swapsFolder ? UpdateType.Archive : updateType).then(updatePackagePath => {
 						return pfs.Promises.exists(updatePackagePath).then(exists => {
 							if (exists) {
 								return Promise.resolve(updatePackagePath);
@@ -384,11 +417,21 @@ export class Win32UpdateService extends AbstractUpdateService implements IRelaun
 						this.availableUpdate = { packagePath };
 						this.saveUpdateMetadata(update);
 
-						if (updateType === UpdateType.Archive) {
-							// The portable build cannot run an installer over itself: the
-							// extracted copy is staged beside the running folder and the
+						if (swapsFolder) {
+							// The extracted copy is staged beside the running folder and the
 							// swap happens once this process has quit.
-							await this.prepareArchiveUpdate(packagePath);
+							try {
+								await this.prepareArchiveUpdate(packagePath, update);
+							} catch (error) {
+								if (!this.isInstalledForUser) {
+									throw error;
+								}
+								// Somewhere PiCode may not write beside itself: its installer still can.
+								this.logService.warn('update#doCheckForUpdates: the update could not be prepared beside the app; using the installer', error);
+								this.useInstaller = true;
+								this.doCheckForUpdates(explicit, pendingVersion);
+								return;
+							}
 							this.setState(State.Ready(update, explicit, this._overwrite));
 							return;
 						}
@@ -404,10 +447,10 @@ export class Win32UpdateService extends AbstractUpdateService implements IRelaun
 					});
 				});
 
-				// A portable copy on the exact release a small package was made for takes
-				// the small package; anything that goes wrong with it falls back to the
-				// full download, so the person always ends up updated or untouched.
-				if (updateType === UpdateType.Archive && update.delta) {
+				// A copy the small packages lead from takes them; anything that goes wrong
+				// falls back to the full download, so the person always ends up updated or
+				// untouched.
+				if (swapsFolder && (update.delta || update.deltas)) {
 					return this.tryDeltaUpdate(update, explicit, token).then(done => done ? undefined : downloadFull());
 				}
 				return downloadFull();
@@ -454,13 +497,13 @@ export class Win32UpdateService extends AbstractUpdateService implements IRelaun
 	}
 
 	/**
-	 * Stages a portable (archive) update: the verified zip is extracted into a
+	 * Stages a full update: the verified zip is extracted into a
 	 * folder beside the running one, and a swap script is written next to it. On
 	 * relaunch the script waits for this process to exit, renames the running
 	 * folder aside, moves the staged copy in its place, carries the portable
 	 * profile (`data/`) across, starts the new build and cleans up after itself.
 	 */
-	private async prepareArchiveUpdate(packagePath: string): Promise<void> {
+	private async prepareArchiveUpdate(packagePath: string, update: IUpdate): Promise<void> {
 		const appDir = path.dirname(process.execPath);
 		let stagingDir = `${appDir}.update`;
 		await this.leftoversRemoved;
@@ -488,12 +531,16 @@ export class Win32UpdateService extends AbstractUpdateService implements IRelaun
 			process.noAsar = true;
 			try {
 				await extract(packagePath, stagingDir, {}, CancellationToken.None);
+				if (this.isInstalledForUser) {
+					await writeInstallTarget(stagingDir, 'user');
+					await keepInstallerFiles(appDir, stagingDir);
+				}
 			} finally {
 				process.noAsar = noAsar;
 			}
-			await this.finishArchiveStaging(packagePath, appDir, stagingDir);
+			await this.finishArchiveStaging(packagePath, appDir, stagingDir, update);
 		} catch (error) {
-			this.logService.error('update#prepareArchiveUpdate: failed to stage the portable update', error);
+			this.logService.error('update#prepareArchiveUpdate: failed to stage the update', error);
 			this.availableUpdate = undefined;
 			await removeStagedFolder(stagingDir, originalFs.promises).catch(() => { });
 			throw error; // the caller's error path reports it and falls back to Idle
@@ -501,45 +548,59 @@ export class Win32UpdateService extends AbstractUpdateService implements IRelaun
 	}
 
 	/** The last step of staging, shared by the full and the small update: checks it and leaves it pending. */
-	private async finishArchiveStaging(packagePath: string, appDir: string, stagingDir: string): Promise<void> {
+	private async finishArchiveStaging(packagePath: string, appDir: string, stagingDir: string, update: IUpdate): Promise<void> {
 		const exeName = path.basename(process.execPath);
 		if (!await pfs.Promises.exists(path.join(stagingDir, exeName))) {
 			throw new Error(`the update does not carry ${exeName}`);
 		}
 		this.availableUpdate = { packagePath, stagingDir };
-		this.logService.info(`update#prepareArchiveUpdate: the portable update is staged in ${stagingDir}`);
+		await rememberStagedUpdate(appDir, { stagingDir, update }).catch(error => this.logService.warn('update#prepareArchiveUpdate: the staged update will not be remembered', error));
+		this.logService.info(`update#prepareArchiveUpdate: the update is staged in ${stagingDir}`);
 	}
 
 	/**
-	 * The small update: a copy of this installation with only the changed files replaced.
-	 * Returns `false` — never throws — whenever it cannot be used, so the caller downloads the
-	 * full build instead. It is used only when this copy is exactly the release the package
-	 * was made for, and only if the package is signed (when the product carries a key).
+	 * The small update: a copy of this installation with only the changed files replaced, one package
+	 * per release between this one and the new one. Returns `false` — never throws — whenever it
+	 * cannot be used, so the caller downloads the full build instead. Each package must be signed
+	 * (when the product carries a key) and finds exactly the release it was made for.
 	 */
 	private async tryDeltaUpdate(update: IUpdate, explicit: boolean, token: CancellationToken): Promise<boolean> {
-		const delta = update.delta;
-		if (!delta || !delta.url || !delta.sha256hash || delta.from !== this.productService.picodeVersion) {
+		const steps = deltaSteps(update, this.productService.picodeVersion);
+		if (!steps) {
 			return false;
 		}
 
 		const appDir = path.dirname(process.execPath);
 		const stagingDir = `${appDir}.update`;
 		const cachePath = await this.cachePath;
-		const downloadPath = path.join(cachePath, `delta-${update.version}.zip`);
 		let workDir: string | undefined;
 		await this.leftoversRemoved;
 		try {
 			await removeStagedFolder(stagingDir, originalFs.promises);
-
-			const context = await this.requestService.request({ url: delta.url, callSite: NO_FETCH_TELEMETRY }, token);
-			await this.fileService.writeFile(URI.file(`${downloadPath}.tmp`), context.stream);
-			await checksum(`${downloadPath}.tmp`, delta.sha256hash);
-			await pfs.Promises.rename(`${downloadPath}.tmp`, downloadPath, false /* no retry */);
-
 			workDir = await mkdtemp(path.join(cachePath, 'delta-'));
+
+			// Every package is downloaded and proven before anything is copied.
+			const packages: { readonly folder: string; readonly manifest: IDeltaManifest }[] = [];
 			await import('yauzl'); // loaded before the asar hatch closes, as in prepareArchiveUpdate
-			await extract(downloadPath, workDir, {}, CancellationToken.None);
-			const manifest = await readManifest(workDir, this.productService.hotfixPublicKey);
+			for (const step of steps) {
+				const zip = path.join(workDir, `${packages.length}.zip`);
+				const folder = path.join(workDir, String(packages.length));
+				const context = await this.requestService.request({ url: step.url, callSite: NO_FETCH_TELEMETRY }, token);
+				await this.fileService.writeFile(URI.file(zip), context.stream);
+				await checksum(zip, step.sha256hash);
+				const noAsar = process.noAsar;
+				process.noAsar = true;
+				try {
+					await extract(zip, folder, {}, CancellationToken.None);
+				} finally {
+					process.noAsar = noAsar;
+				}
+				const manifest = await readManifest(folder, this.productService.hotfixPublicKey);
+				if (manifest.from !== step.from || manifest.to !== step.to) {
+					throw new DeltaError('manifest', `the package goes from ${manifest.from} to ${manifest.to}, not from ${step.from} to ${step.to}`);
+				}
+				packages.push({ folder, manifest });
+			}
 
 			// Electron's fs reads any path ending in `.asar` as an archive; the copy
 			// needs the plain files, exactly as extracting a full build does.
@@ -547,7 +608,9 @@ export class Win32UpdateService extends AbstractUpdateService implements IRelaun
 			process.noAsar = true;
 			try {
 				await cp(appDir, stagingDir, { recursive: true, filter: source => path.normalize(source) !== path.join(appDir, 'data') });
-				await applyDelta({ targetDir: stagingDir, deltaDir: workDir, manifest, expectedFrom: delta.from });
+				for (const { folder, manifest } of packages) {
+					await applyDelta({ targetDir: stagingDir, deltaDir: folder, manifest, expectedFrom: manifest.from, installTarget: this.isInstalledForUser ? 'user' : undefined });
+				}
 			} finally {
 				process.noAsar = noAsar;
 			}
@@ -555,10 +618,10 @@ export class Win32UpdateService extends AbstractUpdateService implements IRelaun
 			if (token.isCancellationRequested) {
 				throw new Error('cancelled');
 			}
-			await this.finishArchiveStaging(downloadPath, appDir, stagingDir);
+			await this.finishArchiveStaging(stagingDir, appDir, stagingDir, update);
 			this.saveUpdateMetadata(update);
 			this.setState(State.Ready(update, explicit, this._overwrite));
-			this.logService.info(`update#tryDeltaUpdate: small update ready (${manifest.files.length} files changed)`);
+			this.logService.info(`update#tryDeltaUpdate: small update ready (${steps.map(step => step.to).join(', ')}; ${packages.reduce((sum, { manifest }) => sum + manifest.files.length, 0)} files changed)`);
 			return true;
 		} catch (error) {
 			const reason = error instanceof DeltaError ? `${error.code}: ${error.message}` : String(error);
@@ -570,7 +633,6 @@ export class Win32UpdateService extends AbstractUpdateService implements IRelaun
 			if (workDir) {
 				await removeStagedFolder(workDir, originalFs.promises).catch(() => { });
 			}
-			await this.unlink(`${downloadPath}.tmp`);
 		}
 	}
 
@@ -591,9 +653,46 @@ export class Win32UpdateService extends AbstractUpdateService implements IRelaun
 			await mkdir(path.join(appDir, 'data'), { recursive: true });
 			await pfs.Promises.writeFile(path.join(appDir, 'data', '.update-ok'), 'ok');
 			await this.unlink(flag);
+			this.tellWindowsTheVersion();
 		} catch (error) {
 			this.logService.error('update#confirmUpdateStarted: could not confirm the update', error);
 		}
+	}
+
+	/** "Installed apps" in Windows shows the version the installer wrote; an update without it says so here. */
+	private tellWindowsTheVersion(): void {
+		const appId = (process.arch === 'arm64' ? this.productService.win32arm64UserAppId : this.productService.win32x64UserAppId)?.replace(/^\{\{/, '{');
+		if (!this.isInstalledForUser || !appId) {
+			return;
+		}
+		const key = `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\${appId}_is1`;
+		const reg = path.join(process.env['SystemRoot'] ?? 'C:\\Windows', 'System32', 'reg.exe');
+		// Only an entry that exists is changed: creating one would list a program nobody installed.
+		if (spawnSync(reg, ['query', key, '/v', 'DisplayVersion'], { windowsHide: true, stdio: 'ignore' }).status === 0) {
+			spawnSync(reg, ['add', key, '/v', 'DisplayVersion', '/d', this.productService.version, '/f'], { windowsHide: true, stdio: 'ignore' });
+		}
+	}
+
+	/**
+	 * Applies an update that was ready when PiCode was last closed, before any window opens. Returns
+	 * whether PiCode is quitting for it. Only on a plain start: with a file, a folder or a link to
+	 * open, that comes first and the update waits for "Restart to update".
+	 */
+	async applyStagedUpdateAtStartup(): Promise<boolean> {
+		if (!this.swapsFolder || !this.environmentMainService.isBuilt || this.environmentMainService.disableUpdates || process.argv.length > 1
+			|| this.configurationService.getValue('update.mode') === 'none') {
+			return false;
+		}
+		const appDir = path.dirname(process.execPath);
+		const staged = await readStagedUpdate(appDir, path.basename(process.execPath), this.productService.commit);
+		if (!staged || (this.isInstalledForUser && await this.nativeHostMainService.isAdmin(undefined))) {
+			return false;
+		}
+		// Forgotten first: a swap that cannot be done must not be tried again on every start.
+		await forgetStagedUpdate(appDir);
+		this.stopMemoryEngine();
+		this.stopIntercomBroker();
+		return this.startArchiveSwap(staged);
 	}
 
 	/**
@@ -604,6 +703,10 @@ export class Win32UpdateService extends AbstractUpdateService implements IRelaun
 		try {
 			await this.lifecycleMainService.when(LifecycleMainPhase.Eventually);
 			const appDir = path.dirname(process.execPath);
+			if (await readStagedUpdate(appDir, path.basename(process.execPath), this.productService.commit)) {
+				return; // that copy is the update waiting to be applied
+			}
+			await forgetStagedUpdate(appDir);
 			const removed = await removeLeftoverStagings(path.dirname(appDir), path.basename(appDir), originalFs.promises,
 				(name, error) => this.logService.warn(`update#removeLeftovers: ${name} could not be deleted`, error));
 			if (removed.length > 0) {
@@ -865,9 +968,10 @@ export class Win32UpdateService extends AbstractUpdateService implements IRelaun
 		// Clean up the cancel file
 		await this.unlink(cancelFilePath);
 
-		// A staged portable update goes away with its folder; the zip stays in the
-		// cache, where the next update's cleanup finds it.
+		// A staged update goes away with its folder; the zip stays in the cache, where the
+		// next update's cleanup finds it.
 		if (this.availableUpdate.stagingDir) {
+			await forgetStagedUpdate(path.dirname(process.execPath)).catch(() => { });
 			await removeStagedFolder(this.availableUpdate.stagingDir, originalFs.promises).catch(err => {
 				this.logService.warn('update#cancelPendingUpdate: failed to remove the staged folder', err);
 			});
@@ -919,11 +1023,13 @@ export class Win32UpdateService extends AbstractUpdateService implements IRelaun
 		this.stopMemoryEngine();
 		this.stopIntercomBroker();
 
-		// The portable build has no installer to run: the staged copy is swapped in
-		// by its script once this process quits, and the new build starts itself.
-		// The swap script carries the relaunch; quitting is all this side does.
-		if (getUpdateType() === UpdateType.Archive && this.availableUpdate.stagingDir) {
-			this.startArchiveSwap(this.availableUpdate.stagingDir);
+		// The staged copy is swapped in by its script once this process quits, and the
+		// new build starts itself. The swap script carries the relaunch; quitting is all
+		// this side does.
+		if (this.availableUpdate.stagingDir) {
+			if (!this.startArchiveSwap({ stagingDir: this.availableUpdate.stagingDir, update: this.state.update })) {
+				app.relaunch();
+			}
 			return;
 		}
 
@@ -964,21 +1070,22 @@ export class Win32UpdateService extends AbstractUpdateService implements IRelaun
 		}
 	}
 
-	/** Written only now, so an update that is never applied leaves no script beside the app. */
-	private startArchiveSwap(stagingDir: string): void {
+	/** The script is written only now, so an update that is never applied leaves none beside the app. */
+	private startArchiveSwap({ stagingDir, update }: IStagedUpdate): boolean {
 		const appDir = path.dirname(process.execPath);
 		const scriptPath = archiveSwapScriptPath(appDir, process.pid);
-		this.logService.info(`update#doQuitAndInstall - swapping the portable build from ${stagingDir}`);
+		this.logService.info(`update#startArchiveSwap - replacing this build with ${stagingDir}`);
 		try {
-			writeFileSync(scriptPath, archiveSwapScript(appDir, stagingDir, path.basename(process.execPath), process.pid));
+			writeFileSync(scriptPath, archiveSwapScript(appDir, stagingDir, path.basename(process.execPath), process.pid, undefined, update.version));
 			const swap = archiveSwapCommand(scriptPath);
 			const started = spawnSync(swap.command, swap.args, swap.options);
 			if (started.status !== 0) {
 				throw started.error ?? new Error(`the swap could not be launched (${started.status})`);
 			}
+			return true;
 		} catch (error) {
-			this.logService.error('update#doQuitAndInstall: the swap could not be started, opening this version again', error);
-			app.relaunch();
+			this.logService.error('update#startArchiveSwap: the swap could not be started, this version stays', error);
+			return false;
 		}
 	}
 

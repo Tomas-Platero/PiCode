@@ -7,6 +7,7 @@
  *
  * Usage:
  *   node build/release.mjs update-feed
+ *   node build/release.mjs carry-deltas
  *   node build/release.mjs check-signing-key
  *   node build/release.mjs release-notes
  *   node build/release.mjs whats-new-history
@@ -18,6 +19,26 @@
  */
 
 import { pathToFileURL } from 'node:url';
+
+/** How many small packages a release carries, its own included, and how much they may weigh together. */
+const MAX_DELTAS = 5;
+const MAX_DELTA_BYTES = 80 * 1024 * 1024;
+
+/** The end of a list of small packages where each one starts where the one before it ended, up to `version`. */
+export function deltaChain(deltas, version) {
+	const chain = [];
+	let wanted = version;
+	for (const delta of Array.isArray(deltas) ? [...deltas].reverse() : []) {
+		const valid = typeof delta?.url === 'string' && /^[0-9a-f]{64}$/.test(delta.sha256hash ?? '')
+			&& /^\d+\.\d+\.\d+$/.test(delta.from ?? '') && delta.to === wanted && delta.from !== wanted;
+		if (!valid) {
+			break;
+		}
+		chain.unshift(delta);
+		wanted = delta.from;
+	}
+	return chain;
+}
 	// update-feed -- was build/update-feed.mjs
 	/*
 	 * Writes the static update feed a PiCode release needs.
@@ -51,7 +72,7 @@ import { pathToFileURL } from 'node:url';
 	 * number the updater UI shows. They are different on purpose (see updates/README.md).
 	 */
 	async function cmdUpdateFeed(cli) {
-	const { mkdirSync, writeFileSync } = await import('node:fs');
+	const { mkdirSync, readFileSync, writeFileSync } = await import('node:fs');
 	const path = await import('node:path');
 	// The channels a feed can be cut for. PiCode ships on one channel, stable, whose feed lives on
 	// master (ADR-048, docs/UN-CANAL.md); beta and experimental are retired and never get a feed again.
@@ -91,7 +112,7 @@ import { pathToFileURL } from 'node:url';
 	  if (message) {
 	    console.error(`error: ${message}`);
 	  }
-	  console.error("usage: node build/release.mjs update-feed --version <v> --commit <sha> --url <asset> --sha256 <hex> --platform <p> --arch <a> [--target <t>] [--picode-version <v>] [--quality stable] [--kind hotfix|minor|release] [--delta-url <u> --delta-sha256 <hex> --delta-from <picodeVersion>] [--installed <v>] [--out updates] [--force]");
+	  console.error("usage: node build/release.mjs update-feed --version <v> --commit <sha> --url <asset> --sha256 <hex> --platform <p> --arch <a> [--target <t>] [--picode-version <v>] [--quality stable] [--kind hotfix|minor|release] [--deltas <file.json>] [--installed <v>] [--out updates] [--force]");
 	  process.exit(2);
 	}
 
@@ -192,21 +213,21 @@ import { pathToFileURL } from 'node:url';
 	  }
 
 	  const directory = [out, quality, platform, architecture, ...(flags.target ? [flags.target] : [])];
-	  // What kind of update this is, and whether a small package exists for people on the
-	  // previous release (the three delta flags go together or not at all).
+	  // What kind of update this is, and the small packages that lead to it: the last one is for people
+	  // on the previous release, and the ones before it are for people who skipped versions.
 	  const KINDS = new Set(["hotfix", "minor", "release"]);
 	  if (flags.kind !== undefined && !KINDS.has(flags.kind)) {
 	    usage(`--kind must be one of ${[...KINDS].join(", ")}`);
 	  }
-	  const deltaFlags = ["delta-url", "delta-sha256", "delta-from"].filter((name) => flags[name] !== undefined);
-	  if (deltaFlags.length !== 0 && deltaFlags.length !== 3) {
-	    usage("--delta-url, --delta-sha256 and --delta-from go together");
-	  }
-	  if (deltaFlags.length === 3 && !/^[0-9a-f]{64}$/i.test(flags["delta-sha256"])) {
-	    usage("--delta-sha256 must be 64 hexadecimal characters");
-	  }
-	  if (deltaFlags.length === 3 && (flags.kind === undefined || flags.kind === "release")) {
+	  if (flags.deltas !== undefined && (flags.kind === undefined || flags.kind === "release")) {
 	    usage("a small package needs --kind hotfix or minor");
+	  }
+	  let deltas = [];
+	  if (flags.deltas !== undefined) {
+	    deltas = JSON.parse(readFileSync(flags.deltas, "utf8"));
+	    if (deltas.length === 0 || deltaChain(deltas, flags["picode-version"]?.trim()).length !== deltas.length) {
+	      usage("--deltas must be a chain of small packages that ends in this release");
+	    }
 	  }
 
 	  const feed = {
@@ -217,8 +238,9 @@ import { pathToFileURL } from 'node:url';
 	    timestamp: Date.now(),
 	    url,
 	    sha256hash: sha256,
-	    ...(deltaFlags.length === 3
-	      ? { delta: { url: flags["delta-url"], sha256hash: flags["delta-sha256"].toLowerCase(), from: flags["delta-from"].trim() } }
+	    // `delta` alone is what PiCode 5.1.8 and earlier read.
+	    ...(deltas.length > 0
+	      ? { delta: { url: deltas.at(-1).url, sha256hash: deltas.at(-1).sha256hash, from: deltas.at(-1).from }, deltas }
 	      : {}),
 	  };
 
@@ -241,6 +263,51 @@ import { pathToFileURL } from 'node:url';
 	}
 
 	await main();
+	}
+
+	// carry-deltas -- the small packages of earlier releases that still lead to the next one
+	/*
+	 * GitHub keeps one release, so the small packages of the one before it go away with it. Someone
+	 * two versions behind would then need the full build. This brings those packages along: they are
+	 * downloaded, checked against the feed that published them and attached to the new release too.
+	 * The editor applies them one after another.
+	 *
+	 *   node build/release.mjs carry-deltas --feed <previous latest.json> --out <dir>
+	 *
+	 * It writes the packages and `chain.json` (file, sha256hash, from, to) in <dir>. A package that
+	 * cannot be downloaded ends the chain there: whoever needed it takes the full build.
+	 */
+	async function cmdCarryDeltas(cli) {
+	const { mkdirSync, readFileSync, writeFileSync } = await import('node:fs');
+	const path = await import('node:path');
+	const { createHash } = await import('node:crypto');
+	const value = name => cli[cli.indexOf(`--${name}`) + 1];
+	if (!cli.includes('--feed') || !cli.includes('--out')) {
+		console.error('usage: node build/release.mjs carry-deltas --feed <latest.json> --out <dir>');
+		process.exit(2);
+	}
+	const feed = JSON.parse(readFileSync(value('feed'), 'utf8'));
+	mkdirSync(value('out'), { recursive: true });
+	const chain = [];
+	let bytes = 0;
+	for (const delta of deltaChain(feed.deltas, feed.picodeVersion).slice(1 - MAX_DELTAS).reverse()) {
+		try {
+			const response = await fetch(delta.url, { signal: AbortSignal.timeout(300_000) });
+			if (!response.ok) { throw new Error(`HTTP ${response.status}`); }
+			const body = Buffer.from(await response.arrayBuffer());
+			if (createHash('sha256').update(body).digest('hex') !== delta.sha256hash) { throw new Error('it does not match its published hash'); }
+			bytes += body.length;
+			if (bytes > MAX_DELTA_BYTES) { break; }
+			const file = `PiCode-win32-x64-${delta.to}-update-from-${delta.from}.zip`;
+			writeFileSync(path.join(value('out'), file), body);
+			chain.unshift({ file, sha256hash: delta.sha256hash, from: delta.from, to: delta.to });
+		} catch (error) {
+			console.error(`the small package from ${delta.from} to ${delta.to} is not carried: ${error.message}`);
+			break;
+		}
+	}
+	writeFileSync(path.join(value('out'), 'chain.json'), `${JSON.stringify(chain, undefined, 2)}\n`);
+	console.log(`carried ${chain.length} small package(s)`);
 	}
 
 	// check-signing-key -- whether the release can sign what it publishes
@@ -480,6 +547,8 @@ async function dispatch() {
 	switch (cli[0]) {
 		case 'update-feed':
 			return cmdUpdateFeed(cli.slice(1));
+		case 'carry-deltas':
+			return cmdCarryDeltas(cli.slice(1));
 		case 'check-signing-key':
 			return cmdCheckSigningKey(cli.slice(1));
 		case 'release-notes':

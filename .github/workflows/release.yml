@@ -409,11 +409,22 @@ jobs:
                 DELTA_ZIP="PiCode-win32-x64-${PICODE_VERSION}-update-from-${PREV_PICODE}.zip"
                 (cd "${WORK}/delta" && "${ZIP7}" a -tzip "${GITHUB_WORKSPACE}/${DELTA_ZIP}" . > /dev/null)
                 DELTA_SHA=$(sha256sum "${DELTA_ZIP}" | cut -d' ' -f1)
+                # The earlier small packages come along for people who skipped versions:
+                # their release is deleted below, and their files with it.
+                rm -rf delta-chain
+                node build/release.mjs carry-deltas --feed "${PREV_FEED}" --out delta-chain \
+                  || { rm -rf delta-chain && mkdir -p delta-chain && echo '[]' > delta-chain/chain.json; }
+                BASE="https://github.com/${GITHUB_REPOSITORY}/releases/download/v${PICODE_VERSION}" \
+                DELTA_ZIP="${DELTA_ZIP}" DELTA_SHA="${DELTA_SHA}" FROM="${PREV_PICODE}" node -e '
+                  const fs = require("fs");
+                  const { BASE, DELTA_ZIP, DELTA_SHA, FROM, PICODE_VERSION } = process.env;
+                  const chain = JSON.parse(fs.readFileSync("delta-chain/chain.json", "utf8"));
+                  chain.push({ file: DELTA_ZIP, sha256hash: DELTA_SHA, from: FROM, to: PICODE_VERSION });
+                  fs.writeFileSync("deltas.json", JSON.stringify(chain.map(({ file, ...delta }) => ({ url: `${BASE}/${file}`, ...delta })), null, 2));'
                 [ "${KIND}" = "release" ] && KIND="${MAKE_KIND}"
                 DELTA=yes
                 {
                   echo "DELTA_ZIP=${DELTA_ZIP}"
-                  echo "DELTA_SHA=${DELTA_SHA}"
                   echo "DELTA_FROM=${PREV_PICODE}"
                 } >> "$GITHUB_ENV"
               fi
@@ -429,10 +440,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
-          # The small update, when there is one, is one more file of the release.
+          # The small updates, when there are any, are more files of the release.
           EXTRA=()
           if [ "${DELTA}" = "yes" ]; then
-            EXTRA=("${DELTA_ZIP}")
+            shopt -s nullglob
+            EXTRA=("${DELTA_ZIP}" delta-chain/*.zip)
           fi
           # `--target` is for CREATING a tag. When the tag already exists — the
           # normal tag-push release — passing it makes gh resolve/recreate an
@@ -576,13 +588,13 @@ jobs:
           else
             INSTALLED=()
           fi
-          # The label (hotfix, minor, release) goes in both feeds. The small update is
-          # offered only to the portable build: an installed one is replaced by its
-          # installer, which has no use for a folder of changed files.
+          # The label (hotfix, minor, release) goes in both feeds. The small updates go
+          # in `archive`, which portable and installed copies read since 5.1.9. The
+          # `user` feed is for older installed copies, and for the ones that cannot
+          # write beside themselves: those run the installer.
           DELTA_FLAGS=()
           if [ "${DELTA}" = "yes" ]; then
-            DELTA_FLAGS=(--delta-url "${BASE}/${DELTA_ZIP}" \
-              --delta-sha256 "${DELTA_SHA}" --delta-from "${DELTA_FROM}")
+            DELTA_FLAGS=(--deltas deltas.json)
           fi
           node build/release.mjs update-feed --version "${VERSION}" \
             --commit "${COMMIT}" --url "${URL_ZIP}" --sha256 "${SHA}" \

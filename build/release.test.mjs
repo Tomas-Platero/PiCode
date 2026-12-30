@@ -5,13 +5,15 @@
  */
 
 import assert from 'node:assert/strict';
-import { execFileSync, spawnSync } from 'node:child_process';
-import { generateKeyPairSync } from 'node:crypto';
+import { execFile, execFileSync, spawnSync } from 'node:child_process';
+import { createHash, generateKeyPairSync } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 
 import { verifyUpdateSignature } from '../src/vs/platform/update/node/updateSignature.ts';
 
@@ -104,6 +106,58 @@ test('update-feed signs the feed, and only the same details verify', () => {
 		assert.equal(verifyUpdateSignature(feed, path, signingKey().publicKey), false, 'another key');
 		assert.equal(verifyUpdateSignature({ ...feed, signature: undefined }, path, publicKey), false, 'no signature');
 	} finally {
+		rmSync(dir, { recursive: true, force: true });
+	}
+});
+
+const SHA = 'd'.repeat(64);
+const delta = (from, to) => ({ url: `https://x.test/${from}.zip`, sha256hash: SHA, from, to });
+
+test('update-feed lists the small packages that lead to the release, and names the last one', () => {
+	const dir = mkdtempSync(join(tmpdir(), 'picode-feed-'));
+	try {
+		const list = join(dir, 'deltas.json');
+		const write = (deltas, kind = 'minor') => {
+			writeFileSync(list, JSON.stringify(deltas));
+			return writeFeed(dir, {}, ['--unsigned', '--kind', kind, '--deltas', list]);
+		};
+		const good = write([delta('1.0.6', '1.0.7'), delta('1.0.7', '1.0.8')]);
+		assert.equal(good.status, 0, good.stderr);
+		const feed = JSON.parse(readFileSync(join(dir, 'stable', 'win32', 'x64', 'archive', 'latest.json'), 'utf8'));
+		assert.deepEqual(feed.delta, { url: 'https://x.test/1.0.7.zip', sha256hash: SHA, from: '1.0.7' });
+		assert.deepEqual(feed.deltas.map(item => item.to), ['1.0.7', '1.0.8']);
+
+		assert.notEqual(write([]).status, 0, 'none');
+		assert.notEqual(write([delta('1.0.5', '1.0.6'), delta('1.0.7', '1.0.8')]).status, 0, 'one is missing');
+		assert.notEqual(write([delta('1.0.6', '1.0.7')]).status, 0, 'it ends in another release');
+		assert.notEqual(write([delta('1.0.7', '1.0.8')], 'release').status, 0, 'a full release');
+	} finally {
+		rmSync(dir, { recursive: true, force: true });
+	}
+});
+
+test('carry-deltas brings the earlier small packages along, as far as they are intact', async () => {
+	const dir = mkdtempSync(join(tmpdir(), 'picode-carry-'));
+	const server = createServer((request, response) => {
+		response.statusCode = request.url === '/missing.zip' ? 404 : 200;
+		response.end(`package ${request.url}`);
+	});
+	await new Promise(done => server.listen(0, '127.0.0.1', done));
+	try {
+		const at = (name, from, to) => ({ url: `http://127.0.0.1:${server.address().port}/${name}.zip`, sha256hash: createHash('sha256').update(`package /${name}.zip`).digest('hex'), from, to });
+		const carry = async (deltas, out) => {
+			writeFileSync(join(dir, 'latest.json'), JSON.stringify({ picodeVersion: '1.0.3', deltas }));
+			await promisify(execFile)(process.execPath, [SCRIPT, 'carry-deltas', '--feed', join(dir, 'latest.json'), '--out', join(dir, out)]);
+			return JSON.parse(readFileSync(join(dir, out, 'chain.json'), 'utf8')).map(item => item.from);
+		};
+		assert.deepEqual(await carry([at('a', '1.0.1', '1.0.2'), at('b', '1.0.2', '1.0.3')], 'all'), ['1.0.1', '1.0.2']);
+		assert.equal(readFileSync(join(dir, 'all', 'PiCode-win32-x64-1.0.3-update-from-1.0.2.zip'), 'utf8'), 'package /b.zip');
+		assert.deepEqual(await carry([at('a', '1.0.0', '1.0.1'), at('missing', '1.0.1', '1.0.2'), at('b', '1.0.2', '1.0.3')], 'gap'), ['1.0.2'], 'nothing before a hole');
+		assert.deepEqual(await carry([{ ...at('b', '1.0.2', '1.0.3'), sha256hash: SHA }], 'altered'), [], 'an altered one is left out');
+		assert.deepEqual(await carry(undefined, 'none'), []);
+		assert.deepEqual(await carry([[7, 8], [8, 9], [9, 10], [10, 11], [11, 3]].map(([from, to]) => at('a', `1.0.${from}`, `1.0.${to}`)), 'many'), ['1.0.8', '1.0.9', '1.0.10', '1.0.11'], 'room is left for the new one');
+	} finally {
+		server.close();
 		rmSync(dir, { recursive: true, force: true });
 	}
 });

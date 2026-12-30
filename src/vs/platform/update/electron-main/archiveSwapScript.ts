@@ -58,7 +58,7 @@ export function archiveSwapScriptPath(appDir: string, pid: number): string {
  * still in the old folder when it is deleted. Whatever happens, the script ends
  * by leaving one build open, and deletes itself.
  */
-export function archiveSwapScript(appDir: string, stagingDir: string, exeName: string, pid: number, healthTries = 60): string {
+export function archiveSwapScript(appDir: string, stagingDir: string, exeName: string, pid: number, healthTries = 60, version = ''): string {
 	// A percent sign is the one character a quoted `set` would still expand.
 	const literal = (value: string) => value.replaceAll('%', '%%');
 	return [
@@ -151,6 +151,8 @@ export function archiveSwapScript(appDir: string, stagingDir: string, exeName: s
 		':restore',
 		'move /y "%OLD%" "%OLD%.bad" >nul 2>&1',
 		'move /y "%OLD%.old" "%OLD%" >nul 2>&1',
+		// `stagedUpdate.ts` reads which build failed, so it does not take the person back to it on its own.
+		...(/^[\w.-]+$/.test(version) ? [`>"%OLD%\\data\\.update-failed" echo ${version}`] : []),
 		'start "" "%OLD%\\%EXE%"',
 		'rd /s /q "%OLD%.bad" >nul 2>&1',
 		'del "%~f0" & exit /b 1',

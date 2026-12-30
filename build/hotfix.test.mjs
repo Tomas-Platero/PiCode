@@ -18,6 +18,8 @@ import { fileURLToPath } from 'node:url';
 
 import { applyDelta, isDeltaPathAllowed, readManifest, validateManifest } from '../src/vs/platform/update/node/deltaPackage.ts';
 import { isRebuildNoise } from './hotfix.mjs';
+import { deltaSteps } from '../src/vs/platform/update/node/deltaChain.ts';
+import { failedUpdate, forgetStagedUpdate, keepInstallerFiles, readStagedUpdate, rememberStagedUpdate } from '../src/vs/platform/update/node/stagedUpdate.ts';
 import { archiveSwapCommand, archiveSwapScript, archiveSwapScriptPath } from '../src/vs/platform/update/electron-main/archiveSwapScript.ts';
 
 const HOTFIX = join(dirname(fileURLToPath(import.meta.url)), 'hotfix.mjs');
@@ -418,6 +420,101 @@ describe('a Windows program whose version text changed its length', () => {
 	});
 });
 
+describe('someone who skipped versions', () => {
+	const step = (from, to) => ({ url: `https://x.test/${from}-${to}.zip`, sha256hash: 'a'.repeat(64), from, to });
+	const update = { version: 'c', picodeVersion: '5.2.0', delta: { url: 'https://x.test/last.zip', sha256hash: 'a'.repeat(64), from: '5.1.9' }, deltas: [step('5.1.7', '5.1.8'), step('5.1.8', '5.1.9'), step('5.1.9', '5.2.0')] };
+	const path = (current, feed = update) => deltaSteps(feed, current)?.map(item => `${item.from}>${item.to}`);
+
+	test('takes every small package between their version and the new one, in order', () => {
+		assert.deepEqual(path('5.1.9'), ['5.1.9>5.2.0']);
+		assert.deepEqual(path('5.1.7'), ['5.1.7>5.1.8', '5.1.8>5.1.9', '5.1.9>5.2.0']);
+	});
+
+	test('downloads the whole version when the packages do not lead there', () => {
+		assert.equal(path('5.1.6'), undefined, 'too far behind');
+		assert.equal(path('5.2.0'), undefined, 'already there');
+		assert.equal(path(undefined), undefined);
+		assert.equal(path('5.1.7', { ...update, deltas: [step('5.1.7', '5.1.8'), step('5.1.9', '5.2.0')] }), undefined, 'one is missing');
+		assert.equal(path('5.1.7', { ...update, deltas: [step('5.1.7', '5.1.8'), step('5.1.8', '5.1.7')] }), undefined, 'going round in circles');
+	});
+
+	test('reads a feed that names a single package', () => {
+		assert.deepEqual(path('5.1.9', { ...update, deltas: undefined }), ['5.1.9>5.2.0']);
+	});
+
+	test('two packages applied one after another give the last build', async () => {
+		const versions = ['1.0.0', '1.0.1', '1.0.2'].map((version, index) => makeBuild(`chain-${index}`, {
+			'resources/app/product.json': JSON.stringify({ nameShort: 'PiCode', version, picodeVersion: version, commit: String(index), date: 'd', checksums: {} }),
+			'resources/app/out/main.js': `main v${index}`,
+			[`resources/pi-runtime/only-in-${index}.js`]: 'x',
+		}));
+		const target = join(root, 'target-chain');
+		cpSync(versions[0], target, { recursive: true });
+		for (const index of [0, 1]) {
+			const out = join(root, `delta-chain-${index}`);
+			assert.equal(hotfix('make', '--old', versions[index], '--new', versions[index + 1], '--from', `1.0.${index}`, '--to', `1.0.${index + 1}`, '--kind', 'minor', '--out', out).status, 0);
+			await applyDelta({ targetDir: target, deltaDir: out, manifest: await readManifest(out), expectedFrom: `1.0.${index}` });
+		}
+		assert.equal(readFileSync(join(target, 'resources/app/out/main.js'), 'utf8'), 'main v2');
+		assert.equal(existsSync(join(target, 'resources/pi-runtime/only-in-2.js')), true);
+		assert.equal(existsSync(join(target, 'resources/pi-runtime/only-in-0.js')), false);
+	});
+});
+
+describe('an update that waits beside the app', () => {
+	const update = { version: 'new-commit', picodeVersion: '0.4.1' };
+	/** An app and the build prepared beside it. */
+	function waiting(name, commit = 'new-commit') {
+		const app = makeBuild(join(name, 'PiCode'));
+		const stagingDir = `${app}.update`;
+		makeBuild(join(name, 'PiCode.update'), { 'resources/app/product.json': JSON.stringify({ commit }) });
+		return { app, stagingDir };
+	}
+	const read = app => readStagedUpdate(app, 'PiCode.exe', 'current-commit');
+
+	test('is found again when PiCode opens, until it is forgotten', async () => {
+		const { app, stagingDir } = waiting('ready');
+		assert.equal(await read(app), undefined, 'nothing was remembered yet');
+		await rememberStagedUpdate(app, { stagingDir, update });
+		assert.deepEqual(await read(app), { stagingDir, update });
+		assert.equal(await readStagedUpdate(app, 'PiCode.exe', 'new-commit'), undefined, 'it is the version already running');
+		await forgetStagedUpdate(app);
+		assert.equal(await read(app), undefined);
+	});
+
+	test('is not used when the folder is gone, is another build, or did not come up before', async () => {
+		const other = waiting('other', 'another-commit');
+		await rememberStagedUpdate(other.app, { stagingDir: other.stagingDir, update });
+		assert.equal(await read(other.app), undefined, 'another build');
+
+		const failed = waiting('failed');
+		await rememberStagedUpdate(failed.app, { stagingDir: failed.stagingDir, update });
+		write(failed.app, 'data/.update-failed', 'new-commit\r\n');
+		assert.equal(await failedUpdate(failed.app), 'new-commit');
+		assert.equal(await read(failed.app), undefined, 'it failed');
+
+		const gone = waiting('gone');
+		await rememberStagedUpdate(gone.app, { stagingDir: gone.stagingDir, update });
+		rmSync(gone.stagingDir, { recursive: true });
+		assert.equal(await read(gone.app), undefined, 'the folder is gone');
+		write(gone.app, 'data/.update-ready.json', JSON.stringify({ folder: '../../elsewhere', update }));
+		assert.equal(await read(gone.app), undefined, 'never a folder somewhere else');
+	});
+
+	test('an installed copy keeps its uninstaller, and nothing else of the old build', async () => {
+		const { app, stagingDir } = waiting('installer');
+		for (const file of ['unins000.exe', 'unins000.dat', 'tools/inno_updater.exe', 'old-library.dll', 'data/profile.json']) {
+			write(app, file, file);
+		}
+		await keepInstallerFiles(app, stagingDir);
+		for (const file of ['unins000.exe', 'unins000.dat', 'tools/inno_updater.exe']) {
+			assert.equal(readFileSync(join(stagingDir, file), 'utf8'), file);
+		}
+		assert.equal(existsSync(join(stagingDir, 'old-library.dll')), false);
+		assert.equal(existsSync(join(stagingDir, 'data')), false);
+	});
+});
+
 describe('the release kind', () => {
 	const kind = (...args) => execFileSync(process.execPath, [join(dirname(HOTFIX), 'release.mjs'), 'kind', ...args], { encoding: 'utf8' }).trim();
 
@@ -446,7 +543,7 @@ describe('the swap script (Windows)', { skip: process.platform !== 'win32' || !p
 			? '@echo off\r\nif exist "%~dp0update-verify" (\r\n  if not exist "%~dp0data" mkdir "%~dp0data"\r\n  echo ok> "%~dp0data\\.update-ok"\r\n  del "%~dp0update-verify"\r\n)\r\nexit\r\n'
 			: '@echo off\r\nrem a build that never comes up\r\nexit\r\n');
 		const script = archiveSwapScriptPath(app, counter);
-		writeFileSync(script, archiveSwapScript(app, staging, 'PiCode.cmd', 4999999, newBuildIsHealthy ? 20 : 2));
+		writeFileSync(script, archiveSwapScript(app, staging, 'PiCode.cmd', 4999999, newBuildIsHealthy ? 20 : 2, 'new-commit'));
 		return { base, app, script };
 	}
 
@@ -491,6 +588,7 @@ describe('the swap script (Windows)', { skip: process.platform !== 'win32' || !p
 		const { app, script } = scenario(false);
 		swap(app, script);
 		assert.equal(readFileSync(join(app, 'version.txt'), 'utf8'), 'old', 'the old build is back');
+		assert.equal(readFileSync(join(app, 'data/.update-failed'), 'utf8').trim(), 'new-commit', 'and knows which one did not come up');
 		assert.equal(readFileSync(join(app, 'data/profile.txt'), 'utf8'), 'the owner\'s settings');
 		sleep(1500); // the old build is started again by the script
 		assert.equal(existsSync(join(app, 'old-started.txt')), true, 'and it was started');
