@@ -1,6 +1,10 @@
 {
 	"versions": [
 		{
+			"version": "5.1.8",
+			"notes": "> **If you use the portable version (the zip), download this one by hand.** Versions up to 5.1.7 can download an update but not install it. Unzip 5.1.8 in a new folder, close PiCode and move your `data` folder into it. After that, it updates by itself. The installed version updates as usual.\n\n### 🐛 Fixed\n\n- **The portable version updates itself again.** When you updated, PiCode closed and didn't come back with the new version. Now it updates, keeps your data and opens again when it finishes. If something goes wrong, it opens the version you had.\n- **Models for other uses, out of the chat list.** If a model is set up for something else, like creating images, it no longer shows up when you choose one to chat with. Chat models that can also see images are still there.\n- **Messages between chats without asking you.** Your agents can now write to other chats on this computer without asking you first. If you have code review on, it also starts without asking. Both come with the new version of Gentle AI.\n- **A clearer message when an update is cut short.** If you close PiCode while its agent is updating, it goes back to the version you had when you open it again. The message used to say the new version didn't work. It now says the update didn't finish and that you can update again."
+		},
+		{
 			"version": "5.1.7",
 			"notes": "### 🐛 Fixed\n\n- **Updates no longer take up disk space.** The portable version of PiCode could leave a copy of about 900 MB next to its folder after each update. It now deletes the ones it left and doesn't leave new ones.\n- **Failed updates say why.** If a package, the memory engine or the built-in agent can't be updated, \"Copy details\" and \"Report on GitHub\" in the notice now include the cause. Your folders, accounts and keys are left out, and you can read the report before sending it."
 		},
@@ -115,10 +119,6 @@
 		{
 			"version": "3.2.0",
 			"notes": "### ✨ New\n\n- **A setup that explains each step.** PiCode guides you from your account to your model and theme, and shows what's ready and what's left. You can leave the rest as it comes and start right away.\n- **Your settings on a new computer.** *(PiCode Pro)* Sign in during setup to get your settings, agents and extensions back. If the computer already has work of its own, PiCode asks which one to keep.\n- **Tell PiCode how you like to work.** A new step lets you say how you'd like it to answer, choose the text size and reduce animations.\n- **Choose how freely your agents work.** Decide whether they ask before making changes, what tone they use and what they remember between chats.\n- **A clearer list of models.** See all your models in a table you can search, filter and sort.\n- **Extensions and agent packages from the start.** Two galleries in the setup, with filters to find what you need.\n\n### 🚀 Improved\n\n- **Getting the chat ready is simpler.** A card above the chat shows whether you still need a provider or a model, and takes you there.\n- **Sync conflicts in one go.** *(PiCode Pro)* Choose which version to keep for all your files at once. PiCode asks before replacing several of them.\n- **Problems in plain words.** When something doesn't work, PiCode says what happened and what you can do.\n\n### 🐛 Fixed\n\n- **Replies with NaN models stay steady.** Gentle AI 5.2 fixes the problem that could stop them.\n- **Closing the setup is just closing it.** It no longer brings back reminders of steps you had finished."
-		},
-		{
-			"version": "3.1.28",
-			"notes": "### ✨ New\n\n- tell about PDF previews in What's New\n- open PDFs inside PiCode\n- duplicate a tab in the integrated browser\n\n### 🐛 Fixed\n\n- accept canonical Windows engine paths\n- recover interrupted component updates"
 		}
 	]
 }
