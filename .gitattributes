@@ -12,3 +12,6 @@ ThirdPartyNotices.txt eol=crlf
 
 # Icons are binary: line-ending conversion corrupted build/distribution/picode.ico and the packed exe got an icon Windows cannot read.
 *.ico binary
+
+# The build and the app write these lists byte for byte; both must have the same bytes.
+updates/stable/agent/*.json text eol=lf

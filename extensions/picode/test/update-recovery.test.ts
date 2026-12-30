@@ -4,7 +4,7 @@ import { cpSync, mkdtempSync, mkdirSync, readFileSync, renameSync, rmSync, statS
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { abandonRestoredEngineRecovery, beginEngineRecovery, beginNpmRecovery, beginRuntimeRecovery, classifyRecoveryResponse, confirmNpmRecovery, engineRecoveryNeedsResume, hasUpdatedExtensionError, pendingNpmRecovery, supersedeEngineRecovery, recoverEngineOnStartup, recoverNpmOnStartup, recoverRuntimeOnStartup, recoveryInterrupted, recoveryReadyForHost, restoreEngineRecovery, restoreNpmRecovery, restoreRuntimeRecovery, resumeEngineRecovery, runRecoverableNpmUpdate, runRecoverableRuntimeUpdate, sealEngineRecovery, sealNpmRecovery, sealRuntimeRecovery, settleUnfinishedUpdates, withRecoveryLock } from '../src/update-recovery.ts';
+import { abandonRestoredEngineRecovery, beginEngineRecovery, beginNpmRecovery, beginRuntimeRecovery, classifyRecoveryResponse, confirmNpmRecovery, engineRecoveryNeedsResume, hasUpdatedExtensionError, pendingNpmRecovery, supersedeEngineRecovery, recoverEngineOnStartup, recoverNpmOnStartup, recoverRuntimeOnStartup, recoveryInterrupted, recoveryReadyForHost, restoreEngineRecovery, restoreNpmRecovery, failedVersions, rememberFailedVersions, restoreRuntimeRecovery, resumeEngineRecovery, runJoinedNpmUpdate, runRecoverableNpmUpdate, runRecoverableRuntimeUpdate, sealEngineRecovery, sealNpmRecovery, sealRuntimeRecovery, settleUnfinishedUpdates, withRecoveryLock } from '../src/update-recovery.ts';
 
 test('only one window can restore the same profile at a time', async () => {
 	const profile = mkdtempSync(join(tmpdir(), 'picode-recovery-test-'));
@@ -455,4 +455,39 @@ test('an engine update nobody confirmed does not block the next one', async () =
 		await beginEngineRecovery(profile, target, target, '3.8.0', '3.9.0');
 		assert.equal(readFileSync(join(profile, 'engine-recovery', 'previous-engine'), 'utf8'), '3.8.0');
 	} finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('packages the person installed update one after another, and go back together', async () => {
+	const profile = mkdtempSync(join(tmpdir(), 'picode-recovery-test-'));
+	try {
+		const npm = join(profile, 'npm'); mkdirSync(npm);
+		const file = join(npm, 'package.json');
+		const settings = JSON.stringify({ packages: ['npm:one', 'npm:two'] });
+		writeFileSync(join(profile, 'settings.json'), settings);
+		writeFileSync(file, 'start');
+		const one = { name: 'one', from: '1.0.0', to: '1.1.0' }; const two = { name: 'two', from: '2.0.0', to: '2.1.0' };
+		const write = (text: string, ok = true) => async () => { writeFileSync(file, text); return ok; };
+
+		assert.equal(await runJoinedNpmUpdate(profile, [one], write('broken', false)), false);
+		assert.equal(readFileSync(file, 'utf8'), 'start', 'a first one that fails goes back at once');
+		assert.equal(await runJoinedNpmUpdate(profile, [one], write('one')), true);
+		assert.equal(await runJoinedNpmUpdate(profile, [two], async () => false), false, 'npm undid it');
+		assert.deepEqual(await pendingNpmRecovery(profile), [one], 'the one that worked is still waiting for its chat');
+		assert.equal(await runJoinedNpmUpdate(profile, [two], write('one and two')), true);
+		assert.deepEqual(await pendingNpmRecovery(profile), [one, two]);
+		await restoreNpmRecovery(profile);
+		assert.equal(readFileSync(file, 'utf8'), 'start');
+		assert.deepEqual(JSON.parse(readFileSync(join(profile, 'settings.json'), 'utf8')), JSON.parse(settings));
+	} finally { rmSync(profile, { recursive: true, force: true }); }
+});
+
+test('a version PiCode went back from is remembered', async () => {
+	const profile = mkdtempSync(join(tmpdir(), 'picode-recovery-test-'));
+	try {
+		assert.deepEqual(await failedVersions(profile), {});
+		await rememberFailedVersions(profile, []);
+		await rememberFailedVersions(profile, [{ name: 'one', from: '1.0.0', to: '1.1.0' }]);
+		await rememberFailedVersions(profile, [{ name: 'two', from: '2.0.0', to: '2.1.0' }, { name: 'one', from: '1.0.0', to: '1.2.0' }]);
+		assert.deepEqual(await failedVersions(profile), { one: '1.2.0', two: '2.1.0' });
+	} finally { rmSync(profile, { recursive: true, force: true }); }
 });

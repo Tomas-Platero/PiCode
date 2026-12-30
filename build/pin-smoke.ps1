@@ -69,7 +69,10 @@ try {
     Start-Sleep -Milliseconds 250
   }
   if (-not $healthy) { throw 'The candidate memory engine did not become healthy' }
-  npm install --prefix $runtime --ignore-scripts --no-save --no-audit --no-fund $specs.runtime
+  # What the release carries and the app installs: the exact lists, not whatever npm finds today.
+  node build/smoke-lists.mjs $runtime (Join-Path $profile 'npm')
+  if ($LASTEXITCODE -ne 0) { throw 'Could not write the exact lists' }
+  npm ci --prefix $runtime --ignore-scripts --no-audit --no-fund
   if ($LASTEXITCODE -ne 0) { throw 'Could not install the candidate runtime' }
   node build/checks.mjs check-mcp --pack $pack
   if ($LASTEXITCODE -ne 0) { throw 'The candidate runtime refuses the MCP entries PiCode writes' }

@@ -92,9 +92,9 @@ import { LEFT_BEHIND_PACKAGE_NAMES } from './left-behind-packages';
 import { packageWarning } from './package-warnings';
 import { isCheckedPackage } from './reviewed-packages';
 import { isProductPackage, PRODUCT_PACKAGES, withProductPackageVersion } from './product-packages';
-import { compatibleTestedVersion, fetchTestedVersions } from './tested-versions';
+import { compatibleTestedVersion, fetchAgentList, fetchTestedInner, fetchTestedVersions } from './tested-versions';
 import { bundledGentleAiVersion } from './gentle-review-runtime';
-import { pendingNpmRecovery, runRecoverableNpmUpdate, runRecoverableRuntimeUpdate, settleUnfinishedUpdates } from './update-recovery';
+import { failedVersions, pendingNpmRecovery, runJoinedNpmUpdate, runRecoverableNpmUpdate, runRecoverableRuntimeUpdate, settleUnfinishedUpdates } from './update-recovery';
 import { probeEngineVersionAsync, updateEngine } from './memory-update';
 import { readDefaultModel, readGit, registerStatusDataCommand, registerUsagePanelCommand } from './status-data';
 import { readUsageHistory } from './usage-history';
@@ -2590,14 +2590,41 @@ async function installedCompatibilityVersions(profileDir: string): Promise<Recor
 
 /** An unrelated npm install must not float PiCode's own packages. */
 async function updateUnmanagedPackage(source: string, profileDir: string, log: (line: string) => void = report): Promise<{ ok: boolean; message: string }> {
+	const npmProject = npmProjectFor(source, profileDir);
+	let result: { ok: boolean; message: string } = { ok: false, message: vscode.l10n.t('Package {0} could not be updated.', source) };
+	const update = async (): Promise<boolean> => {
+		pinInstalledProductDependencies(profileDir);
+		result = await updatePackage(source, { npmProject, npmCli: locateNpmCli() });
+		pinInstalledProductDependencies(profileDir);
+		if (result.ok) { ensureGentleCompatibility(profileDir); }
+		return result.ok;
+	};
+	// The version in use is kept until a chat has started with the new one. A project's own packages
+	// live in its folder, where PiCode keeps no copies.
+	const parsed = parsePackageSource(source);
+	const name = parsed?.kind === 'npm' ? parsed.name : undefined;
+	const from = name === undefined ? undefined : installedNpmVersion(npmProject, name);
+	if (name === undefined || from === undefined || path.relative(path.join(profileDir, 'npm'), npmProject) !== '') {
+		try {
+			await update();
+			return result;
+		} catch (error) {
+			log(`Package update failed: ${String(error)}`);
+			return { ok: false, message: vscode.l10n.t('Package {0} could not be updated.', source) };
+		}
+	}
+	const to = await fetchNpmLatest(name, { log }) ?? 'latest';
+	const ok = await runJoinedNpmUpdate(profileDir, [{ name, from, to }], update, log);
+	return ok || !result.ok ? result : { ok: false, message: vscode.l10n.t('Package {0} could not be updated.', source) };
+}
+
+/** The version of a package npm has in a project, or `undefined`. */
+function installedNpmVersion(npmProject: string, name: string): string | undefined {
 	try {
-		pinInstalledProductDependencies(profileDir);
-		const result = await updatePackage(source, { npmProject: npmProjectFor(source, profileDir), npmCli: locateNpmCli() });
-		pinInstalledProductDependencies(profileDir);
-		return result;
-	} catch (error) {
-		log(`Could not protect installed product packages: ${String(error)}`);
-		return { ok: false, message: vscode.l10n.t('Package {0} could not be updated.', source) };
+		const version = (JSON.parse(fs.readFileSync(path.join(npmProject, 'node_modules', name, 'package.json'), 'utf8')) as { version?: unknown }).version;
+		return typeof version === 'string' && version.length > 0 ? version : undefined;
+	} catch {
+		return undefined;
 	}
 }
 
@@ -2670,7 +2697,9 @@ async function gatherUpdateCandidates(tested: unknown, installed: Readonly<Recor
 	if (engine !== undefined) {
 		candidates.push(engine);
 	}
-	return candidates;
+	// A version PiCode already went back from would only fail again.
+	const failed = await failedVersions(profileDir);
+	return candidates.filter(target => target.kind !== 'package' || target.latest === undefined || failed[target.name] !== target.latest);
 }
 
 /** The PiCode version, as the person knows it; the editor's own number is a different one. */
@@ -2816,7 +2845,7 @@ function registerUpdateChecks(context: vscode.ExtensionContext): void {
 			const profileDir = profileInForce();
 			let result: { ok: boolean; message: string } | undefined;
 			const updated = await runRecoverableRuntimeUpdate(profileDir, piRuntimeDir(), runtime.installed, runtime.latest, async () => {
-				result = await runPiUpdate({ testedVersions: tested, installedVersions: installed, version: runtime.latest, cliEntry, runtimeDir: piRuntimeDir(), profileDir, npmCli: locateNpmCli() });
+				result = await runPiUpdate({ testedVersions: tested, installedVersions: installed, version: runtime.latest, cliEntry, runtimeDir: piRuntimeDir(), profileDir, npmCli: locateNpmCli(), agentList: await fetchAgentList(runtime.latest) });
 				return result.ok;
 			}, note);
 			if (!updated) {
@@ -2831,27 +2860,24 @@ function registerUpdateChecks(context: vscode.ExtensionContext): void {
 				return false;
 			}
 		}
-		for (const target of piPackages) {
-			const source = `npm:${target.name}`;
-			const result = await updateUnmanagedPackage(source, profileInForce(), note);
-			if (!result.ok) {
-				tell(result.message);
-				return false;
-			}
-			try {
-				ensureGentleCompatibility(profileInForce());
-			} catch (error) {
-				note(`gentle-pi compatibility fix failed: ${String(error)}`);
-				tell(vscode.l10n.t('Package {0} could not be updated.', 'gentle-pi'));
-				return false;
-			}
-		}
+		// The product's own first: a package the person installed joins the copy that keeps, and one
+		// that cannot be updated does not hold back the rest.
+		let failure: string | undefined;
 		if (products.length > 0) {
 			const result = await updateProductPackages(products, note);
 			if (!result.ok) {
-				tell(result.message);
-				return false;
+				failure = result.message;
 			}
+		}
+		for (const target of piPackages) {
+			const result = await updateUnmanagedPackage(`npm:${target.name}`, profileInForce(), note);
+			if (!result.ok) {
+				failure ??= result.message;
+			}
+		}
+		if (failure !== undefined) {
+			tell(failure);
+			return false;
 		}
 		if (engine !== undefined) {
 			// The owner already said Update: the engine's own question is answered yes.
@@ -3770,7 +3796,7 @@ async function updateProductPackagesWithRecovery(
 		resetChatSession();
 		forgetPiRuntime();
 		fs.writeFileSync(settingsFile, text);
-		const outcome = await ensureProfilePackages({ profileDir, runtimeRoot: piRuntimeRoot(distributionRoot(requireProfileUri())), npmCli: locateNpmCli(), log });
+		const outcome = await ensureProfilePackages({ profileDir, runtimeRoot: piRuntimeRoot(distributionRoot(requireProfileUri())), npmCli: locateNpmCli(), log, testedInner: await fetchTestedInner() });
 		return outcome.failed === 0 && outcome.rejected.length === 0;
 	}, log);
 	if (!ok) {

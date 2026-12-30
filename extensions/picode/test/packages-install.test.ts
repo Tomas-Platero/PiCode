@@ -45,6 +45,7 @@ const {
 	patchGentleNanProvider,
 	removeStaleAgentWrites,
 	withExactProductDependencies,
+	withInnerVersions,
 	isSafeNpmInstallSpec,
 	runtimeFamilyPins,
 	scanDeclaredPackages,
@@ -57,6 +58,20 @@ test('npm manifest pins product dependencies to installed versions without chang
 	const result = withExactProductDependencies(text, { 'gentle-pi': '5.2.1' });
 	assert.deepEqual(JSON.parse(result), { dependencies: { 'gentle-pi': '5.2.1', 'pi-lens': '^1.0.0' } });
 	assert.throws(() => withExactProductDependencies('{broken', { 'gentle-pi': '5.2.1' }));
+});
+
+test('what a product package brings is held at the tested versions, and only inside it', () => {
+	const inner = { 'pi-web-access@1.0.0': { 'undici@7.1.0': '7.1.0' }, 'pi-web-access@1.1.0': { 'undici@7.2.0': '7.2.0' }, 'gentle-engram@1.0.0': {} };
+	const overrides = (text: string | undefined): unknown => JSON.parse(text!).overrides;
+	const first = withInnerVersions('{"dependencies":{"undici":"6.0.0"}}', { 'pi-web-access': '1.0.0', 'gentle-engram': '1.0.0' }, inner);
+	assert.deepEqual(JSON.parse(first!), { dependencies: { undici: '6.0.0' }, overrides: { 'pi-web-access': { 'undici@7.1.0': '7.1.0' } } });
+	assert.equal(withInnerVersions(first, { 'pi-web-access': '1.0.0' }, inner), first, 'nothing to write twice');
+	assert.deepEqual(overrides(withInnerVersions(first, { 'pi-web-access': '1.1.0' }, inner)), { 'pi-web-access': { 'undici@7.2.0': '7.2.0' } }, 'a new version replaces the list');
+	assert.equal(withInnerVersions(first, { 'pi-web-access': '9.9.9' }, inner), first, 'a version without a list keeps the one it was installed with');
+	assert.deepEqual(overrides(withInnerVersions('{"overrides":{"semver":"7.0.0","pi-web-access":{"left-pad":"1.0.0"}}}', { 'pi-web-access': '1.0.0' }, inner)),
+		{ semver: '7.0.0', 'pi-web-access': { 'left-pad': '1.0.0', 'undici@7.1.0': '7.1.0' } }, 'what the person wrote stays');
+	const theirs = '{"overrides":{"pi-web-access":"0.1.0"}}';
+	assert.equal(withInnerVersions(theirs, { 'pi-web-access': '1.0.0' }, inner), theirs);
 });
 
 test('gentle-pi NaN fallback accepts the CommonJS module-not-found error only once', () => {

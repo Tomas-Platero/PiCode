@@ -47,6 +47,7 @@ import { isSafeNpmInstallSpec, npmInstallSpec } from './packages-registry';
 import { npmRunEnv, planNpmRun } from './npm-run';
 import { withProductEnv } from './product-env';
 import { isLeftBehindPackage } from './left-behind-packages';
+import { PRODUCT_INNER } from './product-inner';
 import { PRODUCT_PACKAGES, withProductPackages, type ProductPackage } from './product-packages';
 import { PRODUCT_SEEDS_FILE, withProductMcpServers } from './product-mcp';
 import { parsePackageSource, parseSettings, type SettingsDocument } from './packages-data';
@@ -73,6 +74,33 @@ export function withExactProductDependencies(text: string | undefined, versions:
 	return `${JSON.stringify({ ...manifest, dependencies: next }, null, '\t')}\n`;
 }
 
+/** `name@version` to the exact versions of what that package brings (`build/piece-lists.mjs`). */
+export type InnerVersions = Readonly<Record<string, Readonly<Record<string, string>>>>;
+
+/**
+ * Holds what a product package brings at the versions PiCode tested, as npm overrides that reach
+ * nothing outside that package. What the person wrote in `overrides` stays.
+ */
+export function withInnerVersions(text: string | undefined, versions: Readonly<Record<string, string>>, inner: InnerVersions = PRODUCT_INNER): string | undefined {
+	const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
+	const manifest: unknown = text === undefined ? { private: true } : JSON.parse(text);
+	if (!isRecord(manifest)) { throw new Error('Invalid npm manifest'); }
+	const current = manifest['overrides'];
+	if (current !== undefined && !isRecord(current)) { return text; }
+	const next = { ...current };
+	for (const [name, version] of Object.entries(versions)) {
+		const tested = inner[`${name}@${version}`];
+		const existing = next[name];
+		// A version this PiCode has no list for keeps the one the app wrote when it installed it.
+		if (tested === undefined || (existing !== undefined && !isRecord(existing))) { continue; }
+		const theirs = Object.entries(existing ?? {}).filter(([key, value]) => !key.endsWith(`@${String(value)}`));
+		const all = { ...Object.fromEntries(theirs), ...tested };
+		if (Object.keys(all).length > 0) { next[name] = all; } else { delete next[name]; }
+	}
+	if (JSON.stringify(next) === JSON.stringify(current ?? {})) { return text; }
+	return `${JSON.stringify({ ...manifest, overrides: next }, null, '\t')}\n`;
+}
+
 /** Freeze already-installed product versions before and after npm changes another package. */
 export function pinInstalledProductDependencies(profileDir: string): void {
 	const npm = path.join(profileDir, 'npm');
@@ -94,7 +122,7 @@ export function pinInstalledProductDependencies(profileDir: string): void {
 		}
 		versions[pkg.name] = version;
 	}
-	const result = withExactProductDependencies(text, versions);
+	const result = withInnerVersions(withExactProductDependencies(text, versions), versions) ?? text;
 	if (JSON.stringify(JSON.parse(text)) !== JSON.stringify(JSON.parse(result))) { writeFileSync(file, result); }
 }
 
@@ -550,6 +578,8 @@ export interface EnsureProfilePackagesOptions {
 	readonly log?: (line: string) => void;
 	/** The packages the product pins in the profile; the product's own list unless a test says otherwise. */
 	readonly productPackages?: readonly ProductPackage[];
+	/** The inner pieces of a version newer than the ones this PiCode ships, from the tested list. */
+	readonly testedInner?: InnerVersions;
 }
 
 /** The real filesystem. */
@@ -683,6 +713,13 @@ async function runEnsure(options: EnsureProfilePackagesOptions): Promise<Package
 			const manifest = path.join(npmProject, 'package.json');
 			if (!existsSync(manifest)) {
 				writeFileSync(manifest, '{\n\t"private": true\n}\n');
+			}
+			// Written before npm resolves anything, so the packages arrive with what was tested inside.
+			const versions = Object.fromEntries(scan.specs.map(spec => [spec.slice(0, spec.lastIndexOf('@')), spec.slice(spec.lastIndexOf('@') + 1)]));
+			const current = readFileSync(manifest, 'utf8');
+			const next = withInnerVersions(current, versions, { ...options.testedInner, ...PRODUCT_INNER });
+			if (next !== undefined && next !== current) {
+				writeFileSync(manifest, next);
 			}
 		} catch (error) {
 			failed += scan.specs.length;

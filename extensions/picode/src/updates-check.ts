@@ -20,6 +20,8 @@
  */
 
 import { execFile } from 'node:child_process';
+import { rm, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { failureReason } from './failure-details';
 import { l10n } from './l10n.ts';
 import { npmRunEnv, planNpmRun } from './npm-run';
@@ -359,6 +361,8 @@ export interface UpdateRunContext {
 	readonly version: string;
 	readonly installedVersions: Readonly<Record<string, string | null | undefined>>;
 	readonly testedVersions: unknown;
+	/** The exact list of everything that version brings (`fetchAgentList`); without it nothing is installed. */
+	readonly agentList: string | undefined;
 	/** The pi CLI's entry, already checked for existence by the caller. */
 	readonly cliEntry: string;
 	/** The directory holding the runtime's `node_modules` — what npm reinstalls into. */
@@ -378,7 +382,31 @@ export const PI_RUNTIME_PACKAGE = '@earendil-works/pi-coding-agent';
 export const UPDATE_TIMEOUT_MS = 300_000;
 
 /**
+ * The npm lockfile a version of the agent is installed from, checked: that version and nothing else at
+ * the top, and every package inside it from npm with its sum. `undefined` when anything is off.
+ */
+export function agentManifest(list: string | undefined, version: string): string | undefined {
+	try {
+		const lock = JSON.parse(list ?? '') as { lockfileVersion?: unknown; packages?: Record<string, { dependencies?: Record<string, unknown>; version?: unknown; resolved?: unknown; integrity?: unknown }> };
+		const { '': root, ...inner } = lock.packages ?? {};
+		const wanted = JSON.stringify({ [PI_RUNTIME_PACKAGE]: version });
+		const complete = Object.entries(inner).every(([path, entry]) => /^(?:(?:^|\/)node_modules\/(?:@[\w.-]+\/)?[\w.-]+)+$/.test(path) && !/(?:^|\/)\.{1,2}(?:\/|$)/.test(path)
+			&& typeof entry.resolved === 'string' && entry.resolved.startsWith('https://registry.npmjs.org/')
+			&& typeof entry.integrity === 'string' && entry.integrity.startsWith('sha512-'));
+		if (lock.lockfileVersion !== 3 || JSON.stringify(root?.dependencies) !== wanted || inner[`node_modules/${PI_RUNTIME_PACKAGE}`]?.version !== version || !complete) {
+			return undefined;
+		}
+		return `${JSON.stringify({ name: 'picode-agent', dependencies: root!.dependencies }, undefined, 2)}\n`;
+	} catch {
+		return undefined;
+	}
+}
+
+/**
  * One update of everything pi owns, run now.
+ *
+ * It installs from the list that was tested (`updates/stable/agent`), the same one the release was
+ * built with, so both ways of getting a version leave the same files.
  *
  * The runtime is updated with npm — not `pi update --self`. pi refuses to self-update a bundled
  *    install: it is not under a global npm root, and on Windows pi will not infer a custom
@@ -399,6 +427,15 @@ export async function runPiUpdate(context: UpdateRunContext): Promise<{ ok: bool
 	if (!isTestedUpdate(context.testedVersions, 'pi', context.installedVersions, context.version)) {
 		return { ok: false, message: l10n.t('PiCode could not update its agent.') };
 	}
+	const manifest = agentManifest(context.agentList, context.version);
+	if (manifest === undefined) {
+		return { ok: false, message: l10n.t('PiCode could not update its agent.') };
+	}
+	const writeList = async (): Promise<void> => {
+		await writeFile(join(context.runtimeDir, 'package-lock.json'), context.agentList!);
+		await writeFile(join(context.runtimeDir, 'package.json'), manifest);
+		await rm(join(context.runtimeDir, 'node_modules', '.package-lock.json'), { force: true });
+	};
 	const failed = (outcome: SpawnOutcome, plain: string, withReason: (reason: string) => string): { ok: boolean; message: string } => {
 		const reason = failureReason(outcome.stderr);
 		return { ok: false, message: reason === undefined ? plain : withReason(reason) };
@@ -407,9 +444,9 @@ export async function runPiUpdate(context: UpdateRunContext): Promise<{ ok: bool
 		const npmPlan = planNpmRun([
 			'install',
 			'--prefix', context.runtimeDir,
-			'--no-audit', '--no-fund', '--save-exact',
-			`${PI_RUNTIME_PACKAGE}@${context.version}`,
+			'--no-audit', '--no-fund',
 		], { npmCli: context.npmCli });
+		await writeList();
 		const runtime = await spawn(npmPlan.file, npmPlan.args, {
 			env: npmRunEnv(npmPlan, { ...process.env, PI_CODING_AGENT_DIR: context.profileDir }),
 			windowsHide: true,
@@ -419,6 +456,8 @@ export async function runPiUpdate(context: UpdateRunContext): Promise<{ ok: bool
 		if (!runtime.ok) {
 			return failed(runtime, l10n.t('PiCode could not update its agent.'), reason => l10n.t('PiCode could not update its agent: {0}', reason));
 		}
+		// npm rewrites these files its own way: they go back to the bytes every copy of PiCode carries.
+		await writeList();
 		return { ok: true, message: l10n.t('PiCode updated.') };
 	};
 	const spawn: SpawnFn = context.spawn ?? defaultSpawn;
