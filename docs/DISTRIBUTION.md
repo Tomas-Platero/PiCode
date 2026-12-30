@@ -235,16 +235,17 @@ bitmap, so both compare "different" against a correct icon.
 
 ## 🪟 winget
 
-PiCode está en winget como `TomasPlatero.PiCode`. El paquete `TomasPlatero.PiCode.Beta` se queda
-en su última versión: beta ya no publica (ADR-048).
+PiCode is **not** on winget yet. The first request (`TomasPlatero.PiCode` 0.5.0,
+[microsoft/winget-pkgs#463275](https://github.com/microsoft/winget-pkgs/pull/463275)) passed Microsoft's checks and was
+closed on 2026-12-16: its review took seven weeks, and by then our own release cleanup had deleted the installer it
+pointed to.
 
-- **Las primeras versiones (0.5.0 y 0.5.0-beta)** se enviaron a mano como pull requests a
-  `microsoft/winget-pkgs` (instalador Inno Setup, por usuario, x64). Microsoft las revisa antes de publicarlas.
-- **Las siguientes salen solas:** el paso «Submit the release to winget» de
-  `.github/workflows/release.yml` abre el pull request tras publicar la release y verificar los
-  feeds. Si falla, la release no se toca.
-- **Requisito:** un secreto del repositorio `WINGET_TOKEN` (token clásico de GitHub con permiso
-  `public_repo`) de la cuenta que tiene el fork `winget-pkgs`. Sin él el paso falla y avisa, pero
-  no rompe nada.
-- **Código de producto:** el de `product.json`. Se leyó instalando una vez.
-- **El paquete se prueba** con `winget validate` antes de enviarse.
+- **What blocks it:** winget needs each submitted installer to stay downloadable, and GitHub shows only our newest
+  release. Until that changes, a new request can be closed for the same reason.
+- **What a new request needs:** an installer that stays up, manifests in the current format (`1.28.0`) and
+  `PrivacyUrl: https://www.getpicode.app/legal/privacy`. The contributor agreement was already accepted in that request.
+- **After the first one is in:** the "Submit the release to winget" step of `.github/workflows/release.yml` opens the
+  request for each release. Until then it fails with a notice, and the release is not affected. It needs the repository
+  secret `WINGET_TOKEN` (classic token with `public_repo`) from the account that owns the `winget-pkgs` fork.
+- **Product code:** the one in `product.json`, read by installing once.
+- **Test the package** with `winget validate` before sending it.
