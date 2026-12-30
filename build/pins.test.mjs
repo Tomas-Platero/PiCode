@@ -10,7 +10,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { gzipSync } from 'node:zlib';
-import { excludeExtensions, extensionEntryPoints, gentleCompanion, isBreakingStep, isMitLicense, isPublishedModule, nextRuntimePin, satisfies, tarFiles } from './pins.mjs';
+import { excludeExtensions, extensionEntryPoints, gentleCompanion, isBreakingStep, isMitLicense, isPublishedModule, innerChanges, nextRuntimePin, satisfies, tarFiles } from './pins.mjs';
+import { innerVersions } from './piece-lists.mjs';
 import { moveDirectory, testDependencySpecs } from './test-deps.mjs';
 
 test('a runtime candidate keeps its package and the notes of earlier versions', () => {
@@ -125,4 +126,21 @@ test('the Gentle AI program is read from the package that asks for it, and must 
 	assert.equal(isPublishedModule(`1\n${companion.goModule} v5.2.0 ${sum}\n`, companion), true);
 	assert.equal(isPublishedModule(`1\n${companion.goModule} v5.2.0/go.mod ${sum}\n`, companion), false);
 	assert.equal(isPublishedModule(`1\n${companion.goModule} v5.2.0 h1:${'b'.repeat(43)}=\n`, companion), false);
+});
+
+test('what a package brings is read from its lockfile, newest first, without what it expects beside it', () => {
+	const lock = { packages: {
+		'': {}, 'node_modules/one': { version: '1.0.0' }, 'node_modules/b': { version: '1.2.0' }, 'node_modules/one/node_modules/b': { version: '1.10.0' },
+		'node_modules/@s/a': { version: '2.0.0' }, 'node_modules/host': { version: '3.0.0', peer: true },
+	} };
+	assert.deepEqual(Object.entries(innerVersions(lock, 'one')), [['@s/a@2.0.0', '2.0.0'], ['b@1.10.0', '1.10.0'], ['b@1.2.0', '1.2.0']]);
+});
+
+test('the pull request says which inner packages are new, gone or at another version', () => {
+	assert.deepEqual(innerChanges({ 'a@1.0.0': '', 'b@1.0.0': '', 'c@1.0.0': '' }, { 'a@1.0.0': '', 'b@1.1.0': '', '@s/d@1.0.0': '' }), [
+		'Packages it did not bring before: `@s/d@1.0.0`.',
+		'Packages it no longer brings: `c@1.0.0`.',
+		'Packages inside it at another version: `b@1.1.0`.',
+	]);
+	assert.deepEqual(innerChanges({ 'a@1.0.0': '' }, { 'a@1.0.0': '' }), []);
 });

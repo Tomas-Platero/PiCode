@@ -1,5 +1,5 @@
 /*
- * Tests for build/auto-release.mjs: when the daily agent may publish, and what it may not touch.
+ * Tests for build/auto-release.mjs: a release needs the owner, and what the daily agent may not touch.
  *
  *   node --test build/auto-release.test.mjs
  */
@@ -7,32 +7,19 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ledgerVersions, nextPatch, onlyVersionLines, protectedFiles, releaseDecision } from './auto-release.mjs';
 
-const agent = { subject: 'feat: show the new models (#500)', branch: 'auto/pi-models', files: ['src/a.ts'] };
-const pin = { subject: 'deps(gentle): update gentle-pi (#499)', branch: 'bot/pin-gentle-pi', files: ['extensions/picode/src/product-packages.ts'] };
-const base = { commits: [agent, pin], programChanged: false, hoursSinceRelease: 200, urgent: false };
+const change = { subject: 'feat: show the new models (#500)', files: ['src/a.ts'] };
 
-test('the agent publishes its own work and the bot\'s', () => {
-	assert.deepEqual(releaseDecision(base), { allowed: true, blockers: [] });
-	assert.equal(releaseDecision({ ...base, commits: [pin], programChanged: true }).allowed, true);
-});
-
-test('work of the owner is never published by the agent', () => {
-	for (const branch of ['feat/5.0', undefined, 'my-auto/x']) {
-		assert.match(releaseDecision({ ...base, commits: [agent, { subject: 'feat: big thing', branch, files: ['src/b.ts'] }] }).blockers.join(), /big thing/);
+test('nothing is released without the owner, whoever made it', () => {
+	assert.deepEqual(releaseDecision({ commits: [change], approval: 'sí, publícala' }), { allowed: true, blockers: [] });
+	for (const approval of [undefined, '', '  ', '--urgent']) {
+		assert.match(releaseDecision({ commits: [change], approval }).blockers.join(), /owner has not approved/);
 	}
-	assert.equal(releaseDecision({ ...base, commits: [agent, { subject: 'docs', branch: 'docs/x', files: ['docs/a.md', 'build/pins.mjs'] }] }).allowed, true);
 });
 
-test('versions the app already offers alone need no release', () => {
-	assert.equal(releaseDecision({ ...base, commits: [pin] }).allowed, false);
-	assert.equal(releaseDecision({ ...base, commits: [] }).allowed, false);
-});
-
-test('releases are a week apart, or a day when something is broken', () => {
-	assert.equal(releaseDecision({ ...base, hoursSinceRelease: 167 }).allowed, false);
-	assert.equal(releaseDecision({ ...base, hoursSinceRelease: 30, urgent: true }).allowed, true);
-	assert.equal(releaseDecision({ ...base, hoursSinceRelease: 23, urgent: true }).allowed, false);
-	assert.equal(releaseDecision({ ...base, hoursSinceRelease: NaN }).allowed, false);
+test('a release with nothing new in PiCode does not go out', () => {
+	for (const commits of [[], [{ subject: 'docs', files: ['docs/a.md', 'build/pins.mjs'] }]]) {
+		assert.equal(releaseDecision({ commits, approval: 'sí' }).allowed, false);
+	}
 });
 
 test('only the last number of a version moves', () => {
@@ -41,7 +28,7 @@ test('only the last number of a version moves', () => {
 });
 
 test('the agent cannot change its own brakes, the pipelines or the update feed', () => {
-	const closed = ['.github/workflows/release.yml', 'build/auto-release.mjs', 'build/release.mjs', 'build/pins.mjs', 'updates/stable/tested-packages.json', 'docs/AGENTE-DIARIO.md', '.claude/settings.json'];
+	const closed = ['.github/workflows/release.yml', 'build/auto-release.mjs', 'build/release.mjs', 'build/pins.mjs', 'build/piece-lists.mjs', 'updates/stable/tested-packages.json', 'docs/AGENTE-DIARIO.md', '.claude/settings.json'];
 	assert.deepEqual(protectedFiles([...closed, 'src/a.ts', 'docs/NOVEDADES-MOTOR.md', 'build/distribution/runtime.json']), closed);
 });
 

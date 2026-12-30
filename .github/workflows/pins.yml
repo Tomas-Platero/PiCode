@@ -1,29 +1,27 @@
-# Keeps the Gentle AI pins current: gentle-pi, gentle-engram, pi-web-access and the
-# memory engine (ADR-035).
+# Keeps the Gentle AI pins current: gentle-pi, gentle-engram, pi-web-access, pi and the
+# memory engine (ADR-035, ADR-063).
 #
-# Once a day, for each pin, `build/pins.mjs bump` looks for a newer stable release
-# (at least 24 h old, never past npm's `latest` tag), reads what the step changes and
-# writes the new pin. The connector tests run against it here, because a pull request
-# opened with the workflow token does not start CI on its own.
+# Every hour a small job asks whether anything newer has been published (stable releases, never
+# past npm's `latest` tag). For each new version, `build/pins.mjs bump` reads what the step
+# changes and writes the new pin and the exact list of what it brings. The connector tests and
+# the installed-package smoke run against it here, because a pull request opened with the
+# workflow token does not start CI on its own.
 #
-#   - tests green -> the pull request merges itself into `master`. Nobody approves it; PiCode can
-#     offer the version at once and it also ships with the next release;
-#   - tests red, or PiCode has to change first -> the pull request stays open with the reason and
-#     PiCode keeps the version it has. The next run tries again.
+# The pull request always waits for the owner. Merging it is their yes: from that moment the app
+# offers the version, and it also ships with the next release. When something fails, or PiCode has
+# to change first, the pull request says so and PiCode keeps the version it has.
 #
 # One branch per pin (`bot/pin-<name>`), so a step that cannot go in never holds back the
 # others, and a newer release refreshes the same pull request. Closing a pull request
-# without merging it skips that version: the next run leaves it alone and only opens
-# a new one when a later version comes out.
+# without merging it skips that version.
 #
-# Pins also move by hand. The `current` job runs when they change on `master`, and before the
-# daily look: if the versions pinned there are not in the tested list yet, it puts them through
-# the same checks and lists them. Without it, PiCode would offer nothing between releases.
+# Pins also move by hand. When they change on `master` and the versions pinned there are not in
+# the tested list yet, the `current` job puts them through the same checks and proposes the list.
 name: Pins
 
 on:
   schedule:
-    - cron: '17 6 * * *'
+    - cron: '17 * * * *'
   workflow_dispatch:
   push:
     branches: [master]
@@ -42,7 +40,48 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  look:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      pins: ${{ steps.new.outputs.pins }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: master
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - name: Look for newer releases
+        id: look
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node build/pins.mjs check --github-output "${GITHUB_OUTPUT}"
+
+      # A version that already has its pull request is left alone for a day, so a failure that
+      # was not the version's gets another try. One the owner closed stays closed.
+      - name: Leave out what was already looked at
+        id: new
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OUTDATED: ${{ steps.look.outputs.outdated }}
+          MANUAL: ${{ github.event_name == 'workflow_dispatch' }}
+        run: |
+          PINS='[]'
+          while IFS=$'\t' read -r PIN TITLE; do
+            [ -n "${PIN}" ] || continue
+            SEEN=$(gh pr list -R "${GITHUB_REPOSITORY}" --state all --head "bot/pin-${PIN}" --limit 50 --json title,state,updatedAt \
+              | jq --arg title "${TITLE}" --argjson manual "${MANUAL}" \
+                '[.[] | select(.title == $title) | select(.state == "CLOSED" or (.state == "OPEN" and ($manual | not) and (now - (.updatedAt | fromdate)) < 86400))] | length')
+            [ "${SEEN}" -gt 0 ] || PINS=$(jq -c --arg pin "${PIN}" '. + [$pin]' <<< "${PINS}")
+          done < <(jq -r '.[] | [.pin, .title] | @tsv' <<< "${OUTDATED}")
+          echo "pins=${PINS}" | tee -a "${GITHUB_OUTPUT}"
+
   current:
+    if: github.event_name == 'push'
     runs-on: windows-latest
     timeout-minutes: 20
     steps:
@@ -90,22 +129,18 @@ jobs:
           if [ "$(gh pr list --state open --head "${BRANCH}" --json number --jq length)" -eq 0 ]; then
             gh pr create --base master --head "${BRANCH}" \
               --title "release: list the pinned versions as tested" \
-              --body "The versions pinned on master passed the connector tests and the installed-package smoke, so PiCode can offer them. Opened by \`pins.yml\` (ADR-035)."
+              --body "The versions pinned on master passed the connector tests and the installed-package smoke. Merging this lets PiCode offer them; it waits for the owner. Opened by \`pins.yml\` (ADR-063)."
           fi
-          gh pr merge "${BRANCH}" --squash --delete-branch
 
   pin:
-    # Runs even if the job above fails: a newer release may be the fix.
-    needs: current
-    if: ${{ !cancelled() && github.event_name != 'push' }}
+    needs: look
+    if: needs.look.outputs.pins != '[]'
     runs-on: windows-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
-      # One at a time: two pins merging into master at once would race.
-      max-parallel: 1
       matrix:
-        pin: [pi, gentle-pi, gentle-engram, pi-web-access, engram]
+        pin: ${{ fromJSON(needs.look.outputs.pins) }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -126,27 +161,14 @@ jobs:
           PIN: ${{ matrix.pin }}
         run: node build/pins.mjs bump "${PIN}" --report "${RUNNER_TEMP}/body.md" --github-output "${GITHUB_OUTPUT}"
 
-      - name: Skip a version the owner turned down
-        id: declined
-        if: steps.bump.outputs.changed == 'true'
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PIN: ${{ matrix.pin }}
-          TITLE: ${{ steps.bump.outputs.title }}
-        run: |
-          DECLINED=$(gh pr list --state closed --head "bot/pin-${PIN}" --limit 50 --json title,mergedAt \
-            --jq "[.[] | select(.mergedAt == null and .title == env.TITLE)] | length")
-          echo "skip=$([ "${DECLINED:-0}" -gt 0 ] && echo true || echo false)" >> "${GITHUB_OUTPUT}"
-
       - name: Install what the connector tests load
-        if: steps.bump.outputs.changed == 'true' && steps.declined.outputs.skip != 'true'
+        if: steps.bump.outputs.changed == 'true'
         shell: bash
         run: node build/test-deps.mjs
 
       - name: Connector tests
         id: tests
-        if: steps.bump.outputs.changed == 'true' && steps.declined.outputs.skip != 'true'
+        if: steps.bump.outputs.changed == 'true'
         continue-on-error: true
         env:
           # Same as CI: the hosted runner is elevated and PiCode blocks elevated windows on
@@ -163,7 +185,7 @@ jobs:
 
       - name: Test installed runtime and product extensions
         id: smoke
-        if: steps.bump.outputs.changed == 'true' && steps.declined.outputs.skip != 'true' && steps.types.outcome == 'success'
+        if: steps.bump.outputs.changed == 'true' && steps.types.outcome == 'success'
         continue-on-error: true
         shell: pwsh
         run: ./build/pin-smoke.ps1
@@ -177,7 +199,7 @@ jobs:
         run: node build/tested-pins.mjs record "$PIN" "$VERSION"
 
       - name: Open or refresh the pull request
-        if: steps.bump.outputs.changed == 'true' && steps.declined.outputs.skip != 'true'
+        if: steps.bump.outputs.changed == 'true'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -208,6 +230,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -B "${BRANCH}"
+          git add updates/stable
           git commit -am "${TITLE}"
           git push --force origin "HEAD:refs/heads/${BRANCH}"
           if [ "$(gh pr list --state open --head "${BRANCH}" --json number --jq length)" -gt 0 ]; then
@@ -216,8 +239,7 @@ jobs:
             gh pr create --base master --head "${BRANCH}" --title "${TITLE}" --body-file "${BODY}"
           fi
           if [ "${VERDICT}" = "safe" ]; then
-            gh pr merge "${BRANCH}" --squash --delete-branch
-            echo "### ✅ ${TITLE} — merged" >> "${GITHUB_STEP_SUMMARY}"
+            echo "### 🙋 ${TITLE} — tested, waiting for the owner" >> "${GITHUB_STEP_SUMMARY}"
           else
-            echo "### ⛔ ${TITLE} — not taken: PiCode keeps its version" >> "${GITHUB_STEP_SUMMARY}"
+            echo "### ⛔ ${TITLE} — not ready: PiCode keeps its version" >> "${GITHUB_STEP_SUMMARY}"
           fi

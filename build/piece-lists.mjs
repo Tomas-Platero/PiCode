@@ -17,7 +17,7 @@
  */
 
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -97,8 +97,13 @@ function productPackages() {
 	return [...source.matchAll(/\{ name: '([a-z-]+)', version: '(\d+\.\d+\.\d+)'/g)].map(match => ({ name: match[1], version: match[2] }));
 }
 
-export function writePackageLists() {
-	const inner = Object.fromEntries(productPackages().map(({ name, version }) => [`${name}@${version}`, innerVersions(assertComplete(resolveAlone(name, version)), name)]));
+/** The list of a version already written stays as it was tested; only a version without one is resolved. */
+export async function writePackageLists() {
+	const { PRODUCT_INNER: known } = existsSync(INNER_FILE) ? await import(`${pathToFileURL(INNER_FILE).href}?known`) : { PRODUCT_INNER: {} };
+	const inner = Object.fromEntries(productPackages().map(({ name, version }) => {
+		const key = `${name}@${version}`;
+		return [key, known[key] ?? innerVersions(assertComplete(resolveAlone(name, version)), name)];
+	}));
 	const body = JSON.stringify(inner, undefined, '\t').replaceAll('"', '\'');
 	writeFileSync(INNER_FILE, `/*---------------------------------------------------------------------------------------------
  *  Copyright (c) PiCode. All rights reserved.  Licensed under the MIT License.
@@ -119,7 +124,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
 	if (command === 'agent') {
 		writeAgentList(version ?? JSON.parse(readFileSync(join(REPO, 'build', 'distribution', 'runtime.json'), 'utf8')).version);
 	} else if (command === 'packages') {
-		writePackageLists();
+		await writePackageLists();
 	} else {
 		process.stderr.write('usage: node build/piece-lists.mjs <agent [<version>]|packages>\n');
 		process.exit(2);
