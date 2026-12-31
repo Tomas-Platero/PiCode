@@ -134,6 +134,11 @@
 	color: var(--vscode-descriptionForeground);
 }
 
+/* The workbench colours every codicon; here the mark takes the colour of its row. */
+.picode-startup-card .picode-startup-card-icon .codicon[class*="codicon-"] {
+	color: inherit;
+}
+
 .picode-startup-card-name {
 	white-space: nowrap;
 }
