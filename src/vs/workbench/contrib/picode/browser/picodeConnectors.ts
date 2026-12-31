@@ -7,7 +7,7 @@ import './media/picodeConnectors.css';
 import './media/picodePageHero.css';
 import { $, addDisposableListener, append, clearNode, EventType, getWindow } from '../../../../base/browser/dom.js';
 import { StandardKeyboardEvent } from '../../../../base/browser/keyboardEvent.js';
-import { toAction } from '../../../../base/common/actions.js';
+import { IAction, toAction } from '../../../../base/common/actions.js';
 import { CancellationToken, CancellationTokenSource } from '../../../../base/common/cancellation.js';
 import { Codicon } from '../../../../base/common/codicons.js';
 import { disposableTimeout, RunOnceScheduler } from '../../../../base/common/async.js';
@@ -57,7 +57,8 @@ import { parseMarketplaceReferences } from '../../chat/common/plugins/marketplac
 import { currentPicodeLayout, PICODE_LAYOUT_SETTING, picodeLayoutOf } from './picodeLayoutStyle.js';
 import { PICODE_PI_RUNTIME_SETTING } from './picodeConfiguration.js';
 import { openPicodePage } from './picodePageBesideChat.js';
-import { PicodeMcpServersWidget } from './picodeMcpSection.js';
+import { IPicodeMcpServer, PicodeMcpServers } from './picodeMcpSection.js';
+import { isConnectorWorking } from '../common/picodeStatusFacts.js';
 import { isMainList, isOfficial, MAIN_LIST, personPlugins, pluginAccountsRead } from './picodePlugins.js';
 import { createServiceLogo, displayNameOf } from './picodeServiceLogo.js';
 import { skeletonBlock } from './picodeSkeleton.js';
@@ -113,6 +114,22 @@ interface IConnector {
 	readonly installed: IAgentPlugin | undefined;
 	/** A Pro connection (GitHub or Jira issues): signed in through PiCode's server, not installed. */
 	readonly pro?: IPicodeConnector;
+	/** A server the person added by its address or command. */
+	readonly server?: IPicodeMcpServer;
+}
+
+/** What a tile of the board says and offers, the same for an app, a server and a Pro connection. */
+interface ITile {
+	readonly state: string;
+	/** `on` lights the cable; `off` unplugs it; `waiting` needs something from the person. */
+	readonly kind: 'on' | 'off' | 'waiting';
+	readonly tooltip?: string;
+	/** Turns it on or off; left out when that is not the person's to change here. */
+	readonly toggle?: () => void;
+	/** Takes the place of the state: the one thing to do now. */
+	readonly action?: { readonly label: string; readonly run?: () => void };
+	readonly cancel?: () => void;
+	readonly menu: () => IAction[];
 }
 
 /** A Pro connection on its way: the code to type (GitHub) and how to stop. */
@@ -125,17 +142,14 @@ class PicodeConnectorsEditor extends EditorPane {
 	static readonly ID = PICODE_CONNECTORS_EDITOR_ID;
 
 	private root!: HTMLElement;
-	/** The person's apps, then their servers, then the apps to add: three blocks, so drawing one leaves the others. */
+	/** The board with everything connected, then the apps to add. */
 	private mine!: HTMLElement;
-	private servers!: PicodeMcpServersWidget;
 	private content!: HTMLElement;
-	/** Opened on the servers: the page keeps them in view while the rest of it arrives. */
-	private readonly keepServersInView = this._register(new MutableDisposable());
+	private readonly servers: PicodeMcpServers;
 	private search!: HTMLInputElement;
 	private stats!: HTMLElement;
-	private toolbar!: HTMLElement;
 	private filters!: HTMLElement;
-	/** The chip picked under the search: everything, the connected apps, or one category. */
+	/** The chip picked under the search: everything, the person's, or one category. */
 	private filter: string = 'all';
 	private listed: readonly IMarketplacePlugin[] | 'loading' | 'failed' = 'loading';
 	private installed: readonly IAgentPlugin[] = [];
@@ -177,9 +191,11 @@ class PicodeConnectorsEditor extends EditorPane {
 		@IClipboardService private readonly clipboardService: IClipboardService,
 		@IOpenerService private readonly openerService: IOpenerService,
 		@IProductService private readonly productService: IProductService,
-		@IInstantiationService private readonly instantiationService: IInstantiationService,
+		@IInstantiationService instantiationService: IInstantiationService,
 	) {
 		super(PicodeConnectorsEditor.ID, group, telemetryService, themeService, storageService);
+		this.servers = this._register(instantiationService.createInstance(PicodeMcpServers));
+		this._register(this.servers.onDidChange(() => this.draw()));
 		this._register(this.connectorService.onDidChange(() => this.draw()));
 		this._register(this.entitlement.onDidChange(() => this.draw()));
 	}
@@ -191,9 +207,9 @@ class PicodeConnectorsEditor extends EditorPane {
 		super.dispose();
 	}
 
-	/** In "Your apps": installed, or a Pro connection that is signed in. */
+	/** On the board: installed, added by hand, or a Pro connection that is signed in. */
 	private isMine(connector: IConnector): boolean {
-		return connector.pro ? this.entitlement.isPro && !!connector.pro.issues && this.connectorService.isConnected(connector.pro.issues) : !!connector.installed;
+		return !!connector.server || (connector.pro ? this.entitlement.isPro && !!connector.pro.issues && this.connectorService.isConnected(connector.pro.issues) : !!connector.installed);
 	}
 
 	protected createEditor(parent: HTMLElement): void {
@@ -207,7 +223,7 @@ class PicodeConnectorsEditor extends EditorPane {
 		append(titles, $('p.picode-connectors-subtitle')).textContent = localize('picode.connectors.subtitle', "Connect PiCode to the apps you use. They work from your next message.");
 		this.stats = append(header, $('.picode-page-stats'));
 		// Search and filters stay at the top while the list scrolls under them.
-		const toolbar = this.toolbar = append(page, $('.picode-connectors-toolbar'));
+		const toolbar = append(page, $('.picode-connectors-toolbar'));
 		const searchBox = append(toolbar, $('.picode-connectors-search'));
 		append(searchBox, $(`span${ThemeIcon.asCSSSelector(Codicon.search)}`));
 		const searchLabel = localize('picode.connectors.search', "Search apps");
@@ -215,13 +231,7 @@ class PicodeConnectorsEditor extends EditorPane {
 		this._register(addDisposableListener(this.search, EventType.INPUT, () => this.draw()));
 		this.filters = append(toolbar, $('.picode-connectors-filters', { role: 'toolbar', 'aria-label': localize('picode.connectors.filters', "Filter apps") }));
 		this.mine = append(page, $('.picode-connectors-content'));
-		this.servers = this._register(this.instantiationService.createInstance(PicodeMcpServersWidget, page));
 		this.content = append(page, $('.picode-connectors-content'));
-		this._register(this.servers.onDidChange(() => this.draw()));
-		for (const event of [EventType.WHEEL, EventType.MOUSE_DOWN, EventType.KEY_DOWN]) {
-			this._register(addDisposableListener(this.root, event, () => this.keepServersInView.clear()));
-		}
-
 		this._register(addDisposableListener(this.root, EventType.KEY_DOWN, e => {
 			const event = new StandardKeyboardEvent(e);
 			if (event.equals(KeyCode.Escape) && getWindow(this.root).document.activeElement !== this.search) {
@@ -255,11 +265,11 @@ class PicodeConnectorsEditor extends EditorPane {
 		void this.servers.refresh();
 	}
 
-	/** Scrolls to the servers, and stays on them until the page has loaded or the person moves. */
-	showServers(): void {
-		this.filter = 'all';
+	/** Leaves on screen only what is connected. */
+	showMine(): void {
+		this.filter = 'mine';
 		this.search.value = '';
-		this.keepServersInView.value = disposableTimeout(() => this.keepServersInView.clear(), 6000);
+		this.root.scrollTop = 0;
 		this.draw();
 	}
 
@@ -346,6 +356,9 @@ class PicodeConnectorsEditor extends EditorPane {
 				connectors.push({ name: pro.issues === 'github' ? 'github-issues' : 'jira-issues', title: pro.label, description: pro.description, listed: undefined, installed: undefined, pro });
 			}
 		}
+		for (const server of this.servers.all) {
+			connectors.push({ name: server.name, title: displayNameOf(server.name), description: '', listed: undefined, installed: undefined, server });
+		}
 		return connectors.sort((a, b) => Number(!this.isMine(a)) - Number(!this.isMine(b)) || a.title.localeCompare(b.title));
 	}
 
@@ -369,10 +382,9 @@ class PicodeConnectorsEditor extends EditorPane {
 		this.drawStats(all);
 		this.drawFilters(all);
 		const query = this.search.value.trim().toLowerCase();
-		this.drawServers(query);
 		const shown = all
-			.filter(connector => this.filter === 'all' || (this.filter === 'connected' ? this.isMine(connector) : this.filter === 'pro' ? !!connector.pro : categoryOf(connector.name) === this.filter))
-			.filter(connector => `${connector.title} ${connector.description}`.toLowerCase().includes(query));
+			.filter(connector => this.filter === 'all' || (this.filter === 'mine' ? this.isMine(connector) : this.filter === 'pro' ? !!connector.pro : categoryOf(connector.name) === this.filter))
+			.filter(connector => `${connector.title} ${connector.description} ${connector.server ? `${connector.server.target ?? ''} mcp` : ''}`.toLowerCase().includes(query));
 		const mine = shown.filter(connector => this.isMine(connector));
 		const others = shown.filter(connector => !this.isMine(connector));
 		const section = (title: string, count: number, parent = this.content) => {
@@ -382,13 +394,14 @@ class PicodeConnectorsEditor extends EditorPane {
 		};
 		// Browsing everything, the apps to add come shelf by shelf instead of one long grid.
 		const shelves = this.filter === 'all' && !query;
-		if (mine.length > 0) {
-			section(localize('picode.connectors.yours', "Your apps"), mine.length, this.mine);
-			const own = append(this.mine, $('.picode-connectors-grid.mine'));
-			mine.forEach((connector, index) => this.drawCard(own, connector, index));
-			if (others.length > 0 && !shelves) {
-				section(localize('picode.connectors.more', "Add more"), others.length);
-			}
+		// Browsing, the board is always there: with nothing on it yet, it shows where things plug in.
+		const browsing = !query && (this.filter === 'all' || this.filter === 'mine');
+		if (mine.length > 0 || browsing) {
+			section(localize('picode.connectors.mine', "Your connectors"), mine.length, this.mine);
+			this.drawBoard(mine, browsing);
+		}
+		if (mine.length > 0 && others.length > 0 && !shelves) {
+			section(localize('picode.connectors.more', "Add more"), others.length);
 		}
 		let grid = append(this.content, $('.picode-connectors-grid'));
 		if (shelves && others.length > 0) {
@@ -406,11 +419,11 @@ class PicodeConnectorsEditor extends EditorPane {
 		} else {
 			others.forEach((connector, index) => this.drawCard(grid, connector, index));
 		}
-		if (this.listed === 'loading' && this.filter !== 'servers') {
+		if (this.listed === 'loading' && this.filter !== 'mine') {
 			for (let index = 0; index < 6; index++) {
 				skeletonBlock(grid, '140px');
 			}
-		} else if (shown.length === 0 && this.listed !== 'failed' && (!this.showsServers || this.servers.counts.shown === 0) && this.filter !== 'servers') {
+		} else if (shown.length === 0 && this.listed !== 'failed' && !browsing) {
 			const empty = append(this.content, $('.picode-connectors-empty'));
 			append(empty, $(`span${ThemeIcon.asCSSSelector(Codicon.search)}`));
 			append(empty, $('span')).textContent = localize('picode.connectors.empty', "No apps match your search.");
@@ -418,54 +431,31 @@ class PicodeConnectorsEditor extends EditorPane {
 		if (focused) {
 			this.root.querySelector<HTMLButtonElement>(`button[data-connector="${CSS.escape(focused)}"]`)?.focus();
 		}
-		if (this.keepServersInView.value) {
-			// Clear of the search and filters pinned on top, however many lines they take.
-			this.servers.element.style.scrollMarginTop = `${this.toolbar.offsetHeight}px`;
-			this.servers.element.scrollIntoView({ block: 'start' });
-		}
 	}
 
-	/** The servers show with everything, with what is connected, and on their own; not inside a category. */
-	private get showsServers(): boolean {
-		return this.filter === 'all' || this.filter === 'connected' || this.filter === 'servers';
-	}
-
-	/** Under the person's apps; while there are none they go last, so the page opens on the apps to add. */
-	private drawServers(query: string): void {
-		this.servers.filter(query, this.filter === 'connected');
-		const { total, shown } = this.servers.counts;
-		const element = this.servers.element;
-		// Looking for something else, or at what is connected, an empty block is noise.
-		// The same while the list is on its way, unless the servers are what was asked for.
-		const loading = this.servers.loading && this.filter !== 'servers' && !this.keepServersInView.value;
-		element.classList.toggle('hidden', !this.showsServers || (shown === 0 && (!!query || this.filter === 'connected' || loading)));
-		const next = total === 0 && !this.keepServersInView.value ? null : this.content;
-		if (element.nextElementSibling !== next) {
-			this.content.parentElement!.insertBefore(element, next);
-		}
-	}
-
-	/** An installed app that works now, the same rule Status counts by. */
+	/** One that works now, the same rule Status counts by. */
 	private isWorking(connector: IConnector): boolean {
+		if (connector.server) {
+			return isConnectorWorking(connector.server);
+		}
 		const account = this.accounts[connector.name];
 		return this.isMine(connector) && (!connector.installed || (isContributionEnabled(connector.installed.enablement.get()) && account !== 'signedOut' && account !== 'unavailable'));
 	}
 
 	/** How many apps are connected and how many more there are, beside the title. */
 	private drawStats(all: readonly IConnector[]): void {
-		const connected = all.filter(connector => this.isWorking(connector)).length + this.servers.counts.working;
+		const connected = all.filter(connector => this.isWorking(connector)).length;
 		drawPicodePageStats(this.stats, this.listed === 'loading' && all.length === 0 ? [] : [
 			{ value: connected, label: localize('picode.connectors.statConnected', "Connected"), ok: true },
 			{ value: all.filter(connector => !this.isMine(connector)).length, label: localize('picode.connectors.statAvailable', "Available") },
 		]);
 	}
 
-	/** The chips under the search: all, connected, and each category that has apps. */
+	/** The chips under the search: all, the person's, and each category that has apps. */
 	private drawFilters(all: readonly IConnector[]): void {
 		const chips: { id: string; label: string; count: number }[] = [
-			{ id: 'all', label: localize('picode.connectors.filterAll', "All"), count: all.length + this.servers.counts.total },
-			{ id: 'connected', label: localize('picode.connectors.filterConnected', "Connected"), count: all.filter(connector => this.isMine(connector)).length + this.servers.counts.working },
-			{ id: 'servers', label: localize('picodeSyncPartMcp', "MCP servers"), count: this.servers.counts.total },
+			{ id: 'all', label: localize('picode.connectors.filterAll', "All"), count: all.length },
+			{ id: 'mine', label: localize('picode.connectors.mine', "Your connectors"), count: all.filter(connector => this.isMine(connector)).length },
 			{ id: 'pro', label: localize('picode.connectors.proBadge', "Pro"), count: all.filter(connector => connector.pro).length },
 			...CONNECTOR_CATEGORIES.map(id => ({ id, label: categoryLabel(id), count: all.filter(connector => categoryOf(connector.name) === id).length })).filter(chip => chip.count > 0),
 		];
@@ -477,7 +467,7 @@ class PicodeConnectorsEditor extends EditorPane {
 			const button = append(this.filters, $('button.picode-connectors-chip', { type: 'button', 'aria-pressed': String(chip.id === this.filter) })) as HTMLButtonElement;
 			button.classList.toggle('active', chip.id === this.filter);
 			append(button, $('span')).textContent = chip.label;
-			append(button, $('span.count')).textContent = chip.id === 'servers' && chip.count === 0 && this.servers.loading ? '' : String(chip.count);
+			append(button, $('span.count')).textContent = String(chip.count);
 			this.cardStore.add(addDisposableListener(button, EventType.CLICK, () => {
 				this.filter = chip.id;
 				this.draw();
@@ -485,9 +475,151 @@ class PicodeConnectorsEditor extends EditorPane {
 		}
 	}
 
+	/**
+	 * Everything connected, on one board: PiCode is the first piece and a cable runs from it to each
+	 * tile, lit in the brand's tint while it works and unplugged while it is off.
+	 */
+	private drawBoard(connectors: readonly IConnector[], browsing: boolean): void {
+		const board = append(this.mine, $('.picode-connectors-board'));
+		const source = append(board, $('.picode-connectors-tile.source', { 'aria-hidden': 'true' }));
+		append(source, $('.picode-connectors-source-mark'));
+		append(source, $('span')).textContent = this.productService.nameShort;
+		connectors.forEach((connector, index) => this.drawTile(board, connector, index + 1));
+		if (this.servers.loading && !connectors.some(connector => connector.server)) {
+			skeletonBlock(board, '100%');
+		}
+		if (browsing) {
+			// An empty socket: what is not in the list below is added by its address or command.
+			const add = append(board, $('button.picode-connectors-tile.add', { type: 'button', 'data-connector': 'add-your-own' }));
+			append(add, $(`span${ThemeIcon.asCSSSelector(Codicon.add)}`));
+			append(add, $('span.picode-connectors-tile-name')).textContent = localize('picode.connectors.addOwn', "Add your own");
+			append(add, $('span.picode-connectors-tile-hint')).textContent = localize('picode.connectors.addOwnHint', "With an address or a command");
+			this.cardStore.add(addDisposableListener(add, EventType.CLICK, () => void this.servers.add()));
+		}
+	}
+
+	private drawTile(board: HTMLElement, connector: IConnector, index: number): void {
+		const tile = this.tileOf(connector);
+		const element = append(board, $(`.picode-connectors-tile.${tile.kind}`));
+		element.style.setProperty('--picode-connector-hue', String(hueOf(connector.name)));
+		element.style.setProperty('--picode-connector-index', String(Math.min(index, 12)));
+		const top = append(element, $('.picode-connectors-tile-top'));
+		const logo = append(append(top, $('.picode-connectors-logo', { 'aria-hidden': 'true' })), createServiceLogo(connector.pro?.serviceId ?? connector.name));
+		logo.title = '';
+		if (tile.toggle) {
+			const toggle = append(top, $('button.picode-connectors-switch', { type: 'button', role: 'switch', 'aria-checked': String(tile.kind !== 'off'), 'aria-label': connector.title, 'data-connector': `switch-${connector.name}` }));
+			this.cardStore.add(addDisposableListener(toggle, EventType.CLICK, tile.toggle));
+		}
+		const name = append(element, $('.picode-connectors-tile-name'));
+		name.textContent = connector.title;
+		name.title = connector.server?.target ? [connector.server.target, connector.server.args].filter(Boolean).join(' ') : connector.description || connector.title;
+		const foot = append(element, $('.picode-connectors-tile-foot'));
+		if (tile.action) {
+			const button = this.button(foot, tile.action.label, !!tile.action.run, tile.action.run, true);
+			button.setAttribute('data-connector', connector.name);
+			button.title = tile.tooltip ?? tile.action.label;
+			if (tile.cancel) {
+				const cancel = append(foot, $('button.picode-connectors-more', { type: 'button', title: localize('picode.connectors.cancel', "Cancel"), 'aria-label': localize('picode.connectors.cancel', "Cancel") }));
+				append(cancel, $(`span${ThemeIcon.asCSSSelector(Codicon.close)}`));
+				this.cardStore.add(addDisposableListener(cancel, EventType.CLICK, tile.cancel));
+			}
+		} else {
+			const state = append(foot, $('span.picode-connectors-status'));
+			state.classList.toggle('ok', tile.kind === 'on');
+			append(state, $('span')).textContent = tile.state;
+			state.title = tile.tooltip ?? tile.state;
+		}
+		const menu = tile.menu();
+		if (menu.length > 0 && !tile.cancel) {
+			const more = append(foot, $('button.picode-connectors-more', { type: 'button', title: localize('picode.connectors.moreOptions', "More options"), 'aria-label': localize('picode.connectors.moreOptionsOf', "More options for {0}", connector.title) }));
+			append(more, $(`span${ThemeIcon.asCSSSelector(Codicon.ellipsis)}`));
+			this.cardStore.add(addDisposableListener(more, EventType.CLICK, () => this.contextMenuService.showContextMenu({ getAnchor: () => more, getActions: () => menu })));
+		}
+	}
+
+	private tileOf(connector: IConnector): ITile {
+		const on = localize('picode.connectors.stateOn', "Connected");
+		const off = localize('picode.connectors.off', "Turned off");
+		const signIn = localize('picode.connectors.signIn', "Sign in");
+		if (connector.server) {
+			return this.serverTile(connector.server, on, off, signIn);
+		}
+		if (connector.pro) {
+			return this.proTile(connector.pro, on);
+		}
+		const installed = connector.installed!;
+		const account = this.accounts[connector.name];
+		const enabled = isContributionEnabled(installed.enablement.get());
+		const busy = this.busy.get(connector.name);
+		const menu = () => busy ? [] : [
+			...(account === 'signedIn' ? [toAction({ id: 'signOut', label: localize('picode.connectors.signOut', "Sign out"), run: () => this.act(connector, localize('picode.connectors.signingOut', "Signing out…"), () => this.commandService.executeCommand('picode.plugins.signOut', connector.name)) })] : []),
+			...(installed.remove ? [toAction({ id: 'remove', label: localize('picode.connectors.remove', "Remove"), run: () => this.act(connector, localize('picode.connectors.removing', "Removing…"), () => this.remove(connector.name, installed)) })] : []),
+		];
+		const toggle = () => this.pluginService.enablementModel.setEnabled(installed.uri.toString(), enabled ? ContributionEnablementState.DisabledProfile : ContributionEnablementState.EnabledProfile);
+		if (busy) {
+			return { state: busy, kind: 'waiting', action: { label: busy }, cancel: this.signingIn === connector.name ? () => void this.commandService.executeCommand('picode.plugins.cancelSignIn') : undefined, menu };
+		}
+		if (!enabled) {
+			return { state: off, kind: 'off', toggle, menu };
+		}
+		if (account === 'signedOut') {
+			return { state: signIn, kind: 'waiting', toggle, action: { label: signIn, run: () => void this.act(connector, localize('picode.connectors.waiting', "Finish in your browser…"), () => this.signIn(connector.name)) }, menu };
+		}
+		if (account === 'unavailable') {
+			return { state: localize('picode.connectors.unavailable', "Not available yet"), kind: 'waiting', toggle, menu };
+		}
+		return { state: on, kind: 'on', toggle, menu };
+	}
+
+	private serverTile(server: IPicodeMcpServer, on: string, off: string, signIn: string): ITile {
+		const editable = this.servers.isEditable(server);
+		const menu = () => editable ? this.servers.actions(server) : [];
+		const toggle = editable && server.on !== undefined ? () => void this.servers.toggle(server.name) : undefined;
+		const origin = server.origin === 'project'
+			? localize('picodeMcpSectionProjectTooltip', 'This server comes with the project. Change it in the project\'s files, not here.')
+			: server.origin === 'discovered'
+				? localize('picodeMcpSectionDiscoveredTooltip', 'An extension or package added this server while the chat runs, so it can\'t be changed or removed here.')
+				: undefined;
+		if (server.on === undefined) {
+			return { state: localize('picodeMcpSectionUnknown', "Unknown"), kind: 'waiting', tooltip: localize('picodeMcpSectionUnknownTooltip', 'PiCode couldn\'t check this server.'), menu };
+		}
+		if (!server.on) {
+			return { state: off, kind: 'off', tooltip: origin, toggle, menu };
+		}
+		if (server.signIn === 'needed') {
+			return {
+				state: localize('picodeMcpSectionBadgeSignIn', 'Needs sign-in'), kind: 'waiting', toggle, menu,
+				tooltip: origin ?? localize('picodeMcpSectionNeedsSignInTooltip', 'Sign in so PiCode can use this server. A browser window opens, and the sign-in stays in PiCode.'),
+				action: editable ? { label: signIn, run: () => void this.servers.signIn(server.name) } : undefined,
+			};
+		}
+		return { state: on, kind: 'on', tooltip: origin ?? (server.signIn === 'unknown' ? localize('picodeMcpSectionSignInUnknownTooltip', 'PiCode couldn\'t tell whether it can sign in to this server.') : undefined), toggle, menu };
+	}
+
+	private proTile(pro: IPicodeConnector, on: string): ITile {
+		const service = pro.issues!;
+		const message = this.proMessages.get(service);
+		const site = service === 'atlassian' ? this.connectorService.jiraSiteName : undefined;
+		return {
+			state: message ?? on, kind: message ? 'waiting' : 'on',
+			tooltip: message ?? (site ? localize('picodeIssuesConnectedTo', "Connected to {0}.", site) : undefined),
+			menu: () => [toAction({
+				id: 'disconnect', label: localize('picodeIssuesDisconnect', "Disconnect"), run: () => {
+					this.proMessages.delete(service);
+					void this.connectorService.disconnect(service).then(done => {
+						if (!done) {
+							this.proMessages.set(service, localize('picodeConnectorDisconnectFailed', "Could not disconnect. Check your connection and try again."));
+							this.draw();
+						}
+					});
+				},
+			})],
+		};
+	}
+
+	/** One app to add. */
 	private drawCard(grid: HTMLElement, connector: IConnector, index: number): void {
 		const card = append(grid, $('.picode-connectors-card'));
-		card.classList.toggle('installed', this.isMine(connector));
 		// The same name always gets the same tint, so the grid reads like a shelf of brands.
 		card.style.setProperty('--picode-connector-hue', String(hueOf(connector.name)));
 		card.style.setProperty('--picode-connector-index', String(Math.min(index, 12)));
@@ -505,58 +637,21 @@ class PicodeConnectorsEditor extends EditorPane {
 			return;
 		}
 		const app = registeredAppOf(connector.name);
-		// One already installed keeps its own card, so it can still be removed.
-		if (app !== undefined && this.apps?.[app] !== true && !connector.installed) {
+		if (app !== undefined && this.apps?.[app] !== true) {
 			card.classList.add('soon');
 			append(actions, $('span.picode-connectors-status')).textContent = localize('picodeConnectorSoon', "Coming soon");
 			return;
 		}
 		const busy = this.busy.get(connector.name);
-		const state = this.accounts[connector.name];
-		const installed = connector.installed;
-		const status = append(actions, $('span.picode-connectors-status'));
-		const main = (label: string, run: (() => void) | undefined, primary = false) => {
-			const button = this.button(actions, label, !!run && !busy, run, primary);
-			button.setAttribute('data-connector', connector.name);
-		};
-		if (busy) {
-			main(busy, undefined);
-			if (this.signingIn === connector.name) {
-				this.button(actions, localize('picode.connectors.cancel', "Cancel"), true, () => void this.commandService.executeCommand('picode.plugins.cancelSignIn'));
-			}
-		} else if (!installed) {
-			// Install sits in the card's corner, quiet until the card is pointed at.
-			const install = this.button(head, '', true, () => void this.act(connector, localize('picode.connectors.installing', "Installing…"), () => this.install(connector.listed!)));
-			install.classList.add('install');
-			install.setAttribute('data-connector', connector.name);
+		actions.remove();
+		// Install sits in the card's corner, quiet until the card is pointed at.
+		const install = this.button(head, '', !busy, () => void this.act(connector, localize('picode.connectors.installing', "Installing…"), () => this.install(connector.listed!)));
+		install.classList.add('install');
+		install.setAttribute('data-connector', connector.name);
+		if (!busy) {
 			append(install, $(`span${ThemeIcon.asCSSSelector(Codicon.add)}`));
-			append(install, $('span')).textContent = localize('picode.connectors.install', "Install");
-			actions.remove();
-			return;
-		} else if (!isContributionEnabled(installed.enablement.get())) {
-			status.textContent = localize('picode.connectors.off', "Turned off");
-			main(localize('picode.connectors.turnOn', "Turn on"), () => this.pluginService.enablementModel.setEnabled(installed.uri.toString(), ContributionEnablementState.EnabledProfile), true);
-		} else if (state === 'signedOut') {
-			main(localize('picode.connectors.signIn', "Sign in"), () => void this.act(connector, localize('picode.connectors.waiting', "Finish in your browser…"), () => this.signIn(connector.name)), true);
-		} else if (state === 'signedIn') {
-			status.textContent = localize('picode.connectors.signedIn', "Signed in");
-			status.classList.add('ok');
-		} else if (state === 'unavailable') {
-			status.textContent = localize('picode.connectors.unavailable', "Not available yet");
-		} else {
-			status.textContent = localize('picode.connectors.installed', "Installed");
 		}
-		if (installed) {
-			const more = append(actions, $('button.picode-connectors-more', { type: 'button', title: localize('picode.connectors.moreOptions', "More options"), 'aria-label': localize('picode.connectors.moreOptionsOf', "More options for {0}", connector.title) }));
-			append(more, $(`span${ThemeIcon.asCSSSelector(Codicon.ellipsis)}`));
-			this.cardStore.add(addDisposableListener(more, EventType.CLICK, () => this.contextMenuService.showContextMenu({
-				getAnchor: () => more,
-				getActions: () => [
-					...(state === 'signedIn' ? [toAction({ id: 'signOut', label: localize('picode.connectors.signOut', "Sign out"), run: () => this.act(connector, localize('picode.connectors.signingOut', "Signing out…"), () => this.commandService.executeCommand('picode.plugins.signOut', connector.name)) })] : []),
-					...(installed.remove ? [toAction({ id: 'remove', label: localize('picode.connectors.remove', "Remove"), run: () => this.act(connector, localize('picode.connectors.removing', "Removing…"), () => this.remove(connector.name, installed)) })] : []),
-				],
-			})));
-		}
+		append(install, $('span')).textContent = busy ?? localize('picode.connectors.install', "Install");
 	}
 
 	/** A pill like Install: quiet until the card is pointed at. */
@@ -601,28 +696,6 @@ class PicodeConnectorsEditor extends EditorPane {
 			}
 			status.textContent = localize('picodeIssuesWaiting', "Waiting for {0}…", name);
 			this.button(actions, localize('picodeIssuesCancel', "Cancel"), true, () => attempt.cancel());
-			return;
-		}
-		if (this.connectorService.isConnected(service)) {
-			const site = service === 'atlassian' ? this.connectorService.jiraSiteName : undefined;
-			status.textContent = site ? localize('picodeIssuesConnectedTo', "Connected to {0}.", site) : localize('picodeConnectorConnected', "Connected");
-			status.classList.add('ok');
-			const more = append(actions, $('button.picode-connectors-more', { type: 'button', title: localize('picode.connectors.moreOptions', "More options"), 'aria-label': localize('picode.connectors.moreOptionsOf', "More options for {0}", pro.label) }));
-			append(more, $(`span${ThemeIcon.asCSSSelector(Codicon.ellipsis)}`));
-			this.cardStore.add(addDisposableListener(more, EventType.CLICK, () => this.contextMenuService.showContextMenu({
-				getAnchor: () => more,
-				getActions: () => [toAction({
-					id: 'disconnect', label: localize('picodeIssuesDisconnect', "Disconnect"), run: () => {
-						this.proMessages.delete(service);
-						void this.connectorService.disconnect(service).then(done => {
-							if (!done) {
-								this.proMessages.set(service, localize('picodeConnectorDisconnectFailed', "Could not disconnect. Check your connection and try again."));
-								this.draw();
-							}
-						});
-					},
-				})],
-			})));
 			return;
 		}
 		this.cornerButton(actions, localize('picodeConnectorConnect', "Connect"), Codicon.plug, () => void this.connectPro(service, name)).setAttribute('data-connector', pro.id);
@@ -792,7 +865,7 @@ registerAction2(class extends Action2 {
 		await openPicodePage(accessor, PicodeConnectorsInput, () => new PicodeConnectorsInput());
 		const pane = editorService.activeEditorPane;
 		if (part === 'servers' && pane instanceof PicodeConnectorsEditor) {
-			pane.showServers();
+			pane.showMine();
 		}
 	}
 });

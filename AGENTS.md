@@ -296,8 +296,11 @@ Si algo cambia en el proyecto, se actualiza la frase o se añade una nueva, pero
 ### Todo lo conectado, en *Connectors*
 >
 > *"en las settings tenemos los mcp servers y luego tenemos una ventana de conexiones ¿esto está bien? dale una vuelta a esto"* · *"Júntalos"* — 2026-12-31
+>
+> *"no me dejes la parte de conexiones como si fueran los MCP. Ya que son MCP, que son los mismos que conexiones, déjalo todo igualado. Deja un diseño bueno y novedoso, no me dejes eso igual, como una lista fea."*
 
-* **Una sola casa:** las aplicaciones y los servidores MCP propios están en *Connectors*. En *Settings* ya no hay página de servidores: la entrada se llama *Connectors* y la abre.
+* **Una sola casa:** una aplicación y un servidor MCP son lo mismo, un conector, y se ven y se manejan igual en *Connectors*, sin apartado «MCP». En *Settings* la entrada se llama *Connectors* y abre esa página.
+* **Un tablero, no una lista:** PiCode es la primera pieza y de ella sale un cable a cada conector: encendido con su color si funciona, desenchufado si está apagado.
 * **Una sola cuenta:** *Status*, *PiCode status* y *Your agent* dicen el mismo número, y los servidores que trae una aplicación no salen aparte. Detalle: [`docs/AJUSTES.md`](docs/AJUSTES.md), S27.
 
 ### Bienestar: descansos, silencio y un repaso

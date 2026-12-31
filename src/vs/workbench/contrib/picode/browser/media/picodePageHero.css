@@ -30,8 +30,9 @@ div.picode-page-hero {
 	--picode-hero-ok: var(--vscode-testing-iconPassed, #3fb950);
 	position: relative;
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
-	gap: 22px;
+	gap: 16px 22px;
 	margin-bottom: 18px;
 	padding: 24px 28px;
 	overflow: hidden;
@@ -48,8 +49,9 @@ div.picode-page-hero > .picode-mascot {
 	flex: none;
 }
 
+/* Beside the chat, the figures go under the text instead of squeezing it. */
 div.picode-page-hero > :nth-child(2) {
-	flex: 1;
+	flex: 1 1 220px;
 	min-width: 0;
 }
 
