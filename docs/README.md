@@ -34,6 +34,7 @@ The papers that decide **how everything fits together**. The owner's own words l
 | [HELPER-MODELS.md](HELPER-MODELS.md) | 🧩 Auxiliary models: one for all the small tasks around the chats, or one for each | EN |
 | [APRENDER-SKILLS.md](APRENDER-SKILLS.md) | 💡 `/learn`: turning a chat into a skill | EN |
 | [IMPORTAR.md](IMPORTAR.md) | 📥 Importing from Claude Code, Codex, Cursor, Hermes, Zed and other programs | EN |
+| [INICIOS-DE-SESION.md](INICIOS-DE-SESION.md) | 🔑 Security study: website sign-ins with 1Password and Bitwarden (nothing built) | EN |
 | [AGENT-PROFILES.md](AGENT-PROFILES.md) | 🧩 Gentle AI agent profiles and the profile used by each editor profile | EN |
 | [ARTEFACTOS.md](ARTEFACTOS.md) | 🖼️ The *Artifacts* page and share links (Pro) | EN |
 | [BIENESTAR.md](BIENESTAR.md) | 🌿 Breaks, quiet hours and the personal *Wellbeing* report | EN |
