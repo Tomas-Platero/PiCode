@@ -1,6 +1,6 @@
 # ☁️ Safe copies and memory everywhere (Pro)
 
-Both off by default (*Settings › Chat and agent*) and no changes on the server: they use new sync API resources (`picodeSafeCopies`, `picodeMemory`), which already require Pro and encrypt what they store.
+Both off by default (*Settings › Account › Cloud sync*) and no changes on the server: they use new sync API resources (`picodeSafeCopies`, `picodeMemory`), which already require Pro and encrypt what they store.
 
 ## Safe copies
 

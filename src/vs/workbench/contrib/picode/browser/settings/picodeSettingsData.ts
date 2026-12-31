@@ -19,6 +19,19 @@ export function settingsMatches(query: string, label: string, keywords: readonly
 	return [label, ...keywords].some(word => normalizeSettingsQuery(word).includes(q));
 }
 
+/**
+ * Where a Settings page that became part of *Your agent* lives now: that page, with the side panel
+ * that holds what the old one had. Links, commands and the last page seen may still name them.
+ */
+export function settingsTarget(section: string): { readonly section: string; readonly panel?: string } {
+	switch (section) {
+		case 'personalInstructions': return { section: 'chatAgent', panel: 'instructions' };
+		case 'memory': return { section: 'chatAgent', panel: 'memory' };
+		case 'gentle': return { section: 'chatAgent' };
+		default: return { section };
+	}
+}
+
 /** Whether a tool is on, given the list of tools turned off. */
 export function toolEnabled(disabled: readonly string[] | undefined, name: string): boolean {
 	return !(disabled ?? []).includes(name);

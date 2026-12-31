@@ -463,7 +463,7 @@ function runAction(action: WhatsNewAction, services: IWhatsNewWindowServices, cl
 			return;
 		case 'openChatSettings':
 			close();
-			void services.commandService.executeCommand('aiCustomization.openManagementEditor', 'chatAgent');
+			void services.commandService.executeCommand('aiCustomization.openManagementEditor', 'chatPreferences');
 			return;
 		case 'openChanges':
 			close();

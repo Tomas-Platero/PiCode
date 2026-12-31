@@ -831,7 +831,7 @@ export async function runHostCommand(paths: SetupPaths, command: string, payload
 			return gentleSettings(paths.profileDir);
 		case 'setGentle':
 			return setGentleSetting(paths.profileDir, { key: payload['key'], value: payload['value'] });
-		// The owner's instructions: the same file Settings › Instructions edits, in PiCode's profile.
+		// The owner's instructions: the same file Settings › Your agent edits, in PiCode's profile.
 		case 'instructions':
 			return { text: instructionsState(paths.profileDir, undefined).text };
 		case 'setInstructions':

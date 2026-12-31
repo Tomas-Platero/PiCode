@@ -133,7 +133,7 @@ export function showPicodeSearch(accessor: ServicesAccessor, initialFilter: Pico
 	const newSession = action(Codicon.add, localize('picode.agent.search.new', "New session"), ACTION_ID_NEW_CHAT);
 	const actions: IPicodeSearchEntry[] = [
 		newSession,
-		action(PICODE_CUSTOMIZATION_ICON, localize('picode.agent.search.customization', "Customization"), PICODE_CUSTOMIZATION_COMMAND_ID, 'personalInstructions'),
+		action(PICODE_CUSTOMIZATION_ICON, localize('picode.agent.search.customization', "Customization"), PICODE_CUSTOMIZATION_COMMAND_ID, 'chatAgent'),
 		action(Codicon.database, localize('picode.sessions.memory', "Memory"), PICODE_SHOW_MEMORY_COMMAND_ID),
 		action(Codicon.library, localize('picode.sessions.artifacts', "Artifacts"), PICODE_SHOW_ARTIFACTS_COMMAND_ID),
 		action(Codicon.extensions, localize('picode.sessions.extensions', "Extensions"), PICODE_SHOW_EXTENSIONS_COMMAND_ID),

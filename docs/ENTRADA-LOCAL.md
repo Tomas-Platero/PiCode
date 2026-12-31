@@ -6,7 +6,7 @@ Another app on the same machine, running under your Windows account, can ask PiC
 
 ## How it's used
 
-1. In PiCode: **Settings › Chat and agent › Let other apps start chats**. It comes off and it's per machine: cloud sync doesn't turn it on elsewhere.
+1. In PiCode: **Settings › Your agent › Let other apps start chats**. It comes off and it's per machine: cloud sync doesn't turn it on elsewhere.
 2. From the other app, or with the example [`examples/start-pi-session.ps1`](examples/start-pi-session.ps1):
 
 ```powershell

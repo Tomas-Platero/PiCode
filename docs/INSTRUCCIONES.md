@@ -37,15 +37,17 @@ Anyone who does not know it exists has to stumble on it. There are four entries,
    - It only appears while there are no instructions; as soon as there is one, it stops showing.
    - It can be closed with a ✕ and does not come back.
    - It is where you look when starting.
-2. **First in the *Agent* group** in *Settings*, ahead of *Status*.
-3. ***Customization*** in the sessions column (*Agent* layout). That link opens *Settings* at the *Agent* group, which now starts with *Instructions*.
+2. **First row of *Your agent*** in *Settings*, the first page of the *Agent* group.
+3. ***Customization*** in the sessions column (*Agent* layout). That link opens *Settings* at *Your agent*, which starts with *Your instructions*.
 4. **The AI card** (phase 3). When the person says «a partir de ahora…», they find it without looking.
 
 On top of that come Settings search, `/instructions` and the command palette, for someone already looking for it.
 
 ## How it looks in each place
 
-### Settings › Agent › Instructions (the home)
+### Settings › Your agent › Your instructions (the home)
+
+Since 2026-12-31 it is a side panel of *Your agent*, not a page of its own ([`AJUSTES.md`](AJUSTES.md), S21); what it holds did not change. The row says how many instructions there are, so the separate row in *Chat and agent* is gone.
 
 - **Title:** *Your instructions* · **subtitle:** «Tell PiCode how you like to work. It keeps this in mind in every chat.»
 - **Large text box** that grows with the content. The placeholder text is greyed out: *Reply in Spanish. Explain things simply. Ask before deleting files.* It saves itself when you stop typing (with the *Saved* mark from the other rows).
@@ -60,10 +62,6 @@ On top of that come Settings search, `/instructions` and the command palette, fo
   - The *Suggest saving preferences* switch (phase 3).
   - A line that sets it apart from memory: «Memory keeps facts PiCode looks up when needed. Instructions apply to every chat.»
 - **Search:** the page's `keywords` include *instructions, custom instructions, system prompt, rules, preferences, personalize*.
-
-### Settings › Chat and agent
-
-A *Your instructions* row with a one-line summary («3 instructions» or «None yet») and an *Edit* button that leads to the page. There is no second text box.
 
 ### In the chat
 

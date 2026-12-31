@@ -57,7 +57,10 @@ export const AICustomizationManagementSection = {
 	Themes: 'themes',
 	EditorPreferences: 'editorPreferences',
 	Files: 'files',
+	/** PiCode: *Your agent*, how it is, what it knows and what it may do. Instructions, Gentle AI and Memory live in it. */
 	ChatAgent: 'chatAgent',
+	/** PiCode: *Chat*, how you write and what the conversation shows. */
+	ChatPreferences: 'chatPreferences',
 	Terminal: 'terminal',
 	Memory: 'memory',
 	Updates: 'updates',
@@ -73,9 +76,9 @@ export const AICustomizationManagementSection = {
 	CloudSync: 'cloudSync',
 	Connections: 'connections',
 	Privacy: 'privacy',
-	/** PiCode: Gentle AI's own preferences — how it talks, its permissions and background jobs. */
+	/** PiCode: opens *Your agent*, which has Gentle AI's preferences (`settingsTarget`). */
 	Gentle: 'gentle',
-	/** PiCode: the owner's own instructions, kept in mind in every chat (docs/INSTRUCCIONES.md). */
+	/** PiCode: opens the owner's own instructions in *Your agent* (docs/INSTRUCCIONES.md). */
 	PersonalInstructions: 'personalInstructions',
 } as const;
 
@@ -101,10 +104,8 @@ export function picodeSettingsGroupOf(section: AICustomizationManagementSection)
 		case AICustomizationManagementSection.Terminal:
 			return 'editor';
 		case AICustomizationManagementSection.ChatAgent:
-		case AICustomizationManagementSection.PersonalInstructions:
+		case AICustomizationManagementSection.ChatPreferences:
 		case AICustomizationManagementSection.Agents:
-		case AICustomizationManagementSection.Gentle:
-		case AICustomizationManagementSection.Memory:
 			return 'agent';
 		case AICustomizationManagementSection.Account:
 		case AICustomizationManagementSection.CloudSync:

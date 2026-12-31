@@ -146,7 +146,7 @@ class PicodeAgentSessionsView extends ViewPane {
 		append(actions, $('.picode-sessions-separator', { role: 'separator' }));
 		row(Codicon.extensions, localize('picode.sessions.extensions', "Extensions"), () => this.commandService.executeCommand(PICODE_SHOW_EXTENSIONS_COMMAND_ID));
 		row(Codicon.plug, localize('picode.sessions.connectors', "Connectors"), () => this.commandService.executeCommand(PICODE_SHOW_CONNECTORS_COMMAND_ID));
-		row(PICODE_CUSTOMIZATION_ICON, localize('picode.sessions.customization', "Customization"), () => this.commandService.executeCommand(PICODE_CUSTOMIZATION_COMMAND_ID, 'personalInstructions'));
+		row(PICODE_CUSTOMIZATION_ICON, localize('picode.sessions.customization', "Customization"), () => this.commandService.executeCommand(PICODE_CUSTOMIZATION_COMMAND_ID, 'chatAgent'));
 
 		// Drafts and the workspace's projects sit right under the top actions, compact and folded to a
 		// line when they have nothing to show: the conversations below keep the room that is left.

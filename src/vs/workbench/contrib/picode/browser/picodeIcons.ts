@@ -91,6 +91,11 @@ const ICONS: Readonly<Record<string, readonly Node[]>> = {
 	files: pages,
 	// The chat's robot: its eyes blink and its antenna bobs.
 	chatAgent: robot,
+	// A bubble that gets written, with its three dots.
+	chatPreferences: [
+		path('M3.5 2.5h9a1.5 1.5 0 0 1 1.5 1.5v6a1.5 1.5 0 0 1-1.5 1.5H8L4.8 14v-2.5H3.5A1.5 1.5 0 0 1 2 10V4a1.5 1.5 0 0 1 1.5-1.5z', 'bubble', { pathLength: 1 }),
+		dot(5.2, 7, 0.75, 'd1'), dot(8, 7, 0.75, 'd2'), dot(10.8, 7, 0.75, 'd3'),
+	],
 	// A prompt that nudges forward and a cursor that types and blinks.
 	terminal: prompt,
 	// A database whose discs light up one after another.

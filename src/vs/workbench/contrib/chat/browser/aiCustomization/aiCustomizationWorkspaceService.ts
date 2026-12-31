@@ -64,14 +64,11 @@ class AICustomizationWorkspaceService implements IAICustomizationWorkspaceServic
 		AICustomizationManagementSection.EditorPreferences,
 		AICustomizationManagementSection.Files,
 		AICustomizationManagementSection.Terminal,
-		// Agent: how PiCode works with you. The owner's instructions sit right after the chat's
-		// options: the page people look for to tell PiCode how they like to work (docs/INSTRUCCIONES.md).
+		// Agent: how PiCode works with you. Your instructions, the memory and Gentle AI's preferences
+		// are part of the first page (docs/AJUSTES.md, S21).
 		AICustomizationManagementSection.ChatAgent,
-		AICustomizationManagementSection.PersonalInstructions,
+		AICustomizationManagementSection.ChatPreferences,
 		AICustomizationManagementSection.Agents,
-		// Gentle AI's own preferences, right after the agents it drives.
-		AICustomizationManagementSection.Gentle,
-		AICustomizationManagementSection.Memory,
 		// Models & tools: what the agent can use, and how much of each plan is left.
 		AICustomizationManagementSection.ProvidersModels,
 		AICustomizationManagementSection.Skills,

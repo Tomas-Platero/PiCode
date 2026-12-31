@@ -3337,7 +3337,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 	// the same page the chat's `/gentle:profiles` opens.
 	context.subscriptions.push(vscode.commands.registerCommand(AGENT_MODELS_COMMAND, () => vscode.commands.executeCommand('picode.providersModels.open', 'agents')));
 	context.subscriptions.push(...registerAgentModelsStateCommands(profileDirectory(context.extensionUri), resetChatSession));
-	// Settings › Gentle AI › Code review: one switch for every project, and the open project's exception.
+	// Settings › Your agent › Code review: one switch for every project, and the open project's exception.
 	// "Everywhere" also turns PiCode's own review setting on or off, so there is one switch, not two.
 	{
 		const reviewFolder = () => vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
@@ -3360,7 +3360,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 			}),
 		);
 	}
-	// Settings › Agent › Instructions: the owner's own instructions, read and saved for the chat's agent.
+	// Settings › Your agent › Your instructions: the owner's own instructions, read and saved for the chat's agent.
 	context.subscriptions.push(...registerInstructionsCommands(() => chatAgentDir(distributionRoot(context.extensionUri)), resetChatSession));
 	// Gentle's agent profiles: the settings page, the chat's chip and each editor profile's own choice.
 	context.subscriptions.push(...registerAgentProfilesCommands(profileDirectory(context.extensionUri)));

@@ -12,6 +12,12 @@ import { AICustomizationManagementSection } from '../../common/aiCustomizationWo
 export interface IAICustomizationManagementSectionWidget extends IDisposable {
 	layout?(dimension: Dimension): void;
 	focus?(): void;
+	/** PiCode: opens one of the page's side panels by its name. */
+	openPanel?(id: string): void;
+	/** PiCode: closes the page's side panel, without moving the focus, when another page is shown. */
+	closePanel?(restoreFocus?: boolean): void;
+	/** PiCode: makes a row found by the search visible, opening the panel it sits in. */
+	revealRow?(row: HTMLElement): void;
 }
 
 export interface IAICustomizationManagementSectionContribution {

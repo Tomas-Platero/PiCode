@@ -7,7 +7,7 @@
 
 import assert from 'assert';
 import { test } from 'node:test';
-import { accountLinkTarget, galleryThemeLabel, offerGalleryTheme, settingsMatches, themeKind, themeMatches, toolEnabled, toolsAfterToggle } from '../settings/picodeSettingsData.js';
+import { accountLinkTarget, galleryThemeLabel, offerGalleryTheme, settingsMatches, settingsTarget, themeKind, themeMatches, toolEnabled, toolsAfterToggle } from '../settings/picodeSettingsData.js';
 
 test('the search finds a page by its name or a row name, ignoring case and accents', () => {
 	assert.strictEqual(settingsMatches('THEME', 'General', ['theme', 'language']), true);
@@ -64,4 +64,11 @@ test('the gallery leaves out the editor\'s own themes and the ones already insta
 	assert.strictEqual(offerGalleryTheme('vscode', 'Dark Modern', []), false);
 	assert.strictEqual(offerGalleryTheme('teabyii', 'Ayu Mirage', ['Ayu Mirage']), false);
 	assert.strictEqual(offerGalleryTheme('teabyii', 'Ayu Mirage', ['Abyss']), true);
+});
+
+test('links to the pages that became part of Your agent still lead to what they held', () => {
+	assert.deepStrictEqual(settingsTarget('personalInstructions'), { section: 'chatAgent', panel: 'instructions' });
+	assert.deepStrictEqual(settingsTarget('memory'), { section: 'chatAgent', panel: 'memory' });
+	assert.deepStrictEqual(settingsTarget('gentle'), { section: 'chatAgent' });
+	assert.deepStrictEqual(settingsTarget('general'), { section: 'general' });
 });

@@ -12,10 +12,10 @@ import { toolEnabled, toolsAfterToggle } from './picodeSettingsData.js';
 import { PicodeSettingsPage } from './picodeSettingsRows.js';
 
 /** The setting that keeps tools off (declared in `picodeConfiguration.ts`, which loads this page). */
-const PICODE_DISABLED_TOOLS_SETTING = 'picode.pi.disabledTools';
+export const PICODE_DISABLED_TOOLS_SETTING = 'picode.pi.disabledTools';
 
 /** pi's own tools, by the names `picode.pi.disabledTools` takes. */
-const PI_TOOLS = [
+export const PI_TOOLS = [
 	{ name: 'read', icon: Codicon.eye, label: () => localize('picodeToolRead', "Read files"), description: () => localize('picodeToolReadDesc', "Open and read any file in the project.") },
 	{ name: 'grep', icon: Codicon.search, label: () => localize('picodeToolGrep', "Search"), description: () => localize('picodeToolGrepDesc', "Look for text across the project.") },
 	{ name: 'edit', icon: Codicon.edit, label: () => localize('picodeToolEdit', "Edit files"), description: () => localize('picodeToolEditDesc', "Change parts of a file.") },

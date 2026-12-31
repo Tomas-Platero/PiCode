@@ -130,7 +130,7 @@ If you'd like to talk things through first, turn on **Plan** in the chat, or typ
 
 ### 🧠 It remembers how you like things
 
-PiCode keeps the decisions you make along the way, so tomorrow's chat already knows what you agreed on today. If you have preferences, such as the language it should answer in or what to check with you first, write them in *Settings › Instructions*. Or simply say "from now on…" in the chat, and it will offer to remember it for you. For rules that belong to a single project, add an `AGENTS.md` file.
+PiCode keeps the decisions you make along the way, so tomorrow's chat already knows what you agreed on today. If you have preferences, such as the language it should answer in or what to check with you first, write them in *Settings › Your agent › Your instructions*. Or simply say "from now on…" in the chat, and it will offer to remember it for you. For rules that belong to a single project, add an `AGENTS.md` file.
 
 ### 🎚️ You choose the AI behind it
 

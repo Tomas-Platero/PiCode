@@ -74,4 +74,4 @@ for what the page does not cover: staging parts of a file, resolving conflicts, 
 
 ## PC control
 
-PiCode can look at a window of another program and click and type in it. Off by default (*Settings › Chat and agent*), Windows only, free. Brakes, bans and pending items: [`CONTROL-DEL-PC.md`](CONTROL-DEL-PC.md).
+PiCode can look at a window of another program and click and type in it. Off by default (*Settings › Your agent*), Windows only, free. Brakes, bans and pending items: [`CONTROL-DEL-PC.md`](CONTROL-DEL-PC.md).

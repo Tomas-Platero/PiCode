@@ -1511,7 +1511,7 @@ export function registerChatActions() {
 
 		override async run(accessor: ServicesAccessor): Promise<void> {
 			// PiCode: its own Settings page, not the raw list of every chat setting.
-			await accessor.get(ICommandService).executeCommand('aiCustomization.openManagementEditor', AICustomizationManagementSection.ChatAgent);
+			await accessor.get(ICommandService).executeCommand('aiCustomization.openManagementEditor', AICustomizationManagementSection.ChatPreferences);
 		}
 	});
 

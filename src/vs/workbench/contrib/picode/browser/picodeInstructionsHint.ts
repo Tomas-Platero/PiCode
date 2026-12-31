@@ -4,7 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 /**
- * The empty chat's pointer to Settings › Agent › Instructions (docs/INSTRUCCIONES.md): shown
+ * The empty chat's pointer to Settings › Your agent › Your instructions (docs/INSTRUCCIONES.md): shown
  * while the owner has no instructions yet, gone once they write some or close it with its ✕.
  */
 

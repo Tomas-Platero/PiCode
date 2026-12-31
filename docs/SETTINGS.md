@@ -35,7 +35,7 @@ code: the editor Settings tree (`settingsLayout.ts`), what the core declares
 
 | Key | What it's for | Where it is now | Target |
 | --- | --- | --- | --- |
-| `picode.memory.enabled` | Remember decisions and conventions across sessions | **Settings › Chat › Settings** (previously under Extensions) | Chat Settings › *Memory* |
+| `picode.memory.enabled` | Remember decisions and conventions across sessions | **Settings › Chat › Settings** (previously under Extensions) | Settings › *Your agent* › *Memory* |
 | `picode.memory.binary` | Path to another memory engine | Settings › Chat › Settings | Settings (infrastructure) |
 | `picode.updates.check` | Check for updates in the background | **Settings › Chat › Settings** (previously under Extensions) | Chat Settings › *Updates* |
 

@@ -14,7 +14,7 @@ import { Registry } from '../../../../platform/registry/common/platform.js';
 import './picodeAccount.js';
 import './picodeAutoTrust.js';
 import './settings/picodeImportPage.js';
-import './settings/picodeInstructionsPage.js';
+import './settings/picodeAgentPages.js';
 import './picodeSetupNudge.js';
 import './picodeSetupPending.js';
 import './account/picodeAccount.contribution.js';
