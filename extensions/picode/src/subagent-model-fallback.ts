@@ -3,6 +3,7 @@
  *  See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
+import { riskOf } from './goal-guard';
 import { canTryAnotherModel, describeFailure, type ProviderFailure } from './subagent-failure';
 
 /**
@@ -14,6 +15,9 @@ import { canTryAnotherModel, describeFailure, type ProviderFailure } from './sub
  * chat's. When that provider runs dry the task failed after one turn while the chat, on another
  * provider, kept working. The editor publishes the chat's model in `PICODE_CHAT_MODEL`; the
  * subagent inherits it and this extension reads it at the moment of the failure.
+ *
+ * It also keeps the limits of a goal (`goal-mode.ts`): an agent started while one runs cannot publish or
+ * delete, because nobody can be asked there; the chat that started it can.
  *
  * It runs in the child pi process, loaded through gentle-pi's child injection signal
  * (`subagentInjectionEnv` in `product-env.ts`). It acts only in a subagent and never persists the
@@ -28,6 +32,9 @@ export const CHAT_MODEL_ENV = 'PICODE_CHAT_MODEL';
 /** The variable gentle-pi sets in every subagent it starts. */
 const SUBAGENT_ENV = 'GENTLE_PI_AGENTS_CHILD';
 
+/** `GOAL_ENV` of `goal-mode.ts`: set by the editor while a goal runs. */
+const GOAL_ENV = 'PICODE_GOAL_RUNNING';
+
 interface ModelLike {
 	readonly provider: string;
 	readonly id: string;
@@ -36,6 +43,7 @@ interface ModelLike {
 /** The slice of pi's extension API this uses. */
 export interface FallbackPi {
 	on(event: 'agent_before_settle', handler: (event: { outcome: string; context: { contextMessages: readonly unknown[] } }, ctx: { modelRegistry: { find(provider: string, id: string): ModelLike | undefined } }) => Promise<unknown> | unknown): void;
+	on(event: 'tool_call', handler: (event: { toolName: string; input: unknown }) => { block: true; reason: string } | undefined): void;
 	setModel(model: ModelLike): Promise<boolean>;
 }
 
@@ -71,6 +79,12 @@ export function refusalOf(messages: readonly unknown[]): ProviderFailure | undef
 export default function subagentModelFallback(pi: FallbackPi, env: NodeJS.ProcessEnv = process.env): void {
 	if (env[SUBAGENT_ENV] !== '1') {
 		return;
+	}
+	if (env[GOAL_ENV] === '1') {
+		pi.on('tool_call', event => {
+			const risk = riskOf(event.toolName, event.input);
+			return risk === undefined ? undefined : { block: true, reason: `Not run: "${risk.what}" publishes, sends or deletes. Finish without it and say in your answer that it is left to do: only the main chat can ask the user.` };
+		});
 	}
 	let switched = false;
 	pi.on('agent_before_settle', async (event, ctx) => {

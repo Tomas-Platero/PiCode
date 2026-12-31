@@ -128,3 +128,18 @@ test('nothing switches outside a subagent, on errors about the work, or onto the
 	assert.equal(await noChat.settle([refusal(NAN_CAP)]), undefined);
 	assert.equal(work.chosen.length + same.chosen.length + noChat.chosen.length, 0);
 });
+
+test('an agent started while a goal runs cannot publish or delete, with or without a chat model', () => {
+	const handlersOf = (env: Record<string, string>) => {
+		const calls: ((event: { toolName: string; input: unknown }) => { block: true; reason: string } | undefined)[] = [];
+		subagentModelFallback({ on: (event: string, handler: never) => { if (event === 'tool_call') { calls.push(handler); } } } as never, env);
+		return calls;
+	};
+	for (const env of [{ ...CHILD_ENV, PICODE_GOAL_RUNNING: '1' }, { GENTLE_PI_AGENTS_CHILD: '1', PICODE_GOAL_RUNNING: '1' }]) {
+		const [guard] = handlersOf(env);
+		assert.equal(guard?.({ toolName: 'bash', input: { command: 'git push' } })?.block, true);
+		assert.equal(guard?.({ toolName: 'bash', input: { command: 'rm x' } })?.block, true);
+		assert.equal(guard?.({ toolName: 'bash', input: { command: 'npm test' } }), undefined);
+	}
+	assert.equal(handlersOf(CHILD_ENV).length, 0);
+});
