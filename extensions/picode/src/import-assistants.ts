@@ -4,9 +4,10 @@
  *--------------------------------------------------------------------------------------------*/
 
 /**
- * Importing from Claude Code, Codex and Cursor (docs/IMPORTAR.md).
+ * Importing from other programs with an agent: Claude Code, Codex, Cursor, Hermes, Zed, OpenCode,
+ * Gemini CLI, Windsurf and GitHub Copilot (docs/IMPORTAR.md).
  *
- * Each keeps the same five things in its own place and shape: instructions, skills, agents,
+ * Each keeps some of the same five things in its own place and shape: instructions, skills, agents,
  * commands and MCP servers. They are read into one shape here, offered in the Import window and
  * written the way PiCode reads them. The rules of `import-catalog.ts` hold: read-only on the source,
  * what PiCode already has wins, and a broken source is an empty catalog. Sign-in files are never read.
@@ -24,15 +25,22 @@ import { EDITOR_COMMANDS, TERMINAL_ONLY_COMMANDS } from './chat-commands';
 import { frontmatterList, frontmatterText, parseFrontmatter } from './customizations';
 import { addMissing, chosenIds, copySkills, failed, isDirectory, isProgramFile, isWhole, listDirectory, outcome, profileHoldings, readJsonObject, writeJson, type CatalogCategory, type CatalogItem, type CategoryOutcome, type ImportChoice, type ImportOutcome, type SourceCatalog } from './import-catalog';
 import { parseToml } from './import-toml';
+import { parseYaml } from './import-yaml';
 import { INSTRUCTIONS_FILE, writeInstructions } from './instructions';
 import { normalizedServerEntry } from './mcpServers';
 
-export type AssistantId = 'claude' | 'codex' | 'cursor';
+export type AssistantId = 'claude' | 'codex' | 'cursor' | 'hermes' | 'zed' | 'opencode' | 'gemini' | 'windsurf' | 'copilot';
 
 export const ASSISTANTS: readonly { readonly id: AssistantId; readonly name: string }[] = [
 	{ id: 'claude', name: 'Claude Code' },
 	{ id: 'codex', name: 'Codex' },
 	{ id: 'cursor', name: 'Cursor' },
+	{ id: 'hermes', name: 'Hermes' },
+	{ id: 'zed', name: 'Zed' },
+	{ id: 'opencode', name: 'OpenCode' },
+	{ id: 'gemini', name: 'Gemini CLI' },
+	{ id: 'windsurf', name: 'Windsurf' },
+	{ id: 'copilot', name: 'GitHub Copilot' },
 ];
 
 export function isAssistant(value: unknown): value is AssistantId {
@@ -43,10 +51,11 @@ export function isAssistant(value: unknown): value is AssistantId {
 export interface AssistantRoots {
 	readonly home: string;
 	readonly env: Readonly<Record<string, string | undefined>>;
+	readonly platform?: string;
 }
 
 export function defaultAssistantRoots(): AssistantRoots {
-	return { home: os.homedir(), env: process.env };
+	return { home: os.homedir(), env: process.env, platform: process.platform };
 }
 
 type Entry = Record<string, unknown>;
@@ -55,7 +64,8 @@ type Entry = Record<string, unknown>;
 interface AssistantSetup {
 	readonly found: boolean;
 	readonly instructions: string;
-	readonly skillsDir: string;
+	/** Name to the folder of each skill. */
+	readonly skills: ReadonlyMap<string, string>;
 	/** Name to the text of its agent file. */
 	readonly agents: ReadonlyMap<string, { readonly text: string; readonly description?: string }>;
 	/** Name to the text of its prompt file. */
@@ -117,25 +127,32 @@ export function missingInstructions(mine: string, theirs: string): { text: strin
  * Agents and commands
  * ------------------------------------------------------------------ */
 
-/** Tools of Claude Code and Cursor, by the name PiCode gives the same thing. */
+/** The tools of these programs, by the names PiCode gives the same things. */
 const TOOL_NAMES: Readonly<Record<string, string>> = {
 	read: 'read', notebookread: 'read', write: 'write', edit: 'edit', multiedit: 'edit', bash: 'bash', shell: 'bash',
 	grep: 'grep', glob: 'find', ls: 'ls', websearch: 'web_search', webfetch: 'fetch_content',
+	// OpenCode
+	list: 'ls', patch: 'edit',
+	// Gemini CLI
+	read_file: 'read', read_many_files: 'read', write_file: 'write', replace: 'edit', run_shell_command: 'bash', grep_search: 'grep',
+	search_file_content: 'grep', list_directory: 'ls', google_web_search: 'web_search', web_fetch: 'fetch_content',
+	// GitHub Copilot
+	view: 'read', search: 'grep find', execute: 'bash', powershell: 'bash', web: 'web_search fetch_content',
 };
 const ALL_TOOLS = ['read', 'grep', 'find', 'ls', 'bash', 'edit', 'write'];
 const READ_TOOLS = ['read', 'grep', 'find', 'ls'];
 
-/** A tool by its name here. One limited to certain uses (`Bash(git:*)`) has no equivalent: `undefined`. */
-function toolName(raw: string): string | undefined {
+/** A tool by its names here. One limited to certain uses (`Bash(git:*)`) has no equivalent. */
+function toolName(raw: string): string[] {
 	const name = raw.trim();
 	if (/^mcp__.+__.+$/.test(name) && !name.includes('*')) {
-		return name;
+		return [name];
 	}
-	return Object.prototype.hasOwnProperty.call(TOOL_NAMES, name.toLowerCase()) ? TOOL_NAMES[name.toLowerCase()] : undefined;
+	return Object.prototype.hasOwnProperty.call(TOOL_NAMES, name.toLowerCase()) ? TOOL_NAMES[name.toLowerCase()].split(' ') : [];
 }
 
 function toolNames(raw: readonly string[]): string[] {
-	return [...new Set(raw.map(toolName).filter((name): name is string => name !== undefined))];
+	return [...new Set(raw.flatMap(toolName))];
 }
 
 /** A header line's value: one line, and nothing that would read as a list or a quoted text. */
@@ -157,7 +174,43 @@ function headerText(text: string, key: string): string | undefined {
 	return block === undefined || block === '' ? undefined : block;
 }
 
-/** An agent written in Markdown (Claude Code, Cursor) as PiCode reads it. Its model stays behind. */
+/**
+ * What OpenCode's rules leave an agent: the last one about a tool decides. Asking first, or allowing
+ * only some uses, cannot be kept, so the tool is left out. `undefined` when nothing is limited.
+ */
+function ruledTools(header: Entry): string[] | undefined {
+	const rules: { action: string; allow: boolean; whole: boolean }[] = [];
+	for (const [action, on] of Object.entries(record(header['tools']))) {
+		rules.push({ action, allow: on === true, whole: true });
+	}
+	for (const key of ['permission', 'permissions']) {
+		const value = header[key];
+		if (typeof value === 'string') {
+			rules.push({ action: '*', allow: value === 'allow', whole: true });
+		} else if (Array.isArray(value)) {
+			for (const rule of value.map(record)) {
+				rules.push({ action: String(rule['action']), allow: rule['effect'] === 'allow', whole: (rule['resource'] ?? '*') === '*' });
+			}
+		} else {
+			for (const [action, effect] of Object.entries(record(value))) {
+				rules.push(typeof effect === 'string' ? { action, allow: effect === 'allow', whole: true } : { action, allow: Object.values(record(effect)).every(each => each === 'allow'), whole: true });
+			}
+		}
+	}
+	const kept = ALL_TOOLS.filter(tool => {
+		let allowed = true;
+		for (const { action, allow, whole } of rules) {
+			const about = action === '*' || toolName(action).includes(tool) || (action === 'edit' && tool === 'write');
+			if (about && (whole || !allow)) {
+				allowed = allow;
+			}
+		}
+		return allowed;
+	});
+	return kept.length === ALL_TOOLS.length ? undefined : kept.length === 0 ? READ_TOOLS : kept;
+}
+
+/** An agent written in Markdown as PiCode reads it. Its model stays behind. */
 export function agentFromMarkdown(fallback: string, text: string): { name: string; description?: string; text: string } | undefined {
 	const parsed = parseFrontmatter(text);
 	const name = frontmatterText(parsed, 'name') ?? fallback;
@@ -165,14 +218,21 @@ export function agentFromMarkdown(fallback: string, text: string): { name: strin
 		return undefined;
 	}
 	const description = headerText(text, 'description');
-	const listed = frontmatterList(parsed, 'tools');
+	const header = parseYaml(/^---\r?\n([\s\S]*?)\r?\n---/.exec(text)?.[1] ?? '') as Entry;
+	// One that runs somewhere else has nothing to run here, and the main agent of OpenCode is not a helper.
+	if (header['kind'] === 'remote' || header['mode'] === 'primary') {
+		return undefined;
+	}
+	const nested = typeof header['tools'] === 'object' && header['tools'] !== null && !Array.isArray(header['tools']);
+	const listed = nested ? [] : frontmatterList(parsed, 'tools');
+	const none = Array.isArray(header['tools']) && header['tools'].length === 0;
 	const denied = frontmatterList(parsed, 'disallowedTools');
 	const readOnly = frontmatterText(parsed, 'readonly') === 'true' || frontmatterText(parsed, 'permissionMode') === 'plan';
-	let tools: string[] | undefined;
+	let tools: string[] | undefined = nested || header['permission'] !== undefined || header['permissions'] !== undefined ? ruledTools(header) : none ? READ_TOOLS : undefined;
 	if (readOnly || denied.length > 0 || (listed.length > 0 && !listed.includes('*'))) {
 		// `Bash(rm:*)` denied can only be honoured by leaving the whole tool out.
 		const out = new Set(toolNames(denied.map(tool => tool.replace(/\(.*$/, ''))));
-		tools = (listed.length > 0 && !listed.includes('*') ? toolNames(listed) : ALL_TOOLS).filter(tool => !out.has(tool) && (!readOnly || READ_TOOLS.includes(tool)));
+		tools = (listed.length > 0 && !listed.includes('*') ? toolNames(listed) : tools ?? ALL_TOOLS).filter(tool => !out.has(tool) && (!readOnly || READ_TOOLS.includes(tool)));
 		if (tools.length === 0) {
 			tools = READ_TOOLS;
 		}
@@ -204,7 +264,7 @@ function agentsIn(dir: string, extension: '.md' | '.toml'): Map<string, { text: 
 		if (managed.has(file.toLowerCase())) {
 			continue;
 		}
-		const fallback = file.slice(0, -extension.length);
+		const fallback = file.slice(0, -extension.length).replace(/\.agent$/i, '');
 		const text = readText(path.join(dir, file));
 		const agent = extension === '.md' ? agentFromMarkdown(fallback, text) : agentFromToml(fallback, text);
 		if (agent !== undefined && !agents.has(agent.name)) {
@@ -214,20 +274,62 @@ function agentsIn(dir: string, extension: '.md' | '.toml'): Map<string, { text: 
 	return agents;
 }
 
+/** One with the name of a command PiCode already has could never be used. */
+function usableCommand(name: string): boolean {
+	return SAFE_NAME.test(name) && !TERMINAL_ONLY_COMMANDS.has(name) && !EDITOR_COMMANDS.some(command => command.name === name);
+}
+
 function commandsIn(dir: string): Map<string, { text: string; description?: string }> {
 	const commands = new Map<string, { text: string; description?: string }>();
 	for (const file of filesIn(dir, '.md')) {
 		const name = file.slice(0, -3);
 		const text = readText(path.join(dir, file));
 		const body = parseFrontmatter(text).body;
-		// One with the name of a command PiCode already has could never be used.
-		if (body === '' || !SAFE_NAME.test(name) || TERMINAL_ONLY_COMMANDS.has(name) || EDITOR_COMMANDS.some(command => command.name === name)) {
+		if (body === '' || !usableCommand(name)) {
 			continue;
 		}
 		const description = headerText(text, 'description');
 		const hint = headerText(text, 'argument-hint');
 		const header = [...(description === undefined ? [] : [`description: ${JSON.stringify(headerValue(description))}`]), ...(hint === undefined ? [] : [`argument-hint: ${JSON.stringify(hint)}`])];
 		commands.set(name, { text: `${header.length === 0 ? '' : `---\n${header.join('\n')}\n---\n`}${body}\n`, ...(description === undefined ? {} : { description }) });
+	}
+	return commands;
+}
+
+/** The commands of Gemini CLI: TOML files, in folders that are part of the name. */
+export function commandFromGemini(text: string): { text: string; description?: string } | undefined {
+	const parsed = parseToml(text);
+	if (typeof parsed['prompt'] !== 'string' || parsed['prompt'].trim() === '') {
+		return undefined;
+	}
+	const own = parsed['prompt'].trim();
+	// What Gemini CLI runs or reads before asking, PiCode is asked to run or read.
+	const body = `${own}${own.includes('{{args}}') ? '' : '\n\n$ARGUMENTS'}`
+		.replace(/!\{([^{}]*(?:\{\{args\}\}[^{}]*)*)\}/g, (_match, command: string) => `(the output of \`${command.trim()}\`)`)
+		.replace(/@\{([^{}]*)\}/g, (_match, file: string) => `(the content of \`${file.trim()}\`)`)
+		.replace(/\{\{args\}\}/g, () => '$ARGUMENTS');
+	if (/[!@]\{/.test(body)) {
+		return undefined;
+	}
+	const description = typeof parsed['description'] === 'string' && parsed['description'].trim() !== '' ? parsed['description'].trim() : undefined;
+	return { text: `${description === undefined ? '' : `---\ndescription: ${JSON.stringify(headerValue(description))}\n---\n`}${body}\n`, ...(description === undefined ? {} : { description }) };
+}
+
+function geminiCommandsIn(dir: string, prefix = '', depth = 0): Map<string, { text: string; description?: string }> {
+	const commands = new Map<string, { text: string; description?: string }>();
+	for (const file of filesIn(dir, '.toml')) {
+		const name = `${prefix}${file.slice(0, -5)}`;
+		const command = commandFromGemini(readText(path.join(dir, file)));
+		if (command !== undefined && usableCommand(name)) {
+			commands.set(name, command);
+		}
+	}
+	for (const folder of depth > 4 ? [] : listDirectory(dir).filter(name => isDirectory(path.join(dir, name)))) {
+		for (const [name, command] of geminiCommandsIn(path.join(dir, folder), `${prefix}${folder}-`, depth + 1)) {
+			if (!commands.has(name)) {
+				commands.set(name, command);
+			}
+		}
 	}
 	return commands;
 }
@@ -304,8 +406,55 @@ function serversFrom(map: unknown, roots: AssistantRoots): Map<string, Entry> {
 }
 
 /* ------------------------------------------------------------------ *
- * The three programs
+ * The programs
  * ------------------------------------------------------------------ */
+
+type Skills = Map<string, string>;
+
+function skillsIn(...dirs: string[]): Skills {
+	const skills: Skills = new Map();
+	for (const dir of dirs) {
+		for (const name of listDirectory(dir)) {
+			if (!name.startsWith('.') && !skills.has(name) && existsSync(path.join(dir, name, 'SKILL.md'))) {
+				skills.set(name, path.join(dir, name));
+			}
+		}
+	}
+	return skills;
+}
+
+/** Hermes sorts its skills into folders, and brings many of its own: those stay out. */
+function hermesSkills(dir: string): Skills {
+	const own = new Set(readText(path.join(dir, '.bundled_manifest')).split(/\r?\n/).map(line => line.split(':')[0].trim()).filter(name => name !== ''));
+	const all = skillsIn(dir, ...listDirectory(dir).filter(name => !name.startsWith('.') && !existsSync(path.join(dir, name, 'SKILL.md'))).map(name => path.join(dir, name)));
+	return new Map([...all].filter(([name, folder]) => !own.has(name) && !own.has(headerText(readText(path.join(folder, 'SKILL.md')), 'name') ?? name)));
+}
+
+/** Only the servers' part of Hermes's settings is read. Its keys live in another file, which is not. */
+function hermesServers(text: string): unknown {
+	const part = /^mcp_servers:[^\n]*(?:\r?\n(?:[ \t-][^\n]*|#[^\n]*|(?=\r?\n)))*/m.exec(text)?.[0];
+	return part === undefined ? undefined : parseYaml(part)['mcp_servers'];
+}
+
+/** Any other way of writing a server, as Claude Code writes it. */
+function eachServer(map: unknown, change: (server: Entry) => Entry | undefined): Entry {
+	return Object.fromEntries(Object.entries(record(map)).flatMap(([name, raw]) => {
+		const server = change(record(raw));
+		return server === undefined ? [] : [[name, server]];
+	}));
+}
+
+function configHome(roots: AssistantRoots): string {
+	return roots.env['XDG_CONFIG_HOME'] || path.join(roots.home, '.config');
+}
+
+/** The files every session of GitHub Copilot reads, not those for certain files only. */
+function copilotInstructions(dir: string): string {
+	const extra = filesIn(path.join(dir, 'instructions'), '.instructions.md').map(file => readText(path.join(dir, 'instructions', file)))
+		.filter(text => ['**', undefined].includes(frontmatterText(parseFrontmatter(text), 'applyTo')))
+		.map(text => parseFrontmatter(text).body);
+	return [readText(path.join(dir, 'copilot-instructions.md')), ...extra].map(text => text.trim()).filter(text => text !== '').join('\n\n');
+}
 
 function readSetup(id: AssistantId, roots: AssistantRoots): AssistantSetup {
 	if (id === 'claude') {
@@ -315,7 +464,7 @@ function readSetup(id: AssistantId, roots: AssistantRoots): AssistantSetup {
 		return {
 			found: isDirectory(dir) || existsSync(settings),
 			instructions: withoutManagedBlocks(readText(path.join(dir, 'CLAUDE.md'))),
-			skillsDir: path.join(dir, 'skills'),
+			skills: skillsIn(path.join(dir, 'skills')),
 			agents: agentsIn(path.join(dir, 'agents'), '.md'),
 			commands: commandsIn(path.join(dir, 'commands')),
 			servers: serversFrom(readJsonObject(settings)?.['mcpServers'], roots),
@@ -326,10 +475,100 @@ function readSetup(id: AssistantId, roots: AssistantRoots): AssistantSetup {
 		return {
 			found: isDirectory(dir),
 			instructions: withoutManagedBlocks(readText(path.join(dir, 'AGENTS.md'))),
-			skillsDir: path.join(dir, 'skills'),
+			skills: skillsIn(path.join(dir, 'skills')),
 			agents: agentsIn(path.join(dir, 'agents'), '.toml'),
 			commands: commandsIn(path.join(dir, 'prompts')),
 			servers: serversFrom(parseToml(readText(path.join(dir, 'config.toml')))['mcp_servers'], roots),
+		};
+	}
+	const nothing = { instructions: '', skills: new Map(), agents: new Map(), commands: new Map() };
+	if (id === 'hermes') {
+		const usual = roots.platform === 'win32' ? path.join(roots.env['LOCALAPPDATA'] || path.join(roots.home, 'AppData', 'Local'), 'hermes') : path.join(roots.home, '.hermes');
+		const dir = roots.env['HERMES_HOME'] || usual;
+		return {
+			...nothing,
+			found: isDirectory(dir),
+			// What the person told it about themselves. Its own notes and its character stay there.
+			instructions: readText(path.join(dir, 'memories', 'USER.md')).split(/^\s*§\s*$/m).map(entry => entry.trim()).filter(entry => entry !== '').map(entry => entry.includes('\n') || /^[-*#]/.test(entry) ? entry : `- ${entry}`).join('\n'),
+			skills: hermesSkills(path.join(dir, 'skills')),
+			servers: serversFrom(hermesServers(readText(path.join(dir, 'config.yaml'))), roots),
+		};
+	}
+	if (id === 'zed') {
+		const dir = roots.platform === 'win32' ? path.join(roots.env['APPDATA'] || path.join(roots.home, 'AppData', 'Roaming'), 'Zed') : path.join(roots.platform === 'darwin' ? path.join(roots.home, '.config') : configHome(roots), 'zed');
+		return {
+			...nothing,
+			found: isDirectory(dir),
+			instructions: withoutManagedBlocks(readText(path.join(dir, 'AGENTS.md'))),
+			servers: serversFrom(eachServer(readJsonObject(path.join(dir, 'settings.json'))?.['context_servers'], server => {
+				// It used to keep the program and its arguments together.
+				const command = record(server['command']);
+				return typeof command['path'] === 'string' ? { ...server, command: command['path'], args: command['args'], env: command['env'] } : server;
+			}), roots),
+		};
+	}
+	if (id === 'opencode') {
+		const dir = roots.env['OPENCODE_CONFIG_DIR'] || path.join(configHome(roots), 'opencode');
+		const servers = Object.assign({}, ...['config.json', 'opencode.json', 'opencode.jsonc'].map(file => {
+			const mcp = record(readJsonObject(path.join(dir, file))?.['mcp']);
+			const inner = record(mcp['servers']);
+			return typeof inner['command'] === 'undefined' && typeof inner['url'] === 'undefined' && Object.keys(inner).length > 0 ? inner : mcp;
+		})) as Entry;
+		return {
+			found: isDirectory(dir),
+			instructions: withoutManagedBlocks(readText(path.join(dir, 'AGENTS.md'))),
+			skills: skillsIn(path.join(dir, 'skills'), path.join(dir, 'skill')),
+			agents: new Map([...agentsIn(path.join(dir, 'agent'), '.md'), ...agentsIn(path.join(dir, 'agents'), '.md')]),
+			commands: new Map([...commandsIn(path.join(dir, 'command')), ...commandsIn(path.join(dir, 'commands'))]),
+			servers: serversFrom(eachServer(servers, server => {
+				const text = JSON.stringify(server);
+				// A value kept in another file would arrive as the text of its reference.
+				if (text.includes('{file:')) {
+					return undefined;
+				}
+				const { type: _type, ...own } = JSON.parse(text.replace(/\{env:([^}]+)\}/g, '$${$1}')) as Entry;
+				return Array.isArray(own['command']) ? { ...own, command: own['command'][0], args: own['command'].slice(1), env: own['environment'] } : own;
+			}), roots),
+		};
+	}
+	if (id === 'gemini') {
+		const dir = path.join(roots.env['GEMINI_CLI_HOME'] || roots.home, '.gemini');
+		return {
+			found: isDirectory(dir),
+			instructions: withoutManagedBlocks(readText(path.join(dir, 'GEMINI.md'))),
+			skills: skillsIn(path.join(dir, 'skills')),
+			agents: agentsIn(path.join(dir, 'agents'), '.md'),
+			commands: geminiCommandsIn(path.join(dir, 'commands')),
+			servers: serversFrom(eachServer(readJsonObject(path.join(dir, 'settings.json'))?.['mcpServers'], server => {
+				// Those that sign in with a Google account of their own cannot do it from here.
+				if (typeof server['authProviderType'] === 'string' && server['authProviderType'] !== 'dynamic_discovery') {
+					return undefined;
+				}
+				const named = JSON.parse(JSON.stringify(server).replace(/\$([A-Za-z_]\w*)|%([A-Za-z_]\w*)%/g, (_match, posix?: string, windows?: string) => `\${${posix ?? windows}}`)) as Entry;
+				return typeof named['httpUrl'] === 'string' ? { ...named, url: named['httpUrl'], type: 'http' } : typeof named['command'] !== 'string' && named['type'] !== 'http' ? { ...named, type: 'sse' } : named;
+			}), roots),
+		};
+	}
+	if (id === 'windsurf') {
+		const dir = path.join(roots.home, '.codeium', 'windsurf');
+		return {
+			...nothing,
+			found: isDirectory(dir),
+			instructions: withoutManagedBlocks(readText(path.join(dir, 'memories', 'global_rules.md'))),
+			skills: skillsIn(path.join(dir, 'skills')),
+			commands: commandsIn(path.join(dir, 'global_workflows')),
+			servers: serversFrom(eachServer(readJsonObject(path.join(dir, 'mcp_config.json'))?.['mcpServers'], server => ({ ...server, url: server['serverUrl'] ?? server['url'] })), roots),
+		};
+	}
+	if (id === 'copilot') {
+		const dir = roots.env['COPILOT_HOME'] || path.join(roots.home, '.copilot');
+		return {
+			...nothing,
+			found: isDirectory(dir),
+			instructions: withoutManagedBlocks(copilotInstructions(dir)),
+			skills: skillsIn(path.join(dir, 'skills')),
+			agents: agentsIn(path.join(dir, 'agents'), '.md'),
+			servers: serversFrom(readJsonObject(path.join(dir, 'mcp-config.json'))?.['mcpServers'], roots),
 		};
 	}
 	const dir = path.join(roots.home, '.cursor');
@@ -337,7 +576,7 @@ function readSetup(id: AssistantId, roots: AssistantRoots): AssistantSetup {
 		found: isDirectory(dir),
 		// Cursor keeps the person's own rules in its account, not in a file.
 		instructions: '',
-		skillsDir: path.join(dir, 'skills'),
+		skills: skillsIn(path.join(dir, 'skills')),
 		agents: agentsIn(path.join(dir, 'agents'), '.md'),
 		commands: commandsIn(path.join(dir, 'commands')),
 		servers: serversFrom(readJsonObject(path.join(dir, 'mcp.json'))?.['mcpServers'], roots),
@@ -359,17 +598,13 @@ function holdings(profile: string): { agents: Set<string>; commands: Set<string>
 	return { agents, commands: new Set(filesIn(path.join(profile, 'prompts'), '.md').map(file => file.slice(0, -3).toLowerCase())) };
 }
 
-function skillsOf(dir: string): string[] {
-	return listDirectory(dir).filter(name => !name.startsWith('.') && existsSync(path.join(dir, name, 'SKILL.md')));
-}
-
 /** What one of these programs holds that PiCode does not have yet. Read-only. */
 export function scanAssistant(id: AssistantId, profile: string, roots: AssistantRoots = defaultAssistantRoots()): SourceCatalog {
 	const setup = readSetup(id, roots);
 	const own = { ...profileHoldings(profile), ...holdings(profile) };
 	const ownSkills = new Set([...own.skills].map(name => name.toLowerCase()));
 	const described = (name: string, description: string | undefined): CatalogItem => ({ id: name, label: name, ...(description === undefined ? {} : { description: headerValue(description) }) });
-	const skills = skillsOf(setup.skillsDir).filter(name => !ownSkills.has(name.toLowerCase())).map(name => described(name, headerText(readText(path.join(setup.skillsDir, name, 'SKILL.md')), 'description')));
+	const skills = [...setup.skills].filter(([name]) => !ownSkills.has(name.toLowerCase())).map(([name, folder]) => described(name, headerText(readText(path.join(folder, 'SKILL.md')), 'description')));
 	const agents = [...setup.agents].filter(([name]) => !own.agents.has(name.toLowerCase())).map(([name, agent]) => described(name, agent.description));
 	const commands = [...setup.commands].filter(([name]) => !own.commands.has(name.toLowerCase())).map(([name, command]) => ({ ...described(name, command.description), label: `/${name}` }));
 	const servers = [...setup.servers].filter(([name]) => !own.servers.has(name)).map(([name, entry]): CatalogItem => ({ id: name, label: name, ...(holdsSecret(entry) ? { secret: true } : {}) }));
@@ -427,9 +662,9 @@ export function applyAssistantImport(options: { id: AssistantId; to: string; cho
 			results.push(failed('instructions', 'the target could not be written'));
 		}
 	}
-	const skills = chosenIds(choice, 'skills').filter(name => existsSync(path.join(setup.skillsDir, path.basename(name), 'SKILL.md')));
+	const skills = chosenIds(choice, 'skills').filter(name => setup.skills.has(name)).map(name => copySkills(path.dirname(setup.skills.get(name)!), path.join(to, 'skills'), [name]));
 	if (skills.length > 0) {
-		results.push(copySkills(setup.skillsDir, path.join(to, 'skills'), skills));
+		results.push(skills.find(skill => skill.status === 'failed') ?? outcome('skills', skills.reduce((sum, skill) => sum + skill.added, 0), skills.reduce((sum, skill) => sum + skill.skipped, 0)));
 	}
 	const agents = chosenIds(choice, 'agents');
 	if (agents.length > 0) {

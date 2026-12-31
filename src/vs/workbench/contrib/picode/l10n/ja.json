@@ -4522,5 +4522,7 @@
 	"picodeImportCommands": "自分のコマンド",
 	"picodeImportFrom": "{0} から",
 	"picodeImportFromAssistantLead": "すべてのプロジェクト用に設定しているものです。",
-	"picodeLearnSkill": "このチャットから作る"
+	"picodeLearnSkill": "このチャットから作る",
+	"picodeImportOther": "ほかのアプリから",
+	"picodeImportOtherLead": "このコンピューターにあるものが表示されます。"
 }

@@ -34,7 +34,9 @@ const IMPORT_CATEGORIES = {
 };
 
 /** The other agents, by the name each one goes by. */
-const IMPORT_ASSISTANTS = { claude: 'Claude Code', codex: 'Codex', cursor: 'Cursor' };
+const IMPORT_ASSISTANTS = { claude: 'Claude Code', codex: 'Codex', cursor: 'Cursor', hermes: 'Hermes', zed: 'Zed', opencode: 'OpenCode', gemini: 'Gemini CLI', windsurf: 'Windsurf', copilot: 'GitHub Copilot' };
+/** The programs with a logo of their own in `media/`; the rest show their initial. */
+const IMPORT_LOGOS = new Set(['claude', 'codex', 'cursor', 'gemini', 'copilot']);
 
 const importView = {
 	/** `undefined` until the first scan answers. */
@@ -72,7 +74,8 @@ function importSources() {
 			const product = importView.requested.slice('vscode:'.length);
 			sources.push({ key: importView.requested, source: 'vscode', product, name: product === 'vscodium' ? 'VSCodium' : 'VS Code', catalog: { found: false, categories: [] } });
 		}
-		for (const entry of importView.catalog.assistants) {
+		// Only the programs on this computer, or the one that was asked for.
+		for (const entry of importView.catalog.assistants.filter(entry => entry.found || entry.source === importView.requested)) {
 			sources.push({ key: entry.source, source: entry.source, name: entry.name, catalog: entry });
 		}
 	}
@@ -313,6 +316,11 @@ function renderImportBody() {
 	);
 }
 
+/** A program's logo, or its initial when there is none to show. */
+function assistantLogo(id, name, className) {
+	return IMPORT_LOGOS.has(id) ? el('img', { class: className, src: `media/source-${id}.svg`, alt: '' }) : el('span', { class: `${className} is-initial`, text: name[0] });
+}
+
 function renderImportSource(source) {
 	const found = importTotalFound(source);
 	const active = source.key === importView.active;
@@ -320,7 +328,7 @@ function renderImportSource(source) {
 		? el('img', { class: 'imp-source-mark', src: 'media/picode.svg', alt: '' })
 		: source.source === 'vscode'
 			? el('span', { class: 'imp-source-emoji', text: '🖥️', 'aria-hidden': 'true' })
-			: el('span', { class: 'imp-source-mark' }, el('img', { class: 'imp-source-logo', src: `media/source-${source.source}.svg`, alt: '' }));
+			: el('span', { class: 'imp-source-mark', 'aria-hidden': 'true' }, assistantLogo(source.source, source.name, 'imp-source-logo'));
 	return el('button', {
 		class: `imp-source${active ? ' is-active' : ''}${found === 0 ? ' is-empty' : ''}`,
 		type: 'button',

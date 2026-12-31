@@ -4522,5 +4522,7 @@
 	"picodeImportCommands": "Your commands",
 	"picodeImportFrom": "From {0}",
 	"picodeImportFromAssistantLead": "What you have set up for all your projects.",
-	"picodeLearnSkill": "Learn from this chat"
+	"picodeLearnSkill": "Learn from this chat",
+	"picodeImportOther": "From other apps",
+	"picodeImportOtherLead": "You'll see the ones you have on this computer."
 }

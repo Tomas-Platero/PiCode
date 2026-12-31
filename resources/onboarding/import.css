@@ -132,6 +132,13 @@
 	height: 22px;
 }
 
+.imp-source-logo.is-initial {
+	display: grid;
+	place-items: center;
+	font-size: 17px;
+	font-weight: 700;
+}
+
 .imp-source-text {
 	display: flex;
 	flex-direction: column;

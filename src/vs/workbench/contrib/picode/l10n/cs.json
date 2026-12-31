@@ -4522,5 +4522,7 @@
 	"picodeImportCommands": "Vaše příkazy",
 	"picodeImportFrom": "Z {0}",
 	"picodeImportFromAssistantLead": "Co máte nastavené pro všechny své projekty.",
-	"picodeLearnSkill": "Naučit se z tohoto chatu"
+	"picodeLearnSkill": "Naučit se z tohoto chatu",
+	"picodeImportOther": "Z dalších aplikací",
+	"picodeImportOtherLead": "Uvidíte ty, které máte v tomto počítači."
 }

@@ -396,8 +396,11 @@ Si algo cambia en el proyecto, se actualiza la frase o se añade una nueva, pero
 * **Se enseña antes:** el borrador se abre al lado y se puede cambiar. Se guarda para todos los proyectos o solo para este, y nunca sin un clic ni encima de otra.
 * **Solo cuando se pide:** PiCode no crea skills por su cuenta. Detalle: [`docs/APRENDER-SKILLS.md`](docs/APRENDER-SKILLS.md) · decisión: ADR-067.
 
-### Traerlo todo de Claude Code, Codex y Cursor
+### Traerlo todo de otros programas
+>
+> *"añade más importas como hermes, zed, etc no?"* — 2026-12-31
 
+* **De Claude Code, Codex, Cursor, Hermes, Zed, OpenCode, Gemini CLI, Windsurf y GitHub Copilot:** solo salen los que hay en el ordenador.
 * **En *Settings › Import*,** cosa por cosa: instrucciones, skills, agentes, comandos y servidores MCP.
 * **Nunca los inicios de sesión,** y lo que ya hay en PiCode se queda. El otro programa no se toca.
 * **Un agente no gana permisos al llegar.** Detalle: [`docs/IMPORTAR.md`](docs/IMPORTAR.md) · decisión: ADR-068.

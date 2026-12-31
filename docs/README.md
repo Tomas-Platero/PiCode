@@ -33,7 +33,7 @@ The papers that decide **how everything fits together**. The owner's own words l
 | [GOAL-MODE.md](GOAL-MODE.md) | 🎯 `/goal`: PiCode works until it is done, with a step limit, pause and stop | EN |
 | [HELPER-MODELS.md](HELPER-MODELS.md) | 🧩 Auxiliary models: one for all the small tasks around the chats, or one for each | EN |
 | [APRENDER-SKILLS.md](APRENDER-SKILLS.md) | 💡 `/learn`: turning a chat into a skill | EN |
-| [IMPORTAR.md](IMPORTAR.md) | 📥 Importing from Claude Code, Codex, Cursor, VS Code and the terminal agent | EN |
+| [IMPORTAR.md](IMPORTAR.md) | 📥 Importing from Claude Code, Codex, Cursor, Hermes, Zed and other programs | EN |
 | [AGENT-PROFILES.md](AGENT-PROFILES.md) | 🧩 Gentle AI agent profiles and the profile used by each editor profile | EN |
 | [ARTEFACTOS.md](ARTEFACTOS.md) | 🖼️ The *Artifacts* page and share links (Pro) | EN |
 | [BIENESTAR.md](BIENESTAR.md) | 🌿 Breaks, quiet hours and the personal *Wellbeing* report | EN |

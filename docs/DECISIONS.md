@@ -2847,9 +2847,9 @@ conversation; the person sees it, can edit it and chooses where it goes. It neve
 
 **Date:** 2026-12-31 · **Status:** accepted, waiting for the owner's yes to go out
 
-> *"importar desde Claude Code, Codex y Cursor"*
+> *"importar desde Claude Code, Codex y Cursor"* · *"añade más importas como hermes, zed, etc no?"*
 
-**Context.** Claude Code, Codex and Cursor keep the same things in different shapes, with other tool names and permissions.
+**Context.** Claude Code, Codex, Cursor, Hermes, Zed, OpenCode, Gemini CLI, Windsurf and GitHub Copilot keep the same things in different shapes, with other tool names and permissions.
 
 **Decision.** Each thing is rewritten in PiCode's shape when it comes over. If a permission has no equivalent, the agent loses it. Their
 sign-ins are never read, and what Gentle AI manages in those programs isn't offered. Detail: [`IMPORTAR.md`](IMPORTAR.md).

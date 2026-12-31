@@ -4522,5 +4522,7 @@
 	"picodeImportCommands": "你的命令",
 	"picodeImportFrom": "來自 {0}",
 	"picodeImportFromAssistantLead": "你為所有專案設定好的內容。",
-	"picodeLearnSkill": "從這個聊天學習"
+	"picodeLearnSkill": "從這個聊天學習",
+	"picodeImportOther": "來自其他應用程式",
+	"picodeImportOtherLead": "會顯示你在這台電腦上已有的應用程式。"
 }

@@ -30,7 +30,7 @@ import { readEditorSettings, stripJsonComments, writeEditorSettings, type SetupP
  * - **Nothing throws on a bad source.** A missing or half-written profile is an empty catalog.
  */
 
-export type SourceId = 'pi' | 'vscode' | 'claude' | 'codex' | 'cursor';
+export type SourceId = 'pi' | 'vscode' | 'claude' | 'codex' | 'cursor' | 'hermes' | 'zed' | 'opencode' | 'gemini' | 'windsurf' | 'copilot';
 
 export interface CatalogItem {
 	/** Stable id the window sends back when the item is ticked. */

@@ -4522,5 +4522,7 @@
 	"picodeImportCommands": "Komutlarınız",
 	"picodeImportFrom": "Kaynak: {0}",
 	"picodeImportFromAssistantLead": "Tüm projeleriniz için ayarladıklarınız.",
-	"picodeLearnSkill": "Bu sohbetten öğren"
+	"picodeLearnSkill": "Bu sohbetten öğren",
+	"picodeImportOther": "Diğer uygulamalardan",
+	"picodeImportOtherLead": "Bu bilgisayarda bulunanları göreceksiniz."
 }

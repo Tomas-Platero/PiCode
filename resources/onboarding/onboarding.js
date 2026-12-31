@@ -254,6 +254,7 @@ const state = {
 	syncAvailable: false,
 	sync: { phase: 'idle', conflicts: [], error: undefined },
 	importSource: 'pi',
+	foundAssistants: [],
 	accountCancelled: false,
 	/** How the editor's own language went: `ready`, `offline`… (the backend's word), until it is known. */
 	languageOutcome: undefined,
@@ -1022,14 +1023,12 @@ function welcomeView() {
 		return [el('div', { class: 'welcome' },
 			robotMark(),
 			el('h1', { class: 'step-title', tabindex: '-1', text: t('bringTitle') }),
-			el('div', { class: 'setup-sources', role: 'radiogroup', 'aria-label': t('impSources') },
+			el('div', { class: `setup-sources${bringAssistants().length > 3 ? ' is-many' : ''}`, role: 'radiogroup', 'aria-label': t('impSources') },
 				[
 					{ id: 'pi', name: 'Pi', icon: 'media/source-pi.svg' },
 					{ id: 'vscode:code', name: 'VS Code', icon: 'media/source-vscode.svg' },
 					{ id: 'vscode:vscodium', name: 'VSCodium', icon: 'media/source-vscodium.svg' },
-					{ id: 'claude', name: 'Claude Code', icon: 'media/source-claude.svg' },
-					{ id: 'codex', name: 'Codex', icon: 'media/source-codex.svg' },
-					{ id: 'cursor', name: 'Cursor', icon: 'media/source-cursor.svg' },
+					...bringAssistants().map(id => ({ id, name: IMPORT_ASSISTANTS[id] })),
 				].map(source => el('button', {
 					type: 'button', key: source.id, role: 'radio', tabindex: state.importSource === source.id ? '0' : '-1', 'aria-checked': String(state.importSource === source.id),
 					class: `setup-source${state.importSource === source.id ? ' selected' : ''}`,
@@ -1038,14 +1037,14 @@ function welcomeView() {
 						const direction = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 0;
 						if (direction === 0) { return; }
 						event.preventDefault();
-						const ids = ['pi', 'vscode:code', 'vscode:vscodium', 'claude', 'codex', 'cursor'];
+						const ids = ['pi', 'vscode:code', 'vscode:vscodium', ...bringAssistants()];
 						state.importSource = ids[(ids.indexOf(source.id) + direction + ids.length) % ids.length];
 						render();
 						document.querySelector('.setup-source.selected')?.focus();
 					},
 				},
 					state.importSource === source.id ? el('span', { class: 'setup-source-check', 'aria-hidden': 'true', text: '✓' }) : undefined,
-					el('img', { class: `setup-source-icon${source.id === 'pi' ? ' source-pi' : ''}`, src: source.icon, alt: '' }),
+					source.icon ? el('img', { class: `setup-source-icon${source.id === 'pi' ? ' source-pi' : ''}`, src: source.icon, alt: '' }) : assistantLogo(source.id, source.name, 'setup-source-icon'),
 					el('span', { class: 'setup-source-name', text: source.name }),
 				)),
 			),
@@ -1216,8 +1215,28 @@ async function leaveCloud() {
 }
 
 /** Changing the page inside Welcome should be announced just like changing a step. */
+/** The agents to bring things from: the best known always, the others when they are on this computer. */
+function bringAssistants() {
+	return Object.keys(IMPORT_ASSISTANTS).filter((id, index) => index < 3 || state.foundAssistants.includes(id));
+}
+
+async function findMoreAssistants() {
+	try {
+		const answer = await command('importScan', {});
+		state.foundAssistants = ((answer.data ?? answer).assistants ?? []).filter(entry => entry.found).map(entry => entry.source);
+		if (state.welcomeStage === 'local' && bringAssistants().length > 3) {
+			render();
+		}
+	} catch {
+		// The best known ones are still there to choose.
+	}
+}
+
 function setWelcomeStage(stage) {
 	state.welcomeStage = stage;
+	if (stage === 'local') {
+		void findMoreAssistants();
+	}
 	render();
 	document.querySelector('.step.active .step-title')?.focus({ preventScroll: true });
 }

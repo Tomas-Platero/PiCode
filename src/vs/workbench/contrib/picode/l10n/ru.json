@@ -4522,5 +4522,7 @@
 	"picodeImportCommands": "Ваши команды",
 	"picodeImportFrom": "Из {0}",
 	"picodeImportFromAssistantLead": "То, что вы настроили для всех своих проектов.",
-	"picodeLearnSkill": "Создать из этого чата"
+	"picodeLearnSkill": "Создать из этого чата",
+	"picodeImportOther": "Из других приложений",
+	"picodeImportOtherLead": "Вы увидите те, что есть на этом компьютере."
 }

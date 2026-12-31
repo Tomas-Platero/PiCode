@@ -931,6 +931,29 @@ button.secondary.compact {
 	object-fit: contain;
 }
 
+.setup-sources.is-many {
+	width: min(100%, 520px);
+	gap: 10px;
+}
+
+.setup-sources.is-many .setup-source {
+	min-height: 96px;
+	gap: 8px;
+	padding: 12px 8px;
+}
+
+.setup-sources.is-many .setup-source-icon {
+	width: 32px;
+	height: 32px;
+}
+
+.setup-source-icon.is-initial {
+	display: grid;
+	place-items: center;
+	font-size: 26px;
+	font-weight: 700;
+}
+
 .setup-source-icon.source-pi {
 	filter: brightness(0) invert(1);
 }

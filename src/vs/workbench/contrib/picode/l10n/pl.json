@@ -4522,5 +4522,7 @@
 	"picodeImportCommands": "Twoje polecenia",
 	"picodeImportFrom": "Z {0}",
 	"picodeImportFromAssistantLead": "To, co masz ustawione dla wszystkich swoich projektów.",
-	"picodeLearnSkill": "Naucz się z tego czatu"
+	"picodeLearnSkill": "Naucz się z tego czatu",
+	"picodeImportOther": "Z innych aplikacji",
+	"picodeImportOtherLead": "Zobaczysz te, które masz na tym komputerze."
 }

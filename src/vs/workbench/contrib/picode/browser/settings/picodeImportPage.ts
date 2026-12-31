@@ -43,7 +43,7 @@ aiCustomizationManagementSectionRegistry.register({
 	label: localize('picodeImportLabel', "Import"),
 	icon: Codicon.cloudDownload,
 	description: localize('picodeImportDesc', "Bring your things over from {0}, {1}, {2}, {3} or your terminal agent.", CLAUDE, CODEX, CURSOR, VSCODE),
-	keywords: ['import', 'migrate', 'vs code', 'vscodium', 'pi', 'claude', 'codex', 'cursor', 'skills', 'agents', 'mcp', 'extensions', 'themes', 'keybindings', 'snippets', 'packages'],
+	keywords: ['import', 'migrate', 'vs code', 'vscodium', 'pi', 'claude', 'codex', 'cursor', 'hermes', 'zed', 'opencode', 'gemini', 'windsurf', 'copilot', 'skills', 'agents', 'mcp', 'extensions', 'themes', 'keybindings', 'snippets', 'packages'],
 	supportsHarness: () => true,
 	create: (instantiationService, container) => instantiationService.invokeFunction(accessor => {
 		const commandService = accessor.get(ICommandService);
@@ -90,6 +90,20 @@ aiCustomizationManagementSectionRegistry.register({
 					[Codicon.symbolColor, localize('picodeImportCodeThemes', "Themes")],
 					[Codicon.settingsGear, localize('picodeImportCodeSettings', "Settings")],
 					[Codicon.keyboard, localize('picodeImportCodeKeys', "Shortcuts and snippets")],
+				],
+			},
+			{
+				icon: Codicon.multipleWindows,
+				tone: 'other',
+				title: localize('picodeImportOther', "From other apps"),
+				lead: localize('picodeImportOtherLead', "You'll see the ones you have on this computer."),
+				items: [
+					[Codicon.robot, 'Hermes'],
+					[Codicon.edit, 'Zed'],
+					[Codicon.terminal, 'OpenCode'],
+					[Codicon.googleGemini, 'Gemini CLI'],
+					[Codicon.edit, 'Windsurf'],
+					[Codicon.copilot, 'GitHub Copilot'],
 				],
 			},
 		];

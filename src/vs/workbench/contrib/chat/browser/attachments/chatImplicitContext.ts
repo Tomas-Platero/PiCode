@@ -15,7 +15,7 @@ import { ICodeEditorService } from '../../../../../editor/browser/services/codeE
 import { isLocation, Location } from '../../../../../editor/common/languages.js';
 import { IConfigurationService } from '../../../../../platform/configuration/common/configuration.js';
 import { IWorkbenchContribution } from '../../../../common/contributions.js';
-import { EditorsOrder } from '../../../../common/editor.js';
+import { EditorsOrder, SideBySideEditor } from '../../../../common/editor.js';
 import { IEditorService } from '../../../../services/editor/common/editorService.js';
 import { getNotebookEditorFromEditorPane, INotebookEditor } from '../../../notebook/browser/notebookBrowser.js';
 import { WebviewEditor } from '../../../webviewPanel/browser/webviewEditor.js';
@@ -286,7 +286,9 @@ export class ChatImplicitContextContribution extends Disposable implements IWork
 				// existing values so the attachment bar stays visible.
 				// But when there's no active editor at all, clear the values.
 				const hasActiveEditor = !!this.editorService.activeEditor;
-				if (newValue !== undefined || !widget.input.implicitContext.hasValue || !hasActiveEditor) {
+				// PiCode: a file whose tab was closed is no longer what the person is looking at.
+				const closed = widget.input.implicitContext.values.some(context => URI.isUri(context.uri) && context.uri.scheme === Schemas.file && this.editorService.findEditors(context.uri, { supportSideBySide: SideBySideEditor.ANY }).length === 0);
+				if (newValue !== undefined || !widget.input.implicitContext.hasValue || !hasActiveEditor || closed) {
 					widget.input.implicitContext.setValues([{ value: newValue, isSelection }, { value: providerContext, isSelection: false }]);
 				}
 			} else {

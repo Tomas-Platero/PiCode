@@ -4,7 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 /**
- * Importing from Claude Code, Codex and Cursor, run against throwaway homes: what each one offers,
+ * Importing from the other programs with an agent, run against throwaway homes: what each one offers,
  * the shape it arrives in, and that nothing PiCode already has is replaced and no sign-in is read.
  */
 
@@ -26,6 +26,7 @@ registerHooks({
 
 const { agentFromMarkdown, applyAssistantImport, scanAssistant, withoutManagedBlocks } = await import('../src/import-assistants.ts');
 const { parseToml } = await import('../src/import-toml.ts');
+const { parseYaml } = await import('../src/import-yaml.ts');
 const { importApply, importScan } = await import('../src/onboarding-host.ts');
 
 function write(file: string, value: unknown): void {
@@ -177,15 +178,129 @@ test('TOML: strings, escapes, dotted keys; a bad line does not hide the rest', (
 	assert.deepEqual(parsed, { a: { b: 'x\tyA' }, c: 'C:\\dir', d: 'one two', t: { n: 1000, ok: [true, [1, 2], { k: 'v' }] } });
 });
 
-test('the setup host offers and imports the three programs', async () => {
+test('the setup host offers and imports every program', async () => {
 	const { to } = setup();
 	const paths = { profileDir: to } as any;
 	const seen: string[] = [];
 	const scanners = { pi: () => ({ source: 'pi' }) as any, vscode: () => [], assistant: ((id: string) => { seen.push(id); return { source: id } as any; }) as any };
-	assert.deepEqual(importScan(paths, undefined, undefined, undefined, scanners).assistants.map((entry: any) => entry.source), ['claude', 'codex', 'cursor']);
+	assert.deepEqual(importScan(paths, undefined, undefined, undefined, scanners).assistants.map((entry: any) => entry.source), ['claude', 'codex', 'cursor', 'hermes', 'zed', 'opencode', 'gemini', 'windsurf', 'copilot']);
 	const one = importScan(paths, undefined, 'codex', undefined, scanners);
 	assert.deepEqual([one.pi, one.vscode, one.assistants.map((entry: any) => entry.source)], [undefined, [], ['codex']]);
 	assert.deepEqual(importScan(paths, undefined, 'pi', undefined, scanners).assistants, []);
 	await assert.rejects(importApply(paths, { source: 'other', choice: {} }), /unknown import source/);
 	assert.deepEqual((await importApply(paths, { source: 'cursor', choice: {} })).categories, []);
+});
+
+test('Hermes: its own skills, what it knows about the person and its servers, and nothing it brings itself', () => {
+	const { home, to, roots } = setup();
+	const dir = join(home, '.hermes');
+	write(join(dir, 'memories', 'USER.md'), 'Likes short answers.\n§\nWorks in Madrid.');
+	write(join(dir, 'memories', 'MEMORY.md'), 'Its own notes');
+	write(join(dir, 'SOUL.md'), 'You are Hermes');
+	write(join(dir, '.env'), 'NEVER_READ=never-read');
+	write(join(dir, 'skills', '.bundled_manifest'), 'arxiv:abc\n');
+	write(join(dir, 'skills', 'research', 'arxiv', 'SKILL.md'), '---\nname: arxiv\n---\nTheirs');
+	write(join(dir, 'skills', 'research', 'mine', 'SKILL.md'), '---\nname: mine\ndescription: Mine\n---\nBody');
+	write(join(dir, 'skills', 'flat', 'SKILL.md'), '---\nname: flat\n---\nBody');
+	write(join(dir, 'config.yaml'), 'model: x\nmcp_servers:\n  files:\n    command: npx\n    args:\n    - -y\n    - "@scope/files"\n    env:\n      API_KEY: ${FILES_KEY}\n\n  web:\n    url: https://example.test/mcp\n    headers: {Authorization: "Bearer abc"}\n    enabled: false\napprovals:\n  mode: x\n');
+	const catalog = scanAssistant('hermes', to, roots);
+	assert.deepEqual(catalog.categories.map((category: any) => [category.id, category.count]), [['instructions', 2], ['skills', 2], ['mcp', 2]]);
+	assert.deepEqual(ids(catalog, 'skills').sort(), ['flat', 'mine']);
+	assert.deepEqual(catalog.categories[2].items.map((item: any) => item.secret === true), [false, true]);
+	applyAssistantImport({ id: 'hermes', to, roots, choice: { instructions: 'all', skills: ['mine', '../flat'], mcp: ['files', 'web'] } });
+	assert.match(text(to, 'skills', 'mine', 'SKILL.md'), /Body/);
+	assert.equal(existsSync(join(to, 'skills', 'flat')), false);
+	assert.deepEqual(JSON.parse(text(to, 'mcp.json')).mcpServers.web, { type: 'http', url: 'https://example.test/mcp', headers: { Authorization: 'Bearer abc' }, enabled: false });
+	assert.deepEqual(JSON.parse(text(to, 'mcp.json')).mcpServers.files.env, { API_KEY: '${FILES_KEY}' });
+	assert.ok(readdirSync(to).filter(name => name.endsWith('.md')).some(name => text(to, name).includes('- Works in Madrid.')));
+	const moved = setup();
+	write(join(moved.home, 'local', 'hermes', 'skills', 'mine', 'SKILL.md'), 'x');
+	assert.equal(scanAssistant('hermes', moved.to, { home: moved.home, platform: 'win32', env: { LOCALAPPDATA: join(moved.home, 'local') } }).categories.length, 1);
+});
+
+test('Zed: personal instructions and servers, in the old shape and the new one', () => {
+	const { home, to } = setup();
+	const roots = { home, platform: 'win32', env: { APPDATA: join(home, 'roaming') } };
+	write(join(home, 'roaming', 'Zed', 'AGENTS.md'), 'Be brief.');
+	write(join(home, 'roaming', 'Zed', 'settings.json'), '// Zed settings\n{ "context_servers": { "old": { "command": { "path": "node", "args": ["a.js"], "env": { "A": "1" } } }, "new": { "command": "node", "args": ["b.js"] }, "far": { "url": "https://example.test/mcp" }, "ext": { "settings": {} } } }');
+	const catalog = scanAssistant('zed', to, roots);
+	assert.deepEqual(catalog.categories.map((category: any) => category.id), ['instructions', 'mcp']);
+	assert.deepEqual(ids(catalog, 'mcp'), ['old', 'new', 'far']);
+	applyAssistantImport({ id: 'zed', to, roots, choice: { mcp: ['old'] } });
+	assert.deepEqual(JSON.parse(text(to, 'mcp.json')).mcpServers.old.env, { A: '1' });
+});
+
+test('OpenCode: both ways of writing servers, and agents keep their limits', () => {
+	const { home, to, roots } = setup();
+	const dir = join(home, '.config', 'opencode');
+	write(join(dir, 'opencode.json'), { mcp: { one: { type: 'local', command: ['npx', '-y', 'one'], environment: { ONE_KEY: '{env:ONE_KEY}' } }, hidden: { type: 'remote', url: 'https://example.test', headers: { Authorization: '{file:~/key}' } } } });
+	write(join(dir, 'opencode.jsonc'), '{ // new\n "mcp": { "servers": { "two": { "type": "remote", "url": "https://example.test/mcp", "disabled": true } } } }');
+	write(join(dir, 'commands', 'review.md'), '---\ndescription: Reviews\n---\nReview $ARGUMENTS');
+	const agent = (name: string, header: string) => write(join(dir, 'agents', `${name}.md`), `---\ndescription: ${name}\n${header}\n---\nWork.`);
+	agent('free', 'mode: subagent');
+	agent('main', 'mode: primary');
+	agent('v1', 'tools:\n  write: false\n  edit: false\n  bash: false');
+	agent('asks', 'permission:\n  edit: ask\n  bash:\n    "*": ask\n    "git diff": allow');
+	agent('v2', 'permissions:\n  - { action: "*", resource: "*", effect: deny }\n  - action: read\n    resource: "*"\n    effect: allow\n  - action: bash\n    resource: "git *"\n    effect: allow');
+	const catalog = scanAssistant('opencode', to, roots);
+	assert.deepEqual(ids(catalog, 'mcp'), ['one', 'two']);
+	assert.deepEqual(ids(catalog, 'commands'), ['review']);
+	assert.deepEqual(ids(catalog, 'agents'), ['asks', 'free', 'v1', 'v2']);
+	applyAssistantImport({ id: 'opencode', to, roots, choice: { agents: ['asks', 'free', 'v1', 'v2'], mcp: ['one'] } });
+	const tools = (name: string) => [...text(to, 'agents', `${name}.md`).matchAll(/^ {2}- (.+)$/gm)].map(match => match[1]);
+	assert.deepEqual(['asks', 'free', 'v1', 'v2'].map(tools), [['read', 'grep', 'find', 'ls'], [], ['read', 'grep', 'find', 'ls'], ['read']]);
+	assert.deepEqual(JSON.parse(text(to, 'mcp.json')).mcpServers.one.env, { ONE_KEY: '${ONE_KEY}' });
+});
+
+test('Gemini CLI: commands in TOML, its tool names and only the servers PiCode can reach', () => {
+	const { home, to, roots } = setup();
+	const dir = join(home, '.gemini');
+	write(join(dir, 'GEMINI.md'), 'Be kind.');
+	write(join(dir, 'oauth_creds.json'), { token: 'never-read' });
+	write(join(dir, 'commands', 'git', 'commit.toml'), 'description = "Writes it"\nprompt = """\nFrom !{git diff --staged} and @{docs/x.md}\n"""');
+	write(join(dir, 'commands', 'fix.toml'), 'prompt = "Fix {{args}}"');
+	write(join(dir, 'agents', 'auditor.md'), '---\nname: auditor\ntools:\n  - read_file\n  - grep_search\n---\nAudit.');
+	write(join(dir, 'agents', 'far.md'), '---\nname: far\nkind: remote\n---\nFar.');
+	write(join(dir, 'settings.json'), { mcpServers: { a: { command: 'node', args: ['a'], env: { A_KEY: '$A_KEY' } }, b: { httpUrl: 'https://example.test/mcp' }, sse: { url: 'https://example.test/sse' }, google: { httpUrl: 'https://example.test', authProviderType: 'google_credentials' } } });
+	const catalog = scanAssistant('gemini', to, roots);
+	assert.deepEqual([ids(catalog, 'commands'), ids(catalog, 'agents'), ids(catalog, 'mcp')], [['fix', 'git-commit'], ['auditor'], ['a', 'b']]);
+	assert.ok(!JSON.stringify(catalog).includes('never-read'));
+	applyAssistantImport({ id: 'gemini', to, roots, choice: { commands: ['fix', 'git-commit'], agents: ['auditor'], mcp: ['a', 'b'] } });
+	assert.equal(text(to, 'prompts', 'fix.md'), 'Fix $ARGUMENTS\n');
+	assert.match(text(to, 'prompts', 'git-commit.md'), /From \(the output of `git diff --staged`\) and \(the content of `docs\/x\.md`\)\n\n\$ARGUMENTS/);
+	assert.match(text(to, 'agents', 'auditor.md'), /tools:\n {2}- read\n {2}- grep\n---/);
+	assert.deepEqual(JSON.parse(text(to, 'mcp.json')).mcpServers.a.env, { A_KEY: '${A_KEY}' });
+});
+
+test('Windsurf and GitHub Copilot: their folders and their own names for things', () => {
+	const { home, to, roots } = setup();
+	const wind = join(home, '.codeium', 'windsurf');
+	write(join(wind, 'memories', 'global_rules.md'), 'Rule.');
+	write(join(wind, 'global_workflows', 'ship.md'), 'Ship it');
+	write(join(wind, 'mcp_config.json'), { mcpServers: { far: { serverUrl: 'https://example.test/mcp', headers: { 'X-Key': '${env:FAR}' } } } });
+	const windsurf = scanAssistant('windsurf', to, roots);
+	assert.deepEqual(windsurf.categories.map((category: any) => [category.id, category.count]), [['instructions', 1], ['commands', 1], ['mcp', 1]]);
+
+	const dir = join(home, '.copilot');
+	write(join(dir, 'config.json'), { token: 'never-read' });
+	write(join(dir, 'copilot-instructions.md'), 'One.');
+	write(join(dir, 'instructions', 'all.instructions.md'), '---\napplyTo: "**"\n---\nTwo.');
+	write(join(dir, 'instructions', 'ts.instructions.md'), '---\napplyTo: "**/*.ts"\n---\nThree.');
+	write(join(dir, 'agents', 'finder.agent.md'), '---\ndescription: Finds\ntools: ["search", "execute"]\n---\nFind.');
+	write(join(dir, 'agents', 'mute.agent.md'), '---\ndescription: No tools\ntools: []\n---\nTalk.');
+	write(join(dir, 'mcp-config.json'), { mcpServers: { local: { type: 'local', command: 'npx', args: ['x'], tools: ['*'] } } });
+	const copilot = scanAssistant('copilot', to, roots);
+	assert.deepEqual([copilot.categories[0].count, ids(copilot, 'agents'), ids(copilot, 'mcp')], [2, ['finder', 'mute'], ['local']]);
+	applyAssistantImport({ id: 'copilot', to, roots, choice: { agents: ['finder', 'mute'] } });
+	assert.match(text(to, 'agents', 'finder.md'), /tools:\n {2}- grep\n {2}- find\n {2}- bash\n---/);
+	assert.match(text(to, 'agents', 'mute.md'), /tools:\n {2}- read\n/);
+});
+
+test('YAML: what these programs write is read, and broken text never throws', () => {
+	assert.deepEqual(parseYaml('# c\na: 1\nb: "x: \\"y\\" # no"\nc: \'it\'\'s\' # yes\nd:\n  - one\n  - name: two\n    on: true\n  - [1, "a, b", {k: v}]\ne: |\n  l1\n    l2\n\n  l3\nf: >\n  one\n  two\ng: long text\n  goes on\nh: &x 1\ni: https://e.test:80/x\nj:\n- -y\n- "@a/b"\nk: ~\nl: {a: "b", c: [d]}\n__proto__:\n  bad: 1\n'), {
+		a: 1, b: 'x: "y" # no', c: 'it\'s', d: ['one', { name: 'two', on: true }, [1, 'a, b', { k: 'v' }]], e: 'l1\n  l2\n\nl3', f: 'one two', g: 'long text goes on', i: 'https://e.test:80/x', j: ['-y', '@a/b'], k: null, l: { a: 'b', c: ['d'] },
+	});
+	for (const broken of ['', ':', '- ', 'a: "open', 'a: [1, {', '\t\tx', 'a:\n -\n  -\n b', '}{', 'a: \'\'\'', '- a: [\n- b', 'a: |', `${'- '.repeat(500)}x`, `${'['.repeat(5000)}`, `a: ${'[{'.repeat(3000)}`]) {
+		assert.doesNotThrow(() => parseYaml(broken), broken.slice(0, 20));
+	}
 });

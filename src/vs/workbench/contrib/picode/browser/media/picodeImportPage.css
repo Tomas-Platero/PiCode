@@ -39,6 +39,10 @@
 	--picode-import-tone: #10a37f;
 }
 
+.picode-import-card.other {
+	--picode-import-tone: #3fb950;
+}
+
 .picode-import-card.cursor {
 	--picode-import-tone: #8b95a7;
 }

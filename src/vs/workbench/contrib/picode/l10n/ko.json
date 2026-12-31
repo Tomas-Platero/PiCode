@@ -4522,5 +4522,7 @@
 	"picodeImportCommands": "내 명령",
 	"picodeImportFrom": "{0}에서",
 	"picodeImportFromAssistantLead": "모든 프로젝트에 쓰려고 설정해 둔 것들이에요.",
-	"picodeLearnSkill": "이 채팅에서 배우기"
+	"picodeLearnSkill": "이 채팅에서 배우기",
+	"picodeImportOther": "다른 앱에서",
+	"picodeImportOtherLead": "이 컴퓨터에 있는 앱이 표시돼요."
 }
