@@ -40,7 +40,7 @@ class PicodeChatSound extends Disposable implements IWorkbenchContribution {
 				const before = mode;
 				mode = configurationService.getValue(CHAT_SOUND_SETTING);
 				if (before === 'off' && mode !== 'off' && this.hostService.hasFocus) {
-					void this.signalService.playSound(Sound.responseReceived1, false, AcknowledgeDocCommentsToken);
+					void this.signalService.playSound(Sound.picodeChatFinished, false, AcknowledgeDocCommentsToken);
 				}
 			}
 		}));
@@ -65,7 +65,7 @@ class PicodeChatSound extends Disposable implements IWorkbenchContribution {
 	private sound(moment: PicodeChatMoment): void {
 		const signal = moment === 'finished' ? AccessibilitySignal.chatResponseReceived : AccessibilitySignal.chatUserActionRequired;
 		if (soundAllowed(this.configurationService.getValue(CHAT_SOUND_SETTING), this.hostService.hasFocus) && !this.signalService.isSoundEnabled(signal)) {
-			void this.signalService.playSound(signal.sound.getSound(), false, AcknowledgeDocCommentsToken);
+			void this.signalService.playSound(moment === 'finished' ? Sound.picodeChatFinished : Sound.picodeChatNeedsYou, false, AcknowledgeDocCommentsToken);
 		}
 	}
 }

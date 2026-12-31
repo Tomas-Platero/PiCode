@@ -4114,6 +4114,8 @@ const handler: vscode.ChatRequestHandler = async (request, context, stream, toke
 			} finally {
 				waitingTurns.delete(waitingTurn);
 				answeringChats.delete(chat.turn);
+				// Its row moves up now, and out of Archived if it was there.
+				void vscode.commands.executeCommand('picode.mobile.refreshSessions');
 				chat.turn.activity = undefined;
 				chat.turnsWaiting--;
 				runningTurns--;

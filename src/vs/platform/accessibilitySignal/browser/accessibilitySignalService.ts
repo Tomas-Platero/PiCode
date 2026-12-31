@@ -345,6 +345,9 @@ export class Sound {
 	public static readonly chatUserActionRequired = Sound.register({ fileName: 'chatUserActionRequired.mp3' });
 	public static readonly codeActionTriggered = Sound.register({ fileName: 'codeActionTriggered.mp3' });
 	public static readonly codeActionApplied = Sound.register({ fileName: 'codeActionApplied.mp3' });
+	// PiCode's own (`picodeChatSound.ts`): always the same two, so they can be told apart.
+	public static readonly picodeChatFinished = Sound.register({ fileName: 'picodeChatFinished.mp3' });
+	public static readonly picodeChatNeedsYou = Sound.register({ fileName: 'picodeChatNeedsYou.mp3' });
 
 	private constructor(public readonly fileName: string) { }
 }

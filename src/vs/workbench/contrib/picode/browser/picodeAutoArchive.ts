@@ -101,8 +101,10 @@ class PicodeAutoArchive extends Disposable implements IWorkbenchContribution {
 		})), days, this.dates(BROUGHT_BACK_KEY), Date.now());
 		for (const key of old) {
 			quietlyArchived.add(key);
-			sessions.get(key)?.setArchived(true);
-			this.remember(AUTO_ARCHIVED_KEY, key, Date.now());
+			const session = sessions.get(key)!;
+			session.setArchived(true);
+			// The date it stopped at, not today's: the list rounds dates down, and any later one is news.
+			this.remember(AUTO_ARCHIVED_KEY, key, lastActivity(session));
 		}
 		if (old.length > 0) {
 			this.logService.info(`[picode] archived ${old.length} chats without activity for ${days} days`);
