@@ -1440,7 +1440,7 @@ export class ChatListItemRenderer extends Disposable implements ITreeRenderer<Ch
 
 		const isSystemInitiatedRequest = isRequestVM(element) && !!element.isSystemInitiated;
 
-		// PiCode: what the person wrote says so above its bubble (`picodeChatParts.css`).
+		// PiCode: the person's avatar goes above their bubble (`picodeChatYou.ts`); this is its name for screen readers.
 		if (isRequestVM(element) && !isSystemInitiatedRequest) {
 			templateData.value.dataset.picodeYou = localize('picodeChatYou', "You");
 		} else {
