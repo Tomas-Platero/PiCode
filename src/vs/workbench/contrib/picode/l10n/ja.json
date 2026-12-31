@@ -338,7 +338,7 @@
 	"picode.startup.starting": "起動中…",
 	"picode.startup.ready": "準備完了",
 	"picode.startup.failed": "起動できませんでした",
-	"picode.startup.waiting": "最初のチャットで起動します",
+	"picode.startup.waiting": "待機中",
 	"picode.startup.close": "閉じる",
 	"picode.startup.entry": "PiCode の起動",
 	"picode.nameInvalid": "名前に使えるのは英数字、ドット、ハイフン、アンダースコアです。",

@@ -338,7 +338,7 @@
 	"picode.startup.starting": "Başlatılıyor…",
 	"picode.startup.ready": "Hazır",
 	"picode.startup.failed": "Başlatılamadı",
-	"picode.startup.waiting": "İlk sohbetle başlar",
+	"picode.startup.waiting": "Beklemede",
 	"picode.startup.close": "Kapat",
 	"picode.startup.entry": "PiCode başlangıcı",
 	"picode.nameInvalid": "Ad harf, rakam, nokta, tire ve alt çizgi içerebilir.",

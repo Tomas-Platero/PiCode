@@ -338,7 +338,7 @@
 	"picode.startup.starting": "Avvio in corso…",
 	"picode.startup.ready": "Pronto",
 	"picode.startup.failed": "Impossibile avviare",
-	"picode.startup.waiting": "Parte con la prima chat",
+	"picode.startup.waiting": "In attesa",
 	"picode.startup.close": "Chiudi",
 	"picode.startup.entry": "Avvio di PiCode",
 	"picode.nameInvalid": "Il nome può contenere lettere, numeri, punti, trattini e trattini bassi.",

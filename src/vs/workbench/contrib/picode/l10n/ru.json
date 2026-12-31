@@ -338,7 +338,7 @@
 	"picode.startup.starting": "Запуск…",
 	"picode.startup.ready": "Готово",
 	"picode.startup.failed": "Не удалось запустить",
-	"picode.startup.waiting": "Запустится с первым чатом",
+	"picode.startup.waiting": "Ожидает",
 	"picode.startup.close": "Закрыть",
 	"picode.startup.entry": "Запуск PiCode",
 	"picode.nameInvalid": "Имя может содержать буквы, цифры, точки, дефисы и подчёркивания.",

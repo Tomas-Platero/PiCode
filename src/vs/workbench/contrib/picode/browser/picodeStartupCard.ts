@@ -77,7 +77,7 @@ function stateText(state: PartState): string {
 		case 'starting': return localize('picode.startup.starting', "Starting…");
 		case 'ready': return localize('picode.startup.ready', "Ready");
 		case 'failed': return localize('picode.startup.failed', "Couldn't start");
-		case 'waiting': return localize('picode.startup.waiting', "Starts with your first chat");
+		case 'waiting': return localize('picode.startup.waiting', "On standby");
 		case 'off': return '';
 	}
 }
@@ -148,6 +148,7 @@ class PicodeStartupCardContribution extends Disposable implements IWorkbenchCont
 			if (this.card !== undefined && !this.card.hidden && !this.finishing && !this.openedByUser) {
 				this.finish(status);
 			} else if (this.openedByUser) {
+				this.card?.classList.remove('is-starting', 'is-failed');
 				this.renderRows(status);
 			}
 			return;
@@ -155,7 +156,6 @@ class PicodeStartupCardContribution extends Disposable implements IWorkbenchCont
 
 		this.clearFinishTimer();
 		this.finishing = false;
-		this.openedByUser = false;
 		if (this.dismissed) {
 			return;
 		}
@@ -259,7 +259,8 @@ class PicodeStartupCardContribution extends Disposable implements IWorkbenchCont
 			if (refs === undefined) {
 				continue;
 			}
-			refs.row.hidden = state === 'off';
+			// A part nobody has used yet is no news: it only shows when the person opens the card.
+			refs.row.hidden = state === 'off' || state === 'waiting' && !this.openedByUser;
 			refs.row.className = `picode-startup-card-row is-${part} is-${state}`;
 			refs.state.textContent = stateText(state);
 			refs.icon.className = 'picode-startup-card-icon';

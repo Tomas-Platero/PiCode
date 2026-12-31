@@ -109,6 +109,11 @@
 	color: var(--vscode-descriptionForeground);
 }
 
+.picode-startup-card-name,
+.picode-startup-card-state {
+	white-space: nowrap;
+}
+
 .picode-startup-card-state {
 	color: var(--vscode-descriptionForeground);
 	white-space: nowrap;

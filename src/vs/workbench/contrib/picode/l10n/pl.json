@@ -338,7 +338,7 @@
 	"picode.startup.starting": "Uruchamianie…",
 	"picode.startup.ready": "Gotowe",
 	"picode.startup.failed": "Nie udało się uruchomić",
-	"picode.startup.waiting": "Uruchomi się z pierwszym czatem",
+	"picode.startup.waiting": "W gotowości",
 	"picode.startup.close": "Zamknij",
 	"picode.startup.entry": "Uruchamianie PiCode",
 	"picode.nameInvalid": "Nazwa może zawierać litery, cyfry, kropki, myślniki i podkreślenia.",

@@ -338,7 +338,7 @@
 	"picode.startup.starting": "Starting…",
 	"picode.startup.ready": "Ready",
 	"picode.startup.failed": "Couldn't start",
-	"picode.startup.waiting": "Starts with your first chat",
+	"picode.startup.waiting": "On standby",
 	"picode.startup.close": "Close",
 	"picode.startup.entry": "PiCode startup",
 	"picode.nameInvalid": "The name can have letters, numbers, dots, dashes and underscores.",

@@ -338,7 +338,7 @@
 	"picode.startup.starting": "Spouštění…",
 	"picode.startup.ready": "Připraveno",
 	"picode.startup.failed": "Nepodařilo se spustit",
-	"picode.startup.waiting": "Spustí se s prvním chatem",
+	"picode.startup.waiting": "V pohotovosti",
 	"picode.startup.close": "Zavřít",
 	"picode.startup.entry": "Spuštění PiCode",
 	"picode.nameInvalid": "Název může obsahovat písmena, číslice, tečky, pomlčky a podtržítka.",

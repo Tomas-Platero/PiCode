@@ -338,7 +338,7 @@
 	"picode.startup.starting": "正在啟動…",
 	"picode.startup.ready": "就緒",
 	"picode.startup.failed": "無法啟動",
-	"picode.startup.waiting": "會在你的第一個聊天時啟動",
+	"picode.startup.waiting": "待命中",
 	"picode.startup.close": "關閉",
 	"picode.startup.entry": "PiCode 啟動",
 	"picode.nameInvalid": "名稱可包含字母、數字、句點、連字號和底線。",

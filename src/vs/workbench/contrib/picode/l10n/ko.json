@@ -338,7 +338,7 @@
 	"picode.startup.starting": "시작 중…",
 	"picode.startup.ready": "준비됨",
 	"picode.startup.failed": "시작하지 못했어요",
-	"picode.startup.waiting": "첫 채팅에서 시작돼요",
+	"picode.startup.waiting": "대기 중",
 	"picode.startup.close": "닫기",
 	"picode.startup.entry": "PiCode 시작",
 	"picode.nameInvalid": "이름에는 글자, 숫자, 점, 대시, 밑줄을 쓸 수 있어요.",
