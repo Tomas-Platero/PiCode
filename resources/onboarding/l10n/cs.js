@@ -413,6 +413,7 @@
 	impLead: 'Vyberte přesně to, co chcete přenést do PiCode. Nic se nezmění, dokud nestisknete Importovat, a to, co už zde máte, se nikdy nenahradí.',
 	impClose: 'Zavřít',
 	impSources: 'Odkud importovat',
+	impOthers: 'Další aplikace',
 	impSourcePi: 'Váš agent v terminálu',
 	impFound: 'Nalezeno položek: {0}',
 	impNothingHere: 'Není co importovat',

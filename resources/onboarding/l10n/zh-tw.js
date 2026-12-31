@@ -413,6 +413,7 @@
 	impLead: '精確選擇要帶入 PiCode 的內容。在你按下「匯入」之前不會有任何變更，你已有的內容也不會被取代。',
 	impClose: '關閉',
 	impSources: '匯入來源',
+	impOthers: '其他應用程式',
 	impSourcePi: '你的終端機代理',
 	impFound: '找到 {0} 項',
 	impNothingHere: '沒有可匯入的內容',

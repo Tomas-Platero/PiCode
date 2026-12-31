@@ -413,6 +413,7 @@
 	impLead: 'Escolha exatamente o que quer trazer para o PiCode. Nada muda até você clicar em Importar, e o que você já tem aqui nunca é substituído.',
 	impClose: 'Fechar',
 	impSources: 'De onde importar',
+	impOthers: 'Outros aplicativos',
 	impSourcePi: 'Seu agente do terminal',
 	impFound: '{0} itens encontrados',
 	impNothingHere: 'Nada para importar',

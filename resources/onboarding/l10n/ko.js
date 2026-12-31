@@ -413,6 +413,7 @@
 	impLead: 'PiCode로 가져올 항목을 정확히 고르세요. 가져오기를 누르기 전에는 아무것도 바뀌지 않아요. 이미 있는 항목은 절대 대체되지 않아요.',
 	impClose: '닫기',
 	impSources: '가져올 위치',
+	impOthers: '다른 앱',
 	impSourcePi: '터미널 에이전트',
 	impFound: '{0}개 항목을 찾았어요',
 	impNothingHere: '가져올 항목이 없어요',

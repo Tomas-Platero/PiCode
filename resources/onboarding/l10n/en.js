@@ -414,6 +414,7 @@
 	impLead: 'Pick exactly what you want to bring into PiCode. Nothing changes until you press Import, and what you already have here is never replaced.',
 	impClose: 'Close',
 	impSources: 'Where to import from',
+	impOthers: 'Other apps',
 	impSourcePi: 'Your terminal agent',
 	impFound: '{0} items found',
 	impNothingHere: 'Nothing to import',

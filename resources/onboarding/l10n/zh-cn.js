@@ -413,6 +413,7 @@
 	impLead: '精确选择要带入 PiCode 的内容。在你点击“导入”之前不会有任何改变，你已有的内容也不会被替换。',
 	impClose: '关闭',
 	impSources: '导入来源',
+	impOthers: '其他应用',
 	impSourcePi: '你的终端智能体',
 	impFound: '找到 {0} 项',
 	impNothingHere: '没有可导入的内容',

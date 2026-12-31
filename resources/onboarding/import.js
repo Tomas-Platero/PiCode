@@ -35,6 +35,8 @@ const IMPORT_CATEGORIES = {
 
 /** The other agents, by the name each one goes by. */
 const IMPORT_ASSISTANTS = { claude: 'Claude Code', codex: 'Codex', cursor: 'Cursor', hermes: 'Hermes', zed: 'Zed', opencode: 'OpenCode', gemini: 'Gemini CLI', windsurf: 'Windsurf', copilot: 'GitHub Copilot' };
+/** Asked for from the first setup: whichever of the less common ones are on this computer. */
+const IMPORT_OTHERS = 'others';
 /** The programs with a logo of their own in `media/`; the rest show their initial. */
 const IMPORT_LOGOS = new Set(['claude', 'codex', 'cursor', 'gemini', 'copilot']);
 
@@ -211,7 +213,8 @@ async function scanImport() {
 		const sources = importSources();
 		const withItems = sources.find(source => source.catalog.found && importTotalFound(source) > 0);
 		if (!sources.some(source => source.key === importView.active) || (!importView.requested && importTotalFound(importActive()) === 0 && withItems)) {
-			importView.active = (withItems ?? sources[0]).key;
+			const others = importView.requested === IMPORT_OTHERS ? sources.find(source => source.source in IMPORT_ASSISTANTS && !['claude', 'codex', 'cursor'].includes(source.source)) : undefined;
+			importView.active = (others ?? withItems ?? sources[0]).key;
 		}
 	} catch (error) {
 		if (generation !== importView.scanGeneration || $('import-view').hidden) { return; }

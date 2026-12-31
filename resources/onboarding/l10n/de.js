@@ -413,6 +413,7 @@
 	impLead: 'Wähle genau aus, was du in PiCode übernehmen möchtest. Nichts ändert sich, bis du auf Importieren klickst, und was du hier schon hast, wird nie ersetzt.',
 	impClose: 'Schließen',
 	impSources: 'Woher importieren',
+	impOthers: 'Andere Programme',
 	impSourcePi: 'Dein Terminal-Agent',
 	impFound: '{0} Elemente gefunden',
 	impNothingHere: 'Nichts zu importieren',

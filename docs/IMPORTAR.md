@@ -4,7 +4,7 @@
 
 *Settings › Import*, the first-run wizard and *PiCode: Import…* open the same window. It offers, item by item, what PiCode doesn't
 have yet from the terminal agent, VS Code, VSCodium, **Claude Code, Codex, Cursor, Hermes, Zed, OpenCode, Gemini CLI, Windsurf
-and GitHub Copilot**. Only the programs on this computer are listed.
+and GitHub Copilot**. Only the programs on this computer are listed. The first setup looks for them after *Other apps* is chosen, never before.
 
 ## What comes from each one
 

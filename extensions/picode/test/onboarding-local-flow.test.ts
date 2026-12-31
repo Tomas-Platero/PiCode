@@ -84,6 +84,24 @@ test('continuing without an account offers local import without scanning until r
 	await page.getByRole('button', { name: 'Continue', exact: true }).click();
 	assert.equal(await page.locator('.imp-source.is-active strong').textContent(), 'VSCodium');
 	await page.locator('.imp-close').click();
+	// The less common programs: looked for only when chosen, and only those found are shown.
+	await page.evaluate(() => { (window as any).deferScans = true; (window as any).calls = []; });
+	await page.getByRole('radio', { name: 'Other apps', exact: true }).click();
+	assert.equal(await page.evaluate(() => (window as any).calls.length), 0);
+	await page.getByRole('button', { name: 'Continue', exact: true }).click();
+	await page.waitForFunction(() => (window as any).pending.length === 1);
+	await page.evaluate(() => {
+		const mock = window as any;
+		const has = (source: string, name: string, found: boolean) => ({ source, name, found, categories: found ? [{ id: 'skills', count: 1, items: [{ id: 'a', label: 'a' }] }] : [] });
+		mock.pending[0].resolve({ ok: true, data: { pi: { found: true, categories: [] }, vscode: [], assistants: [has('claude', 'Claude Code', true), has('hermes', 'Hermes', true), has('zed', 'Zed', false)] } });
+		mock.pending = [];
+		mock.deferScans = false;
+	});
+	await page.waitForFunction(() => document.querySelector('.imp-source.is-active strong')?.textContent === 'Hermes');
+	await page.evaluate(() => { (window as any).completed = 0; });
+	assert.equal(await page.evaluate(() => (window as any).calls[0].payload.source), undefined);
+	assert.equal(await page.locator('.imp-source', { hasText: 'Zed' }).count(), 0);
+	await page.locator('.imp-close').click();
 	await page.getByRole('radio', { name: 'Pi', exact: true }).click();
 	await page.getByRole('button', { name: 'Continue', exact: true }).click();
 	await page.getByRole('checkbox', { name: 'Preferences' }).check();

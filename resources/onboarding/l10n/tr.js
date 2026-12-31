@@ -413,6 +413,7 @@
 	impLead: 'PiCode\'a tam olarak neyi getirmek istediğinizi seçin. İçe Aktar\'a basıncaya kadar hiçbir şey değişmez ve burada zaten sahip olduklarınızın yerine hiçbir şey geçmez.',
 	impClose: 'Kapat',
 	impSources: 'Nereden içe aktarılsın',
+	impOthers: 'Diğer uygulamalar',
 	impSourcePi: 'Terminal ajanın',
 	impFound: '{0} öğe bulundu',
 	impNothingHere: 'İçe aktarılacak bir şey yok',

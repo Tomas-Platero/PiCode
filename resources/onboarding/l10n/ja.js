@@ -413,6 +413,7 @@
 	impLead: 'PiCode に取り込むものを細かく選べます。「インポート」を押すまで何も変わらず、すでにあるものが置き換えられることもありません。',
 	impClose: '閉じる',
 	impSources: 'インポート元',
+	impOthers: 'ほかのアプリ',
 	impSourcePi: 'ターミナルのエージェント',
 	impFound: '{0} 件見つかりました',
 	impNothingHere: 'インポートするものはありません',
