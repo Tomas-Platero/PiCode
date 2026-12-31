@@ -18,7 +18,7 @@ import { localize } from '../../../../../nls.js';
 import { ICommandService } from '../../../../../platform/commands/common/commands.js';
 import { ConfigurationTarget, IConfigurationService } from '../../../../../platform/configuration/common/configuration.js';
 import { IKeybindingService } from '../../../../../platform/keybinding/common/keybinding.js';
-import { IAICustomizationItemsModel } from '../../../chat/browser/aiCustomization/aiCustomizationItemsModel.js';
+import { filterVisibleSectionItems, IAICustomizationItemsModel } from '../../../chat/browser/aiCustomization/aiCustomizationItemsModel.js';
 import { AICustomizationManagementSection } from '../../../chat/common/aiCustomizationWorkspaceService.js';
 import { ILanguageModelsService } from '../../../chat/common/languageModels.js';
 import { instructionCount } from '../picodeInstructionsData.js';
@@ -40,8 +40,10 @@ const MCP_SERVERS_SETTING = 'picode.mcp.servers';
 const DEFAULT_MODEL_SETTING = 'chat.defaultModel';
 const BACKUP_MODELS_SETTING = 'picode.chat.backupModels';
 
-const ON = localize('picodePrefOn', "On");
 const OFF = localize('picodePrefOff', "Off");
+/** For memory and code review: several languages need the word to agree with them. */
+const FEATURE_ON = localize('picodeAgentFeatureOn', "On");
+const FEATURE_OFF = localize('picodeAgentFeatureOff', "Off");
 
 /** The memory check as the connector sums it up (`memory-client.ts`, `memoryDoctorSummary`). */
 interface IMemoryCheckSummary {
@@ -211,7 +213,7 @@ const AGENT = {
 	context: localize('picodeAgentContext', "Editor context"),
 	summarize: localize('picodeSummarizeAtSetting', "Summarize long chats"),
 	permissions: localize('picodeGentlePermissions', "Permissions for new chats"),
-	skills: localize('picodeSyncPartSkills', "Skills"),
+	skills: localize('picodeAgentSkills', "Skills"),
 	mcp: localize('picodeSyncPartMcp', "MCP servers"),
 	tools: localize('picodePrefTools', "Tools"),
 	computer: localize('picodeComputerSetting', "Control of the computer"),
@@ -303,10 +305,10 @@ registerPage({
 			icon: Codicon.database,
 			keywords: 'engram remember',
 			value: () => configurationService.getValue<boolean>('picode.memory.enabled') !== true
-				? OFF
+				? FEATURE_OFF
 				: configurationService.getValue<boolean>('picode.memory.confirmSave') === true
 					? localize('picodeAgentMemoryAsks', "On, asks before saving")
-					: ON,
+					: FEATURE_ON,
 			watchKeys: ['picode.memory.enabled', 'picode.memory.confirmSave'],
 			build: () => buildMemory(page, commandService),
 		});
@@ -404,7 +406,7 @@ registerPage({
 		page.group(localize('picodeAgentGroupAlone', "How it works on its own"));
 		const agents = page.linkRow({ name: AGENT.agents, description: localize('picodePrefProfilesDesc', "Which model each agent uses."), icon: Codicon.organization, keywords: 'gentle profile models subagents' }, openPage(AICustomizationManagementSection.Agents));
 		page.register(autorun(reader => {
-			const ready = items.getItems(AICustomizationManagementSection.Agents).read(reader).filter(item => !item.disabled).length;
+			const ready = filterVisibleSectionItems(AICustomizationManagementSection.Agents, items.getItems(AICustomizationManagementSection.Agents).read(reader)).filter(item => !item.disabled).length;
 			agents.setValue(ready === 0 ? '' : localize('picodeAgentAgentsReady', "{0} ready", ready));
 		}));
 		repaintGentle.push(page.customSwitchRow(
@@ -421,7 +423,7 @@ registerPage({
 			description: localize('picodeReviewDesc', "Before PiCode calls an important change done, a second agent checks it and shows you what it finds."),
 			icon: Codicon.checklist,
 			keywords: 'review code rdd project reviewers models',
-			value: () => reviewOn ? ON : OFF,
+			value: () => reviewOn ? FEATURE_ON : FEATURE_OFF,
 			build: () => buildReviewCard(page, commandService, on => {
 				reviewOn = on;
 				paintReview();
@@ -550,11 +552,20 @@ function buildModels(page: PicodeSettingsPage, services: { readonly commandServi
 	});
 
 	const none = localize('picodeBackupModelNone', "None");
-	const backups = () => configurationService.getValue<string[]>(BACKUP_MODELS_SETTING) ?? [];
+	// What was just picked counts at once: the second choice can come before the first one is stored.
+	let picked: string[] | undefined;
+	const backups = () => picked ?? configurationService.getValue<string[]>(BACKUP_MODELS_SETTING) ?? [];
 	const setBackup = (position: number, value: string, saved: HTMLElement) => {
 		const next = [backups()[0] ?? '', backups()[1] ?? ''];
 		next[position] = value;
-		void configurationService.updateValue(BACKUP_MODELS_SETTING, next.filter(ref => ref.length > 0), ConfigurationTarget.USER).then(() => page.markSaved(saved));
+		const refs = picked = next.filter(ref => ref.length > 0);
+		paints.forEach(paint => paint());
+		void configurationService.updateValue(BACKUP_MODELS_SETTING, refs, ConfigurationTarget.USER).then(() => page.markSaved(saved)).finally(() => {
+			if (picked === refs) {
+				picked = undefined;
+				paints.forEach(paint => paint());
+			}
+		});
 	};
 	paints.push(page.valueRow({
 		id: 'backup',
