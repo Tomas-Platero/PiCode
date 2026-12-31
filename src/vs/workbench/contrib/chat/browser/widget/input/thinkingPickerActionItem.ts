@@ -20,6 +20,7 @@ import { IActionWidgetDropdownAction, IActionWidgetDropdownActionProvider } from
 import { IKeybindingService } from '../../../../../../platform/keybinding/common/keybinding.js';
 import { ITelemetryService } from '../../../../../../platform/telemetry/common/telemetry.js';
 import { IQuickInputService, IQuickPickItem } from '../../../../../../platform/quickinput/common/quickInput.js';
+import { registerIcon } from '../../../../../../platform/theme/common/iconRegistry.js';
 import { CHAT_CATEGORY } from '../../actions/chatActions.js';
 import { ChatContextKeys } from '../../../common/actions/chatContextKeys.js';
 import { ChatAgentLocation } from '../../../common/constants.js';
@@ -36,6 +37,9 @@ export const THINKING_LEVELS = ['off', 'minimal', 'low', 'medium', 'high', 'xhig
 
 export const OpenThinkingPickerActionId = 'workbench.action.chat.openThinkingPicker';
 
+/** Its own icon: in a narrow chat it stands next to the model's, with no text to tell them apart. */
+const thinkingLevelIcon = registerIcon('chat-thinking-level', Codicon.lightbulb, localize('chatThinkingLevelIcon', "Icon of the thinking level in the chat."));
+
 /**
  * Opens the thinking-level picker for pi. Writes the user-level
  * `picode.pi.thinkingLevel` setting; the connector applies it on the next
@@ -51,7 +55,7 @@ export class OpenThinkingPickerAction extends Action2 {
 			tooltip: localize('setThinkingLevel', "Set Thinking Level"),
 			category: CHAT_CATEGORY,
 			f1: false,
-			icon: Codicon.sparkle,
+			icon: thinkingLevelIcon,
 			precondition: ChatContextKeys.enabled,
 			menu: {
 				id: MenuId.ChatInput,
@@ -216,7 +220,7 @@ export class ThinkingPickerActionItem extends ChatInputPickerActionViewItem {
 		const level = toThinkingLevel(this._configurationService.getValue<string | undefined>(PICODE_THINKING_LEVEL_SETTING));
 		const display = level ? capitalize(level) : localize('thinkingLevel.default', "Default");
 
-		const parts: (HTMLElement | string)[] = [...renderLabelWithIcons(`$(${Codicon.sparkle.id})`)];
+		const parts: (HTMLElement | string)[] = [...renderLabelWithIcons(`$(${thinkingLevelIcon.id})`)];
 		// Only the icon in a compact layout, and in a narrow chat (the Editor layout's side panel),
 		// so the chips that toggle something - Plan above all - keep their room in the bar.
 		const collapsed = this.pickerOptions.compact.get() || this.pickerOptions.narrow?.get() === true;
