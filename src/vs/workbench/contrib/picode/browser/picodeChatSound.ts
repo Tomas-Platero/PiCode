@@ -48,13 +48,17 @@ class PicodeChatSound extends Disposable implements IWorkbenchContribution {
 
 	private follow(model: IChatModel): IDisposable {
 		let before: PicodeChatProgress | undefined;
+		let activeSince = 0;
 		return autorun(reader => {
 			const now: PicodeChatProgress = {
 				active: model.hasActiveRequest.read(reader),
 				needsInput: model.requestNeedsInput.read(reader) !== undefined,
 				stopped: model.lastRequest?.response?.isCanceled === true,
 			};
-			const moment = before === undefined ? undefined : chatMoment(before, now);
+			if (now.active && !before?.active) {
+				activeSince = Date.now();
+			}
+			const moment = before === undefined ? undefined : chatMoment(before, now, Date.now() - activeSince);
 			before = now;
 			if (moment !== undefined) {
 				this.sound(moment);

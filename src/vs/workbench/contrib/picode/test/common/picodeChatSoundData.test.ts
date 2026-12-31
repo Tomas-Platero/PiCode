@@ -13,16 +13,20 @@ suite('PiCode chat sound', () => {
 	const asking = { ...working, needsInput: true };
 
 	test('it sounds when an answer ends and when a question appears', () => {
-		assert.strictEqual(chatMoment(working, idle), 'finished');
-		assert.strictEqual(chatMoment(working, asking), 'needsYou');
+		assert.strictEqual(chatMoment(working, idle, 5_000), 'finished');
+		assert.strictEqual(chatMoment(working, asking, 5_000), 'needsYou');
 	});
 
 	test('nothing else sounds', () => {
-		assert.strictEqual(chatMoment(idle, working), undefined);
-		assert.strictEqual(chatMoment(asking, working), undefined);
-		assert.strictEqual(chatMoment(asking, asking), undefined);
-		assert.strictEqual(chatMoment(working, { ...idle, stopped: true }), undefined);
-		assert.strictEqual(chatMoment(idle, { ...idle, needsInput: true }), undefined, 'an old chat reopened');
+		assert.strictEqual(chatMoment(idle, working, 5_000), undefined);
+		assert.strictEqual(chatMoment(asking, working, 5_000), undefined);
+		assert.strictEqual(chatMoment(asking, asking, 5_000), undefined);
+		assert.strictEqual(chatMoment(working, { ...idle, stopped: true }, 5_000), undefined);
+		assert.strictEqual(chatMoment(idle, { ...idle, needsInput: true }, 5_000), undefined, 'an old chat reopened');
+	});
+
+	test('opening an old chat is silent', () => {
+		assert.strictEqual(chatMoment({ active: true, needsInput: false, stopped: false }, { active: false, needsInput: false, stopped: false }, 3), undefined);
 	});
 
 	test('the setting decides with the window', () => {
