@@ -11,6 +11,7 @@
 import '../media/picodeUpdatesPage.css';
 import * as DOM from '../../../../../base/browser/dom.js';
 import { renderIcon } from '../../../../../base/browser/ui/iconLabel/iconLabels.js';
+import { timeout } from '../../../../../base/common/async.js';
 import { Codicon } from '../../../../../base/common/codicons.js';
 import { fromNow } from '../../../../../base/common/date.js';
 import { DisposableStore } from '../../../../../base/common/lifecycle.js';
@@ -74,9 +75,14 @@ registerPage({
 		let closed = false;
 		page.register({ dispose: () => { closed = true; } });
 
-		const readAgent = async (failed = false): Promise<void> => {
+		const readAgent = async (failed = false, justChecked = false): Promise<void> => {
 			try {
 				agent = await commandService.executeCommand<IAgentStatus>(STATUS_DATA_COMMAND);
+				if (justChecked && !failed && !agent?.updates) {
+					// Right after an update, the answer of the check can take a moment to be stored.
+					await timeout(1000);
+					agent = await commandService.executeCommand<IAgentStatus>(STATUS_DATA_COMMAND);
+				}
 			} catch {
 				failed = true;
 			}
@@ -98,7 +104,7 @@ registerPage({
 			} catch {
 				failed = true;
 			}
-			await readAgent(failed);
+			await readAgent(failed, true);
 		};
 
 		const updateExtensions = async (): Promise<void> => {
@@ -130,7 +136,7 @@ registerPage({
 					} catch {
 						failed = true;
 					}
-					await readAgent(failed);
+					await readAgent(failed, true);
 				})(),
 				(async () => {
 					try {
