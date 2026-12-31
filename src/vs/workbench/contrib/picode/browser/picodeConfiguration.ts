@@ -45,6 +45,7 @@ import './picodeChatFiles.js';
 import './picodeChatProfileChip.js';
 import './picodeChatPlanChip.js';
 import './picodeChatGoalBar.js';
+import './picodeLearnSkill.js';
 import './picodePlugins.js';
 import './picodeConnectors.js';
 import './picodeChatEnhance.js';

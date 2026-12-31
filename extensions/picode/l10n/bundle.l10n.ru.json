@@ -917,5 +917,17 @@
 	"You have no skills to review yet.": "У вас пока нет навыков для обзора.",
 	"Reviewing your skills…": "Просматриваю ваши навыки…",
 	"Skill review": "Обзор навыков",
-	"PiCode could not review your skills: {0}": "PiCode не удалось просмотреть ваши навыки: {0}"
+	"PiCode could not review your skills: {0}": "PiCode не удалось просмотреть ваши навыки: {0}",
+	"Turn what you did in this chat into a skill": "Превратить сделанное в этом чате в навык",
+	"[what to learn]": "[чему научиться]",
+	"Save “{0}” as a skill? You can edit it first.": "Сохранить «{0}» как навык? Перед этим его можно изменить.",
+	"Save for all projects": "Сохранить для всех проектов",
+	"Save for this project": "Сохранить для этого проекта",
+	"Turn what we did in this chat into a skill I can use again.": "Преврати то, что мы сделали в этом чате, в навык, который можно использовать снова.",
+	"Turn this into a skill I can use again: {0}": "Преврати это в навык, который можно использовать снова: {0}",
+	"Preparing the skill…": "Навык готовится…",
+	"Skill saved: {0}": "Навык сохранён: {0}",
+	"The skill was not saved": "Навык не сохранён",
+	"$(edit) Open the skill": "$(edit) Открыть навык",
+	"There is nothing to learn from yet. Do the task in this chat first, or write what PiCode should learn after `/learn`.": "Здесь пока нечему учиться. Сначала выполните задачу в этом чате или напишите после `/learn`, чему PiCode должен научиться."
 }

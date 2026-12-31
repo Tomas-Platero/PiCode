@@ -764,7 +764,7 @@
 	"picodeImportCodeKeys": "Scorciatoie e snippet",
 	"picodeImportCodeSettings": "Impostazioni",
 	"picodeImportCodeThemes": "Temi",
-	"picodeImportDesc": "Porta con te le tue cose da PiCode o da {0}.",
+	"picodeImportDesc": "Porta con te le tue cose da {0}, {1}, {2}, {3} o dal tuo agente del terminale.",
 	"picodeImportFromPi": "Da PiCode",
 	"picodeImportFromPiLead": "Il PiCode che usi nel terminale.",
 	"picodeImportFromVSCode": "Da {0} o {1}",
@@ -4516,5 +4516,11 @@
 	"picodePm.descriptionFailed": "Non è stato possibile scrivere la descrizione. Controlla il modello e riprova.",
 	"picodeReadAloudFailed": "PiCode non è riuscito a leggerlo ad alta voce. Controlla che sul computer sia installata una voce.",
 	"picodeFindSkill": "Trova una skill…",
-	"picodeReviewSkills": "Controlla le mie skill"
+	"picodeReviewSkills": "Controlla le mie skill",
+	"picodeAttach.learn": "Impara una skill da questa chat",
+	"picode.skills.learn": "Impara una skill da questa chat",
+	"picodeImportCommands": "I tuoi comandi",
+	"picodeImportFrom": "Da {0}",
+	"picodeImportFromAssistantLead": "Quello che hai preparato per tutti i tuoi progetti.",
+	"picodeLearnSkill": "Impara da questa chat"
 }

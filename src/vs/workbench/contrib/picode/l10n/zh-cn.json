@@ -764,7 +764,7 @@
 	"picodeImportCodeKeys": "快捷键和代码片段",
 	"picodeImportCodeSettings": "设置",
 	"picodeImportCodeThemes": "主题",
-	"picodeImportDesc": "把你在 PiCode 或 {0} 里的东西带过来吧。",
+	"picodeImportDesc": "把你在 {0}、{1}、{2}、{3} 或终端智能体里的东西带过来吧。",
 	"picodeImportFromPi": "来自 PiCode",
 	"picodeImportFromPiLead": "你在终端里使用的 PiCode。",
 	"picodeImportFromVSCode": "来自 {0} 或 {1}",
@@ -4516,5 +4516,11 @@
 	"picodePm.descriptionFailed": "没能写出说明。请检查模型后重试。",
 	"picodeReadAloudFailed": "PiCode 无法朗读这段内容。请检查电脑上是否安装了语音。",
 	"picodeFindSkill": "查找技能…",
-	"picodeReviewSkills": "检查我的技能"
+	"picodeReviewSkills": "检查我的技能",
+	"picodeAttach.learn": "从这个聊天学习技能",
+	"picode.skills.learn": "从这个聊天学习技能",
+	"picodeImportCommands": "你的命令",
+	"picodeImportFrom": "来自 {0}",
+	"picodeImportFromAssistantLead": "你为所有项目设置好的内容。",
+	"picodeLearnSkill": "从这个聊天学习"
 }

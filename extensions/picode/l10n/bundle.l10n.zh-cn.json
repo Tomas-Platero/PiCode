@@ -917,5 +917,17 @@
 	"You have no skills to review yet.": "你还没有可检查的技能。",
 	"Reviewing your skills…": "正在检查你的技能…",
 	"Skill review": "技能检查",
-	"PiCode could not review your skills: {0}": "PiCode 无法检查你的技能：{0}"
+	"PiCode could not review your skills: {0}": "PiCode 无法检查你的技能：{0}",
+	"Turn what you did in this chat into a skill": "把你在这个聊天里做的事变成技能",
+	"[what to learn]": "[要学什么]",
+	"Save “{0}” as a skill? You can edit it first.": "要把“{0}”保存为技能吗？保存前可以先修改。",
+	"Save for all projects": "保存到所有项目",
+	"Save for this project": "保存到此项目",
+	"Turn what we did in this chat into a skill I can use again.": "把我们在这个聊天里做的事变成我以后还能用的技能。",
+	"Turn this into a skill I can use again: {0}": "把这个变成我以后还能用的技能：{0}",
+	"Preparing the skill…": "正在准备技能…",
+	"Skill saved: {0}": "技能已保存：{0}",
+	"The skill was not saved": "技能没有保存",
+	"$(edit) Open the skill": "$(edit) 打开技能",
+	"There is nothing to learn from yet. Do the task in this chat first, or write what PiCode should learn after `/learn`.": "这里还没有可以学的内容。请先在这个聊天里完成任务，或在 `/learn` 后面写下要 PiCode 学什么。"
 }

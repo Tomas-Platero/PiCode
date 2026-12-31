@@ -30,7 +30,7 @@ import { readEditorSettings, stripJsonComments, writeEditorSettings, type SetupP
  * - **Nothing throws on a bad source.** A missing or half-written profile is an empty catalog.
  */
 
-export type SourceId = 'pi' | 'vscode';
+export type SourceId = 'pi' | 'vscode' | 'claude' | 'codex' | 'cursor';
 
 export interface CatalogItem {
 	/** Stable id the window sends back when the item is ticked. */
@@ -43,6 +43,8 @@ export interface CatalogItem {
 	readonly description?: string;
 	/** A small picture before the label, as a data URI: an extension's own icon. */
 	readonly icon?: string;
+	/** True when the item carries a key or password of its own: the row says so. */
+	readonly secret?: boolean;
 }
 
 export interface CatalogCategory {
@@ -99,12 +101,12 @@ function readJsonValue(file: string): unknown {
 	}
 }
 
-function readJsonObject(file: string): Record<string, unknown> | undefined {
+export function readJsonObject(file: string): Record<string, unknown> | undefined {
 	const value = readJsonValue(file);
 	return typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : undefined;
 }
 
-function isDirectory(target: string): boolean {
+export function isDirectory(target: string): boolean {
 	try {
 		return statSync(target).isDirectory();
 	} catch {
@@ -112,7 +114,7 @@ function isDirectory(target: string): boolean {
 	}
 }
 
-function listDirectory(dir: string): string[] {
+export function listDirectory(dir: string): string[] {
 	try {
 		return readdirSync(dir);
 	} catch {
@@ -132,22 +134,22 @@ function countFiles(dir: string): number {
 	}
 }
 
-function writeJson(file: string, value: unknown): void {
+export function writeJson(file: string, value: unknown): void {
 	mkdirSync(path.dirname(file), { recursive: true });
 	writeFileSync(file, `${JSON.stringify(value, undefined, '\t')}\n`);
 }
 
-function chosenIds(choice: ImportChoice, category: string): readonly string[] {
+export function chosenIds(choice: ImportChoice, category: string): readonly string[] {
 	const picked = choice[category];
 	return Array.isArray(picked) ? picked : [];
 }
 
-function isWhole(choice: ImportChoice, category: string): boolean {
+export function isWhole(choice: ImportChoice, category: string): boolean {
 	return choice[category] === 'all';
 }
 
 /** Merges `patch` into `target` without replacing a key `target` already has. */
-function addMissing(target: Record<string, unknown>, patch: Record<string, unknown>): { added: number; skipped: number } {
+export function addMissing(target: Record<string, unknown>, patch: Record<string, unknown>): { added: number; skipped: number } {
 	let added = 0;
 	let skipped = 0;
 	for (const [key, value] of Object.entries(patch)) {
@@ -161,12 +163,12 @@ function addMissing(target: Record<string, unknown>, patch: Record<string, unkno
 	return { added, skipped };
 }
 
-function outcome(category: string, added: number, skipped: number, reason?: string): CategoryOutcome {
+export function outcome(category: string, added: number, skipped: number, reason?: string): CategoryOutcome {
 	const status: OutcomeStatus = added === 0 && skipped === 0 ? 'nothing' : skipped > 0 && added > 0 ? 'partial' : added > 0 ? 'done' : 'nothing';
 	return { category, status, added, skipped, ...(reason !== undefined ? { reason } : {}) };
 }
 
-function failed(category: string, reason: string): CategoryOutcome {
+export function failed(category: string, reason: string): CategoryOutcome {
 	return { category, status: 'failed', added: 0, skipped: 0, reason };
 }
 
@@ -204,7 +206,7 @@ function packageLabel(source: string): { label: string; detail?: string } {
 }
 
 /** What a pi profile already has, by name: its packages, providers, MCP servers and skills. */
-function profileHoldings(profile: string | undefined): { packages: Set<string>; providers: Set<string>; servers: Set<string>; skills: Set<string> } {
+export function profileHoldings(profile: string | undefined): { packages: Set<string>; providers: Set<string>; servers: Set<string>; skills: Set<string> } {
 	const settings = profile === undefined ? undefined : readJsonObject(path.join(profile, 'settings.json'));
 	const declared = settings !== undefined && Array.isArray(settings['packages']) ? settings['packages'] : [];
 	const models = profile === undefined ? undefined : readJsonObject(path.join(profile, 'models.json'));
@@ -313,7 +315,7 @@ function mergeMapEntries(from: string, to: string, mapKey: string, ids: readonly
 }
 
 /** Whether an imported server's command is a program file on disk (a path with spaces stays whole). */
-function isProgramFile(candidate: string): boolean {
+export function isProgramFile(candidate: string): boolean {
 	try {
 		return statSync(candidate).isFile();
 	} catch {
@@ -322,7 +324,7 @@ function isProgramFile(candidate: string): boolean {
 }
 
 /** Copies the chosen skill folders without replacing a folder PiCode already has. */
-function copySkills(from: string, to: string, ids: readonly string[]): CategoryOutcome {
+export function copySkills(from: string, to: string, ids: readonly string[]): CategoryOutcome {
 	let added = 0;
 	let skipped = 0;
 	try {

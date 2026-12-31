@@ -53,7 +53,7 @@ import { IChatExecuteActionContext } from './chatExecuteActions.js';
 import { IChatAttachmentResolveService } from '../attachments/chatAttachmentResolveService.js';
 import { isQuickChat } from '../widget/chatWidget.js';
 import { showPicodeAttachMenu } from '../../../picode/browser/picodeAttachMenu.js';
-import { asGoalMessage } from '../../../picode/common/picodeGoalData.js';
+import { asGoalMessage, asLearnMessage } from '../../../picode/common/picodeGoalData.js';
 import { resizeImage } from '../chatImageUtils.js';
 import { registerPromptActions } from '../promptSyntax/promptFileActions.js';
 import { CHAT_CATEGORY } from './chatActions.js';
@@ -590,6 +590,10 @@ export class AttachContextAction extends Action2 {
 				attach: entry => widget.attachmentModel.addContext(entry),
 				setGoal: () => {
 					widget.setInput(asGoalMessage(widget.getInput()));
+					widget.focusInput();
+				},
+				learnSkill: () => {
+					widget.setInput(asLearnMessage(widget.getInput()));
 					widget.focusInput();
 				},
 				focusInput: () => widget.focusInput(),

@@ -764,7 +764,7 @@
 	"picodeImportCodeKeys": "Горячие клавиши и сниппеты",
 	"picodeImportCodeSettings": "Настройки",
 	"picodeImportCodeThemes": "Темы",
-	"picodeImportDesc": "Перенесите свои данные из PiCode или {0}.",
+	"picodeImportDesc": "Перенесите свои данные из {0}, {1}, {2}, {3} или вашего агента в терминале.",
 	"picodeImportFromPi": "Из PiCode",
 	"picodeImportFromPiLead": "PiCode, которым вы пользуетесь в терминале.",
 	"picodeImportFromVSCode": "Из {0} или {1}",
@@ -4516,5 +4516,11 @@
 	"picodePm.descriptionFailed": "Не удалось написать описание. Проверьте модель и попробуйте снова.",
 	"picodeReadAloudFailed": "PiCode не удалось прочитать это вслух. Проверьте, что на компьютере установлен голос.",
 	"picodeFindSkill": "Найти навык…",
-	"picodeReviewSkills": "Обзор моих навыков"
+	"picodeReviewSkills": "Обзор моих навыков",
+	"picodeAttach.learn": "Создать навык из этого чата",
+	"picode.skills.learn": "Создать навык из этого чата",
+	"picodeImportCommands": "Ваши команды",
+	"picodeImportFrom": "Из {0}",
+	"picodeImportFromAssistantLead": "То, что вы настроили для всех своих проектов.",
+	"picodeLearnSkill": "Создать из этого чата"
 }

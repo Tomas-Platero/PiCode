@@ -17,7 +17,7 @@ restarts at the end (ADR-062 in `docs/DECISIONS.md`). The same page serves four 
 
 | Step | What it decides | What it writes |
 | --- | --- | --- |
-| **Welcome** | the PiCode account (optional); without an account, import from Pi, VS Code or VSCodium, or start from scratch | nothing; import has its own view and scans the computer only when you continue |
+| **Welcome** | the PiCode account (optional); without an account, import from Pi, VS Code, VSCodium, Claude Code, Codex or Cursor, or start from scratch | nothing; import has its own view and scans the computer only when you continue |
 | **Layout** | *Agent* or *Editor*, with an SVG drawing of each | `setLayout` |
 | **Agent** | the model for new conversations, in **one list with a search box**: providers ready to use, subscriptions (browser sign-in) and API keys (OpenRouter, DeepSeek, Groq or another address). The bundled pi is the default and appears collapsed in one line; the computer's pi lives under *Advanced* | `setModel`, `addProvider`, `setRuntime` |
 | **Look** | the theme, with a **preview beside it** (editor and chat in the theme's colours) | `setTheme` |

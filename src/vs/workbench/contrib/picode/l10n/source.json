@@ -764,7 +764,7 @@
 	"picodeImportCodeKeys": "Shortcuts and snippets",
 	"picodeImportCodeSettings": "Settings",
 	"picodeImportCodeThemes": "Themes",
-	"picodeImportDesc": "Bring your things over from the agent on your computer or {0}.",
+	"picodeImportDesc": "Bring your things over from {0}, {1}, {2}, {3} or your terminal agent.",
 	"picodeImportFromPi": "From your terminal agent",
 	"picodeImportFromPiLead": "The agent you use in the terminal.",
 	"picodeImportFromVSCode": "From {0} or {1}",
@@ -4516,5 +4516,11 @@
 	"picodePm.descriptionFailed": "The description could not be written. Check the model and try again.",
 	"picodeReadAloudFailed": "PiCode could not read this aloud. Check that your computer has a voice installed.",
 	"picodeFindSkill": "Find a skill…",
-	"picodeReviewSkills": "Review my skills"
+	"picodeReviewSkills": "Review my skills",
+	"picodeAttach.learn": "Learn a skill from this chat",
+	"picode.skills.learn": "Learn a Skill from This Chat",
+	"picodeImportCommands": "Your commands",
+	"picodeImportFrom": "From {0}",
+	"picodeImportFromAssistantLead": "What you have set up for all your projects.",
+	"picodeLearnSkill": "Learn from this chat"
 }

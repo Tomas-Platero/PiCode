@@ -138,6 +138,8 @@ import { configuredGoalSteps, goals, goalStatusText, recallGoal, registerGoalMod
 import { ASK_PERMISSION_TOOL, askPermissionExtension, type PermissionResultDetails } from './ask-permission';
 import { PROPOSE_INSTRUCTION_TOOL, instructionProposalExtension, type InstructionResultDetails } from './instruction-proposal';
 import { instructionLabels, instructionProposalsEnabled } from './instructions-ui';
+import { learnSkillExtension, SAVE_SKILL_TOOL, type SkillResultDetails } from './learn-skill';
+import { closeSkillDraft, learnRequest, readSkillDraft, showSkillDraft, skillLabels } from './learn-skill-ui';
 import { imageGenerationExtension } from './image-generation';
 import { summariseSessionUsage, type SessionUsage } from './session-usage';
 import { commitMessageRequest, COMMIT_MESSAGE_PROMPT, messageSources } from './review-repo';
@@ -534,7 +536,7 @@ function pushToolCard(
  * twice.
  */
 function hasOwnToolCard(toolName: string): boolean {
-	return isBackgroundTool(toolName) || isSubagentTool(toolName) || isMemoryTool(toolName) || toolName === PRESENT_PLAN_TOOL || toolName === EXIT_PLAN_TOOL || toolName === PROPOSE_NEW_SESSION_TOOL || toolName === ASK_PERMISSION_TOOL || toolName === GOAL_TOOL || toolName === PROPOSE_INSTRUCTION_TOOL || toolName === REPORT_CHECKS_TOOL || COMPUTER_TOOLS.includes(toolName);
+	return isBackgroundTool(toolName) || isSubagentTool(toolName) || isMemoryTool(toolName) || toolName === PRESENT_PLAN_TOOL || toolName === EXIT_PLAN_TOOL || toolName === PROPOSE_NEW_SESSION_TOOL || toolName === ASK_PERMISSION_TOOL || toolName === GOAL_TOOL || toolName === PROPOSE_INSTRUCTION_TOOL || toolName === SAVE_SKILL_TOOL || toolName === REPORT_CHECKS_TOOL || COMPUTER_TOOLS.includes(toolName);
 }
 
 /** The one helper of the editor, started the first time a chat uses the computer. */
@@ -671,6 +673,30 @@ function pushInstructionCard(stream: vscode.ChatResponseStream, toolCallId: stri
 		}
 	} catch (error) {
 		log(`instruction card failed: ${error instanceof Error ? error.message : String(error)}`);
+	}
+}
+
+/** The row a skill learned from the chat leaves once its question is answered (`learn-skill.ts`). */
+function pushSkillCard(stream: vscode.ChatResponseStream, toolCallId: string, result: unknown, isError: boolean, log: (line: string) => void): void {
+	try {
+		const details = (result as { details?: SkillResultDetails } | undefined)?.details;
+		// A draft that was sent back to be written again was never shown: it leaves no trace.
+		if (details?.outcome === 'skipped' && !isError) {
+			return;
+		}
+		const part = new vscode.ChatToolInvocationPart(SAVE_SKILL_TOOL, toolCallId);
+		part.invocationMessage = vscode.l10n.t('Preparing the skill…');
+		part.pastTenseMessage = details?.outcome === 'saved' ? vscode.l10n.t('Skill saved: {0}', details.name) : vscode.l10n.t('The skill was not saved');
+		part.toolSpecificData = { input: '', output: details?.name ?? '' };
+		part.enablePartialUpdate = true;
+		part.isComplete = true;
+		part.isError = isError;
+		stream.push(part);
+		if (details?.outcome === 'saved' && details.file !== undefined) {
+			stream.button({ command: 'vscode.open', arguments: [vscode.Uri.file(details.file)], title: vscode.l10n.t('$(edit) Open the skill') });
+		}
+	} catch (error) {
+		log(`skill card failed: ${error instanceof Error ? error.message : String(error)}`);
 	}
 }
 
@@ -1120,6 +1146,8 @@ export async function runTurn(session: PiSession, prompt: string, stream: vscode
 					pushPermissionCard(stream, event.toolCallId, event.result, event.isError === true, log);
 				} else if (event.toolName === PROPOSE_INSTRUCTION_TOOL) {
 					pushInstructionCard(stream, event.toolCallId, event.result, event.isError === true, log);
+				} else if (event.toolName === SAVE_SKILL_TOOL) {
+					pushSkillCard(stream, event.toolCallId, event.result, event.isError === true, log);
 				} else if (event.toolName === REPORT_CHECKS_TOOL) {
 					checks = (event.result as { details?: { items?: CheckItem[] } } | undefined)?.details?.items ?? checks;
 				} else if (isStreamedCommand(event.toolName)) {
@@ -2882,6 +2910,8 @@ interface ChatPi {
 	/** The plugins the session was built with, and the slash names of their skills. */
 	pluginsKey?: string;
 	pluginSkills?: ReadonlyMap<string, PluginSkill>;
+	/** A skill was learned in this chat: its next message loads it. */
+	skillLearned?: boolean;
 	/** The disabled tools the session was built with, so a change rebuilds it. */
 	disabledToolsKey: string;
 	lastUsed: number;
@@ -3478,7 +3508,7 @@ export function registerPiAgent(context: vscode.ExtensionContext, deps: AgentDep
 		const reviewEnabled = agentDir !== undefined && vscode.workspace.getConfiguration().get<boolean>(GENTLE_REVIEW_SETTING) === true;
 		const sessionPlugins = agentDir === undefined ? NO_PLUGINS : plugins;
 		// The disabled tools reshape the session like the MCP tools do: changing them rebuilds.
-		const stale = chat.session === undefined || scopeChanged || profileChanged || signature !== chat.mcpSignature
+		const stale = chat.session === undefined || chat.skillLearned === true || scopeChanged || profileChanged || signature !== chat.mcpSignature
 			|| chat.disabledToolsKey !== settings.disabledTools.join('\u0000') || chat.gentleReviewEnabled !== reviewEnabled
 			|| (chat.pluginsKey ?? pluginsSignature(NO_PLUGINS)) !== pluginsSignature(sessionPlugins);
 		return { sessionPlugins, scope, picked, cwd, settings, signature, agentDir, scopeKey, scopeChanged, profileChanged, reviewEnabled, stale };
@@ -3491,6 +3521,7 @@ export function registerPiAgent(context: vscode.ExtensionContext, deps: AgentDep
 			deps.log(`plugins: ${line}`);
 		}
 		chat.disabledToolsKey = settings.disabledTools.join('\u0000');
+		chat.skillLearned = false;
 		chat.session?.dispose();
 		// The profile is pinned in the environment *before* anything pi loads can resolve it. pi's built-in
 		// extensions load beside the permission gate, exactly as pi's own CLI builds a session
@@ -3527,7 +3558,7 @@ export function registerPiAgent(context: vscode.ExtensionContext, deps: AgentDep
 				...(omitUnmanagedGentle ? {
 					extensionsOverride: withoutGentleAi,
 				} : {}),
-				extensionFactories: [...loaded.builtins, pluginMcpExtension(sessionPlugins.servers, line => deps.log(`plugins: ${line}`)) as unknown as PiInlineExtension, permissionExtension(deps.log, chat.turn), usageHeadersExtension(), chatModelExtension(), recoveryExtension(chat.turn, deps.log), lightSummaryExtension({ model: chosenSummaryModel, summarize: loaded.sdk.compact as unknown as Summarize | undefined, log: deps.log }) as unknown as PiInlineExtension, chatGoalExtension(chat.key, chat.turn, deps.log), chatRiskExtension(chat, deps.log), helperVisionExtension(image => describeImage(chat.services, image, deps.log, { record: helperUsage(chat, 'vision', 'Images', deps.log) })) as unknown as PiInlineExtension, agentProfilesExtension(chat.key, agentDir) as unknown as PiInlineExtension, planModeExtension(chat.key, { plansDir: plansDirOf(agentDir, plansFallbackRoot), open: file => showChatPlan(chat.key, file), labels: planLabels() }) as unknown as PiInlineExtension, newSessionOfferExtension({ enabled: newSessionOffersEnabled, start: (_title, brief) => startSessionWithBrief(brief), labels: newSessionLabels() }) as unknown as PiInlineExtension, chatStyleExtension() as unknown as PiInlineExtension, askPermissionExtension({ ask: async (title, message, options) => selectAnswerText(await askExtensionInChat(chat.turn, 'select', title, message, options, deps.log)), labels: permissionLabels() }) as unknown as PiInlineExtension, instructionProposalExtension({ enabled: instructionProposalsEnabled, profileDir: () => agentDir, ask: async (title, options) => selectAnswerText(await askExtensionInChat(chat.turn, 'select', title, undefined, options, deps.log)), labels: instructionLabels() }) as unknown as PiInlineExtension, reportChecksExtension({ enabled: () => vscode.workspace.getConfiguration().get<boolean>(REPORT_CHECKS_SETTING, true) }) as unknown as PiInlineExtension, imageGenerationExtension({ imagesDir: path.join(agentDir ?? plansFallbackRoot, 'images') }) as unknown as PiInlineExtension, agentProgressExtension((agents, source) => gentleAgents.publishProgress(agents, chat.key, source), source => gentleAgents.beginProgress(chat.key, source), source => gentleAgents.endProgress(chat.key, source)) as unknown as PiInlineExtension, ...(process.platform === 'win32' ? [computerExtension(chat.turn, deps.log)] : [])],
+				extensionFactories: [...loaded.builtins, pluginMcpExtension(sessionPlugins.servers, line => deps.log(`plugins: ${line}`)) as unknown as PiInlineExtension, permissionExtension(deps.log, chat.turn), usageHeadersExtension(), chatModelExtension(), recoveryExtension(chat.turn, deps.log), lightSummaryExtension({ model: chosenSummaryModel, summarize: loaded.sdk.compact as unknown as Summarize | undefined, log: deps.log }) as unknown as PiInlineExtension, chatGoalExtension(chat.key, chat.turn, deps.log), chatRiskExtension(chat, deps.log), helperVisionExtension(image => describeImage(chat.services, image, deps.log, { record: helperUsage(chat, 'vision', 'Images', deps.log) })) as unknown as PiInlineExtension, agentProfilesExtension(chat.key, agentDir) as unknown as PiInlineExtension, planModeExtension(chat.key, { plansDir: plansDirOf(agentDir, plansFallbackRoot), open: file => showChatPlan(chat.key, file), labels: planLabels() }) as unknown as PiInlineExtension, newSessionOfferExtension({ enabled: newSessionOffersEnabled, start: (_title, brief) => startSessionWithBrief(brief), labels: newSessionLabels() }) as unknown as PiInlineExtension, chatStyleExtension() as unknown as PiInlineExtension, askPermissionExtension({ ask: async (title, message, options) => selectAnswerText(await askExtensionInChat(chat.turn, 'select', title, message, options, deps.log)), labels: permissionLabels() }) as unknown as PiInlineExtension, instructionProposalExtension({ enabled: instructionProposalsEnabled, profileDir: () => agentDir, ask: async (title, options) => selectAnswerText(await askExtensionInChat(chat.turn, 'select', title, undefined, options, deps.log)), labels: instructionLabels() }) as unknown as PiInlineExtension, learnSkillExtension({ profileDir: () => agentDir, projectDir: () => vscode.workspace.workspaceFolders?.[0]?.uri.fsPath, taken: () => chat.session === undefined ? [] : [...slashContextOf(chat.session).skills, ...slashContextOf(chat.session).extensionCommands, ...EDITOR_COMMANDS.map(command => command.name)], show: showSkillDraft, read: readSkillDraft, close: closeSkillDraft, ask: async (title, options) => selectAnswerText(await askExtensionInChat(chat.turn, 'select', title, undefined, options, deps.log)), saved: () => { chat.skillLearned = true; }, labels: skillLabels() }) as unknown as PiInlineExtension, reportChecksExtension({ enabled: () => vscode.workspace.getConfiguration().get<boolean>(REPORT_CHECKS_SETTING, true) }) as unknown as PiInlineExtension, imageGenerationExtension({ imagesDir: path.join(agentDir ?? plansFallbackRoot, 'images') }) as unknown as PiInlineExtension, agentProgressExtension((agents, source) => gentleAgents.publishProgress(agents, chat.key, source), source => gentleAgents.beginProgress(chat.key, source), source => gentleAgents.endProgress(chat.key, source)) as unknown as PiInlineExtension, ...(process.platform === 'win32' ? [computerExtension(chat.turn, deps.log)] : [])],
 				// PiCode's own skills (`skills/`), next to the profile's; `out/` is one level down.
 				additionalSkillPaths: [...bundledSkillPaths(path.join(__dirname, '..')), ...sessionPlugins.skillPaths],
 				// The editor has no terminal for git or npm to write to or ask a password in: their
@@ -4030,6 +4061,13 @@ const handler: vscode.ChatRequestHandler = async (request, context, stream, toke
 				}
 				setPlanning(chat.key, false);
 				ownPrompt = vscode.l10n.t('Carry on with the goal: {0}', goals.get(chat.key)!.text);
+			}
+			if (parsedCommand?.name === 'learn') {
+				if (parsedCommand.args.length === 0 && (chat.session.getSessionStats?.().userMessages ?? 0) === 0) {
+					stream.markdown(vscode.l10n.t('There is nothing to learn from yet. Do the task in this chat first, or write what PiCode should learn after `/learn`.'));
+					return {};
+				}
+				ownPrompt = learnRequest(parsedCommand.args);
 			}
 			let prompt = ownPrompt ?? withColonForm(request.prompt, name => isKnownCommand(name, slashContext));
 			const route = ownPrompt === undefined && isSlashCommand(prompt) ? routeSlash(prompt, slashContext) : undefined;

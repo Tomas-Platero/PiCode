@@ -764,7 +764,7 @@
 	"picodeImportCodeKeys": "ショートカットとスニペット",
 	"picodeImportCodeSettings": "設定",
 	"picodeImportCodeThemes": "テーマ",
-	"picodeImportDesc": "PiCode や {0} から、これまでの環境をそのまま引き継げます。",
+	"picodeImportDesc": "{0}、{1}、{2}、{3}、ターミナルのエージェントから、これまでの環境を引き継げます。",
 	"picodeImportFromPi": "PiCode から",
 	"picodeImportFromPiLead": "ターミナルで使っている PiCode です。",
 	"picodeImportFromVSCode": "{0} または {1} から",
@@ -4516,5 +4516,11 @@
 	"picodePm.descriptionFailed": "説明を作成できませんでした。モデルを確認して、もう一度お試しください。",
 	"picodeReadAloudFailed": "読み上げできませんでした。コンピューターに音声がインストールされているか確認してください。",
 	"picodeFindSkill": "スキルを探す…",
-	"picodeReviewSkills": "自分のスキルを見直す"
+	"picodeReviewSkills": "自分のスキルを見直す",
+	"picodeAttach.learn": "このチャットからスキルを作る",
+	"picode.skills.learn": "このチャットからスキルを作る",
+	"picodeImportCommands": "自分のコマンド",
+	"picodeImportFrom": "{0} から",
+	"picodeImportFromAssistantLead": "すべてのプロジェクト用に設定しているものです。",
+	"picodeLearnSkill": "このチャットから作る"
 }

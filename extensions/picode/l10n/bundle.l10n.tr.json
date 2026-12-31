@@ -917,5 +917,17 @@
 	"You have no skills to review yet.": "Henüz gözden geçirilecek skill'iniz yok.",
 	"Reviewing your skills…": "Skill'leriniz gözden geçiriliyor…",
 	"Skill review": "Skill incelemesi",
-	"PiCode could not review your skills: {0}": "PiCode skill'lerinizi gözden geçiremedi: {0}"
+	"PiCode could not review your skills: {0}": "PiCode skill'lerinizi gözden geçiremedi: {0}",
+	"Turn what you did in this chat into a skill": "Bu sohbette yaptıklarınızı bir skill’e dönüştürün",
+	"[what to learn]": "[ne öğrenilecek]",
+	"Save “{0}” as a skill? You can edit it first.": "“{0}” skill olarak kaydedilsin mi? Önce düzenleyebilirsiniz.",
+	"Save for all projects": "Tüm projeler için kaydet",
+	"Save for this project": "Bu proje için kaydet",
+	"Turn what we did in this chat into a skill I can use again.": "Bu sohbette yaptıklarımızı yeniden kullanabileceğim bir skill’e dönüştür.",
+	"Turn this into a skill I can use again: {0}": "Bunu yeniden kullanabileceğim bir skill’e dönüştür: {0}",
+	"Preparing the skill…": "Skill hazırlanıyor…",
+	"Skill saved: {0}": "Skill kaydedildi: {0}",
+	"The skill was not saved": "Skill kaydedilmedi",
+	"$(edit) Open the skill": "$(edit) Skill’i aç",
+	"There is nothing to learn from yet. Do the task in this chat first, or write what PiCode should learn after `/learn`.": "Burada henüz öğrenilecek bir şey yok. Önce işi bu sohbette yapın veya PiCode’un ne öğreneceğini `/learn` komutundan sonra yazın."
 }

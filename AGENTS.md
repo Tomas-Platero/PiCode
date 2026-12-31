@@ -388,6 +388,20 @@ Si algo cambia en el proyecto, se actualiza la frase o se añade una nueva, pero
 * **Los que gastan o comparten datos por su cuenta vienen apagados** y no siguen al modelo común: imágenes, búsquedas en la memoria, acciones delicadas, servidores MCP y tono de voz.
 * **Lo que propone, se enseña antes:** no se guarda ni se instala nada sin un clic. Detalle: [`docs/HELPER-MODELS.md`](docs/HELPER-MODELS.md) · decisión: ADR-066.
 
+### Aprender una skill de un chat
+>
+> *"Aprender una skill de un chat e importar desde Claude Code, Codex y Cursor"* — 2026-12-31
+
+* **`/learn` y lo hecho en el chat pasa a ser una skill.** También en **+ › Learn a skill from this chat** y en el menú de *Skills*.
+* **Se enseña antes:** el borrador se abre al lado y se puede cambiar. Se guarda para todos los proyectos o solo para este, y nunca sin un clic ni encima de otra.
+* **Solo cuando se pide:** PiCode no crea skills por su cuenta. Detalle: [`docs/APRENDER-SKILLS.md`](docs/APRENDER-SKILLS.md) · decisión: ADR-067.
+
+### Traerlo todo de Claude Code, Codex y Cursor
+
+* **En *Settings › Import*,** cosa por cosa: instrucciones, skills, agentes, comandos y servidores MCP.
+* **Nunca los inicios de sesión,** y lo que ya hay en PiCode se queda. El otro programa no se toca.
+* **Un agente no gana permisos al llegar.** Detalle: [`docs/IMPORTAR.md`](docs/IMPORTAR.md) · decisión: ADR-068.
+
 ---
 
 ## 6. Modelo de Negocio y Nube

@@ -764,7 +764,7 @@
 	"picodeImportCodeKeys": "Kısayollar ve snippet'ler",
 	"picodeImportCodeSettings": "Ayarlar",
 	"picodeImportCodeThemes": "Temalar",
-	"picodeImportDesc": "Her şeyinizi PiCode'den veya {0}'dan getirin.",
+	"picodeImportDesc": "{0}, {1}, {2}, {3} veya terminal ajanınızdaki her şeyi buraya getirin.",
 	"picodeImportFromPi": "PiCode'den",
 	"picodeImportFromPiLead": "Terminalde kullandığınız pi.",
 	"picodeImportFromVSCode": "{0} veya {1}'dan",
@@ -4516,5 +4516,11 @@
 	"picodePm.descriptionFailed": "Açıklama yazılamadı. Modeli kontrol edip yeniden deneyin.",
 	"picodeReadAloudFailed": "PiCode bunu sesli okuyamadı. Bilgisayarınızda yüklü bir ses olduğunu kontrol edin.",
 	"picodeFindSkill": "Skill bul…",
-	"picodeReviewSkills": "Skill'lerimi gözden geçir"
+	"picodeReviewSkills": "Skill'lerimi gözden geçir",
+	"picodeAttach.learn": "Bu sohbetten bir skill öğren",
+	"picode.skills.learn": "Bu sohbetten bir skill öğren",
+	"picodeImportCommands": "Komutlarınız",
+	"picodeImportFrom": "Kaynak: {0}",
+	"picodeImportFromAssistantLead": "Tüm projeleriniz için ayarladıklarınız.",
+	"picodeLearnSkill": "Bu sohbetten öğren"
 }

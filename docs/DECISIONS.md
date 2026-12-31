@@ -2827,3 +2827,33 @@ feature was missing, it was added. Detail: [`HELPER-MODELS.md`](HELPER-MODELS.md
 MCP servers spend with it. A list without a shared model, as in Hermes, means choosing fifteen times.
 
 **Consequences.** The check of risky actions adds questions to those Gentle AI already asks, and only for whoever turns it on. Reading aloud works in PiCode for the first time: until now its button did nothing.
+
+## ADR-067 — A skill learned from a chat is a draft until someone saves it
+
+**Date:** 2026-12-31 · **Status:** accepted, waiting for the owner's yes to go out
+
+> *"Aprender una skill de un chat"*
+
+**Context.** Hermes writes skills on its own as it works. A skill changes how PiCode works from then on, and a wrong or poisoned one is hard to notice.
+
+**Decision.** PiCode only learns when asked (`/learn`). The chat's own model writes the draft, because it already has the whole
+conversation; the person sees it, can edit it and chooses where it goes. It never replaces another skill. Detail: [`APRENDER-SKILLS.md`](APRENDER-SKILLS.md).
+
+**Alternatives.** Learning by itself, as Hermes does, saves a step but fills the list with skills nobody read. A cheaper auxiliary model would have to be sent the conversation again.
+
+**Consequences.** Nothing accumulates by itself. Improving a skill that exists is still done by editing it.
+
+## ADR-068 — Imports from other agents are translated, never widened
+
+**Date:** 2026-12-31 · **Status:** accepted, waiting for the owner's yes to go out
+
+> *"importar desde Claude Code, Codex y Cursor"*
+
+**Context.** Claude Code, Codex and Cursor keep the same things in different shapes, with other tool names and permissions.
+
+**Decision.** Each thing is rewritten in PiCode's shape when it comes over. If a permission has no equivalent, the agent loses it. Their
+sign-ins are never read, and what Gentle AI manages in those programs isn't offered. Detail: [`IMPORTAR.md`](IMPORTAR.md).
+
+**Alternatives.** Reading their folders live would keep everything in step, but PiCode would depend on files another program changes.
+
+**Consequences.** It's a copy: later changes in the other program don't arrive by themselves, and the window can be opened again to bring what's new.

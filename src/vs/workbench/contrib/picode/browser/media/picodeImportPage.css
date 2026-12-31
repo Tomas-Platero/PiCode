@@ -31,6 +31,18 @@
 	--picode-import-tone: #a371f7;
 }
 
+.picode-import-card.claude {
+	--picode-import-tone: #d97757;
+}
+
+.picode-import-card.codex {
+	--picode-import-tone: #10a37f;
+}
+
+.picode-import-card.cursor {
+	--picode-import-tone: #8b95a7;
+}
+
 .monaco-enable-motion .picode-import-card {
 	transition: border-color 150ms ease, transform 150ms ease;
 }

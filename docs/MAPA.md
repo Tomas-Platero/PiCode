@@ -398,6 +398,7 @@
 │   ├── GOAL-MODE.md
 │   ├── GOOGLE-VERIFICATION.md
 │   ├── HARNESS.md
+│   ├── HELPER-MODELS.md
 │   ├── HOTFIX.md
 │   ├── howto-build.md
 │   ├── IDIOMAS.md
@@ -427,7 +428,7 @@
 │   ├── VISION.md
 │   ├── VOZ.md
 │   └── VSCODE-1148.md
-│   └── … 53 files in total
+│   └── … 54 files in total
 ├── extensions/ — Almost everything here is upstream: the extensions VS Code ships with (git, json, markdown, typescript-language-features…), as they descend from…
 │   ├── picode/ — The piece that makes the chat exist. It is the bridge between the editor and pi: it registers the agent in the chat, discovers providers and models,…
 │   │   ├── askpass/ — The helper git, ssh and sudo -A ask for a password when a pi command needs one: it asks the PiCode window, which prompts for it in a masked box, and…
@@ -555,6 +556,8 @@
 │   │   │   ├── goal-mode-ui.ts
 │   │   │   ├── goal-mode.ts
 │   │   │   ├── google-plugins.ts
+│   │   │   ├── helper-models.ts
+│   │   │   ├── helper-run.ts
 │   │   │   ├── image-generation.ts
 │   │   │   ├── import-catalog.ts
 │   │   │   ├── import-extensions.ts
@@ -574,6 +577,7 @@
 │   │   │   ├── mcp-cwd.ts
 │   │   │   ├── mcp-notice.ts
 │   │   │   ├── mcp-provider.ts
+│   │   │   ├── mcp-sampling.ts
 │   │   │   ├── mcp-scopes.ts
 │   │   │   ├── mcp.ts
 │   │   │   ├── mcpServers.ts
@@ -691,7 +695,7 @@
 │   │   │   ├── wellbeing-report.ts
 │   │   │   ├── wizard-models.ts
 │   │   │   └── workspace-area.ts
-│   │   │   └── … 204 files in total
+│   │   │   └── … 207 files in total
 │   │   ├── test/
 │   │   │   ├── fixtures/ — Test programs the tests compile and open themselves: computer-test-window.cs is the dedicated window used to test computer control without touching…
 │   │   │   │   ├── computer-test-window.cs
@@ -752,6 +756,7 @@
 │   │   │   ├── gentle-settings.test.ts
 │   │   │   ├── goal-guard.test.ts
 │   │   │   ├── goal-mode.test.ts
+│   │   │   ├── helper-models.test.ts
 │   │   │   ├── image-generation.test.ts
 │   │   │   ├── import-catalog.test.ts
 │   │   │   ├── instruction-proposal.test.ts
@@ -865,7 +870,7 @@
 │   │   │   ├── voice-session.test.ts
 │   │   │   ├── wellbeing-report.test.ts
 │   │   │   └── workspace-area.test.ts
-│   │   │   └── … 169 files in total
+│   │   │   └── … 170 files in total
 │   │   ├── package.json
 │   │   ├── package.nls.cs.json
 │   │   ├── package.nls.de.json

@@ -28,3 +28,9 @@ export function asGoalMessage(input: string): string {
 	const text = input.trim();
 	return text.startsWith('/') ? input : `/goal ${text}`;
 }
+
+/** The same for learning a skill: what was already written says what to learn. */
+export function asLearnMessage(input: string): string {
+	const text = input.trim();
+	return text.startsWith('/') ? input : `/learn ${text}`;
+}

@@ -764,7 +764,7 @@
 	"picodeImportCodeKeys": "Atajos y fragmentos",
 	"picodeImportCodeSettings": "Ajustes",
 	"picodeImportCodeThemes": "Temas",
-	"picodeImportDesc": "Trae tus cosas desde tu agente o {0}.",
+	"picodeImportDesc": "Trae tus cosas de {0}, {1}, {2}, {3} o tu agente del terminal.",
 	"picodeImportFromPi": "Desde tu agente del terminal",
 	"picodeImportFromPiLead": "El agente que usas en el terminal.",
 	"picodeImportFromVSCode": "Desde {0} o {1}",
@@ -4516,5 +4516,11 @@
 	"picodePm.descriptionFailed": "No se ha podido escribir la descripción. Comprueba el modelo y vuelve a intentarlo.",
 	"picodeReadAloudFailed": "PiCode no ha podido leerlo en voz alta. Comprueba que tu equipo tenga una voz instalada.",
 	"picodeFindSkill": "Buscar una skill…",
-	"picodeReviewSkills": "Revisar mis skills"
+	"picodeReviewSkills": "Revisar mis skills",
+	"picodeAttach.learn": "Aprender una skill de este chat",
+	"picode.skills.learn": "Aprender una skill de este chat",
+	"picodeImportCommands": "Tus comandos",
+	"picodeImportFrom": "Desde {0}",
+	"picodeImportFromAssistantLead": "Lo que tienes preparado para todos tus proyectos.",
+	"picodeLearnSkill": "Aprender de este chat"
 }

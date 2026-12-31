@@ -764,7 +764,7 @@
 	"picodeImportCodeKeys": "Zkratky a úryvky",
 	"picodeImportCodeSettings": "Nastavení",
 	"picodeImportCodeThemes": "Motivy",
-	"picodeImportDesc": "Přeneste si své věci z PiCode nebo {0}.",
+	"picodeImportDesc": "Přeneste si své věci z {0}, {1}, {2}, {3} nebo ze svého agenta v terminálu.",
 	"picodeImportFromPi": "Z PiCode",
 	"picodeImportFromPiLead": "PiCode, které používáte v terminálu.",
 	"picodeImportFromVSCode": "Z {0} nebo {1}",
@@ -4516,5 +4516,11 @@
 	"picodePm.descriptionFailed": "Popis se nepodařilo napsat. Zkontrolujte model a zkuste to znovu.",
 	"picodeReadAloudFailed": "PiCode to nedokázal přečíst nahlas. Zkontrolujte, že máte v počítači nainstalovaný hlas.",
 	"picodeFindSkill": "Najít skill…",
-	"picodeReviewSkills": "Zkontrolovat moje skilly"
+	"picodeReviewSkills": "Zkontrolovat moje skilly",
+	"picodeAttach.learn": "Naučit se skill z tohoto chatu",
+	"picode.skills.learn": "Naučit se skill z tohoto chatu",
+	"picodeImportCommands": "Vaše příkazy",
+	"picodeImportFrom": "Z {0}",
+	"picodeImportFromAssistantLead": "Co máte nastavené pro všechny své projekty.",
+	"picodeLearnSkill": "Naučit se z tohoto chatu"
 }

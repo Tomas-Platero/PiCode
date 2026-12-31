@@ -917,5 +917,17 @@
 	"You have no skills to review yet.": "Zatím nemáte žádné skilly ke kontrole.",
 	"Reviewing your skills…": "Kontrola vašich skillů…",
 	"Skill review": "Kontrola skillů",
-	"PiCode could not review your skills: {0}": "PiCode nedokázal zkontrolovat vaše skilly: {0}"
+	"PiCode could not review your skills: {0}": "PiCode nedokázal zkontrolovat vaše skilly: {0}",
+	"Turn what you did in this chat into a skill": "Udělat z toho, co jste v tomto chatu udělali, skill",
+	"[what to learn]": "[co se naučit]",
+	"Save “{0}” as a skill? You can edit it first.": "Uložit „{0}“ jako skill? Předtím ho můžete upravit.",
+	"Save for all projects": "Uložit pro všechny projekty",
+	"Save for this project": "Uložit pro tento projekt",
+	"Turn what we did in this chat into a skill I can use again.": "Udělej z toho, co jsme v tomto chatu udělali, skill, který můžu znovu použít.",
+	"Turn this into a skill I can use again: {0}": "Udělej z tohohle skill, který můžu znovu použít: {0}",
+	"Preparing the skill…": "Připravuje se skill…",
+	"Skill saved: {0}": "Skill uložen: {0}",
+	"The skill was not saved": "Skill se neuložil",
+	"$(edit) Open the skill": "$(edit) Otevřít skill",
+	"There is nothing to learn from yet. Do the task in this chat first, or write what PiCode should learn after `/learn`.": "Zatím se tu není co učit. Nejdřív v tomto chatu udělejte daný úkol, nebo za `/learn` napište, co se má PiCode naučit."
 }

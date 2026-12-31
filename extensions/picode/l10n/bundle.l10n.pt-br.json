@@ -917,5 +917,17 @@
 	"You have no skills to review yet.": "Você ainda não tem skills para revisar.",
 	"Reviewing your skills…": "Revisando suas skills…",
 	"Skill review": "Revisão de skills",
-	"PiCode could not review your skills: {0}": "O PiCode não conseguiu revisar suas skills: {0}"
+	"PiCode could not review your skills: {0}": "O PiCode não conseguiu revisar suas skills: {0}",
+	"Turn what you did in this chat into a skill": "Transforme o que você fez neste chat em uma skill",
+	"[what to learn]": "[o que aprender]",
+	"Save “{0}” as a skill? You can edit it first.": "Salvar “{0}” como skill? Você pode editar antes.",
+	"Save for all projects": "Salvar para todos os projetos",
+	"Save for this project": "Salvar para este projeto",
+	"Turn what we did in this chat into a skill I can use again.": "Transforme o que fizemos neste chat em uma skill que eu possa usar de novo.",
+	"Turn this into a skill I can use again: {0}": "Transforme isto em uma skill que eu possa usar de novo: {0}",
+	"Preparing the skill…": "Preparando a skill…",
+	"Skill saved: {0}": "Skill salva: {0}",
+	"The skill was not saved": "A skill não foi salva",
+	"$(edit) Open the skill": "$(edit) Abrir a skill",
+	"There is nothing to learn from yet. Do the task in this chat first, or write what PiCode should learn after `/learn`.": "Ainda não há nada para aprender aqui. Faça a tarefa neste chat primeiro ou escreva depois de `/learn` o que o PiCode deve aprender."
 }

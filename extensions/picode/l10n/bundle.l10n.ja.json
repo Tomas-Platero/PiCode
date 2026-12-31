@@ -917,5 +917,17 @@
 	"You have no skills to review yet.": "見直すスキルはまだありません。",
 	"Reviewing your skills…": "スキルを見直しています…",
 	"Skill review": "スキルの見直し",
-	"PiCode could not review your skills: {0}": "スキルを見直せませんでした: {0}"
+	"PiCode could not review your skills: {0}": "スキルを見直せませんでした: {0}",
+	"Turn what you did in this chat into a skill": "このチャットでやったことをスキルにします",
+	"[what to learn]": "[覚えさせたいこと]",
+	"Save “{0}” as a skill? You can edit it first.": "「{0}」をスキルとして保存しますか？保存する前に編集できます。",
+	"Save for all projects": "すべてのプロジェクト用に保存",
+	"Save for this project": "このプロジェクト用に保存",
+	"Turn what we did in this chat into a skill I can use again.": "このチャットでやったことを、また使えるスキルにしてください。",
+	"Turn this into a skill I can use again: {0}": "これをまた使えるスキルにしてください: {0}",
+	"Preparing the skill…": "スキルを準備しています…",
+	"Skill saved: {0}": "スキルを保存しました: {0}",
+	"The skill was not saved": "スキルは保存されませんでした",
+	"$(edit) Open the skill": "$(edit) スキルを開く",
+	"There is nothing to learn from yet. Do the task in this chat first, or write what PiCode should learn after `/learn`.": "まだ覚えられる内容がありません。先にこのチャットで作業するか、`/learn` の後に PiCode に覚えさせたいことを書いてください。"
 }

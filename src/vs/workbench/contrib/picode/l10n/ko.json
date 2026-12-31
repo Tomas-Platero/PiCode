@@ -764,7 +764,7 @@
 	"picodeImportCodeKeys": "단축키 및 스니펫",
 	"picodeImportCodeSettings": "설정",
 	"picodeImportCodeThemes": "테마",
-	"picodeImportDesc": "pi나 {0}에서 쓰던 것들을 그대로 가져오세요.",
+	"picodeImportDesc": "{0}, {1}, {2}, {3} 또는 터미널 에이전트에서 쓰던 것들을 그대로 가져오세요.",
 	"picodeImportFromPi": "pi에서",
 	"picodeImportFromPiLead": "터미널에서 쓰는 pi예요.",
 	"picodeImportFromVSCode": "{0} 또는 {1}에서",
@@ -4516,5 +4516,11 @@
 	"picodePm.descriptionFailed": "설명을 쓰지 못했어요. 모델을 확인하고 다시 시도하세요.",
 	"picodeReadAloudFailed": "소리 내어 읽지 못했어요. 컴퓨터에 음성이 설치되어 있는지 확인하세요.",
 	"picodeFindSkill": "스킬 찾기…",
-	"picodeReviewSkills": "내 스킬 점검"
+	"picodeReviewSkills": "내 스킬 점검",
+	"picodeAttach.learn": "이 채팅에서 스킬 배우기",
+	"picode.skills.learn": "이 채팅에서 스킬 배우기",
+	"picodeImportCommands": "내 명령",
+	"picodeImportFrom": "{0}에서",
+	"picodeImportFromAssistantLead": "모든 프로젝트에 쓰려고 설정해 둔 것들이에요.",
+	"picodeLearnSkill": "이 채팅에서 배우기"
 }

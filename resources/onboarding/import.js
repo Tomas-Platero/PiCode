@@ -1,5 +1,5 @@
 /*
- * The Import view: bring things from another pi or from VS Code, one item at a time.
+ * The Import view: bring things from another pi, VS Code, Claude Code, Codex or Cursor, one item at a time.
  *
  * It is a layer of the setup window, not a window of its own. In the first-run wizard it opens
  * over the steps and "Done" goes back to them; when the editor opens the window just for this
@@ -21,6 +21,8 @@ const IMPORT_CATEGORIES = {
 	providers: { icon: '🔌', title: 'impCatProviders', hint: 'impHintProviders' },
 	mcp: { icon: '🧰', title: 'impCatMcp', hint: 'impHintMcp' },
 	skills: { icon: '🎯', title: 'impCatSkills', hint: 'impHintSkills' },
+	agents: { icon: '🤖', title: 'impCatAgents', hint: 'impHintAgents' },
+	commands: { icon: '⚡', title: 'impCatCommands', hint: 'impHintCommands' },
 	memory: { icon: '🧠', title: 'impCatMemory', hint: 'impHintMemory' },
 	sessions: { icon: '💬', title: 'impCatSessions', hint: 'impHintSessions' },
 	logins: { icon: '🔑', title: 'impCatLogins', hint: 'impHintLogins' },
@@ -31,10 +33,13 @@ const IMPORT_CATEGORIES = {
 	snippets: { icon: '✂️', title: 'impCatSnippets', hint: 'impHintSnippets' },
 };
 
+/** The other agents, by the name each one goes by. */
+const IMPORT_ASSISTANTS = { claude: 'Claude Code', codex: 'Codex', cursor: 'Cursor' };
+
 const importView = {
 	/** `undefined` until the first scan answers. */
 	catalog: undefined,
-	/** The source card that is showing: `pi` or `vscode:<product>`. */
+	/** The source card that is showing: `pi`, `vscode:<product>` or one of `IMPORT_ASSISTANTS`. */
 	active: 'pi',
 	/** Ticked ids per source key, then category: a Set of ids, or `true` for a bulk category. */
 	picked: new Map(),
@@ -66,6 +71,9 @@ function importSources() {
 		if (importView.requested?.startsWith('vscode:') && !sources.some(source => source.key === importView.requested)) {
 			const product = importView.requested.slice('vscode:'.length);
 			sources.push({ key: importView.requested, source: 'vscode', product, name: product === 'vscodium' ? 'VSCodium' : 'VS Code', catalog: { found: false, categories: [] } });
+		}
+		for (const entry of importView.catalog.assistants) {
+			sources.push({ key: entry.source, source: entry.source, name: entry.name, catalog: entry });
 		}
 	}
 	return sources;
@@ -192,11 +200,11 @@ async function scanImport() {
 	importView.scanError = undefined;
 	try {
 		// The host wraps every answer as `{ ok, data }`.
-		const source = requested === 'pi' ? 'pi' : requested?.startsWith('vscode:') ? 'vscode' : undefined;
+		const source = requested === 'pi' || requested in IMPORT_ASSISTANTS ? requested : requested?.startsWith('vscode:') ? 'vscode' : undefined;
 		const product = source === 'vscode' ? requested.slice('vscode:'.length) : undefined;
 		const answer = await command('importScan', source ? { source, ...(product ? { product } : {}) } : {});
 		if (generation !== importView.scanGeneration || $('import-view').hidden) { return; }
-		importView.catalog = { pi: (answer.data ?? answer).pi, vscode: (answer.data ?? answer).vscode ?? [] };
+		importView.catalog = { pi: (answer.data ?? answer).pi, vscode: (answer.data ?? answer).vscode ?? [], assistants: (answer.data ?? answer).assistants ?? [] };
 		const sources = importSources();
 		const withItems = sources.find(source => source.catalog.found && importTotalFound(source) > 0);
 		if (!sources.some(source => source.key === importView.active) || (!importView.requested && importTotalFound(importActive()) === 0 && withItems)) {
@@ -310,7 +318,9 @@ function renderImportSource(source) {
 	const active = source.key === importView.active;
 	const icon = source.source === 'pi'
 		? el('img', { class: 'imp-source-mark', src: 'media/picode.svg', alt: '' })
-		: el('span', { class: 'imp-source-emoji', text: '🖥️', 'aria-hidden': 'true' });
+		: source.source === 'vscode'
+			? el('span', { class: 'imp-source-emoji', text: '🖥️', 'aria-hidden': 'true' })
+			: el('span', { class: 'imp-source-mark' }, el('img', { class: 'imp-source-logo', src: `media/source-${source.source}.svg`, alt: '' }));
 	return el('button', {
 		class: `imp-source${active ? ' is-active' : ''}${found === 0 ? ' is-empty' : ''}`,
 		type: 'button',
@@ -329,7 +339,7 @@ function renderImportCategories(source) {
 	const categories = source.catalog.categories;
 	if (categories.length === 0) {
 		return el('div', { class: 'imp-empty' },
-			el('p', { class: 'imp-empty-title', text: `🔎 ${source.catalog.found === false ? t('impNothingHere') : source.source === 'pi' ? t('impNoPi') : t('impNoVsCode')}` }),
+			el('p', { class: 'imp-empty-title', text: `🔎 ${source.catalog.found === false ? t('impNothingHere') : source.source === 'pi' ? t('impNoPi') : source.source === 'vscode' ? t('impNoVsCode') : t('impNoAssistant', source.name)}` }),
 			el('button', { class: 'imp-link', type: 'button', text: t('impRescan'), onclick: () => void scanImport() }),
 		);
 	}
@@ -388,6 +398,7 @@ function renderImportItems(source, category) {
 			item.description
 				? el('span', { class: 'imp-row-text' }, el('span', { class: 'imp-row-label', text: item.label }), el('span', { class: 'imp-row-description', text: item.description }))
 				: el('span', { class: 'imp-row-label', text: item.label }),
+			item.secret ? el('span', { class: 'imp-pill', text: `🔑 ${t('impWithKey')}` }) : null,
 			item.detail ? el('span', { class: 'imp-pill', text: item.detail }) : null,
 		);
 	});

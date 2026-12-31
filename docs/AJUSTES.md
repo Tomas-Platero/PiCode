@@ -32,6 +32,7 @@ Goal: a **Settings** window in the style of Claude Code that brings together the
   - *Chat › Archive inactive chats* (`picode.sessions.archiveAfter`: never, 7, 14, 30 or 90 days). Checked when the list changes and every hour. Pinned, open, running and waiting chats stay, and so do those marked as unread by hand (the list's own unread mark isn't used: a chat answered without opening it from the list keeps it for good). One taken out of Archived starts counting again, and one archived this way comes back if someone writes in it. Like archiving by hand, it belongs to each project window, and a chat with its own copy of the project keeps the copy without asking. Code: `picodeAutoArchive.ts`.
   - *Chat › Play a sound* (`picode.chat.sound`: off, when the window is inactive, always). One sound when an answer finishes and another when a chat waits for the person, in every chat of the window; none when the person stops the answer. *Chat › Sound* (`picode.chat.soundStyle`) picks which: bell (default), wood, soft, glass or drop, each with its two versions. They are PiCode's own and never vary, because the editor's picks one of four at random and nobody learns it. It is heard once when turned on or changed, and opening an old chat is silent. The accessibility signals keep their own settings and never sound twice with this. Code: `picodeChatSound.ts`.
 - **S25** · (2026-12-31) «pues quiero todas o.o me gustaría que pudieramos añadirlas todas», about the auxiliary models of Hermes. The row of S24 becomes *Auxiliary models*: one model for all the small tasks and one selector per task. Detail: [`HELPER-MODELS.md`](HELPER-MODELS.md).
+- **S26** · (2026-12-31) «Aprender una skill de un chat e importar desde Claude Code, Codex y Cursor». *Import* gains a card for each of the three, and the menu of *Skills* gains *Learn from this chat*. Detail: [`IMPORTAR.md`](IMPORTAR.md) and [`APRENDER-SKILLS.md`](APRENDER-SKILLS.md).
 
 ## Tasks
 
@@ -53,6 +54,7 @@ Goal: a **Settings** window in the style of Claude Code that brings together the
 | T15 | S23 | inline | built, waiting for the owner's yes | `feat/goal-mode` |
 | T16 | S24 | inline | built, waiting for the owner's yes | `feat/quiet-helpers` |
 | T17 | S25 | inline | built, waiting for the owner's yes | `feat/helper-models` |
+| T18 | S26 | inline | built, waiting for the owner's yes | `feat/learn-skills` |
 | T12 | S17 | inline | done, no commit (see `INSTRUCCIONES.md`) | `feat/quick-access-layouts` |
 
 ## Log

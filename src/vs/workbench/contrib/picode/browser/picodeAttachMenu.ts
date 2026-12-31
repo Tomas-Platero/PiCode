@@ -62,6 +62,8 @@ export interface IPicodeAttachMenu {
 	readonly attach: (entry: IChatRequestVariableEntry) => void;
 	/** Starts a goal with what the chat box holds. */
 	readonly setGoal: () => void;
+	/** Asks to turn the conversation into a skill. */
+	readonly learnSkill: () => void;
 	readonly focusInput: () => void;
 }
 
@@ -102,6 +104,7 @@ export async function showPicodeAttachMenu(accessor: ServicesAccessor, menu: IPi
 		menu.focusInput();
 	});
 	action(localize('picodeAttach.goal', "Set a goal"), Codicon.target, menu.setGoal);
+	action(localize('picodeAttach.learn', "Learn a skill from this chat"), Codicon.lightbulb, menu.learnSkill);
 	for (const pick of menu.picks) {
 		action(pick.label, pick.icon, pick.run);
 	}

@@ -764,7 +764,7 @@
 	"picodeImportCodeKeys": "Tastenkürzel und Snippets",
 	"picodeImportCodeSettings": "Einstellungen",
 	"picodeImportCodeThemes": "Designs",
-	"picodeImportDesc": "Hol deine Sachen aus PiCode oder {0} herüber.",
+	"picodeImportDesc": "Hol deine Sachen aus {0}, {1}, {2}, {3} oder deinem Terminal-Agenten herüber.",
 	"picodeImportFromPi": "Aus PiCode",
 	"picodeImportFromPiLead": "Das PiCode, das du im Terminal nutzt.",
 	"picodeImportFromVSCode": "Aus {0} oder {1}",
@@ -4516,5 +4516,11 @@
 	"picodePm.descriptionFailed": "Die Beschreibung konnte nicht geschrieben werden. Prüfe das Modell und versuche es noch einmal.",
 	"picodeReadAloudFailed": "PiCode konnte das nicht vorlesen. Prüfe, ob auf deinem Computer eine Stimme installiert ist.",
 	"picodeFindSkill": "Skill suchen…",
-	"picodeReviewSkills": "Meine Skills prüfen"
+	"picodeReviewSkills": "Meine Skills prüfen",
+	"picodeAttach.learn": "Einen Skill aus diesem Chat lernen",
+	"picode.skills.learn": "Einen Skill aus diesem Chat lernen",
+	"picodeImportCommands": "Deine Befehle",
+	"picodeImportFrom": "Aus {0}",
+	"picodeImportFromAssistantLead": "Was du für alle deine Projekte eingerichtet hast.",
+	"picodeLearnSkill": "Aus diesem Chat lernen"
 }

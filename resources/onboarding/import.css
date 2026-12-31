@@ -127,6 +127,11 @@
 	padding: 6px;
 }
 
+.imp-source-logo {
+	width: 22px;
+	height: 22px;
+}
+
 .imp-source-text {
 	display: flex;
 	flex-direction: column;

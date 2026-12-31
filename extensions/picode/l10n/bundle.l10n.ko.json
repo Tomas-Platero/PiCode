@@ -917,5 +917,17 @@
 	"You have no skills to review yet.": "아직 점검할 스킬이 없어요.",
 	"Reviewing your skills…": "스킬을 점검하는 중…",
 	"Skill review": "스킬 점검",
-	"PiCode could not review your skills: {0}": "스킬을 점검하지 못했어요: {0}"
+	"PiCode could not review your skills: {0}": "스킬을 점검하지 못했어요: {0}",
+	"Turn what you did in this chat into a skill": "이 채팅에서 한 일을 스킬로 만들기",
+	"[what to learn]": "[배울 내용]",
+	"Save “{0}” as a skill? You can edit it first.": "‘{0}’을(를) 스킬로 저장할까요? 저장하기 전에 고칠 수 있어요.",
+	"Save for all projects": "모든 프로젝트에 저장",
+	"Save for this project": "이 프로젝트에 저장",
+	"Turn what we did in this chat into a skill I can use again.": "이 채팅에서 한 일을 다시 쓸 수 있는 스킬로 만들어 줘.",
+	"Turn this into a skill I can use again: {0}": "이걸 다시 쓸 수 있는 스킬로 만들어 줘: {0}",
+	"Preparing the skill…": "스킬 준비 중…",
+	"Skill saved: {0}": "스킬을 저장했어요: {0}",
+	"The skill was not saved": "스킬을 저장하지 않았어요",
+	"$(edit) Open the skill": "$(edit) 스킬 열기",
+	"There is nothing to learn from yet. Do the task in this chat first, or write what PiCode should learn after `/learn`.": "아직 배울 내용이 없어요. 먼저 이 채팅에서 작업을 하거나, `/learn` 뒤에 PiCode가 배울 내용을 적어 주세요."
 }

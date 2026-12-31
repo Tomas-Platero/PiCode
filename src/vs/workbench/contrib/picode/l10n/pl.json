@@ -764,7 +764,7 @@
 	"picodeImportCodeKeys": "Skróty i snippety",
 	"picodeImportCodeSettings": "Ustawienia",
 	"picodeImportCodeThemes": "Motywy",
-	"picodeImportDesc": "Przenieś swoje rzeczy z PiCode lub {0}.",
+	"picodeImportDesc": "Przenieś swoje rzeczy z {0}, {1}, {2}, {3} lub swojego agenta w terminalu.",
 	"picodeImportFromPi": "Z PiCode",
 	"picodeImportFromPiLead": "PiCode, którego używasz w terminalu.",
 	"picodeImportFromVSCode": "Z {0} lub {1}",
@@ -4516,5 +4516,11 @@
 	"picodePm.descriptionFailed": "Nie udało się napisać opisu. Sprawdź model i spróbuj ponownie.",
 	"picodeReadAloudFailed": "PiCode nie może przeczytać tego na głos. Sprawdź, czy na komputerze jest zainstalowany głos.",
 	"picodeFindSkill": "Znajdź skill…",
-	"picodeReviewSkills": "Przejrzyj moje skille"
+	"picodeReviewSkills": "Przejrzyj moje skille",
+	"picodeAttach.learn": "Naucz się skilla z tego czatu",
+	"picode.skills.learn": "Naucz się skilla z tego czatu",
+	"picodeImportCommands": "Twoje polecenia",
+	"picodeImportFrom": "Z {0}",
+	"picodeImportFromAssistantLead": "To, co masz ustawione dla wszystkich swoich projektów.",
+	"picodeLearnSkill": "Naucz się z tego czatu"
 }

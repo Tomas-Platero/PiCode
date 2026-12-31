@@ -1074,6 +1074,10 @@ export class AICustomizationListWidget extends Disposable {
 				enabled: true,
 				run: () => { this.openerService.open(URI.parse('https://www.skills.sh/')); },
 			}, {
+				label: `$(${Codicon.lightbulb.id}) ${localize('picodeLearnSkill', "Learn from this chat")}`,
+				enabled: true,
+				run: () => { this.commandService.executeCommand('picode.skills.learn'); },
+			}, {
 				label: `$(${Codicon.search.id}) ${localize('picodeFindSkill', "Find a skill…")}`,
 				enabled: true,
 				run: () => { this.commandService.executeCommand('picode.skills.find'); },

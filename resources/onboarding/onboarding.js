@@ -1027,6 +1027,9 @@ function welcomeView() {
 					{ id: 'pi', name: 'Pi', icon: 'media/source-pi.svg' },
 					{ id: 'vscode:code', name: 'VS Code', icon: 'media/source-vscode.svg' },
 					{ id: 'vscode:vscodium', name: 'VSCodium', icon: 'media/source-vscodium.svg' },
+					{ id: 'claude', name: 'Claude Code', icon: 'media/source-claude.svg' },
+					{ id: 'codex', name: 'Codex', icon: 'media/source-codex.svg' },
+					{ id: 'cursor', name: 'Cursor', icon: 'media/source-cursor.svg' },
 				].map(source => el('button', {
 					type: 'button', key: source.id, role: 'radio', tabindex: state.importSource === source.id ? '0' : '-1', 'aria-checked': String(state.importSource === source.id),
 					class: `setup-source${state.importSource === source.id ? ' selected' : ''}`,
@@ -1035,7 +1038,7 @@ function welcomeView() {
 						const direction = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 0;
 						if (direction === 0) { return; }
 						event.preventDefault();
-						const ids = ['pi', 'vscode:code', 'vscode:vscodium'];
+						const ids = ['pi', 'vscode:code', 'vscode:vscodium', 'claude', 'codex', 'cursor'];
 						state.importSource = ids[(ids.indexOf(source.id) + direction + ids.length) % ids.length];
 						render();
 						document.querySelector('.setup-source.selected')?.focus();
