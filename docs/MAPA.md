@@ -377,6 +377,7 @@
 │   ├── AGENT-PROFILES.md
 │   ├── AGENTE-DIARIO.md
 │   ├── AJUSTES.md
+│   ├── ALWAYS-AT-HAND.md
 │   ├── ARCHITECTURE.md
 │   ├── ARTEFACTOS.md
 │   ├── BIENESTAR.md
@@ -425,7 +426,7 @@
 │   ├── VISION.md
 │   ├── VOZ.md
 │   └── VSCODE-1148.md
-│   └── … 51 files in total
+│   └── … 52 files in total
 ├── extensions/ — Almost everything here is upstream: the extensions VS Code ships with (git, json, markdown, typescript-language-features…), as they descend from…
 │   ├── picode/ — The piece that makes the chat exist. It is the bridge between the editor and pi: it registers the agent in the chat, discovers providers and models,…
 │   │   ├── askpass/ — The helper git, ssh and sudo -A ask for a password when a pi command needs one: it asks the PiCode window, which prompts for it in a masked box, and…
@@ -974,7 +975,7 @@
 │   │   ├── picode-banner.png
 │   │   ├── README.md
 │   │   └── vscodium.svg
-│   └── … and 4 upstream built-in extensions (only picode/ is ours)
+│   └── … and 5 upstream built-in extensions (only picode/ is ours)
 ├── scripts/ · ⬆️ upstream, no breakdown
 ├── src/ — Upstream folder: files are not documented one by one here. These are the 9,400 files of the VS Code editor as they descend from… · ⬆️ upstream, no breakdown
 ├── updates/ — The static documents the editor's updater reads. They are served from this directory by raw.githubusercontent.com; the editor reaches them through…

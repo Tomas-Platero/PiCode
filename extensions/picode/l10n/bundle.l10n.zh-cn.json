@@ -895,5 +895,13 @@
 	"🤖 Answers": "🤖 回答",
 	"🧠 Model": "🧠 模型",
 	"🧠 Thinking set to **{0}**.": "🧠 思考强度已设为 **{0}**。",
-	"🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.": "🧠 思考强度: **{0}**。可使用 `/thinking <level>` 选择: {1}。"
+	"🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.": "🧠 思考强度: **{0}**。可使用 `/thinking <level>` 选择: {1}。",
+	"Delete or discard this? {0}": "要删除或丢弃这个吗？{0}",
+	"Publish or send this? {0}": "要发布或发送这个吗？{0}",
+	"Allow once": "允许一次",
+	"Keep working until it’s done": "一直做到完成",
+	"[what to achieve]": "[要达成什么]",
+	"🎯 {0} — step {1} of {2}": "🎯 {0}（第 {1} 步，共 {2} 步）",
+	"🎯 Write **/goal** and what you want done, for example: `/goal fix the failing tests`. PiCode keeps working until it gets there. You can pause or stop it at any time, and it asks you before it publishes or deletes anything.": "🎯 输入 **/goal** 和你想完成的事，例如：`/goal 修好失败的测试`。PiCode 会一直做到完成。你可以随时暂停或停止，发布或删除任何内容之前它都会先问你。",
+	"Carry on with the goal: {0}": "继续完成目标：{0}"
 }

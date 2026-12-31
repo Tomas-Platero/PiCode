@@ -128,6 +128,8 @@ import { OPEN_CHAT_SESSION_COMMAND, newSessionLabels, newSessionOffersEnabled, p
 import { pieceSeparator } from './answer-text';
 import { appendSystemSources } from './instructions';
 import { chatStyleExtension } from './chat-style';
+import { GOAL_TOOL, goalExtension, parseGoalArgs, previewShows } from './goal-mode';
+import { configuredGoalSteps, goals, goalStatusText, recallGoal, registerGoalMode, riskQuestion } from './goal-mode-ui';
 import { ASK_PERMISSION_TOOL, askPermissionExtension, type PermissionResultDetails } from './ask-permission';
 import { PROPOSE_INSTRUCTION_TOOL, instructionProposalExtension, type InstructionResultDetails } from './instruction-proposal';
 import { instructionLabels, instructionProposalsEnabled } from './instructions-ui';
@@ -525,7 +527,7 @@ function pushToolCard(
  * twice.
  */
 function hasOwnToolCard(toolName: string): boolean {
-	return isBackgroundTool(toolName) || isSubagentTool(toolName) || isMemoryTool(toolName) || toolName === PRESENT_PLAN_TOOL || toolName === EXIT_PLAN_TOOL || toolName === PROPOSE_NEW_SESSION_TOOL || toolName === ASK_PERMISSION_TOOL || toolName === PROPOSE_INSTRUCTION_TOOL || toolName === REPORT_CHECKS_TOOL || COMPUTER_TOOLS.includes(toolName);
+	return isBackgroundTool(toolName) || isSubagentTool(toolName) || isMemoryTool(toolName) || toolName === PRESENT_PLAN_TOOL || toolName === EXIT_PLAN_TOOL || toolName === PROPOSE_NEW_SESSION_TOOL || toolName === ASK_PERMISSION_TOOL || toolName === GOAL_TOOL || toolName === PROPOSE_INSTRUCTION_TOOL || toolName === REPORT_CHECKS_TOOL || COMPUTER_TOOLS.includes(toolName);
 }
 
 /** The one helper of the editor, started the first time a chat uses the computer. */
@@ -1158,7 +1160,8 @@ export async function runTurn(session: PiSession, prompt: string, stream: vscode
 					}
 				}
 				if (message?.role === 'assistant') {
-					failure = typeof message.errorMessage === 'string' && message.errorMessage.length > 0 ? message.errorMessage : undefined;
+					// Stopped on purpose (by the person, or a goal pausing at its step): nothing went wrong.
+					failure = (message as { stopReason?: unknown }).stopReason !== 'aborted' && typeof message.errorMessage === 'string' && message.errorMessage.length > 0 ? message.errorMessage : undefined;
 				}
 				return;
 			}
@@ -1198,6 +1201,9 @@ export async function runTurn(session: PiSession, prompt: string, stream: vscode
 			const resource = sessionResource ?? turn.chatKey;
 			const active = vscode.window.activeChatPanelSessionResource?.toString();
 			if (active !== undefined && resource !== undefined && active === resource) {
+				if (resource !== undefined) {
+					goals.pause(resource);
+				}
 				void session.abort().catch(() => undefined);
 				// After `abort`, which marks the turn as stopped: the wait must not end in another try.
 				turn.recovery?.stop();
@@ -1275,6 +1281,8 @@ interface TurnContext {
 	level: ReturnType<typeof permissionLevelOf>;
 	/** While an extension command runs: what it said and whether anything reached the person (`learned-commands.ts`). */
 	command?: { notices: string[]; shown: boolean };
+	/** Whether a message the person just sent waits for this turn to make room. */
+	yields?: () => boolean;
 }
 
 /** Something an extension command did reached the person. */
@@ -1318,6 +1326,8 @@ export interface TurnHolder {
 	activity?: string;
 	/** The backup standing in for this chat's model, and its wait for the connection. */
 	recovery?: ChatRecovery;
+	/** The last question of an extension answered with a yes, so a goal does not ask the same again. */
+	allowed?: string;
 }
 
 /** The chats answering now, by their turn: the Tasks block lists them when several answer at once. */
@@ -1327,6 +1337,9 @@ const answeringChats = new Map<TurnHolder, { readonly name: string; readonly sta
 export function answeringChatRows(): Array<{ readonly name: string; readonly startedAt: number; readonly activity?: string; readonly branch?: string }> {
 	return [...answeringChats].map(([turn, chat]) => ({ ...chat, ...(turn.activity === undefined ? {} : { activity: turn.activity }) }));
 }
+
+/** How long a goal that let a message in waits for it to arrive. */
+const GOAL_HANDOVER_MS = 5_000;
 
 /** The default holder: nothing sets it, so a prompt from a session bound to it (slash-command discovery) has no chat turn to land in. */
 const turnContext: TurnHolder = {};
@@ -1463,6 +1476,31 @@ function showRecovery(stream: vscode.ChatResponseStream | undefined, notice: Rec
 		? vscode.l10n.t('> {0} can’t be reached right now, so {1} is carrying on.', notice.from, notice.to)
 		: vscode.l10n.t('> {0} couldn’t answer, so {1} is carrying on. {2}.', notice.from, notice.to, describeFailure(notice));
 	stream?.markdown(`\n\n${said}${notice.pricier ? ` ${vscode.l10n.t('Its messages cost more.')}` : ''}\n\n`);
+}
+
+/** Goal mode (`goal-mode.ts`), for one chat. */
+function chatGoalExtension(chatKey: string, turn: TurnHolder, log: (line: string) => void): PiInlineExtension {
+	return goalExtension(chatKey, {
+		goals,
+		ask: async risk => {
+			if (typeof turn.current?.stream.questionCarousel !== 'function') {
+				return undefined;
+			}
+			const { title, allow, deny } = riskQuestion(risk);
+			const answer = selectAnswerText(await askExtensionInChat(turn, 'select', title, undefined, [allow, deny], log))?.trim();
+			return answer === allow ? { allowed: true } : { allowed: false, ...(answer === undefined || answer.length === 0 || answer === deny ? {} : { said: answer }) };
+		},
+		alreadyAllowed: risk => {
+			const question = turn.allowed;
+			turn.allowed = undefined;
+			return question !== undefined && previewShows(question, risk);
+		},
+		yields: () => turn.current?.yields?.() === true,
+		busy: () => ({
+			agents: gentleAgents.current(chatKey).some(row => isActiveStatus(row.status)),
+			jobs: backgroundJobs.list(chatKey).length > 0,
+		}),
+	}) as unknown as PiInlineExtension;
 }
 
 /** The backup models and the wait for the connection, for one chat. */
@@ -1741,7 +1779,10 @@ function extensionUiContext(log: (line: string) => void, turn: TurnHolder, chatK
 				[ALLOW_ANSWER, DENY_ANSWER], log)) === ALLOW_ANSWER);
 		},
 		select: async (title: string, options: string[]): Promise<string | undefined> => {
-			return selectAnswerText(await askExtensionInChat(turn, 'select', title, undefined, options, log));
+			const answer = selectAnswerText(await askExtensionInChat(turn, 'select', title, undefined, options, log));
+			// gentle-pi's own guard answers in English, whatever the editor's language.
+			turn.allowed = answer?.startsWith('Allow') === true ? title : undefined;
+			return answer;
 		},
 		input: async (title: string, placeholder?: string): Promise<string | undefined> => {
 			const answer = await askExtensionInChat(turn, 'text', title, placeholder, undefined, log);
@@ -3087,6 +3128,11 @@ export function registerPiAgent(context: vscode.ExtensionContext, deps: AgentDep
 		}
 		return boards;
 	}));
+	context.subscriptions.push(registerGoalMode(context.workspaceState, key => chats.get(key)?.sessionManager?.getSessionFile() ?? transcriptOf(key), chatKey => {
+		const chat = chats.get(chatKey);
+		void chat?.session?.abort().catch(() => undefined);
+		chat?.turn.recovery?.stop();
+	}));
 	// Plan mode toggled from the phone on a conversation a chat of this window owns: the editor's
 	// plan-mode extension reads this chat's state on the next turn and tool call.
 	context.subscriptions.push(vscode.commands.registerCommand('picode.agent.setPlanModeByTranscript', (file: unknown, on: unknown): boolean => {
@@ -3407,7 +3453,7 @@ export function registerPiAgent(context: vscode.ExtensionContext, deps: AgentDep
 				...(omitUnmanagedGentle ? {
 					extensionsOverride: withoutGentleAi,
 				} : {}),
-				extensionFactories: [...loaded.builtins, pluginMcpExtension(sessionPlugins.servers, line => deps.log(`plugins: ${line}`)) as unknown as PiInlineExtension, permissionExtension(deps.log, chat.turn), usageHeadersExtension(), chatModelExtension(), recoveryExtension(chat.turn, deps.log), agentProfilesExtension(chat.key, agentDir) as unknown as PiInlineExtension, planModeExtension(chat.key, { plansDir: plansDirOf(agentDir, plansFallbackRoot), open: file => showChatPlan(chat.key, file), labels: planLabels() }) as unknown as PiInlineExtension, newSessionOfferExtension({ enabled: newSessionOffersEnabled, start: (_title, brief) => startSessionWithBrief(brief), labels: newSessionLabels() }) as unknown as PiInlineExtension, chatStyleExtension() as unknown as PiInlineExtension, askPermissionExtension({ ask: async (title, message, options) => selectAnswerText(await askExtensionInChat(chat.turn, 'select', title, message, options, deps.log)), labels: permissionLabels() }) as unknown as PiInlineExtension, instructionProposalExtension({ enabled: instructionProposalsEnabled, profileDir: () => agentDir, ask: async (title, options) => selectAnswerText(await askExtensionInChat(chat.turn, 'select', title, undefined, options, deps.log)), labels: instructionLabels() }) as unknown as PiInlineExtension, reportChecksExtension({ enabled: () => vscode.workspace.getConfiguration().get<boolean>(REPORT_CHECKS_SETTING, true) }) as unknown as PiInlineExtension, imageGenerationExtension({ imagesDir: path.join(agentDir ?? plansFallbackRoot, 'images') }) as unknown as PiInlineExtension, agentProgressExtension((agents, source) => gentleAgents.publishProgress(agents, chat.key, source), source => gentleAgents.beginProgress(chat.key, source), source => gentleAgents.endProgress(chat.key, source)) as unknown as PiInlineExtension, ...(process.platform === 'win32' ? [computerExtension(chat.turn, deps.log)] : [])],
+				extensionFactories: [...loaded.builtins, pluginMcpExtension(sessionPlugins.servers, line => deps.log(`plugins: ${line}`)) as unknown as PiInlineExtension, permissionExtension(deps.log, chat.turn), usageHeadersExtension(), chatModelExtension(), recoveryExtension(chat.turn, deps.log), chatGoalExtension(chat.key, chat.turn, deps.log), agentProfilesExtension(chat.key, agentDir) as unknown as PiInlineExtension, planModeExtension(chat.key, { plansDir: plansDirOf(agentDir, plansFallbackRoot), open: file => showChatPlan(chat.key, file), labels: planLabels() }) as unknown as PiInlineExtension, newSessionOfferExtension({ enabled: newSessionOffersEnabled, start: (_title, brief) => startSessionWithBrief(brief), labels: newSessionLabels() }) as unknown as PiInlineExtension, chatStyleExtension() as unknown as PiInlineExtension, askPermissionExtension({ ask: async (title, message, options) => selectAnswerText(await askExtensionInChat(chat.turn, 'select', title, message, options, deps.log)), labels: permissionLabels() }) as unknown as PiInlineExtension, instructionProposalExtension({ enabled: instructionProposalsEnabled, profileDir: () => agentDir, ask: async (title, options) => selectAnswerText(await askExtensionInChat(chat.turn, 'select', title, undefined, options, deps.log)), labels: instructionLabels() }) as unknown as PiInlineExtension, reportChecksExtension({ enabled: () => vscode.workspace.getConfiguration().get<boolean>(REPORT_CHECKS_SETTING, true) }) as unknown as PiInlineExtension, imageGenerationExtension({ imagesDir: path.join(agentDir ?? plansFallbackRoot, 'images') }) as unknown as PiInlineExtension, agentProgressExtension((agents, source) => gentleAgents.publishProgress(agents, chat.key, source), source => gentleAgents.beginProgress(chat.key, source), source => gentleAgents.endProgress(chat.key, source)) as unknown as PiInlineExtension, ...(process.platform === 'win32' ? [computerExtension(chat.turn, deps.log)] : [])],
 				// PiCode's own skills (`skills/`), next to the profile's; `out/` is one level down.
 				additionalSkillPaths: [...bundledSkillPaths(path.join(__dirname, '..')), ...sessionPlugins.skillPaths],
 				// The editor has no terminal for git or npm to write to or ask a password in: their
@@ -3646,7 +3692,7 @@ export function registerPiAgent(context: vscode.ExtensionContext, deps: AgentDep
 	/** Whether the owner wants pi to have the editor's MCP tools at all (`picode.mcp.enabled`). */
 	const mcpEnabled = () => readPiChatSettings(key => vscode.workspace.getConfiguration('picode').get(key)).mcpEnabled;
 
-const handler: vscode.ChatRequestHandler = async (request, _context, stream, token) => {
+const handler: vscode.ChatRequestHandler = async (request, context, stream, token) => {
 		const chat = chatFor(request);
 		// Claimed before the first wait: from here on only this message builds the chat's session.
 		chat.claimed = true;
@@ -3655,6 +3701,7 @@ const handler: vscode.ChatRequestHandler = async (request, _context, stream, tok
 		const thisTurn: TurnContext = {
 			stream,
 			level: permissionLevelOf(request.permissionLevel, vscode.workspace.getConfiguration('chat').get('permissions.default')),
+			yields: () => context.yieldRequested || chat.turnsWaiting > 1,
 		};
 		const claimTurn = () => {
 			chat.toolToken.current = request.toolInvocationToken;
@@ -3670,8 +3717,9 @@ const handler: vscode.ChatRequestHandler = async (request, _context, stream, tok
 			return {};
 		}
 		const parsedCommand = parseSlash(request.prompt);
+		// What `/plan <task>` and `/goal <what>` send in place of the command.
+		let ownPrompt: string | undefined;
 		// `/plan` turns plan mode on or off for this chat; `/plan <task>` turns it on and plans the task.
-		let planPrompt: string | undefined;
 		if (parsedCommand?.name === 'plan') {
 			if (parsedCommand.args.length === 0) {
 				const on = !isPlanning(chat.key);
@@ -3682,7 +3730,24 @@ const handler: vscode.ChatRequestHandler = async (request, _context, stream, tok
 				return {};
 			}
 			setPlanning(chat.key, true);
-			planPrompt = parsedCommand.args;
+			ownPrompt = parsedCommand.args;
+		}
+		// `/goal <what>` keeps this chat working until it is done; the bar over the chat box drives it.
+		const goalCommand = parsedCommand?.name === 'goal' ? parseGoalArgs(parsedCommand.args) : undefined;
+		if (goalCommand !== undefined && goalCommand.kind !== 'start') {
+			await recallGoal(chat.key, transcriptOf(chat.key));
+		}
+		if (goalCommand?.kind === 'pause') {
+			goals.halt(chat.key);
+			return {};
+		}
+		if (goalCommand?.kind === 'stop') {
+			goals.clear(chat.key);
+			return {};
+		}
+		if (goalCommand?.kind === 'show') {
+			stream.markdown(goalStatusText(goals.get(chat.key)));
+			return {};
 		}
 		if (parsedCommand?.name === 'model' && parsedCommand.args) {
 			const previous = await vscode.commands.executeCommand<string | null | undefined>('picode.chat.profile.selectedModel', chat.key);
@@ -3879,8 +3944,21 @@ const handler: vscode.ChatRequestHandler = async (request, _context, stream, tok
 			// A slash command pi's session would not understand is answered here, or rewritten into the
 			// form pi does understand (a skill as `/skill:name`); see `chat-commands.ts`.
 			const slashContext = slashContextOf(chat.session, chat.gentleReviewAvailable, chat.pluginSkills);
-			let prompt = planPrompt ?? withColonForm(request.prompt, name => isKnownCommand(name, slashContext));
-			const route = planPrompt === undefined && isSlashCommand(prompt) ? routeSlash(prompt, slashContext) : undefined;
+			if (goalCommand?.kind === 'start') {
+				// A goal works; a plan only looks. Asking for one leaves the other.
+				setPlanning(chat.key, false);
+				goals.start(chat.key, goalCommand.text, configuredGoalSteps());
+				ownPrompt = goalCommand.text;
+			} else if (goalCommand?.kind === 'continue') {
+				if (!goals.resume(chat.key, configuredGoalSteps())) {
+					stream.markdown(goalStatusText(undefined));
+					return {};
+				}
+				setPlanning(chat.key, false);
+				ownPrompt = vscode.l10n.t('Carry on with the goal: {0}', goals.get(chat.key)!.text);
+			}
+			let prompt = ownPrompt ?? withColonForm(request.prompt, name => isKnownCommand(name, slashContext));
+			const route = ownPrompt === undefined && isSlashCommand(prompt) ? routeSlash(prompt, slashContext) : undefined;
 			if (route?.kind === 'unavailable') {
 				answerUnavailable(stream, route.command);
 				return {};
@@ -3904,7 +3982,7 @@ const handler: vscode.ChatRequestHandler = async (request, _context, stream, tok
 				prompt = route.text;
 			}
 
-			const context = settings.attachContext ? contextBlockFor(scope, picked, request.references, settings.contextMode) : undefined;
+			const projectContext = settings.attachContext ? contextBlockFor(scope, picked, request.references, settings.contextMode) : undefined;
 			// One turn at a time in THIS chat: its next message waits for its answer in flight to end.
 			// Other chats are not held: they run their own turns at the same time.
 			const previousTurn = chat.turnChain;
@@ -3933,12 +4011,12 @@ const handler: vscode.ChatRequestHandler = async (request, _context, stream, tok
 				// A conversation is called by what it was opened with, as the Sessions list calls it: that is
 				// the name another session addresses it by.
 				if (chat.sessionManager?.getSessionName() === undefined) {
-					const name = conversationName(request.prompt);
+					const name = conversationName(ownPrompt ?? request.prompt);
 					if (name !== undefined) {
 						chat.session.setSessionName?.(name);
 					}
 				}
-				const framed = withContext(prompt, context, readRuntimeMode());
+				const framed = withContext(prompt, projectContext, readRuntimeMode());
 				// An extension command is watched while it runs, so one that only works in pi's terminal is
 				// learned the first time (`learned-commands.ts`).
 				const slash = parseSlash(prompt);
@@ -3993,6 +4071,16 @@ const handler: vscode.ChatRequestHandler = async (request, _context, stream, tok
 				chat.turn.activity = undefined;
 				chat.turnsWaiting--;
 				runningTurns--;
+				// A message that made room for itself goes on with the goal; without one, it waits.
+				if (thisTurn.yields?.() === true && goals.isRunning(chat.key)) {
+					setTimeout(() => {
+						if (chat.turnsWaiting === 0) {
+							goals.halt(chat.key);
+						}
+					}, GOAL_HANDOVER_MS);
+				} else if (chat.turnsWaiting === 0) {
+					goals.halt(chat.key);
+				}
 				if (runningTurns === 0) {
 					agentActivity = undefined;
 				}

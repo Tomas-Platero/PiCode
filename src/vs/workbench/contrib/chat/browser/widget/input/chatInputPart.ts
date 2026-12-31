@@ -484,7 +484,8 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
 	private chatInputNotificationContainer!: HTMLElement;
 	/** PiCode's background-jobs pill slot: filled by the contribution in `contrib/picode/browser`. */
 	picodeBackgroundPillContainer!: HTMLElement;
-	private chatGoalBannerContainer!: HTMLElement;
+	/** Drawn by PiCode's goal bar (`contrib/picode/browser/picodeChatGoalBar.ts`). */
+	chatGoalBannerContainer!: HTMLElement;
 	private persistentContentContainer!: HTMLElement;
 	private readonly _chatPetHorizontalPlatformProviders = new Set<IChatPetHorizontalPlatformProvider>();
 	private readonly _onDidChangeChatPetHorizontalPlatforms = this._register(new Emitter<void>());

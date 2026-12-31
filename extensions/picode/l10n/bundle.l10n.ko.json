@@ -895,5 +895,13 @@
 	"🤖 Answers": "🤖 답변",
 	"🧠 Model": "🧠 모델",
 	"🧠 Thinking set to **{0}**.": "🧠 생각 수준을 **{0}**(으)로 설정했어요.",
-	"🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.": "🧠 생각: **{0}**. `/thinking <level>`로 고를 수 있어요: {1}."
+	"🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.": "🧠 생각: **{0}**. `/thinking <level>`로 고를 수 있어요: {1}.",
+	"Delete or discard this? {0}": "이걸 삭제하거나 버릴까요? {0}",
+	"Publish or send this? {0}": "이걸 게시하거나 보낼까요? {0}",
+	"Allow once": "한 번 허용",
+	"Keep working until it’s done": "끝날 때까지 계속 작업하기",
+	"[what to achieve]": "[이루고 싶은 것]",
+	"🎯 {0} — step {1} of {2}": "🎯 {0} · {2}단계 중 {1}단계",
+	"🎯 Write **/goal** and what you want done, for example: `/goal fix the failing tests`. PiCode keeps working until it gets there. You can pause or stop it at any time, and it asks you before it publishes or deletes anything.": "🎯 **/goal** 뒤에 원하는 것을 적어 주세요. 예: `/goal 실패하는 테스트를 고쳐 줘`. PiCode는 이룰 때까지 계속 작업해요. 언제든 일시 중지하거나 중지할 수 있고, 무언가를 게시하거나 삭제하기 전에는 먼저 물어봐요.",
+	"Carry on with the goal: {0}": "목표를 이어서 진행해 줘: {0}"
 }

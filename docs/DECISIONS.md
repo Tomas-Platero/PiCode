@@ -2789,3 +2789,23 @@ apart from the editor. Closing the window and starting it again would lose the w
 
 **Consequences.** PiCode uses the same memory hidden as open. Anything that asks a question on closing has to be
 seen, so quitting from the icon shows the hidden windows if it takes too long.
+
+## ADR-065 — A goal runs in the chat, and asks before publishing or deleting
+
+**Date:** 2026-12-31 · **Status:** accepted, waiting for the owner's yes to go out
+
+> *"Modo objetivo: límite de pasos, pausa y parada, sin publicar ni borrar solo"*
+
+**Context.** For long work the person had to write "go on" again and again. Leaving the agent alone needs a bound
+on cost and a guarantee that nothing leaves the computer or is lost.
+
+**Decision.** `/goal` keeps the same chat request going until the model closes the goal with proof, up to a number
+of steps. Publishing and deleting ask every time, even with permissions on automatic, and are refused when nobody
+can be asked. Agents started by a goal cannot do either. Detail: [`GOAL-MODE.md`](GOAL-MODE.md).
+
+**Alternatives.** Sending "go on" as new messages would fill the conversation and lose the stop button between
+them. A limit in money or tokens doesn't work for subscriptions, which have no price per answer. Refusing to publish
+or delete at all would leave ordinary goals half done.
+
+**Consequences.** The guard reads commands, so a script that publishes or deletes under an ordinary name gets
+through. The upstream goal banner stays unused; PiCode's bar takes its place in the chat box.

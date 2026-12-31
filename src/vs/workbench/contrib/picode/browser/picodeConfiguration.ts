@@ -40,6 +40,7 @@ import './picodeChatBranchChip.js';
 import './picodeChatFiles.js';
 import './picodeChatProfileChip.js';
 import './picodeChatPlanChip.js';
+import './picodeChatGoalBar.js';
 import './picodePlugins.js';
 import './picodeConnectors.js';
 import './picodeChatEnhance.js';
@@ -301,6 +302,14 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration).regis
 			enum: [0, 200_000, 300_000],
 			default: 200_000,
 			description: localize('picodeSummarizeAtDesc', "Every message sends the whole chat again. Summarizing it sooner usually costs less, though PiCode may forget small details from the start."),
+		},
+		// Read by the connector when a goal starts or goes on (`extensions/picode/src/goal-mode.ts`). A step is
+		// one answer of the model with its actions, so this is what bounds the cost of leaving it alone.
+		'picode.chat.goalSteps': {
+			type: 'number',
+			enum: [25, 50, 100, 200],
+			default: 50,
+			description: localize('picodeGoalStepsDesc', "How many steps PiCode takes toward a goal before it stops and asks whether to go on. More steps get further and use more of your plan."),
 		},
 		// Read by the connector when a model fails (`extensions/picode/src/chat-recovery.ts`), in order, as
 		// `provider/model`. Empty by default: only the owner knows which other accounts may be spent.

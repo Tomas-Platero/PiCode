@@ -895,5 +895,13 @@
 	"🤖 Answers": "🤖 Ответы",
 	"🧠 Model": "🧠 Модель",
 	"🧠 Thinking set to **{0}**.": "🧠 Уровень рассуждений: **{0}**.",
-	"🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.": "🧠 Уровень рассуждений: **{0}**. Выберите командой `/thinking <level>`: {1}."
+	"🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.": "🧠 Уровень рассуждений: **{0}**. Выберите командой `/thinking <level>`: {1}.",
+	"Delete or discard this? {0}": "Удалить или отменить это? {0}",
+	"Publish or send this? {0}": "Опубликовать или отправить это? {0}",
+	"Allow once": "Разрешить один раз",
+	"Keep working until it’s done": "Работать, пока не будет готово",
+	"[what to achieve]": "[чего нужно достичь]",
+	"🎯 {0} — step {1} of {2}": "🎯 {0} — шаг {1} из {2}",
+	"🎯 Write **/goal** and what you want done, for example: `/goal fix the failing tests`. PiCode keeps working until it gets there. You can pause or stop it at any time, and it asks you before it publishes or deletes anything.": "🎯 Напишите **/goal** и что нужно сделать, например: `/goal исправь упавшие тесты`. PiCode будет работать, пока не добьётся результата. Его можно приостановить или остановить в любой момент, а прежде чем что-то опубликовать или удалить, он спросит вас.",
+	"Carry on with the goal: {0}": "Продолжай работу над целью: {0}"
 }

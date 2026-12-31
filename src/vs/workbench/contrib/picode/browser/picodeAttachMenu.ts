@@ -60,6 +60,8 @@ export interface IPicodeAttachMenu {
 	/** Adds the files the person picked from the computer. */
 	readonly attachFiles: (files: readonly URI[]) => Promise<void>;
 	readonly attach: (entry: IChatRequestVariableEntry) => void;
+	/** Starts a goal with what the chat box holds. */
+	readonly setGoal: () => void;
 	readonly focusInput: () => void;
 }
 
@@ -99,6 +101,7 @@ export async function showPicodeAttachMenu(accessor: ServicesAccessor, menu: IPi
 		}
 		menu.focusInput();
 	});
+	action(localize('picodeAttach.goal', "Set a goal"), Codicon.target, menu.setGoal);
 	for (const pick of menu.picks) {
 		action(pick.label, pick.icon, pick.run);
 	}

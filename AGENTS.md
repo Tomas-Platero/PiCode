@@ -361,6 +361,15 @@ Si algo cambia en el proyecto, se actualiza la frase o se añade una nueva, pero
 * **Entrada rápida:** un atajo abre una cajita encima de cualquier programa para escribirle.
 * **Todo apagado de serie,** solo en Windows, y propio de cada ordenador. Está en *Settings › General › Always at hand*. Detalle: [`docs/ALWAYS-AT-HAND.md`](docs/ALWAYS-AT-HAND.md) · decisión: ADR-064.
 
+### Un objetivo, y PiCode sigue hasta cumplirlo
+>
+> *"Modo objetivo: límite de pasos, pausa y parada, sin publicar ni borrar solo"* — 2026-12-31
+
+* **`/goal` y lo que quieres conseguir:** PiCode trabaja en ese chat hasta lograrlo, sin que haya que decirle «sigue». También está en **+ › Set a goal**.
+* **Siempre se ve y se para:** una barra sobre el chat enseña el paso por el que va, con *Pause*, *Continue* y *Stop*. A los 50 pasos se detiene y pregunta; se cambia en *Settings › Chat › Goal step limit*.
+* **Nunca publica ni borra por su cuenta:** lo pregunta cada vez, aunque los permisos estén en automático; si no hay nadie para responder, no lo hace.
+* Detalle: [`docs/GOAL-MODE.md`](docs/GOAL-MODE.md) · decisión: ADR-065.
+
 ---
 
 ## 6. Modelo de Negocio y Nube

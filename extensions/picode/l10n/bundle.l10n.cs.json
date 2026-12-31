@@ -895,5 +895,13 @@
 	"🤖 Answers": "🤖 Odpovědi",
 	"🧠 Model": "🧠 Model",
 	"🧠 Thinking set to **{0}**.": "🧠 Úroveň uvažování: **{0}**.",
-	"🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.": "🧠 Úroveň uvažování: **{0}**. Vyberte ji přes `/thinking <level>`: {1}."
+	"🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.": "🧠 Úroveň uvažování: **{0}**. Vyberte ji přes `/thinking <level>`: {1}.",
+	"Delete or discard this? {0}": "Smazat nebo zahodit toto? {0}",
+	"Publish or send this? {0}": "Zveřejnit nebo odeslat toto? {0}",
+	"Allow once": "Povolit jednou",
+	"Keep working until it’s done": "Pracovat, dokud nebude hotovo",
+	"[what to achieve]": "[čeho dosáhnout]",
+	"🎯 {0} — step {1} of {2}": "🎯 {0} – krok {1} z {2}",
+	"🎯 Write **/goal** and what you want done, for example: `/goal fix the failing tests`. PiCode keeps working until it gets there. You can pause or stop it at any time, and it asks you before it publishes or deletes anything.": "🎯 Napište **/goal** a co chcete mít hotové, například: `/goal oprav testy, které neprocházejí`. PiCode pracuje, dokud toho nedosáhne. Kdykoli ho můžete pozastavit nebo zastavit a než něco zveřejní nebo smaže, zeptá se vás.",
+	"Carry on with the goal: {0}": "Pokračuj v práci na cíli: {0}"
 }

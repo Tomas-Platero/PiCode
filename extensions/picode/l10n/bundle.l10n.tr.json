@@ -895,5 +895,13 @@
 	"🤖 Answers": "🤖 Yanıtlar",
 	"🧠 Model": "🧠 Model",
 	"🧠 Thinking set to **{0}**.": "🧠 Düşünme **{0}** olarak ayarlandı.",
-	"🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.": "🧠 Düşünme: **{0}**. `/thinking <düzey>` ile birini seçin: {1}."
+	"🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.": "🧠 Düşünme: **{0}**. `/thinking <düzey>` ile birini seçin: {1}.",
+	"Delete or discard this? {0}": "Bu silinsin veya atılsın mı? {0}",
+	"Publish or send this? {0}": "Bu yayımlansın veya gönderilsin mi? {0}",
+	"Allow once": "Bir kez izin ver",
+	"Keep working until it’s done": "Bitene kadar çalış",
+	"[what to achieve]": "[neye ulaşılacak]",
+	"🎯 {0} — step {1} of {2}": "🎯 {0} – adım {1} / {2}",
+	"🎯 Write **/goal** and what you want done, for example: `/goal fix the failing tests`. PiCode keeps working until it gets there. You can pause or stop it at any time, and it asks you before it publishes or deletes anything.": "🎯 **/goal** ve ne istediğinizi yazın, örneğin: `/goal başarısız olan testleri düzelt`. PiCode oraya varana kadar çalışır. İstediğiniz an duraklatabilir veya durdurabilirsiniz; bir şeyi yayımlamadan ya da silmeden önce size sorar.",
+	"Carry on with the goal: {0}": "Hedefe devam et: {0}"
 }

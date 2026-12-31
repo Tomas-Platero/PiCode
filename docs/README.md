@@ -30,6 +30,7 @@ The papers that decide **how everything fits together**. The owner's own words l
 | [MAPA.md](MAPA.md) | 🗺️ **What every folder and root file does** — generated from each folder's README | EN |
 | [AJUSTES.md](AJUSTES.md) | 🎛️ The single *Settings* window: categories, search and where each option lives | EN |
 | [ALWAYS-AT-HAND.md](ALWAYS-AT-HAND.md) | 🕘 PiCode next to the clock, starting with Windows and the quick entry shortcut | EN |
+| [GOAL-MODE.md](GOAL-MODE.md) | 🎯 `/goal`: PiCode works until it is done, with a step limit, pause and stop | EN |
 | [AGENT-PROFILES.md](AGENT-PROFILES.md) | 🧩 Gentle AI agent profiles and the profile used by each editor profile | EN |
 | [ARTEFACTOS.md](ARTEFACTOS.md) | 🖼️ The *Artifacts* page and share links (Pro) | EN |
 | [BIENESTAR.md](BIENESTAR.md) | 🌿 Breaks, quiet hours and the personal *Wellbeing* report | EN |

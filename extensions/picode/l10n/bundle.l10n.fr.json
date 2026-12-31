@@ -895,5 +895,13 @@
 	"🤖 Answers": "🤖 Réponses",
 	"🧠 Model": "🧠 Modèle",
 	"🧠 Thinking set to **{0}**.": "🧠 Réflexion réglée sur **{0}**.",
-	"🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.": "🧠 Réflexion : **{0}**. Choisissez-en une avec `/thinking <level>` : {1}."
+	"🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.": "🧠 Réflexion : **{0}**. Choisissez-en une avec `/thinking <level>` : {1}.",
+	"Delete or discard this? {0}": "Supprimer ou abandonner ceci ? {0}",
+	"Publish or send this? {0}": "Publier ou envoyer ceci ? {0}",
+	"Allow once": "Autoriser une fois",
+	"Keep working until it’s done": "Continuer jusqu’à ce que ce soit fait",
+	"[what to achieve]": "[ce qu’il faut obtenir]",
+	"🎯 {0} — step {1} of {2}": "🎯 {0} – étape {1} sur {2}",
+	"🎯 Write **/goal** and what you want done, for example: `/goal fix the failing tests`. PiCode keeps working until it gets there. You can pause or stop it at any time, and it asks you before it publishes or deletes anything.": "🎯 Écrivez **/goal** et ce que vous voulez obtenir, par exemple : `/goal corrige les tests qui échouent`. PiCode continue jusqu’à y arriver. Vous pouvez le mettre en pause ou l’arrêter à tout moment, et il vous demande avant de publier ou de supprimer quoi que ce soit.",
+	"Carry on with the goal: {0}": "Continue vers l’objectif : {0}"
 }

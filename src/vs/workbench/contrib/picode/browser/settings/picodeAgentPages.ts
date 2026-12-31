@@ -608,6 +608,7 @@ const CHAT = {
 	tasks: localize('picodeTasksAboveChatSetting', "Show tasks and agents above the chat"),
 	autoName: localize('picodeSessionAutoNameSetting', "Name sessions automatically"),
 	newSessions: localize('picodeSuggestNewSessionsSetting', "Suggest new sessions for unrelated tasks"),
+	goalSteps: localize('picodeGoalStepsSetting', "Goal step limit"),
 	confirmClose: localize('picodeChatConfirmCloseSetting', "Confirm before closing an active chat"),
 	notify: localize('picodeExtraNotify', "Notify when a response arrives"),
 	cost: localize('picodePiNoticeCacheMisses', "When a message costs more than usual"),
@@ -660,6 +661,11 @@ registerPage({
 		page.group(localize('picodeChatGroupSessions', "Sessions"));
 		page.switchRow({ key: 'picode.sessions.autoName', name: CHAT.autoName, icon: Codicon.tag, description: localize('picodeSessionAutoNameDescription', "Name new sessions from their first message. Turn off to choose a name.") });
 		page.switchRow({ key: 'picode.chat.suggestNewSessions', name: CHAT.newSessions, icon: Codicon.splitHorizontal, description: localize('picodeSuggestNewSessionsDesc', "When you ask for something unrelated in the middle of a chat, PiCode offers to start it in a new session so this conversation stays focused.") });
+		page.choiceRow<number>({
+			key: 'picode.chat.goalSteps', name: CHAT.goalSteps, icon: Codicon.target,
+			description: localize('picodeGoalStepsDesc', "How many steps PiCode takes toward a goal before it stops and asks whether to go on. More steps get further and use more of your plan."),
+			choices: [25, 50, 100, 200].map(value => ({ value, label: String(value) })),
+		});
 		page.switchRow({ key: 'picode.chat.confirmClose', name: CHAT.confirmClose, icon: Codicon.warning, description: localize('picodeChatConfirmCloseDescription', "Ask before closing a window while a chat is responding.") });
 
 		page.group(localize('picodeChatGroupNotices', "Notices"));
