@@ -82,6 +82,11 @@ test('Status shows the limit as the room of the chat only while it is the one in
 	assert.deepStrictEqual(roomInUse(1_000_000, 16_384, 0), { contextWindow: 1_000_000, reserveTokens: 16_384 });
 });
 
+test('a chat is summarized at 200,000 tokens unless the owner chooses otherwise', () => {
+	const source = fs.readFileSync(path.join(import.meta.dirname, '..', '..', '..', 'src', 'vs', 'workbench', 'contrib', 'picode', 'browser', 'picodeConfiguration.ts'), 'utf8');
+	assert.match(source, /'picode\.chat\.summarizeAt': \{[^}]*default: 200_000,/);
+});
+
 test('every start of pi goes through the limit', () => {
 	const source = fs.readFileSync(path.join(import.meta.dirname, '..', 'src', 'folder-trust.ts'), 'utf8');
 	assert.match(source, /limitCompaction\(/);
