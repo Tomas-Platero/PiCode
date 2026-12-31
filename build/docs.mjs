@@ -283,6 +283,7 @@ import { pathToFileURL } from 'node:url';
 		'CONTRIBUTING.md': '🤝 How to contribute and how the tree of our own is published.',
 		'LICENSE': 'The product\'s MIT license.',
 		'README.md': '🌍 Public face: what PiCode is, downloads and how to build it.',
+		'REGISTRO.md': '📜 The dated log of changes in the owner\'s words; it only grows.',
 		'SECURITY.md': '🛡️ How to report a vulnerability.',
 		'_typos.toml': 'False positives of the `typos` spell checker.',
 		'repomix.config.json': 'Settings for the repository dump for LLMs.',

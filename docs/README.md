@@ -1,7 +1,7 @@
 # Internal documentation index
 
 The papers that decide **how everything fits together**. The owner's own words live in
-[`AGENTS.md`](../AGENTS.md); the public face (README, wiki) is written from these, not the other way around.
+[`AGENTS.md`](../AGENTS.md), and their dated log in [`REGISTRO.md`](../REGISTRO.md); the public face (README, wiki) is written from these, not the other way around.
 
 | Document | What it covers | Language |
 | --- | --- | --- |

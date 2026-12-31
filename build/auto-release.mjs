@@ -44,6 +44,11 @@ export function onlyVersionLines(diff) {
 	return diff.split(/\r?\n/).filter(line => /^[+-](?![+-]{2} )/.test(line)).every(line => /^[+-]\s*"(version|picodeVersion)": "\d+\.\d+\.\d+",?$/.test(line));
 }
 
+/** Whether a diff only adds lines: the owner's words are never removed, edited or moved away. */
+export function onlyGrows(diff) {
+	return !diff.split(/\r?\n/).some(line => /^-(?!-- )/.test(line));
+}
+
 /**
  * Whether a release may go out, and why not.
  * @param commits merged since the last release: `{ subject, files }`
@@ -91,8 +96,7 @@ function assertGuard(from, to) {
 	const touched = protectedFiles(lines(git('diff', '--name-only', from, to)));
 	if (touched.length > 0) { throw new Error(`The agent must not change: ${touched.join(', ')}`); }
 	if (!onlyVersionLines(git('diff', '--unified=0', from, to, '--', 'product.json'))) { throw new Error('Only the two version lines of product.json may change'); }
-	const rules = lines(git('diff', '--unified=0', from, to, '--', 'AGENTS.md')).filter(line => /^-(?!-- )/.test(line));
-	if (rules.length > 0) { throw new Error('AGENTS.md may only grow: the owner\'s words are never removed'); }
+	if (!onlyGrows(git('diff', '--unified=0', '--no-renames', from, to, '--', 'AGENTS.md', 'REGISTRO.md'))) { throw new Error('AGENTS.md and REGISTRO.md may only grow: the owner\'s words are never removed'); }
 }
 
 function assertAllowed(found, approval) {

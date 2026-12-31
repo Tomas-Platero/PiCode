@@ -5,7 +5,7 @@
  */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ledgerVersions, nextPatch, onlyVersionLines, protectedFiles, releaseDecision } from './auto-release.mjs';
+import { ledgerVersions, nextPatch, onlyGrows, onlyVersionLines, protectedFiles, releaseDecision } from './auto-release.mjs';
 
 const change = { subject: 'feat: show the new models (#500)', files: ['src/a.ts'] };
 
@@ -37,6 +37,16 @@ test('product.json may change its versions and nothing else', () => {
 	assert.equal(onlyVersionLines(`${header}-\t"version": "1.0.0",\n+\t"version": "1.0.1",\n-\t"picodeVersion": "4.0.4",\n+\t"picodeVersion": "4.0.5",`), true);
 	assert.equal(onlyVersionLines(`${header}-\t"updateUrl": "https://a",\n+\t"updateUrl": "https://b",`), false);
 	assert.equal(onlyVersionLines(''), true);
+});
+
+test('the owner\'s rules and their log only grow', () => {
+	const header = file => `--- a/${file}\n+++ b/${file}\n@@ -2 +2 @@\n`;
+	assert.equal(onlyGrows(''), true);
+	assert.equal(onlyGrows(`${header('REGISTRO.md')}+* **2026-01-03** · Third.`), true);
+	assert.equal(onlyGrows(`${header('REGISTRO.md')}-* **2026-01-01** · First.`), false);
+	assert.equal(onlyGrows(`${header('AGENTS.md')}-* **One rule:** yes\n+* **One rule:** no`), false);
+	// A rule does not leave the file every session reads, not even for the log.
+	assert.equal(onlyGrows(`${header('AGENTS.md')}-* **One rule:** yes\n${header('REGISTRO.md')}+* **One rule:** yes`), false);
 });
 
 test('the ledger is read by piece and version', () => {
