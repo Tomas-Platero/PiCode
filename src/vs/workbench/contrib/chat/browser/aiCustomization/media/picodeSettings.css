@@ -408,7 +408,7 @@ button.picode-set-value-row:focus-visible {
 	overflow-y: auto;
 	visibility: hidden;
 	transform: translateX(102%);
-	background: var(--vscode-editorWidget-background, var(--vscode-editor-background));
+	background: color-mix(in srgb, var(--vscode-focusBorder) 7%, var(--vscode-editor-background));
 	border-inline-start: 1px solid color-mix(in srgb, var(--vscode-foreground) 14%, transparent);
 	box-shadow: -12px 0 32px rgba(0, 0, 0, 0.25);
 }
@@ -499,6 +499,22 @@ button.picode-set-value-row:focus-visible {
 
 .picode-set-panel .picode-set-row-control > .picode-set-saved {
 	order: 1;
+}
+
+/* A stacked row says it was saved beside its name, so the list keeps the panel's whole width. */
+.picode-set-panel .picode-set-row:has(.picode-set-select-wrap, input.picode-set-input, .picode-set-segmented) {
+	position: relative;
+}
+
+.picode-set-panel .picode-set-row:has(.picode-set-select-wrap, input.picode-set-input, .picode-set-segmented) .picode-set-row-control > .picode-set-saved {
+	position: absolute;
+	top: 10px;
+	right: 0;
+}
+
+.picode-set-panel .picode-instr-project {
+	flex-direction: column;
+	align-items: flex-start;
 }
 
 .picode-set-panel .picode-set-row.switch {
@@ -878,6 +894,7 @@ input.picode-set-input:focus {
 
 .picode-settings-nav-scroll::-webkit-scrollbar,
 .picode-set-page::-webkit-scrollbar,
+.picode-set-panel::-webkit-scrollbar,
 .ai-customization-management-editor .picode-account-content::-webkit-scrollbar {
 	width: 8px;
 	height: 8px;
@@ -885,20 +902,24 @@ input.picode-set-input:focus {
 
 .picode-settings-nav-scroll::-webkit-scrollbar-track,
 .picode-set-page::-webkit-scrollbar-track,
+.picode-set-panel::-webkit-scrollbar-track,
 .ai-customization-management-editor .picode-account-content::-webkit-scrollbar-track,
 .picode-settings-nav-scroll::-webkit-scrollbar-corner,
-.picode-set-page::-webkit-scrollbar-corner {
+.picode-set-page::-webkit-scrollbar-corner,
+.picode-set-panel::-webkit-scrollbar-corner {
 	background: transparent;
 }
 
 .picode-settings-nav-scroll::-webkit-scrollbar-button,
 .picode-set-page::-webkit-scrollbar-button,
+.picode-set-panel::-webkit-scrollbar-button,
 .ai-customization-management-editor .picode-account-content::-webkit-scrollbar-button {
 	display: none;
 }
 
 .picode-settings-nav-scroll::-webkit-scrollbar-thumb,
 .picode-set-page::-webkit-scrollbar-thumb,
+.picode-set-panel::-webkit-scrollbar-thumb,
 .ai-customization-management-editor .picode-account-content::-webkit-scrollbar-thumb {
 	border: 2px solid transparent;
 	border-radius: 999px;
@@ -908,6 +929,7 @@ input.picode-set-input:focus {
 
 .picode-settings-nav-scroll::-webkit-scrollbar-thumb:hover,
 .picode-set-page::-webkit-scrollbar-thumb:hover,
+.picode-set-panel::-webkit-scrollbar-thumb:hover,
 .ai-customization-management-editor .picode-account-content::-webkit-scrollbar-thumb:hover {
 	background-color: var(--vscode-scrollbarSlider-hoverBackground);
 }

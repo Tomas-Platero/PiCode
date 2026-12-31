@@ -223,12 +223,25 @@ const AGENT = {
 	otherApps: localize('picodeAgentBridgeSetting', "Let other apps start chats"),
 };
 
+/** What waits inside the side panels, so the search box finds the page by it too. */
+const AGENT_PANELS = [
+	localize('picodeSetMemoryOn', "Enable memory"),
+	localize('picodeMemoryConfirmSetting', "Confirm before saving memories"),
+	localize('picodePrefMemoryCheck', "Check memory"),
+	localize('picodeSetRuntime', "Which agent to use"),
+	localize('picodeBackupModelSecondSetting', "Second backup model"),
+	localize('picodeSetAttach', "Include editor context"),
+	localize('picodeSetContextMode', "Context scope"),
+	localize('picodeSetProjectMode', "Working folder"),
+	localize('picodeSuggestInstructionsSetting', "Suggest saving preferences"),
+];
+
 registerPage({
 	id: AICustomizationManagementSection.ChatAgent,
 	label: localize('picodeAgentPage', "Your agent"),
 	icon: Codicon.robot,
 	description: localize('picodeAgentPageDesc', "What PiCode is like, what it knows and what it can do."),
-	keywords: [...Object.values(AGENT), 'instructions', 'custom instructions', 'system prompt', 'rules', 'agents.md', 'gentle', 'persona', 'gentleman', 'neutral', 'permissions', 'yolo', 'memory', 'engram', 'remember', 'thinking', 'reasoning', 'fallback', 'context', 'compact', 'background', 'jobs', 'review'],
+	keywords: [...Object.values(AGENT), ...AGENT_PANELS, 'instructions', 'custom instructions', 'system prompt', 'rules', 'agents.md', 'gentle', 'persona', 'gentleman', 'neutral', 'permissions', 'yolo', 'memory', 'engram', 'remember', 'thinking', 'reasoning', 'fallback', 'context', 'compact', 'background', 'jobs', 'review'],
 	build: (page, { commandService, configurationService, instantiationService }) => {
 		page.useCards();
 		const openPage = (section: AICustomizationManagementSection) => () => commandService.executeCommand(OPEN_SETTINGS_PAGE, section);
@@ -593,12 +606,19 @@ const CHAT = {
 	ai: localize('picodeSetAiOn', "AI features"),
 };
 
+const CHAT_PANELS = [
+	localize('picodePrefVoiceModel', "Dictation model"),
+	localize('picodePrefVoiceFolder', "Model folder"),
+	localize('picodePrefVoiceLanguage', "Language"),
+	localize('picodePrefVoiceKey', "Dictation shortcut"),
+];
+
 registerPage({
 	id: AICustomizationManagementSection.ChatPreferences,
 	label: localize('picodeChatPage', "Chat"),
 	icon: Codicon.comment,
 	description: localize('picodeChatPageDesc', "How you write and what you see in the conversation."),
-	keywords: [...Object.values(CHAT), 'voice', 'dictation', 'whisper', 'microphone', 'notifications', 'ai', 'sessions'],
+	keywords: [...Object.values(CHAT), ...CHAT_PANELS, 'voice', 'dictation', 'whisper', 'microphone', 'notifications', 'ai', 'sessions'],
 	build: (page, { commandService, instantiationService }) => {
 		page.useCards();
 
