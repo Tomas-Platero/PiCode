@@ -168,7 +168,7 @@
 	--picode-connectors-cable: color-mix(in srgb, var(--vscode-foreground) 22%, transparent);
 	position: relative;
 	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(142px, 1fr));
+	grid-template-columns: repeat(auto-fill, minmax(126px, 1fr));
 	grid-auto-rows: var(--picode-connectors-row);
 	gap: 28px 12px;
 	margin-bottom: 26px;
@@ -282,7 +282,11 @@
 .picode-connectors-source-mark {
 	width: 56px;
 	height: 56px;
-	background: url('./picode.svg') center / contain no-repeat;
+}
+
+.picode-connectors-source-mark svg {
+	width: 100%;
+	height: 100%;
 }
 
 .picode-connectors-tile.add {
@@ -652,6 +656,12 @@
 	border-color: transparent;
 	background: var(--vscode-button-background);
 	color: var(--vscode-button-foreground);
+}
+
+/* Just the plus: a round socket. */
+.picode-connectors-button.install.icon {
+	padding: 5px;
+	border-radius: 50%;
 }
 
 .picode-connectors-button:disabled {

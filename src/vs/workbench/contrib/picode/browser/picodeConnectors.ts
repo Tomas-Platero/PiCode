@@ -18,6 +18,7 @@ import { autorun } from '../../../../base/common/observable.js';
 import { ThemeIcon } from '../../../../base/common/themables.js';
 import { localize, localize2 } from '../../../../nls.js';
 import { buildPicodeMascot } from './picodeMascot.js';
+import { buildPicodeProductLogo } from './picodeProductLogo.js';
 import { Action2, MenuId, MenuRegistry, registerAction2 } from '../../../../platform/actions/common/actions.js';
 import { ICommandService } from '../../../../platform/commands/common/commands.js';
 import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
@@ -482,7 +483,7 @@ class PicodeConnectorsEditor extends EditorPane {
 	private drawBoard(connectors: readonly IConnector[], browsing: boolean): void {
 		const board = append(this.mine, $('.picode-connectors-board'));
 		const source = append(board, $('.picode-connectors-tile.source', { 'aria-hidden': 'true' }));
-		append(source, $('.picode-connectors-source-mark'));
+		append(source, $('.picode-connectors-source-mark')).appendChild(buildPicodeProductLogo({ animated: false }));
 		append(source, $('span')).textContent = this.productService.nameShort;
 		connectors.forEach((connector, index) => this.drawTile(board, connector, index + 1));
 		if (this.servers.loading && !connectors.some(connector => connector.server)) {
@@ -648,10 +649,15 @@ class PicodeConnectorsEditor extends EditorPane {
 		const install = this.button(head, '', !busy, () => void this.act(connector, localize('picode.connectors.installing', "Installing…"), () => this.install(connector.listed!)));
 		install.classList.add('install');
 		install.setAttribute('data-connector', connector.name);
-		if (!busy) {
+		if (busy) {
+			append(install, $('span')).textContent = busy;
+		} else {
+			// Only the plus: beside the chat the card is narrow, and the name needs the room.
 			append(install, $(`span${ThemeIcon.asCSSSelector(Codicon.add)}`));
+			install.classList.add('icon');
+			install.title = localize('picode.connectors.install', "Install");
+			install.setAttribute('aria-label', `${install.title} ${connector.title}`);
 		}
-		append(install, $('span')).textContent = busy ?? localize('picode.connectors.install', "Install");
 	}
 
 	/** A pill like Install: quiet until the card is pointed at. */
