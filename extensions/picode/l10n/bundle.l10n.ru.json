@@ -903,5 +903,19 @@
 	"[what to achieve]": "[чего нужно достичь]",
 	"🎯 {0} — step {1} of {2}": "🎯 {0} — шаг {1} из {2}",
 	"🎯 Write **/goal** and what you want done, for example: `/goal fix the failing tests`. PiCode keeps working until it gets there. You can pause or stop it at any time, and it asks you before it publishes or deletes anything.": "🎯 Напишите **/goal** и что нужно сделать, например: `/goal исправь упавшие тесты`. PiCode будет работать, пока не добьётся результата. Его можно приостановить или остановить в любой момент, а прежде чем что-то опубликовать или удалить, он спросит вас.",
-	"Carry on with the goal: {0}": "Продолжай работу над целью: {0}"
+	"Carry on with the goal: {0}": "Продолжай работу над целью: {0}",
+	"Looking at your images…": "Смотрю изображения…",
+	"Find a skill": "Найти навык",
+	"What do you want PiCode to get better at?": "В чём PiCode должен стать лучше?",
+	"For example: review the accessibility of a web page": "Например: проверка доступности веб-страницы",
+	"Looking for skills…": "Ищу навыки…",
+	"No skills found. Try saying it another way.": "Навыки не найдены. Попробуйте сказать иначе.",
+	"{0} installs": "Установок: {0}",
+	"Skills on skills.sh": "Навыки на skills.sh",
+	"Pick one to read about it in your browser": "Выберите навык, чтобы прочитать о нём в браузере",
+	"Skills could not be searched right now. Check your connection and try again.": "Сейчас не получается искать навыки. Проверьте подключение и попробуйте снова.",
+	"You have no skills to review yet.": "У вас пока нет навыков для обзора.",
+	"Reviewing your skills…": "Просматриваю ваши навыки…",
+	"Skill review": "Обзор навыков",
+	"PiCode could not review your skills: {0}": "PiCode не удалось просмотреть ваши навыки: {0}"
 }

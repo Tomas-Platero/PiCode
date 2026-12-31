@@ -903,5 +903,19 @@
 	"[what to achieve]": "[要達成什麼]",
 	"🎯 {0} — step {1} of {2}": "🎯 {0}（第 {1} 步，共 {2} 步）",
 	"🎯 Write **/goal** and what you want done, for example: `/goal fix the failing tests`. PiCode keeps working until it gets there. You can pause or stop it at any time, and it asks you before it publishes or deletes anything.": "🎯 輸入 **/goal** 和你想完成的事，例如：`/goal 修好失敗的測試`。PiCode 會一直做到完成。你可以隨時暫停或停止，發布或刪除任何內容之前它都會先問你。",
-	"Carry on with the goal: {0}": "繼續完成目標：{0}"
+	"Carry on with the goal: {0}": "繼續完成目標：{0}",
+	"Looking at your images…": "正在查看你的圖片…",
+	"Find a skill": "尋找技能",
+	"What do you want PiCode to get better at?": "你希望 PiCode 更擅長什麼？",
+	"For example: review the accessibility of a web page": "例如：檢查網頁的無障礙情況",
+	"Looking for skills…": "正在尋找技能…",
+	"No skills found. Try saying it another way.": "找不到技能。換個說法試試。",
+	"{0} installs": "{0} 次安裝",
+	"Skills on skills.sh": "skills.sh 上的技能",
+	"Pick one to read about it in your browser": "選擇一個，在瀏覽器中瞭解詳情",
+	"Skills could not be searched right now. Check your connection and try again.": "目前無法搜尋技能。請檢查網路連線後再試一次。",
+	"You have no skills to review yet.": "你還沒有可檢查的技能。",
+	"Reviewing your skills…": "正在檢查你的技能…",
+	"Skill review": "技能檢查",
+	"PiCode could not review your skills: {0}": "PiCode 無法檢查你的技能：{0}"
 }

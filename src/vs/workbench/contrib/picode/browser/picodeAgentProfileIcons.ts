@@ -24,6 +24,18 @@ export function profileIcon(storage: IStorageService, name: string | undefined, 
 	return PROFILE_ICONS.find(icon => icon.id === id) ?? (mode === 'full-delegation' ? Codicon.organization : Codicon.robot);
 }
 
+/** What each profile is good for, in a sentence or two. */
+export const PROFILE_NOTES_KEY = 'picode.agentProfileNotes';
+
+export function readProfileNotes(storage: IStorageService): Record<string, string> {
+	try {
+		const value: unknown = JSON.parse(storage.get(PROFILE_NOTES_KEY, StorageScope.PROFILE, '{}'));
+		return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, string> : {};
+	} catch {
+		return {};
+	}
+}
+
 /** A picture chosen for a profile, as a small PNG data URL; it wins over the icon when present. */
 export const PROFILE_IMAGES_KEY = 'picode.agentProfileImages';
 

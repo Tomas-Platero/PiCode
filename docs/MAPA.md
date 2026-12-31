@@ -566,6 +566,7 @@
 │   │   │   ├── late-turn.ts
 │   │   │   ├── learned-commands.ts
 │   │   │   ├── left-behind-packages.ts
+│   │   │   ├── light-model.ts
 │   │   │   ├── live-output-panel.ts
 │   │   │   ├── login.ts
 │   │   │   ├── mcp-add.ts
@@ -690,7 +691,7 @@
 │   │   │   ├── wellbeing-report.ts
 │   │   │   ├── wizard-models.ts
 │   │   │   └── workspace-area.ts
-│   │   │   └── … 203 files in total
+│   │   │   └── … 204 files in total
 │   │   ├── test/
 │   │   │   ├── fixtures/ — Test programs the tests compile and open themselves: computer-test-window.cs is the dedicated window used to test computer control without touching…
 │   │   │   │   ├── computer-test-window.cs
@@ -758,6 +759,7 @@
 │   │   │   ├── late-turn.test.ts
 │   │   │   ├── learned-commands.test.ts
 │   │   │   ├── left-behind-packages.test.ts
+│   │   │   ├── light-model.test.ts
 │   │   │   ├── mcp-add.test.ts
 │   │   │   ├── mcp-command.test.ts
 │   │   │   ├── mcp-confirm.test.ts
@@ -863,7 +865,7 @@
 │   │   │   ├── voice-session.test.ts
 │   │   │   ├── wellbeing-report.test.ts
 │   │   │   └── workspace-area.test.ts
-│   │   │   └── … 168 files in total
+│   │   │   └── … 169 files in total
 │   │   ├── package.json
 │   │   ├── package.nls.cs.json
 │   │   ├── package.nls.de.json

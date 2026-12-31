@@ -580,6 +580,65 @@
 	background: var(--vscode-button-hoverBackground);
 }
 
+.picode-issues-secondary {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 4px 10px;
+	border: 1px solid color-mix(in srgb, var(--vscode-foreground) 16%, transparent);
+	border-radius: 6px;
+	background: transparent;
+	color: var(--vscode-foreground);
+	font: inherit;
+	cursor: pointer;
+}
+
+.picode-issues-secondary:hover:not(:disabled) {
+	background: var(--vscode-toolbar-hoverBackground);
+}
+
+.picode-issues-secondary:disabled {
+	opacity: 0.5;
+	cursor: default;
+}
+
+.picode-issues-suggestion:not(:empty) {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	padding: 10px 12px;
+	border-radius: 8px;
+	background: color-mix(in srgb, var(--vscode-foreground) 5%, transparent);
+}
+
+.picode-issues-suggestion .picode-issues-section {
+	margin: 0;
+}
+
+.picode-issues-suggestion-status {
+	color: var(--vscode-descriptionForeground);
+}
+
+.picode-issues-suggestion-text {
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+	line-height: 1.5;
+	user-select: text;
+}
+
+.picode-issues-suggestion-step {
+	display: flex;
+	align-items: flex-start;
+	gap: 8px;
+	line-height: 1.4;
+}
+
+.picode-issues-suggestion-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
 .picode-issues-primary:disabled {
 	opacity: 0.5;
 	cursor: default;

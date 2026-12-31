@@ -903,5 +903,19 @@
 	"🤖 Answers": "🤖 Answers",
 	"🧠 Model": "🧠 Model",
 	"🧠 Thinking set to **{0}**.": "🧠 Thinking set to **{0}**.",
-	"🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.": "🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}."
+	"🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.": "🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.",
+	"Looking at your images…": "Looking at your images…",
+	"Find a skill": "Find a skill",
+	"What do you want PiCode to get better at?": "What do you want PiCode to get better at?",
+	"For example: review the accessibility of a web page": "For example: review the accessibility of a web page",
+	"Looking for skills…": "Looking for skills…",
+	"No skills found. Try saying it another way.": "No skills found. Try saying it another way.",
+	"{0} installs": "{0} installs",
+	"Skills on skills.sh": "Skills on skills.sh",
+	"Pick one to read about it in your browser": "Pick one to read about it in your browser",
+	"Skills could not be searched right now. Check your connection and try again.": "Skills could not be searched right now. Check your connection and try again.",
+	"You have no skills to review yet.": "You have no skills to review yet.",
+	"Reviewing your skills…": "Reviewing your skills…",
+	"Skill review": "Skill review",
+	"PiCode could not review your skills: {0}": "PiCode could not review your skills: {0}"
 }

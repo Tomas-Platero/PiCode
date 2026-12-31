@@ -903,5 +903,19 @@
 	"[what to achieve]": "[이루고 싶은 것]",
 	"🎯 {0} — step {1} of {2}": "🎯 {0} · {2}단계 중 {1}단계",
 	"🎯 Write **/goal** and what you want done, for example: `/goal fix the failing tests`. PiCode keeps working until it gets there. You can pause or stop it at any time, and it asks you before it publishes or deletes anything.": "🎯 **/goal** 뒤에 원하는 것을 적어 주세요. 예: `/goal 실패하는 테스트를 고쳐 줘`. PiCode는 이룰 때까지 계속 작업해요. 언제든 일시 중지하거나 중지할 수 있고, 무언가를 게시하거나 삭제하기 전에는 먼저 물어봐요.",
-	"Carry on with the goal: {0}": "목표를 이어서 진행해 줘: {0}"
+	"Carry on with the goal: {0}": "목표를 이어서 진행해 줘: {0}",
+	"Looking at your images…": "이미지를 보는 중…",
+	"Find a skill": "스킬 찾기",
+	"What do you want PiCode to get better at?": "PiCode가 무엇을 더 잘하면 좋을까요?",
+	"For example: review the accessibility of a web page": "예: 웹 페이지의 접근성 검토",
+	"Looking for skills…": "스킬을 찾는 중…",
+	"No skills found. Try saying it another way.": "스킬을 찾지 못했어요. 다른 말로 시도해 보세요.",
+	"{0} installs": "설치 {0}회",
+	"Skills on skills.sh": "skills.sh의 스킬",
+	"Pick one to read about it in your browser": "하나를 고르면 브라우저에서 자세히 읽을 수 있어요",
+	"Skills could not be searched right now. Check your connection and try again.": "지금은 스킬을 검색할 수 없어요. 연결을 확인하고 다시 시도하세요.",
+	"You have no skills to review yet.": "아직 점검할 스킬이 없어요.",
+	"Reviewing your skills…": "스킬을 점검하는 중…",
+	"Skill review": "스킬 점검",
+	"PiCode could not review your skills: {0}": "스킬을 점검하지 못했어요: {0}"
 }

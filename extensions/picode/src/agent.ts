@@ -123,12 +123,16 @@ import { LearnedCommands, terminalOnlyVerdict } from './learned-commands';
 import { EXIT_PLAN_TOOL, PRESENT_PLAN_TOOL, isPlanning, planModeExtension, setPlanning, type PlanResultDetails } from './plan-mode';
 import { OPEN_PLAN_COMMAND, planLabels, plansDirOf, recordPlanSteps, showChatPlan } from './plan-mode-ui';
 import { SUMMARIZE_AT_SETTING, roomInUse, summarizeLimit } from './compaction-limit';
-import { cleanTitle, LIGHT_MODEL_SETTING, lightModelRef, lightSummaryExtension, TITLE_PROMPT, titleRequest, type Summarize } from './light-model';
+import { APPROVAL_PROMPT, approvalRequest, helperVisionExtension, imageNote, isSafeVerdict, plainAnswer, riskCheckExtension, seesImages } from './helper-models';
+import { askHelper, askModel, chosenHelper, describeImage, helperModel, memorySearchesFor, registerHelpers } from './helper-run';
+import { riskOf } from './goal-guard';
+import { cleanTitle, lightSummaryExtension, TITLE_PROMPT, titleRequest, type Summarize } from './light-model';
 import { PROPOSE_NEW_SESSION_TOOL, newSessionOfferExtension, type NewSessionResultDetails } from './new-session-offer';
 import { OPEN_CHAT_SESSION_COMMAND, newSessionLabels, newSessionOffersEnabled, permissionLabels, startSessionWithBrief } from './new-session-offer-ui';
 import { pieceSeparator } from './answer-text';
 import { appendSystemSources } from './instructions';
 import { chatStyleExtension } from './chat-style';
+import type { Risk } from './goal-guard';
 import { GOAL_TOOL, goalExtension, parseGoalArgs, previewShows } from './goal-mode';
 import { configuredGoalSteps, goals, goalStatusText, recallGoal, registerGoalMode, riskQuestion } from './goal-mode-ui';
 import { ASK_PERMISSION_TOOL, askPermissionExtension, type PermissionResultDetails } from './ask-permission';
@@ -1482,10 +1486,10 @@ function showRecovery(stream: vscode.ChatResponseStream | undefined, notice: Rec
 }
 
 /** Goal mode (`goal-mode.ts`), for one chat. */
-function chatGoalExtension(chatKey: string, turn: TurnHolder, log: (line: string) => void): PiInlineExtension {
-	return goalExtension(chatKey, {
-		goals,
-		ask: async risk => {
+/** Asks in the chat about an action that publishes or deletes, once for each. */
+function riskAsker(turn: TurnHolder, log: (line: string) => void) {
+	return {
+		ask: async (risk: Risk) => {
 			if (typeof turn.current?.stream.questionCarousel !== 'function') {
 				return undefined;
 			}
@@ -1493,11 +1497,42 @@ function chatGoalExtension(chatKey: string, turn: TurnHolder, log: (line: string
 			const answer = selectAnswerText(await askExtensionInChat(turn, 'select', title, undefined, [allow, deny], log))?.trim();
 			return answer === allow ? { allowed: true } : { allowed: false, ...(answer === undefined || answer.length === 0 || answer === deny ? {} : { said: answer }) };
 		},
-		alreadyAllowed: risk => {
+		alreadyAllowed: (risk: Risk) => {
 			const question = turn.allowed;
 			turn.allowed = undefined;
 			return question !== undefined && previewShows(question, risk);
 		},
+	};
+}
+
+/** Writes the cost of a helper's answer into the chat's spend, without ever failing the answer. */
+function helperUsage(chat: ChatPi | undefined, kind: string, label: string, log: (line: string) => void) {
+	return (answer: { readonly provider: string; readonly model: string; readonly usage: unknown }) => {
+		try {
+			chat?.sessionManager?.appendUsage?.(kind, answer.provider, answer.model, answer.usage as never, label);
+		} catch (error) {
+			log(`${kind}: could not record usage: ${error instanceof Error ? error.message : String(error)}`);
+		}
+	};
+}
+
+/** The model picked for permissions looks at what publishes or deletes; a goal always asks by itself. */
+function chatRiskExtension(chat: ChatPi, log: (line: string) => void): PiInlineExtension {
+	return riskCheckExtension<Risk>({
+		enabled: () => chosenHelper('approval') !== undefined && !['running', 'pausing'].includes(goals.get(chat.key)?.state ?? ''),
+		risk: riskOf,
+		...riskAsker(chat.turn, log),
+		isSafe: async (toolName, input) => {
+			const model = helperModel('approval', chat.services, chat.session?.model);
+			return model !== undefined && isSafeVerdict(await askModel(chat.services!, model, { system: APPROVAL_PROMPT, text: approvalRequest(toolName, input), timeoutMs: 20_000, record: helperUsage(chat, 'approval', 'Permission check', log) }), input);
+		},
+	}) as unknown as PiInlineExtension;
+}
+
+function chatGoalExtension(chatKey: string, turn: TurnHolder, log: (line: string) => void): PiInlineExtension {
+	return goalExtension(chatKey, {
+		goals,
+		...riskAsker(turn, log),
 		yields: () => turn.current?.yields?.() === true,
 		busy: () => ({
 			agents: gentleAgents.current(chatKey).some(row => isActiveStatus(row.status)),
@@ -1518,8 +1553,11 @@ export function recoveryExtension(turn: TurnHolder, log: (line: string) => void)
 	}) as unknown as PiInlineExtension;
 }
 
-/** The cheaper model the owner picked for titles and summaries, read on every use. */
-const chosenLightModel = () => lightModelRef(vscode.workspace.getConfiguration().get(LIGHT_MODEL_SETTING));
+/** The model the owner picked for summaries, read on every use; `undefined` leaves them to the chat's. */
+const chosenSummaryModel = () => {
+	const choice = chosenHelper('summary');
+	return choice === 'chat' || choice === 'off' ? undefined : choice;
+};
 
 /** How long a chat waits for its title before it keeps its first message as the name. */
 const TITLE_TIMEOUT_MS = 60_000;
@@ -1529,22 +1567,13 @@ const TITLE_TIMEOUT_MS = 60_000;
  * message, and a name the owner gives in the meantime wins.
  */
 async function titleWithLightModel(chat: ChatPi, message: string, firstName: string, log: (line: string) => void): Promise<void> {
-	const ref = chosenLightModel();
 	const manager = chat.sessionManager;
-	const model = ref === undefined ? undefined : chat.services?.modelRuntime.getModel(ref.provider, ref.id);
+	const model = helperModel('title', chat.services, chat.session?.model);
 	if (model === undefined || manager === undefined || !vscode.workspace.getConfiguration('picode.sessions').get<boolean>('autoName', true)) {
 		return;
 	}
 	try {
-		const answer = await chat.services!.modelRuntime.completeSimple(model, {
-			systemPrompt: TITLE_PROMPT,
-			messages: [{ role: 'user', content: titleRequest(message), timestamp: Date.now() }],
-		}, { signal: AbortSignal.timeout(TITLE_TIMEOUT_MS) });
-		if (answer.stopReason === 'error' || answer.stopReason === 'aborted') {
-			throw new Error(answer.errorMessage ?? 'no answer');
-		}
-		manager.appendUsage?.('title', answer.provider, answer.model, answer.usage, 'Title');
-		const title = cleanTitle(answer.content.map(block => block.type === 'text' ? block.text : '').join(''));
+		const title = cleanTitle(await askModel(chat.services!, model, { system: TITLE_PROMPT, text: titleRequest(message), timeoutMs: TITLE_TIMEOUT_MS, record: helperUsage(chat, 'title', 'Title', log) }));
 		const id = manager.getSessionId();
 		if (title === undefined || manager.getSessionName() !== firstName || titleOfSession(id) !== undefined) {
 			return;
@@ -3498,7 +3527,7 @@ export function registerPiAgent(context: vscode.ExtensionContext, deps: AgentDep
 				...(omitUnmanagedGentle ? {
 					extensionsOverride: withoutGentleAi,
 				} : {}),
-				extensionFactories: [...loaded.builtins, pluginMcpExtension(sessionPlugins.servers, line => deps.log(`plugins: ${line}`)) as unknown as PiInlineExtension, permissionExtension(deps.log, chat.turn), usageHeadersExtension(), chatModelExtension(), recoveryExtension(chat.turn, deps.log), lightSummaryExtension({ model: chosenLightModel, summarize: loaded.sdk.compact as unknown as Summarize | undefined, log: deps.log }) as unknown as PiInlineExtension, chatGoalExtension(chat.key, chat.turn, deps.log), agentProfilesExtension(chat.key, agentDir) as unknown as PiInlineExtension, planModeExtension(chat.key, { plansDir: plansDirOf(agentDir, plansFallbackRoot), open: file => showChatPlan(chat.key, file), labels: planLabels() }) as unknown as PiInlineExtension, newSessionOfferExtension({ enabled: newSessionOffersEnabled, start: (_title, brief) => startSessionWithBrief(brief), labels: newSessionLabels() }) as unknown as PiInlineExtension, chatStyleExtension() as unknown as PiInlineExtension, askPermissionExtension({ ask: async (title, message, options) => selectAnswerText(await askExtensionInChat(chat.turn, 'select', title, message, options, deps.log)), labels: permissionLabels() }) as unknown as PiInlineExtension, instructionProposalExtension({ enabled: instructionProposalsEnabled, profileDir: () => agentDir, ask: async (title, options) => selectAnswerText(await askExtensionInChat(chat.turn, 'select', title, undefined, options, deps.log)), labels: instructionLabels() }) as unknown as PiInlineExtension, reportChecksExtension({ enabled: () => vscode.workspace.getConfiguration().get<boolean>(REPORT_CHECKS_SETTING, true) }) as unknown as PiInlineExtension, imageGenerationExtension({ imagesDir: path.join(agentDir ?? plansFallbackRoot, 'images') }) as unknown as PiInlineExtension, agentProgressExtension((agents, source) => gentleAgents.publishProgress(agents, chat.key, source), source => gentleAgents.beginProgress(chat.key, source), source => gentleAgents.endProgress(chat.key, source)) as unknown as PiInlineExtension, ...(process.platform === 'win32' ? [computerExtension(chat.turn, deps.log)] : [])],
+				extensionFactories: [...loaded.builtins, pluginMcpExtension(sessionPlugins.servers, line => deps.log(`plugins: ${line}`)) as unknown as PiInlineExtension, permissionExtension(deps.log, chat.turn), usageHeadersExtension(), chatModelExtension(), recoveryExtension(chat.turn, deps.log), lightSummaryExtension({ model: chosenSummaryModel, summarize: loaded.sdk.compact as unknown as Summarize | undefined, log: deps.log }) as unknown as PiInlineExtension, chatGoalExtension(chat.key, chat.turn, deps.log), chatRiskExtension(chat, deps.log), helperVisionExtension(image => describeImage(chat.services, image, deps.log, { record: helperUsage(chat, 'vision', 'Images', deps.log) })) as unknown as PiInlineExtension, agentProfilesExtension(chat.key, agentDir) as unknown as PiInlineExtension, planModeExtension(chat.key, { plansDir: plansDirOf(agentDir, plansFallbackRoot), open: file => showChatPlan(chat.key, file), labels: planLabels() }) as unknown as PiInlineExtension, newSessionOfferExtension({ enabled: newSessionOffersEnabled, start: (_title, brief) => startSessionWithBrief(brief), labels: newSessionLabels() }) as unknown as PiInlineExtension, chatStyleExtension() as unknown as PiInlineExtension, askPermissionExtension({ ask: async (title, message, options) => selectAnswerText(await askExtensionInChat(chat.turn, 'select', title, message, options, deps.log)), labels: permissionLabels() }) as unknown as PiInlineExtension, instructionProposalExtension({ enabled: instructionProposalsEnabled, profileDir: () => agentDir, ask: async (title, options) => selectAnswerText(await askExtensionInChat(chat.turn, 'select', title, undefined, options, deps.log)), labels: instructionLabels() }) as unknown as PiInlineExtension, reportChecksExtension({ enabled: () => vscode.workspace.getConfiguration().get<boolean>(REPORT_CHECKS_SETTING, true) }) as unknown as PiInlineExtension, imageGenerationExtension({ imagesDir: path.join(agentDir ?? plansFallbackRoot, 'images') }) as unknown as PiInlineExtension, agentProgressExtension((agents, source) => gentleAgents.publishProgress(agents, chat.key, source), source => gentleAgents.beginProgress(chat.key, source), source => gentleAgents.endProgress(chat.key, source)) as unknown as PiInlineExtension, ...(process.platform === 'win32' ? [computerExtension(chat.turn, deps.log)] : [])],
 				// PiCode's own skills (`skills/`), next to the profile's; `out/` is one level down.
 				additionalSkillPaths: [...bundledSkillPaths(path.join(__dirname, '..')), ...sessionPlugins.skillPaths],
 				// The editor has no terminal for git or npm to write to or ask a password in: their
@@ -4105,7 +4134,21 @@ const handler: vscode.ChatRequestHandler = async (request, context, stream, toke
 				// Tasks lists the chats answering at once, each by its name and, in a worktree, its branch.
 				const answeringBranch = chat.worktree === cwd ? await currentBranch(cwd) : undefined;
 				answeringChats.set(chat.turn, { name: chat.sessionManager?.getSessionName() ?? request.prompt.slice(0, 60), startedAt: Date.now(), ...(answeringBranch === undefined ? {} : { branch: answeringBranch }) });
-				await runTurn(chat.session, framed, stream, token, settings.showReasoning, deps.log, cwd, attached.images, chat.turn,
+				// A chat that cannot see gets what another model says each image shows; if any cannot be told, they all go as they are.
+				let sent = framed;
+				let images = attached.images;
+				if (images.length > 0 && !seesImages(chat.session.model) && chosenHelper('vision') !== undefined) {
+					const stop = new AbortController();
+					const cancelled = token.onCancellationRequested(() => stop.abort());
+					stream.progress(vscode.l10n.t('Looking at your images…'));
+					const described = await Promise.all(images.map(image => describeImage(chat.services, image, deps.log, { signal: stop.signal, record: helperUsage(chat, 'vision', 'Images', deps.log) })));
+					cancelled.dispose();
+					if (described.every(text => text !== undefined)) {
+						sent = `${framed}\n\n${imageNote(described)}`;
+						images = [];
+					}
+				}
+				await runTurn(chat.session, sent, stream, token, settings.showReasoning, deps.log, cwd, images, chat.turn,
 					plan.agentDir === undefined ? undefined : (message, cancelled) => settleFirstRecoveryResponse(plan.agentDir!, piRuntimeRoot(deps.distributionRoot), message, cancelled, deps.log), request.prompt, chat.key);
 				if (watched !== undefined && slash !== undefined && !token.isCancellationRequested
 					&& await judgeCommandRun(chat.session, slash.name, slash.args, watched, stream)) {
@@ -4240,38 +4283,39 @@ const handler: vscode.ChatRequestHandler = async (request, context, stream, toke
 	const enhancing = new Map<string, AbortController>();
 	// What a rewrite built to reach the models, kept: loading the agent again on every tap is slow.
 	const enhanceServices = new Map<string, PiServices>();
+	/** What reaches the models from a folder, and the model of the chat in use or, without one, the default. */
+	const modelsFor = async (cwd: string): Promise<{ services: PiServices; chatModel: PiModel | undefined }> => {
+		const loaded = await loadSdk(deps.distributionRoot, deps.log);
+		if (loaded === undefined) {
+			throw new Error(vscode.l10n.t('PiCode is not set up yet.'));
+		}
+		const agentDir = chatAgentDir(deps.distributionRoot);
+		const key = `${cwd}\u0000${agentDir ?? ''}`;
+		let services = liveChatServices(cwd, agentDir) ?? enhanceServices.get(key);
+		if (services === undefined) {
+			pinAgentDir(agentDir);
+			services = await loaded.sdk.createAgentSessionServices({ cwd, ...(agentDir === undefined ? {} : { agentDir }), ...settingsForFolder(loaded.sdk, cwd, agentDir) });
+			enhanceServices.set(key, services);
+		}
+		const provider = services.settingsManager.getDefaultProvider();
+		const id = services.settingsManager.getDefaultModel();
+		const chatModel = [...chats.values()].map(chat => chat.session?.model).find(open => open !== undefined)
+			?? (provider === undefined || id === undefined ? undefined : services.modelRuntime.getModel(provider, id) ?? services.modelRuntime.getModel(provider, id.slice(provider.length + 1)));
+		return { services, chatModel };
+	};
+	context.subscriptions.push(...registerHelpers({
+		models: () => modelsFor(resolveSessionCwd(resolveProjectScope().folders, os.homedir()).cwd),
+		log: deps.log,
+	}));
 	// The Review page's "Write it for me": one plain request about the staged changes.
 	context.subscriptions.push(vscode.commands.registerCommand('picode.review.message', async (root: unknown): Promise<string | undefined> => {
 		if (typeof root !== 'string') {
 			return undefined;
 		}
 		try {
-			const loaded = await loadSdk(deps.distributionRoot, deps.log);
-			if (loaded === undefined) {
-				throw new Error(vscode.l10n.t('PiCode is not set up yet.'));
-			}
-			const agentDir = chatAgentDir(deps.distributionRoot);
-			let services = liveChatServices(root, agentDir);
-			if (services === undefined) {
-				pinAgentDir(agentDir);
-				services = await loaded.sdk.createAgentSessionServices({ cwd: root, ...(agentDir === undefined ? {} : { agentDir }), ...settingsForFolder(loaded.sdk, root, agentDir) });
-			}
-			const provider = services.settingsManager.getDefaultProvider();
-			const id = services.settingsManager.getDefaultModel();
-			const model = [...chats.values()].map(chat => chat.session?.model).find(open => open !== undefined)
-				?? (provider === undefined || id === undefined ? undefined : services.modelRuntime.getModel(provider, id) ?? services.modelRuntime.getModel(provider, id.slice(provider.length + 1)));
-			if (model === undefined) {
-				throw new Error(vscode.l10n.t('Pick a model for this chat first.'));
-			}
+			const { services, chatModel } = await modelsFor(root);
 			const { patch, previous } = await messageSources(root);
-			const answer = await services.modelRuntime.completeSimple(model, {
-				systemPrompt: COMMIT_MESSAGE_PROMPT,
-				messages: [{ role: 'user', content: commitMessageRequest(patch, previous), timestamp: Date.now() }],
-			});
-			if (answer.stopReason === 'error' || answer.stopReason === 'aborted') {
-				throw new Error(answer.errorMessage ?? vscode.l10n.t('It did not answer.'));
-			}
-			return cleanEnhanced(answer.content.map(block => block.type === 'text' ? block.text : '').join(''), '') ?? '';
+			return cleanEnhanced(plainAnswer(await askHelper('commit', services, chatModel, { system: COMMIT_MESSAGE_PROMPT, text: commitMessageRequest(patch, previous) }, deps.log)), '') ?? '';
 		} catch (error) {
 			const message = error instanceof Error ? error.message : String(error);
 			deps.log(`commit message failed: ${message}`);
@@ -4324,10 +4368,14 @@ const handler: vscode.ChatRequestHandler = async (request, context, stream, toke
 					// A name that is not a file stays in the draft as written.
 				}
 			}
+			const projects = folders.length > 0 ? folders.map(folder => path.basename(folder)) : [path.basename(cwd)];
 			const [branch, changed, memories] = await Promise.all([
 				currentBranch(cwd),
 				changedFiles(cwd),
-				matchingMemories(draft, folders.length > 0 ? folders.map(folder => path.basename(folder)) : [path.basename(cwd)], controller.signal),
+				memorySearchesFor(services, model, draft, deps.log).then(async searches => {
+					const found = await Promise.all([...searches, draft].map(search => matchingMemories(search, projects, controller.signal)));
+					return [...new Map(found.flat().map(memory => [memory.title, memory])).values()];
+				}),
 			]);
 			const instructions = projectInstructions(cwd, file => {
 				try {
@@ -4339,23 +4387,10 @@ const handler: vscode.ChatRequestHandler = async (request, context, stream, toke
 			const request = enhanceRequest({ draft, messages: chat?.session?.messages ?? [], ...(branch === undefined ? {} : { branch }), instructions, changedFiles: changed, files, memories });
 			// One plain request with its own short system prompt: a pi session would send pi's whole
 			// system prompt (every skill and the full AGENTS.md) on every tap, for a one-paragraph answer.
-			const answer = await services.modelRuntime.completeSimple(model, {
-				systemPrompt: ENHANCE_SYSTEM_PROMPT,
-				messages: [{ role: 'user', content: request, timestamp: Date.now() }],
-			}, { signal: controller.signal });
+			const text = await askHelper('enhance', services, model, { system: ENHANCE_SYSTEM_PROMPT, text: request, signal: controller.signal, record: helperUsage(chat, 'enhance', 'Enhance', deps.log) }, deps.log);
 			if (controller.signal.aborted) {
 				return undefined;
 			}
-			if (answer.stopReason === 'error' || answer.stopReason === 'aborted') {
-				throw new Error(answer.errorMessage ?? vscode.l10n.t('It did not answer.'));
-			}
-			// What the rewrite cost goes into this chat's spend, as pi records spend outside the conversation.
-			try {
-				chat?.sessionManager?.appendUsage?.('enhance', answer.provider, answer.model, answer.usage, 'Enhance');
-			} catch (error) {
-				deps.log(`enhance: could not record usage: ${error instanceof Error ? error.message : String(error)}`);
-			}
-			const text = answer.content.map(block => block.type === 'text' ? block.text : '').join('');
 			if (text.trim().length === 0) {
 				throw new Error(vscode.l10n.t('It did not answer.'));
 			}

@@ -12,6 +12,7 @@ import { DisposableStore } from '../../../../../../base/common/lifecycle.js';
 import { ThemeIcon } from '../../../../../../base/common/themables.js';
 import { URI } from '../../../../../../base/common/uri.js';
 import { localize } from '../../../../../../nls.js';
+import { IClipboardService } from '../../../../../../platform/clipboard/common/clipboardService.js';
 import { ICommandService } from '../../../../../../platform/commands/common/commands.js';
 import { IEditorOptions } from '../../../../../../platform/editor/common/editor.js';
 import { IInstantiationService } from '../../../../../../platform/instantiation/common/instantiation.js';
@@ -83,6 +84,7 @@ export class PicodeIssuesEditor extends EditorPane {
 		@IPicodeConnectorService private readonly connectors: IPicodeConnectorService,
 		@ICommandService private readonly commandService: ICommandService,
 		@IOpenerService private readonly openerService: IOpenerService,
+		@IClipboardService private readonly clipboardService: IClipboardService,
 	) {
 		super(PicodeIssuesEditor.ID, group, telemetryService, themeService, storageService);
 		this.actions = instantiationService.createInstance(PicodeIssueActions);
@@ -646,8 +648,9 @@ export class PicodeIssuesEditor extends EditorPane {
 		}));
 
 		append(main, $('h4.picode-issues-section')).textContent = localize('picodeIssuesViewDescription', "Description");
+		let editor: HTMLTextAreaElement | undefined;
 		if (issue.descriptionEditable) {
-			const description = append(main, $('textarea.picode-issues-description-edit', { rows: '9', placeholder: localize('picodeIssuesViewAddDescription', "Add a description") })) as HTMLTextAreaElement;
+			const description = editor = append(main, $('textarea.picode-issues-description-edit', { rows: '9', placeholder: localize('picodeIssuesViewAddDescription', "Add a description") })) as HTMLTextAreaElement;
 			description.value = issue.description;
 			this.dialogStore.add(addDisposableListener(description, EventType.BLUR, () => {
 				const latest = this.currentIssue(issue.key) ?? issue;
@@ -659,6 +662,7 @@ export class PicodeIssuesEditor extends EditorPane {
 			const description = append(main, $('.picode-issues-description'));
 			description.textContent = issue.body;
 		}
+		const suggestion = append(main, $('.picode-issues-suggestion', { 'aria-live': 'polite' }));
 		const actions = append(main, $('.picode-issues-detail-actions'));
 		const fix = append(actions, $('button.picode-issues-primary', { type: 'button' })) as HTMLButtonElement;
 		append(fix, $(`span${ThemeIcon.asCSSSelector(Codicon.sparkle)}`));
@@ -669,6 +673,16 @@ export class PicodeIssuesEditor extends EditorPane {
 			fix.disabled = true;
 			fix.title = blocked;
 		}
+		const helpers: HTMLButtonElement[] = [];
+		const helper = (kind: 'detail' | 'split', icon: ThemeIcon, label: string): void => {
+			const button = append(actions, $('button.picode-issues-secondary', { type: 'button' })) as HTMLButtonElement;
+			append(button, $(`span${ThemeIcon.asCSSSelector(icon)}`));
+			append(button, $('span')).textContent = label;
+			helpers.push(button);
+			this.dialogStore.add(addDisposableListener(button, EventType.CLICK, () => void this.suggest(kind, issue, editor, suggestion, helpers)));
+		};
+		helper('detail', Codicon.wand, localize('picodeIssuesAddDetail', "Add detail"));
+		helper('split', Codicon.checklist, localize('picodeIssuesSplit', "Split into tasks"));
 
 		append(side, $('h4.picode-issues-section')).textContent = localize('picodeIssuesViewDetails', "Details");
 		const chips = append(side, $('.picode-issues-detail-chips'));
@@ -706,6 +720,65 @@ export class PicodeIssuesEditor extends EditorPane {
 		row(localize('picodeIssuesViewCreated', "Created")).textContent = ageOf(issue.createdAt);
 		row(localize('picodeIssuesViewUpdated', "Updated")).textContent = ageOf(issue.updatedAt);
 		dialog.focus();
+	}
+
+	/** A better description, or the steps of the issue, shown apart: the issue only changes if it is accepted. */
+	private async suggest(kind: 'detail' | 'split', issue: IPicodeBoardIssue, editor: HTMLTextAreaElement | undefined, host: HTMLElement, buttons: readonly HTMLButtonElement[]): Promise<void> {
+		const latest = this.currentIssue(issue.key) ?? issue;
+		const body = editor?.value ?? latest.body;
+		buttons.forEach(button => button.disabled = true);
+		clearNode(host);
+		append(host, $('span.picode-issues-suggestion-status')).textContent = localize('picodeIssuesThinking', "Reading the issue…");
+		const answer = await this.commandService.executeCommand<{ text?: string; steps?: readonly string[]; error?: string }>('picode.helper.issue', { kind, title: latest.title, body }).catch(() => undefined);
+		buttons.forEach(button => button.disabled = false);
+		if (!host.isConnected) {
+			return;
+		}
+		clearNode(host);
+		if (!answer?.text && !answer?.steps?.length) {
+			append(host, $('span.picode-issues-suggestion-status')).textContent = localize('picodeIssuesSuggestFailed', "PiCode could not write a suggestion. Check the model and try again.");
+			return;
+		}
+		append(host, $('h4.picode-issues-section')).textContent = kind === 'detail' ? localize('picodeIssuesSuggestedDetail', "Suggested description") : localize('picodeIssuesSuggestedSteps', "Suggested tasks");
+		let result: () => string;
+		if (answer.steps?.length) {
+			const checks = answer.steps.map(step => {
+				const label = append(host, $('label.picode-issues-suggestion-step'));
+				const check = append(label, $('input', { type: 'checkbox' })) as HTMLInputElement;
+				check.checked = true;
+				append(label, $('span')).textContent = step;
+				return { check, step };
+			});
+			// Added under what the description says when it is accepted, not when it was asked for.
+			result = () => {
+				const list = checks.filter(entry => entry.check.checked).map(entry => `- [ ] ${entry.step}`).join('\n');
+				const now = (editor?.value ?? '').trimEnd();
+				return editor && now && list ? `${now}\n\n${list}` : list;
+			};
+		} else {
+			append(host, $('.picode-issues-suggestion-text')).textContent = answer.text!;
+			result = () => answer.text!;
+		}
+		const row = append(host, $('.picode-issues-suggestion-actions'));
+		const button = (className: string, label: string, run: () => void): void => {
+			const element = append(row, $(`button.${className}`, { type: 'button' })) as HTMLButtonElement;
+			element.textContent = label;
+			this.dialogStore.add(addDisposableListener(element, EventType.CLICK, run));
+		};
+		if (editor) {
+			button('picode-issues-primary', kind === 'detail' ? localize('picodeIssuesUseSuggestion', "Replace description") : localize('picodeIssuesAddSteps', "Add to description"), () => {
+				const text = result();
+				if (text) {
+					editor.value = text;
+					const current = this.currentIssue(issue.key) ?? issue;
+					void this.save(current, { jira: { description: text }, github: { body: text } }, { description: text, body: text });
+				}
+				clearNode(host);
+			});
+		}
+		button(editor ? 'picode-issues-secondary' : 'picode-issues-primary', localize('picodeIssuesCopySuggestion', "Copy"), () => void this.clipboardService.writeText(result()));
+		button('picode-issues-secondary', localize('picodeIssuesDiscard', "Discard"), () => clearNode(host));
+		host.scrollIntoView({ block: 'nearest' });
 	}
 
 	private currentIssue(key: string): IPicodeBoardIssue | undefined {

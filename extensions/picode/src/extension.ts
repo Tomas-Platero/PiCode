@@ -1064,6 +1064,8 @@ function registerCustomizations(globalState: vscode.Memento): vscode.Disposable[
 		provideSkills: (): NamedChatResource[] => timed('skills: listing', () => discoverSkills(currentSkillRoots(), fsReader))
 			.map(skill => ({ uri: vscode.Uri.file(skill.file), name: skill.name, ...(skill.description === undefined ? {} : { description: skill.description }) })),
 	};
+	// For the skill review (`helper-run.ts`).
+	disposables.push(vscode.commands.registerCommand('picode.skills.installed', () => ({ skills: discoverSkills(currentSkillRoots(), fsReader), profileDir: profileInForce() })));
 
 	const mcpProvider: vscode.McpServerDefinitionProvider = {
 		onDidChangeMcpServerDefinitions: changed.event,

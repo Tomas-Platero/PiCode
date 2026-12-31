@@ -903,5 +903,19 @@
 	"[what to achieve]": "[che cosa ottenere]",
 	"🎯 {0} — step {1} of {2}": "🎯 {0} – passo {1} di {2}",
 	"🎯 Write **/goal** and what you want done, for example: `/goal fix the failing tests`. PiCode keeps working until it gets there. You can pause or stop it at any time, and it asks you before it publishes or deletes anything.": "🎯 Scrivi **/goal** e quello che vuoi ottenere, per esempio: `/goal correggi i test che falliscono`. PiCode continua a lavorare finché non ci riesce. Puoi metterlo in pausa o interromperlo quando vuoi, e ti chiede prima di pubblicare o eliminare qualcosa.",
-	"Carry on with the goal: {0}": "Continua con l’obiettivo: {0}"
+	"Carry on with the goal: {0}": "Continua con l’obiettivo: {0}",
+	"Looking at your images…": "PiCode sta guardando le tue immagini…",
+	"Find a skill": "Trova una skill",
+	"What do you want PiCode to get better at?": "In cosa vuoi che PiCode migliori?",
+	"For example: review the accessibility of a web page": "Per esempio: controllare l’accessibilità di una pagina web",
+	"Looking for skills…": "Ricerca di skill…",
+	"No skills found. Try saying it another way.": "Nessuna skill trovata. Prova a dirlo in un altro modo.",
+	"{0} installs": "{0} installazioni",
+	"Skills on skills.sh": "Skill su skills.sh",
+	"Pick one to read about it in your browser": "Scegline una per saperne di più nel browser",
+	"Skills could not be searched right now. Check your connection and try again.": "Al momento non è possibile cercare skill. Controlla la connessione e riprova.",
+	"You have no skills to review yet.": "Non hai ancora skill da controllare.",
+	"Reviewing your skills…": "Controllo delle tue skill…",
+	"Skill review": "Controllo delle skill",
+	"PiCode could not review your skills: {0}": "PiCode non è riuscito a controllare le tue skill: {0}"
 }

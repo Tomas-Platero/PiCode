@@ -356,13 +356,15 @@ class MemoryProvider implements vscode.TreeDataProvider<MemoryNode> {
 		}
 	}
 
+	private moreSearches: readonly string[] = [];
+
 	/** A search limited to the open projects; the engine's answer is narrowed again here to be safe. */
-	private async searchOpenProjects(query: string): Promise<Omit<MemorySearch, 'query'> | undefined> {
+	private async searchOpenProjects(query: string, more: readonly string[] = []): Promise<Omit<MemorySearch, 'query'> | undefined> {
 		const names = this.openProjectNames ?? (await this.openFolders()).map(folder => folder.name);
 		if (names.length === 0) {
 			return { rows: [], capped: false };
 		}
-		const answers = await Promise.all(names.map(name => this.getJson(`/search?q=${encodeURIComponent(query)}&project=${encodeURIComponent(name)}&limit=${SEARCH_LIMIT}${searchFilterParams(this.filter)}`)));
+		const answers = await Promise.all([query, ...more].flatMap(words => names.map(name => this.getJson(`/search?q=${encodeURIComponent(words)}&project=${encodeURIComponent(name)}&limit=${SEARCH_LIMIT}${searchFilterParams(this.filter)}`))));
 		if (answers.every(answer => answer === undefined)) {
 			return undefined;
 		}
@@ -440,7 +442,7 @@ class MemoryProvider implements vscode.TreeDataProvider<MemoryNode> {
 		// A search stays on across a refresh, and is asked again: a deleted memory must leave the
 		// results, or the panel would keep handing out a row that no longer exists.
 		const asked = this.activeSearch;
-		const answered = asked === undefined ? undefined : await this.searchOpenProjects(asked.query);
+		const answered = asked === undefined ? undefined : await this.searchOpenProjects(asked.query, this.moreSearches);
 		await Promise.all(unfolded);
 		if (sequence !== this.loadSequence) {
 			return;
@@ -770,7 +772,9 @@ class MemoryProvider implements vscode.TreeDataProvider<MemoryNode> {
 		if (query === undefined || query.trim() === '') {
 			return;
 		}
-		const answer = await this.searchOpenProjects(query.trim());
+		// A sentence rarely matches word for word: the model picked for this turns it into better searches.
+		this.moreSearches = /\s\S+\s/.test(query.trim()) ? await vscode.commands.executeCommand<readonly string[]>('picode.helper.memorySearches', query.trim()).then(found => found ?? [], () => []) : [];
+		const answer = await this.searchOpenProjects(query.trim(), this.moreSearches);
 		if (answer === undefined) {
 			void vscode.window.showWarningMessage(vscode.l10n.t('The memory engine did not answer the search. Nothing was changed.'));
 			return;

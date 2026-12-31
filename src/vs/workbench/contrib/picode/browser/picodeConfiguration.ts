@@ -357,7 +357,14 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration).regis
 		'picode.chat.lightModel': {
 			type: 'string',
 			default: '',
-			description: localize('picodeLightModelDesc', "Pick a cheaper model to name your chats and summarize the long ones, and save your main model for the work."),
+			description: localize('picodeHelpersDesc', "Cheaper models for the small tasks around your chats, so your main model is saved for the work."),
+		},
+		// Each task's own choice (`extensions/picode/src/helper-models.ts`): `provider/model`, `chat` or `off`.
+		'picode.chat.helperModels': {
+			type: 'object',
+			additionalProperties: { type: 'string' },
+			default: {},
+			description: localize('picodeHelpersSettingDesc', "Tasks that use their own model instead of the one shared by all."),
 		},
 		// Read by the connector on every proposal (`extensions/picode/src/instruction-proposal.ts`). On by
 		// default: the card only asks, and nothing is saved unless the owner picks Save.

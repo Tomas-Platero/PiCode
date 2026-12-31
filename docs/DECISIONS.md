@@ -2809,3 +2809,22 @@ or delete at all would leave ordinary goals half done.
 
 **Consequences.** The guard reads commands, so a script that publishes or deletes under an ordinary name gets
 through. The upstream goal banner stays unused; PiCode's bar takes its place in the chat box.
+
+## ADR-066 — One shared auxiliary model, and tasks that stay off until chosen
+
+**Date:** 2026-12-31 · **Status:** accepted, waiting for the owner's yes to go out
+
+> *"pues quiero todas o.o me gustaría que pudieramos añadirlas todas"*
+
+**Context.** Hermes lets each small task use its own model. PiCode had one cheap model for titles and summaries, and several of
+those tasks didn't exist here.
+
+**Decision.** One shared model and an optional one per task. Tasks that send more requests or data by themselves (images, memory
+searches, risky actions, MCP servers, tone of voice) don't follow the shared one. Each choice does something real; where the
+feature was missing, it was added. Detail: [`HELPER-MODELS.md`](HELPER-MODELS.md).
+
+**Alternatives.** Making every task follow the shared model would be simpler, but picking a cheap model for titles would also let
+MCP servers spend with it. A list without a shared model, as in Hermes, means choosing fifteen times.
+
+**Consequences.** The check of risky actions is the only case where a chat asks before acting outside a goal, and only for whoever
+turns it on. Reading aloud works in PiCode for the first time: until now its button did nothing.

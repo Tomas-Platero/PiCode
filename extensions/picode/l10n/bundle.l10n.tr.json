@@ -903,5 +903,19 @@
 	"[what to achieve]": "[neye ulaşılacak]",
 	"🎯 {0} — step {1} of {2}": "🎯 {0} – adım {1} / {2}",
 	"🎯 Write **/goal** and what you want done, for example: `/goal fix the failing tests`. PiCode keeps working until it gets there. You can pause or stop it at any time, and it asks you before it publishes or deletes anything.": "🎯 **/goal** ve ne istediğinizi yazın, örneğin: `/goal başarısız olan testleri düzelt`. PiCode oraya varana kadar çalışır. İstediğiniz an duraklatabilir veya durdurabilirsiniz; bir şeyi yayımlamadan ya da silmeden önce size sorar.",
-	"Carry on with the goal: {0}": "Hedefe devam et: {0}"
+	"Carry on with the goal: {0}": "Hedefe devam et: {0}",
+	"Looking at your images…": "Görsellerinize bakılıyor…",
+	"Find a skill": "Skill bul",
+	"What do you want PiCode to get better at?": "PiCode hangi konuda daha iyi olsun?",
+	"For example: review the accessibility of a web page": "Örneğin: bir web sayfasının erişilebilirliğini inceleme",
+	"Looking for skills…": "Skill'ler aranıyor…",
+	"No skills found. Try saying it another way.": "Skill bulunamadı. Başka bir şekilde söylemeyi deneyin.",
+	"{0} installs": "{0} yükleme",
+	"Skills on skills.sh": "skills.sh'deki skill'ler",
+	"Pick one to read about it in your browser": "Tarayıcınızda okumak için birini seçin",
+	"Skills could not be searched right now. Check your connection and try again.": "Şu anda skill aranamıyor. Bağlantınızı kontrol edip yeniden deneyin.",
+	"You have no skills to review yet.": "Henüz gözden geçirilecek skill'iniz yok.",
+	"Reviewing your skills…": "Skill'leriniz gözden geçiriliyor…",
+	"Skill review": "Skill incelemesi",
+	"PiCode could not review your skills: {0}": "PiCode skill'lerinizi gözden geçiremedi: {0}"
 }

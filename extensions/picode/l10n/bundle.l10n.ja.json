@@ -903,5 +903,19 @@
 	"[what to achieve]": "[達成したいこと]",
 	"🎯 {0} — step {1} of {2}": "🎯 {0}（ステップ {1} / {2}）",
 	"🎯 Write **/goal** and what you want done, for example: `/goal fix the failing tests`. PiCode keeps working until it gets there. You can pause or stop it at any time, and it asks you before it publishes or deletes anything.": "🎯 **/goal** に続けて、やってほしいことを書いてください。例: `/goal 失敗しているテストを直して`。PiCode は達成するまで作業を続けます。いつでも一時停止や停止ができ、何かを公開または削除する前には確認します。",
-	"Carry on with the goal: {0}": "目標の続きをお願いします: {0}"
+	"Carry on with the goal: {0}": "目標の続きをお願いします: {0}",
+	"Looking at your images…": "画像を見ています…",
+	"Find a skill": "スキルを探す",
+	"What do you want PiCode to get better at?": "PiCode に何が得意になってほしいですか?",
+	"For example: review the accessibility of a web page": "例: Web ページのアクセシビリティを確認する",
+	"Looking for skills…": "スキルを探しています…",
+	"No skills found. Try saying it another way.": "スキルが見つかりませんでした。別の言い方で試してください。",
+	"{0} installs": "インストール数 {0}",
+	"Skills on skills.sh": "skills.sh のスキル",
+	"Pick one to read about it in your browser": "選ぶと、ブラウザーで詳しい説明を読めます",
+	"Skills could not be searched right now. Check your connection and try again.": "現在スキルを検索できません。接続を確認して、もう一度お試しください。",
+	"You have no skills to review yet.": "見直すスキルはまだありません。",
+	"Reviewing your skills…": "スキルを見直しています…",
+	"Skill review": "スキルの見直し",
+	"PiCode could not review your skills: {0}": "スキルを見直せませんでした: {0}"
 }

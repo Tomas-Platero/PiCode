@@ -379,6 +379,15 @@ Si algo cambia en el proyecto, se actualiza la frase o se añade una nueva, pero
 * **Un sonido** cuando PiCode termina o necesita a la persona, también en los chats que no están a la vista. Se elige entre cinco (*"deja que ese sonido se pueda cambiar"*); de serie, la campanita.
 * **Los tres vienen apagados.** Detalle: [`docs/AJUSTES.md`](docs/AJUSTES.md), S24.
 
+### Todos los modelos auxiliares, y que hagan algo
+>
+> *"pues quiero todas o.o me gustaría que pudieramos añadirlas todas"* — 2026-12-31, sobre los modelos auxiliares de Hermes
+
+* **Un modelo para todas las tareas pequeñas, y uno por tarea si se quiere:** *Settings › Your agent › Auxiliary models*.
+* **Ninguno es un ajuste vacío:** cada uno cambia algo real en PiCode.
+* **Los que gastan o comparten datos por su cuenta vienen apagados** y no siguen al modelo común: imágenes, búsquedas en la memoria, acciones delicadas, servidores MCP y tono de voz.
+* **Lo que propone, se enseña antes:** no se guarda ni se instala nada sin un clic. Detalle: [`docs/HELPER-MODELS.md`](docs/HELPER-MODELS.md) · decisión: ADR-066.
+
 ---
 
 ## 6. Modelo de Negocio y Nube

@@ -17,6 +17,7 @@ import { ThemeIcon } from '../../../../../base/common/themables.js';
 import { localize } from '../../../../../nls.js';
 import { ICommandService } from '../../../../../platform/commands/common/commands.js';
 import { ConfigurationTarget, IConfigurationService } from '../../../../../platform/configuration/common/configuration.js';
+import { isWindows } from '../../../../../base/common/platform.js';
 import { IKeybindingService } from '../../../../../platform/keybinding/common/keybinding.js';
 import { filterVisibleSectionItems, IAICustomizationItemsModel } from '../../../chat/browser/aiCustomization/aiCustomizationItemsModel.js';
 import { AICustomizationManagementSection } from '../../../chat/common/aiCustomizationWorkspaceService.js';
@@ -40,6 +41,8 @@ const MCP_SERVERS_SETTING = 'picode.mcp.servers';
 const DEFAULT_MODEL_SETTING = 'chat.defaultModel';
 const BACKUP_MODELS_SETTING = 'picode.chat.backupModels';
 const LIGHT_MODEL_SETTING = 'picode.chat.lightModel';
+const HELPER_MODELS_SETTING = 'picode.chat.helperModels';
+const HELPER_KEYWORDS = 'helper cheap small fast utility title summary compact cost enhance vision image screenshot memory approval risky sampling mcp voice read aloud tone issue split commit profile skill';
 
 const OFF = localize('picodePrefOff', "Off");
 /** For memory and code review: several languages need the word to agree with them. */
@@ -211,7 +214,7 @@ const AGENT = {
 	model: localize('picodeSetModelGroup', "Model"),
 	thinking: localize('picodeSetThinking', "Reasoning effort"),
 	backup: localize('picodeBackupModelSetting', "Backup model"),
-	light: localize('picodeLightModelSetting', "Model for titles and summaries"),
+	light: localize('picodeHelpers', "Auxiliary models"),
 	context: localize('picodeAgentContext', "Editor context"),
 	summarize: localize('picodeSummarizeAtSetting', "Summarize long chats"),
 	permissions: localize('picodeGentlePermissions', "Permissions for new chats"),
@@ -595,22 +598,84 @@ function buildModels(page: PicodeSettingsPage, services: { readonly commandServi
 	}));
 
 	const light = () => configurationService.getValue<string>(LIGHT_MODEL_SETTING) ?? '';
+	const own = () => configurationService.getValue<Record<string, string>>(HELPER_MODELS_SETTING) ?? {};
+	// Several can be changed before the first is stored: each change starts from the last one made.
+	let changed: Record<string, string> | undefined;
+	const setOwn = (task: string, value: string, saved: HTMLElement) => {
+		const next = changed = { ...(changed ?? own()) };
+		if (value) {
+			next[task] = value;
+		} else {
+			delete next[task];
+		}
+		void configurationService.updateValue(HELPER_MODELS_SETTING, next, ConfigurationTarget.USER).then(() => page.markSaved(saved)).finally(() => {
+			if (changed === next) {
+				changed = undefined;
+			}
+		});
+	};
+	const chatModel = { value: 'chat', label: localize('picodeHelperChat', "The chat's model") };
+	const shared = { value: '', label: localize('picodeHelperShared', "Same for all") };
+	const helperRow = (task: string, name: string, description: string, options: { readonly first: readonly { readonly value: string; readonly label: string }[]; readonly only?: () => { value: string; label: string }[] }) => paints.push(page.customSelectRow<string>(
+		{ name, description },
+		() => [...options.first, ...(options.only ?? choices)()],
+		() => (changed ?? own())[task] ?? '',
+		(value, saved) => setOwn(task, value, saved),
+		[HELPER_MODELS_SETTING],
+	));
+	const seeing = () => {
+		const able = new Set(models().filter(model => model.capabilities?.vision).map(model => model.id));
+		return choices().filter(choice => able.has(choice.value));
+	};
+	const follows = [shared, chatModel];
+	const switchable = [shared, { value: 'off', label: OFF }, chatModel];
+	const byChoice = [{ value: '', label: OFF }, chatModel];
 	paints.push(page.valueRow({
 		id: 'light',
 		name: AGENT.light,
-		description: localize('picodeLightModelDesc', "Pick a cheaper model to name your chats and summarize the long ones, and save your main model for the work."),
-		icon: Codicon.tag,
-		keywords: 'cheap small fast utility title summary compact cost',
-		value: () => light() ? nameOf(light()) : none,
-		watchKeys: [LIGHT_MODEL_SETTING],
+		description: localize('picodeHelpersDesc', "Cheaper models for the small tasks around your chats, so your main model is saved for the work."),
+		icon: Codicon.layers,
+		keywords: HELPER_KEYWORDS,
+		value: () => {
+			const count = Object.keys(own()).length;
+			return count === 0 ? light() ? nameOf(light()) : none
+				: light() ? localize('picodeHelpersOwnAnd', "{0}, {1} changed", nameOf(light()), count) : localize('picodeHelpersOwn', "{0} changed", count);
+		},
+		watchKeys: [LIGHT_MODEL_SETTING, HELPER_MODELS_SETTING],
 		build: () => {
 			paints.push(page.customSelectRow<string>(
-				{ name: AGENT.light, description: localize('picodeLightModelPanel', "It receives what you write in your chats. With None, or if it can't answer, a chat is named after its first message and its own model writes the summary.") },
+				{ name: localize('picodeHelpersAll', "Model for all of them"), description: localize('picodeHelpersAllDesc', "It does the tasks set to \"Same for all\". It receives what each task needs, such as part of a chat. With None, or if it can't answer, the chat's model does them; titles keep your first message.") },
 				() => [{ value: '', label: none }, ...choices()],
 				light,
 				(value, saved) => void configurationService.updateValue(LIGHT_MODEL_SETTING, value, ConfigurationTarget.USER).then(() => page.markSaved(saved)),
 				[LIGHT_MODEL_SETTING],
 			));
+
+			page.group(localize('picodeHelpersChats', "In your chats"));
+			helperRow('title', localize('picodeHelperTitle', "Chat titles"), localize('picodeHelperTitleDesc', "Names each new chat. Turned off, the title is your first message."), { first: switchable });
+			helperRow('summary', localize('picodeHelperSummary', "Summaries"), localize('picodeHelperSummaryDesc', "Summarizes a long chat so it can go on."), { first: follows });
+			helperRow('enhance', localize('picodeHelperEnhance', "Improve your message"), localize('picodeHelperEnhanceDesc', "Rewrites your draft when you use Enhance."), { first: follows });
+			helperRow('vision', localize('picodeHelperVision', "Images"), localize('picodeHelperVisionDesc', "Describes images and screenshots when the chat's model can't see them. Only models that can see are listed."), { first: [{ value: '', label: OFF }], only: seeing });
+			helperRow('memory', localize('picodeHelperMemory', "Memory searches"), localize('picodeHelperMemoryDesc', "Turns what you write into better searches. Each search takes a little longer."), { first: byChoice });
+			helperRow('approval', localize('picodeHelperApproval', "Risky actions"), localize('picodeHelperApprovalDesc', "Checks actions that publish or delete before they run. If they aren't clearly harmless, PiCode asks you. Subagents aren't checked."), { first: byChoice });
+			helperRow('mcp', localize('picodeHelperMcp', "Requests from MCP servers"), localize('picodeHelperMcpDesc', "Lets your servers ask this model for help, up to 10 times a minute each. They pay with your usage and only see their own request. Applies to new chats."), { first: byChoice });
+
+			if (isWindows) {
+				page.group(localize('picodeHelpersVoice', "Reading aloud"));
+				helperRow('voice', localize('picodeHelperVoice', "Spoken answers"), localize('picodeHelperVoiceDesc', "Rewrites an answer so it sounds natural when you use Read Aloud."), { first: switchable });
+				helperRow('voiceTone', localize('picodeHelperTone', "Tone of voice"), localize('picodeHelperToneDesc', "Decides where the voice sounds warm, excited, serious or calm."), { first: byChoice });
+			}
+
+			page.group(localize('picodeHelpersWork', "Issues and changes"));
+			helperRow('issueDetail', localize('picodeHelperIssueDetail', "Add detail to an issue"), localize('picodeHelperIssueDetailDesc', "Suggests a clearer description. You decide whether to use it."), { first: follows });
+			helperRow('issueSplit', localize('picodeHelperIssueSplit', "Split an issue into tasks"), localize('picodeHelperIssueSplitDesc', "Suggests the steps to finish it. You choose which ones to add."), { first: follows });
+			helperRow('commit', localize('picodeHelperCommit', "Commit messages"), localize('picodeHelperCommitDesc', "Writes the message from your changes when you ask for it in Review."), { first: follows });
+
+			page.group(localize('picodeHelpersAgents', "Agents and skills"));
+			helperRow('profile', localize('picodeHelperProfile', "Profile descriptions"), localize('picodeHelperProfileDesc', "Explains what each agent profile is good for."), { first: follows });
+			helperRow('skillFind', localize('picodeHelperSkillFind', "Find skills"), localize('picodeHelperSkillFindDesc', "Turns what you need into searches on skills.sh."), { first: follows });
+			helperRow('skillReview', localize('picodeHelperSkillReview', "Review your skills"), localize('picodeHelperSkillReviewDesc', "Says which ones overlap or aren't used. It never changes them."), { first: follows });
+			page.linkRow({ name: localize('picodeHelperSubagents', "Subagents and code reviewers"), icon: Codicon.organization }, () => commandService.executeCommand(OPEN_SETTINGS_PAGE, AICustomizationManagementSection.Agents));
 		},
 	}));
 	page.register(languageModels.onDidChangeLanguageModels(() => paints.forEach(paint => paint())));
