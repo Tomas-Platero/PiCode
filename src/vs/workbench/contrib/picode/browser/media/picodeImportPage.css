@@ -73,7 +73,8 @@
 	color: var(--picode-import-tone);
 }
 
-.picode-import-card-mark .codicon {
+.picode-set-page .picode-import-card-mark .codicon[class*="codicon-"] {
+	color: inherit;
 	font-size: 20px;
 }
 
@@ -108,7 +109,7 @@
 	font-size: 11.5px;
 }
 
-.picode-import-card-items .codicon {
+.picode-set-page .picode-import-card-items .codicon[class*="codicon-"] {
 	font-size: 13px;
 	color: var(--picode-import-tone);
 }

@@ -53,7 +53,8 @@
 	color: var(--picode-upd-tone);
 }
 
-.picode-upd-mark .codicon {
+.picode-set-page .picode-upd-mark .codicon[class*="codicon-"] {
+	color: inherit;
 	font-size: 24px;
 }
 
@@ -120,7 +121,8 @@
 	--picode-upd-part-tone: #3fb950;
 }
 
-.picode-upd-part-mark .codicon {
+.picode-set-page .picode-upd-part-mark .codicon[class*="codicon-"] {
+	color: inherit;
 	font-size: 18px;
 }
 
@@ -132,7 +134,7 @@
 	color: var(--vscode-descriptionForeground);
 }
 
-.picode-upd-status .codicon {
+.picode-set-page .picode-upd-status .codicon[class*="codicon-"] {
 	font-size: 14px;
 	color: var(--picode-upd-tone);
 }

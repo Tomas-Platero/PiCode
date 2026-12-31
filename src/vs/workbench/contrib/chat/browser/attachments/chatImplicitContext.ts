@@ -108,6 +108,8 @@ export class ChatImplicitContextContribution extends Disposable implements IWork
 			this.chatEditingService.editingSessionsObs.read(reader);
 			this.updateImplicitContext();
 		}));
+		// PiCode: closing a tab behind the active page changes no active editor, and its file must still leave the chat.
+		this._register(this.editorService.onDidCloseEditor(() => this.updateImplicitContext()));
 		this._register(this.configurationService.onDidChangeConfiguration(e => {
 			if (e.affectsConfiguration('chat.implicitContext.enabled')) {
 				this._implicitContextEnablement = this.configurationService.getValue<{ [mode: string]: string }>('chat.implicitContext.enabled');
