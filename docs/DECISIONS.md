@@ -2857,3 +2857,17 @@ sign-ins are never read, and what Gentle AI manages in those programs isn't offe
 **Alternatives.** Reading their folders live would keep everything in step, but PiCode would depend on files another program changes.
 
 **Consequences.** It's a copy: later changes in the other program don't arrive by themselves, and the window can be opened again to bring what's new.
+
+## ADR-069 — An interrupted update keeps both copies of the data
+
+**Date:** 2026-12-31 · **Status:** accepted, waiting for the owner's yes to go out
+
+> *"arregla lo del instalador con esas correcciones"*
+
+**Context.** An installed copy parks `data` (the agent's profile and conversations) inside the update folder `_` while it swaps versions. If that is cut short and PiCode opens before the update runs again, there are two copies: the parked one, usually the one with the conversations, and a new one. The installer refused to choose, so that copy never updated again.
+
+**Decision.** The installer neither chooses nor deletes. It moves the parked copy to `data/recovered/<date>` and goes ahead; at the next start PiCode puts it to use (`src/vs/code/electron-main/picodeParkedData.ts`). If the current profile has no conversations, the recovered one takes its place and the new one is kept. If both have some, what is missing is copied in and what the current profile has wins. The rest of `_` is emptied before each install, never `data`.
+
+**Alternatives.** Deleting `_` when an install starts loses the only good copy. Moving it to `%APPDATA%` can fail when PiCode is on another disk, and leaves the person to put it back by hand.
+
+**Consequences.** Recovered copies take up space until someone deletes them. Because only what is missing is copied, two different `settings.json` are not merged: the current one stays. `build/win32/update-data.test.mjs` runs the installer's real code on every state an interrupted update can leave.

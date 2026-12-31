@@ -1841,6 +1841,49 @@ end;
 // parked inside `_` for the swap and rides back to {app}\data with the new version.
 // A helper that outlives the editor (pi-intercom's broker keeps its working folder inside the profile
 // for a few seconds after the last session leaves) blocks the rename, so it is retried for a while.
+//
+// A run cut short (power loss, a killed process) leaves the parked copy behind, and if the editor
+// opened meanwhile there is also a new `data`. Either one can hold the conversations, so nothing here
+// chooses or deletes: the parked copy moves to {app}\data\recovered\<date>, on the same disk and
+// carried along by the swap, and the editor puts it to use when it starts (picodeParkedData.ts).
+function SetParkedDataAside(): Boolean;
+var
+  RecoveredDir, Target: String;
+begin
+  RecoveredDir := ExpandConstant('{app}\data\recovered');
+  Target := RecoveredDir + '\' + GetDateTimeString('yyyymmdd-hhnnss', #0, #0);
+  Result := ForceDirectories(RecoveredDir) and RenameFile(ExpandConstant('{app}\_\data'), Target);
+  if Result then
+    Log('Data left by an unfinished update kept in ' + Target)
+  else
+    Log('Could not set aside the data left by an unfinished update');
+end;
+
+// What an unfinished update left in `_` would be moved up together with the new version. Everything
+// goes except `data`, which may be the only copy of the profile.
+procedure CleanUpdateFolder();
+var
+  UpdateDir, Path: String;
+  FindRec: TFindRec;
+begin
+  UpdateDir := ExpandConstant('{app}\_');
+  if not FindFirst(UpdateDir + '\*', FindRec) then
+    exit;
+  try
+    repeat
+      if (FindRec.Name <> '.') and (FindRec.Name <> '..') and (CompareText(FindRec.Name, 'data') <> 0) then begin
+        Path := UpdateDir + '\' + FindRec.Name;
+        if FindRec.Attributes and FILE_ATTRIBUTE_DIRECTORY <> 0 then
+          DelTree(Path, True, True, True)
+        else
+          DeleteFile(Path);
+      end;
+    until not FindNext(FindRec);
+  finally
+    FindClose(FindRec);
+  end;
+end;
+
 function StashDataFolder(): Boolean;
 var
   DataDir, StashDir: String;
@@ -1853,8 +1896,7 @@ begin
     Result := True;
     exit;
   end;
-  if DirExists(StashDir) then begin
-    Log('Both data folders exist, refusing to choose one: ' + StashDir);
+  if DirExists(StashDir) and not SetParkedDataAside() then begin
     Result := False;
     exit;
   end;
@@ -1874,14 +1916,19 @@ begin
     Log('Could not park the data folder in the update folder');
 end;
 
-// The swap did not happen (inno_updater failed or was cancelled): the profile goes back.
+// The swap did not happen (inno_updater failed or was cancelled), now or in an earlier run: the
+// profile goes back. If the editor or a helper already made a new one, the parked copy is set aside.
 procedure RestoreDataFolder();
 var
   DataDir, StashDir: String;
 begin
   DataDir := ExpandConstant('{app}\data');
   StashDir := ExpandConstant('{app}\_\data');
-  if DirExists(StashDir) and not DirExists(DataDir) then begin
+  if not DirExists(StashDir) then
+    exit;
+  if DirExists(DataDir) then
+    SetParkedDataAside()
+  else begin
     if RenameFile(StashDir, DataDir) then
       Log('Data folder restored after an unfinished update')
     else
@@ -1894,6 +1941,15 @@ var
   UpdateResultCode: Integer;
 	StartServiceResultCode: Integer;
 begin
+  if CurStep = ssInstall then
+  begin
+    // The editor is closed only in a full install; a background update deals with the parked data
+    // later, once the editor has quit (StashDataFolder).
+    if IsNotBackgroundUpdate() then
+      RestoreDataFolder();
+    CleanUpdateFolder();
+  end;
+
   if CurStep = ssPostInstall then
   begin
     LogContextMenuInstallState();

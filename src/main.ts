@@ -15,7 +15,7 @@ import minimist from 'minimist';
 import { product } from './bootstrap-meta.js';
 import { parse } from './vs/base/common/jsonc.js';
 import { getUserDataPath } from './vs/platform/environment/node/userDataPath.js';
-import { importRetiredChannelsEarly } from './vs/code/electron-main/picodeChannelImportEarly.js';
+import { importRetiredChannelsEarly, restoreParkedDataEarly } from './vs/code/electron-main/picodeChannelImportEarly.js';
 import * as perf from './vs/base/common/performance.js';
 import { resolveNLSConfiguration } from './vs/base/node/nls.js';
 import { getUNCHost, addUNCHostToAllowlist } from './vs/base/node/unc.js';
@@ -66,6 +66,9 @@ if (process.platform === 'win32') {
 	}
 }
 app.setPath('userData', userDataPath);
+
+// An update cut short can leave the agent's profile set aside: it goes back before anything opens it.
+restoreParkedDataEarly(portable.isPortable ? portable.portableDataPath : undefined);
 
 // PiCode ships on one channel: stable brings in what a retired beta or experimental install
 // left here, before Chromium reads the user data folder (docs/UN-CANAL.md).

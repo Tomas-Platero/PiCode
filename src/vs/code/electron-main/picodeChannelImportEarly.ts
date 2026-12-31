@@ -18,6 +18,7 @@ import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import type { IProductConfiguration } from '../../base/common/product.js';
 import { runImport } from './picodeChannelMove.js';
+import { restoreParkedData } from './picodeParkedData.js';
 
 function isRunning(pid: number): boolean {
 	try {
@@ -29,6 +30,13 @@ function isRunning(pid: number): boolean {
 }
 
 const sleeper = new Int32Array(new SharedArrayBuffer(4));
+
+/** Puts back what an interrupted update set aside in the install's `data` folder. Never throws. */
+export function restoreParkedDataEarly(portableDataPath: string | undefined): void {
+	if (process.platform === 'win32') {
+		restoreParkedData(portableDataPath ?? join(dirname(process.execPath), 'data'), message => console.log(`[picode] ${message}`));
+	}
+}
 
 export function importRetiredChannelsEarly(product: Partial<IProductConfiguration>, userDataDir: string, portableDataPath: string | undefined, extensionsDirArg: string | undefined): void {
 	if (process.platform !== 'win32' || product.quality !== 'stable' || product.picodeLocalBuild || product.nameShort !== 'PiCode') {

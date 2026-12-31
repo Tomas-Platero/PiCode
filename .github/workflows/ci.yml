@@ -201,6 +201,10 @@ jobs:
         shell: bash
         run: node --test build/build-cli.test.mjs build/archive-staging.test.mjs
 
+      - name: Installer data tests
+        shell: bash
+        run: node --test build/win32/update-data.test.mjs
+
       - name: Connector tests
         shell: bash
         working-directory: extensions/picode
