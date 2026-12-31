@@ -530,6 +530,17 @@ registerPage({
 				{ value: 'selection', label: localize('picodeSetContextSelection', "Selection only") },
 			],
 		});
+		page.selectRow<number>({
+			key: 'picode.chat.summarizeAt',
+			name: localize('picodeSummarizeAtSetting', "Summarize long chats"),
+			description: localize('picodeSummarizeAtDesc', "Every message sends the whole chat again. Summarizing it sooner usually costs less, though PiCode may forget small details from the start."),
+			keywords: 'compact compaction tokens cost context',
+			choices: [
+				{ value: 0, label: localize('picodeSummarizeAtFull', "When nearly full") },
+				{ value: 300_000, label: localize('picodeSummarizeAt300', "At 300,000 tokens") },
+				{ value: 200_000, label: localize('picodeSummarizeAt200', "At 200,000 tokens (recommended)") },
+			],
+		});
 		page.selectRow<string>({
 			key: 'picode.pi.projectMode',
 			name: localize('picodeSetProjectMode', "Working folder"),

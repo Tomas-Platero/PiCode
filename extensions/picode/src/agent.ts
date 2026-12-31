@@ -120,6 +120,7 @@ import { conversationExportFormat, displayedCustomText, EDITOR_COMMANDS, editorC
 import { LearnedCommands, terminalOnlyVerdict } from './learned-commands';
 import { EXIT_PLAN_TOOL, PRESENT_PLAN_TOOL, isPlanning, planModeExtension, setPlanning, type PlanResultDetails } from './plan-mode';
 import { OPEN_PLAN_COMMAND, planLabels, plansDirOf, recordPlanSteps, showChatPlan } from './plan-mode-ui';
+import { SUMMARIZE_AT_SETTING, roomInUse, summarizeLimit } from './compaction-limit';
 import { PROPOSE_NEW_SESSION_TOOL, newSessionOfferExtension, type NewSessionResultDetails } from './new-session-offer';
 import { OPEN_CHAT_SESSION_COMMAND, newSessionLabels, newSessionOffersEnabled, permissionLabels, startSessionWithBrief } from './new-session-offer-ui';
 import { pieceSeparator } from './answer-text';
@@ -3209,7 +3210,8 @@ export function registerPiAgent(context: vscode.ExtensionContext, deps: AgentDep
 			const tools = session.getAllTools?.() ?? [];
 			const systemPrompt = session.systemPrompt ?? '';
 			// Status asks every few seconds: nothing that counts moved, the last answer stands.
-			const signature = `${session.sessionId}|${usage.tokens}|${usage.contextWindow}|${systemPrompt.length}|${tools.length}|${session.messages?.length ?? 0}`;
+			const reserveTokens = session.settingsManager?.getCompactionSettings?.(session.model)?.reserveTokens ?? DEFAULT_COMPACTION_RESERVE;
+			const signature = `${session.sessionId}|${usage.tokens}|${usage.contextWindow}|${reserveTokens}|${systemPrompt.length}|${tools.length}|${session.messages?.length ?? 0}`;
 			if (lastContext?.signature === signature) {
 				return lastContext.breakdown;
 			}
@@ -3218,9 +3220,8 @@ export function registerPiAgent(context: vscode.ExtensionContext, deps: AgentDep
 				messages: session.messages ?? [],
 				tools: tools.map(tool => ({ name: String(tool.name), description: tool.description, parameters: tool.parameters })),
 				...(typeof session.getActiveToolNames === 'function' ? { activeToolNames: session.getActiveToolNames() } : {}),
-				contextWindow: usage.contextWindow,
+				...roomInUse(usage.contextWindow, reserveTokens, summarizeLimit(vscode.workspace.getConfiguration().get(SUMMARIZE_AT_SETTING))),
 				usedTokens: usage.tokens,
-				reserveTokens: session.settingsManager?.getCompactionSettings?.(session.model)?.reserveTokens ?? DEFAULT_COMPACTION_RESERVE,
 			});
 			lastContext = { signature, breakdown };
 			return breakdown;
