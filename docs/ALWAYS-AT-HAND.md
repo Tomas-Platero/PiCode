@@ -41,6 +41,8 @@ sync doesn't turn them on elsewhere, and they exist on Windows only.
   it. Shift+Enter is a new line. Escape, or clicking elsewhere, hides the box and keeps the text.
 - The project list has the open ones first, the last used one selected, and then up to six recent folders.
   Picking a recent one opens its window.
+- With *Name sessions automatically* off, PiCode asks for the name only when its window is in front; otherwise the
+  chat is named after its message, so nothing waits for an answer behind a hidden window.
 - If the message can't be sent, it is left in the chat box and PiCode comes to the front.
 - The shortcut needs Ctrl, Alt or the Windows key, or a function key on its own. If another program has it, the
   settings page says so.

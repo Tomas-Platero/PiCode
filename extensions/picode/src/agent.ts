@@ -3463,7 +3463,9 @@ export function registerPiAgent(context: vscode.ExtensionContext, deps: AgentDep
 					fs.writeFileSync(path.join(os.tmpdir(), `picode-bridge-halted-${task.taskId}`), taskSessionId);
 					await new Promise<never>(() => { /* held until PiCode is closed */ });
 				}
-			} else if (!reopen && !vscode.workspace.getConfiguration('picode.sessions').get<boolean>('autoName', true)) {
+			} else if (!reopen && vscode.window.state.focused && !vscode.workspace.getConfiguration('picode.sessions').get<boolean>('autoName', true)) {
+				// Only with the person in front: a scheduled message, or one from the quick entry box with
+				// PiCode hidden, would wait forever for a name nobody is asked for on screen.
 				const name = await vscode.window.showInputBox({ title: vscode.l10n.t('Name this session'), prompt: vscode.l10n.t('Leave it empty to name it after its first message again.') });
 				if (name?.trim()) {
 					await updateSessionGitStore(store => withTitle(store, chat.sessionManager!.getSessionId(), name));
