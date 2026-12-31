@@ -52,7 +52,11 @@ export async function askModel(services: PiServices, model: PiModel, request: He
 		throw new Error(answer.errorMessage ?? vscode.l10n.t('It did not answer.'));
 	}
 	request.record?.(answer);
-	return answer.content.map(block => block.type === 'text' ? block.text : '').join('');
+	const text = answer.content.map(block => block.type === 'text' ? block.text : '').join('');
+	if (plainAnswer(text).length === 0) {
+		throw new Error(vscode.l10n.t('It did not answer.'));
+	}
+	return text;
 }
 
 /** Asks the task's model and, if it cannot answer, the chat's: a helper never costs the person the answer. */

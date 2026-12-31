@@ -33,8 +33,8 @@ Auxiliary models*: one model for all of them on top and, below, one selector per
 
 ## Details worth knowing
 
-- **Risky actions** only add a question. The chat doesn't ask for permission by itself, so without a model here everything runs as
-  before. The model has to answer exactly `SAFE`; a doubt, an error or 20 seconds without an answer ask the person, and with nobody
+- **Risky actions** only add a question. Gentle AI already asks before a few commands (`git push`, `git rebase`, `npm publish`…) and keeps
+  doing so, whatever this model says; the rest (deleting files, sending with `curl`, connected apps that write) runs without asking unless a model is picked here. The model has to answer exactly `SAFE`; a doubt, an error or 20 seconds without an answer ask the person, and with nobody
   to ask the action doesn't run. It recognizes the same commands as [a goal](GOAL-MODE.md), with the same blind spot (a script under
   an ordinary name). It doesn't look at subagents, and a running goal keeps asking always, whatever the model says.
 - **MCP servers** get at most 10 answers a minute each and 4,096 tokens an answer, text only. The model doesn't see the chat, the

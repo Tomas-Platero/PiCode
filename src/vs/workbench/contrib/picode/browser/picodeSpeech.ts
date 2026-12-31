@@ -240,7 +240,7 @@ class PicodeSpeechProvider implements ISpeechProvider {
 				// Told at once, so the button to stop is there while the text is being prepared.
 				emitter.fire({ status: TextToSpeechStatus.Started });
 				const parts = readSpokenParts(await Promise.resolve(this.commandService.executeCommand(SPEECH_COMMAND, text)).catch(() => undefined), text);
-				const speaker = pickVoice(voice.getVoices(), textLanguage(text, language));
+				const speaker = pickVoice(await this.voices(), textLanguage(text, language));
 				for (const part of parts) {
 					for (const piece of speechPieces(part.text)) {
 						if (token.isCancellationRequested) {
@@ -256,6 +256,18 @@ class PicodeSpeechProvider implements ISpeechProvider {
 				emitter.fire({ status: TextToSpeechStatus.Stopped });
 			},
 		};
+	}
+
+	/** The voices of the computer. The first time they are asked for they are still loading. */
+	private async voices(): Promise<SpeechSynthesisVoice[]> {
+		const synthesis = mainWindow.speechSynthesis;
+		if (synthesis.getVoices().length === 0) {
+			await new Promise<void>(resolve => {
+				synthesis.addEventListener('voiceschanged', () => resolve(), { once: true });
+				setTimeout(resolve, 1500);
+			});
+		}
+		return synthesis.getVoices();
 	}
 
 	private say(text: string, tone: string, speaker: SpeechSynthesisVoice | undefined): Promise<boolean> {

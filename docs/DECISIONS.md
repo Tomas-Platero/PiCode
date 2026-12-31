@@ -2826,5 +2826,4 @@ feature was missing, it was added. Detail: [`HELPER-MODELS.md`](HELPER-MODELS.md
 **Alternatives.** Making every task follow the shared model would be simpler, but picking a cheap model for titles would also let
 MCP servers spend with it. A list without a shared model, as in Hermes, means choosing fifteen times.
 
-**Consequences.** The check of risky actions is the only case where a chat asks before acting outside a goal, and only for whoever
-turns it on. Reading aloud works in PiCode for the first time: until now its button did nothing.
+**Consequences.** The check of risky actions adds questions to those Gentle AI already asks, and only for whoever turns it on. Reading aloud works in PiCode for the first time: until now its button did nothing.
