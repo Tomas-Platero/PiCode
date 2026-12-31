@@ -21,7 +21,7 @@ Use PiCode from your phone: start a chat, continue one from the computer, answer
 - Attach pictures and documents to a message: pictures show as pictures in the chat and reach the agent as images; files are saved under PiCode's mobile data on the computer and their path is given to the agent. The chat shows file cards for them, including after reopening the conversation.
 - Turn on **Plan** while chatting: the agent explores read-only and answers with a plan instead of changing anything. Turn it off when you want the plan carried out. It also works on conversations held open by a PiCode chat.
 - **Improve message** rewrites the draft into a clearer request on the chat's model; it only replaces the text in the box and never sends it.
-- **Schedule message**: pick quick times or a date and time; pending messages for the chat are listed there and can be cancelled. They are sent while PiCode is open on the computer.
+- **Schedule message**: pick quick times or a date and time; pending messages for the chat are listed there and can be cancelled. They are sent while PiCode is open on the computer, or running next to the clock ([ALWAYS-AT-HAND.md](ALWAYS-AT-HAND.md)).
 - Dictate instead of typing with the microphone button: what you say stays in the draft, never sends by itself, and uses the phone's speech recognizer.
 - Filter the model picker by provider.
 - Check how the computer is doing: processor load, memory, how much of it PiCode uses and how long it has been on. The phone asks with `get_performance` and gets `performance` (plain numbers, no process names or paths); a few seconds between asks is plenty, and phones asking together share one reading.

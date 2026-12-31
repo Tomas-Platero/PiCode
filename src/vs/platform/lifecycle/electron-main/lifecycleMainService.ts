@@ -18,6 +18,7 @@ import { IStateService } from '../../state/node/state.js';
 import { ICodeWindow, LoadReason, UnloadReason } from '../../window/electron-main/window.js';
 import { ISingleFolderWorkspaceIdentifier, IWorkspaceIdentifier } from '../../workspace/common/workspace.js';
 import { IEnvironmentMainService } from '../../environment/electron-main/environmentMainService.js';
+import { BACKGROUND_ARGUMENT, closingHidesWindow } from '../../window/electron-main/picodeBackground.js';
 import { IAuxiliaryWindow } from '../../auxiliaryWindow/electron-main/auxiliaryWindow.js';
 import { getAllWindowsExcludingOffscreen } from '../../windows/electron-main/windows.js';
 
@@ -439,6 +440,14 @@ export class LifecycleMainService extends Disposable implements ILifecycleMainSe
 
 			this.trace(`Lifecycle#window.on('close') - window ID ${window.id}`);
 
+			// PiCode: with its icon next to the clock, closing the last window only hides it, so its
+			// chats and scheduled messages carry on.
+			if (closingHidesWindow({ windowCount: this.windowCounter, quitRequested: this._quitRequested, crashed: win.webContents.isCrashed() })) {
+				e.preventDefault();
+				win.hide();
+				return;
+			}
+
 			// Otherwise prevent unload and handle it from window
 			e.preventDefault();
 			this.unload(window, UnloadReason.CLOSE).then(veto => {
@@ -681,7 +690,8 @@ export class LifecycleMainService extends Disposable implements ILifecycleMainSe
 	async relaunch(options?: IRelaunchOptions): Promise<void> {
 		this.trace('Lifecycle#relaunch()');
 
-		const args = process.argv.slice(1);
+		// PiCode: a restart the person asked for opens a window, also after starting next to the clock.
+		const args = process.argv.slice(1).filter(argument => argument !== BACKGROUND_ARGUMENT);
 		if (options?.addArgs) {
 			args.push(...options.addArgs);
 		}

@@ -286,6 +286,10 @@
 	color: var(--vscode-descriptionForeground);
 }
 
+.picode-set-row-desc.warn {
+	color: var(--vscode-editorWarning-foreground);
+}
+
 .picode-set-row-control {
 	flex: 0 0 auto;
 	display: flex;

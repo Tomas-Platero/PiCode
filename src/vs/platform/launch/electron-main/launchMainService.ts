@@ -15,6 +15,7 @@ import { createDecorator } from '../../instantiation/common/instantiation.js';
 import { ILogService } from '../../log/common/log.js';
 import { isSetupWindowOpen, tryConsumeAccountCallback } from '../../../code/electron-main/picodeAccountSignIn.js';
 import { IURLService } from '../../url/common/url.js';
+import { hiddenWindows } from '../../window/electron-main/picodeBackground.js';
 import { ICodeWindow } from '../../window/electron-main/window.js';
 import { IWindowSettings } from '../../window/common/window.js';
 import { IOpenConfiguration, IWindowsMainService, OpenContext } from '../../windows/electron-main/windows.js';
@@ -184,6 +185,17 @@ export class LaunchMainService implements ILaunchMainService {
 
 		// Start without file/folder arguments
 		else if (!args._.length && !args['folder-uri'] && !args['file-uri']) {
+			// PiCode: started again by the sign-in while it already runs: nothing to do.
+			if (args['picode-background']) {
+				return;
+			}
+			// PiCode: opening it brings back the windows that wait next to the clock.
+			const hidden = hiddenWindows(this.windowsMainService.getWindows());
+			if (hidden.length > 0 && !args['new-window'] && !baseConfig.forceProfile && !baseConfig.forceTempProfile) {
+				hidden.forEach(window => window.focus());
+				return;
+			}
+
 			let openNewWindow = false;
 
 			// Force new window

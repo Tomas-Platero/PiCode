@@ -2770,3 +2770,22 @@ Detalle: [`MOBILE-SYNC.md`](MOBILE-SYNC.md).
 - Without the 24 hours, a compromised version is caught only by the tests and by reading what changed. The PR lists the inner packages that are new or moved.
 - A version can wait days if the owner is away. PiCode keeps working with the one it has.
 - The approval is a rule for whoever works here, not a lock: anyone with write access to the repository can still merge. A required reviewer on a protected GitHub environment would make it one; that is a repository setting, and the owner's to turn on.
+
+## ADR-064 — Running next to the clock hides the window instead of closing it
+
+**Date:** 2026-12-31 · **Status:** accepted, waiting for the owner's yes to go out
+
+> *"PiCode siempre a mano: bandeja, arranque con Windows y atajo de entrada rápida"*
+
+**Context.** Chats, background tasks and scheduled messages run inside a window. On Windows, closing the last
+one ends PiCode, so nothing could carry on or answer a shortcut.
+
+**Decision.** With *Keep running in the background* on, closing the last window hides it, and starting with Windows
+creates it hidden. The three settings belong to the computer and start off. Detail:
+[`ALWAYS-AT-HAND.md`](ALWAYS-AT-HAND.md).
+
+**Alternatives.** Moving the chats to a process without a window would use less memory, but means taking the chat
+apart from the editor. Closing the window and starting it again would lose the work in progress.
+
+**Consequences.** PiCode uses the same memory hidden as open. Anything that asks a question on closing has to be
+seen, so quitting from the icon shows the hidden windows if it takes too long.

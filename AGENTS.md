@@ -352,6 +352,15 @@ Si algo cambia en el proyecto, se actualiza la frase o se añade una nueva, pero
 * **PiCode propone, tú decides:** si dices «a partir de ahora…», sale una tarjeta *Save* / *Not now*; nada se guarda sin ella. Se apaga con *Suggest saving preferences*.
 * **Viaja con la nube y se importa** del pi del ordenador sin pisar lo tuyo. Detalle: [`docs/INSTRUCCIONES.md`](docs/INSTRUCCIONES.md) · decisión: ADR-054.
 
+### PiCode, siempre a mano
+>
+> *"PiCode siempre a mano: bandeja, arranque con Windows y atajo de entrada rápida"* — 2026-12-31
+
+* **Junto al reloj:** al cerrar la última ventana, PiCode se esconde y sigue con los chats y los mensajes programados. Se vuelve con un clic en su icono; de ahí también se sale.
+* **Con Windows:** arranca al iniciar sesión, sin abrir ventana si sigue en segundo plano.
+* **Entrada rápida:** un atajo abre una cajita encima de cualquier programa para escribirle.
+* **Todo apagado de serie,** solo en Windows, y propio de cada ordenador. Está en *Settings › General › Always at hand*. Detalle: [`docs/ALWAYS-AT-HAND.md`](docs/ALWAYS-AT-HAND.md) · decisión: ADR-064.
+
 ---
 
 ## 6. Modelo de Negocio y Nube

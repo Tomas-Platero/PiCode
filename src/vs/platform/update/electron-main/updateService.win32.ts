@@ -41,6 +41,7 @@ import { removeLeftoverStagings, removeStagedFolder } from '../node/archiveStagi
 import { deltaSteps } from '../node/deltaChain.js';
 import { applyDelta, DeltaError, IDeltaManifest, readManifest, writeInstallTarget } from '../node/deltaPackage.js';
 import { couldNotPlaceUpdate, failedUpdate, forgetStagedUpdate, IStagedUpdate, keepInstallerFiles, readStagedUpdate, rememberStagedUpdate } from '../node/stagedUpdate.js';
+import { isPlainStart } from '../../window/electron-main/picodeBackground.js';
 import { AbstractUpdateService, createUpdateURL, IUpdateURLOptions } from './abstractUpdateService.js';
 import { getRelaunchArguments } from './updateRelaunchArguments.js';
 import { archiveSwapCommand, archiveSwapScript, archiveSwapScriptPath } from './archiveSwapScript.js';
@@ -686,7 +687,7 @@ export class Win32UpdateService extends AbstractUpdateService implements IRelaun
 	 * open, that comes first and the update waits for "Restart to update".
 	 */
 	async applyStagedUpdateAtStartup(): Promise<boolean> {
-		if (!this.swapsFolder || this.couldNotPlace || !this.environmentMainService.isBuilt || this.environmentMainService.disableUpdates || process.argv.length > 1
+		if (!this.swapsFolder || this.couldNotPlace || !this.environmentMainService.isBuilt || this.environmentMainService.disableUpdates || !isPlainStart(process.argv)
 			|| this.configurationService.getValue('update.mode') === 'none') {
 			return false;
 		}

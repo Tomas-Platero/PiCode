@@ -37,6 +37,7 @@ import { defaultBrowserWindowOptions, getAllWindowsExcludingOffscreen, IWindowsM
 import { ISingleFolderWorkspaceIdentifier, IWorkspaceIdentifier, isSingleFolderWorkspaceIdentifier, isWorkspaceIdentifier, toWorkspaceIdentifier } from '../../workspace/common/workspace.js';
 import { IWorkspacesManagementMainService } from '../../workspaces/electron-main/workspacesManagementMainService.js';
 import { isPicodeSetupCovering } from '../../window/electron-main/picodeSetupCover.js';
+import { isPicodeStartingHidden } from '../../window/electron-main/picodeBackground.js';
 import { IWindowState, ICodeWindow, ILoadEvent, WindowMode, WindowError, LoadReason, defaultWindowState, IBaseWindow } from '../../window/electron-main/window.js';
 import { IPolicyService } from '../../policy/common/policy.js';
 import { IUserDataProfile } from '../../userDataProfile/common/userDataProfile.js';
@@ -393,8 +394,15 @@ export abstract class BaseWindow extends Disposable implements IBaseWindow {
 			return;
 		}
 
+		// PiCode: a window created while PiCode starts next to the clock stays hidden.
+		if (isPicodeStartingHidden()) {
+			return;
+		}
+
 		if (win.isMinimized()) {
 			win.restore();
+		} else if (!win.isVisible()) {
+			win.show(); // PiCode: it was waiting next to the clock
 		}
 
 		win.focus();
@@ -668,6 +676,7 @@ export class CodeWindow extends BaseWindow implements ICodeWindow {
 	private readonly configObjectUrl: IIPCObjectUrl<INativeWindowConfiguration>;
 	private pendingLoadConfig: INativeWindowConfiguration | undefined;
 	private wasLoaded = false;
+	private waitingHidden = false;
 
 	private readonly jsCallStackMap: Map<string, number>;
 	private readonly jsCallStackEffectiveSampleCount: number;
@@ -724,6 +733,10 @@ export class CodeWindow extends BaseWindow implements ICodeWindow {
 				options.focusable = false;
 				options.skipTaskbar = true;
 			}
+			const startsHidden = !this.isOnboardingSyncWindow && isPicodeStartingHidden();
+			if (startsHidden) {
+				options.show = false;
+			}
 
 			// Create the browser window
 			mark('code/willCreateCodeBrowserWindow');
@@ -734,7 +747,15 @@ export class CodeWindow extends BaseWindow implements ICodeWindow {
 			this.setWin(this._win, options);
 
 			// Apply some state after window creation
-			if (!this.isOnboardingSyncWindow) {
+			if (startsHidden) {
+				// PiCode: maximizing shows a window, so that waits until it is opened.
+				this.waitingHidden = true;
+				this.applyState({ ...this.windowState, mode: WindowMode.Normal }, hasMultipleDisplays);
+				this._win.once('show', () => {
+					this.waitingHidden = false;
+					this.applyState(this.windowState, hasMultipleDisplays);
+				});
+			} else if (!this.isOnboardingSyncWindow) {
 				this.applyState(this.windowState, hasMultipleDisplays);
 			}
 
@@ -1381,6 +1402,11 @@ export class CodeWindow extends BaseWindow implements ICodeWindow {
 	serializeWindowState(): IWindowState {
 		if (!this._win) {
 			return defaultWindowState();
+		}
+
+		// PiCode: never shown since it started next to the clock, so it is still as it was left.
+		if (this.waitingHidden) {
+			return this.windowState;
 		}
 
 		// fullscreen gets special treatment

@@ -508,6 +508,7 @@
 │   │   │   ├── chat-commands.ts
 │   │   │   ├── chat-edits.ts
 │   │   │   ├── chat-images.ts
+│   │   │   ├── chat-recovery.ts
 │   │   │   ├── chat-style.ts
 │   │   │   ├── child-trace.ts
 │   │   │   ├── cloud-bundle.ts
@@ -518,6 +519,7 @@
 │   │   │   ├── command-output.ts
 │   │   │   ├── command-registry.ts
 │   │   │   ├── commands.ts
+│   │   │   ├── compaction-limit.ts
 │   │   │   ├── compare-models.ts
 │   │   │   ├── computer-control.ts
 │   │   │   ├── computer-helper.ts
@@ -683,7 +685,7 @@
 │   │   │   ├── wellbeing-report.ts
 │   │   │   ├── wizard-models.ts
 │   │   │   └── workspace-area.ts
-│   │   │   └── … 198 files in total
+│   │   │   └── … 200 files in total
 │   │   ├── test/
 │   │   │   ├── fixtures/ — Test programs the tests compile and open themselves: computer-test-window.cs is the dedicated window used to test computer control without touching…
 │   │   │   │   ├── computer-test-window.cs
@@ -709,6 +711,8 @@
 │   │   │   ├── chat-commands.test.ts
 │   │   │   ├── chat-edits.test.ts
 │   │   │   ├── chat-images.test.ts
+│   │   │   ├── chat-recovery-agent.test.ts
+│   │   │   ├── chat-recovery.test.ts
 │   │   │   ├── chat-style.test.ts
 │   │   │   ├── child-trace.test.ts
 │   │   │   ├── cloud-bundle.test.ts
@@ -716,6 +720,7 @@
 │   │   │   ├── cloud-native.test.ts
 │   │   │   ├── command-output.test.ts
 │   │   │   ├── command-registry.test.ts
+│   │   │   ├── compaction-limit.test.ts
 │   │   │   ├── compare-models.test.ts
 │   │   │   ├── computer-control-live.test.ts
 │   │   │   ├── computer-control.test.ts
@@ -851,7 +856,7 @@
 │   │   │   ├── voice-session.test.ts
 │   │   │   ├── wellbeing-report.test.ts
 │   │   │   └── workspace-area.test.ts
-│   │   │   └── … 163 files in total
+│   │   │   └── … 166 files in total
 │   │   ├── package.json
 │   │   ├── package.nls.cs.json
 │   │   ├── package.nls.de.json
@@ -1017,6 +1022,7 @@
 ├── package.json
 ├── product.json
 ├── README.md — 🌍 Public face: what PiCode is, downloads and how to build it.
+├── REGISTRO.md — 📜 The dated log of changes in the owner's words; it only grows.
 ├── repomix.config.json — Settings for the repository dump for LLMs.
 ├── SECURITY.md — 🛡️ How to report a vulnerability.
 └── tsfmt.json

@@ -3,6 +3,7 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
+import { KEEP_RUNNING_SETTING, QUICK_ENTRY_DEFAULT_SHORTCUT, QUICK_ENTRY_SETTING, QUICK_ENTRY_SHORTCUT_SETTING, START_WITH_WINDOWS_SETTING } from '../../../../platform/window/common/picodeQuickEntry.js';
 import { localize } from '../../../../nls.js';
 import { ConfigurationScope, Extensions as ConfigurationExtensions, IConfigurationRegistry } from '../../../../platform/configuration/common/configurationRegistry.js';
 import { Registry } from '../../../../platform/registry/common/platform.js';
@@ -133,6 +134,32 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration).regis
 			default: false,
 			scope: ConfigurationScope.MACHINE,
 			description: localize('picode.agentBridge.enabled', "Let apps you run on this computer open a project and start a PiCode chat. Only your Windows account on this computer can connect."),
+		},
+		// The next four are read by the main process (`code/electron-main/picodeAlwaysAtHand.ts`), on
+		// Windows. Machine scope: each computer decides for itself.
+		[KEEP_RUNNING_SETTING]: {
+			type: 'boolean',
+			default: false,
+			scope: ConfigurationScope.MACHINE,
+			description: localize('picodeKeepRunningDesc', "When you close the window, PiCode stays next to the clock and your chats and scheduled messages carry on. Right-click its icon to quit."),
+		},
+		[START_WITH_WINDOWS_SETTING]: {
+			type: 'boolean',
+			default: false,
+			scope: ConfigurationScope.MACHINE,
+			description: localize('picodeStartWithWindowsDesc', "Opens PiCode when you sign in. If it keeps running in the background, it waits next to the clock without opening a window."),
+		},
+		[QUICK_ENTRY_SETTING]: {
+			type: 'boolean',
+			default: false,
+			scope: ConfigurationScope.MACHINE,
+			description: localize('picodeQuickEntryDesc', "A shortcut opens a small box over any program to write to PiCode. It works while PiCode is running."),
+		},
+		[QUICK_ENTRY_SHORTCUT_SETTING]: {
+			type: 'string',
+			default: QUICK_ENTRY_DEFAULT_SHORTCUT,
+			scope: ConfigurationScope.MACHINE,
+			description: localize('picodeQuickEntryShortcutDesc', "The keys that open quick entry."),
 		},
 		// Read by the main process (`code/electron-main/picodeMobile/`). Machine scope: each computer decides for itself.
 		'picode.mobile.enabled': {

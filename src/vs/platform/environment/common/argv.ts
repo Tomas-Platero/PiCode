@@ -46,6 +46,7 @@ export interface NativeParsedArgs {
 	telemetry?: boolean;
 	status?: boolean;
 	wait?: boolean;
+	'picode-background'?: boolean;
 	waitMarkerFilePath?: string;
 	diff?: boolean;
 	merge?: boolean;
