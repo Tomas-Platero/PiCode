@@ -71,6 +71,11 @@ export function registerPicodeChatOpenTabs(windowId: number, provider: () => Rea
 	});
 }
 
+/** The chats open as tabs, in every window of this one. */
+export function openChatTabs(): string[] {
+	return [...openTabsByWindow.values()].flatMap(provider => [...provider()]);
+}
+
 /** When the session last moved: its last answer, else its last question, else its start. */
 export function lastActivity(session: IAgentSession): number {
 	return session.timing.lastRequestEnded ?? session.timing.lastRequestStarted ?? session.timing.created;

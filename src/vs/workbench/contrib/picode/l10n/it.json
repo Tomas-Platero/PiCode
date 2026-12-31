@@ -4437,5 +4437,14 @@
 	"picodeGoalStop": "Interrompi",
 	"picodeGoalStopHint": "Chiude l’obiettivo. Quello che è già fatto resta.",
 	"picodeGoalStepsSetting": "Limite di passi per obiettivo",
-	"picodeGoalStepsDesc": "Quanti passi fa PiCode verso un obiettivo prima di fermarsi e chiederti se continuare. Con più passi arriva più lontano e consuma di più del tuo piano."
+	"picodeGoalStepsDesc": "Quanti passi fa PiCode verso un obiettivo prima di fermarsi e chiederti se continuare. Con più passi arriva più lontano e consuma di più del tuo piano.",
+	"picodeLightModelSetting": "Modello per titoli e riassunti",
+	"picodeLightModelDesc": "Scegli un modello più economico per dare un nome alle chat e riassumere quelle lunghe, e tieni il principale per il lavoro.",
+	"picodeLightModelPanel": "Riceve quello che scrivi nelle chat. Con «Nessuno», o se non può rispondere, la chat prende il nome dal primo messaggio e il riassunto lo scrive il suo modello.",
+	"picodeAutoArchiveSetting": "Archivia le chat inattive",
+	"picodeAutoArchiveDesc": "Sposta nell’archivio le chat che non usi da un po’. Quelle fissate o aperte restano dove sono. Non viene eliminato nulla e puoi recuperare qualsiasi chat.",
+	"picodeAutoArchiveNever": "Mai",
+	"picodeAutoArchiveDays": "Dopo {0} giorni",
+	"picodeChatSoundSetting": "Riproduci un suono",
+	"picodeChatSoundDesc": "Un breve suono quando PiCode ha finito o ha bisogno di te."
 }

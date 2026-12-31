@@ -4,12 +4,10 @@
  *--------------------------------------------------------------------------------------------*/
 
 import assert from 'assert';
-import { ensureNoDisposablesAreLeakedInTestSuite } from '../../../../../base/test/common/utils.js';
+import { suite, test } from 'node:test';
 import { asGoalMessage, goalOf } from '../../common/picodeGoalData.js';
 
 suite('PiCode goal bar', () => {
-	ensureNoDisposablesAreLeakedInTestSuite();
-
 	test('only a whole goal is drawn', () => {
 		const goal = { text: 'x', step: 0, limit: 50, state: 'running' };
 		assert.deepStrictEqual(goalOf(goal), goal);

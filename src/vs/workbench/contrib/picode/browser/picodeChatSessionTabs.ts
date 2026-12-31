@@ -14,6 +14,7 @@ import { autorun } from '../../../../base/common/observable.js';
 import { ThemeIcon } from '../../../../base/common/themables.js';
 import { URI } from '../../../../base/common/uri.js';
 import { localize } from '../../../../nls.js';
+import { CommandsRegistry } from '../../../../platform/commands/common/commands.js';
 import { IInstantiationService } from '../../../../platform/instantiation/common/instantiation.js';
 import { IStorageService, StorageScope, StorageTarget } from '../../../../platform/storage/common/storage.js';
 import { IAgentSessionsService } from '../../chat/browser/agentSessions/agentSessionsService.js';
@@ -43,6 +44,13 @@ export interface IPicodeChatSessionTabsDelegate {
  * The working set is the conversations this window opened and not closed yet: remembered per
  * window (workspace storage), with the chat in front always among them.
  */
+/** The title the light model wrote for a chat that is open (`light-model.ts` in the connector). */
+CommandsRegistry.registerCommand('picode.chat.setTitle', (accessor, chat: unknown, title: unknown) => {
+	if (typeof chat === 'string' && typeof title === 'string') {
+		accessor.get(IChatService).setChatSessionTitle(URI.parse(chat), title);
+	}
+});
+
 export class PicodeChatSessionTabs extends Disposable {
 
 	private static readonly STORAGE_KEY = 'picode.chat.sessionTabs';

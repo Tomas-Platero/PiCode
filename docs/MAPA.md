@@ -395,6 +395,7 @@
 │   ├── EXTENSIONES.md
 │   ├── gentle-pi-nan-issue-draft.md
 │   ├── GITHUB.md
+│   ├── GOAL-MODE.md
 │   ├── GOOGLE-VERIFICATION.md
 │   ├── HARNESS.md
 │   ├── HOTFIX.md
@@ -426,7 +427,7 @@
 │   ├── VISION.md
 │   ├── VOZ.md
 │   └── VSCODE-1148.md
-│   └── … 52 files in total
+│   └── … 53 files in total
 ├── extensions/ — Almost everything here is upstream: the extensions VS Code ships with (git, json, markdown, typescript-language-features…), as they descend from…
 │   ├── picode/ — The piece that makes the chat exist. It is the bridge between the editor and pi: it registers the agent in the chat, discovers providers and models,…
 │   │   ├── askpass/ — The helper git, ssh and sudo -A ask for a password when a pi command needs one: it asks the PiCode window, which prompts for it in a masked box, and…
@@ -550,6 +551,9 @@
 │   │   │   ├── gentle-models.ts
 │   │   │   ├── gentle-review-runtime.ts
 │   │   │   ├── gentle-settings.ts
+│   │   │   ├── goal-guard.ts
+│   │   │   ├── goal-mode-ui.ts
+│   │   │   ├── goal-mode.ts
 │   │   │   ├── google-plugins.ts
 │   │   │   ├── image-generation.ts
 │   │   │   ├── import-catalog.ts
@@ -686,7 +690,7 @@
 │   │   │   ├── wellbeing-report.ts
 │   │   │   ├── wizard-models.ts
 │   │   │   └── workspace-area.ts
-│   │   │   └── … 200 files in total
+│   │   │   └── … 203 files in total
 │   │   ├── test/
 │   │   │   ├── fixtures/ — Test programs the tests compile and open themselves: computer-test-window.cs is the dedicated window used to test computer control without touching…
 │   │   │   │   ├── computer-test-window.cs
@@ -745,6 +749,8 @@
 │   │   │   ├── gentle-models.test.ts
 │   │   │   ├── gentle-review-runtime.test.ts
 │   │   │   ├── gentle-settings.test.ts
+│   │   │   ├── goal-guard.test.ts
+│   │   │   ├── goal-mode.test.ts
 │   │   │   ├── image-generation.test.ts
 │   │   │   ├── import-catalog.test.ts
 │   │   │   ├── instruction-proposal.test.ts
@@ -857,7 +863,7 @@
 │   │   │   ├── voice-session.test.ts
 │   │   │   ├── wellbeing-report.test.ts
 │   │   │   └── workspace-area.test.ts
-│   │   │   └── … 166 files in total
+│   │   │   └── … 168 files in total
 │   │   ├── package.json
 │   │   ├── package.nls.cs.json
 │   │   ├── package.nls.de.json

@@ -4437,5 +4437,14 @@
 	"picodeGoalStop": "停止",
 	"picodeGoalStopHint": "结束这个目标。已经完成的内容会保留。",
 	"picodeGoalStepsSetting": "目标步数上限",
-	"picodeGoalStepsDesc": "PiCode 朝目标走多少步后停下来，问你是否继续。步数越多，走得越远，套餐用量也越多。"
+	"picodeGoalStepsDesc": "PiCode 朝目标走多少步后停下来，问你是否继续。步数越多，走得越远，套餐用量也越多。",
+	"picodeLightModelSetting": "用于标题和摘要的模型",
+	"picodeLightModelDesc": "选择一个更便宜的模型来给聊天命名、总结较长的聊天，把主模型留给正事。",
+	"picodeLightModelPanel": "它会收到你在聊天中写的内容。选择“无”或它无法回答时，聊天以第一条消息命名，摘要由聊天自己的模型撰写。",
+	"picodeAutoArchiveSetting": "归档不活跃的聊天",
+	"picodeAutoArchiveDesc": "将你有一段时间没用的聊天移到归档。已置顶和打开的聊天保持不动。不会删除任何内容，随时可以恢复。",
+	"picodeAutoArchiveNever": "从不",
+	"picodeAutoArchiveDays": "{0} 天后",
+	"picodeChatSoundSetting": "播放提示音",
+	"picodeChatSoundDesc": "PiCode 完成或需要你处理时，会播放一声短提示音。"
 }

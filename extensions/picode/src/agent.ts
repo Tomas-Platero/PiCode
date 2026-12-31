@@ -10,7 +10,7 @@ import * as vscode from 'vscode';
 import { withContext } from './context';
 import { chatConfirm } from './mcp-confirm';
 import { isInsideAnyFolder, parseOutsidePathRequest, SharedAsks } from './outside-path';
-import { changedFiles, currentBranch, noteTurnBranch, renameRecordedBranch, updateSessionGitStore, withTitle } from './session-git';
+import { changedFiles, currentBranch, noteTurnBranch, renameRecordedBranch, titleOfSession, updateSessionGitStore, withTitle } from './session-git';
 import { writeNamedTranscript } from './session-transcript';
 import { branchSlugOf, isPlaceholderBranch, openWorktree, placeholderBranch, renameBranch, repoRootOf, setActiveChatFolder } from './session-worktree';
 import { contextBlockFor } from './editor-context';
@@ -123,6 +123,7 @@ import { LearnedCommands, terminalOnlyVerdict } from './learned-commands';
 import { EXIT_PLAN_TOOL, PRESENT_PLAN_TOOL, isPlanning, planModeExtension, setPlanning, type PlanResultDetails } from './plan-mode';
 import { OPEN_PLAN_COMMAND, planLabels, plansDirOf, recordPlanSteps, showChatPlan } from './plan-mode-ui';
 import { SUMMARIZE_AT_SETTING, roomInUse, summarizeLimit } from './compaction-limit';
+import { cleanTitle, LIGHT_MODEL_SETTING, lightModelRef, lightSummaryExtension, TITLE_PROMPT, titleRequest, type Summarize } from './light-model';
 import { PROPOSE_NEW_SESSION_TOOL, newSessionOfferExtension, type NewSessionResultDetails } from './new-session-offer';
 import { OPEN_CHAT_SESSION_COMMAND, newSessionLabels, newSessionOffersEnabled, permissionLabels, startSessionWithBrief } from './new-session-offer-ui';
 import { pieceSeparator } from './answer-text';
@@ -352,6 +353,8 @@ export interface PiSdk {
 	// The internal mode passes pi's own default **shape**: the per-project folder
 	// under this profile's `sessions/` (see the sessionManager creation below).
 	SessionManager: OfficialSdk['SessionManager'];
+	/** The agent's own summary of a conversation, for writing it with the light model (`light-model.ts`). */
+	compact?: OfficialSdk['compact'];
 }
 
 /**
@@ -1513,6 +1516,48 @@ export function recoveryExtension(turn: TurnHolder, log: (line: string) => void)
 			showRecovery(turn.current?.stream, notice);
 		},
 	}) as unknown as PiInlineExtension;
+}
+
+/** The cheaper model the owner picked for titles and summaries, read on every use. */
+const chosenLightModel = () => lightModelRef(vscode.workspace.getConfiguration().get(LIGHT_MODEL_SETTING));
+
+/** How long a chat waits for its title before it keeps its first message as the name. */
+const TITLE_TIMEOUT_MS = 60_000;
+
+/**
+ * Gives a new chat a title written by the light model. The chat is already called by its first
+ * message, and a name the owner gives in the meantime wins.
+ */
+async function titleWithLightModel(chat: ChatPi, message: string, firstName: string, log: (line: string) => void): Promise<void> {
+	const ref = chosenLightModel();
+	const manager = chat.sessionManager;
+	const model = ref === undefined ? undefined : chat.services?.modelRuntime.getModel(ref.provider, ref.id);
+	if (model === undefined || manager === undefined || !vscode.workspace.getConfiguration('picode.sessions').get<boolean>('autoName', true)) {
+		return;
+	}
+	try {
+		const answer = await chat.services!.modelRuntime.completeSimple(model, {
+			systemPrompt: TITLE_PROMPT,
+			messages: [{ role: 'user', content: titleRequest(message), timestamp: Date.now() }],
+		}, { signal: AbortSignal.timeout(TITLE_TIMEOUT_MS) });
+		if (answer.stopReason === 'error' || answer.stopReason === 'aborted') {
+			throw new Error(answer.errorMessage ?? 'no answer');
+		}
+		manager.appendUsage?.('title', answer.provider, answer.model, answer.usage, 'Title');
+		const title = cleanTitle(answer.content.map(block => block.type === 'text' ? block.text : '').join(''));
+		const id = manager.getSessionId();
+		if (title === undefined || manager.getSessionName() !== firstName || titleOfSession(id) !== undefined) {
+			return;
+		}
+		if (chat.sessionManager === manager) {
+			chat.session?.setSessionName?.(title);
+		}
+		await updateSessionGitStore(store => store[id]?.title === undefined ? withTitle(store, id, title) : store);
+		await vscode.commands.executeCommand('picode.chat.setTitle', chat.key, title);
+		sessionChangedEmitter.fire();
+	} catch (error) {
+		log(`chat title: ${error instanceof Error ? error.message : String(error)}`);
+	}
 }
 
 /* ------------------------------------------------------------------ *
@@ -3453,7 +3498,7 @@ export function registerPiAgent(context: vscode.ExtensionContext, deps: AgentDep
 				...(omitUnmanagedGentle ? {
 					extensionsOverride: withoutGentleAi,
 				} : {}),
-				extensionFactories: [...loaded.builtins, pluginMcpExtension(sessionPlugins.servers, line => deps.log(`plugins: ${line}`)) as unknown as PiInlineExtension, permissionExtension(deps.log, chat.turn), usageHeadersExtension(), chatModelExtension(), recoveryExtension(chat.turn, deps.log), chatGoalExtension(chat.key, chat.turn, deps.log), agentProfilesExtension(chat.key, agentDir) as unknown as PiInlineExtension, planModeExtension(chat.key, { plansDir: plansDirOf(agentDir, plansFallbackRoot), open: file => showChatPlan(chat.key, file), labels: planLabels() }) as unknown as PiInlineExtension, newSessionOfferExtension({ enabled: newSessionOffersEnabled, start: (_title, brief) => startSessionWithBrief(brief), labels: newSessionLabels() }) as unknown as PiInlineExtension, chatStyleExtension() as unknown as PiInlineExtension, askPermissionExtension({ ask: async (title, message, options) => selectAnswerText(await askExtensionInChat(chat.turn, 'select', title, message, options, deps.log)), labels: permissionLabels() }) as unknown as PiInlineExtension, instructionProposalExtension({ enabled: instructionProposalsEnabled, profileDir: () => agentDir, ask: async (title, options) => selectAnswerText(await askExtensionInChat(chat.turn, 'select', title, undefined, options, deps.log)), labels: instructionLabels() }) as unknown as PiInlineExtension, reportChecksExtension({ enabled: () => vscode.workspace.getConfiguration().get<boolean>(REPORT_CHECKS_SETTING, true) }) as unknown as PiInlineExtension, imageGenerationExtension({ imagesDir: path.join(agentDir ?? plansFallbackRoot, 'images') }) as unknown as PiInlineExtension, agentProgressExtension((agents, source) => gentleAgents.publishProgress(agents, chat.key, source), source => gentleAgents.beginProgress(chat.key, source), source => gentleAgents.endProgress(chat.key, source)) as unknown as PiInlineExtension, ...(process.platform === 'win32' ? [computerExtension(chat.turn, deps.log)] : [])],
+				extensionFactories: [...loaded.builtins, pluginMcpExtension(sessionPlugins.servers, line => deps.log(`plugins: ${line}`)) as unknown as PiInlineExtension, permissionExtension(deps.log, chat.turn), usageHeadersExtension(), chatModelExtension(), recoveryExtension(chat.turn, deps.log), lightSummaryExtension({ model: chosenLightModel, summarize: loaded.sdk.compact as unknown as Summarize | undefined, log: deps.log }) as unknown as PiInlineExtension, chatGoalExtension(chat.key, chat.turn, deps.log), agentProfilesExtension(chat.key, agentDir) as unknown as PiInlineExtension, planModeExtension(chat.key, { plansDir: plansDirOf(agentDir, plansFallbackRoot), open: file => showChatPlan(chat.key, file), labels: planLabels() }) as unknown as PiInlineExtension, newSessionOfferExtension({ enabled: newSessionOffersEnabled, start: (_title, brief) => startSessionWithBrief(brief), labels: newSessionLabels() }) as unknown as PiInlineExtension, chatStyleExtension() as unknown as PiInlineExtension, askPermissionExtension({ ask: async (title, message, options) => selectAnswerText(await askExtensionInChat(chat.turn, 'select', title, message, options, deps.log)), labels: permissionLabels() }) as unknown as PiInlineExtension, instructionProposalExtension({ enabled: instructionProposalsEnabled, profileDir: () => agentDir, ask: async (title, options) => selectAnswerText(await askExtensionInChat(chat.turn, 'select', title, undefined, options, deps.log)), labels: instructionLabels() }) as unknown as PiInlineExtension, reportChecksExtension({ enabled: () => vscode.workspace.getConfiguration().get<boolean>(REPORT_CHECKS_SETTING, true) }) as unknown as PiInlineExtension, imageGenerationExtension({ imagesDir: path.join(agentDir ?? plansFallbackRoot, 'images') }) as unknown as PiInlineExtension, agentProgressExtension((agents, source) => gentleAgents.publishProgress(agents, chat.key, source), source => gentleAgents.beginProgress(chat.key, source), source => gentleAgents.endProgress(chat.key, source)) as unknown as PiInlineExtension, ...(process.platform === 'win32' ? [computerExtension(chat.turn, deps.log)] : [])],
 				// PiCode's own skills (`skills/`), next to the profile's; `out/` is one level down.
 				additionalSkillPaths: [...bundledSkillPaths(path.join(__dirname, '..')), ...sessionPlugins.skillPaths],
 				// The editor has no terminal for git or npm to write to or ask a password in: their
@@ -4014,6 +4059,7 @@ const handler: vscode.ChatRequestHandler = async (request, context, stream, toke
 					const name = conversationName(ownPrompt ?? request.prompt);
 					if (name !== undefined) {
 						chat.session.setSessionName?.(name);
+						void titleWithLightModel(chat, ownPrompt ?? request.prompt, name, deps.log);
 					}
 				}
 				const framed = withContext(prompt, projectContext, readRuntimeMode());
@@ -4327,6 +4373,13 @@ const handler: vscode.ChatRequestHandler = async (request, context, stream, toke
 			}
 		}
 	}));
+
+	// Which rows of the sessions list the given chats are, for archiving the ones nobody has open.
+	context.subscriptions.push(vscode.commands.registerCommand('picode.session.ofChats', (keys: unknown): string[] => (Array.isArray(keys) ? keys : []).flatMap(key => {
+		const file = chats.get(key)?.sessionManager?.getSessionFile() ?? transcriptOf(key);
+		const id = file === undefined ? undefined : /([0-9a-f]{8}-[0-9a-f-]{27,})\.jsonl$/i.exec(file)?.[1];
+		return id === undefined ? [] : [vscode.Uri.from({ scheme: 'pi', path: `/${id}` }).toString()];
+	})));
 
 	const participant = vscode.chat.createChatParticipant(PI_PARTICIPANT, handler);
 	// The answer header's avatar is the participant's icon: the host turns `iconPath` into the

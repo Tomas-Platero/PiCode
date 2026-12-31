@@ -4437,5 +4437,14 @@
 	"picodeGoalStop": "Arrêter",
 	"picodeGoalStopHint": "Mettre fin à l’objectif. Ce qui est déjà fait est conservé.",
 	"picodeGoalStepsSetting": "Limite d’étapes par objectif",
-	"picodeGoalStepsDesc": "Nombre d’étapes que PiCode enchaîne avant de s’arrêter et de vous demander s’il continue. Avec plus d’étapes, il va plus loin et consomme davantage de votre forfait."
+	"picodeGoalStepsDesc": "Nombre d’étapes que PiCode enchaîne avant de s’arrêter et de vous demander s’il continue. Avec plus d’étapes, il va plus loin et consomme davantage de votre forfait.",
+	"picodeLightModelSetting": "Modèle pour les titres et les résumés",
+	"picodeLightModelDesc": "Choisissez un modèle moins cher pour nommer vos chats et résumer les plus longs, et gardez votre modèle principal pour le travail.",
+	"picodeLightModelPanel": "Il reçoit ce que vous écrivez dans vos chats. Avec « Aucun », ou s’il ne peut pas répondre, le chat prend le nom de son premier message et son propre modèle rédige le résumé.",
+	"picodeAutoArchiveSetting": "Archiver les chats inactifs",
+	"picodeAutoArchiveDesc": "Déplace vers les archives les chats que vous n’avez pas utilisés depuis un moment. Les chats épinglés ou ouverts restent à leur place. Rien n’est supprimé et vous pouvez récupérer n’importe quel chat.",
+	"picodeAutoArchiveNever": "Jamais",
+	"picodeAutoArchiveDays": "Après {0} jours",
+	"picodeChatSoundSetting": "Émettre un son",
+	"picodeChatSoundDesc": "Un son bref quand PiCode a terminé ou a besoin de vous."
 }

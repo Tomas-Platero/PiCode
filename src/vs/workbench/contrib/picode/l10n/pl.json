@@ -4437,5 +4437,14 @@
 	"picodeGoalStop": "Zatrzymaj",
 	"picodeGoalStopHint": "Zakończ cel. To, co już gotowe, zostaje.",
 	"picodeGoalStepsSetting": "Limit kroków na cel",
-	"picodeGoalStepsDesc": "Ile kroków PiCode wykonuje, zanim się zatrzyma i zapyta, czy kontynuować. Więcej kroków pozwala zajść dalej i zużywa więcej z twojego planu."
+	"picodeGoalStepsDesc": "Ile kroków PiCode wykonuje, zanim się zatrzyma i zapyta, czy kontynuować. Więcej kroków pozwala zajść dalej i zużywa więcej z twojego planu.",
+	"picodeLightModelSetting": "Model do tytułów i podsumowań",
+	"picodeLightModelDesc": "Wybierz tańszy model, który będzie nazywać czaty i podsumowywać te długie, a główny zostaw do pracy.",
+	"picodeLightModelPanel": "Trafia do niego to, co piszesz w czatach. Po wybraniu „Brak” lub gdy nie może odpowiedzieć, czat nosi nazwę od pierwszej wiadomości, a podsumowanie pisze jego własny model.",
+	"picodeAutoArchiveSetting": "Archiwizuj nieaktywne czaty",
+	"picodeAutoArchiveDesc": "Przenosi do archiwum czaty, z których od dawna nie korzystasz. Przypięte i otwarte zostają na miejscu. Nic nie jest usuwane i każdy czat można przywrócić.",
+	"picodeAutoArchiveNever": "Nigdy",
+	"picodeAutoArchiveDays": "Po {0} dniach",
+	"picodeChatSoundSetting": "Odtwarzaj dźwięk",
+	"picodeChatSoundDesc": "Krótki dźwięk, gdy PiCode skończy lub czeka na ciebie."
 }

@@ -4437,5 +4437,14 @@
 	"picodeGoalStop": "Durdur",
 	"picodeGoalStopHint": "Hedefi bitirin. Yapılanlar olduğu gibi kalır.",
 	"picodeGoalStepsSetting": "Hedef başına adım sınırı",
-	"picodeGoalStepsDesc": "PiCode'un bir hedef için durup devam edip etmeyeceğini sormadan önce kaç adım atacağı. Daha çok adım daha ileri götürür ve planınızdan daha fazla kullanır."
+	"picodeGoalStepsDesc": "PiCode'un bir hedef için durup devam edip etmeyeceğini sormadan önce kaç adım atacağı. Daha çok adım daha ileri götürür ve planınızdan daha fazla kullanır.",
+	"picodeLightModelSetting": "Başlık ve özet modeli",
+	"picodeLightModelDesc": "Sohbetlerinize ad vermesi ve uzun olanları özetlemesi için daha ucuz bir model seçin, ana modeliniz asıl işe kalsın.",
+	"picodeLightModelPanel": "Sohbetlerde yazdıklarınız bu modele gider. “Yok” seçilirse veya model yanıt veremezse sohbet ilk mesajının adını alır ve özeti kendi modeli yazar.",
+	"picodeAutoArchiveSetting": "Etkin olmayan sohbetleri arşivle",
+	"picodeAutoArchiveDesc": "Bir süredir kullanmadığınız sohbetleri arşive taşır. Sabitlenmiş ve açık sohbetler yerinde kalır. Hiçbir şey silinmez ve istediğiniz sohbeti geri alabilirsiniz.",
+	"picodeAutoArchiveNever": "Hiçbir zaman",
+	"picodeAutoArchiveDays": "{0} gün sonra",
+	"picodeChatSoundSetting": "Ses çal",
+	"picodeChatSoundDesc": "PiCode işini bitirdiğinde veya size ihtiyaç duyduğunda kısa bir ses duyarsınız."
 }

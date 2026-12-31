@@ -39,6 +39,7 @@ const OPEN_SETTINGS_PAGE = 'aiCustomization.openManagementEditor';
 const MCP_SERVERS_SETTING = 'picode.mcp.servers';
 const DEFAULT_MODEL_SETTING = 'chat.defaultModel';
 const BACKUP_MODELS_SETTING = 'picode.chat.backupModels';
+const LIGHT_MODEL_SETTING = 'picode.chat.lightModel';
 
 const OFF = localize('picodePrefOff', "Off");
 /** For memory and code review: several languages need the word to agree with them. */
@@ -210,6 +211,7 @@ const AGENT = {
 	model: localize('picodeSetModelGroup', "Model"),
 	thinking: localize('picodeSetThinking', "Reasoning effort"),
 	backup: localize('picodeBackupModelSetting', "Backup model"),
+	light: localize('picodeLightModelSetting', "Model for titles and summaries"),
 	context: localize('picodeAgentContext', "Editor context"),
 	summarize: localize('picodeSummarizeAtSetting', "Summarize long chats"),
 	permissions: localize('picodeGentlePermissions', "Permissions for new chats"),
@@ -591,6 +593,26 @@ function buildModels(page: PicodeSettingsPage, services: { readonly commandServi
 			)));
 		},
 	}));
+
+	const light = () => configurationService.getValue<string>(LIGHT_MODEL_SETTING) ?? '';
+	paints.push(page.valueRow({
+		id: 'light',
+		name: AGENT.light,
+		description: localize('picodeLightModelDesc', "Pick a cheaper model to name your chats and summarize the long ones, and save your main model for the work."),
+		icon: Codicon.tag,
+		keywords: 'cheap small fast utility title summary compact cost',
+		value: () => light() ? nameOf(light()) : none,
+		watchKeys: [LIGHT_MODEL_SETTING],
+		build: () => {
+			paints.push(page.customSelectRow<string>(
+				{ name: AGENT.light, description: localize('picodeLightModelPanel', "It receives what you write in your chats. With None, or if it can't answer, a chat is named after its first message and its own model writes the summary.") },
+				() => [{ value: '', label: none }, ...choices()],
+				light,
+				(value, saved) => void configurationService.updateValue(LIGHT_MODEL_SETTING, value, ConfigurationTarget.USER).then(() => page.markSaved(saved)),
+				[LIGHT_MODEL_SETTING],
+			));
+		},
+	}));
 	page.register(languageModels.onDidChangeLanguageModels(() => paints.forEach(paint => paint())));
 }
 
@@ -610,6 +632,8 @@ const CHAT = {
 	newSessions: localize('picodeSuggestNewSessionsSetting', "Suggest new sessions for unrelated tasks"),
 	goalSteps: localize('picodeGoalStepsSetting', "Goal step limit"),
 	confirmClose: localize('picodeChatConfirmCloseSetting', "Confirm before closing an active chat"),
+	archive: localize('picodeAutoArchiveSetting', "Archive inactive chats"),
+	sound: localize('picodeChatSoundSetting', "Play a sound"),
 	notify: localize('picodeExtraNotify', "Notify when a response arrives"),
 	cost: localize('picodePiNoticeCacheMisses', "When a message costs more than usual"),
 	ready: localize('picodePiNoticeCacheWarming', "Keeping the conversation ready"),
@@ -668,8 +692,19 @@ registerPage({
 		});
 		page.switchRow({ key: 'picode.chat.confirmClose', name: CHAT.confirmClose, icon: Codicon.warning, description: localize('picodeChatConfirmCloseDescription', "Ask before closing a window while a chat is responding.") });
 
+		page.choiceRow<number>({
+			key: 'picode.sessions.archiveAfter', name: CHAT.archive, icon: Codicon.archive,
+			description: localize('picodeAutoArchiveDesc', "Moves chats you haven't used in a while to Archived. Pinned and open chats stay where they are. Nothing is deleted, and you can bring any chat back."),
+			choices: [{ value: 0, label: localize('picodeAutoArchiveNever', "Never") }, ...[7, 14, 30, 90].map(value => ({ value, label: localize('picodeAutoArchiveDays', "After {0} days", value) }))],
+		});
+
 		page.group(localize('picodeChatGroupNotices', "Notices"));
 		page.choiceRow<string>({ key: 'chat.notifyWindowOnResponseReceived', name: CHAT.notify, icon: Codicon.bell, description: localize('picodeExtraNotifyDesc', "Do something else while PiCode answers, and get a notice when it's done."), choices: [
+			{ value: 'off', label: OFF },
+			{ value: 'windowNotFocused', label: localize('picodeExtraUnfocused', "When the window is inactive") },
+			{ value: 'always', label: localize('picodeNewAll', "Always") },
+		] });
+		page.choiceRow<string>({ key: 'picode.chat.sound', name: CHAT.sound, icon: Codicon.unmute, description: localize('picodeChatSoundDesc', "Hear a short sound when PiCode finishes or needs you."), choices: [
 			{ value: 'off', label: OFF },
 			{ value: 'windowNotFocused', label: localize('picodeExtraUnfocused', "When the window is inactive") },
 			{ value: 'always', label: localize('picodeNewAll', "Always") },

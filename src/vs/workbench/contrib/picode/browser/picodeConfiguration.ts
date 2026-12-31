@@ -13,7 +13,9 @@ import { Registry } from '../../../../platform/registry/common/platform.js';
 // startup (from the chat and preferences contributions). Keeping the registration inside
 // the contrib folder is deliberate — the provider is core code, not an extension.
 import './picodeAccount.js';
+import './picodeAutoArchive.js';
 import './picodeAutoTrust.js';
+import './picodeChatSound.js';
 import './settings/picodeImportPage.js';
 import './settings/picodeAgentPages.js';
 import './picodeSetupNudge.js';
@@ -232,6 +234,20 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration).regis
 			default: true,
 			description: localize('picodeSessionAutoNameDescription', "Name new sessions from their first message. Turn off to choose a name."),
 		},
+		// Read by `picodeAutoArchive.ts`. In days; off by default, so an update never moves anyone's chats.
+		'picode.sessions.archiveAfter': {
+			type: 'number',
+			enum: [0, 7, 14, 30, 90],
+			default: 0,
+			description: localize('picodeAutoArchiveDesc', "Moves chats you haven't used in a while to Archived. Pinned and open chats stay where they are. Nothing is deleted, and you can bring any chat back."),
+		},
+		// Read by `picodeChatSound.ts`.
+		'picode.chat.sound': {
+			type: 'string',
+			enum: ['off', 'windowNotFocused', 'always'],
+			default: 'off',
+			description: localize('picodeChatSoundDesc', "Hear a short sound when PiCode finishes or needs you."),
+		},
 		// Read by `electron-browser/picodeKeepAwake.ts`. Machine scope: plugged in or not is this computer's matter.
 		'picode.chat.keepAwake': {
 			type: 'string',
@@ -319,6 +335,13 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration).regis
 			uniqueItems: true,
 			default: [],
 			description: localize('picodeBackupModelDesc', "If your model is down or runs out of usage, this one carries on with the answer. PiCode tells you in the chat, and goes back to yours after a few minutes."),
+		},
+		// Read by the connector (`extensions/picode/src/light-model.ts`), as `provider/model`. Empty by
+		// default: chats keep their first message as the title and their own model writes the summaries.
+		'picode.chat.lightModel': {
+			type: 'string',
+			default: '',
+			description: localize('picodeLightModelDesc', "Pick a cheaper model to name your chats and summarize the long ones, and save your main model for the work."),
 		},
 		// Read by the connector on every proposal (`extensions/picode/src/instruction-proposal.ts`). On by
 		// default: the card only asks, and nothing is saved unless the owner picks Save.

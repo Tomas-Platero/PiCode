@@ -370,6 +370,15 @@ Si algo cambia en el proyecto, se actualiza la frase o se añade una nueva, pero
 * **Nunca publica ni borra por su cuenta:** lo pregunta cada vez, aunque los permisos estén en automático; si no hay nadie para responder, no lo hace.
 * Detalle: [`docs/GOAL-MODE.md`](docs/GOAL-MODE.md) · decisión: ADR-065.
 
+### Un modelo barato para lo pequeño, chats que se archivan solos y un sonido
+>
+> *"Modelo barato para resúmenes y títulos, archivado automático y sonido"* — 2026-12-31
+
+* **Títulos y resúmenes con otro modelo:** se elige en *Settings › Your agent*. Si ese modelo falla, el resumen lo escribe el del chat; nunca se pierde.
+* **Archivar no es borrar:** los chats sin usar pasan al archivo tras los días elegidos. Los fijados, abiertos o en marcha se quedan, y cualquiera se recupera; si escribes en uno, vuelve solo.
+* **Un sonido** cuando PiCode termina o necesita a la persona, también en los chats que no están a la vista.
+* **Los tres vienen apagados.** Detalle: [`docs/AJUSTES.md`](docs/AJUSTES.md), S24.
+
 ---
 
 ## 6. Modelo de Negocio y Nube

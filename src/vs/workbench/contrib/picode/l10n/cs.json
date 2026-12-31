@@ -4437,5 +4437,14 @@
 	"picodeGoalStop": "Zastavit",
 	"picodeGoalStopHint": "Ukončit cíl. Co je hotové, zůstane.",
 	"picodeGoalStepsSetting": "Limit kroků pro cíl",
-	"picodeGoalStepsDesc": "Kolik kroků PiCode udělá, než se zastaví a zeptá se, jestli má pokračovat. S více kroky se dostane dál a spotřebuje víc z vašeho tarifu."
+	"picodeGoalStepsDesc": "Kolik kroků PiCode udělá, než se zastaví a zeptá se, jestli má pokračovat. S více kroky se dostane dál a spotřebuje víc z vašeho tarifu.",
+	"picodeLightModelSetting": "Model pro názvy a souhrny",
+	"picodeLightModelDesc": "Vyberte levnější model, který bude chaty pojmenovávat a dlouhé shrnovat. Hlavní model si tak necháte na práci.",
+	"picodeLightModelPanel": "Dostává to, co v chatech píšete. Když zvolíte „Žádný“ nebo model neodpoví, chat se pojmenuje podle první zprávy a souhrn napíše jeho vlastní model.",
+	"picodeAutoArchiveSetting": "Archivovat neaktivní chaty",
+	"picodeAutoArchiveDesc": "Chaty, které jste delší dobu nepoužili, přesune do archivu. Připnuté a otevřené zůstanou na místě. Nic se nesmaže a každý chat můžete vrátit.",
+	"picodeAutoArchiveNever": "Nikdy",
+	"picodeAutoArchiveDays": "Po {0} dnech",
+	"picodeChatSoundSetting": "Přehrát zvuk",
+	"picodeChatSoundDesc": "Když PiCode skončí nebo vás potřebuje, uslyšíte krátký zvuk."
 }

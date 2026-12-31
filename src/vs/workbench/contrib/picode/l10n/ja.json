@@ -4437,5 +4437,14 @@
 	"picodeGoalStop": "停止",
 	"picodeGoalStopHint": "目標を終了します。すでに終わった作業はそのまま残ります。",
 	"picodeGoalStepsSetting": "目標のステップ上限",
-	"picodeGoalStepsDesc": "目標に向けて何ステップ進んだら、いったん止まって続けるか確認するかを決めます。多いほど先まで進み、プランの使用量も増えます。"
+	"picodeGoalStepsDesc": "目標に向けて何ステップ進んだら、いったん止まって続けるか確認するかを決めます。多いほど先まで進み、プランの使用量も増えます。",
+	"picodeLightModelSetting": "タイトルと要約用のモデル",
+	"picodeLightModelDesc": "チャットの名前付けや長いチャットの要約を安価なモデルに任せ、メインのモデルは作業のために取っておけます。",
+	"picodeLightModelPanel": "チャットに書いた内容がこのモデルに送られます。「なし」を選んだ場合や応答できない場合は、最初のメッセージがチャット名になり、要約はそのチャットのモデルが書きます。",
+	"picodeAutoArchiveSetting": "使っていないチャットをアーカイブ",
+	"picodeAutoArchiveDesc": "しばらく使っていないチャットをアーカイブに移します。ピン留めしたチャットと開いているチャットはそのまま残ります。削除されるものはなく、いつでも元に戻せます。",
+	"picodeAutoArchiveNever": "しない",
+	"picodeAutoArchiveDays": "{0} 日後",
+	"picodeChatSoundSetting": "サウンドを鳴らす",
+	"picodeChatSoundDesc": "PiCode の作業が終わったときや、あなたの対応が必要なときに短い音で知らせます。"
 }
