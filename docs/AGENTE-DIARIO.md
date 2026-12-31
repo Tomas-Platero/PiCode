@@ -133,7 +133,7 @@ Only when the owner says so, in their own words; those words go in `--approved`.
 
 1. `auto/release-…` branch up to date with `master`. `node build/auto-release.mjs bump --approved "<their words>"` raises the versions, or refuses.
 2. One note per change in `picodeWhatsNewFixes.ts` with that version in `since`, in the 14 languages; and one line in the
-   `AGENTS.md` log, which only grows.
+   [`REGISTRO.md`](../REGISTRO.md) log, which only grows.
 3. `node build/l10n.mjs check`, steps 5 to 7. This PR is merged with the branch exactly up to date.
 4. `node build/auto-release.mjs ready --approved "<their words>"` checks everything again and writes the tag and the commit. Without its "v…", there is no tag.
 5. `git tag <tag> <commit>` and `git push origin <tag>`; wait for the *Release* workflow.

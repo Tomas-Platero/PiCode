@@ -158,7 +158,7 @@ because a passing unit test says nothing about whether the editor loads the resu
 All user-facing copy is **English**: the editor, the chat, notifications, command
 titles, setting descriptions and the labels shown for pi's tools. Code, comments, commit
 messages and diagnostic output stay English as well. The conversation with the owner is
-**Spanish**, and so are the records that are his — `AGENTS.md` (his own words) and the
+**Spanish**, and so are the records that are his — `AGENTS.md` (his own words), `REGISTRO.md` (their dated log) and the
 papers in `docs/`. Other languages are reached later through **language packs**, a
 separate layer over the shipped text, never a translation of the sources in place
 (ADR-012).

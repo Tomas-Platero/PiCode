@@ -7,7 +7,7 @@
 ## 📊 Status
 
 - **26** folders documented · **22** without a README.
-- Root files described: 13.
+- Root files described: 14.
 
 ## 🌳 Tree
 
@@ -370,7 +370,7 @@
 │   └── verify-gentle-runtime.mjs
 │   └── … 63 files in total
 ├── cli/ — Upstream folder: files are not documented one by one here. It is the source of the code command (the VS Code CLI) as it descends from… · ⬆️ upstream, no breakdown
-├── docs/ — The papers that decide how everything fits together. The owner's own words live in AGENTS.md; the public face (README, wiki) is written from these,…
+├── docs/ — The papers that decide how everything fits together. The owner's own words live in AGENTS.md, and their dated log in REGISTRO.md; the public face…
 │   ├── examples/ — Examples you can run as they are to try PiCode features from outside the editor.
 │   │   ├── README.md
 │   │   └── start-pi-session.ps1
