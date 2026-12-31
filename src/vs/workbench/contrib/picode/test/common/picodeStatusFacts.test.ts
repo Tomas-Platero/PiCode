@@ -44,6 +44,13 @@ test('servers: only the ones turned on, never PiCode\'s own, and a pending sign-
 	assert.equal(facts({ mcpServers: [{ on: false, signIn: 'needed' }] }).mcp.kind, 'none');
 });
 
+test('connectors: apps, servers and Pro apps in one figure', () => {
+	const mcpServers = [{ on: true, signIn: 'ok' }, { on: true, signIn: 'unknown' }, { on: false }];
+	assert.deepEqual(facts({ mcpServers }, { proApps: 2 }).mcp, { tone: 'ok', kind: 'servers', count: 4 });
+	assert.deepEqual(facts({}, { proApps: 1 }).mcp, { tone: 'ok', kind: 'servers', count: 1 });
+	assert.equal(facts({ mcpServers: [{ on: true, signIn: 'needed' }] }, { proApps: 1 }).mcp.kind, 'serversSignIn');
+});
+
 test('sync says off, under way, done or waiting for the person', () => {
 	assert.equal(facts({}, { sync: 'syncing' }).sync.kind, 'syncing');
 	assert.equal(facts({}, { sync: 'synced' }).sync.kind, 'synced');

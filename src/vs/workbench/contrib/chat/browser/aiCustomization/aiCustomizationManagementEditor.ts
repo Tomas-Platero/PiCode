@@ -599,6 +599,12 @@ export class AICustomizationManagementEditor extends EditorPane {
 		nav.setItems(this.sections);
 		this.ensureSectionsListReflectsActiveSection();
 		this.editorDisposables.add(nav.onDidSelect(({ id, query }) => {
+			const page = settingsTarget(id).command;
+			if (page) {
+				// Found by typing "mcp", it opens on the servers; from the list, at the top.
+				void this.commandService.executeCommand(page.id, ...(query && normalizeSettingsQuery(query).includes('mcp') ? page.args : []));
+				return;
+			}
 			this.selectSection(id);
 			if (query) {
 				this.highlightMatchingRow(query);
@@ -2358,6 +2364,10 @@ export class AICustomizationManagementEditor extends EditorPane {
 	public selectSectionById(requested: AICustomizationManagementSection, options?: { showMarketplace?: boolean }): void {
 		// PiCode: some pages are now a side panel of another one; their links open it there.
 		const target = settingsTarget(requested);
+		if (target.command) {
+			void this.commandService.executeCommand(target.command.id, ...target.command.args);
+			return;
+		}
 		const sectionId = target.section as AICustomizationManagementSection;
 		const index = this.sections.findIndex(s => s.id === sectionId);
 		if (index >= 0) {

@@ -11,17 +11,19 @@ import { createServiceLogo, displayNameOf } from './picodeServiceLogo.js';
 import { Codicon } from '../../../../base/common/codicons.js';
 import { Action } from '../../../../base/common/actions.js';
 import { IContextMenuService } from '../../../../platform/contextview/browser/contextView.js';
+import { Emitter } from '../../../../base/common/event.js';
 import { Disposable, DisposableStore } from '../../../../base/common/lifecycle.js';
 import { localize } from '../../../../nls.js';
 import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
 import { ICommandService } from '../../../../platform/commands/common/commands.js';
 import { defaultButtonStyles } from '../../../../platform/theme/browser/defaultStyles.js';
-import { aiCustomizationManagementSectionRegistry, IAICustomizationManagementSectionContribution, IAICustomizationManagementSectionWidget } from '../../chat/browser/aiCustomization/aiCustomizationManagementSectionRegistry.js';
+import { aiCustomizationManagementSectionRegistry, IAICustomizationManagementSectionContribution } from '../../chat/browser/aiCustomization/aiCustomizationManagementSectionRegistry.js';
 import { AICustomizationManagementSection } from '../../chat/common/aiCustomizationWorkspaceService.js';
+import { isConnectorWorking } from '../common/picodeStatusFacts.js';
 import { PICODE_MCP_SERVERS_SETTING } from './picodeConfiguration.js';
 
 /**
- * The MCP Servers section of the Agent Customizations page, as PiCode owns it.
+ * The person's own MCP servers, the part of the Connectors page below their apps.
  *
  * This is the one place pi's MCP servers are configured. The list reads the servers the
  * `picode.mcp.servers` store holds — name, where the server runs, its address or command —
@@ -53,7 +55,7 @@ interface IMcpServerState {
 	/** `true` when the entry asks for MCP's newest revision from the start. */
 	readonly latestProtocol?: boolean;
 	/** Where the server comes from (`status-view.ts`): left out for the profile's own rows. */
-	readonly origin?: 'profile' | 'project' | 'discovered';
+	readonly origin?: 'profile' | 'project' | 'discovered' | 'app';
 	/**
 	 * `true` when the entry is this product's own — the memory engine — rather than a server the
 	 * owner added. The section leaves those out: they are machinery, not choices.
@@ -94,17 +96,22 @@ interface IServerRow {
 	readonly origin?: 'profile' | 'project' | 'discovered';
 }
 
-export class PicodeMcpServersWidget extends Disposable implements IAICustomizationManagementSectionWidget {
+export class PicodeMcpServersWidget extends Disposable {
+
+	private readonly _onDidChange = this._register(new Emitter<void>());
+	/** The list or a state changed: the page counts again. */
+	readonly onDidChange = this._onDidChange.event;
 
 	private readonly root: HTMLElement;
+	private readonly count: HTMLElement;
 	private readonly rowsContainer: HTMLElement;
-	private readonly emptyContainer: HTMLElement;
 	/** The buttons of the rows on screen; cleared and refilled on every render. */
 	private readonly rowDisposables = this._register(new DisposableStore());
 	/** Guards a slow status answer against a newer render. */
 	private renderSequence = 0;
-	/** Coalesces the refreshes `layout` asks for: a resize calls it many times in a row. */
-	private layoutTimer: ReturnType<typeof setTimeout> | undefined;
+	/** What the page's search and filter leave: the words typed, and whether only the working ones show. */
+	private query = '';
+	private onlyWorking = false;
 	/**
 	 * What the last reading left on screen: the store's rows and pi's on/off state.
 	 *
@@ -129,54 +136,53 @@ export class PicodeMcpServersWidget extends Disposable implements IAICustomizati
 
 		this.root = DOM.append(container, $('.picode-mcp-section'));
 
-		// A header, not a banner: the title says what the page is, the subtitle what a server is
-		// allowed to do, and the one thing to do first sits on the right.
-		const header = DOM.append(this.root, $('.picode-mcp-header'));
-		const headerText = DOM.append(header, $('.picode-mcp-header-text'));
-		const title = DOM.append(headerText, $('h2.picode-mcp-title'));
-		title.textContent = localize('picodeMcpSectionTitle', "MCP Servers");
-		const description = DOM.append(headerText, $('p.picode-mcp-subtitle'));
-		description.textContent = localize('picodeMcpSectionDescription', "Services that give PiCode extra tools, like GitHub, Jira or your database. PiCode uses them on its own when a task needs them.");
+		const heading = DOM.append(this.root, $('h2.picode-connectors-section'));
+		heading.textContent = localize('picodeSyncPartMcp', "MCP servers");
+		this.count = DOM.append(heading, $('span.count'));
 
-		const addButton = this._register(new Button(header, { ...defaultButtonStyles, supportIcons: true }));
+		const intro = DOM.append(this.root, $('.picode-mcp-intro'));
+		DOM.append(intro, $('p')).textContent = localize('picode.connectors.serversHint', "Servers you add yourself, with their address or command. PiCode uses them on its own when a task needs them.");
+		const addButton = this._register(new Button(intro, { ...defaultButtonStyles, secondary: true, supportIcons: true }));
 		addButton.label = `$(${Codicon.add.id}) ${localize('picodeMcpSectionAdd', "Add MCP Server")}`;
 		addButton.setTitle(localize('picodeMcpSectionAddTooltip', "Connect an MCP server to PiCode"));
 		this._register(addButton.onDidClick(() => { void this.runCommand(ADD_SERVER_COMMAND); }));
 
-		this.emptyContainer = DOM.append(this.root, $('.picode-mcp-empty'));
-		this.emptyContainer.textContent = localize('picodeMcpSectionEmpty', 'No MCP servers yet. Use Add MCP Server to give PiCode more tools.');
-
 		this.rowsContainer = DOM.append(this.root, $('.picode-mcp-rows'));
 
-		void this.refresh();
+		// Added, imported or changed anywhere else while the page is open.
+		this._register(this.configurationService.onDidChangeConfiguration(e => {
+			if (e.affectsConfiguration(PICODE_MCP_SERVERS_SETTING)) {
+				void this.refresh();
+			}
+		}));
+		this.declared = this.readDeclared();
+		this.render();
 	}
 
-	layout(_dimension: DOM.Dimension): void {
-		// The layout call is the moment to catch up on servers the connector added or switched
-		// since last time — but it also fires on every step of a resize, and each refresh asks
-		// the status command, which reads git. Only the last answer matters, so they are one.
-		if (this.layoutTimer !== undefined) {
-			clearTimeout(this.layoutTimer);
+	/** How many servers there are, how many are working, and how many the page shows now. */
+	get counts(): { readonly total: number; readonly working: number; readonly shown: number } {
+		const rows = this.rows();
+		return { total: rows.length, working: rows.filter(isConnectorWorking).length, shown: this.shown(rows).length };
+	}
+
+	/** Applies the page's search and filter. */
+	filter(query: string, onlyWorking: boolean): void {
+		if (query !== this.query || onlyWorking !== this.onlyWorking) {
+			this.query = query;
+			this.onlyWorking = onlyWorking;
+			this.render();
 		}
-		this.layoutTimer = setTimeout(() => {
-			this.layoutTimer = undefined;
-			void this.refresh();
-		}, 250);
 	}
 
-	override dispose(): void {
-		if (this.layoutTimer !== undefined) {
-			clearTimeout(this.layoutTimer);
-			this.layoutTimer = undefined;
-		}
-		super.dispose();
+	private readDeclared(): readonly IMcpServerSettingRow[] {
+		const stored = this.configurationService.getValue<readonly IMcpServerSettingRow[]>(PICODE_MCP_SERVERS_SETTING);
+		return Array.isArray(stored) ? stored : [];
 	}
 
-	private async refresh(): Promise<void> {
+	async refresh(): Promise<void> {
 		const sequence = ++this.renderSequence;
 
-		const stored = this.configurationService.getValue<readonly IMcpServerSettingRow[]>(PICODE_MCP_SERVERS_SETTING);
-		const declared = Array.isArray(stored) ? stored : [];
+		const declared = this.readDeclared();
 
 		// The on/off state is pi's, not the store's: the same command the Status section
 		// reads answers it. Without it the rows still list, but show no switch.
@@ -184,24 +190,27 @@ export class PicodeMcpServersWidget extends Disposable implements IAICustomizati
 		try {
 			const data = await this.commandService.executeCommand<IStatusDataSlice>(STATUS_DATA_COMMAND);
 			for (const server of data?.mcpServers ?? []) {
+				// An app has its own card above.
+				if (server.origin === 'app') {
+					continue;
+				}
 				states.set(server.name, { on: server.on, signIn: server.signIn, origin: server.origin, ...(server.internal === true ? { internal: true } : {}), ...(server.latestProtocol === true ? { latestProtocol: true } : {}) });
 			}
 		} catch {
 			// The connector is not answering; the rows stay honest about not knowing.
 		}
 
-		if (sequence !== this.renderSequence) {
+		if (sequence !== this.renderSequence || this._store.isDisposed) {
 			return;
 		}
 		this.declared = declared;
 		this.states = states;
-		this.render(this.declared, this.states);
+		this.render();
+		this._onDidChange.fire();
 	}
 
-	private render(declared: readonly IMcpServerSettingRow[], states: ReadonlyMap<string, IMcpServerState>): void {
-		this.rowDisposables.clear();
-		DOM.clearNode(this.rowsContainer);
-
+	private rows(): IServerRow[] {
+		const { declared, states } = this;
 		const rows: IServerRow[] = declared
 			.filter(row => states.get(row.name)?.internal !== true)
 			.map(row => ({
@@ -220,11 +229,25 @@ export class PicodeMcpServersWidget extends Disposable implements IAICustomizati
 				if (state.internal === true) {
 					continue;
 				}
-				rows.push({ name, on: state.on, signIn: state.signIn, latestProtocol: state.latestProtocol, undeclared: true, origin: state.origin });
+				rows.push({ name, on: state.on, signIn: state.signIn, latestProtocol: state.latestProtocol, undeclared: true, origin: state.origin === 'app' ? undefined : state.origin });
 			}
 		}
 
-		this.emptyContainer.style.display = rows.length === 0 ? '' : 'none';
+		return rows;
+	}
+
+	private shown(rows: readonly IServerRow[]): readonly IServerRow[] {
+		const query = this.query.trim().toLowerCase();
+		return rows
+			.filter(row => !this.onlyWorking || isConnectorWorking(row))
+			.filter(row => `${displayNameOf(row.name)} ${row.name} ${row.target ?? ''} mcp`.toLowerCase().includes(query));
+	}
+
+	private render(): void {
+		this.rowDisposables.clear();
+		DOM.clearNode(this.rowsContainer);
+		const rows = this.shown(this.rows());
+		this.count.textContent = String(rows.length);
 		for (const row of rows) {
 			this.rowsContainer.appendChild(this.renderRow(row));
 		}
@@ -375,7 +398,8 @@ export class PicodeMcpServersWidget extends Disposable implements IAICustomizati
 		if (switched !== undefined) {
 			// A flip changes only the switch; the sign-in fact stays what the last reading said.
 			this.states.set(switched.name, { ...this.states.get(switched.name), on: switched.on });
-			this.render(this.declared, this.states);
+			this.render();
+			this._onDidChange.fire();
 			return;
 		}
 		await this.refresh();
@@ -388,12 +412,15 @@ function isServerSwitch(value: unknown): value is { name: string; on: boolean } 
 		&& typeof (value as { on?: unknown }).on === 'boolean';
 }
 
+/** Connectors in the list of Settings. */
 const contribution: IAICustomizationManagementSectionContribution = {
 	id: AICustomizationManagementSection.McpServers,
-	label: localize('picodeMcpSectionLabel', "MCP Servers"),
-	icon: Codicon.server,
-	description: localize('picodeMcpSectionNavigationDescription', "Services that give PiCode extra tools."),
+	label: localize('picode.connectors.title', "Connectors"),
+	icon: Codicon.plug,
+	description: localize('picode.connectors.subtitle', "Connect PiCode to the apps you use. They work from your next message."),
+	keywords: ['mcp', localize('picodeSyncPartMcp', "MCP servers"), 'connector', 'plugin', 'app', 'github', 'jira'],
 	supportsHarness: () => true,
-	create: (instantiationService, container) => instantiationService.createInstance(PicodeMcpServersWidget, container),
+	// Never drawn: `settingsTarget` sends this entry of the list to the Connectors page.
+	create: () => Disposable.None,
 };
 aiCustomizationManagementSectionRegistry.register(contribution);

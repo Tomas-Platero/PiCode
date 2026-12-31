@@ -34,6 +34,7 @@ Goal: a **Settings** window in the style of Claude Code that brings together the
 - **S25** · (2026-12-31) «pues quiero todas o.o me gustaría que pudieramos añadirlas todas», about the auxiliary models of Hermes. The row of S24 becomes *Auxiliary models*: one model for all the small tasks and one selector per task. Detail: [`HELPER-MODELS.md`](HELPER-MODELS.md).
 - **S26** · (2026-12-31) «la pantalla de updates también mejorala, pq es algo rara». *Updates* had two identical *Check now* buttons, no date of the last check, and nothing about extensions. Now a card on top gives one answer for everything (up to date, how many updates, restart needed) with the time of the last check and a single *Check for updates*, plus *Update all* when more than one part has something. Below, a row each for PiCode, its agent (with packages and memory) and the extensions, with versions, what is waiting and its button. The page checks when it opens if the mode is *Automatic* or *On startup*, at most every 10 minutes, and never says «up to date» about something it hasn't checked. The update mode explains the option chosen, and *Automatic* also turns the agent's checks back on. Code: `settings/picodeUpdatesPage.ts` and `common/picodeUpdatesData.ts`.
 - **S26** · (2026-12-31) «Aprender una skill de un chat e importar desde Claude Code, Codex y Cursor». *Import* gains a card for each of the three and one for the rest («añade más importas como hermes, zed, etc no?»), and the menu of *Skills* gains *Learn from this chat*. Detail: [`IMPORTAR.md`](IMPORTAR.md) and [`APRENDER-SKILLS.md`](APRENDER-SKILLS.md).
+- **S27** · (2026-12-31) «en las settings tenemos los mcp servers y luego tenemos una ventana de conexiones ¿esto está bien? dale una vuelta a esto», «Júntalos». There is no *MCP Servers* page any more: the person's own servers are a part of *Connectors*, under *Your apps* (last while there are none), with their switch, sign-in, edit, remove and add, and a filter of their own. In *Settings* the entry is called *Connectors* and opens that page; searching «mcp» there, `/mcp` and the old links land on the servers. *Status*, *PiCode status* and *Your agent* have one line, *Connectors*, and count the same thing everywhere: apps, servers and Pro apps that work now. The servers an app brings are that app, never another row. Code: `picodeMcpSection.ts`, `picodeConnectors.ts`, `isConnectorWorking` in `picodeStatusFacts.ts`, and `extensions/picode/src/app-connectors.ts`.
 
 ## Tasks
 
@@ -56,6 +57,7 @@ Goal: a **Settings** window in the style of Claude Code that brings together the
 | T16 | S24 | inline | built, waiting for the owner's yes | `feat/quiet-helpers` |
 | T17 | S25 | inline | built, waiting for the owner's yes | `feat/helper-models` |
 | T18 | S26 | inline | built, waiting for the owner's yes | `feat/learn-skills` |
+| T19 | S27 | inline | built, waiting for the owner's yes | `feat/learn-skills` |
 | T12 | S17 | inline | done, no commit (see `INSTRUCCIONES.md`) | `feat/quick-access-layouts` |
 
 ## Log

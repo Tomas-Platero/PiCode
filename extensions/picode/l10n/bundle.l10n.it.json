@@ -389,7 +389,7 @@
 	"PiCode: \"{0}\" could not be signed in ({1}).": "PiCode: non è stato possibile accedere a \"{0}\" ({1}).",
 	"PiCode: \"{0}\" could not be signed in — the agent's command line is missing from this installation.": "PiCode: impossibile accedere a \"{0}\": in questa installazione manca la riga di comando dell'agente.",
 	"PiCode: \"{0}\" could not be switched ({1}).": "PiCode: non è stato possibile cambiare \"{0}\" ({1}).",
-	"PiCode: \"{0}\" is not one of PiCode's servers any more.": "PiCode: \"{0}\" non è PiCodeù uno dei server di PiCode.",
+	"PiCode: \"{0}\" is not one of PiCode's servers any more.": "PiCode: \"{0}\" non è più uno dei server di PiCode.",
 	"PiCode: \"{0}\" is now off.": "PiCode: \"{0}\" ora è spento.",
 	"PiCode: \"{0}\" is now on.": "PiCode: \"{0}\" ora è acceso.",
 	"PiCode: all {0} cloud sessions are already on this machine.": "PiCode: tutte le {0} sessioni nel cloud sono già su questo computer.",

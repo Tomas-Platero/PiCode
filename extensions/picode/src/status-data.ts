@@ -12,6 +12,7 @@ import { declarationsFromSetting, isRecord } from './declarations';
 import { providerInventory } from './providers-list';
 import { probeExternalPi, readInternalPiVersion } from './onboarding';
 import { readPiChatSettings } from './piConfig';
+import { withAppConnectors } from './app-connectors';
 import { discoveredMcpServers, mergeMcpServers, mcpServerStates, type McpAuthFile } from './mcp-provider';
 import { externalProfileDir } from './profile-import';
 import { internalProfileDir, readRuntimeMode, resolveProjectScope } from './runtime';
@@ -58,6 +59,8 @@ import { activeWorktreeFolder } from './session-worktree';
 export interface StatusDeps {
 	/** The distribution root: where PiCode's own pi runtime and its profile live. */
 	readonly distributionRoot: string;
+	/** The installed apps as the editor lists them, and the last known sign-in of each. */
+	readonly apps: () => Promise<{ readonly raw: unknown; readonly states: Readonly<Record<string, string>> }>;
 	/**
 	 * The editor's own storage, which is where the update check leaves its last answer
 	 * (`updates-check.ts`). The panel reads that answer; it never runs the lookup itself.
@@ -497,14 +500,20 @@ export function registerUsagePanelCommand(distributionRoot: string): vscode.Disp
 	return vscode.commands.registerCommand(USAGE_PANEL_COMMAND, () => readUsagePanel(distributionRoot));
 }
 
-/** The MCP rows of the profile in force, the project and the live sessions. */
-function readAllMcpServers(runtime: 'internal' | 'external', profileDir: string): readonly McpServerSwitch[] {
+/** Everything connected: the servers of the profile in force, the project and the live sessions, and the apps. */
+async function readAllMcpServers(runtime: 'internal' | 'external', profileDir: string, apps: StatusDeps['apps']): Promise<readonly McpServerSwitch[]> {
 	const profileMcpServers = readMcpServers(profileDir, runtime);
-	return mergeMcpServers(
+	const servers = mergeMcpServers(
 		profileMcpServers,
 		readProjectMcpServers(),
 		discoveredMcpServers(profileMcpServers.map(row => row.name), liveSessionMcpServers()),
 	);
+	// Only PiCode's own agent gets the apps.
+	if (runtime === 'external') {
+		return servers;
+	}
+	const { raw, states } = await apps();
+	return withAppConnectors(servers, raw, states);
 }
 
 /** Builds the one answer the status tree renders, from the profile in force. */
@@ -528,7 +537,7 @@ export async function buildStatusData(deps: StatusDeps): Promise<StatusData> {
 	// looking for exactly this.
 	const reasoning = readPiChatSettings(key => vscode.workspace.getConfiguration('picode').get(key)).showReasoning ? 'shown' as const : 'hidden' as const;
 	const usage = getSessionUsage();
-	const mcpServers = readAllMcpServers(runtime, profileDir);
+	const mcpServers = await readAllMcpServers(runtime, profileDir, deps.apps);
 	const scope = resolveProjectScope();
 	const meterModel = usage?.model ?? defaultModel;
 	// Every slow reading at once, not one after another: git, pi's version and the plan meters. The
@@ -607,7 +616,7 @@ export function registerStatusDataCommand(deps: StatusDeps): vscode.Disposable {
 		})),
 		vscode.commands.registerCommand(MCP_SERVERS_COMMAND, () => timed('status: MCPs', () => {
 			const runtime = readRuntimeMode();
-			return readAllMcpServers(runtime, runtime === 'external' ? externalProfileDir() : internalProfileDir(deps.distributionRoot));
+			return readAllMcpServers(runtime, runtime === 'external' ? externalProfileDir() : internalProfileDir(deps.distributionRoot), deps.apps);
 		})),
 	);
 }

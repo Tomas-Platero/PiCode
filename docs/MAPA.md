@@ -304,6 +304,7 @@
 │   │   ├── code.iss
 │   │   ├── inno_updater.exe
 │   │   ├── signature.ts
+│   │   ├── update-data.test.mjs
 │   │   └── vcruntime140.dll
 │   ├── archive-staging.test.mjs
 │   ├── auto-release.mjs

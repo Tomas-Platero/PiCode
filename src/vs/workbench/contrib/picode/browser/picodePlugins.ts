@@ -58,6 +58,7 @@ CommandsRegistry.registerCommand('picode.plugins.list', async (accessor, all?: b
 		.filter(plugin => all || isContributionEnabled(plugin.enablement.get()))
 		.map(plugin => ({
 			name: plugin.label,
+			enabled: isContributionEnabled(plugin.enablement.get()),
 			official: isOfficial(plugin.fromMarketplace),
 			skills: plugin.skills.get().map(skill => ({
 				folder: dirname(skill.uri).fsPath,

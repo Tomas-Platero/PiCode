@@ -16,6 +16,10 @@
 }
 
 
+/* The narrow layout of the servers follows the page, not the window: it can sit beside the chat. */
+.picode-connectors-page {
+	container: picode-connectors-page / inline-size;
+}
 
 .picode-connectors-titles {
 	flex: 1;

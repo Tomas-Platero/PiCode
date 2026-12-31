@@ -42,7 +42,7 @@ test('the chat line is one compact row: each server with its fix as a link, and 
 	assert.equal(line.split('\n').length, 1, 'one line, not a card and a stack of buttons');
 	assert.match(line, /🔑 \*\*atlassian-rovo-mcp\*\* \[Sign in\]\(command:picode\.mcp\.signInServer\?%5B%22atlassian-rovo-mcp%22%5D\)/);
 	assert.match(line, /🔑 \*\*sentry\*\* \[Sign in\]\(command:picode\.mcp\.signInServer\?%5B%22sentry%22%5D\)/);
-	assert.match(line, /\[Manage MCPs\]\(command:open\.mcp\)$/);
+	assert.match(line, /\[Manage MCPs\]\(command:open\.mcp\?%5B%22servers%22%5D\)$/);
 });
 
 test('a server that does not need a sign-in says what is wrong, with no sign-in link', () => {

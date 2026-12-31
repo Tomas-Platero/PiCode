@@ -38,6 +38,8 @@ export interface IStatusReading {
 
 export interface IStatusSources {
 	readonly reading: IStatusReading;
+	/** Pro apps signed in through PiCode's account: the connector does not know them. */
+	readonly proApps?: number;
 	/** The model the chat has picked, by the name the chat shows. */
 	readonly chatModel?: string;
 	readonly sync: 'off' | 'syncing' | 'synced' | 'attention';
@@ -46,12 +48,17 @@ export interface IStatusSources {
 	readonly outdatedExtensions: number;
 }
 
+/** A connection the agent can use now: on, signed in, and not one of PiCode's own. The one rule every count follows. */
+export function isConnectorWorking(row: { readonly on?: boolean; readonly signIn?: string; readonly internal?: boolean }): boolean {
+	return row.on !== false && row.signIn !== 'needed' && row.internal !== true;
+}
+
 /** `omni/deepseek/deepseek-v4` is read as `deepseek-v4`: the provider is on the page the row opens. */
 export function shortModelName(model: string): string {
 	return model.slice(model.lastIndexOf('/') + 1) || model;
 }
 
-export function statusFacts({ reading, chatModel, sync, editor, outdatedExtensions }: IStatusSources): IStatusFact[] {
+export function statusFacts({ reading, proApps = 0, chatModel, sync, editor, outdatedExtensions }: IStatusSources): IStatusFact[] {
 	const facts: IStatusFact[] = [];
 
 	const saved = reading.model ?? reading.defaultModel;
@@ -68,9 +75,10 @@ export function statusFacts({ reading, chatModel, sync, editor, outdatedExtensio
 	}
 
 	const servers = (reading.mcpServers ?? []).filter(server => server.on && !server.internal);
+	const working = servers.filter(isConnectorWorking).length + proApps;
 	const signIn = servers.filter(server => server.signIn === 'needed').length;
 	facts.push(signIn > 0 ? { id: 'mcp', tone: 'attention', kind: 'serversSignIn', count: signIn }
-		: servers.length > 0 ? { id: 'mcp', tone: 'ok', kind: 'servers', count: servers.length }
+		: working > 0 ? { id: 'mcp', tone: 'ok', kind: 'servers', count: working }
 			: { id: 'mcp', tone: 'quiet', kind: 'none' });
 
 	facts.push(sync === 'off' ? { id: 'sync', tone: 'quiet', kind: 'syncOff' }

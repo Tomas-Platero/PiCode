@@ -10,6 +10,10 @@
  */
 
 import * as DOM from '../../../../../base/browser/dom.js';
+import { isConnectorWorking } from '../../common/picodeStatusFacts.js';
+import { IPicodeConnectorService } from '../account/issues/picodeConnectorService.js';
+import { connectedProApps } from '../account/picodeConnectors.js';
+import { IPicodeProEntitlement } from '../account/picodeProEntitlement.js';
 import { renderIcon } from '../../../../../base/browser/ui/iconLabel/iconLabels.js';
 import { Codicon } from '../../../../../base/common/codicons.js';
 import { autorun } from '../../../../../base/common/observable.js';
@@ -32,7 +36,7 @@ import { PI_TOOLS, PICODE_DISABLED_TOOLS_SETTING } from './picodeToolsPage.js';
 /** What the connector's status reading says about dictation and the MCP servers; the rest is unused here. */
 interface IAgentStatus {
 	readonly voice?: { readonly state: 'unsupported' | 'not-installed' | 'downloading' | 'ready'; readonly sizeMb?: number; readonly percent?: number };
-	readonly mcpServers?: readonly { readonly on: boolean }[];
+	readonly mcpServers?: readonly { readonly on: boolean; readonly signIn?: string; readonly internal?: boolean }[];
 }
 
 const STATUS_DATA_COMMAND = 'picode.setup.status';
@@ -219,7 +223,7 @@ const AGENT = {
 	summarize: localize('picodeSummarizeAtSetting', "Summarize long chats"),
 	permissions: localize('picodeGentlePermissions', "Permissions for new chats"),
 	skills: localize('picodeAgentSkills', "Skills"),
-	mcp: localize('picodeSyncPartMcp', "MCP servers"),
+	mcp: localize('picode.connectors.title', "Connectors"),
 	tools: localize('picodePrefTools', "Tools"),
 	computer: localize('picodeComputerSetting', "Control of the computer"),
 	agents: localize('picodePrefAgentGroup', "Agents"),
@@ -391,9 +395,10 @@ registerPage({
 			const active = items.getItems(AICustomizationManagementSection.Skills).read(reader).filter(item => !item.disabled).length;
 			skills.setValue(active === 0 ? '' : localize('picodeAgentSkillsActive', "{0} active", active));
 		}));
-		const servers = page.linkRow({ name: AGENT.mcp, icon: Codicon.plug }, openPage(AICustomizationManagementSection.McpServers));
+		const servers = page.linkRow({ name: AGENT.mcp, icon: Codicon.plug, keywords: 'mcp servers' }, () => commandService.executeCommand('picode.connectors.show'));
 		const paintServers = () => void commandService.executeCommand<IAgentStatus>(STATUS_DATA_COMMAND).then(status => {
-			const on = status?.mcpServers?.filter(server => server.on).length ?? 0;
+			const on = (status?.mcpServers ?? []).filter(isConnectorWorking).length
+				+ instantiationService.invokeFunction(accessor => connectedProApps(accessor.get(IPicodeConnectorService), accessor.get(IPicodeProEntitlement))).length;
 			servers.setValue(on === 0 ? '' : localize('picodeAgentServersOn', "{0} on", on));
 		}, () => { /* the connector is not running (AI off): the row stays without a number */ });
 		paintServers();

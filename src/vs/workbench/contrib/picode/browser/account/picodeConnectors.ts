@@ -4,6 +4,8 @@
  *--------------------------------------------------------------------------------------------*/
 
 import { localize } from '../../../../../nls.js';
+import type { IPicodeConnectorService } from './issues/picodeConnectorService.js';
+import type { IPicodeProEntitlement } from './picodeProEntitlement.js';
 
 /**
  * A Pro service that brings outside work into the chat (an issue tracker, for now).
@@ -42,6 +44,11 @@ export function registerConnector(connector: IPicodeConnector): void {
 
 export function getConnectors(): readonly IPicodeConnector[] {
 	return connectors;
+}
+
+/** The Pro apps the person is signed in to, the same ones Connectors lists under *Your apps*. */
+export function connectedProApps(connectorService: IPicodeConnectorService, entitlement: IPicodeProEntitlement): readonly IPicodeConnector[] {
+	return entitlement.isPro ? connectors.filter(connector => connector.issues && connectorService.isConnected(connector.issues)) : [];
 }
 
 registerConnector({

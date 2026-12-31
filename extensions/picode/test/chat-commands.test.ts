@@ -21,7 +21,7 @@ test('provider and model commands open their matching PiCode settings', () => {
 	assert.deepEqual(editorCommandDestination('logout'), { command: 'picode.providersModels.open', args: ['providers'] });
 	assert.deepEqual(editorCommandDestination('model'), { command: 'picode.providersModels.open', args: ['models'] });
 	assert.deepEqual(editorCommandDestination('settings'), { command: 'aiCustomization.openManagementEditor', args: ['general'] });
-	assert.deepEqual(editorCommandDestination('mcp'), { command: 'aiCustomization.openManagementEditor', args: ['mcpServers'] });
+	assert.deepEqual(editorCommandDestination('mcp'), { command: 'picode.connectors.show', args: ['servers'] });
 	assert.equal(editorCommandDestination('mcp', 'login example'), undefined);
 	assert.deepEqual(routeSlash('/mcp login example', { extensionCommands: new Set(['mcp']), skills: new Set() }), { kind: 'pi', text: '/mcp login example' });
 	assert.deepEqual(routeSlash('/mcp login example', { extensionCommands: new Set(), skills: new Set() }), { kind: 'pi', text: '/mcp login example' });

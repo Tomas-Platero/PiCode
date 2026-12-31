@@ -9,7 +9,7 @@
  * pi writes it for a terminal: a header, one `server: raw status` line each (`failed: MCP request
  * timed out after 60000ms`) and "Run /mcp to fix." — an instruction to type something. The chat
  * shows each server with an icon and a status in plain words, and the fix becomes buttons: sign in
- * where a server is waiting for it, and the MCP servers page for the rest.
+ * where a server is waiting for it, and the servers of Connectors for the rest.
  *
  * No `vscode` import, so `node --test` runs this file directly: the one local import carries its
  * extension (`./l10n.ts`), which is what Node resolves and what the emit turns back into
@@ -92,6 +92,6 @@ export function mcpNoticeLine(notice: McpNotice, signInCommand: string, manageCo
 	const parts = notice.rows.map(row => row.needsSignIn
 		? `${row.icon} **${row.server}** ${commandLink(l10n.t('Sign in'), signInCommand, [row.server])}`
 		: `${row.icon} **${row.server}** · ${row.status}`);
-	parts.push(commandLink(l10n.t('Manage MCPs'), manageCommand));
+	parts.push(commandLink(l10n.t('Manage MCPs'), manageCommand, ['servers']));
 	return parts.join(' · ');
 }

@@ -40,7 +40,6 @@ const POSES: Readonly<Record<string, PicodeMascotPose>> = {
 	providersModels: 'models',
 	agents: 'agents',
 	skills: 'skills',
-	mcpServers: 'servers',
 	plugins: 'packages',
 	tools: 'tools',
 	usageLimits: 'limits',

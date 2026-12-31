@@ -18,6 +18,7 @@ import { Categories } from '../../../../../platform/action/common/actionCommonCa
 import { Action2, MenuRegistry, registerAction2 } from '../../../../../platform/actions/common/actions.js';
 import { IClipboardService } from '../../../../../platform/clipboard/common/clipboardService.js';
 import { ICommandService } from '../../../../../platform/commands/common/commands.js';
+import { settingsTarget } from '../../../picode/browser/settings/picodeSettingsData.js';
 import { ContextKeyExpr, IContextKeyService } from '../../../../../platform/contextkey/common/contextkey.js';
 import { IDialogService } from '../../../../../platform/dialogs/common/dialogs.js';
 import { FileSystemProviderCapabilities, IFileService } from '../../../../../platform/files/common/files.js';
@@ -738,6 +739,11 @@ class AICustomizationManagementActionsContribution extends Disposable implements
 				const chatWidgetService = accessor.get(IChatWidgetService);
 				const harnessService = accessor.get(ICustomizationHarnessService);
 				const section = typeof target === 'string' ? target : target?.section;
+				const page = section && settingsTarget(section).command; // PiCode: a page outside this window
+				if (page) {
+					await accessor.get(ICommandService).executeCommand(page.id, ...page.args);
+					return;
+				}
 				const revealUri = typeof target === 'string' ? undefined : target?.revealUri;
 
 				// Detect the active chat session type and switch the harness

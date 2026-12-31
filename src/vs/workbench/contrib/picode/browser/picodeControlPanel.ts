@@ -370,12 +370,12 @@ class PicodeControlPanelEditor extends EditorPane {
 		for (const server of this.status?.mcpServers ?? []) {
 			if (server.internal || brandsRunning.has(server.name.toLowerCase())) { continue; }
 			rows.push({
-				key: `m${server.name}`,
+				key: `m${server.origin === 'app' ? 'app:' : ''}${server.name}`,
 				kind: 'mcp',
 				name: displayNameOf(server.name),
 				type: typeOf('mcp'),
 				brand: server.name,
-				detail: server.signIn ? localize('picode.controlPanel.stateSignIn', "Needs sign-in") : server.on ? localize('picode.controlPanel.stateConnected', "Connected") : localize('picode.controlPanel.stateOff', "Off"),
+				detail: server.on && server.signIn === 'needed' ? localize('picode.controlPanel.stateSignIn', "Needs sign-in") : server.on ? localize('picode.controlPanel.stateConnected', "Connected") : localize('picode.controlPanel.stateOff', "Off"),
 			});
 		}
 		for (const pack of this.parts?.packages ?? []) {

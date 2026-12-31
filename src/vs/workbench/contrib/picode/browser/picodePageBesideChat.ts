@@ -33,6 +33,10 @@ export async function openPicodePage<T extends PicodePage>(accessor: ServicesAcc
 	const configurationService = accessor.get(IConfigurationService);
 	const groupsService = accessor.get(IEditorGroupsService);
 	pageClasses.add(page);
+	// Opened from Settings, the page takes its place: behind that window it would not be seen.
+	if (groupsService.activeModalEditorPart && !await groupsService.activeModalEditorPart.close()) {
+		return;
+	}
 	const input = editorService.editors.find(editor => editor instanceof page) ?? create();
 	// A page moved to its own window is shown there; only one in this window takes the chat's place.
 	const inMainWindow = () => groupsService.mainPart.groups.some(group => group.editors.some(isPage));

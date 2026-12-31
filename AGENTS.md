@@ -293,6 +293,13 @@ Si algo cambia en el proyecto, se actualiza la frase o se añade una nueva, pero
 
 ---
 
+### Todo lo conectado, en *Connectors*
+>
+> *"en las settings tenemos los mcp servers y luego tenemos una ventana de conexiones ¿esto está bien? dale una vuelta a esto"* · *"Júntalos"* — 2026-12-31
+
+* **Una sola casa:** las aplicaciones y los servidores MCP propios están en *Connectors*. En *Settings* ya no hay página de servidores: la entrada se llama *Connectors* y la abre.
+* **Una sola cuenta:** *Status*, *PiCode status* y *Your agent* dicen el mismo número, y los servidores que trae una aplicación no salen aparte. Detalle: [`docs/AJUSTES.md`](docs/AJUSTES.md), S27.
+
 ### Bienestar: descansos, silencio y un repaso
 >
 > *"Me gustaría algo de esto"* — 2026-12-01, sobre la página *Bienestar* de los ajustes de Claude.

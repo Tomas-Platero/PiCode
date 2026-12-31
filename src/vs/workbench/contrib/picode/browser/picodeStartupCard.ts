@@ -26,6 +26,9 @@ import { AICustomizationManagementSection } from '../../chat/common/aiCustomizat
 import { IExtensionsWorkbenchService } from '../../extensions/common/extensions.js';
 import { statusFacts, type IStatusFact, type IStatusReading, type StatusFactId } from '../common/picodeStatusFacts.js';
 import { editorPartState } from '../common/picodeUpdatesData.js';
+import { IPicodeConnectorService } from './account/issues/picodeConnectorService.js';
+import { connectedProApps } from './account/picodeConnectors.js';
+import { IPicodeProEntitlement } from './account/picodeProEntitlement.js';
 import { PICODE_LAYOUT_SETTING } from './picodeLayoutStyle.js';
 import { buildPicodeProductLogo } from './picodeProductLogo.js';
 
@@ -97,13 +100,15 @@ function stateText(state: PartState): string {
 	}
 }
 
+const SHOW_CONNECTORS_COMMAND = 'picode.connectors.show';
+
 const FACTS: readonly StatusFactId[] = ['model', 'usage', 'mcp', 'sync', 'updates'];
 
 function factLabel(id: StatusFactId): string {
 	switch (id) {
 		case 'model': return localize('picode.startup.model', "Model");
 		case 'usage': return localize('picode.startup.usage', "Plan usage");
-		case 'mcp': return localize('picode.startup.mcp', "MCP servers");
+		case 'mcp': return localize('picode.connectors.title', "Connectors");
 		case 'sync': return localize('picode.startup.sync', "Cloud sync");
 		case 'updates': return localize('picode.startup.updates', "Updates");
 	}
@@ -129,7 +134,7 @@ function factText(fact: IStatusFact): string {
 	}
 }
 
-function pageOf(row: PartName | StatusFactId): AICustomizationManagementSection {
+function pageOf(row: Exclude<PartName | StatusFactId, 'mcp'>): AICustomizationManagementSection {
 	switch (row) {
 		case 'memory':
 		case 'pi':
@@ -137,7 +142,6 @@ function pageOf(row: PartName | StatusFactId): AICustomizationManagementSection 
 		case 'mobile': return AICustomizationManagementSection.Mobile;
 		case 'model': return AICustomizationManagementSection.ProvidersModels;
 		case 'usage': return AICustomizationManagementSection.UsageLimits;
-		case 'mcp': return AICustomizationManagementSection.McpServers;
 		case 'sync': return AICustomizationManagementSection.CloudSync;
 		case 'updates': return AICustomizationManagementSection.Updates;
 	}
@@ -218,6 +222,7 @@ class PicodeStartupCardContribution extends Disposable implements IWorkbenchCont
 			const syncStatus = accessor.get(IUserDataSyncService).status;
 			return statusFacts({
 				reading,
+				proApps: connectedProApps(accessor.get(IPicodeConnectorService), accessor.get(IPicodeProEntitlement)).length,
 				chatModel,
 				sync: !accessor.get(IUserDataSyncEnablementService).isEnabled() ? 'off'
 					: syncStatus === SyncStatus.Syncing ? 'syncing'
@@ -255,7 +260,11 @@ class PicodeStartupCardContribution extends Disposable implements IWorkbenchCont
 		const state = append(row, $('span.picode-startup-card-state'));
 		this._register(addDisposableListener(row, EventType.CLICK, () => {
 			this.dismiss();
-			void this.commandService.executeCommand(OPEN_SETTINGS_PAGE, pageOf(id));
+			if (id === 'mcp') {
+				void this.commandService.executeCommand(SHOW_CONNECTORS_COMMAND);
+			} else {
+				void this.commandService.executeCommand(OPEN_SETTINGS_PAGE, pageOf(id));
+			}
 		}));
 		this.rows.set(id, { row, icon, state });
 	}

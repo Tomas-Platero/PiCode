@@ -3,59 +3,44 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-/* The MCP Servers section of the Chat Settings page, as PiCode owns it (picodeMcpSection.ts).
-   A header with the one action that matters, then one card per server: what it is on the left,
-   its state as a badge, and a single primary action on the right — sign in when it needs one,
-   otherwise the switch. Everything else lives behind the three-dot menu. */
+/* The person's own MCP servers, inside the Connectors page (picodeMcpSection.ts): a line on what
+   they are with the button to add one, then one card per server. What it is on the left, its state
+   as a badge, and a single primary action on the right — sign in when it needs one, otherwise the
+   switch. Everything else lives behind the three-dot menu. */
 
 .picode-mcp-section {
-	display: flex;
-	flex-direction: column;
-	min-height: 0;
-	height: 100%;
-	padding: 8px 16px 16px;
-	box-sizing: border-box;
-	overflow: hidden;
+	/* Opened straight here, the heading stays clear of the page's pinned search and filters. */
+	scroll-margin-top: 130px;
+	margin-bottom: 10px;
 }
 
-/* ---------------------------------------------------------------- header */
+.picode-mcp-section.hidden {
+	display: none;
+}
 
-.picode-mcp-header {
+.picode-mcp-intro {
 	display: flex;
-	align-items: flex-start;
+	align-items: center;
 	justify-content: space-between;
 	gap: 16px;
-	padding-bottom: 12px;
 	margin-bottom: 12px;
-	border-bottom: 1px solid var(--vscode-widget-border, rgba(128, 128, 128, 0.25));
 }
 
-.picode-mcp-header-text {
-	display: flex;
-	flex-direction: column;
-	gap: 2px;
-	min-width: 0;
-}
-
-/* A Button fills its parent by default; the header action is as wide as its label, top right. */
-.picode-mcp-header > .monaco-button {
-	flex: none;
-	width: auto;
-	padding: 4px 14px;
-	white-space: nowrap;
-}
-
-.picode-mcp-title {
-	margin: 0;
-	font-size: var(--vscode-agents-fontSize-heading2, 16px);
-	font-weight: 600;
-}
-
-.picode-mcp-subtitle {
+.picode-mcp-intro > p {
 	margin: 0;
 	max-width: 70ch;
-	font-size: var(--vscode-agents-fontSize-body2);
 	color: var(--vscode-descriptionForeground);
+	font-size: 12.5px;
+	line-height: 1.5;
+}
+
+/* A Button fills its parent by default; this one is as wide as its label. */
+.picode-mcp-intro > .monaco-button {
+	flex: none;
+	width: auto;
+	padding: 5px 12px;
+	border-radius: 9px;
+	white-space: nowrap;
 }
 
 /* ---------------------------------------------------------------- list */
@@ -64,15 +49,6 @@
 	display: flex;
 	flex-direction: column;
 	gap: 8px;
-	overflow-y: auto;
-	min-height: 0;
-	scrollbar-gutter: stable;
-}
-
-.picode-mcp-empty {
-	padding: 24px 0;
-	font-size: var(--vscode-agents-fontSize-body2);
-	color: var(--vscode-descriptionForeground);
 }
 
 /* ---------------------------------------------------------------- card */
@@ -249,4 +225,27 @@
 
 .picode-mcp-switch input:checked + .picode-mcp-switch-track::after {
 	transform: translateX(16px);
+}
+
+/* Beside the chat the page can be narrow: the state goes under the name. */
+@container picode-connectors-page (max-width: 620px) {
+	.picode-mcp-intro {
+		flex-direction: column;
+		align-items: flex-start;
+	}
+
+	.picode-mcp-card {
+		grid-template-columns: minmax(0, 1fr) auto;
+	}
+
+	.picode-mcp-card-badges {
+		grid-row: 2;
+		justify-content: flex-start;
+		padding-left: 38px;
+	}
+
+	.picode-mcp-card-actions {
+		grid-column: 2;
+		grid-row: 1;
+	}
 }

@@ -71,4 +71,5 @@ test('links to the pages that became part of Your agent still lead to what they 
 	assert.deepStrictEqual(settingsTarget('memory'), { section: 'chatAgent', panel: 'memory' });
 	assert.deepStrictEqual(settingsTarget('gentle'), { section: 'chatAgent' });
 	assert.deepStrictEqual(settingsTarget('general'), { section: 'general' });
+	assert.deepStrictEqual(settingsTarget('mcpServers'), { section: 'general', command: { id: 'picode.connectors.show', args: ['servers'] } });
 });

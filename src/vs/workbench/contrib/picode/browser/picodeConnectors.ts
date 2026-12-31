@@ -45,6 +45,7 @@ import { EditorExtensions, IEditorFactoryRegistry, IEditorOpenContext, IEditorSe
 import { EditorInput } from '../../../common/editor/editorInput.js';
 import { Extensions as ViewExtensions, IViewContainersRegistry, IViewDescriptorService, IViewsRegistry, ViewContainerLocation } from '../../../common/views.js';
 import { IEditorGroup } from '../../../services/editor/common/editorGroupsService.js';
+import { IEditorService } from '../../../services/editor/common/editorService.js';
 import { IPathService } from '../../../services/path/common/pathService.js';
 import { ChatConfiguration } from '../../chat/common/constants.js';
 import { ContributionEnablementState, isContributionEnabled } from '../../chat/common/enablement.js';
@@ -56,6 +57,7 @@ import { parseMarketplaceReferences } from '../../chat/common/plugins/marketplac
 import { currentPicodeLayout, PICODE_LAYOUT_SETTING, picodeLayoutOf } from './picodeLayoutStyle.js';
 import { PICODE_PI_RUNTIME_SETTING } from './picodeConfiguration.js';
 import { openPicodePage } from './picodePageBesideChat.js';
+import { PicodeMcpServersWidget } from './picodeMcpSection.js';
 import { isMainList, isOfficial, MAIN_LIST, personPlugins, pluginAccountsRead } from './picodePlugins.js';
 import { createServiceLogo, displayNameOf } from './picodeServiceLogo.js';
 import { skeletonBlock } from './picodeSkeleton.js';
@@ -123,7 +125,12 @@ class PicodeConnectorsEditor extends EditorPane {
 	static readonly ID = PICODE_CONNECTORS_EDITOR_ID;
 
 	private root!: HTMLElement;
+	/** The person's apps, then their servers, then the apps to add: three blocks, so drawing one leaves the others. */
+	private mine!: HTMLElement;
+	private servers!: PicodeMcpServersWidget;
 	private content!: HTMLElement;
+	/** Opened on the servers: the page keeps them in view while the rest of it arrives. */
+	private readonly keepServersInView = this._register(new MutableDisposable());
 	private search!: HTMLInputElement;
 	private stats!: HTMLElement;
 	private filters!: HTMLElement;
@@ -169,6 +176,7 @@ class PicodeConnectorsEditor extends EditorPane {
 		@IClipboardService private readonly clipboardService: IClipboardService,
 		@IOpenerService private readonly openerService: IOpenerService,
 		@IProductService private readonly productService: IProductService,
+		@IInstantiationService private readonly instantiationService: IInstantiationService,
 	) {
 		super(PicodeConnectorsEditor.ID, group, telemetryService, themeService, storageService);
 		this._register(this.connectorService.onDidChange(() => this.draw()));
@@ -205,7 +213,13 @@ class PicodeConnectorsEditor extends EditorPane {
 		this.search = append(searchBox, $('input', { type: 'search', placeholder: searchLabel, 'aria-label': searchLabel })) as HTMLInputElement;
 		this._register(addDisposableListener(this.search, EventType.INPUT, () => this.draw()));
 		this.filters = append(toolbar, $('.picode-connectors-filters', { role: 'toolbar', 'aria-label': localize('picode.connectors.filters', "Filter apps") }));
+		this.mine = append(page, $('.picode-connectors-content'));
+		this.servers = this._register(this.instantiationService.createInstance(PicodeMcpServersWidget, page));
 		this.content = append(page, $('.picode-connectors-content'));
+		this._register(this.servers.onDidChange(() => this.draw()));
+		for (const event of [EventType.WHEEL, EventType.MOUSE_DOWN, EventType.KEY_DOWN]) {
+			this._register(addDisposableListener(this.root, event, () => this.keepServersInView.clear()));
+		}
 
 		this._register(addDisposableListener(this.root, EventType.KEY_DOWN, e => {
 			const event = new StandardKeyboardEvent(e);
@@ -237,6 +251,15 @@ class PicodeConnectorsEditor extends EditorPane {
 		this.draw();
 		void this.loadList();
 		void this.refreshInstalled();
+		void this.servers.refresh();
+	}
+
+	/** Scrolls to the servers, and stays on them until the page has loaded or the person moves. */
+	showServers(): void {
+		this.filter = 'all';
+		this.search.value = '';
+		this.keepServersInView.value = disposableTimeout(() => this.keepServersInView.clear(), 6000);
+		this.draw();
 	}
 
 	override focus(): void {
@@ -329,36 +352,38 @@ class PicodeConnectorsEditor extends EditorPane {
 		if (!this.content || this._store.isDisposed) {
 			return;
 		}
-		const focused = this.content.querySelector('button:focus')?.getAttribute('data-connector');
+		const focused = this.root.querySelector('button:focus')?.getAttribute('data-connector');
 		this.cardStore.clear();
+		clearNode(this.mine);
 		clearNode(this.content);
 		if (this.listed === 'failed') {
-			const notice = append(this.content, $('.picode-connectors-notice'));
+			const notice = append(this.mine, $('.picode-connectors-notice'));
 			append(notice, $('span')).textContent = localize('picode.connectors.failed', "PiCode couldn’t load the list of apps. Check your connection and try again.");
 			this.button(notice, localize('picode.connectors.retry', "Try again"), true, () => void this.loadList());
 		}
 		if (this.configurationService.getValue(PICODE_PI_RUNTIME_SETTING) === 'external') {
-			append(this.content, $('.picode-connectors-notice')).textContent = localize('picode.connectors.external', "These apps work with PiCode’s built-in agent. You’re using the one installed on your computer, so it won’t see them.");
+			append(this.mine, $('.picode-connectors-notice')).textContent = localize('picode.connectors.external', "These apps work with PiCode’s built-in agent. You’re using the one installed on your computer, so it won’t see them.");
 		}
 		const all = this.connectors();
 		this.drawStats(all);
 		this.drawFilters(all);
 		const query = this.search.value.trim().toLowerCase();
+		this.drawServers(query);
 		const shown = all
 			.filter(connector => this.filter === 'all' || (this.filter === 'connected' ? this.isMine(connector) : this.filter === 'pro' ? !!connector.pro : categoryOf(connector.name) === this.filter))
 			.filter(connector => `${connector.title} ${connector.description}`.toLowerCase().includes(query));
 		const mine = shown.filter(connector => this.isMine(connector));
 		const others = shown.filter(connector => !this.isMine(connector));
-		const section = (title: string, count: number) => {
-			const heading = append(this.content, $('h2.picode-connectors-section'));
+		const section = (title: string, count: number, parent = this.content) => {
+			const heading = append(parent, $('h2.picode-connectors-section'));
 			heading.textContent = title;
 			append(heading, $('span.count')).textContent = String(count);
 		};
 		// Browsing everything, the apps to add come shelf by shelf instead of one long grid.
 		const shelves = this.filter === 'all' && !query;
 		if (mine.length > 0) {
-			section(localize('picode.connectors.yours', "Your apps"), mine.length);
-			const own = append(this.content, $('.picode-connectors-grid.mine'));
+			section(localize('picode.connectors.yours', "Your apps"), mine.length, this.mine);
+			const own = append(this.mine, $('.picode-connectors-grid.mine'));
 			mine.forEach((connector, index) => this.drawCard(own, connector, index));
 			if (others.length > 0 && !shelves) {
 				section(localize('picode.connectors.more', "Add more"), others.length);
@@ -380,34 +405,62 @@ class PicodeConnectorsEditor extends EditorPane {
 		} else {
 			others.forEach((connector, index) => this.drawCard(grid, connector, index));
 		}
-		if (this.listed === 'loading') {
+		if (this.listed === 'loading' && this.filter !== 'servers') {
 			for (let index = 0; index < 6; index++) {
 				skeletonBlock(grid, '140px');
 			}
-		} else if (shown.length === 0 && this.listed !== 'failed') {
+		} else if (shown.length === 0 && this.listed !== 'failed' && (!this.showsServers || this.servers.counts.shown === 0) && this.filter !== 'servers') {
 			const empty = append(this.content, $('.picode-connectors-empty'));
 			append(empty, $(`span${ThemeIcon.asCSSSelector(Codicon.search)}`));
 			append(empty, $('span')).textContent = localize('picode.connectors.empty', "No apps match your search.");
 		}
 		if (focused) {
-			this.content.querySelector<HTMLButtonElement>(`button[data-connector="${CSS.escape(focused)}"]`)?.focus();
+			this.root.querySelector<HTMLButtonElement>(`button[data-connector="${CSS.escape(focused)}"]`)?.focus();
 		}
+		if (this.keepServersInView.value) {
+			this.servers.element.scrollIntoView({ block: 'start' });
+		}
+	}
+
+	/** The servers show with everything, with what is connected, and on their own; not inside a category. */
+	private get showsServers(): boolean {
+		return this.filter === 'all' || this.filter === 'connected' || this.filter === 'servers';
+	}
+
+	/** Under the person's apps; while there are none they go last, so the page opens on the apps to add. */
+	private drawServers(query: string): void {
+		this.servers.filter(query, this.filter === 'connected');
+		const { total, shown } = this.servers.counts;
+		const element = this.servers.element;
+		// Looking for something else, or at what is connected, an empty block is noise.
+		element.classList.toggle('hidden', !this.showsServers || (shown === 0 && (!!query || this.filter === 'connected')));
+		const next = total === 0 && !this.keepServersInView.value ? null : this.content;
+		if (element.nextElementSibling !== next) {
+			this.content.parentElement!.insertBefore(element, next);
+		}
+	}
+
+	/** An installed app that works now, the same rule Status counts by. */
+	private isWorking(connector: IConnector): boolean {
+		const account = this.accounts[connector.name];
+		return this.isMine(connector) && (!connector.installed || (isContributionEnabled(connector.installed.enablement.get()) && account !== 'signedOut' && account !== 'unavailable'));
 	}
 
 	/** How many apps are connected and how many more there are, beside the title. */
 	private drawStats(all: readonly IConnector[]): void {
-		const connected = all.filter(connector => this.isMine(connector)).length;
+		const connected = all.filter(connector => this.isWorking(connector)).length + this.servers.counts.working;
 		drawPicodePageStats(this.stats, this.listed === 'loading' && all.length === 0 ? [] : [
 			{ value: connected, label: localize('picode.connectors.statConnected', "Connected"), ok: true },
-			{ value: all.length - connected, label: localize('picode.connectors.statAvailable', "Available") },
+			{ value: all.filter(connector => !this.isMine(connector)).length, label: localize('picode.connectors.statAvailable', "Available") },
 		]);
 	}
 
 	/** The chips under the search: all, connected, and each category that has apps. */
 	private drawFilters(all: readonly IConnector[]): void {
 		const chips: { id: string; label: string; count: number }[] = [
-			{ id: 'all', label: localize('picode.connectors.filterAll', "All"), count: all.length },
-			{ id: 'connected', label: localize('picode.connectors.filterConnected', "Connected"), count: all.filter(connector => this.isMine(connector)).length },
+			{ id: 'all', label: localize('picode.connectors.filterAll', "All"), count: all.length + this.servers.counts.total },
+			{ id: 'connected', label: localize('picode.connectors.filterConnected', "Connected"), count: all.filter(connector => this.isMine(connector)).length + this.servers.counts.working },
+			{ id: 'servers', label: localize('picodeSyncPartMcp', "MCP servers"), count: this.servers.counts.total },
 			{ id: 'pro', label: localize('picode.connectors.proBadge', "Pro"), count: all.filter(connector => connector.pro).length },
 			...CONNECTOR_CATEGORIES.map(id => ({ id, label: categoryLabel(id), count: all.filter(connector => categoryOf(connector.name) === id).length })).filter(chip => chip.count > 0),
 		];
@@ -729,8 +782,13 @@ registerAction2(class extends Action2 {
 			f1: true,
 		});
 	}
-	run(accessor: ServicesAccessor): Promise<void> {
-		return openPicodePage(accessor, PicodeConnectorsInput, () => new PicodeConnectorsInput());
+	async run(accessor: ServicesAccessor, part?: unknown): Promise<void> {
+		const editorService = accessor.get(IEditorService);
+		await openPicodePage(accessor, PicodeConnectorsInput, () => new PicodeConnectorsInput());
+		const pane = editorService.activeEditorPane;
+		if (part === 'servers' && pane instanceof PicodeConnectorsEditor) {
+			pane.showServers();
+		}
 	}
 });
 

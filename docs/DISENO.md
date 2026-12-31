@@ -206,7 +206,7 @@ the own profile.
    Where it already is: *Status* column (MCP, tasks, memory, branch, changes), conversation list and
    account in the sessions column, usage ring, *Artifacts* and *Usage limits*.
    Pending: history when opening a conversation (the chat does not warn that it is loading), model
-   selector, *MCP servers* and *Packages* in *Settings*, *What's New*.
+   selector, *Connectors*, *Packages* in *Settings*, *What's New*.
 
 ## 🚶 The user journey
 

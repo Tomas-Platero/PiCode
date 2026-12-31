@@ -74,7 +74,7 @@ export function editorCommandDestination(name: string, args = ''): { readonly co
 	}
 	if (args.length === 0) {
 		if (name === 'mcp') {
-			return { command: 'aiCustomization.openManagementEditor', args: ['mcpServers'] };
+			return { command: 'picode.connectors.show', args: ['servers'] };
 		}
 		if (name === 'gentle:agents') {
 			return { command: 'picode.providersModels.open', args: ['agents'] };

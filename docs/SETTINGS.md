@@ -43,7 +43,7 @@ code: the editor Settings tree (`settingsLayout.ts`), what the core declares
 
 | Key | What it's for | Status |
 | --- | --- | --- |
-| `picode.mcp.servers` | Legacy read of servers | **Hidden** (`included: false`). The live store is `<profile>/mcp.json`, written by the *MCP Servers* page |
+| `picode.mcp.servers` | Legacy read of servers | **Hidden** (`included: false`). The live store is `<profile>/mcp.json`, written from *Connectors* |
 | `picode.mcp.enabled` | Legacy switch | **Hidden** (`included: false`) |
 
 They're declared hidden, not deleted: an undeclared key that shows up in `settings.json` produces the

@@ -1661,7 +1661,9 @@ function registerCustomizations(globalState: vscode.Memento): vscode.Disposable[
 		const { accounts, module, env, key } = await pluginRequest();
 		const servers = accounts.flatMap(account => account.servers);
 		const look = servers.length > 0 ? await runAccounts('status', servers, module, env, undefined, key) : { signedIn: new Set<string>(), open: new Set<string>() };
-		return Object.fromEntries(accounts.map(account => [account.plugin, accountState(account, look.signedIn, look.open)]));
+		appStates = Object.fromEntries(accounts.map(account => [account.plugin, accountState(account, look.signedIn, look.open)]));
+		appStatesAt = Date.now();
+		return appStates;
 	}));
 	let signingIn: AbortController | undefined;
 	disposables.push(vscode.commands.registerCommand('picode.plugins.signIn', async (plugin: string): Promise<void> => {
@@ -3170,6 +3172,29 @@ let voice = makeVoice();
 /** The editor's encrypted secret storage, for the cloud services PiCode signs in to itself. */
 let nativeSecrets: vscode.SecretStorage | undefined;
 
+/** How each installed app stood when its sign-in was last read. */
+let appStates: Readonly<Record<string, string>> = {};
+let appStatesAt = 0;
+let appStatesAsked = 0;
+const APP_STATES_MS = 10 * 60_000;
+const APP_STATES_RETRY_MS = 60_000;
+
+/**
+ * The apps for the status readings, which come every few seconds. Reading the sign-ins starts a
+ * program, so the answer is the last one known and a new look runs behind it, for the next reading.
+ */
+async function readAppConnectors(): Promise<{ readonly raw: unknown; readonly states: Readonly<Record<string, string>> }> {
+	const raw: unknown = await Promise.resolve(vscode.commands.executeCommand(PLUGINS_LIST_COMMAND, true)).catch(() => []);
+	const names = (Array.isArray(raw) ? raw : []).map(item => String((item as { name?: unknown } | null)?.name));
+	const now = Date.now();
+	const stale = now - appStatesAt > APP_STATES_MS || names.some(name => appStates[name] === undefined);
+	if (names.length > 0 && stale && now - appStatesAsked > APP_STATES_RETRY_MS) {
+		appStatesAsked = now;
+		void vscode.commands.executeCommand('picode.plugins.accounts').then(undefined, () => { /* asked again later */ });
+	}
+	return { raw, states: appStates };
+}
+
 /** Undo an unfinished update while nothing is open, saying so: it can take minutes. */
 async function settleUpdatesBeforeStart(extensionUri: vscode.Uri, log: (line: string) => void): Promise<void> {
 	if (readRuntimeMode() !== 'internal') {
@@ -3473,6 +3498,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 const setupDeps = {
 		voice: () => voice.status(),
 		distributionRoot: distributionRoot(context.extensionUri),
+		apps: readAppConnectors,
 		profileDir: profileDirectory(context.extensionUri),
 		// The account hand-over is written straight into `<userData>/User/settings.json`, because its
 		// keys are hidden from Settings and the configuration service therefore refuses to write them.
@@ -3505,7 +3531,7 @@ const setupDeps = {
 	// not exist, and the gallery answers an empty list as if the search had found nothing.
 	context.subscriptions.push(...registerThemeGalleryCommands(context));
 	// The status is one command (`picode.setup.status`) and three readers: the Status section of the
-	// Agent Customizations page, the MCP Servers section (which takes the servers out of it) and the
+	// Agent Customizations page, the servers of Connectors (which takes them out of it) and the
 	// providers list in Settings. The command is registered before any of them asks, because a reader
 	// that arrives first would answer with an error row.
 	context.subscriptions.push(registerStatusDataCommand(setupDeps));

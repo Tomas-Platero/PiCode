@@ -1636,8 +1636,8 @@ function trimExtensionText(text: string): string {
 
 /** `SIGN_IN_MCP_SERVER_COMMAND` in `extension.ts`, which this module cannot import without a cycle. */
 const SIGN_IN_MCP_SERVER_COMMAND_ID = 'picode.mcp.signInServer';
-/** The editor's customizations page; with no argument it opens on MCP Servers. */
-const OPEN_MCP_SERVERS_COMMAND_ID = 'aiCustomization.openManagementEditor';
+/** Connectors, where the person's own servers are managed (`servers` scrolls to them). */
+const OPEN_MCP_SERVERS_COMMAND_ID = 'picode.connectors.show';
 
 /**
  * One question an extension asked through `ctx.ui`, shown on the current turn's carousel.

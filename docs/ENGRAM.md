@@ -165,7 +165,7 @@ Legend: `[x]` done and checked · `[~]` done without checking · `[ ]` pending.
   its counter in the first row (`163 memories · 8 projects`) and no machinery.
 - [x] **Memory is not listed as an MCP server.** It is declared to pi through `mcp.json` because that is how
   pi gives its tools to the model, but it is not a server the owner adds or edits: the
-  **MCP Servers** section leaves that row out and says so in one line. Its surface is the *Memory*
+  **MCP servers** part of *Connectors* leaves that row out and says so in one line. Its surface is the *Memory*
   block, and there is what can be looked at and touched.
 - [x] List grouped by project, 50 at a time (`Show 50 more`), read on unfolding and kept
   until the next refresh.
