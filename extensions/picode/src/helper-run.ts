@@ -110,7 +110,6 @@ export interface HelperHost {
 	log(line: string): void;
 }
 
-const SKILL_REVIEW_SCHEME = 'picode-skill-review';
 const REVIEW_DAYS = 90;
 const SKILLS_SITE = 'https://www.skills.sh';
 
@@ -166,10 +165,7 @@ export function registerHelpers(host: HelperHost): vscode.Disposable[] {
 		},
 	});
 
-	const reviews = new Map<string, string>();
 	return [
-		vscode.workspace.registerTextDocumentContentProvider(SKILL_REVIEW_SCHEME, { provideTextDocumentContent: uri => reviews.get(uri.path) ?? '' }),
-
 		vscode.commands.registerCommand('picode.helper.memorySearches', async (text: unknown): Promise<readonly string[]> => {
 			if (typeof text !== 'string' || chosenHelper('memory') === undefined) {
 				return [];
@@ -263,9 +259,10 @@ export function registerHelpers(host: HelperHost): vscode.Disposable[] {
 					const list = skills.map(skill => ({ name: skill.name, description: skill.description?.slice(0, 400) ?? '', uses: uses.get(skill.name) ?? uses.get(path.basename(path.dirname(skill.file))) ?? 0 }));
 					return plainAnswer(await ask('skillReview', skillReviewPrompt(vscode.env.language), `<skills>\n${JSON.stringify(list)}\n</skills>`));
 				});
-				const uri = vscode.Uri.from({ scheme: SKILL_REVIEW_SCHEME, path: `/${vscode.l10n.t('Skill review')} ${new Date().toLocaleTimeString(vscode.env.language).replace(/[:/\\]/g, '.')}.md` });
-				reviews.set(uri.path, `# ${vscode.l10n.t('Skill review')}\n\n${text}\n`);
-				await vscode.commands.executeCommand('markdown.showPreview', uri);
+				// Kept in the profile, so its tab still has something to show after a restart. The next review replaces it.
+				const file = path.join(profileDir, 'skill-review.md');
+				await fsp.writeFile(file, `# ${vscode.l10n.t('Skill review')}\n\n${text}\n`);
+				await vscode.commands.executeCommand('markdown.showPreview', vscode.Uri.file(file));
 			} catch (error) {
 				void vscode.window.showWarningMessage(vscode.l10n.t('PiCode could not review your skills: {0}', failed('helper skills', error)));
 			}
