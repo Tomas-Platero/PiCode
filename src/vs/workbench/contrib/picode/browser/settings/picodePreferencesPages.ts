@@ -4,10 +4,8 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as DOM from '../../../../../base/browser/dom.js';
-import { renderIcon } from '../../../../../base/browser/ui/iconLabel/iconLabels.js';
 import { Codicon } from '../../../../../base/common/codicons.js';
 import { isNative, isWindows, language } from '../../../../../base/common/platform.js';
-import { ThemeIcon } from '../../../../../base/common/themables.js';
 import { localize } from '../../../../../nls.js';
 import { MenuRegistry } from '../../../../../platform/actions/common/actions.js';
 import { ICommandService } from '../../../../../platform/commands/common/commands.js';
@@ -21,18 +19,6 @@ import { PICODE_PLAYFUL_ANIMATIONS_SETTING } from '../picodePlayfulMotion.js';
 import { QUICK_ENTRY_STATUS_COMMAND } from '../../common/picodeQuickEntryCommands.js';
 import { registerPage } from './picodeSettingsPageSpec.js';
 import { PicodeSettingsPage } from './picodeSettingsRows.js';
-
-/** What the connector's status reading says about versions; the rest is unused here. */
-interface IAgentStatus {
-	readonly runtime?: string;
-	readonly piVersion?: string;
-	readonly updates?: {
-		readonly checkedAt?: number;
-		readonly targets?: readonly { readonly kind?: 'runtime' | 'package' | 'engine'; readonly name: string; readonly installed: string; readonly latest: string }[];
-	};
-}
-
-const STATUS_DATA_COMMAND = 'picode.setup.status';
 
 /** The name of a display language in that language: "Español", "Deutsch". */
 function languageName(locale: string): string {
@@ -448,96 +434,6 @@ registerPage({
 			],
 		});
 		page.switchRow({ key: 'terminal.integrated.cursorBlinking', name: localize('picodeSetCursorBlink', "Cursor blinking") });
-	},
-});
-
-// ---- Updates ----------------------------------------------------------------------------
-
-registerPage({
-	id: AICustomizationManagementSection.Updates,
-	label: localize('picodePrefUpdates', "Updates"),
-	icon: Codicon.cloudDownload,
-	description: localize('picodeSetUpdatesDesc', "Versions of PiCode and the agent."),
-	keywords: ['version', 'update', 'pi', 'packages', 'gentle', 'engram', 'extensions', "what's new"],
-	build: (page, { commandService, productService, configurationService }) => {
-		page.buttonRow(
-			{ name: `PiCode ${productService.picodeVersion ?? productService.version}`, description: localize('picodeSetUpdatesChannel', "Check for a newer version of PiCode."), icon: Codicon.versions },
-			localize('picodePrefCheckNow', "Check now"),
-			() => commandService.executeCommand('update.checkForUpdate'),
-		);
-
-		const agentRow = page.row({ name: localize('picodeSetAgentParts', "Agent components"), description: localize('picodePrefDictationChecking', "Checking…"), keywords: 'pi packages gentle engram memory engine', icon: Codicon.package });
-		const agentDesc = agentRow.parentElement?.querySelector<HTMLElement>('.picode-set-row-desc');
-		// `checked` says how the last Check now went, so a click always ends in a visible answer.
-		const paintAgent = (status: IAgentStatus | undefined, checked?: 'done' | 'failed') => {
-			DOM.clearNode(agentRow);
-			const targets = status?.updates?.targets ?? [];
-			if (agentDesc) {
-				agentDesc.textContent = checked === 'failed'
-					? localize('picodeSetAgentCheckFailed', "Couldn't check for updates. Check your connection and try again.")
-					: !status?.updates
-					? localize('picodeMcpSectionUnknown', "Unknown")
-					: targets.length === 0
-					? (checked === 'done'
-						? localize('picodeSetAgentCurrentNow', "Agent {0}, packages and memory are up to date. Checked just now.", status.piVersion ?? '')
-						: localize('picodeSetAgentCurrent', "Agent {0}, packages and memory are up to date.", status.piVersion ?? ''))
-					: targets.map(t => `${t.name} ${t.installed} → ${t.latest}`).join(' · ');
-			}
-			if (targets.length > 0) {
-				page.button(agentRow, localize('picodePrefUpdateAll', "Update all ({0})", targets.length), () => commandService.executeCommand('picode.updates.apply'), { primary: true });
-			}
-			const check = page.button(agentRow, localize('picodePrefCheckNow', "Check now"), async () => {
-				check.disabled = true;
-				check.replaceChildren(renderIcon(ThemeIcon.modify(Codicon.loading, 'spin')), DOM.$('span', undefined, localize('picodeSetAgentChecking', "Checking…")));
-				let result: 'done' | 'failed';
-				try {
-					result = await commandService.executeCommand<string>('picode.updates.check') === 'failed' ? 'failed' : 'done';
-				} catch {
-					result = 'failed';
-				}
-				let fresh: IAgentStatus | undefined;
-				try {
-					fresh = await commandService.executeCommand<IAgentStatus>(STATUS_DATA_COMMAND);
-				} catch {
-					fresh = status;
-				}
-				paintAgent(fresh, result);
-			});
-		};
-		void commandService.executeCommand<IAgentStatus>(STATUS_DATA_COMMAND).then(paintAgent, () => paintAgent(undefined));
-
-		page.group(localize('picodeSetUpdatesWhen', "Automatic updates"));
-		page.segmentedRow({
-			key: 'update.mode',
-			name: localize('picodeSetUpdateMode', "Update mode"),
-			description: localize('picodeSetUpdateModeDesc', "Automatic keeps everything up to date for you: PiCode, its agent, packages and your extensions."),
-			choices: [
-				{ value: 'default', label: localize('picodePrefUpdateAuto', "Automatic") },
-				{ value: 'start', label: localize('picodeSetUpdateStart', "On startup") },
-				{ value: 'manual', label: localize('picodeSetUpdateManual', "Manual") },
-				{ value: 'none', label: localize('picodePrefUpdateNone', "Off") },
-			],
-		});
-		page.switchRow({ key: 'picode.updates.check', name: localize('picodeSetAgentUpdates', "Check for agent updates"), description: localize('picodeSetAgentUpdatesDesc', "The agent, its packages and memory, in the background.") });
-		page.switchRow({
-			key: 'extensions.autoUpdate',
-			name: localize('picodeSetExtensionAutoUpdate', "Update extensions automatically"),
-			description: localize('picodeSetExtensionAutoUpdateDesc', "New versions install in the background."),
-			read: stored => stored !== false,
-			write: on => on,
-		});
-		// Automatic means everything: choosing it turns extension updates on too, and the other modes off.
-		page.onSettingChange('update.mode', () => {
-			const automatic = configurationService.getValue<string>('update.mode') === 'default';
-			if ((configurationService.getValue('extensions.autoUpdate') !== false) !== automatic) {
-				void configurationService.updateValue('extensions.autoUpdate', automatic, ConfigurationTarget.USER);
-			}
-		});
-		page.buttonRow(
-			{ name: localize('picodePrefWhatsNew', "What's new"), description: localize('picodeSetWhatsNewDesc', "See what's new in this version.") },
-			localize('picodePrefOpen', "Open"),
-			() => commandService.executeCommand('picode.showWhatsNew'),
-		);
 	},
 });
 

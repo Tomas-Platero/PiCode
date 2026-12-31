@@ -566,6 +566,7 @@
 │   │   │   ├── import-extensions.ts
 │   │   │   ├── import-project.ts
 │   │   │   ├── import-toml.ts
+│   │   │   ├── import-yaml.ts
 │   │   │   ├── instruction-proposal.ts
 │   │   │   ├── instructions-ui.ts
 │   │   │   ├── instructions.ts
@@ -701,7 +702,7 @@
 │   │   │   ├── wellbeing-report.ts
 │   │   │   ├── wizard-models.ts
 │   │   │   └── workspace-area.ts
-│   │   │   └── … 211 files in total
+│   │   │   └── … 212 files in total
 │   │   ├── test/
 │   │   │   ├── fixtures/ — Test programs the tests compile and open themselves: computer-test-window.cs is the dedicated window used to test computer control without touching…
 │   │   │   │   ├── computer-test-window.cs

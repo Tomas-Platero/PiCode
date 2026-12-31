@@ -37,6 +37,7 @@ import './picodeMcpSection.js';
 import './picodeProvidersModelsSection.js';
 import './picodeUsageLimitsSection.js';
 import './settings/picodePreferencesPages.js';
+import './settings/picodeUpdatesPage.js';
 import './settings/picodeToolsPage.js';
 import './settings/picodeThemesPage.js';
 import './picodeUsageMeter.js';
