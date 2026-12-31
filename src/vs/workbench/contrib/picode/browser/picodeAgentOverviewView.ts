@@ -684,7 +684,9 @@ export class PicodeAgentOverview extends Disposable {
 				}));
 			}
 		}
-		line('reserve', localize('picode.overview.contextReserve', "Kept for compacting"), breakdown.reserve, false);
+		if (breakdown.reserve > 0) {
+			line('reserve', localize('picode.overview.contextReserve', "Kept for compacting"), breakdown.reserve, false);
+		}
 		const free = append(section, $('.picode-overview-row.picode-overview-context-row'));
 		append(free, $('span.picode-overview-context-swatch.free'));
 		append(free, $('span.picode-overview-label')).textContent = localize('picode.overview.contextFree', "Room before compacting");

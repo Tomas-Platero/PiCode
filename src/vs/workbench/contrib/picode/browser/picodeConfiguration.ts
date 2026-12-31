@@ -266,6 +266,14 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration).regis
 			default: true,
 			description: localize('picodeSuggestNewSessionsDesc', "When you ask for something unrelated in the middle of a chat, PiCode offers to start it in a new session so this conversation stays focused."),
 		},
+		// Read by the connector on every check (`extensions/picode/src/compaction-limit.ts`). In tokens;
+		// 0 leaves it to the agent, which waits until the model's room is nearly full.
+		'picode.chat.summarizeAt': {
+			type: 'number',
+			enum: [0, 200_000, 300_000],
+			default: 0,
+			description: localize('picodeSummarizeAtDesc', "Every message sends the whole chat again. Summarizing it sooner usually costs less, though PiCode may forget small details from the start."),
+		},
 		// Read by the connector on every proposal (`extensions/picode/src/instruction-proposal.ts`). On by
 		// default: the card only asks, and nothing is saved unless the owner picks Save.
 		'picode.chat.suggestInstructions': {
