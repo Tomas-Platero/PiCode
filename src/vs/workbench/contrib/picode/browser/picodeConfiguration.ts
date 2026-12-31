@@ -275,6 +275,15 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration).regis
 			default: 200_000,
 			description: localize('picodeSummarizeAtDesc', "Every message sends the whole chat again. Summarizing it sooner usually costs less, though PiCode may forget small details from the start."),
 		},
+		// Read by the connector when a model fails (`extensions/picode/src/chat-recovery.ts`), in order, as
+		// `provider/model`. Empty by default: only the owner knows which other accounts may be spent.
+		'picode.chat.backupModels': {
+			type: 'array',
+			items: { type: 'string' },
+			uniqueItems: true,
+			default: [],
+			description: localize('picodeBackupModelDesc', "If your model is down or runs out of usage, this one carries on with the answer. PiCode tells you in the chat, and goes back to yours after a few minutes."),
+		},
 		// Read by the connector on every proposal (`extensions/picode/src/instruction-proposal.ts`). On by
 		// default: the card only asks, and nothing is saved unless the owner picks Save.
 		'picode.chat.suggestInstructions': {

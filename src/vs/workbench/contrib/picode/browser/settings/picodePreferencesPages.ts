@@ -21,6 +21,7 @@ import { ColorScheme } from '../../../../../platform/theme/common/theme.js';
 import { IThemeService } from '../../../../../platform/theme/common/themeService.js';
 import { aiCustomizationManagementSectionRegistry } from '../../../chat/browser/aiCustomization/aiCustomizationManagementSectionRegistry.js';
 import { AICustomizationManagementSection } from '../../../chat/common/aiCustomizationWorkspaceService.js';
+import { ILanguageModelsService } from '../../../chat/common/languageModels.js';
 import { IWorkbenchThemeService } from '../../../../services/themes/common/workbenchThemeService.js';
 import { PICODE_PLAYFUL_ANIMATIONS_SETTING } from '../picodePlayfulMotion.js';
 import { instructionCount, IPicodeInstructionsState } from '../picodeInstructionsData.js';
@@ -418,7 +419,7 @@ registerPage({
 	icon: Codicon.robot,
 	description: localize('picodeSetChatDesc', "How you talk with PiCode, and what it sees and tells you."),
 	keywords: ['pi', 'thinking', 'reasoning', 'context', 'project', 'tools', 'voice', 'dictation', 'ai', 'instructions'],
-	build: (page, { commandService, instantiationService }) => {
+	build: (page, { commandService, configurationService, instantiationService }) => {
 		// The owner's instructions live on their own page; here, only where they stand and the way there.
 		const instructions = page.row({
 			name: localize('picodeChatInstructionsRow', "Your instructions"),
@@ -508,6 +509,34 @@ registerPage({
 				{ value: 'max', label: localize('picodeSetThinkingMax', "Max") },
 			],
 		});
+		const languageModels = instantiationService.invokeFunction(accessor => accessor.get(ILanguageModelsService));
+		const backups = () => configurationService.getValue<string[]>('picode.chat.backupModels') ?? [];
+		const backupChoices = (position: number) => {
+			const taken = backups().filter((_, index) => index !== position);
+			const models = languageModels.getLanguageModelIds()
+				.flatMap(id => languageModels.lookupLanguageModel(id) ?? [])
+				// Only the connector's own ids are `provider/model`, which is what it can switch to.
+				.filter(model => model.vendor === 'picode' && model.id.includes('/') && !taken.includes(model.id))
+				.map(model => ({ value: model.id, label: model.family ? `${model.name} · ${model.family}` : model.name }))
+				.sort((left, right) => left.label.localeCompare(right.label));
+			return [{ value: '', label: localize('picodeBackupModelNone', "None") }, ...models];
+		};
+		const setBackup = (position: number, value: string, saved: HTMLElement) => {
+			const next = [backups()[0] ?? '', backups()[1] ?? ''];
+			next[position] = value;
+			void configurationService.updateValue('picode.chat.backupModels', next.filter(ref => ref.length > 0), ConfigurationTarget.USER).then(() => page.markSaved(saved));
+		};
+		const paintBackups = [
+			{ name: localize('picodeBackupModelSetting', "Backup model"), description: localize('picodeBackupModelDesc', "If your model is down or runs out of usage, this one carries on with the answer. PiCode tells you in the chat, and goes back to yours after a few minutes.") },
+			{ name: localize('picodeBackupModelSecondSetting', "Second backup model"), description: localize('picodeBackupModelSecondDesc', "Used if the first backup can't answer either.") },
+		].map((row, position) => page.customSelectRow<string>(
+			{ ...row, keywords: 'fallback backup model provider down quota limit' },
+			() => backupChoices(position),
+			() => backups()[position] ?? '',
+			(value, saved) => setBackup(position, value, saved),
+			['picode.chat.backupModels'],
+		));
+		page.register(languageModels.onDidChangeLanguageModels(() => paintBackups.forEach(paint => paint())));
 		page.group(localize('picodePiNotices', "Notices in the chat"));
 		page.switchRow({ key: 'picode.pi.notices.cacheMisses', name: localize('picodePiNoticeCacheMisses', "When a message costs more than usual"), description: localize('picodePiNoticeCacheMissesDesc', "Let you know when PiCode couldn't reuse what it had already sent, so the message cost more.") });
 		page.switchRow({ key: 'picode.pi.notices.cacheWarming', name: localize('picodePiNoticeCacheWarming', "Keeping the conversation ready"), description: localize('picodePiNoticeCacheWarmingDesc', "Show what it costs when PiCode refreshes the conversation so your next message stays cheap.") });

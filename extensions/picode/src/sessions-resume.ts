@@ -13,6 +13,7 @@ import {
 	runTurn,
 	usageHeadersExtension,
 	chatModelExtension,
+	recoveryExtension,
 	type AgentDeps,
 	type PiInlineExtension,
 	type PiSdk,
@@ -169,7 +170,7 @@ async function resumedSessionOf(file: string, deps: AgentDeps): Promise<ResumedS
 		...(agentDir === undefined ? {} : { agentDir }),
 		...settingsForFolder(loaded.sdk, cwd, agentDir),
 		resourceLoaderOptions: {
-			extensionFactories: [...loaded.builtins, resumePermissionExtension(deps.log), usageHeadersExtension(), chatModelExtension()],
+			extensionFactories: [...loaded.builtins, resumePermissionExtension(deps.log), usageHeadersExtension(), chatModelExtension(), recoveryExtension(resumeTurnContext, deps.log)],
 			additionalSkillPaths: bundledSkillPaths(path.join(__dirname, '..')),
 			// No terminal for git or npm here: output kept, no password prompts (see agent.ts).
 			packageCommandOutput: 'capture',
@@ -247,7 +248,9 @@ export function piResumeRequestHandler(file: string, deps: AgentDeps): vscode.Ch
 			const model = modelRefOf(request.model, VENDOR);
 			if (model !== undefined) {
 				const chosen = resumedSession.services.modelRuntime.getModel(model.providerId, model.modelId);
-				if (chosen !== undefined && resumedSession.session.model !== chosen) {
+				const current = resumedSession.session.model;
+				const standIn = current !== undefined && resumeTurnContext.recovery?.standIn(`${model.providerId}/${model.modelId}`, `${current.provider}/${current.id}`) === true;
+				if (chosen !== undefined && current !== chosen && !standIn) {
 					await resumedSession.session.setModel(chosen);
 				}
 			}

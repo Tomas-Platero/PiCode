@@ -115,6 +115,8 @@ import { isAgentModelsCommand } from './gentle-models';
 import { keepBackgroundChoice } from './gentle-settings';
 import { isAgentModelsNotice, isExpectedHelperNotice, isSessionTransportNotice, isStartupHousekeepingNotice, styledExtensionNotice } from './extension-notices';
 import { recordUsageHeaders } from './subscription-usage';
+import { backupModelRefs, BACKUP_MODELS_SETTING, ChatRecovery, chatRecoveryExtension, type RecoveryNotice } from './chat-recovery';
+import { describeFailure } from './subagent-failure';
 import { CHAT_MODEL_ENV } from './subagent-model-fallback';
 import { conversationExportFormat, displayedCustomText, EDITOR_COMMANDS, editorCommandDestination, isKnownCommand, isListedCommand, LEARNED_TERMINAL_ONLY, panelText, parseSlash, routeSlash, sessionStatsMarkdown, type SlashContext, type UnavailableCommand, withColonForm } from './chat-commands';
 import { LearnedCommands, terminalOnlyVerdict } from './learned-commands';
@@ -931,6 +933,20 @@ export async function runTurn(session: PiSession, prompt: string, stream: vscode
 	// The answer's own text, as it streamed.
 	let answer = '';
 	let lastAssistantMessage: unknown;
+	// The error of the last answer, shown when the turn ends on it: pi repeats a failed request, and
+	// a backup model or the connection coming back may still finish it (`chat-recovery.ts`).
+	let failure: string | undefined;
+	const showFailure = (): void => {
+		if (failure === undefined) {
+			return;
+		}
+		// What happened first, then pi's own sentence — except for the one failure whose advice only works
+		// in a terminal, which is answered with the settings where a provider is added.
+		stream.markdown(needsProvider(failure)
+			? `\n\n${vscode.l10n.t('> PiCode: this model has no provider connected. [Open the provider settings](command:workbench.action.openSettings?%5B%22picode.providers%22%5D) to add one.')}\n`
+			: `\n\n${vscode.l10n.t('> PiCode: the answer could not be finished — {0}', failure)}\n`);
+		failure = undefined;
+	};
 	// Whether this answer already drew its agents card: every agent the turn launches lands on that one.
 	let agentsCardShown = false;
 	// Whether the next text is a new piece of the answer (a new message or text block).
@@ -1141,17 +1157,14 @@ export async function runTurn(session: PiSession, prompt: string, stream: vscode
 						noteCommandShown(turn);
 					}
 				}
-				if (message?.role === 'assistant' && typeof message.errorMessage === 'string' && message.errorMessage.length > 0) {
-					// What happened first, then pi's own sentence — except for the one failure whose advice only works
-					// in a terminal, which is answered with the settings where a provider is added.
-					stream.markdown(needsProvider(message.errorMessage)
-						? `\n\n${vscode.l10n.t('> PiCode: this model has no provider connected. [Open the provider settings](command:workbench.action.openSettings?%5B%22picode.providers%22%5D) to add one.')}\n`
-						: `\n\n${vscode.l10n.t('> PiCode: the answer could not be finished — {0}', message.errorMessage)}\n`);
+				if (message?.role === 'assistant') {
+					failure = typeof message.errorMessage === 'string' && message.errorMessage.length > 0 ? message.errorMessage : undefined;
 				}
 				return;
 			}
 			if (event.type === 'agent_settled' && !settled) {
 				settled = true;
+				showFailure();
 				if (runningTurns <= 1) {
 					agentActivity = undefined;
 				}
@@ -1186,6 +1199,8 @@ export async function runTurn(session: PiSession, prompt: string, stream: vscode
 			const active = vscode.window.activeChatPanelSessionResource?.toString();
 			if (active !== undefined && resource !== undefined && active === resource) {
 				void session.abort().catch(() => undefined);
+				// After `abort`, which marks the turn as stopped: the wait must not end in another try.
+				turn.recovery?.stop();
 			}
 		});
 
@@ -1301,6 +1316,8 @@ export interface TurnHolder {
 	chatKey?: string;
 	/** What this chat's turn is doing this instant, as its tool's progress line says it. */
 	activity?: string;
+	/** The backup standing in for this chat's model, and its wait for the connection. */
+	recovery?: ChatRecovery;
 }
 
 /** The chats answering now, by their turn: the Tasks block lists them when several answer at once. */
@@ -1430,6 +1447,34 @@ export function chatModelExtension(): PiInlineExtension {
 			void pi.on('model_select', event => { publish(event.model); });
 		},
 	};
+}
+
+/** Says in the chat what `chat-recovery.ts` did to keep the answer going. */
+function showRecovery(stream: vscode.ChatResponseStream | undefined, notice: RecoveryNotice): void {
+	if (notice.kind === 'waiting') {
+		stream?.markdown(`\n\n${vscode.l10n.t('> No connection. PiCode will carry on by itself when it comes back.')}\n\n`);
+		return;
+	}
+	if (notice.kind === 'back') {
+		stream?.markdown(`\n\n${vscode.l10n.t('> The connection is back. PiCode is carrying on.')}\n\n`);
+		return;
+	}
+	const said = notice.unreachable
+		? vscode.l10n.t('> {0} can’t be reached right now, so {1} is carrying on.', notice.from, notice.to)
+		: vscode.l10n.t('> {0} couldn’t answer, so {1} is carrying on. {2}.', notice.from, notice.to, describeFailure(notice));
+	stream?.markdown(`\n\n${said}${notice.pricier ? ` ${vscode.l10n.t('Its messages cost more.')}` : ''}\n\n`);
+}
+
+/** The backup models and the wait for the connection, for one chat. */
+export function recoveryExtension(turn: TurnHolder, log: (line: string) => void): PiInlineExtension {
+	turn.recovery ??= new ChatRecovery();
+	return chatRecoveryExtension(turn.recovery, {
+		backups: () => backupModelRefs(vscode.workspace.getConfiguration().get(BACKUP_MODELS_SETTING)),
+		notify: notice => {
+			log(`chat recovery: ${notice.kind === 'switched' ? `${notice.provider}/${notice.model} -> ${notice.to}` : notice.kind}`);
+			showRecovery(turn.current?.stream, notice);
+		},
+	}) as unknown as PiInlineExtension;
 }
 
 /* ------------------------------------------------------------------ *
@@ -3362,7 +3407,7 @@ export function registerPiAgent(context: vscode.ExtensionContext, deps: AgentDep
 				...(omitUnmanagedGentle ? {
 					extensionsOverride: withoutGentleAi,
 				} : {}),
-				extensionFactories: [...loaded.builtins, pluginMcpExtension(sessionPlugins.servers, line => deps.log(`plugins: ${line}`)) as unknown as PiInlineExtension, permissionExtension(deps.log, chat.turn), usageHeadersExtension(), chatModelExtension(), agentProfilesExtension(chat.key, agentDir) as unknown as PiInlineExtension, planModeExtension(chat.key, { plansDir: plansDirOf(agentDir, plansFallbackRoot), open: file => showChatPlan(chat.key, file), labels: planLabels() }) as unknown as PiInlineExtension, newSessionOfferExtension({ enabled: newSessionOffersEnabled, start: (_title, brief) => startSessionWithBrief(brief), labels: newSessionLabels() }) as unknown as PiInlineExtension, chatStyleExtension() as unknown as PiInlineExtension, askPermissionExtension({ ask: async (title, message, options) => selectAnswerText(await askExtensionInChat(chat.turn, 'select', title, message, options, deps.log)), labels: permissionLabels() }) as unknown as PiInlineExtension, instructionProposalExtension({ enabled: instructionProposalsEnabled, profileDir: () => agentDir, ask: async (title, options) => selectAnswerText(await askExtensionInChat(chat.turn, 'select', title, undefined, options, deps.log)), labels: instructionLabels() }) as unknown as PiInlineExtension, reportChecksExtension({ enabled: () => vscode.workspace.getConfiguration().get<boolean>(REPORT_CHECKS_SETTING, true) }) as unknown as PiInlineExtension, imageGenerationExtension({ imagesDir: path.join(agentDir ?? plansFallbackRoot, 'images') }) as unknown as PiInlineExtension, agentProgressExtension((agents, source) => gentleAgents.publishProgress(agents, chat.key, source), source => gentleAgents.beginProgress(chat.key, source), source => gentleAgents.endProgress(chat.key, source)) as unknown as PiInlineExtension, ...(process.platform === 'win32' ? [computerExtension(chat.turn, deps.log)] : [])],
+				extensionFactories: [...loaded.builtins, pluginMcpExtension(sessionPlugins.servers, line => deps.log(`plugins: ${line}`)) as unknown as PiInlineExtension, permissionExtension(deps.log, chat.turn), usageHeadersExtension(), chatModelExtension(), recoveryExtension(chat.turn, deps.log), agentProfilesExtension(chat.key, agentDir) as unknown as PiInlineExtension, planModeExtension(chat.key, { plansDir: plansDirOf(agentDir, plansFallbackRoot), open: file => showChatPlan(chat.key, file), labels: planLabels() }) as unknown as PiInlineExtension, newSessionOfferExtension({ enabled: newSessionOffersEnabled, start: (_title, brief) => startSessionWithBrief(brief), labels: newSessionLabels() }) as unknown as PiInlineExtension, chatStyleExtension() as unknown as PiInlineExtension, askPermissionExtension({ ask: async (title, message, options) => selectAnswerText(await askExtensionInChat(chat.turn, 'select', title, message, options, deps.log)), labels: permissionLabels() }) as unknown as PiInlineExtension, instructionProposalExtension({ enabled: instructionProposalsEnabled, profileDir: () => agentDir, ask: async (title, options) => selectAnswerText(await askExtensionInChat(chat.turn, 'select', title, undefined, options, deps.log)), labels: instructionLabels() }) as unknown as PiInlineExtension, reportChecksExtension({ enabled: () => vscode.workspace.getConfiguration().get<boolean>(REPORT_CHECKS_SETTING, true) }) as unknown as PiInlineExtension, imageGenerationExtension({ imagesDir: path.join(agentDir ?? plansFallbackRoot, 'images') }) as unknown as PiInlineExtension, agentProgressExtension((agents, source) => gentleAgents.publishProgress(agents, chat.key, source), source => gentleAgents.beginProgress(chat.key, source), source => gentleAgents.endProgress(chat.key, source)) as unknown as PiInlineExtension, ...(process.platform === 'win32' ? [computerExtension(chat.turn, deps.log)] : [])],
 				// PiCode's own skills (`skills/`), next to the profile's; `out/` is one level down.
 				additionalSkillPaths: [...bundledSkillPaths(path.join(__dirname, '..')), ...sessionPlugins.skillPaths],
 				// The editor has no terminal for git or npm to write to or ask a password in: their
@@ -3790,9 +3835,13 @@ const handler: vscode.ChatRequestHandler = async (request, _context, stream, tok
 				// closes.
 				if (selected !== undefined) {
 					const model = chat.services?.modelRuntime.getModel(selected.providerId, selected.modelId);
-					if (model !== undefined && chat.session.model !== model) {
+					const chosen = `${selected.providerId}/${selected.modelId}`;
+					const current = chat.session.model;
+					// A backup that took over keeps answering for a while (`chat-recovery.ts`).
+					const standIn = current !== undefined && chat.turn.recovery?.standIn(chosen, `${current.provider}/${current.id}`) === true;
+					if (model !== undefined && current !== model && !standIn) {
 						const entries = chat.session.sessionManager?.getBranch?.() ?? [];
-						if (!await confirmModelSwitch(entries, `${selected.providerId}/${selected.modelId}`)) {
+						if (chat.turn.recovery?.returningTo(chosen) !== true && !await confirmModelSwitch(entries, chosen)) {
 							stream.markdown(vscode.l10n.t('Nothing was sent. Pick the AI you were using and send your message again.'));
 							return {};
 						}
