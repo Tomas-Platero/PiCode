@@ -7,12 +7,14 @@ import './media/picodeMcpSection.css';
 import { $ } from '../../../../base/browser/dom.js';
 import * as DOM from '../../../../base/browser/dom.js';
 import { Button } from '../../../../base/browser/ui/button/button.js';
+import { skeletonBlock } from './picodeSkeleton.js';
 import { createServiceLogo, displayNameOf } from './picodeServiceLogo.js';
 import { Codicon } from '../../../../base/common/codicons.js';
 import { Action } from '../../../../base/common/actions.js';
 import { IContextMenuService } from '../../../../platform/contextview/browser/contextView.js';
 import { Emitter } from '../../../../base/common/event.js';
-import { Disposable, DisposableStore } from '../../../../base/common/lifecycle.js';
+import { disposableTimeout } from '../../../../base/common/async.js';
+import { Disposable, DisposableStore, MutableDisposable } from '../../../../base/common/lifecycle.js';
 import { localize } from '../../../../nls.js';
 import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
 import { ICommandService } from '../../../../platform/commands/common/commands.js';
@@ -105,6 +107,10 @@ export class PicodeMcpServersWidget extends Disposable {
 	private readonly root: HTMLElement;
 	private readonly count: HTMLElement;
 	private readonly rowsContainer: HTMLElement;
+	/** The agent has said which servers there are; until then, none on screen does not mean none. */
+	private answered = false;
+	private retries = 0;
+	private readonly retry = this._register(new MutableDisposable());
 	/** The buttons of the rows on screen; cleared and refilled on every render. */
 	private readonly rowDisposables = this._register(new DisposableStore());
 	/** Guards a slow status answer against a newer render. */
@@ -159,6 +165,11 @@ export class PicodeMcpServersWidget extends Disposable {
 		this.render();
 	}
 
+	/** Whether the list is still on its way. */
+	get loading(): boolean {
+		return !this.answered && this.retries < 4;
+	}
+
 	/** How many servers there are, how many are working, and how many the page shows now. */
 	get counts(): { readonly total: number; readonly working: number; readonly shown: number } {
 		const rows = this.rows();
@@ -189,6 +200,7 @@ export class PicodeMcpServersWidget extends Disposable {
 		const states = new Map<string, IMcpServerState>();
 		try {
 			const data = await this.commandService.executeCommand<IStatusDataSlice>(STATUS_DATA_COMMAND);
+			this.answered ||= data !== undefined;
 			for (const server of data?.mcpServers ?? []) {
 				// An app has its own card above.
 				if (server.origin === 'app') {
@@ -205,6 +217,10 @@ export class PicodeMcpServersWidget extends Disposable {
 		}
 		this.declared = declared;
 		this.states = states;
+		// Usually the agent is still starting: look again a few times.
+		if (!this.answered && this.retries++ < 3) {
+			this.retry.value = disposableTimeout(() => void this.refresh(), 5000);
+		}
 		this.render();
 		this._onDidChange.fire();
 	}
@@ -247,7 +263,12 @@ export class PicodeMcpServersWidget extends Disposable {
 		this.rowDisposables.clear();
 		DOM.clearNode(this.rowsContainer);
 		const rows = this.shown(this.rows());
-		this.count.textContent = String(rows.length);
+		this.count.textContent = this.loading ? '' : String(rows.length);
+		if (this.loading && rows.length === 0) {
+			for (let index = 0; index < 3; index++) {
+				skeletonBlock(this.rowsContainer, '50px');
+			}
+		}
 		for (const row of rows) {
 			this.rowsContainer.appendChild(this.renderRow(row));
 		}

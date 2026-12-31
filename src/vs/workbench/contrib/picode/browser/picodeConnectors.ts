@@ -133,6 +133,7 @@ class PicodeConnectorsEditor extends EditorPane {
 	private readonly keepServersInView = this._register(new MutableDisposable());
 	private search!: HTMLInputElement;
 	private stats!: HTMLElement;
+	private toolbar!: HTMLElement;
 	private filters!: HTMLElement;
 	/** The chip picked under the search: everything, the connected apps, or one category. */
 	private filter: string = 'all';
@@ -206,7 +207,7 @@ class PicodeConnectorsEditor extends EditorPane {
 		append(titles, $('p.picode-connectors-subtitle')).textContent = localize('picode.connectors.subtitle', "Connect PiCode to the apps you use. They work from your next message.");
 		this.stats = append(header, $('.picode-page-stats'));
 		// Search and filters stay at the top while the list scrolls under them.
-		const toolbar = append(page, $('.picode-connectors-toolbar'));
+		const toolbar = this.toolbar = append(page, $('.picode-connectors-toolbar'));
 		const searchBox = append(toolbar, $('.picode-connectors-search'));
 		append(searchBox, $(`span${ThemeIcon.asCSSSelector(Codicon.search)}`));
 		const searchLabel = localize('picode.connectors.search', "Search apps");
@@ -418,6 +419,8 @@ class PicodeConnectorsEditor extends EditorPane {
 			this.root.querySelector<HTMLButtonElement>(`button[data-connector="${CSS.escape(focused)}"]`)?.focus();
 		}
 		if (this.keepServersInView.value) {
+			// Clear of the search and filters pinned on top, however many lines they take.
+			this.servers.element.style.scrollMarginTop = `${this.toolbar.offsetHeight}px`;
 			this.servers.element.scrollIntoView({ block: 'start' });
 		}
 	}
@@ -433,7 +436,9 @@ class PicodeConnectorsEditor extends EditorPane {
 		const { total, shown } = this.servers.counts;
 		const element = this.servers.element;
 		// Looking for something else, or at what is connected, an empty block is noise.
-		element.classList.toggle('hidden', !this.showsServers || (shown === 0 && (!!query || this.filter === 'connected')));
+		// The same while the list is on its way, unless the servers are what was asked for.
+		const loading = this.servers.loading && this.filter !== 'servers' && !this.keepServersInView.value;
+		element.classList.toggle('hidden', !this.showsServers || (shown === 0 && (!!query || this.filter === 'connected' || loading)));
 		const next = total === 0 && !this.keepServersInView.value ? null : this.content;
 		if (element.nextElementSibling !== next) {
 			this.content.parentElement!.insertBefore(element, next);
@@ -472,7 +477,7 @@ class PicodeConnectorsEditor extends EditorPane {
 			const button = append(this.filters, $('button.picode-connectors-chip', { type: 'button', 'aria-pressed': String(chip.id === this.filter) })) as HTMLButtonElement;
 			button.classList.toggle('active', chip.id === this.filter);
 			append(button, $('span')).textContent = chip.label;
-			append(button, $('span.count')).textContent = String(chip.count);
+			append(button, $('span.count')).textContent = chip.id === 'servers' && chip.count === 0 && this.servers.loading ? '' : String(chip.count);
 			this.cardStore.add(addDisposableListener(button, EventType.CLICK, () => {
 				this.filter = chip.id;
 				this.draw();

@@ -52,7 +52,7 @@
 	gap: 12px;
 	margin: 0 -8px;
 	padding: 18px 8px 14px;
-	background: linear-gradient(var(--vscode-editor-background) 82%, transparent);
+	background: linear-gradient(var(--vscode-editor-background) calc(100% - 12px), transparent);
 }
 
 .picode-connectors-search {

@@ -9,8 +9,6 @@
    switch. Everything else lives behind the three-dot menu. */
 
 .picode-mcp-section {
-	/* Opened straight here, the heading stays clear of the page's pinned search and filters. */
-	scroll-margin-top: 130px;
 	margin-bottom: 10px;
 }
 
@@ -227,13 +225,19 @@
 	transform: translateX(16px);
 }
 
-/* Beside the chat the page can be narrow: the state goes under the name. */
+/* Beside the chat the page can be narrow: the columns close up, and then the state goes under the name. */
 @container picode-connectors-page (max-width: 620px) {
 	.picode-mcp-intro {
 		flex-direction: column;
 		align-items: flex-start;
 	}
 
+	.picode-mcp-card {
+		grid-template-columns: minmax(0, 1fr) auto auto;
+	}
+}
+
+@container picode-connectors-page (max-width: 440px) {
 	.picode-mcp-card {
 		grid-template-columns: minmax(0, 1fr) auto;
 	}
