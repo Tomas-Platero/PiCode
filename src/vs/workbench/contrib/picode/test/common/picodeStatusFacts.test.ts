@@ -24,6 +24,11 @@ test('the model of the chat wins over the default one, without its provider', ()
 	assert.equal(facts({ defaultModel: 'gpt' }).model.text, 'gpt');
 });
 
+test('the card names the model the chat shows, even with none saved', () => {
+	assert.deepEqual(facts({}, { chatModel: 'Main model' }).model, { tone: 'ok', kind: 'model', text: 'Main model' });
+	assert.equal(facts({ model: 'omni/v4' }, { chatModel: 'A/B model' }).model.text, 'A/B model');
+});
+
 test('usage says the window that runs out first', () => {
 	const windows = [{ usedPercent: 12 }, { usedPercent: 41.6 }];
 	assert.deepEqual(facts({ subscription: { windows, limitReached: false } }).usage, { tone: 'ok', kind: 'used', count: 42 });

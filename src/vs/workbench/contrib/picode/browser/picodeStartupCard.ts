@@ -21,6 +21,7 @@ import { IStatusbarEntry, IStatusbarEntryAccessor, IStatusbarService, StatusbarA
 import { IsAuxiliaryWindowContext } from '../../../common/contextkeys.js';
 import { registerWorkbenchContribution2, WorkbenchPhase, type IWorkbenchContribution } from '../../../common/contributions.js';
 import { IWorkbenchLayoutService } from '../../../services/layout/browser/layoutService.js';
+import { IChatWidgetService } from '../../chat/browser/chat.js';
 import { AICustomizationManagementSection } from '../../chat/common/aiCustomizationWorkspaceService.js';
 import { IExtensionsWorkbenchService } from '../../extensions/common/extensions.js';
 import { statusFacts, type IStatusFact, type IStatusReading, type StatusFactId } from '../common/picodeStatusFacts.js';
@@ -210,9 +211,14 @@ class PicodeStartupCardContribution extends Disposable implements IWorkbenchCont
 			return;
 		}
 		const facts = this.instantiationService.invokeFunction(accessor => {
+			const chats = accessor.get(IChatWidgetService);
+			const chatModel = [chats.lastFocusedWidget, ...chats.getAllWidgets()]
+				.map(widget => widget?.input.selectedLanguageModel.get()?.metadata.name)
+				.find(name => !!name);
 			const syncStatus = accessor.get(IUserDataSyncService).status;
 			return statusFacts({
 				reading,
+				chatModel,
 				sync: !accessor.get(IUserDataSyncEnablementService).isEnabled() ? 'off'
 					: syncStatus === SyncStatus.Syncing ? 'syncing'
 						: syncStatus === SyncStatus.HasConflicts ? 'attention' : 'synced',

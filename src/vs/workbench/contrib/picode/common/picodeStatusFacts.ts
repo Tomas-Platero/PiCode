@@ -38,6 +38,8 @@ export interface IStatusReading {
 
 export interface IStatusSources {
 	readonly reading: IStatusReading;
+	/** The model the chat has picked, by the name the chat shows. */
+	readonly chatModel?: string;
 	readonly sync: 'off' | 'syncing' | 'synced' | 'attention';
 	/** What the editor's own updater says, already read by `editorPartState`. */
 	readonly editor: string;
@@ -49,11 +51,12 @@ export function shortModelName(model: string): string {
 	return model.slice(model.lastIndexOf('/') + 1) || model;
 }
 
-export function statusFacts({ reading, sync, editor, outdatedExtensions }: IStatusSources): IStatusFact[] {
+export function statusFacts({ reading, chatModel, sync, editor, outdatedExtensions }: IStatusSources): IStatusFact[] {
 	const facts: IStatusFact[] = [];
 
-	const model = reading.model ?? reading.defaultModel;
-	facts.push(model ? { id: 'model', tone: 'ok', kind: 'model', text: shortModelName(model) } : { id: 'model', tone: 'attention', kind: 'modelMissing' });
+	const saved = reading.model ?? reading.defaultModel;
+	const model = chatModel ?? (saved && shortModelName(saved));
+	facts.push(model ? { id: 'model', tone: 'ok', kind: 'model', text: model } : { id: 'model', tone: 'attention', kind: 'modelMissing' });
 
 	// Only plans with a meter have a figure; without one there is no row.
 	const usage = reading.subscription;
