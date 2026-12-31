@@ -88,11 +88,14 @@ test('the answer to a host action is accepted only with an id and a yes or no', 
 
 test('the answer to an editor prompt is accepted only with an id and a yes or no', () => {
 	assert.deepEqual(parseControllerMessage({ type: 'editor_prompt_result', id: 'e1', ok: true }), { type: 'editor_prompt_result', id: 'e1', ok: true });
+	assert.deepEqual(parseControllerMessage({ type: 'editor_chat_result', id: 'c1', result: { cost: 1 } }), { type: 'editor_chat_result', id: 'c1', result: { cost: 1 } });
 	for (const bad of [
 		{ type: 'editor_prompt_result', id: 'e1', ok: 'yes' },
 		{ type: 'editor_prompt_result', id: '', ok: true },
 		{ type: 'editor_prompt_result', id: 'x'.repeat(65), ok: false },
 		{ type: 'editor_prompt_result', ok: true },
+		{ type: 'editor_chat_result', id: '', result: true },
+		{ type: 'editor_chat_result', result: true },
 	]) {
 		assert.equal(parseControllerMessage(bad), undefined, JSON.stringify(bad));
 	}

@@ -9,7 +9,7 @@ import { ipcRenderer } from '../../../../base/parts/sandbox/electron-browser/glo
 import { CommandsRegistry, ICommandService } from '../../../../platform/commands/common/commands.js';
 import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase } from '../../../common/contributions.js';
 import { MobileBridgeState, sameFiles } from '../common/picodeMobileState.js';
-import { mobileEditorPromptResult, mobilePhoneFiles, mobilePromptPhoneSession, mobileState, onMobileEditorPlan, onMobileEditorPrompt, onMobileState } from './picodeMobileIpc.js';
+import { mobileEditorChatResult, mobileEditorPromptResult, mobilePhoneFiles, mobilePromptPhoneSession, mobileState, onMobileEditorChat, onMobileEditorPlan, onMobileEditorPrompt, onMobileState } from './picodeMobileIpc.js';
 
 /**
  * Keeps the phone bridge and the chats of this window from writing to the same conversation.
@@ -63,6 +63,13 @@ class PicodeMobileSync extends Disposable implements IWorkbenchContribution {
 			this.commandService.executeCommand<boolean>('picode.agent.sendToChatByTranscript', request.file, request.message).then(sent => {
 				return mobileEditorPromptResult(request.id, sent === true);
 			}, () => mobileEditorPromptResult(request.id, false));
+		}));
+		// A rename from the phone, or the usage it shows, for a conversation a PiCode chat owns.
+		this._register(onMobileEditorChat(request => {
+			const asked = request.name === undefined
+				? this.commandService.executeCommand<unknown>('picode.agent.statsByTranscript', request.file)
+				: this.commandService.executeCommand<unknown>('picode.agent.renameByTranscript', request.file, request.name);
+			asked.then(result => mobileEditorChatResult(request.id, result), () => mobileEditorChatResult(request.id, undefined));
 		}));
 		// Plan mode toggled from the phone on a conversation a PiCode chat owns.
 		this._register(onMobileEditorPlan(request => {

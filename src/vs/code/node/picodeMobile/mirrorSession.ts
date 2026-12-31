@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import { closeSync, openSync, readSync, statSync } from 'node:fs';
+import { chatNameOf, chatStatsOf, type EditorChatCall } from './editorChat.js';
 import { shortenTitle, textOf } from './history.js';
 import { isObject, type JsonObject, type SessionInfo } from './protocol.js';
 import type { BridgeSession, LoggedEvent, SessionProcess, Subscription } from './session.js';
@@ -11,6 +12,12 @@ import { unref } from './unref.js';
 
 /** What a phone is told when a message could not be handed to the PiCode chat that owns the conversation. */
 export const MIRROR_READ_ONLY = 'Could not hand that message to PiCode on your computer. Try again.';
+
+/** What a phone is told when the PiCode chat that owns the conversation did not take a rename. */
+export const MIRROR_NOT_RENAMED = 'PiCode could not rename this chat on your computer. Try again.';
+
+/** What a phone is told when the PiCode chat that owns the conversation has no usage to show yet. */
+export const MIRROR_NO_STATS = 'PiCode has no usage for this chat yet.';
 
 export interface MirrorSessionOptions {
 	id: string;
@@ -23,6 +30,8 @@ export interface MirrorSessionOptions {
 	pollMs?: number;
 	/** Hands the message to the PiCode chat that holds the transcript. False when none took it. */
 	onPrompt?(text: string): Promise<boolean>;
+	/** Asks the PiCode chat that holds the transcript something about it. `undefined` when none answered. */
+	onChat?(call: EditorChatCall): Promise<unknown>;
 	/** Called when the name changes, so devices that are not attached still hear about it. */
 	onInfoChange?(session: BridgeSession): void;
 }
@@ -30,7 +39,7 @@ export interface MirrorSessionOptions {
 /**
 * A read-only view of a conversation open in a PiCode chat. It never starts pi and never writes
 * to the transcript: it answers `get_messages` from the records already there, tails the file for
-* new `message` records, and refuses every command that would change the conversation.
+* new `message` records, and hands prompts, renames and usage to that chat. Everything else is refused.
 */
 export class MirrorSession implements BridgeSession {
 	readonly id: string;
@@ -49,6 +58,7 @@ export class MirrorSession implements BridgeSession {
 	private readonly logLimit: number;
 	private readonly pollMs: number;
 	private readonly onPrompt?: (text: string) => Promise<boolean>;
+	private readonly onChat?: (call: EditorChatCall) => Promise<unknown>;
 	private readonly onInfoChange?: (session: BridgeSession) => void;
 	private readonly log: LoggedEvent[] = [];
 	private readonly listeners = new Set<(entry: LoggedEvent) => void>();
@@ -81,6 +91,7 @@ export class MirrorSession implements BridgeSession {
 		this.logLimit = options.logLimit ?? 5_000;
 		this.pollMs = options.pollMs ?? 700;
 		this.onPrompt = options.onPrompt;
+		this.onChat = options.onChat;
 		this.onInfoChange = options.onInfoChange;
 		this.proc = this.makeProcess();
 	}
@@ -105,6 +116,16 @@ export class MirrorSession implements BridgeSession {
 					});
 					return { type: 'response', command: type, success: false, error: MIRROR_READ_ONLY };
 				}
+				if (type === 'set_session_name') {
+					// The chat writes the name in its transcript, and the tail brings it back here.
+					const name = chatNameOf(command.name);
+					const renamed = name !== undefined && await this.askChat({ kind: 'rename', name }) === true;
+					return { type: 'response', command: type, success: renamed, ...(renamed ? {} : { error: MIRROR_NOT_RENAMED }) };
+				}
+				if (type === 'get_session_stats') {
+					const data = chatStatsOf(await this.askChat({ kind: 'stats' }));
+					return { type: 'response', command: type, success: data !== undefined, ...(data === undefined ? { error: MIRROR_NO_STATS } : { data }) };
+				}
 				return { type: 'response', command: type, success: false, error: MIRROR_READ_ONLY };
 			},
 			write: (_record: JsonObject): void => { },
@@ -116,6 +137,10 @@ export class MirrorSession implements BridgeSession {
 				}
 			},
 		};
+	}
+
+	private async askChat(call: EditorChatCall): Promise<unknown> {
+		return this.onChat?.(call).catch(() => undefined);
 	}
 
 	start(): void {

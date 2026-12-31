@@ -67,6 +67,8 @@ export function runBridgeChild(channel: ChildChannel, exit: () => void, deps: Br
 	let nextEditorPrompt = 1;
 	const editorPlans = new Map<string, (ok: boolean) => void>();
 	let nextEditorPlan = 1;
+	const editorChats = new Map<string, (result: unknown) => void>();
+	let nextEditorChat = 1;
 	let stopWatchingSessions: (() => void) | undefined;
 	let starting = false;
 	let stopping = false;
@@ -133,6 +135,13 @@ export function runBridgeChild(channel: ChildChannel, exit: () => void, deps: Br
 					unref(timer);
 					editorPlans.set(id, ok => { clearTimeout(timer); resolve(ok); });
 					channel.send({ type: 'editor_plan', id, file, on });
+				}),
+				askEditorChat: (file, call) => new Promise<unknown>(resolve => {
+					const id = `c${nextEditorChat++}`;
+					const timer = setTimeout(() => { editorChats.delete(id); resolve(undefined); }, 8_000);
+					unref(timer);
+					editorChats.set(id, result => { clearTimeout(timer); resolve(result); });
+					channel.send({ type: 'editor_chat', id, file, call });
 				}),
 			});
 			manager.setHeld(heldFiles);
@@ -310,6 +319,10 @@ export function runBridgeChild(channel: ChildChannel, exit: () => void, deps: Br
 			const settle = editorPlans.get(message.id);
 			editorPlans.delete(message.id);
 			settle?.(message.ok);
+		} else if (message?.type === 'editor_chat_result') {
+			const settle = editorChats.get(message.id);
+			editorChats.delete(message.id);
+			settle?.(message.result);
 		} else if (message?.type === 'shared_settings') {
 			sharedSettings = normalizeSharedSettings(message.settings);
 			server?.pushSharedSettings();

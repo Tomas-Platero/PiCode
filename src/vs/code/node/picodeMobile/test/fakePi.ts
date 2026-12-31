@@ -25,7 +25,12 @@ function providerReady(): boolean {
 	return at < 0 || existsSync(process.argv[at + 1]);
 }
 
+/** Set by `fork`, `clone` and `new_session`: like pi, the process moves on to another transcript. */
+let movedTo: { file: string; name?: string } | undefined;
+let moves = 0;
+
 function sessionFile(): string | undefined {
+	if (movedTo !== undefined) return movedTo.file;
 	const at = process.argv.indexOf('--session-file');
 	return at < 0 ? undefined : process.argv[at + 1];
 }
@@ -40,12 +45,23 @@ function handle(line: string) {
 		case 'get_state': {
 			// `--provider-file <path>`: pi reports its placeholder model until that file exists, like a profile with no provider yet.
 			const file = sessionFile();
-			respond(msg, { model: providerReady() ? { id: 'fake', provider: 'fake-provider' } : { id: 'unknown', provider: 'unknown' }, isStreaming: false, ...(file === undefined ? {} : { sessionFile: file, sessionId: 'fake-session' }) });
+			respond(msg, { model: providerReady() ? { id: 'fake', provider: 'fake-provider' } : { id: 'unknown', provider: 'unknown' }, isStreaming: false, ...(file === undefined ? {} : { sessionFile: file, sessionId: 'fake-session' }), ...(movedTo?.name === undefined ? {} : { sessionName: movedTo.name }) });
 			break;
 		}
 		case 'set_session_name':
 			respond(msg);
 			break;
+		case 'fork':
+		case 'clone':
+		case 'new_session': {
+			const cancelled = msg.entryId === 'cancel';
+			const file = sessionFile();
+			if (!cancelled && file !== undefined) {
+				movedTo = { file: file.replace(/(-moved\d+)?\.jsonl$/, `-moved${++moves}.jsonl`), ...(msg.type === 'new_session' ? {} : { name: 'Copied name' }) };
+			}
+			respond(msg, { cancelled });
+			break;
+		}
 		case 'prompt':
 			respond(msg, { disposition: 'started' });
 			out({ type: 'agent_start' });

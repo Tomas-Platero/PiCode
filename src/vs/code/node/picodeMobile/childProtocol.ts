@@ -10,6 +10,7 @@
  */
 
 import { type IssuesCall, type MobileConnectorsSnapshot, parseConnectorsSnapshot } from './connectors.js';
+import type { EditorChatCall } from './editorChat.js';
 import type { HostAction } from './protocol.js';
 import { normalizeSharedSettings, type MobileSharedSettings } from './sharedSettings.js';
 import { parseTasksSnapshot, type MobileTasksSnapshot } from './tasks.js';
@@ -89,7 +90,9 @@ export type ControllerMessage =
 	/** The answer to an `editor_prompt`: whether the open PiCode chat took the phone's message. */
 	| { readonly type: 'editor_prompt_result'; readonly id: string; readonly ok: boolean }
 	/** The answer to an `editor_plan`: whether an open PiCode chat toggled plan mode. */
-	| { readonly type: 'editor_plan_result'; readonly id: string; readonly ok: boolean };
+	| { readonly type: 'editor_plan_result'; readonly id: string; readonly ok: boolean }
+	/** The answer to an `editor_chat`, as the chat gave it: whoever asked checks it. */
+	| { readonly type: 'editor_chat_result'; readonly id: string; readonly result: unknown };
 
 export type ChildMessage =
 	| { readonly type: 'listening'; readonly port: number; readonly fingerprint: string }
@@ -108,6 +111,8 @@ export type ChildMessage =
 	| { readonly type: 'editor_prompt'; readonly id: string; readonly file: string; readonly message: string }
 	/** The phone toggled plan mode on a conversation a PiCode chat owns: the window updates that chat. */
 	| { readonly type: 'editor_plan'; readonly id: string; readonly file: string; readonly on: boolean }
+	/** The phone renamed a conversation a PiCode chat owns, or wants its usage: the window asks that chat. */
+	| { readonly type: 'editor_chat'; readonly id: string; readonly file: string; readonly call: EditorChatCall }
 	| { readonly type: 'reply'; readonly id: string; readonly ok: true; readonly result: ChildResult }
 	| { readonly type: 'reply'; readonly id: string; readonly ok: false; readonly error: string };
 
@@ -165,6 +170,9 @@ export function parseControllerMessage(value: unknown): ControllerMessage | unde
 	}
 	if (m['type'] === 'editor_plan_result' && typeof m['id'] === 'string' && m['id'].length > 0 && m['id'].length <= 64 && typeof m['ok'] === 'boolean') {
 		return { type: 'editor_plan_result', id: m['id'], ok: m['ok'] };
+	}
+	if (m['type'] === 'editor_chat_result' && typeof m['id'] === 'string' && m['id'].length > 0 && m['id'].length <= 64) {
+		return { type: 'editor_chat_result', id: m['id'], result: m['result'] };
 	}
 	if (m['type'] === 'shared_settings' && typeof m['settings'] === 'object' && m['settings'] !== null) {
 		return { type: 'shared_settings', settings: normalizeSharedSettings(m['settings']) };

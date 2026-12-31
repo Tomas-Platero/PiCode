@@ -238,6 +238,23 @@ test('a host action with no handler, or a handler that fails, answers no', async
 	assert.deepEqual(children[0].sent.at(-1), { type: 'host_action_result', id: 'h2', handled: false });
 });
 
+test('what a PiCode chat is asked reaches the handler; without one, or when it fails, the bridge hears nothing came back', async () => {
+	const { supervisor, children } = setup();
+	supervisor.start(config);
+	say(children[0], { type: 'listening', port: 8787, fingerprint: 'ab' });
+	const call = { kind: 'rename', name: 'New name' } as const;
+	say(children[0], { type: 'editor_chat', id: 'c1', file: 'a.jsonl', call });
+	assert.deepEqual(children[0].sent.at(-1), { type: 'editor_chat_result', id: 'c1', result: undefined });
+	supervisor.onEditorChat(async (file, asked) => ({ file, asked }));
+	say(children[0], { type: 'editor_chat', id: 'c2', file: 'a.jsonl', call });
+	await new Promise(resolve => setTimeout(resolve, 10));
+	assert.deepEqual(children[0].sent.at(-1), { type: 'editor_chat_result', id: 'c2', result: { file: 'a.jsonl', asked: call } });
+	supervisor.onEditorChat(async () => { throw new Error('no window'); });
+	say(children[0], { type: 'editor_chat', id: 'c3', file: 'a.jsonl', call });
+	await new Promise(resolve => setTimeout(resolve, 10));
+	assert.deepEqual(children[0].sent.at(-1), { type: 'editor_chat_result', id: 'c3', result: undefined });
+});
+
 test('issues are read by the one handler; without it the bridge hears there is no window', async () => {
 	const { supervisor, children } = setup();
 	supervisor.start(config);
