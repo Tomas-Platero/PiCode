@@ -4446,5 +4446,17 @@
 	"picodeAutoArchiveNever": "Nigdy",
 	"picodeAutoArchiveDays": "Po {0} dniach",
 	"picodeChatSoundSetting": "Odtwarzaj dźwięk",
-	"picodeChatSoundDesc": "Krótki dźwięk, gdy PiCode skończy lub czeka na ciebie."
+	"picodeChatSoundDesc": "Krótki dźwięk, gdy PiCode skończy lub czeka na ciebie.",
+	"picodeChatSoundStyle": "Dźwięk",
+	"picodeChatSoundStyleDesc": "Wybierz dźwięk, który rozpoznasz. Usłyszysz go przy wyborze, a gdy PiCode będzie cię potrzebować, zabrzmi jego druga wersja.",
+	"picodeChatSoundBell": "Dzwonek",
+	"picodeChatSoundBellDesc": "Dwie wznoszące się nuty, czyste i krótkie.",
+	"picodeChatSoundWood": "Drewno",
+	"picodeChatSoundWoodDesc": "Ciepły i suchy, jak marimba.",
+	"picodeChatSoundSoft": "Łagodny",
+	"picodeChatSoundSoftDesc": "Miękki akord, najbardziej dyskretny.",
+	"picodeChatSoundGlass": "Szkło",
+	"picodeChatSoundGlassDesc": "Jasny, słychać go z daleka.",
+	"picodeChatSoundDrop": "Kropla",
+	"picodeChatSoundDropDesc": "Dwa bardzo krótkie bąbelki."
 }

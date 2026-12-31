@@ -4446,5 +4446,17 @@
 	"picodeAutoArchiveNever": "Hiçbir zaman",
 	"picodeAutoArchiveDays": "{0} gün sonra",
 	"picodeChatSoundSetting": "Ses çal",
-	"picodeChatSoundDesc": "PiCode işini bitirdiğinde veya size ihtiyaç duyduğunda kısa bir ses duyarsınız."
+	"picodeChatSoundDesc": "PiCode işini bitirdiğinde veya size ihtiyaç duyduğunda kısa bir ses duyarsınız.",
+	"picodeChatSoundStyle": "Ses",
+	"picodeChatSoundStyleDesc": "Tanıyacağınız sesi seçin. Seçtiğinizde çalar, PiCode size ihtiyaç duyduğunda ise başka bir hâlini duyarsınız.",
+	"picodeChatSoundBell": "Çan",
+	"picodeChatSoundBellDesc": "Yükselen iki nota, net ve kısa.",
+	"picodeChatSoundWood": "Ahşap",
+	"picodeChatSoundWoodDesc": "Marimba gibi sıcak ve kuru.",
+	"picodeChatSoundSoft": "Yumuşak",
+	"picodeChatSoundSoftDesc": "Yuvarlak bir akor, en sakin olanı.",
+	"picodeChatSoundGlass": "Cam",
+	"picodeChatSoundGlassDesc": "Parlak, uzaktan da duyulur.",
+	"picodeChatSoundDrop": "Damla",
+	"picodeChatSoundDropDesc": "Çok kısa iki baloncuk."
 }

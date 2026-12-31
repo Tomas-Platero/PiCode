@@ -4446,5 +4446,17 @@
 	"picodeAutoArchiveNever": "Nikdy",
 	"picodeAutoArchiveDays": "Po {0} dnech",
 	"picodeChatSoundSetting": "Přehrát zvuk",
-	"picodeChatSoundDesc": "Když PiCode skončí nebo vás potřebuje, uslyšíte krátký zvuk."
+	"picodeChatSoundDesc": "Když PiCode skončí nebo vás potřebuje, uslyšíte krátký zvuk.",
+	"picodeChatSoundStyle": "Zvuk",
+	"picodeChatSoundStyleDesc": "Vyberte zvuk, který poznáte. Při výběru si ho poslechnete a má i druhou verzi pro chvíle, kdy vás PiCode potřebuje.",
+	"picodeChatSoundBell": "Zvonek",
+	"picodeChatSoundBellDesc": "Dva stoupající tóny, jasné a krátké.",
+	"picodeChatSoundWood": "Dřevo",
+	"picodeChatSoundWoodDesc": "Teplý a suchý, jako marimba.",
+	"picodeChatSoundSoft": "Jemný",
+	"picodeChatSoundSoftDesc": "Oblý akord, nejnenápadnější ze všech.",
+	"picodeChatSoundGlass": "Sklo",
+	"picodeChatSoundGlassDesc": "Zářivý, je slyšet i z dálky.",
+	"picodeChatSoundDrop": "Kapka",
+	"picodeChatSoundDropDesc": "Dvě krátké bublinky."
 }

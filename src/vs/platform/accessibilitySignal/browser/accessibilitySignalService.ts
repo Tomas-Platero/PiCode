@@ -345,9 +345,14 @@ export class Sound {
 	public static readonly chatUserActionRequired = Sound.register({ fileName: 'chatUserActionRequired.mp3' });
 	public static readonly codeActionTriggered = Sound.register({ fileName: 'codeActionTriggered.mp3' });
 	public static readonly codeActionApplied = Sound.register({ fileName: 'codeActionApplied.mp3' });
-	// PiCode's own (`picodeChatSound.ts`): always the same two, so they can be told apart.
-	public static readonly picodeChatFinished = Sound.register({ fileName: 'picodeChatFinished.mp3' });
-	public static readonly picodeChatNeedsYou = Sound.register({ fileName: 'picodeChatNeedsYou.mp3' });
+	// PiCode's own (`picodeChatSound.ts`): a pair per choice, never picked at random, so they can be told apart.
+	public static readonly picodeChat = {
+		bell: { finished: Sound.register({ fileName: 'picodeChatBellFinished.mp3' }), needsYou: Sound.register({ fileName: 'picodeChatBellNeedsYou.mp3' }) },
+		wood: { finished: Sound.register({ fileName: 'picodeChatWoodFinished.mp3' }), needsYou: Sound.register({ fileName: 'picodeChatWoodNeedsYou.mp3' }) },
+		soft: { finished: Sound.register({ fileName: 'picodeChatSoftFinished.mp3' }), needsYou: Sound.register({ fileName: 'picodeChatSoftNeedsYou.mp3' }) },
+		glass: { finished: Sound.register({ fileName: 'picodeChatGlassFinished.mp3' }), needsYou: Sound.register({ fileName: 'picodeChatGlassNeedsYou.mp3' }) },
+		drop: { finished: Sound.register({ fileName: 'picodeChatDropFinished.mp3' }), needsYou: Sound.register({ fileName: 'picodeChatDropNeedsYou.mp3' }) },
+	};
 
 	private constructor(public readonly fileName: string) { }
 }

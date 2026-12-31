@@ -4446,5 +4446,17 @@
 	"picodeAutoArchiveNever": "しない",
 	"picodeAutoArchiveDays": "{0} 日後",
 	"picodeChatSoundSetting": "サウンドを鳴らす",
-	"picodeChatSoundDesc": "PiCode の作業が終わったときや、あなたの対応が必要なときに短い音で知らせます。"
+	"picodeChatSoundDesc": "PiCode の作業が終わったときや、あなたの対応が必要なときに短い音で知らせます。",
+	"picodeChatSoundStyle": "サウンド",
+	"picodeChatSoundStyleDesc": "聞き分けやすい音を選べます。選ぶとその場で鳴ります。あなたの対応が必要なときは、同じ音色の別のパターンが鳴ります。",
+	"picodeChatSoundBell": "ベル",
+	"picodeChatSoundBellDesc": "短く澄んだ、上がっていく2音。",
+	"picodeChatSoundWood": "ウッド",
+	"picodeChatSoundWoodDesc": "マリンバのような、温かく歯切れのよい音。",
+	"picodeChatSoundSoft": "ソフト",
+	"picodeChatSoundSoftDesc": "丸みのある和音。いちばん控えめです。",
+	"picodeChatSoundGlass": "グラス",
+	"picodeChatSoundGlassDesc": "明るく、離れていても聞こえます。",
+	"picodeChatSoundDrop": "しずく",
+	"picodeChatSoundDropDesc": "ごく短い泡のような2音。"
 }

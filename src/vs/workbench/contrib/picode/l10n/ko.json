@@ -4446,5 +4446,17 @@
 	"picodeAutoArchiveNever": "안 함",
 	"picodeAutoArchiveDays": "{0}일 후",
 	"picodeChatSoundSetting": "소리로 알림",
-	"picodeChatSoundDesc": "PiCode가 작업을 마치거나 확인이 필요할 때 짧은 소리로 알려줘요."
+	"picodeChatSoundDesc": "PiCode가 작업을 마치거나 확인이 필요할 때 짧은 소리로 알려줘요.",
+	"picodeChatSoundStyle": "소리",
+	"picodeChatSoundStyleDesc": "알아듣기 쉬운 소리를 고르세요. 고르면 바로 들려주고, 확인이 필요할 때는 같은 음색의 다른 소리가 나요.",
+	"picodeChatSoundBell": "종",
+	"picodeChatSoundBellDesc": "맑고 짧게 올라가는 두 음.",
+	"picodeChatSoundWood": "나무",
+	"picodeChatSoundWoodDesc": "마림바처럼 따뜻하고 여운이 짧은 소리.",
+	"picodeChatSoundSoft": "부드러움",
+	"picodeChatSoundSoftDesc": "둥근 화음으로, 가장 은은한 소리.",
+	"picodeChatSoundGlass": "유리",
+	"picodeChatSoundGlassDesc": "밝아서 멀리서도 잘 들리는 소리.",
+	"picodeChatSoundDrop": "물방울",
+	"picodeChatSoundDropDesc": "아주 짧은 물방울 소리 두 번."
 }

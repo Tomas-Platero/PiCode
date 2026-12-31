@@ -3,6 +3,7 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
+import { CHAT_SOUND_STYLES } from '../common/picodeChatSoundData.js';
 import { KEEP_RUNNING_SETTING, QUICK_ENTRY_DEFAULT_SHORTCUT, QUICK_ENTRY_SETTING, QUICK_ENTRY_SHORTCUT_SETTING, START_WITH_WINDOWS_SETTING } from '../../../../platform/window/common/picodeQuickEntry.js';
 import { localize } from '../../../../nls.js';
 import { ConfigurationScope, Extensions as ConfigurationExtensions, IConfigurationRegistry } from '../../../../platform/configuration/common/configurationRegistry.js';
@@ -247,6 +248,20 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration).regis
 			enum: ['off', 'windowNotFocused', 'always'],
 			default: 'off',
 			description: localize('picodeChatSoundDesc', "Hear a short sound when PiCode finishes or needs you."),
+		},
+		// Read by `picodeChatSound.ts`.
+		'picode.chat.soundStyle': {
+			type: 'string',
+			enum: [...CHAT_SOUND_STYLES],
+			enumDescriptions: [
+				localize('picodeChatSoundBellDesc', "Two rising notes, clear and short."),
+				localize('picodeChatSoundWoodDesc', "Warm and dry, like a marimba."),
+				localize('picodeChatSoundSoftDesc', "A round chord, the quietest one."),
+				localize('picodeChatSoundGlassDesc', "Bright, heard from further away."),
+				localize('picodeChatSoundDropDesc', "Two very short bubbles."),
+			],
+			default: 'bell',
+			description: localize('picodeChatSoundStyleDesc', "Pick the one you'll recognize. You hear it when you choose it, and it has another version for when PiCode needs you."),
 		},
 		// Read by `electron-browser/picodeKeepAwake.ts`. Machine scope: plugged in or not is this computer's matter.
 		'picode.chat.keepAwake': {

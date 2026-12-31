@@ -4446,5 +4446,17 @@
 	"picodeAutoArchiveNever": "永不",
 	"picodeAutoArchiveDays": "{0} 天後",
 	"picodeChatSoundSetting": "播放提示音",
-	"picodeChatSoundDesc": "PiCode 完成或需要你處理時，會播放一聲短提示音。"
+	"picodeChatSoundDesc": "PiCode 完成或需要你處理時，會播放一聲短提示音。",
+	"picodeChatSoundStyle": "提示音",
+	"picodeChatSoundStyleDesc": "選一個你容易認出的聲音。選取時會播放，PiCode 需要你時會播放它的另一個版本。",
+	"picodeChatSoundBell": "鈴鐺",
+	"picodeChatSoundBellDesc": "兩個上行音，清脆短促。",
+	"picodeChatSoundWood": "木質",
+	"picodeChatSoundWoodDesc": "溫暖俐落，像馬林巴琴。",
+	"picodeChatSoundSoft": "柔和",
+	"picodeChatSoundSoftDesc": "圓潤的和弦，最不打擾人。",
+	"picodeChatSoundGlass": "玻璃",
+	"picodeChatSoundGlassDesc": "明亮，離得遠也聽得到。",
+	"picodeChatSoundDrop": "水滴",
+	"picodeChatSoundDropDesc": "兩聲很短的氣泡音。"
 }

@@ -634,6 +634,7 @@ const CHAT = {
 	confirmClose: localize('picodeChatConfirmCloseSetting', "Confirm before closing an active chat"),
 	archive: localize('picodeAutoArchiveSetting', "Archive inactive chats"),
 	sound: localize('picodeChatSoundSetting', "Play a sound"),
+	soundStyle: localize('picodeChatSoundStyle', "Sound"),
 	notify: localize('picodeExtraNotify', "Notify when a response arrives"),
 	cost: localize('picodePiNoticeCacheMisses', "When a message costs more than usual"),
 	ready: localize('picodePiNoticeCacheWarming', "Keeping the conversation ready"),
@@ -708,6 +709,13 @@ registerPage({
 			{ value: 'off', label: OFF },
 			{ value: 'windowNotFocused', label: localize('picodeExtraUnfocused', "When the window is inactive") },
 			{ value: 'always', label: localize('picodeNewAll', "Always") },
+		] });
+		page.choiceRow<string>({ key: 'picode.chat.soundStyle', name: CHAT.soundStyle, icon: Codicon.music, description: localize('picodeChatSoundStyleDesc', "Pick the one you'll recognize. You hear it when you choose it, and it has another version for when PiCode needs you."), choices: [
+			{ value: 'bell', label: localize('picodeChatSoundBell', "Bell"), description: localize('picodeChatSoundBellDesc', "Two rising notes, clear and short.") },
+			{ value: 'wood', label: localize('picodeChatSoundWood', "Wood"), description: localize('picodeChatSoundWoodDesc', "Warm and dry, like a marimba.") },
+			{ value: 'soft', label: localize('picodeChatSoundSoft', "Soft"), description: localize('picodeChatSoundSoftDesc', "A round chord, the quietest one.") },
+			{ value: 'glass', label: localize('picodeChatSoundGlass', "Glass"), description: localize('picodeChatSoundGlassDesc', "Bright, heard from further away.") },
+			{ value: 'drop', label: localize('picodeChatSoundDrop', "Drop"), description: localize('picodeChatSoundDropDesc', "Two very short bubbles.") },
 		] });
 		page.switchRow({ key: 'picode.pi.notices.cacheMisses', name: CHAT.cost, icon: Codicon.creditCard, description: localize('picodePiNoticeCacheMissesDesc', "Let you know when PiCode couldn't reuse what it had already sent, so the message cost more.") });
 		page.switchRow({ key: 'picode.pi.notices.cacheWarming', name: CHAT.ready, icon: Codicon.history, description: localize('picodePiNoticeCacheWarmingDesc', "Show what it costs when PiCode refreshes the conversation so your next message stays cheap.") });

@@ -376,7 +376,7 @@ Si algo cambia en el proyecto, se actualiza la frase o se añade una nueva, pero
 
 * **Títulos y resúmenes con otro modelo:** se elige en *Settings › Your agent*. Si ese modelo falla, el resumen lo escribe el del chat; nunca se pierde.
 * **Archivar no es borrar:** los chats sin usar pasan al archivo tras los días elegidos. Los fijados, abiertos o en marcha se quedan, y cualquiera se recupera; si escribes en uno, vuelve solo.
-* **Un sonido** cuando PiCode termina o necesita a la persona, también en los chats que no están a la vista.
+* **Un sonido** cuando PiCode termina o necesita a la persona, también en los chats que no están a la vista. Se elige entre cinco (*"deja que ese sonido se pueda cambiar"*); de serie, la campanita.
 * **Los tres vienen apagados.** Detalle: [`docs/AJUSTES.md`](docs/AJUSTES.md), S24.
 
 ---

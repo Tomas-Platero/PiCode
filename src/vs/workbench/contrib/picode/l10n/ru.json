@@ -4446,5 +4446,17 @@
 	"picodeAutoArchiveNever": "Никогда",
 	"picodeAutoArchiveDays": "Через {0} дн.",
 	"picodeChatSoundSetting": "Воспроизводить звук",
-	"picodeChatSoundDesc": "Короткий звук, когда PiCode закончил или ему нужно ваше участие."
+	"picodeChatSoundDesc": "Короткий звук, когда PiCode закончил или ему нужно ваше участие.",
+	"picodeChatSoundStyle": "Звук",
+	"picodeChatSoundStyleDesc": "Выберите звук, который легко узнать. Он прозвучит при выборе, а когда понадобится ваше участие, сыграет другой его вариант.",
+	"picodeChatSoundBell": "Колокольчик",
+	"picodeChatSoundBellDesc": "Две восходящие ноты, ясные и короткие.",
+	"picodeChatSoundWood": "Дерево",
+	"picodeChatSoundWoodDesc": "Тёплый и сухой, как маримба.",
+	"picodeChatSoundSoft": "Мягкий",
+	"picodeChatSoundSoftDesc": "Округлый аккорд, самый ненавязчивый.",
+	"picodeChatSoundGlass": "Стекло",
+	"picodeChatSoundGlassDesc": "Звонкий, слышен издалека.",
+	"picodeChatSoundDrop": "Капля",
+	"picodeChatSoundDropDesc": "Два очень коротких пузырька."
 }

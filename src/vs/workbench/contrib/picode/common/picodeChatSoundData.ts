@@ -6,6 +6,15 @@
 /** When a chat makes a sound: never, only with the window in the background, or always. */
 export const CHAT_SOUND_SETTING = 'picode.chat.sound';
 
+/** Which sound it is; each one has its own version for finishing and for needing the person. */
+export const CHAT_SOUND_STYLE_SETTING = 'picode.chat.soundStyle';
+export const CHAT_SOUND_STYLES = ['bell', 'wood', 'soft', 'glass', 'drop'] as const;
+export type PicodeChatSoundStyle = typeof CHAT_SOUND_STYLES[number];
+
+export function chatSoundStyle(stored: unknown): PicodeChatSoundStyle {
+	return CHAT_SOUND_STYLES.find(style => style === stored) ?? 'bell';
+}
+
 export type PicodeChatMoment = 'finished' | 'needsYou';
 
 export interface PicodeChatProgress {

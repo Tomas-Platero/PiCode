@@ -11,7 +11,7 @@ import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase 
 import { IHostService } from '../../../services/host/browser/host.js';
 import { IChatService } from '../../chat/common/chatService/chatService.js';
 import { IChatModel } from '../../chat/common/model/chatModel.js';
-import { CHAT_SOUND_SETTING, chatMoment, PicodeChatMoment, PicodeChatProgress, soundAllowed } from '../common/picodeChatSoundData.js';
+import { CHAT_SOUND_SETTING, CHAT_SOUND_STYLE_SETTING, chatSoundStyle, chatMoment, PicodeChatMoment, PicodeChatProgress, soundAllowed } from '../common/picodeChatSoundData.js';
 
 /**
  * A short sound when a chat finishes or waits for the person (`picode.chat.sound`), in every chat of
@@ -33,15 +33,17 @@ class PicodeChatSound extends Disposable implements IWorkbenchContribution {
 			removedValues.forEach(model => chats.deleteAndDispose(model));
 			addedValues.forEach(model => chats.set(model, this.follow(model)));
 		}));
-		// Heard once when it is turned on, so the choice is not made blind.
+		// Heard once when it is turned on or changed, so the choice is not made blind.
 		let mode = configurationService.getValue(CHAT_SOUND_SETTING);
 		this._register(configurationService.onDidChangeConfiguration(e => {
 			if (e.affectsConfiguration(CHAT_SOUND_SETTING)) {
 				const before = mode;
 				mode = configurationService.getValue(CHAT_SOUND_SETTING);
 				if (before === 'off' && mode !== 'off' && this.hostService.hasFocus) {
-					void this.signalService.playSound(Sound.picodeChatFinished, false, AcknowledgeDocCommentsToken);
+					this.play('finished');
 				}
+			} else if (e.affectsConfiguration(CHAT_SOUND_STYLE_SETTING) && this.hostService.hasFocus) {
+				this.play('finished');
 			}
 		}));
 	}
@@ -69,8 +71,13 @@ class PicodeChatSound extends Disposable implements IWorkbenchContribution {
 	private sound(moment: PicodeChatMoment): void {
 		const signal = moment === 'finished' ? AccessibilitySignal.chatResponseReceived : AccessibilitySignal.chatUserActionRequired;
 		if (soundAllowed(this.configurationService.getValue(CHAT_SOUND_SETTING), this.hostService.hasFocus) && !this.signalService.isSoundEnabled(signal)) {
-			void this.signalService.playSound(moment === 'finished' ? Sound.picodeChatFinished : Sound.picodeChatNeedsYou, false, AcknowledgeDocCommentsToken);
+			this.play(moment);
 		}
+	}
+
+	private play(moment: PicodeChatMoment): void {
+		const style = chatSoundStyle(this.configurationService.getValue(CHAT_SOUND_STYLE_SETTING));
+		void this.signalService.playSound(Sound.picodeChat[style][moment], false, AcknowledgeDocCommentsToken);
 	}
 }
 

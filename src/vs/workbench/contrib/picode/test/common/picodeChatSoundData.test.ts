@@ -5,7 +5,7 @@
 
 import assert from 'assert';
 import { suite, test } from 'node:test';
-import { chatMoment, type PicodeChatProgress, soundAllowed } from '../../common/picodeChatSoundData.js';
+import { chatMoment, chatSoundStyle, type PicodeChatProgress, soundAllowed } from '../../common/picodeChatSoundData.js';
 
 suite('PiCode chat sound', () => {
 	const idle: PicodeChatProgress = { active: false, needsInput: false, stopped: false };
@@ -27,6 +27,10 @@ suite('PiCode chat sound', () => {
 
 	test('opening an old chat is silent', () => {
 		assert.strictEqual(chatMoment({ active: true, needsInput: false, stopped: false }, { active: false, needsInput: false, stopped: false }, 3), undefined);
+	});
+
+	test('an unknown sound is the bell', () => {
+		assert.deepStrictEqual(['glass', 'gone', undefined].map(chatSoundStyle), ['glass', 'bell', 'bell']);
 	});
 
 	test('the setting decides with the window', () => {

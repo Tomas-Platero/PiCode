@@ -4446,5 +4446,17 @@
 	"picodeAutoArchiveNever": "Nie",
 	"picodeAutoArchiveDays": "Nach {0} Tagen",
 	"picodeChatSoundSetting": "Ton abspielen",
-	"picodeChatSoundDesc": "Ein kurzer Ton, wenn PiCode fertig ist oder dich braucht."
+	"picodeChatSoundDesc": "Ein kurzer Ton, wenn PiCode fertig ist oder dich braucht.",
+	"picodeChatSoundStyle": "Ton",
+	"picodeChatSoundStyleDesc": "Wähle den Ton, den du wiedererkennst. Du hörst ihn beim Auswählen, und für den Moment, in dem PiCode dich braucht, gibt es eine zweite Version.",
+	"picodeChatSoundBell": "Glocke",
+	"picodeChatSoundBellDesc": "Zwei aufsteigende Töne, klar und kurz.",
+	"picodeChatSoundWood": "Holz",
+	"picodeChatSoundWoodDesc": "Warm und trocken, wie ein Marimbafon.",
+	"picodeChatSoundSoft": "Sanft",
+	"picodeChatSoundSoftDesc": "Ein runder Akkord, der unauffälligste von allen.",
+	"picodeChatSoundGlass": "Glas",
+	"picodeChatSoundGlassDesc": "Hell und auch aus der Ferne zu hören.",
+	"picodeChatSoundDrop": "Tropfen",
+	"picodeChatSoundDropDesc": "Zwei ganz kurze Blubber."
 }
