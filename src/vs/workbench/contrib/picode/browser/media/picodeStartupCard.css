@@ -87,17 +87,42 @@
 .picode-startup-card-rows {
 	display: flex;
 	flex-direction: column;
-	gap: 6px;
+	gap: 1px;
 }
 
 .picode-startup-card-row {
 	display: grid;
-	grid-template-columns: 16px 1fr auto;
+	grid-template-columns: 16px auto minmax(0, 1fr);
 	align-items: center;
 	gap: 8px;
+	width: calc(100% + 12px);
+	margin: 0 -6px;
+	padding: 3px 6px;
+	border: 0;
+	border-radius: 6px;
+	background: transparent;
+	color: inherit;
+	font-family: inherit;
 	font-size: 12px;
+	text-align: left;
+	cursor: pointer;
 }
 
+.picode-startup-card-row:hover {
+	background: var(--vscode-toolbar-hoverBackground);
+}
+
+.picode-startup-card-row:focus-visible {
+	outline: 1px solid var(--vscode-focusBorder);
+	outline-offset: -1px;
+}
+
+.picode-startup-card-rows.is-facts {
+	padding-top: 8px;
+	border-top: 1px solid color-mix(in srgb, var(--vscode-foreground) 12%, transparent);
+}
+
+.picode-startup-card-rows[hidden],
 .picode-startup-card-row[hidden] {
 	display: none;
 }
@@ -109,19 +134,27 @@
 	color: var(--vscode-descriptionForeground);
 }
 
-.picode-startup-card-name,
-.picode-startup-card-state {
+.picode-startup-card-name {
 	white-space: nowrap;
 }
 
 .picode-startup-card-state {
 	color: var(--vscode-descriptionForeground);
+	overflow: hidden;
+	text-align: right;
+	text-overflow: ellipsis;
 	white-space: nowrap;
 }
 
+.picode-startup-card-row.is-ok .picode-startup-card-icon,
 .picode-startup-card-row.is-ready .picode-startup-card-icon,
 .picode-startup-card-row.is-ready .picode-startup-card-state {
 	color: var(--vscode-testing-iconPassed);
+}
+
+.picode-startup-card-row.is-attention .picode-startup-card-icon,
+.picode-startup-card-row.is-attention .picode-startup-card-state {
+	color: var(--vscode-editorWarning-foreground);
 }
 
 .picode-startup-card-row.is-failed .picode-startup-card-icon,
