@@ -284,11 +284,6 @@
 	scroll-snap-align: start;
 }
 
-/* Set here, or the picture makes the slide as tall as it likes. */
-.picode-store-slide > .picode-store-drawing {
-	height: 272px;
-}
-
 .picode-store-banner {
 	grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
 	min-height: 236px;
@@ -348,7 +343,7 @@
 .picode-store-banner > .picode-store-drawing {
 	position: relative;
 	align-self: end;
-	height: 300px;
+	height: 272px;
 }
 
 .picode-store-banner > .picode-store-drawing {
