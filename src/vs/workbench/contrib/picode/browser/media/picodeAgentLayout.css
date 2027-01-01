@@ -478,14 +478,22 @@
 	font-size: 11px;
 }
 
-.picode-session-card > .picode-sessions-icon-button {
-	opacity: 0;
+/* Out of the way until they are needed: the name has the whole card. */
+.monaco-workbench .picode-session-card > .picode-sessions-icon-button {
+	display: none;
 }
 
-.monaco-list-row:hover .picode-session-card > .picode-sessions-icon-button,
-.monaco-list:focus .monaco-list-row.focused .picode-session-card > .picode-sessions-icon-button,
-.picode-session-card.empty > .picode-sessions-icon-button {
-	opacity: 1;
+.monaco-workbench .monaco-list-row:hover .picode-session-card > .picode-sessions-icon-button,
+.monaco-workbench .monaco-list:focus .monaco-list-row.focused .picode-session-card > .picode-sessions-icon-button,
+.monaco-workbench .picode-session-card.empty > .picode-sessions-icon-button {
+	display: flex;
+}
+
+/* In a narrow column the name goes before the pencil, which is in the card's menu too. */
+@container (max-width: 210px) {
+	.monaco-workbench .picode-session-card > .picode-sessions-icon-button.codicon-edit {
+		display: none !important;
+	}
 }
 
 .monaco-workbench .picode-session-card > .picode-session-card-chevron.codicon[class*="codicon-"] {

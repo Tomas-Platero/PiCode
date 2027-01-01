@@ -27,16 +27,23 @@
 	box-sizing: border-box;
 	width: 100%;
 	min-height: 170px;
-	max-height: 60vh;
+	max-height: 50vh;
 	padding: 14px 16px;
 	border: none;
 	outline: none;
-	resize: vertical;
+	/* As tall as what is written, up to its limit. */
+	field-sizing: content;
+	resize: none;
 	background: transparent;
 	color: var(--vscode-input-foreground);
 	font-family: var(--vscode-font-family);
 	font-size: 13px;
 	line-height: 1.6;
+}
+
+/* The box around it already shows the focus. */
+.monaco-workbench .picode-instr-editor .picode-instr-text:focus {
+	outline: none !important;
 }
 
 .picode-instr-text::placeholder {
@@ -73,6 +80,7 @@
 	border-radius: 999px;
 	background: transparent;
 	color: var(--vscode-foreground);
+	font-family: inherit;
 	font-size: 12px;
 	cursor: pointer;
 }

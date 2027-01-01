@@ -395,45 +395,59 @@ button.picode-set-value-row:focus-visible {
 	color: var(--vscode-descriptionForeground);
 }
 
-/* The side panel slides in over the right edge and the page makes room for it. */
+/* The side panel is a card beside the page's column, and the page makes room for it. */
 .ai-customization-management-editor .picode-set-panel-host {
 	position: relative;
 	overflow: hidden;
 	container-type: inline-size;
+	/* Where the page's column ends: its margin, its width and the gap to the card. */
+	--picode-set-panel-start: 772px;
 }
 
 .picode-set-panel {
+	--picode-set-panel-width: clamp(380px, 100cqw - var(--picode-set-panel-start) - 24px, 520px);
 	box-sizing: border-box;
 	position: absolute;
-	inset: 0 0 0 auto;
-	width: 380px;
-	max-width: 100%;
-	padding: 18px 20px 24px;
+	top: 18px;
+	/* Beside the column when there is room, and at the edge when there is not. */
+	right: max(16px, 100cqw - var(--picode-set-panel-start) - var(--picode-set-panel-width));
+	width: var(--picode-set-panel-width);
+	max-height: calc(100% - 36px);
+	padding: 20px 22px 24px;
 	overflow-y: auto;
 	visibility: hidden;
-	transform: translateX(102%);
-	background: color-mix(in srgb, var(--vscode-focusBorder) 7%, var(--vscode-editor-background));
-	border-inline-start: 1px solid color-mix(in srgb, var(--vscode-foreground) 14%, transparent);
-	box-shadow: -12px 0 32px rgba(0, 0, 0, 0.25);
+	opacity: 0;
+	transform: translateX(20px);
+	background:
+		radial-gradient(120% 220px at 0% 0%, color-mix(in srgb, var(--vscode-focusBorder) 16%, transparent), transparent 75%),
+		color-mix(in srgb, var(--vscode-focusBorder) 4%, var(--vscode-editor-background));
+	border: 1px solid color-mix(in srgb, var(--vscode-foreground) 14%, transparent);
+	border-radius: 16px;
+	box-shadow: 0 12px 36px rgba(0, 0, 0, 0.22);
 }
 
 .panel-open > .picode-set-panel {
 	visibility: visible;
+	opacity: 1;
 	transform: none;
 }
 
 .panel-open > .picode-set-page.cards {
-	padding-inline-end: 400px;
+	padding-inline-end: 416px;
 }
 
 .monaco-enable-motion .picode-set-panel {
-	transition: transform 220ms var(--picode-settings-ease), visibility 220ms;
+	transition: transform 220ms var(--picode-settings-ease), opacity 160ms ease, visibility 220ms;
 }
 
 @container (max-width: 720px) {
 	.picode-set-panel {
+		inset: 0;
 		width: 100%;
-		border-inline-start: none;
+		max-height: none;
+		border: none;
+		border-radius: 0;
+		box-shadow: none;
 	}
 	.panel-open > .picode-set-page.cards {
 		padding-inline-end: 28px;
@@ -898,6 +912,7 @@ input.picode-set-input:focus {
 
 .picode-settings-nav-scroll::-webkit-scrollbar,
 .picode-set-page::-webkit-scrollbar,
+.picode-set-panel textarea::-webkit-scrollbar,
 .picode-set-panel::-webkit-scrollbar,
 .ai-customization-management-editor .picode-account-content::-webkit-scrollbar {
 	width: 8px;
@@ -906,16 +921,19 @@ input.picode-set-input:focus {
 
 .picode-settings-nav-scroll::-webkit-scrollbar-track,
 .picode-set-page::-webkit-scrollbar-track,
+.picode-set-panel textarea::-webkit-scrollbar-track,
 .picode-set-panel::-webkit-scrollbar-track,
 .ai-customization-management-editor .picode-account-content::-webkit-scrollbar-track,
 .picode-settings-nav-scroll::-webkit-scrollbar-corner,
 .picode-set-page::-webkit-scrollbar-corner,
+.picode-set-panel textarea::-webkit-scrollbar-corner,
 .picode-set-panel::-webkit-scrollbar-corner {
 	background: transparent;
 }
 
 .picode-settings-nav-scroll::-webkit-scrollbar-button,
 .picode-set-page::-webkit-scrollbar-button,
+.picode-set-panel textarea::-webkit-scrollbar-button,
 .picode-set-panel::-webkit-scrollbar-button,
 .ai-customization-management-editor .picode-account-content::-webkit-scrollbar-button {
 	display: none;
@@ -923,6 +941,7 @@ input.picode-set-input:focus {
 
 .picode-settings-nav-scroll::-webkit-scrollbar-thumb,
 .picode-set-page::-webkit-scrollbar-thumb,
+.picode-set-panel textarea::-webkit-scrollbar-thumb,
 .picode-set-panel::-webkit-scrollbar-thumb,
 .ai-customization-management-editor .picode-account-content::-webkit-scrollbar-thumb {
 	border: 2px solid transparent;
@@ -933,6 +952,7 @@ input.picode-set-input:focus {
 
 .picode-settings-nav-scroll::-webkit-scrollbar-thumb:hover,
 .picode-set-page::-webkit-scrollbar-thumb:hover,
+.picode-set-panel textarea::-webkit-scrollbar-thumb:hover,
 .picode-set-panel::-webkit-scrollbar-thumb:hover,
 .ai-customization-management-editor .picode-account-content::-webkit-scrollbar-thumb:hover {
 	background-color: var(--vscode-scrollbarSlider-hoverBackground);
