@@ -9,7 +9,7 @@ import assert from 'assert';
 import { test } from 'node:test';
 import { getAllCodicons } from '../../../../../base/common/codicons.js';
 import {
-	bundledSkillName, isFromStore, isOneSkill, matchesStore, needsOf, nextSlide, STORE_FEATURES, STORE_GOALS, STORE_KINDS, storeKey, storePacks, storePicks, uniqueByKey,
+	appsOf, bundledSkillName, isFromStore, isOneSkill, matchesStore, needsOf, nextSlide, STORE_FEATURES, STORE_GOALS, STORE_KINDS, storeKey, storePacks, storePicks, uniqueByKey,
 } from '../../browser/picodeStoreData.js';
 
 const picks = storePicks();
@@ -51,6 +51,10 @@ test('the text over each colour can be read', () => {
 test('what nobody has read is never said to do less than it can', () => {
 	assert.ok(needsOf('skill').includes('run') && needsOf('agent').includes('run') && needsOf('extension').includes('run'));
 	assert.deepStrictEqual(needsOf('theme'), []);
+});
+
+test('a pack says which apps it brings', () => {
+	assert.deepStrictEqual(appsOf(storePacks().find(pack => pack.id === 'week')!), ['google-calendar', 'todoist', 'notion']);
 });
 
 test('a search needs every word and ignores capitals and accents', () => {

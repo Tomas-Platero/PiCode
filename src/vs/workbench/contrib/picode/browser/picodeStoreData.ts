@@ -30,7 +30,7 @@ export function isOneSkill(folder: string, otherSkillsInside: boolean): boolean 
 export type StoreTrust = 'picode' | 'reviewed' | 'verified' | 'unreviewed';
 /** What a piece can do, said on its page and before installing one nobody has read. */
 export type StoreNeed = 'internet' | 'account' | 'read' | 'run';
-export type StoreScene = 'web' | 'calendar' | 'write' | 'bug' | 'shelf';
+export type StoreScene = 'web' | 'calendar' | 'write' | 'bug' | 'app';
 export type StoreTab = 'discover' | 'installed' | 'updates';
 
 export const STORE_KINDS: readonly StoreKind[] = ['app', 'skill', 'agent', 'extension', 'theme'];
@@ -81,6 +81,11 @@ export interface IStoreFeature {
 	/** What its slide glows with. */
 	readonly color: string;
 	readonly scene: StoreScene;
+}
+
+/** The ids of the apps a pack brings, in its order. */
+export function appsOf(pack: IStorePack): string[] {
+	return pack.pieces.filter(piece => piece.startsWith('app:')).map(piece => piece.slice('app:'.length));
 }
 
 export function storeKey(kind: StoreKind, id: string): string {
@@ -349,7 +354,7 @@ export const STORE_FEATURES: readonly IStoreFeature[] = [
 	{ pack: 'week', color: GOAL_COLORS.week, scene: 'calendar' },
 	{ pick: 'skill:picode/skills/humanizer', color: GOAL_COLORS.docs, scene: 'write' },
 	{ pack: 'bugs', color: GOAL_COLORS.code, scene: 'bug' },
-	{ pick: 'app:notion', color: GOAL_COLORS.look, scene: 'shelf' },
+	{ pick: 'app:notion', color: GOAL_COLORS.look, scene: 'app' },
 ];
 
 /** What is said about a piece in a list, enough to look for it. */

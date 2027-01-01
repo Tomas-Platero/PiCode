@@ -6,12 +6,13 @@
 /**
  * The drawings of the Store: panes of lit glass over a glow of the piece's own colour. On the big
  * slides, what the piece leaves done (a page, a week, a text, a fixed error, some notes) with PiCode's
- * robot next to it; on each goal, a small one of the same kind; and a theme as a small window in its
+ * robot next to it, and the real logos of the apps it is about; on each goal, a small one of the same kind; and a theme as a small window in its
  * own colours. What belongs to the glass and the ink takes the editor theme's colours through the
  * classes of `media/picodeStore.css`, so one drawing serves light and dark.
  */
 
 import { $ } from '../../../../base/browser/dom.js';
+import { createServiceLogo } from './picodeServiceLogo.js';
 import { StoreGoal, StorePalette, StoreScene } from './picodeStoreData.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -55,11 +56,13 @@ interface ICanvas {
 	readonly picture: string;
 	readonly sheen: string;
 	readonly edge: string;
+	/** The apps the slide is about, by id. */
+	readonly apps: readonly string[];
 }
 
 let canvases = 0;
 
-function createCanvas(svg: SVGElement): ICanvas {
+function createCanvas(svg: SVGElement, apps: readonly string[] = []): ICanvas {
 	const id = `picode-store-${canvases++}`;
 	const defs = add(svg, 'defs', {});
 	const gradient = (name: string, x2: number, stops: readonly Attributes[]) => {
@@ -69,6 +72,7 @@ function createCanvas(svg: SVGElement): ICanvas {
 	};
 	return {
 		svg,
+		apps,
 		sheen: gradient('sheen', 0.55, [{ offset: 0, class: 'sheen-start' }, { offset: 1, class: 'sheen-end' }]),
 		edge: gradient('edge', 0.7, [{ offset: 0, class: 'edge-start' }, { offset: 0.55, class: 'edge-end' }]),
 		picture: gradient('picture', 1, [{ offset: 0, 'stop-color': BLUE, 'stop-opacity': 0.8 }, { offset: 0.55, 'stop-color': VIOLET, 'stop-opacity': 0.75 }, { offset: 1, class: 'picture-end' }]),
@@ -82,6 +86,19 @@ function pane(canvas: ICanvas, x: number, y: number, width: number, height: numb
 	add(group, 'rect', { width, height, rx, fill: canvas.sheen });
 	add(group, 'rect', { width, height, rx, fill: 'none', stroke: canvas.edge, class: 'edge' });
 	return group;
+}
+
+/** An app's real logo on a white tile, like its icon in the lists. */
+function appLogo({ svg, apps }: ICanvas, index: number, x: number, y: number, size: number, turn = 0): void {
+	if (!apps[index]) {
+		return;
+	}
+	const tile = add(svg, 'g', { class: 'lift', transform: `translate(${x} ${y}) rotate(${turn} ${size / 2} ${size / 2})` });
+	box(tile, 0, 0, size, size, size * 0.25, WHITE);
+	const inset = size * 0.18;
+	const logo = createServiceLogo(apps[index]);
+	logo.removeAttribute('title');
+	add(tile, 'foreignObject', { x: inset, y: inset, width: size - inset * 2, height: size - inset * 2 }).appendChild(logo);
 }
 
 const rule = (parent: Element, d: string) => add(parent, 'path', { d, class: 'rule' });
@@ -161,15 +178,9 @@ const SCENES: Readonly<Record<StoreScene, (canvas: ICanvas) => void>> = {
 		box(week, 272, 212, 100, 150, 14, canvas.picture);
 		box(week, 286, 228, 58, 10, 5, WHITE, 0.95);
 		box(week, 286, 248, 38, 8, 4, WHITE, 0.6);
-		const tasks = pane(canvas, 752, 14, 232, 184, 0, 28);
-		[40, 90, 140].forEach((y, index) => {
-			if (index < 2) {
-				done(tasks, 44, y + 5, 15);
-			} else {
-				add(tasks, 'circle', { cx: 44, cy: y + 5, r: 13, fill: 'none', stroke: INK, 'stroke-opacity': 0.35, 'stroke-width': 3 });
-			}
-			bar(tasks, 76, y, [120, 92, 108][index], 10, index < 2 ? 'muted' : 'ink');
-		});
+		appLogo(canvas, 0, 690, 2, 118, -5);
+		appLogo(canvas, 1, 826, 24, 118, 4);
+		appLogo(canvas, 2, 874, 162, 118, -3);
 		robot(canvas);
 	},
 	write(canvas) {
@@ -214,33 +225,40 @@ const SCENES: Readonly<Record<StoreScene, (canvas: ICanvas) => void>> = {
 		dot(lens, 756, 242, 22, RED);
 		line(lens, 'M756 262 V344', WHITE, 5);
 		add(lens, 'circle', { cx: 756, cy: 286, r: 112, fill: 'none', stroke: INK, 'stroke-width': 12 });
-		const fixed = pane(canvas, 706, 470, 270, 80, 0, 40);
+		appLogo(canvas, 0, 690, 0, 118, -5);
+		appLogo(canvas, 1, 826, 20, 118, 4);
+		const fixed = pane(canvas, 706, 480, 270, 80, 0, 40);
 		done(fixed, 42, 40, 21);
 		bar(fixed, 82, 26, 140, 11, 'ink');
 		bar(fixed, 82, 46, 96, 9, 'muted');
 		robot(canvas);
 	},
-	shelf(canvas) {
-		pane(canvas, 440, 46, 430, 490, 7);
-		const note = pane(canvas, 290, 52, 560, 500);
-		shape(note, 'M0 120 V24 Q0 0 24 0 H536 Q560 0 560 24 V120Z', canvas.picture);
-		shape(note, 'M0 120 L150 48 L270 104 L380 40 L560 116 V120Z', WHITE, 0.22);
-		const sign = add(note, 'g', { transform: 'translate(40 84)' });
-		add(sign, 'rect', { width: 68, height: 68, rx: 18, class: 'pane solid' });
-		box(sign, 0, 0, 68, 68, 18, YELLOW, 0.3);
-		line(sign, 'M18 24 H50 M18 36 H50 M18 48 H38', INK, 5);
-		bar(note, 40, 178, 250, 22, 'ink');
-		[GREEN, VIOLET, RED, BLUE].forEach((color, index) => {
-			const y = 226 + index * 58;
-			bar(note, 40, y, 480, 46, 'soft', 13);
-			box(note, 56, y + 14, 18, 18, 6, color);
-			bar(note, 92, y + 18, [190, 150, 210, 130][index], 10, 'muted');
-			box(note, 408, y + 14, 92, 18, 9, color, 0.35);
+	/** The app itself: its pages at the side, and one open with a table. */
+	app(canvas) {
+		const app = pane(canvas, 210, 56, 700, 494);
+		shape(app, 'M0 24 Q0 0 24 0 H186 V494 H24 Q0 494 0 470Z', INK, 0.05);
+		rule(app, 'M186 0 V494');
+		[0, 1, 2, 3, 4, 5].forEach(index => {
+			if (index === 1) {
+				bar(app, 12, 72, 162, 36, 'soft', 9);
+			}
+			bar(app, 24, 32 + index * 50, 16, 16, index === 1 ? 'glow' : 'muted', 5);
+			bar(app, 52, 36 + index * 50, [92, 84, 104, 70, 96, 62][index], 9, index === 1 ? 'ink' : 'muted');
 		});
-		const found = pane(canvas, 756, 18, 228, 74, 0, 37);
-		add(found, 'circle', { cx: 42, cy: 35, r: 13, fill: 'none', stroke: INK, 'stroke-width': 5 });
-		line(found, 'M52 45 L61 54', INK, 5);
-		bar(found, 82, 32, 110, 10, 'muted');
+		shape(app, 'M186 0 H676 Q700 0 700 24 V104 H186Z', canvas.picture);
+		shape(app, 'M186 104 L330 44 L440 92 L540 36 L700 100 V104Z', WHITE, 0.2);
+		bar(app, 222, 134, 236, 24, 'ink');
+		bar(app, 222, 172, 320, 10, 'muted');
+		rule(app, 'M222 212 H668');
+		[GREEN, VIOLET, RED, BLUE].forEach((color, index) => {
+			const y = 212 + index * 62;
+			bar(app, 222, y + 23, 16, 16, 'muted', 5);
+			bar(app, 252, y + 26, [170, 128, 188, 112][index], 10, 'ink');
+			box(app, 476, y + 20, [84, 104, 72, 94][index], 22, 11, color, 0.34);
+			dot(app, 640, y + 31, 12, color, 0.75);
+			rule(app, `M222 ${y + 62} H668`);
+		});
+		appLogo(canvas, 0, 830, 4, 164, 5);
 		robot(canvas);
 	},
 };
@@ -326,9 +344,10 @@ function drawing(viewBox: string, fit: string): { host: HTMLElement; svg: SVGEle
 	return { host, svg: add(host, 'svg', { viewBox, preserveAspectRatio: fit, focusable: 'false' }) };
 }
 
-export function buildStoreScene(scene: StoreScene): HTMLElement {
+/** `apps` are the ids of the apps the slide is about, whose logos it carries. */
+export function buildStoreScene(scene: StoreScene, apps: readonly string[] = []): HTMLElement {
 	const { host, svg } = drawing('60 -6 960 606', 'xMaxYMax meet');
-	SCENES[scene](createCanvas(svg));
+	SCENES[scene](createCanvas(svg, apps));
 	return host;
 }
 

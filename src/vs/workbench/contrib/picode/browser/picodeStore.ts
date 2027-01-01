@@ -65,7 +65,7 @@ import { currentPicodeLayout, picodeLayoutOf } from './picodeLayoutStyle.js';
 import { openPicodePage } from './picodePageBesideChat.js';
 import { skeletonBlock } from './picodeSkeleton.js';
 import {
-	GOAL_COLORS, goalLabel, IStoreFeature, IStorePack, kindHint, kindLabel, kindName, matchesStore, nextSlide, STORE_FEATURES, STORE_GOALS, STORE_KINDS,
+	appsOf, GOAL_COLORS, goalLabel, IStoreFeature, IStorePack, kindHint, kindLabel, kindName, matchesStore, nextSlide, STORE_FEATURES, STORE_GOALS, STORE_KINDS,
 	StoreGoal, StoreKind, storeKey, StoreNeed, storePacks, storePicks, StoreTab, StoreTrust, trustHint, trustLabel, uniqueByKey,
 } from './picodeStoreData.js';
 import { galleryText, letterHue, shortCount } from './picodeStoreGallery.js';
@@ -481,7 +481,7 @@ class PicodeStoreEditor extends EditorPane {
 				this.drawState(actions, item!, 'slide');
 				this.button(actions, localize('picode.extensions.details', "Details"), 'soft', `slide details ${item!.id}`, () => this.open(item!));
 			}
-			slide.appendChild(buildStoreScene(feature.scene));
+			slide.appendChild(buildStoreScene(feature.scene, pack ? appsOf(pack) : item!.kind === 'app' ? [item!.id] : []));
 		}
 
 		const dots = append(host, $('.picode-store-dots'));
@@ -996,7 +996,7 @@ class PicodeStoreEditor extends EditorPane {
 			this.listen(more, () => this.showMenu(more, item));
 		}
 		if (feature) {
-			banner.appendChild(buildStoreScene(feature.scene));
+			banner.appendChild(buildStoreScene(feature.scene, item.kind === 'app' ? [item.id] : []));
 		} else {
 			const art = append(banner, $('.picode-store-emblem'));
 			if (item.pick?.palette) {
@@ -1112,7 +1112,7 @@ class PicodeStoreEditor extends EditorPane {
 		const wanted = pieces.filter(item => item.state === 'available' && !this.leftOut.has(storeKey(item.kind, item.id)));
 		const { banner, actions } = this.banner(host, localize('picode.store.pack', "Pack"), pack.title, pack.description);
 		this.glow(banner, pack.color);
-		banner.appendChild(buildStoreScene(pack.scene));
+		banner.appendChild(buildStoreScene(pack.scene, appsOf(pack)));
 		if (this.installingPack === pack.id) {
 			const state = append(actions, $('span.picode-store-state.working'));
 			this.icon(state, ThemeIcon.modify(Codicon.loading, 'spin'));
