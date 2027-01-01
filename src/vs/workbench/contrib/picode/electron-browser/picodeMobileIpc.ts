@@ -162,6 +162,32 @@ export function onMobileEditorPlan(listener: (request: { readonly id: string; re
 	});
 }
 
+/** The phone renamed a conversation a PiCode chat owns (`name`), or wants its usage (no `name`). */
+export function onMobileEditorChat(listener: (request: { readonly id: string; readonly file: string; readonly name?: string }) => void): IDisposable {
+	return listen('vscode:picodeMobileEditorChat', request => {
+		if (typeof request !== 'object' || request === null) {
+			return;
+		}
+		const value = request as { id?: unknown; file?: unknown; call?: { kind?: unknown; name?: unknown } };
+		if (typeof value.id !== 'string' || typeof value.file !== 'string') {
+			return;
+		}
+		if (value.call?.kind === 'stats') {
+			listener({ id: value.id, file: value.file });
+		} else if (value.call?.kind === 'rename' && typeof value.call.name === 'string') {
+			listener({ id: value.id, file: value.file, name: value.call.name });
+		}
+	});
+}
+
+export async function mobileEditorChatResult(id: string, result: unknown): Promise<void> {
+	try {
+		await ipcRenderer.invoke('vscode:picodeMobileEditorChatResult', id, result);
+	} catch {
+		// the bridge went away; nothing left to answer
+	}
+}
+
 /** Tells the bridge whether an open chat took the phone's message. */
 export async function mobileEditorPromptResult(id: string, ok: boolean): Promise<void> {
 	try {

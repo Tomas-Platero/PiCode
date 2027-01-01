@@ -38,6 +38,8 @@ let acceptForwarded = false;
 const forwardedPlans: { file: string; on: boolean }[] = [];
 let acceptPlanForward = false;
 const enhancedDrafts: string[] = [];
+const chatCalls: { file: string; call: unknown }[] = [];
+let chatAnswer: unknown;
 let planFlagDir = '';
 let uploadsDir = '';
 
@@ -74,6 +76,10 @@ before(async () => {
 		forwardPlanMode: async (file, on) => {
 			forwardedPlans.push({ file, on });
 			return acceptPlanForward;
+		},
+		askEditorChat: async (file, call) => {
+			chatCalls.push({ file, call });
+			return chatAnswer;
 		},
 	});
 	auth = new AuthService({
@@ -711,6 +717,77 @@ test('a chat the phone starts is named after its first message, with a phone in 
 	const named = await c.waitFor((m) => m.type === 'session_updated' && m.session.sessionId === session.sessionId && typeof m.session.name === 'string');
 	assert.equal(named.session.name, '\u{1F4F1} Write the brief');
 	c.ws.close();
+});
+
+test('a name given from the phone reaches every device and the first message never replaces it', async () => {
+	manager.closeAll();
+	const c = await connect();
+	const other = await connect();
+	c.send({ type: 'create_session' });
+	const { session } = await c.waitFor((m) => m.type === 'session_created');
+	// Both at once: the message must not name the chat while the rename is still on its way.
+	c.send({ type: 'command', sessionId: session.sessionId, id: 'n1', command: { type: 'set_session_name', name: '  My name ' } });
+	c.send({ type: 'command', sessionId: session.sessionId, id: 'n2', command: { type: 'prompt', message: 'Write the brief' } });
+	assert.equal((await c.waitFor((m) => m.type === 'response' && m.id === 'n1')).response.success, true);
+	await c.waitFor((m) => m.type === 'response' && m.id === 'n2');
+	await other.waitFor((m) => m.type === 'session_updated' && m.session.sessionId === session.sessionId && m.session.name === 'My name');
+	assert.equal(manager.get(session.sessionId)?.name, 'My name');
+	assert.ok(![...c.messages, ...other.messages].some((m) => m.type === 'session_updated' && String(m.session.name).includes('Write the brief')));
+	c.ws.close();
+	other.ws.close();
+	manager.closeAll();
+});
+
+test('a chat that moves to another transcript is followed there, and the old one is let go', async () => {
+	manager.closeAll();
+	manager.setHeld([]);
+	const c = await connect();
+	c.send({ type: 'create_session', cwd: join(root, 'proj') });
+	const { session } = await c.waitFor((m) => m.type === 'session_created');
+	c.send({ type: 'command', sessionId: session.sessionId, id: 's0', command: { type: 'get_state' } });
+	await c.waitFor((m) => m.type === 'response' && m.id === 's0');
+	assert.deepEqual(manager.ownedTranscripts(), [fakeSessionFile]);
+	const moved = (n: number) => fakeSessionFile.replace('.jsonl', `-moved${n}.jsonl`);
+
+	c.send({ type: 'command', sessionId: session.sessionId, id: 'f0', command: { type: 'fork', entryId: 'cancel' } });
+	await c.waitFor((m) => m.type === 'response' && m.id === 'f0');
+	assert.deepEqual(manager.ownedTranscripts(), [fakeSessionFile], 'a cancelled fork stays where it was');
+
+	for (const [index, command] of [{ type: 'fork', entryId: 'e1' }, { type: 'clone' }, { type: 'new_session' }].entries()) {
+		c.send({ type: 'command', sessionId: session.sessionId, id: `m${index}`, command });
+		assert.equal((await c.waitFor((m) => m.type === 'response' && m.id === `m${index}`)).response.success, true);
+		assert.deepEqual(manager.ownedTranscripts(), [moved(index + 1)], command.type);
+		assert.equal(manager.get(session.sessionId)?.name, command.type === 'new_session' ? null : 'Copied name');
+	}
+	assert.equal(manager.findByTranscript(fakeSessionFile), undefined);
+	assert.equal(manager.findByTranscript(moved(3))?.id, session.sessionId);
+	c.ws.close();
+	manager.closeAll();
+});
+
+test('renaming and the context of a chat the editor owns are asked to that chat', async () => {
+	manager.closeAll();
+	manager.setHeld([storedA]);
+	chatCalls.length = 0;
+	const c = await connect();
+	c.send({ type: 'create_session', resumeId: '11111111-aaaa', cwd: root });
+	const { session } = await c.waitFor((m) => m.type === 'session_created');
+	const run = async (id: string, command: Msg) => {
+		c.send({ type: 'command', sessionId: session.sessionId, id, command });
+		return (await c.waitFor((m) => m.type === 'response' && m.id === id)).response;
+	};
+	chatAnswer = true;
+	assert.equal((await run('r1', { type: 'set_session_name', name: 'From the phone' })).success, true);
+	chatAnswer = { cost: 0.5, totalMessages: 4 };
+	const stats = await run('r2', { type: 'get_session_stats' });
+	assert.deepEqual(stats.data, { cost: 0.5, totalMessages: 4 });
+	assert.deepEqual(chatCalls, [
+		{ file: storedA, call: { kind: 'rename', name: 'From the phone' } },
+		{ file: storedA, call: { kind: 'stats' } },
+	]);
+	c.ws.close();
+	manager.setHeld([]);
+	manager.closeAll();
 });
 
 test('a prompt that tries to change the permission mode is refused and never reaches pi', async () => {

@@ -5,10 +5,11 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { appendFileSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { MIRROR_READ_ONLY, MirrorSession } from '../mirrorSession.js';
+import type { EditorChatCall } from '../editorChat.js';
 import type { BridgeSession, LoggedEvent } from '../session.js';
 
 function line(record: unknown): string {
@@ -23,7 +24,7 @@ async function waitFor(condition: () => boolean, ms = 3000): Promise<void> {
 	}
 }
 
-function makeMirror(file: string, extra: { pollMs?: number; logLimit?: number; onInfoChange?: (session: BridgeSession) => void; onPrompt?: (text: string) => Promise<boolean> } = {}) {
+function makeMirror(file: string, extra: { pollMs?: number; logLimit?: number; onInfoChange?: (session: BridgeSession) => void; onPrompt?: (text: string) => Promise<boolean>; onChat?: (call: EditorChatCall) => Promise<unknown> } = {}) {
 	return new MirrorSession({ id: 'm1', cwd: process.cwd(), file, pollMs: 20, ...extra });
 }
 
@@ -198,6 +199,38 @@ test('a message written to a held conversation is handed to the PiCode chat that
 
 		mirror.proc.stop();
 		refused.proc.stop();
+	} finally {
+		rmSync(dir, { recursive: true, force: true });
+	}
+});
+
+test('a rename and the usage come from the PiCode chat, without paths and without touching the transcript', async () => {
+	const dir = mkdtempSync(join(tmpdir(), 'mirror-test-'));
+	try {
+		const file = join(dir, 'chat.jsonl');
+		const before = line({ type: 'session', id: '66666666-ffff', cwd: process.cwd() }) + line({ type: 'message', message: { role: 'user', content: 'hello' } });
+		writeFileSync(file, before);
+		const calls: EditorChatCall[] = [];
+		let answer: unknown = true;
+		const mirror = makeMirror(file, { onChat: async (call) => { calls.push(call); return answer; } });
+		mirror.start();
+
+		assert.equal((await mirror.proc.request({ type: 'set_session_name', name: ' New\nname ' })).success, true);
+		assert.deepEqual(calls, [{ kind: 'rename', name: 'New name' }]);
+		assert.equal((await mirror.proc.request({ type: 'set_session_name', name: '   ' })).success, false);
+		assert.equal((await mirror.proc.request({ type: 'set_session_name', name: 7 })).success, false);
+		assert.equal(calls.length, 1, 'an empty name is refused here');
+		answer = false;
+		assert.equal((await mirror.proc.request({ type: 'set_session_name', name: 'Other' })).success, false);
+
+		answer = { sessionFile: 'C:/private/a.jsonl', totalMessages: 3, cost: 0.25, tokens: { input: 10, total: 40, note: 'x' }, contextUsage: { tokens: null, contextWindow: 200000, percent: null } };
+		const stats = await mirror.proc.request({ type: 'get_session_stats' });
+		assert.equal(stats.success, true);
+		assert.deepEqual(stats.data, { totalMessages: 3, cost: 0.25, tokens: { input: 10, total: 40 }, contextUsage: { contextWindow: 200000 } });
+		answer = undefined;
+		assert.equal((await mirror.proc.request({ type: 'get_session_stats' })).success, false);
+		assert.equal(readFileSync(file, 'utf8'), before);
+		mirror.proc.stop();
 	} finally {
 		rmSync(dir, { recursive: true, force: true });
 	}

@@ -3326,6 +3326,37 @@ export function registerPiAgent(context: vscode.ExtensionContext, deps: AgentDep
 		}
 		return false;
 	}));
+	const chatOfTranscript = (file: unknown): ChatPi | undefined => {
+		if (typeof file !== 'string' || file.length === 0) {
+			return undefined;
+		}
+		const wanted = transcriptKeyOf(file);
+		return [...chats.values()].find(chat => {
+			const bound = chat.sessionManager?.getSessionFile();
+			return bound !== undefined && transcriptKeyOf(bound) === wanted;
+		});
+	};
+	// A rename from the phone of a conversation a chat of this window owns. The chat's own session
+	// writes it, as `/name` does. `undefined`: that conversation is not in this window.
+	context.subscriptions.push(vscode.commands.registerCommand('picode.agent.renameByTranscript', async (file: unknown, name: unknown): Promise<boolean | undefined> => {
+		const chat = chatOfTranscript(file);
+		if (chat?.sessionManager === undefined || typeof name !== 'string' || name.trim().length === 0) {
+			return undefined;
+		}
+		if (chat.session?.setSessionName !== undefined) {
+			chat.session.setSessionName(name);
+		} else {
+			chat.sessionManager.appendSessionInfo(name); // the chat is open but its session is not loaded
+		}
+		// A title given in Sessions wins over the conversation's own name there, so it follows the rename.
+		const id = chat.sessionManager.getSessionId();
+		if (titleOfSession(id) !== undefined) {
+			await updateSessionGitStore(store => withTitle(store, id, name));
+		}
+		return true;
+	}));
+	// The usage the phone shows for a conversation a chat of this window owns.
+	context.subscriptions.push(vscode.commands.registerCommand('picode.agent.statsByTranscript', (file: unknown): PiSessionStats | undefined => chatOfTranscript(file)?.session?.getSessionStats?.()));
 	// A message the phone typed into a conversation a chat of this window owns: it goes into that
 	// chat as if the person had typed it, and the phone sees the answer through its transcript mirror.
 	context.subscriptions.push(vscode.commands.registerCommand('picode.agent.sendToChatByTranscript', async (file: unknown, message: unknown): Promise<boolean> => {

@@ -357,6 +357,13 @@ Bridge tests: 125 pass.
 - The guard list is a fixed set of names. A future Gentle command that changes the mode under another name would pass until it is added.
 - Not run on a real build: pairing by clicking a `picode://pair` link, the bridge from the packaged `bootstrap-fork`, the Windows firewall prompt, `npm audit` for `selfsigned`.
 
+## Names, forks and usage (2026-12-31)
+
+- **A name given on the phone stays.** Every device hears it, and the first message no longer names the chat over it.
+- **Forks are followed.** After `fork`, `clone` or `new_session`, pi writes to another transcript under the same process. The bridge asks pi which one before it answers the phone, so PiCode protects the new file and lets go of the old one.
+- **Chats open in PiCode can be renamed and show their usage on the phone.** The bridge still never writes their transcript: it sends `editor_chat` to the windows, and the chat that holds it renames itself (as `/name` does) or answers with its numbers. A title given in *Sessions* changes with the rename. A chat with no live session yet has no usage to show, and the phone is told so.
+- **Not run on a real build** with a real phone.
+
 ## Paired phones in the account
 
 With cloud sync on, the account page on the website lists the phones paired with each computer and can unpair them.

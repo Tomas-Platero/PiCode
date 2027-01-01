@@ -494,6 +494,8 @@
 │   │   ├── src/
 │   │   │   ├── agent-bridge-task.ts
 │   │   │   ├── agent-cards.ts
+│   │   │   ├── agent-preload-worker.ts
+│   │   │   ├── agent-preload.ts
 │   │   │   ├── agent-profiles-live.ts
 │   │   │   ├── agent-profiles-ui.ts
 │   │   │   ├── agent-profiles.ts
@@ -582,6 +584,7 @@
 │   │   │   ├── left-behind-packages.ts
 │   │   │   ├── light-model.ts
 │   │   │   ├── live-output-panel.ts
+│   │   │   ├── log-line.ts
 │   │   │   ├── login.ts
 │   │   │   ├── mcp-add.ts
 │   │   │   ├── mcp-confirm.ts
@@ -674,6 +677,7 @@
 │   │   │   ├── sessions-resume.ts
 │   │   │   ├── share-comments-live.ts
 │   │   │   ├── share-comments.ts
+│   │   │   ├── shared-work.ts
 │   │   │   ├── sign-in-ui.ts
 │   │   │   ├── sign-in.ts
 │   │   │   ├── startup-status.ts
@@ -694,6 +698,7 @@
 │   │   │   ├── time-machine-live.ts
 │   │   │   ├── token-vault.ts
 │   │   │   ├── turn-snapshots.ts
+│   │   │   ├── unfinished-work.ts
 │   │   │   ├── unread-changes.ts
 │   │   │   ├── unread-live.ts
 │   │   │   ├── update-recovery.ts
@@ -711,7 +716,7 @@
 │   │   │   ├── wellbeing-report.ts
 │   │   │   ├── wizard-models.ts
 │   │   │   └── workspace-area.ts
-│   │   │   └── … 219 files in total
+│   │   │   └── … 224 files in total
 │   │   ├── test/
 │   │   │   ├── fixtures/ — Test programs the tests compile and open themselves: computer-test-window.cs is the dedicated window used to test computer control without touching…
 │   │   │   │   ├── computer-test-window.cs
@@ -719,6 +724,7 @@
 │   │   │   ├── account-access.test.ts
 │   │   │   ├── agent-bridge-task.test.ts
 │   │   │   ├── agent-cards.test.ts
+│   │   │   ├── agent-preload.test.ts
 │   │   │   ├── agent-prepare.test.ts
 │   │   │   ├── agent-profiles-live.test.ts
 │   │   │   ├── agent-profiles.test.ts
@@ -785,6 +791,7 @@
 │   │   │   ├── learned-commands.test.ts
 │   │   │   ├── left-behind-packages.test.ts
 │   │   │   ├── light-model.test.ts
+│   │   │   ├── log-line.test.ts
 │   │   │   ├── mcp-add.test.ts
 │   │   │   ├── mcp-command.test.ts
 │   │   │   ├── mcp-confirm.test.ts
@@ -868,6 +875,7 @@
 │   │   │   ├── sessions-provider.test.ts
 │   │   │   ├── setup-host-no-editor.test.ts
 │   │   │   ├── share-comments.test.ts
+│   │   │   ├── shared-work.test.ts
 │   │   │   ├── sign-in.test.ts
 │   │   │   ├── startup-status.test.ts
 │   │   │   ├── store-skills.test.ts
@@ -878,6 +886,7 @@
 │   │   │   ├── theme-catalog.test.ts
 │   │   │   ├── token-vault.test.ts
 │   │   │   ├── turn-snapshots.test.ts
+│   │   │   ├── unfinished-work.test.ts
 │   │   │   ├── unread-changes.test.ts
 │   │   │   ├── update-intercom-broker.test.ts
 │   │   │   ├── update-memory-engine.test.ts
@@ -893,7 +902,7 @@
 │   │   │   ├── voice-session.test.ts
 │   │   │   ├── wellbeing-report.test.ts
 │   │   │   └── workspace-area.test.ts
-│   │   │   └── … 177 files in total
+│   │   │   └── … 181 files in total
 │   │   ├── package.json
 │   │   ├── package.nls.cs.json
 │   │   ├── package.nls.de.json

@@ -16,6 +16,7 @@ import { ILogService } from '../../../platform/log/common/log.js';
 import { FocusMode } from '../../../platform/native/common/native.js';
 import { IWindowsMainService } from '../../../platform/windows/electron-main/windows.js';
 import { emptyConnectors, parseConnectorsSnapshot, sameConnectors, type IssuesCall, type MobileConnectorsSnapshot } from '../../node/picodeMobile/connectors.js';
+import type { EditorChatCall } from '../../node/picodeMobile/editorChat.js';
 import type { ChildMessage, ChildResult, ControllerMessage } from '../../node/picodeMobile/childProtocol.js';
 import type { HostAction } from '../../node/picodeMobile/protocol.js';
 import { offeredAddresses } from '../../node/picodeMobile/network.js';
@@ -70,6 +71,8 @@ const ISSUES_RESULT_CHANNEL = 'vscode:picodeMobileIssuesResult';
 const EDITOR_PROMPT_CHANNEL = 'vscode:picodeMobileEditorPrompt';
 const EDITOR_PLAN_CHANNEL = 'vscode:picodeMobileEditorPlan';
 const EDITOR_PROMPT_RESULT_CHANNEL = 'vscode:picodeMobileEditorPromptResult';
+const EDITOR_CHAT_CHANNEL = 'vscode:picodeMobileEditorChat';
+const EDITOR_CHAT_RESULT_CHANNEL = 'vscode:picodeMobileEditorChatResult';
 const SET_WORKSPACES_CHANNEL = 'vscode:picodeMobileSetWorkspaces';
 /** Each window reports the tasks and agents PiCode is running, for the phone's Tasks screen. */
 const SET_TASKS_CHANNEL = 'vscode:picodeMobileSetTasks';
@@ -101,6 +104,7 @@ export class PicodeMobileController extends Disposable {
 		this.supervisor.onIssuesRequest(call => this.askWindowIssues(call));
 		this.supervisor.onEditorPrompt((file, message) => this.forwardEditorPrompt(file, message));
 		this.supervisor.onEditorPlan((file, on) => this.forwardEditorPlan(file, on));
+		this.supervisor.onEditorChat((file, call) => this.askEditorChat(file, call));
 		validatedIpcMain.handle(PHONE_FILES_CHANNEL, async () => {
 			try {
 				if (this.supervisor.state.kind !== 'running') return [];
@@ -141,6 +145,16 @@ export class PicodeMobileController extends Disposable {
 			return true;
 		});
 		this._register(toDisposable(() => validatedIpcMain.removeHandler(EDITOR_PROMPT_RESULT_CHANNEL)));
+		validatedIpcMain.handle(EDITOR_CHAT_RESULT_CHANNEL, async (_event, id: unknown, result: unknown) => {
+			const pending = typeof id === 'string' ? this.editorChats.get(id) : undefined;
+			// A window without that chat answers nothing; the last one to say so settles it.
+			if (pending !== undefined && ((result !== undefined && result !== null) || --pending.waiting <= 0)) {
+				clearTimeout(pending.timer);
+				this.editorChats.delete(id as string);
+				pending.resolve(result ?? undefined);
+			}
+		});
+		this._register(toDisposable(() => validatedIpcMain.removeHandler(EDITOR_CHAT_RESULT_CHANNEL)));
 		validatedIpcMain.handle(GET_STATE_CHANNEL, async () => this.currentState());
 		this._register(toDisposable(() => validatedIpcMain.removeHandler(GET_STATE_CHANNEL)));
 		validatedIpcMain.handle(GET_ADDRESSES_CHANNEL, async () => offeredAddresses(networkInterfaces()));
@@ -231,6 +245,8 @@ export class PicodeMobileController extends Disposable {
 	private readonly heldByWindow = new Map<number, string[]>();
 	private readonly editorPrompts = new Map<string, { readonly resolve: (ok: boolean) => void; readonly timer: ReturnType<typeof setTimeout>; waiting: number }>();
 	private nextEditorPrompt = 1;
+	private readonly editorChats = new Map<string, { readonly resolve: (result: unknown) => void; readonly timer: ReturnType<typeof setTimeout>; waiting: number }>();
+	private nextEditorChat = 1;
 
 	/** The conversations any window holds open, as one list for the bridge. */
 	private publishHeld(): void {
@@ -267,6 +283,23 @@ export class PicodeMobileController extends Disposable {
 			this.editorPrompts.set(id, { resolve, timer, waiting: windows.length });
 			for (const window of windows) {
 				window.send(EDITOR_PLAN_CHANNEL, { id, file, on });
+			}
+		});
+	}
+
+	/** Ask every window about the chat that holds the transcript; the one that has it answers. */
+	private askEditorChat(file: string, call: EditorChatCall): Promise<unknown> {
+		const windows = this.windowsMainService.getWindows();
+		if (windows.length === 0) {
+			return Promise.resolve(undefined);
+		}
+		const id = `c${this.nextEditorChat++}`;
+		return new Promise<unknown>(resolve => {
+			const timer = setTimeout(() => { this.editorChats.delete(id); resolve(undefined); }, 7_000);
+			unref(timer);
+			this.editorChats.set(id, { resolve, timer, waiting: windows.length });
+			for (const window of windows) {
+				window.send(EDITOR_CHAT_CHANNEL, { id, file, call });
 			}
 		});
 	}
