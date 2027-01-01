@@ -15,6 +15,7 @@ import { CommandsRegistry } from '../../../../../platform/commands/common/comman
 import { IContextKey, IContextKeyService } from '../../../../../platform/contextkey/common/contextkey.js';
 import { IEditorGroupsService } from '../../../../services/editor/common/editorGroupsService.js';
 import { IEditorService } from '../../../../services/editor/common/editorService.js';
+import { IHostService } from '../../../../services/host/browser/host.js';
 import { BrowserViewSharingState, IBrowserViewModel, IBrowserViewWorkbenchService } from '../../common/browserView.js';
 import { BrowserEditor, BrowserEditorContribution, BrowserWidgetLocation, CONTEXT_BROWSER_IS_PRIVATE, IBrowserEditorWidget } from '../browserEditor.js';
 
@@ -106,6 +107,9 @@ CommandsRegistry.registerCommand('_picode.browser.signInTarget', (accessor, page
 	const origin = model?.sharingState === BrowserViewSharingState.Shared ? websiteOrigin(model.url) : undefined;
 	return origin === undefined || pending !== undefined ? undefined : { origin, name: websiteName(origin) };
 });
+
+/** Whether this window has the person's cursor at this very moment: an answer from a phone opens nothing here. */
+CommandsRegistry.registerCommand('_picode.browser.isInFront', accessor => accessor.get(IHostService).hasFocus);
 
 /** Opens the private tab and waits for the person. `unavailable` when it could not open. */
 CommandsRegistry.registerCommand('_picode.browser.privateSignIn', async (accessor, pageId: unknown, origin: unknown): Promise<PrivateSignInOutcome | 'unavailable'> => {

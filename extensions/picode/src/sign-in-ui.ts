@@ -22,7 +22,9 @@ export function signInHooks(ask: SignInHooks['ask']): SignInHooks {
 		ask,
 		labels: signInLabels(),
 		target: async pageId => vscode.commands.executeCommand<SignInTarget | undefined>('_picode.browser.signInTarget', pageId),
-		isInFront: () => vscode.window.state.focused,
+		// Asked of the window itself: `vscode.window.state` misses a window that came to the front with the
+		// cursor inside a web page and got its click in the chat afterwards.
+		isInFront: async () => await vscode.commands.executeCommand<boolean>('_picode.browser.isInFront') === true,
 		signIn: async (pageId, origin) => vscode.commands.executeCommand<'done' | 'closed' | 'unavailable'>('_picode.browser.privateSignIn', pageId, origin),
 		cancel: () => void vscode.commands.executeCommand('_picode.browser.cancelPrivateSignIn'),
 	};

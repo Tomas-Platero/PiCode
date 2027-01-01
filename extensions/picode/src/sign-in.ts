@@ -44,7 +44,7 @@ export interface SignInHooks {
 	/** Shows the card and waits: the picked option, what the user wrote, or `undefined` without an answer. */
 	ask(title: string, options: readonly string[]): Promise<string | undefined>;
 	/** Whether the user is at this window: nothing opens on a computer nobody is looking at. */
-	isInFront(): boolean;
+	isInFront(): Promise<boolean>;
 	/** Opens the private tab and waits until the user is done with it. */
 	signIn(pageId: string, origin: string): Promise<'done' | 'closed' | 'unavailable'>;
 	/** Closes the private tab: the turn was stopped. */
@@ -108,10 +108,11 @@ export function signInExtension(hooks: SignInHooks): { name: string; hidden: tru
 							? result(`The user did not want to sign in to ${name} now. Continue without it if you can, or say in one short line what is left undone.`, 'declined', name)
 							: result(`The user answered in their own words instead of signing in: "${answer}". Follow that answer, but never take a password or a code from the chat.`, 'answered', name);
 					}
+					const inFront = await hooks.isInFront().catch(() => false);
 					if (signal?.aborted) {
 						return result('The turn was stopped.', 'closed', name);
 					}
-					if (!hooks.isInFront()) {
+					if (!inFront) {
 						return result(`The user is not at this computer, so the private tab was not opened. Leave the sign-in to ${name} for when they are, and say so in one short line.`, 'away', name);
 					}
 					const stop = () => hooks.cancel();

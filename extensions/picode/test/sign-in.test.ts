@@ -17,7 +17,7 @@ function setup(answer: string | undefined, overrides: Partial<SignInHooks> = {})
 	signInExtension({
 		target: async () => ({ origin: 'https://github.com', name: 'github.com' }),
 		ask: async title => { asked.push(title); return answer; },
-		isInFront: () => true,
+		isInFront: async () => true,
 		signIn: async (pageId, origin) => { opened.push([pageId, origin]); return 'done'; },
 		cancel: () => { },
 		...overrides,
@@ -45,7 +45,7 @@ for (const [name, answer, outcome] of [['Not now', notNow, 'declined'], ['no ans
 }
 
 test('nothing opens when the user is not at the computer', async () => {
-	const { opened, run } = setup(signIn, { isInFront: () => false });
+	const { opened, run } = setup(signIn, { isInFront: async () => false });
 	assert.equal((await run()).details.outcome, 'away');
 	assert.deepEqual(opened, []);
 });
@@ -69,4 +69,11 @@ test('a turn stopped while the card was up opens nothing', async () => {
 	const { opened, run } = setup(signIn, { ask: async () => { controller.abort(); return signIn; } });
 	await run({ pageId: 'p1' }, controller.signal);
 	assert.deepEqual(opened, []);
+});
+
+test('a window that cannot say whether it is in front opens nothing', async () => {
+	const { opened, run } = setup('Sign in', { isInFront: async () => { throw new Error('no window'); } });
+	const outcome = await run();
+	assert.equal(opened.length, 0);
+	assert.match(JSON.stringify(outcome), /not at this computer/);
 });
