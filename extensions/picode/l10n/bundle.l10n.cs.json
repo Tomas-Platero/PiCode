@@ -906,7 +906,7 @@
 	"No skills found. Try saying it another way.": "Žádné skilly se nenašly. Zkuste to říct jinak.",
 	"{0} installs": "Počet instalací: {0}",
 	"Skills on skills.sh": "Skilly na skills.sh",
-	"Pick one to read about it in your browser": "Vyberte skill a přečtěte si o něm v prohlížeči",
+	"Pick one to see it in the Store": "Vyberte skill a podívejte se na něj v obchodě",
 	"Skills could not be searched right now. Check your connection and try again.": "Skilly teď nejde vyhledat. Zkontrolujte připojení a zkuste to znovu.",
 	"You have no skills to review yet.": "Zatím nemáte žádné skilly ke kontrole.",
 	"Reviewing your skills…": "Kontrola vašich skillů…",
@@ -932,5 +932,11 @@
 	"{0} connectors aren't working.": "Nefunkční konektory: {0}.",
 	"{0} needs you to sign in.": "{0} vyžaduje přihlášení.",
 	"{0} connectors need you to sign in.": "Konektory čekající na přihlášení: {0}.",
-	"View connectors": "Zobrazit konektory"
+	"View connectors": "Zobrazit konektory",
+	"You already have a skill with that name.": "Dovednost s tímto názvem už máte.",
+	"This skill is no longer where it was published.": "Tato dovednost už není tam, kde byla zveřejněna.",
+	"This skill is too big to install from here.": "Tato dovednost je příliš velká, než aby šla nainstalovat odsud.",
+	"GitHub is limiting requests right now. Try again in a while.": "GitHub teď omezuje požadavky. Zkuste to znovu za chvíli.",
+	"PiCode couldn’t download it. Check your connection and try again.": "PiCode ji nemohl stáhnout. Zkontrolujte připojení a zkuste to znovu.",
+	"PiCode couldn’t remove that skill. Try again in a moment.": "PiCode tuto dovednost nemohl odebrat. Zkuste to za chvíli znovu."
 }

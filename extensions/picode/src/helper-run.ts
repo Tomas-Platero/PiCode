@@ -11,6 +11,7 @@
 import * as fsp from 'node:fs/promises';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
+import { skillIdParts } from './store-skills';
 import type { PiModel, PiServices } from './agent';
 import type { SkillResource } from './customizations';
 import { cleanDescription, countSkillUses, foundSkills, HELPER_MODELS_SETTING, helperChoice, ISSUE_DETAIL_PROMPT, ISSUE_SPLIT_PROMPT, issueRequest, issueSteps, MEMORY_PROMPT, memoryRequest, memorySearches, plainAnswer, profilePrompt, profileRequest, SKILL_FIND_PROMPT, skillReviewPrompt, spokenParts, TONE_PROMPT, VISION_PROMPT, VOICE_PROMPT, voiceRequest, type FoundSkill, type HelperChoice, type HelperTask, type SpokenPart } from './helper-models';
@@ -128,7 +129,7 @@ async function skillUses(profileDir: string): Promise<Map<string, number>> {
 	return uses;
 }
 
-async function searchSkills(searches: readonly string[]): Promise<readonly FoundSkill[]> {
+export async function searchSkills(searches: readonly string[]): Promise<readonly FoundSkill[]> {
 	const answers = await Promise.all(searches.map(async search => {
 		const response = await fetch(`${SKILLS_SITE}/api/search?q=${encodeURIComponent(search)}&limit=20`, { signal: AbortSignal.timeout(15_000) });
 		if (!response.ok) {
@@ -231,15 +232,16 @@ export function registerHelpers(host: HelperHost): vscode.Disposable[] {
 				const found = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: vscode.l10n.t('Looking for skills…') }, async () => {
 					// Without a model, what the person wrote is the search.
 					const searches = await ask('skillFind', SKILL_FIND_PROMPT, wanted).then(memorySearches, error => { failed('helper skills', error); return []; });
-					return searchSkills(searches.length > 0 ? searches : [wanted]);
+					// Only the ones the Store can show and install.
+					return (await searchSkills(searches.length > 0 ? searches : [wanted])).filter(skill => skillIdParts(skill.id) !== undefined);
 				});
 				if (found.length === 0) {
 					void vscode.window.showInformationMessage(vscode.l10n.t('No skills found. Try saying it another way.'));
 					return;
 				}
-				const picked = await vscode.window.showQuickPick(found.map(skill => ({ label: `$(lightbulb) ${skill.name}`, description: skill.source, detail: vscode.l10n.t('{0} installs', skill.installs.toLocaleString(vscode.env.language)), skill })), { title: vscode.l10n.t('Skills on skills.sh'), placeHolder: vscode.l10n.t('Pick one to read about it in your browser'), matchOnDescription: true });
+				const picked = await vscode.window.showQuickPick(found.map(skill => ({ label: `$(lightbulb) ${skill.name}`, description: skill.source, detail: vscode.l10n.t('{0} installs', skill.installs.toLocaleString(vscode.env.language)), skill })), { title: vscode.l10n.t('Skills on skills.sh'), placeHolder: vscode.l10n.t('Pick one to see it in the Store'), matchOnDescription: true });
 				if (picked !== undefined) {
-					await vscode.env.openExternal(vscode.Uri.parse(`${SKILLS_SITE}/${picked.skill.id}`));
+					await vscode.commands.executeCommand('picode.extensions.show', 'discover', 'skill', picked.skill.id);
 				}
 			} catch (error) {
 				failed('helper skills', error);

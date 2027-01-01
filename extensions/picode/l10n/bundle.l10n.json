@@ -438,7 +438,7 @@
 	"Pick a model for this chat first.": "Pick a model for this chat first.",
 	"Pick a request to go back to how things were before it": "Pick a request to go back to how things were before it",
 	"Pick between {0} and {1} models.": "Pick between {0} and {1} models.",
-	"Pick one to read about it in your browser": "Pick one to read about it in your browser",
+	"Pick one to see it in the Store": "Pick one to see it in the Store",
 	"Pick the branch the new session works on": "Pick the branch the new session works on",
 	"Pick {0} to {1} models": "Pick {0} to {1} models",
 	"Plan": "Plan",
@@ -932,5 +932,11 @@
 	"{0} connectors aren't working.": "{0} connectors aren't working.",
 	"{0} needs you to sign in.": "{0} needs you to sign in.",
 	"{0} connectors need you to sign in.": "{0} connectors need you to sign in.",
-	"View connectors": "View connectors"
+	"View connectors": "View connectors",
+	"You already have a skill with that name.": "You already have a skill with that name.",
+	"This skill is no longer where it was published.": "This skill is no longer where it was published.",
+	"This skill is too big to install from here.": "This skill is too big to install from here.",
+	"GitHub is limiting requests right now. Try again in a while.": "GitHub is limiting requests right now. Try again in a while.",
+	"PiCode couldn’t download it. Check your connection and try again.": "PiCode couldn’t download it. Check your connection and try again.",
+	"PiCode couldn’t remove that skill. Try again in a moment.": "PiCode couldn’t remove that skill. Try again in a moment."
 }

@@ -906,7 +906,7 @@
 	"No skills found. Try saying it another way.": "Nie znaleziono skilli. Spróbuj ująć to inaczej.",
 	"{0} installs": "Instalacje: {0}",
 	"Skills on skills.sh": "Skille na skills.sh",
-	"Pick one to read about it in your browser": "Wybierz jeden, by przeczytać o nim w przeglądarce",
+	"Pick one to see it in the Store": "Wybierz skill, aby zobaczyć go w sklepie",
 	"Skills could not be searched right now. Check your connection and try again.": "Nie można teraz wyszukać skilli. Sprawdź połączenie i spróbuj ponownie.",
 	"You have no skills to review yet.": "Nie masz jeszcze skilli do przejrzenia.",
 	"Reviewing your skills…": "Przeglądanie skilli…",
@@ -932,5 +932,11 @@
 	"{0} connectors aren't working.": "Niedziałające łączniki: {0}.",
 	"{0} needs you to sign in.": "{0} wymaga zalogowania.",
 	"{0} connectors need you to sign in.": "Łączniki wymagające zalogowania: {0}.",
-	"View connectors": "Pokaż łączniki"
+	"View connectors": "Pokaż łączniki",
+	"You already have a skill with that name.": "Masz już umiejętność o tej nazwie.",
+	"This skill is no longer where it was published.": "Tej umiejętności nie ma już tam, gdzie ją opublikowano.",
+	"This skill is too big to install from here.": "Ta umiejętność jest zbyt duża, aby zainstalować ją stąd.",
+	"GitHub is limiting requests right now. Try again in a while.": "GitHub ogranicza teraz liczbę żądań. Spróbuj ponownie za jakiś czas.",
+	"PiCode couldn’t download it. Check your connection and try again.": "Nie udało się jej pobrać. Sprawdź połączenie i spróbuj ponownie.",
+	"PiCode couldn’t remove that skill. Try again in a moment.": "Nie udało się usunąć tej umiejętności. Spróbuj ponownie za chwilę."
 }

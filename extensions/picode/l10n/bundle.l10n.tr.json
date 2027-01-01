@@ -906,7 +906,7 @@
 	"No skills found. Try saying it another way.": "Skill bulunamadı. Başka bir şekilde söylemeyi deneyin.",
 	"{0} installs": "{0} yükleme",
 	"Skills on skills.sh": "skills.sh'deki skill'ler",
-	"Pick one to read about it in your browser": "Tarayıcınızda okumak için birini seçin",
+	"Pick one to see it in the Store": "Mağazada görmek için birini seçin",
 	"Skills could not be searched right now. Check your connection and try again.": "Şu anda skill aranamıyor. Bağlantınızı kontrol edip yeniden deneyin.",
 	"You have no skills to review yet.": "Henüz gözden geçirilecek skill'iniz yok.",
 	"Reviewing your skills…": "Skill'leriniz gözden geçiriliyor…",
@@ -932,5 +932,11 @@
 	"{0} connectors aren't working.": "{0} bağlayıcı çalışmıyor.",
 	"{0} needs you to sign in.": "{0} için oturum açmanız gerekiyor.",
 	"{0} connectors need you to sign in.": "{0} bağlayıcı için oturum açmanız gerekiyor.",
-	"View connectors": "Bağlayıcıları göster"
+	"View connectors": "Bağlayıcıları göster",
+	"You already have a skill with that name.": "Bu adda bir beceriniz zaten var.",
+	"This skill is no longer where it was published.": "Bu beceri artık yayımlandığı yerde değil.",
+	"This skill is too big to install from here.": "Bu beceri buradan yüklenemeyecek kadar büyük.",
+	"GitHub is limiting requests right now. Try again in a while.": "GitHub şu anda istekleri sınırlıyor. Bir süre sonra yeniden deneyin.",
+	"PiCode couldn’t download it. Check your connection and try again.": "PiCode beceriyi indiremedi. Bağlantınızı denetleyip yeniden deneyin.",
+	"PiCode couldn’t remove that skill. Try again in a moment.": "PiCode bu beceriyi kaldıramadı. Biraz sonra yeniden deneyin."
 }

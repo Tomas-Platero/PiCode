@@ -906,7 +906,7 @@
 	"No skills found. Try saying it another way.": "스킬을 찾지 못했어요. 다른 말로 시도해 보세요.",
 	"{0} installs": "설치 {0}회",
 	"Skills on skills.sh": "skills.sh의 스킬",
-	"Pick one to read about it in your browser": "하나를 고르면 브라우저에서 자세히 읽을 수 있어요",
+	"Pick one to see it in the Store": "하나를 고르면 스토어에서 볼 수 있어요",
 	"Skills could not be searched right now. Check your connection and try again.": "지금은 스킬을 검색할 수 없어요. 연결을 확인하고 다시 시도하세요.",
 	"You have no skills to review yet.": "아직 점검할 스킬이 없어요.",
 	"Reviewing your skills…": "스킬을 점검하는 중…",
@@ -932,5 +932,11 @@
 	"{0} connectors aren't working.": "커넥터 {0}개가 작동하지 않아요.",
 	"{0} needs you to sign in.": "{0}에 로그인해야 해요.",
 	"{0} connectors need you to sign in.": "커넥터 {0}개에 로그인해야 해요.",
-	"View connectors": "커넥터 보기"
+	"View connectors": "커넥터 보기",
+	"You already have a skill with that name.": "같은 이름의 스킬이 이미 있어요.",
+	"This skill is no longer where it was published.": "이 스킬은 더 이상 게시된 위치에 없어요.",
+	"This skill is too big to install from here.": "이 스킬은 너무 커서 여기서 설치할 수 없어요.",
+	"GitHub is limiting requests right now. Try again in a while.": "지금 GitHub에서 요청을 제한하고 있어요. 잠시 후 다시 시도하세요.",
+	"PiCode couldn’t download it. Check your connection and try again.": "다운로드하지 못했어요. 연결을 확인하고 다시 시도하세요.",
+	"PiCode couldn’t remove that skill. Try again in a moment.": "이 스킬을 제거하지 못했어요. 잠시 후 다시 시도하세요."
 }

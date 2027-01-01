@@ -906,7 +906,7 @@
 	"No skills found. Try saying it another way.": "スキルが見つかりませんでした。別の言い方で試してください。",
 	"{0} installs": "インストール数 {0}",
 	"Skills on skills.sh": "skills.sh のスキル",
-	"Pick one to read about it in your browser": "選ぶと、ブラウザーで詳しい説明を読めます",
+	"Pick one to see it in the Store": "選ぶとストアで詳しく見られます",
 	"Skills could not be searched right now. Check your connection and try again.": "現在スキルを検索できません。接続を確認して、もう一度お試しください。",
 	"You have no skills to review yet.": "見直すスキルはまだありません。",
 	"Reviewing your skills…": "スキルを見直しています…",
@@ -932,5 +932,11 @@
 	"{0} connectors aren't working.": "{0} 個のコネクタが動作していません。",
 	"{0} needs you to sign in.": "{0} へのサインインが必要です。",
 	"{0} connectors need you to sign in.": "{0} 個のコネクタでサインインが必要です。",
-	"View connectors": "コネクタを表示"
+	"View connectors": "コネクタを表示",
+	"You already have a skill with that name.": "同じ名前のスキルがすでにあります。",
+	"This skill is no longer where it was published.": "このスキルは公開元に見つかりませんでした。",
+	"This skill is too big to install from here.": "このスキルは大きすぎるため、ここからインストールできません。",
+	"GitHub is limiting requests right now. Try again in a while.": "GitHub が現在リクエストを制限しています。しばらくしてからもう一度お試しください。",
+	"PiCode couldn’t download it. Check your connection and try again.": "ダウンロードできませんでした。接続を確認して、もう一度お試しください。",
+	"PiCode couldn’t remove that skill. Try again in a moment.": "このスキルを削除できませんでした。少ししてからもう一度お試しください。"
 }

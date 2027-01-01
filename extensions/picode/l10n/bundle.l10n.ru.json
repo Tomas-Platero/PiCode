@@ -906,7 +906,7 @@
 	"No skills found. Try saying it another way.": "Навыки не найдены. Попробуйте сказать иначе.",
 	"{0} installs": "Установок: {0}",
 	"Skills on skills.sh": "Навыки на skills.sh",
-	"Pick one to read about it in your browser": "Выберите навык, чтобы прочитать о нём в браузере",
+	"Pick one to see it in the Store": "Выберите навык, чтобы посмотреть его в магазине",
 	"Skills could not be searched right now. Check your connection and try again.": "Сейчас не получается искать навыки. Проверьте подключение и попробуйте снова.",
 	"You have no skills to review yet.": "У вас пока нет навыков для обзора.",
 	"Reviewing your skills…": "Просматриваю ваши навыки…",
@@ -932,5 +932,11 @@
 	"{0} connectors aren't working.": "Не работают коннекторы: {0}.",
 	"{0} needs you to sign in.": "Нужно войти в {0}.",
 	"{0} connectors need you to sign in.": "Коннекторы, в которые нужно войти: {0}.",
-	"View connectors": "Показать коннекторы"
+	"View connectors": "Показать коннекторы",
+	"You already have a skill with that name.": "У вас уже есть навык с таким именем.",
+	"This skill is no longer where it was published.": "Этого навыка больше нет там, где его опубликовали.",
+	"This skill is too big to install from here.": "Этот навык слишком большой, чтобы установить его отсюда.",
+	"GitHub is limiting requests right now. Try again in a while.": "GitHub сейчас ограничивает запросы. Попробуйте ещё раз позже.",
+	"PiCode couldn’t download it. Check your connection and try again.": "Не удалось скачать навык. Проверьте подключение и попробуйте ещё раз.",
+	"PiCode couldn’t remove that skill. Try again in a moment.": "Не удалось убрать этот навык. Попробуйте ещё раз чуть позже."
 }

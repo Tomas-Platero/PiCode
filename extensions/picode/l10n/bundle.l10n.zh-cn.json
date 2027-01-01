@@ -906,7 +906,7 @@
 	"No skills found. Try saying it another way.": "没有找到技能。换个说法试试。",
 	"{0} installs": "{0} 次安装",
 	"Skills on skills.sh": "skills.sh 上的技能",
-	"Pick one to read about it in your browser": "选择一个，在浏览器中了解详情",
+	"Pick one to see it in the Store": "选择一个，在商店中查看",
 	"Skills could not be searched right now. Check your connection and try again.": "现在无法搜索技能。请检查网络连接后重试。",
 	"You have no skills to review yet.": "你还没有可检查的技能。",
 	"Reviewing your skills…": "正在检查你的技能…",
@@ -932,5 +932,11 @@
 	"{0} connectors aren't working.": "{0} 个连接器无法使用。",
 	"{0} needs you to sign in.": "{0} 需要你登录。",
 	"{0} connectors need you to sign in.": "{0} 个连接器需要你登录。",
-	"View connectors": "查看连接器"
+	"View connectors": "查看连接器",
+	"You already have a skill with that name.": "你已经有一个同名的技能。",
+	"This skill is no longer where it was published.": "这个技能已不在原来发布的位置。",
+	"This skill is too big to install from here.": "这个技能太大，无法从这里安装。",
+	"GitHub is limiting requests right now. Try again in a while.": "GitHub 目前正在限制请求。请过一会儿再试。",
+	"PiCode couldn’t download it. Check your connection and try again.": "PiCode 无法下载它。请检查网络连接后重试。",
+	"PiCode couldn’t remove that skill. Try again in a moment.": "PiCode 无法移除这个技能。请稍后重试。"
 }

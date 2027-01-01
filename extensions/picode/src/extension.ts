@@ -120,6 +120,9 @@ import { showTimeMachine, startTimeMachine, TIME_MACHINE_COMMAND_ID } from './ti
 import { startUnreadChanges } from './unread-live';
 import { startCloudCopies } from './cloud-copies';
 import { startShareComments } from './share-comments-live';
+import { bundledSkillPaths } from './bundled-skills';
+import { searchSkills } from './helper-run';
+import { registerStore } from './store-run';
 import { startPulse } from './pulse-live';
 import { OPEN_OUTSIDE_COMMAND, showOfficePreview } from './office-preview-panel';
 import { readWellbeingReport } from './wellbeing-report';
@@ -1069,6 +1072,21 @@ function registerCustomizations(globalState: vscode.Memento): vscode.Disposable[
 	// For the skill review (`helper-run.ts`).
 	disposables.push(vscode.commands.registerCommand('picode.skills.installed', () => ({ skills: discoverSkills(currentSkillRoots(), fsReader), profileDir: profileInForce() })));
 
+	disposables.push(...registerStore({
+		profileDir: profileInForce,
+		refusal: externalProfileRefusal,
+		search: query => searchSkills([query]),
+		bundled: () => bundledSkillPaths(path.join(__dirname, '..')).map(dir => path.basename(dir)),
+		taken: () => [
+			...bundledSkillPaths(path.join(__dirname, '..')).map(dir => path.basename(dir)),
+			...discoverSkills(currentSkillRoots(), fsReader).flatMap(skill => [skill.name, path.basename(path.dirname(skill.file))]),
+		],
+		skills: () => discoverSkills(currentSkillRoots(), fsReader),
+		projectSkills: () => currentSkillRoots().filter(root => root.source === 'local').map(root => root.dir),
+		changed: fire,
+		log: report,
+	}));
+
 	const mcpProvider: vscode.McpServerDefinitionProvider = {
 		onDidChangeMcpServerDefinitions: changed.event,
 		provideMcpServerDefinitions: (): vscode.McpServerDefinition[] => {
@@ -1186,10 +1204,9 @@ function registerCustomizations(globalState: vscode.Memento): vscode.Disposable[
 		return read.packages.map(found => {
 			const row = { ...found, ...info.get(found.path) };
 			const warning = packageWarning(found.id, row.source);
-			if (warning !== undefined) {
-				return { ...row, warning };
-			}
-			return isCheckedPackage(found.id) ? row : { ...row, unchecked: true as const };
+			// A package from a link can carry any name: only the one npm has under it was looked at.
+			const checked = isCheckedPackage(found.id) && (row.source === undefined || row.source === `npm:${found.id}` || row.source.startsWith(`npm:${found.id}@`));
+			return { ...row, ...(warning === undefined ? {} : { warning }), ...(checked ? {} : { unchecked: true as const }) };
 		});
 	};
 
