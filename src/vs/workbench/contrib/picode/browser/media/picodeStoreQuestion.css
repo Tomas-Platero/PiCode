@@ -1,0 +1,121 @@
+/*---------------------------------------------------------------------------------------------
+ *  Copyright (c) PiCode. All rights reserved.
+ *  Licensed under the MIT License. See License.txt in the project root for license information.
+ *--------------------------------------------------------------------------------------------*/
+
+/* The box is the editor's own (base/browser/ui/dialog); what is inside is laid out like the Store. */
+
+.monaco-dialog-box.picode-store-question {
+	box-sizing: border-box;
+	width: 440px;
+	min-width: 0;
+	padding: 24px;
+	border: 1px solid color-mix(in srgb, var(--vscode-foreground) 12%, transparent);
+	border-radius: 18px;
+	animation: picode-store-question-in 180ms ease-out both;
+}
+
+.picode-store-question .dialog-toolbar-row,
+.picode-store-question .dialog-message-row > .dialog-icon {
+	display: none;
+}
+
+.monaco-dialog-box.picode-store-question .dialog-message-row {
+	overflow-y: auto;
+	padding: 0;
+}
+
+.monaco-dialog-box.picode-store-question:not(.align-vertical) .dialog-message-row .dialog-message-container {
+	position: relative;
+	width: 100%;
+	max-height: none;
+	padding: 0;
+	overflow: visible;
+}
+
+/* The title shares its line with the picture, which is drawn after it. */
+.monaco-dialog-box.picode-store-question .dialog-message-row .dialog-message-container .dialog-message {
+	box-sizing: border-box;
+	min-height: 52px;
+	margin: 0;
+	padding-left: 68px;
+	font-size: 18px;
+	line-height: 1.3;
+	overflow-wrap: anywhere;
+}
+
+.picode-store-question .picode-store-icon.asked {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 52px;
+	height: 52px;
+	border-radius: 14px;
+	font-size: 23px;
+}
+
+.picode-store-question .picode-store-icon.asked .codicon {
+	color: inherit;
+	font-size: 26px !important;
+}
+
+.picode-store-question .picode-store-icon.asked > img,
+.picode-store-question .picode-store-icon.asked .picode-pm-logo img {
+	width: 33px;
+	height: 33px;
+}
+
+.picode-store-question .warning {
+	display: flex;
+	gap: 9px;
+	margin-top: 18px;
+	line-height: 1.5;
+}
+
+.picode-store-question .warning .codicon {
+	flex: none;
+	margin-top: 2px;
+	color: var(--vscode-editorWarning-foreground);
+}
+
+.picode-store-question .card {
+	margin-top: 16px;
+	padding: 12px 16px 10px;
+	border-radius: 12px;
+	background: color-mix(in srgb, var(--vscode-foreground) 6%, transparent);
+	line-height: 1.5;
+}
+
+.picode-store-question .card .heading {
+	margin-bottom: 4px;
+	font-weight: 600;
+}
+
+.monaco-dialog-box.picode-store-question:not(.align-vertical) > .dialog-buttons-row > .dialog-buttons {
+	gap: 8px;
+	margin-left: 0;
+}
+
+.monaco-dialog-box.picode-store-question > .dialog-buttons-row > .dialog-buttons > .monaco-button {
+	min-height: 34px;
+	padding: 0 18px;
+	border-radius: 10px;
+	font-weight: 600;
+}
+
+@keyframes picode-store-question-in {
+	from {
+		opacity: 0;
+		transform: translateY(8px) scale(0.98);
+	}
+}
+
+.monaco-reduce-motion .monaco-dialog-box.picode-store-question {
+	animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.monaco-dialog-box.picode-store-question {
+		animation: none;
+	}
+}

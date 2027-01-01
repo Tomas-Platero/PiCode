@@ -2647,7 +2647,7 @@ Details: [`PICODE-4.md`](PICODE-4.md), [`MAQUINA-DEL-TIEMPO.md`](MAQUINA-DEL-TIE
 
 **Reversal.** Removing the two entries from `picodeActivityPages` returns the icons to how they were.
 
-Details: [`EXTENSIONES.md`](EXTENSIONES.md).
+Details: [`TIENDA.md`](TIENDA.md). Since ADR-071 the page holds every kind of piece.
 
 ## ADR-058 — Remote Mobile: PiCode on your phone, run by the editor
 
@@ -2896,3 +2896,17 @@ sign-ins are never read, and what Gentle AI manages in those programs isn't offe
 **Alternatives.** Withholding only the sign-in tab leaves the agent with other pages and workers of the same website, which share its session. Filling the password for the person needs a password manager and its permissions; it can be added on top.
 
 **Consequences.** The agent's other browser work stops for that while. Once signed in, the agent acts as the person on that website, so its permissions still matter, and *Settings* offers *Sign out*.
+
+## ADR-071 — One store for everything, with its own word on who has read each piece
+
+**Date:** 2027-01-01 · **Status:** accepted, waiting for an independent review of the skill installer and the owner's yes to go out
+
+> *"La store me gusta mucho, se de bien, estaría guay algo así nuestro."* · *"Constrúyela"*
+
+**Context.** Extensions had a page, apps were in *Connectors*, skills opened a website and packages were in *Settings*. Whoever wanted PiCode to do something new had to know first which kind of thing it was. Detail: [`TIENDA.md`](TIENDA.md).
+
+**Decision.** One page, the Store, takes the place of *Extensions* and keeps its command and shortcut. It is organized by what the person wants to do. Each piece says whether PiCode's team has read it; installing one that nobody has read asks first and lists what it will be able to do. Skills can now be installed from here, at one exact commit.
+
+**Alternatives.** A catalogue on our server would let the front change without a release, but it adds a service that decides what people install; it can come later, signed. Ratings of our own need accounts and moderation. Blocking what is not reviewed would leave out most of Open VSX.
+
+**Consequences.** The reviewed skills stay at the version we read until someone reads the next one. A skill is still instructions the agent follows, so the chat's permissions matter as much as before.

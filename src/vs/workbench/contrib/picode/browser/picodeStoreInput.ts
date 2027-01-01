@@ -10,25 +10,25 @@ import { localize } from '../../../../nls.js';
 import { IUntypedEditorInput } from '../../../common/editor.js';
 import { EditorInput } from '../../../common/editor/editorInput.js';
 
-export const PICODE_EXTENSIONS_EDITOR_ID = 'workbench.editor.picodeExtensions';
-export const PICODE_EXTENSIONS_INPUT_ID = 'workbench.input.picodeExtensions';
+export const PICODE_STORE_EDITOR_ID = 'workbench.editor.picodeExtensions';
+export const PICODE_STORE_INPUT_ID = 'workbench.input.picodeExtensions';
 
-/** The one Extensions page: there is no file behind it. */
-export class PicodeExtensionsInput extends EditorInput {
-	static readonly ID = PICODE_EXTENSIONS_INPUT_ID;
+/** The one Store page: there is no file behind it. Its ids are those of the Extensions page it replaced. */
+export class PicodeStoreInput extends EditorInput {
+	static readonly ID = PICODE_STORE_INPUT_ID;
 
 	readonly resource = URI.from({ scheme: 'picode-extensions', path: '/' });
 
 	override get typeId(): string {
-		return PicodeExtensionsInput.ID;
+		return PicodeStoreInput.ID;
 	}
 
 	override matches(otherInput: EditorInput | IUntypedEditorInput): boolean {
-		return super.matches(otherInput) || otherInput instanceof PicodeExtensionsInput;
+		return super.matches(otherInput) || otherInput instanceof PicodeStoreInput;
 	}
 
 	override getName(): string {
-		return localize('picode.extensions.title', "Extensions");
+		return localize('picode.store.title', "Store");
 	}
 
 	override getIcon(): ThemeIcon {

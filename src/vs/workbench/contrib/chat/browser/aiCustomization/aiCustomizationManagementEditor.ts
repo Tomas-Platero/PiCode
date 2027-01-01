@@ -601,8 +601,13 @@ export class AICustomizationManagementEditor extends EditorPane {
 		this.editorDisposables.add(nav.onDidSelect(({ id, query }) => {
 			const page = settingsTarget(id).command;
 			if (page) {
-				// Found by typing "mcp", it opens on the servers; from the list, at the top.
-				void this.commandService.executeCommand(page.id, ...(query && normalizeSettingsQuery(query).includes('mcp') ? page.args : []));
+				// Found by typing "mcp", "packages" or "skills", it opens on those; from the list, at the top.
+				const asked = query ? normalizeSettingsQuery(query) : '';
+				const names = id === AICustomizationManagementSection.McpServers
+					? [{ word: 'mcp', section: id }]
+					: [{ word: localize('plugins', "Packages"), section: id }, { word: localize('skills', "Skills"), section: AICustomizationManagementSection.Skills }];
+				const found = asked.length > 2 ? names.find(name => normalizeSettingsQuery(name.word).startsWith(asked) || asked.includes(normalizeSettingsQuery(name.word))) : undefined;
+				void this.commandService.executeCommand(page.id, ...(found ? settingsTarget(found.section).command?.args ?? [] : []));
 				return;
 			}
 			this.selectSection(id);
@@ -954,8 +959,8 @@ export class AICustomizationManagementEditor extends EditorPane {
 			}));
 		}
 
-		// Container for Plugins content
-		if (hasSections.has(AICustomizationManagementSection.Plugins)) {
+		// Container for Plugins content, unless a contribution stands in for it (as for MCP above).
+		if (hasSections.has(AICustomizationManagementSection.Plugins) && !aiCustomizationManagementSectionRegistry.has(AICustomizationManagementSection.Plugins)) {
 			this.pluginContentContainer = DOM.append(contentInner, $('.plugin-content-container'));
 			this.pluginListWidget = this.editorDisposables.add(this.instantiationService.createInstance(PluginListWidget));
 			this.pluginContentContainer.appendChild(this.pluginListWidget.element);

@@ -1065,29 +1065,6 @@ export class AICustomizationListWidget extends Disposable {
 			}];
 		}
 
-		// Skills: a single "Browse Skill" button opens the skill gallery in the
-		// external browser. AI generation and manual creation are not offered
-		// for this section (product decision D6).
-		if (this.currentSection === AICustomizationManagementSection.Skills) {
-			return [{
-				label: `$(${Codicon.linkExternal.id}) ${localize('browseSkill', "Browse Skill")}`,
-				enabled: true,
-				run: () => { this.openerService.open(URI.parse('https://www.skills.sh/')); },
-			}, {
-				label: `$(${Codicon.lightbulb.id}) ${localize('picodeLearnSkill', "Learn from this chat")}`,
-				enabled: true,
-				run: () => { this.commandService.executeCommand('picode.skills.learn'); },
-			}, {
-				label: `$(${Codicon.search.id}) ${localize('picodeFindSkill', "Find a skill…")}`,
-				enabled: true,
-				run: () => { this.commandService.executeCommand('picode.skills.find'); },
-			}, {
-				label: `$(${Codicon.checklist.id}) ${localize('picodeReviewSkills', "Review my skills")}`,
-				enabled: true,
-				run: () => { this.commandService.executeCommand('picode.skills.review'); },
-			}];
-		}
-
 		// Check for menu-contributed create actions from extensions.
 		// Extensions contribute to AICustomizationManagementCreateMenuId with
 		// when-clauses targeting chatCustomizationSessionType and

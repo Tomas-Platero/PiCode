@@ -7,7 +7,7 @@ When something went well in a chat, PiCode can write down how it was done as a *
 ## How it's asked
 
 - `/learn` in the chat, or `/learn` followed by what to learn. Asking in your own words works too («guarda esto como skill»).
-- **+ › Learn a skill from this chat**, the menu of the button on *Skills*, and the palette. The three write `/learn` in the chat box; you send it.
+- **+ › Learn a skill from this chat**, *Store › Installed › Skills*, and the palette. The three write `/learn` in the chat box; you send it.
 
 ## What happens
 

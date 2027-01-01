@@ -4,14 +4,14 @@
  *--------------------------------------------------------------------------------------------*/
 
 /*
- * The header card shared by PiCode's full pages (Connectors, Extensions, Library, Memory, Control
+ * The header card shared by PiCode's full pages (Connectors, Store, Library, Memory, Control
  * panel): the robot, the title, and the page's figures on a soft glow. `div.` outranks each page's
  * own one-class header rules, so the pages keep only what is theirs.
  */
 
 /* Every full page has the same column, so moving between them never shifts the content. */
 .picode-connectors,
-.picode-extensions,
+.picode-store,
 .picode-artifacts-scroll,
 .picode-memory,
 .picode-cp {

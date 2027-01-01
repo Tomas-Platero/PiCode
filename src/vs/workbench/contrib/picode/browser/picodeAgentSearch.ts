@@ -29,7 +29,7 @@ import { groupAgentSessionsByDate, sessionDateFromNow } from '../../chat/browser
 import { ChatSessionStatus } from '../../chat/common/chatSessionsService.js';
 import { PICODE_SHOW_ARTIFACTS_COMMAND_ID } from './picodeArtifacts.js';
 import { PICODE_SHOW_CONNECTORS_COMMAND_ID } from './picodeConnectors.js';
-import { PICODE_SHOW_EXTENSIONS_COMMAND_ID } from './picodeExtensions.js';
+import { PICODE_SHOW_STORE_COMMAND_ID } from './picodeStore.js';
 import { buildPicodeMascot } from './picodeMascot.js';
 import { createPicodeSearchSources, IPicodeSearchEntry, PicodeSearchCategory } from './picodeSearchSources.js';
 import { PICODE_SHOW_MEMORY_COMMAND_ID } from './picodeMemory.js';
@@ -141,7 +141,7 @@ export function showPicodeSearch(accessor: ServicesAccessor, initialFilter: Pico
 		action(PICODE_CUSTOMIZATION_ICON, localize('picode.agent.search.customization', "Customization"), PICODE_CUSTOMIZATION_COMMAND_ID, 'chatAgent'),
 		action(Codicon.database, localize('picode.sessions.memory', "Memory"), PICODE_SHOW_MEMORY_COMMAND_ID),
 		action(Codicon.library, localize('picode.sessions.artifacts', "Library"), PICODE_SHOW_ARTIFACTS_COMMAND_ID),
-		action(Codicon.extensions, localize('picode.sessions.extensions', "Extensions"), PICODE_SHOW_EXTENSIONS_COMMAND_ID),
+		action(Codicon.extensions, localize('picode.sessions.store', "Store"), PICODE_SHOW_STORE_COMMAND_ID),
 		action(Codicon.plug, localize('picode.sessions.connectors', "Connectors"), PICODE_SHOW_CONNECTORS_COMMAND_ID),
 		action(Codicon.settings, localize('picode.search.settings', "Settings"), 'workbench.action.openSettings'),
 		action(Codicon.layout, localize('picode.search.layout', "Switch layout"), 'picode.appearance.switchLayout'),

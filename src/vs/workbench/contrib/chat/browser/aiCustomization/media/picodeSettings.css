@@ -1319,3 +1319,32 @@ body:not(.picode-still) .monaco-enable-motion .picode-settings-nav-item[data-sec
 		grid-template-columns: minmax(0, 1fr);
 	}
 }
+
+/* How much PiCode may do without asking: the four options in view, and what the chosen one means. */
+.picode-agent-permissions .picode-set-row {
+	flex-wrap: wrap;
+	row-gap: 8px;
+	padding-bottom: 4px !important;
+	border-bottom: none;
+}
+
+.picode-agent-permissions .picode-set-row-text {
+	flex: 1 1 200px;
+}
+
+.picode-agent-permissions .picode-set-row-control {
+	flex: 0 1 auto;
+	max-width: 100%;
+}
+
+.picode-agent-permissions-meaning {
+	padding: 0 14px 12px 42px;
+	border-bottom: 1px solid color-mix(in srgb, var(--vscode-panel-border) 70%, transparent);
+	color: var(--vscode-descriptionForeground);
+	font-size: 12px;
+	line-height: 1.45;
+}
+
+.picode-agent-permissions-meaning.risky {
+	color: var(--vscode-editorWarning-foreground);
+}

@@ -70,8 +70,8 @@ class AICustomizationWorkspaceService implements IAICustomizationWorkspaceServic
 		AICustomizationManagementSection.ChatPreferences,
 		AICustomizationManagementSection.Agents,
 		// Models & tools: what the agent can use, and how much of each plan is left.
+		// Skills and packages are kept in the Store, which opens from here (docs/AJUSTES.md, S29).
 		AICustomizationManagementSection.ProvidersModels,
-		AICustomizationManagementSection.Skills,
 		AICustomizationManagementSection.McpServers,
 		AICustomizationManagementSection.Plugins,
 		AICustomizationManagementSection.Tools,

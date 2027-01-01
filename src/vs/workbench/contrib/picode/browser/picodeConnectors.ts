@@ -25,7 +25,6 @@ import { IConfigurationService } from '../../../../platform/configuration/common
 import { ConfigurationScope, Extensions as ConfigurationExtensions, IConfigurationRegistry } from '../../../../platform/configuration/common/configurationRegistry.js';
 import { ContextKeyExpr, IContextKeyService } from '../../../../platform/contextkey/common/contextkey.js';
 import { IContextMenuService } from '../../../../platform/contextview/browser/contextView.js';
-import { IDialogService } from '../../../../platform/dialogs/common/dialogs.js';
 import { IEditorOptions } from '../../../../platform/editor/common/editor.js';
 import { IHoverService } from '../../../../platform/hover/browser/hover.js';
 import { SyncDescriptor } from '../../../../platform/instantiation/common/descriptors.js';
@@ -54,14 +53,14 @@ import { IAgentPlugin, IAgentPluginService } from '../../chat/common/plugins/age
 import { IPluginInstallService } from '../../chat/common/plugins/pluginInstallService.js';
 import { IMarketplacePlugin, IPluginMarketplaceService } from '../../chat/common/plugins/pluginMarketplaceService.js';
 import { PICODE_CONNECTORS_EDITOR_ID, PICODE_CONNECTORS_INPUT_ID, PicodeConnectorsInput } from './picodeConnectorsInput.js';
-import { parseMarketplaceReferences } from '../../chat/common/plugins/marketplaceReference.js';
 import { currentPicodeLayout, PICODE_LAYOUT_SETTING, picodeLayoutOf } from './picodeLayoutStyle.js';
 import { PICODE_PI_RUNTIME_SETTING } from './picodeConfiguration.js';
 import { openPicodePage } from './picodePageBesideChat.js';
 import { IPicodeMcpServer, PicodeMcpServers } from './picodeMcpSection.js';
 import { isConnectorWorking } from '../common/picodeStatusFacts.js';
-import { isMainList, isOfficial, MAIN_LIST, personPlugins, pluginAccountsRead } from './picodePlugins.js';
+import { installListedPlugin, listedPlugins, MAIN_LIST, personPlugins, pluginAccountsRead, registeredAppOf } from './picodePlugins.js';
 import { createServiceLogo, displayNameOf } from './picodeServiceLogo.js';
+import { askAboutPiece } from './picodeStoreQuestion.js';
 import { skeletonBlock } from './picodeSkeleton.js';
 import { drawPicodePageStats } from './picodePageHero.js';
 import { categoryLabel, categoryOf, CONNECTOR_CATEGORIES } from './picodeConnectorCategories.js';
@@ -94,18 +93,6 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration).regis
 
 /** What the connector answers for each installed plugin. */
 type AccountState = 'none' | 'signedOut' | 'signedIn' | 'unavailable';
-
-/**
- * The registered app a connector signs in with, when its service lets no app register itself
- * (docs/PLUGINS.md): Google's, or one the owner made for Asana or Box. Without that app's keys in
- * this PiCode, the card says it is coming soon instead of offering an install that cannot sign in.
- */
-function registeredAppOf(name: string): string | undefined {
-	if (name === 'gmail' || name.startsWith('google-')) {
-		return 'google';
-	}
-	return name === 'asana' || name === 'box' ? name : undefined;
-}
 
 interface IConnector {
 	readonly name: string;
@@ -185,14 +172,13 @@ class PicodeConnectorsEditor extends EditorPane {
 		@ICommandService private readonly commandService: ICommandService,
 		@IContextMenuService private readonly contextMenuService: IContextMenuService,
 		@INotificationService private readonly notificationService: INotificationService,
-		@IDialogService private readonly dialogService: IDialogService,
 		@ILogService private readonly logService: ILogService,
 		@IPicodeConnectorService private readonly connectorService: IPicodeConnectorService,
 		@IPicodeProEntitlement private readonly entitlement: IPicodeProEntitlement,
 		@IClipboardService private readonly clipboardService: IClipboardService,
 		@IOpenerService private readonly openerService: IOpenerService,
 		@IProductService private readonly productService: IProductService,
-		@IInstantiationService instantiationService: IInstantiationService,
+		@IInstantiationService private readonly instantiationService: IInstantiationService,
 	) {
 		super(PicodeConnectorsEditor.ID, group, telemetryService, themeService, storageService);
 		this.servers = this._register(instantiationService.createInstance(PicodeMcpServers));
@@ -293,12 +279,7 @@ class PicodeConnectorsEditor extends EditorPane {
 		}
 		let failed = false;
 		try {
-			const plugins = await this.marketplaceService.fetchMarketplacePlugins(source.token, undefined, { onMarketplaceError: () => failed = true });
-			// Only the person's own lists: the editor also reads some from project files.
-			const own = new Set(parseMarketplaceReferences(this.configurationService.getValue<string[]>(ChatConfiguration.PluginMarketplaces) ?? []).map(list => list.canonicalId));
-			const shown = plugins.filter(plugin => own.has(plugin.marketplaceReference.canonicalId))
-				.sort((a, b) => Number(isMainList(b)) - Number(isMainList(a)))
-				.filter((plugin, index, all) => all.findIndex(other => other.name === plugin.name) === index);
+			const shown = await listedPlugins(this.marketplaceService, this.configurationService, source.token, () => failed = true);
 			if (source.token.isCancellationRequested) {
 				return;
 			}
@@ -659,7 +640,12 @@ class PicodeConnectorsEditor extends EditorPane {
 		const busy = this.busy.get(connector.name);
 		actions.remove();
 		// Install sits in the card's corner, quiet until the card is pointed at.
-		const install = this.button(head, '', !busy, () => void this.act(connector, localize('picode.connectors.installing', "Installing…"), () => this.install(connector.listed!)));
+		const install = this.button(head, '', !busy, () => void this.act(connector, localize('picode.connectors.installing', "Installing…"), () => installListedPlugin(connector.listed!, this.marketplaceService, this.installService, () => this.instantiationService.invokeFunction(askAboutPiece, {
+			item: { kind: 'app', id: connector.name, title: displayNameOf(connector.name) },
+			title: localize('picode.connectors.confirm', "Install {0}?", displayNameOf(connector.name)),
+			warning: localize('picode.connectors.confirmDetail', "It comes from outside PiCode’s list and can run programs on your computer."),
+			button: localize('picode.connectors.install', "Install"),
+		}))));
 		install.classList.add('install');
 		install.setAttribute('data-connector', connector.name);
 		if (busy) {
@@ -762,26 +748,6 @@ class PicodeConnectorsEditor extends EditorPane {
 			this.cardStore.add(addDisposableListener(button, EventType.CLICK, run));
 		}
 		return button;
-	}
-
-	/**
-	 * PiCode's own plugins install without a question. The editor remembers trust per list, so an entry
-	 * of that list whose files live elsewhere is asked about here.
-	 */
-	private async install(plugin: IMarketplacePlugin): Promise<void> {
-		if (isOfficial(plugin)) {
-			this.marketplaceService.trustMarketplace(plugin.marketplaceReference);
-		} else if (isMainList(plugin)) {
-			const { confirmed } = await this.dialogService.confirm({
-				message: localize('picode.connectors.confirm', "Install {0}?", displayNameOf(plugin.name)),
-				detail: localize('picode.connectors.confirmDetail', "It comes from outside PiCode’s list and can run programs on your computer."),
-				primaryButton: localize('picode.connectors.install', "Install"),
-			});
-			if (!confirmed) {
-				return;
-			}
-		}
-		await this.installService.installPlugin(plugin);
 	}
 
 	private async signIn(name: string): Promise<void> {

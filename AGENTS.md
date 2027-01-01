@@ -329,13 +329,16 @@ Si algo cambia en el proyecto, se actualiza la frase o se añade una nueva, pero
 * **Cada archivo se abre en su visor** y, con Pro, **se comparte con un enlace** que cualquiera abre en el navegador, sin PiCode.
 * Detalle: [`docs/ARTEFACTOS.md`](docs/ARTEFACTOS.md) · decisión: ADR-050.
 
-### Las extensiones tienen su tienda
+### Una tienda para todo
 >
 > *"Quiero un enlace de bajo de Personalización donde nos abra una ventana como la de artefactos pero para los plugins de VSCODE con su buscador, filtros, varias categorías más buscadas etc. y tambien ver las instaladas y ver si hay que actualizar algo."* — 2026-12-13
 
-* **Una página, *Extensions*:** descubrir, instaladas y actualizaciones, con buscador y categorías. En *Agent*, en la columna de sesiones bajo *Customization* (en *More* desde el 2027-01-01).
+* **Se llama *Store*, «Tienda»** (*"La store me gusta mucho, se de bien, estaría guay algo así nuestro"*, *"Constrúyela"*, 2027-01-01): aplicaciones, skills, piezas para el agente, extensiones y temas en una página, ordenada por lo que quieres hacer, con packs y una ficha por pieza.
+* **Dice quién la ha revisado:** lo que nadie de PiCode ha mirado avisa antes de instalarse y cuenta qué podrá hacer. Sin notas ni cifras inventadas, y sin nada de pago.
+* **Instalado y actualizaciones, juntos.** *Connectors* sigue siendo el tablero de lo conectado.
 * **En *Editor*,** el icono de extensiones de la izquierda lleva a esa página, y *Library* tiene su propio icono debajo (solo en *Editor*).
-* Detalle: [`docs/EXTENSIONES.md`](docs/EXTENSIONES.md) · decisión: ADR-057.
+* **Instalar y quitar, solo en la tienda** (*"revisa en la settings si h ay que quitar algo de mcps, packages no dupliquemos cosas"*, 2027-01-01): *Settings* ya no tiene *Packages*; en su lugar, *Store* lleva a la tienda. Tampoco *Skills* (*"y para que guardas la settings de skills, eso que se pueda hacer en la store no?"*): las tuyas se leen, editan y borran en *Store › Installed*.
+* Detalle: [`docs/TIENDA.md`](docs/TIENDA.md) · decisiones: ADR-057 y ADR-071.
 
 ### Lo distinto, en una sesión nueva; y se puede apagar
 >

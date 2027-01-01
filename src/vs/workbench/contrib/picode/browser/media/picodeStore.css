@@ -1,0 +1,1190 @@
+/*---------------------------------------------------------------------------------------------
+ *  Copyright (c) PiCode. All rights reserved.
+ *  Licensed under the MIT License. See License.txt in the project root for license information.
+ *--------------------------------------------------------------------------------------------*/
+
+.picode-store {
+	--picode-store-line: color-mix(in srgb, var(--vscode-foreground) 11%, transparent);
+	--picode-store-soft: color-mix(in srgb, var(--vscode-foreground) 8%, transparent);
+	--picode-store-card: color-mix(in srgb, var(--vscode-foreground) 3%, var(--vscode-editor-background));
+	container: picode-store / inline-size;
+	height: 100%;
+	overflow-y: auto;
+	outline: none;
+	scrollbar-width: thin;
+	scrollbar-color: var(--vscode-scrollbarSlider-background) transparent;
+	background: var(--vscode-editor-background);
+	color: var(--vscode-foreground);
+	font-size: 13px;
+	line-height: 1.5;
+}
+
+.picode-store-page {
+	animation: picode-store-in 220ms ease-out both;
+}
+
+.picode-store button,
+.picode-store select,
+.picode-store input {
+	font: inherit;
+}
+
+.picode-store button {
+	border: 0;
+	color: inherit;
+	cursor: pointer;
+}
+
+/* The workbench gives every codicon a size and a colour with more weight than one class here. */
+.monaco-workbench .picode-store .codicon {
+	color: inherit;
+}
+
+.picode-store :focus-visible {
+	outline: 2px solid var(--vscode-focusBorder) !important;
+	outline-offset: 2px;
+}
+
+.picode-store h1,
+.picode-store h2,
+.picode-store p {
+	margin: 0;
+	text-wrap: pretty;
+}
+
+/* -- The top ------------------------------------------------------------------------------- */
+
+.picode-store-top {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 12px 16px;
+	margin-bottom: 22px;
+}
+
+.picode-store-top h1 {
+	font-size: 30px;
+	line-height: 1.1;
+	font-weight: 650;
+	letter-spacing: -0.01em;
+}
+
+.picode-store-search {
+	display: flex;
+	flex: 1 1 240px;
+	align-items: center;
+	gap: 9px;
+	height: 40px;
+	padding: 0 13px;
+	box-sizing: border-box;
+	border: 1px solid var(--picode-store-line);
+	border-radius: 12px;
+	background: var(--vscode-input-background);
+	color: var(--vscode-descriptionForeground);
+}
+
+.picode-store-search:focus-within {
+	border-color: var(--vscode-focusBorder);
+}
+
+.picode-store-search input {
+	flex: 1;
+	min-width: 0;
+	border: 0;
+	background: transparent;
+	color: var(--vscode-input-foreground);
+	font-size: 14px;
+}
+
+.picode-store-search input:focus,
+.picode-store-search input:focus-visible {
+	outline: none !important;
+}
+
+.picode-store-tabs {
+	display: flex;
+	gap: 2px;
+	padding: 3px;
+	border-radius: 12px;
+	background: var(--picode-store-soft);
+}
+
+.picode-store-tab {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	height: 34px;
+	padding: 0 13px;
+	border-radius: 9px;
+	background: transparent;
+	white-space: nowrap;
+}
+
+.picode-store .picode-store-tab:not(.selected) {
+	color: var(--vscode-descriptionForeground);
+}
+
+.picode-store .picode-store-tab:hover {
+	color: var(--vscode-foreground);
+}
+
+.picode-store-tab.selected {
+	background: var(--vscode-editor-background);
+	font-weight: 600;
+	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
+}
+
+.picode-store-tab .count {
+	min-width: 18px;
+	padding: 0 5px;
+	box-sizing: border-box;
+	border-radius: 99px;
+	background: var(--vscode-button-background);
+	color: var(--vscode-button-foreground);
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 18px;
+	text-align: center;
+}
+
+.picode-store-round {
+	display: inline-grid;
+	flex: none;
+	place-items: center;
+	width: 34px;
+	height: 34px;
+	padding: 0;
+	border-radius: 10px;
+	background: transparent;
+}
+
+.picode-store-round:hover {
+	background: var(--picode-store-soft);
+}
+
+/* -- Buttons and states -------------------------------------------------------------------- */
+
+.picode-store-button {
+	flex: none;
+	min-height: 32px;
+	padding: 0 14px;
+	border-radius: 9px;
+	font-weight: 600;
+	white-space: nowrap;
+}
+
+.picode-store-button.soft {
+	background: color-mix(in srgb, var(--vscode-foreground) 10%, transparent);
+}
+
+.picode-store-button.soft:hover {
+	background: color-mix(in srgb, var(--vscode-foreground) 17%, transparent);
+}
+
+.picode-store .picode-store-button.main {
+	background: var(--vscode-button-background);
+	color: var(--vscode-button-foreground);
+}
+
+.picode-store .picode-store-button.main:hover {
+	background: var(--vscode-button-hoverBackground);
+}
+
+.picode-store .picode-store-button.link {
+	min-height: 28px;
+	padding: 0;
+	background: transparent;
+	color: var(--vscode-textLink-foreground);
+	font-weight: 400;
+}
+
+.picode-store-button.link:hover {
+	text-decoration: underline;
+}
+
+.picode-store-button:disabled {
+	opacity: 0.55;
+	cursor: default;
+}
+
+.picode-store-state {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 6px;
+	min-height: 32px;
+	padding: 0 6px;
+	color: var(--vscode-descriptionForeground);
+	white-space: nowrap;
+}
+
+.picode-store-state.done {
+	color: var(--vscode-charts-green, #2ea043);
+	font-weight: 600;
+}
+
+.picode-store-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 9px;
+	margin-top: 6px;
+}
+
+.picode-store-heading {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 12px;
+	margin: 36px 0 13px;
+}
+
+.picode-store-heading h2 {
+	font-size: 18px;
+	font-weight: 650;
+	line-height: 1.25;
+}
+
+.picode-store-chips + .picode-store-heading {
+	margin-top: 22px;
+}
+
+/* -- The big slides and banners: always white (or ink) on the piece's own colour ------------- */
+
+.picode-store-slides {
+	display: flex;
+	overflow-x: auto;
+	border-radius: 22px;
+	scroll-snap-type: x mandatory;
+	scrollbar-width: none;
+}
+
+.picode-store-slide,
+.picode-store-banner {
+	position: relative;
+	display: grid;
+	overflow: hidden;
+	background:
+		radial-gradient(90% 130% at 92% 0%, color-mix(in srgb, #fff 24%, transparent), transparent 60%),
+		linear-gradient(118deg, var(--picode-store-color), color-mix(in srgb, #000 24%, var(--picode-store-color)));
+	color: #fff;
+}
+
+.picode-store-slide.dark-ink,
+.picode-store-banner.dark-ink {
+	background:
+		radial-gradient(90% 130% at 92% 0%, color-mix(in srgb, #fff 42%, transparent), transparent 60%),
+		linear-gradient(118deg, var(--picode-store-color), color-mix(in srgb, #7a4a00 14%, var(--picode-store-color)));
+}
+
+.picode-store-slide {
+	flex: 0 0 100%;
+	grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+	min-height: 310px;
+	scroll-snap-align: start;
+}
+
+.picode-store-banner {
+	grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+	min-height: 236px;
+	border-radius: 22px;
+}
+
+.picode-store-slide.dark-ink,
+.picode-store-banner.dark-ink {
+	color: #0b1020;
+}
+
+.picode-store-slide .text,
+.picode-store-banner .text {
+	z-index: 1;
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	justify-content: center;
+	gap: 10px;
+	padding: 30px 12px 30px 36px;
+}
+
+.picode-store-slide .kind,
+.picode-store-banner .kind {
+	font-size: 13px;
+	font-weight: 600;
+}
+
+.picode-store-slide h2 {
+	font-size: clamp(25px, 4cqi, 38px);
+	font-weight: 700;
+	line-height: 1.07;
+	letter-spacing: -0.015em;
+	text-wrap: balance;
+}
+
+.picode-store-banner h1 {
+	font-size: clamp(24px, 3.4cqi, 32px);
+	font-weight: 700;
+	line-height: 1.1;
+	letter-spacing: -0.01em;
+	text-wrap: balance;
+	overflow-wrap: anywhere;
+}
+
+.picode-store-slide p,
+.picode-store-banner p {
+	max-width: 44ch;
+	font-size: 15px;
+}
+
+.picode-store-drawing {
+	display: block;
+}
+
+.picode-store-slide > .picode-store-drawing,
+.picode-store-banner > .picode-store-drawing {
+	position: relative;
+	align-self: end;
+	height: 300px;
+}
+
+.picode-store-banner > .picode-store-drawing {
+	height: 228px;
+}
+
+/* A soft shadow on the ground, under everything. */
+.picode-store-slide > .picode-store-drawing::before,
+.picode-store-banner > .picode-store-drawing::before {
+	content: '';
+	position: absolute;
+	inset: 62% -4% -30% 0;
+	border-radius: 50%;
+	background: radial-gradient(closest-side, rgba(0, 0, 0, 0.3), transparent);
+}
+
+.picode-store-slide > .picode-store-drawing svg,
+.picode-store-banner > .picode-store-drawing svg {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	overflow: visible;
+}
+
+.picode-store .picode-store-slide .picode-store-button.main,
+.picode-store .picode-store-banner .picode-store-button.main,
+.picode-store .picode-store-slide .text .picode-store-button:first-child,
+.picode-store .picode-store-banner .text .picode-store-button:first-child {
+	min-height: 38px;
+	background: #fff;
+	color: #0b1020;
+}
+
+.picode-store .picode-store-slide .picode-store-button.soft,
+.picode-store .picode-store-banner .picode-store-button.soft {
+	min-height: 38px;
+	background: rgba(0, 0, 0, 0.22);
+}
+
+.picode-store .picode-store-slide .picode-store-button:hover,
+.picode-store .picode-store-banner .picode-store-button:hover {
+	filter: brightness(0.93);
+}
+
+.picode-store .picode-store-slide.dark-ink .picode-store-button.soft:not(:first-child),
+.picode-store .picode-store-banner.dark-ink .picode-store-button.soft:not(:first-child) {
+	background: rgba(0, 0, 0, 0.13);
+}
+
+.picode-store-slide .picode-store-state,
+.picode-store-banner .picode-store-state {
+	min-height: 38px;
+	padding: 0 13px;
+	border-radius: 9px;
+	background: #fff;
+	color: #0b1020;
+}
+
+.picode-store-slide .picode-store-state.done,
+.picode-store-banner .picode-store-state.done {
+	color: #0f6b33;
+}
+
+.picode-store-banner .picode-store-round:hover {
+	background: rgba(0, 0, 0, 0.18);
+}
+
+.picode-store .picode-store-slide :focus-visible,
+.picode-store .picode-store-banner :focus-visible {
+	outline-color: currentColor !important;
+}
+
+.picode-store .picode-store-slides:focus-visible {
+	outline-offset: 3px;
+}
+
+.picode-store-emblem {
+	display: grid;
+	place-items: center;
+	padding: 24px;
+	background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.16), transparent 62%);
+}
+
+.picode-store-emblem .picode-store-drawing {
+	width: min(100%, 300px);
+	overflow: hidden;
+	border-radius: 13px;
+	box-shadow: 0 12px 32px rgba(0, 0, 0, 0.38);
+	rotate: -3deg;
+}
+
+.picode-store-drawing svg {
+	display: block;
+	width: 100%;
+}
+
+.picode-store-dots {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 2px;
+	margin-top: 8px;
+}
+
+.picode-store-dots .dot {
+	display: grid;
+	place-items: center;
+	min-width: 24px;
+	height: 34px;
+	padding: 0;
+	background: transparent;
+}
+
+.picode-store-dots .dot::before {
+	content: '';
+	width: 8px;
+	height: 8px;
+	border-radius: 9px;
+	background: var(--vscode-foreground);
+	opacity: 0.3;
+	transition: width 180ms ease, opacity 180ms ease;
+}
+
+.picode-store-dots .dot.selected::before {
+	width: 24px;
+	opacity: 1;
+}
+
+.picode-store-dots + .picode-store-heading {
+	margin-top: 18px;
+}
+
+/* -- What you can do ------------------------------------------------------------------------ */
+
+.picode-store-goals {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 12px;
+}
+
+.picode-store .picode-store-goal {
+	position: relative;
+	height: 132px;
+	padding: 15px 16px;
+	overflow: hidden;
+	border-radius: 18px;
+	background:
+		radial-gradient(75% 120% at 100% 100%, color-mix(in srgb, var(--picode-store-tint) 46%, transparent), transparent 74%),
+		color-mix(in oklab, var(--picode-store-tint) 20%, var(--vscode-editor-background));
+	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--picode-store-tint) 26%, transparent);
+	color: var(--vscode-foreground);
+	font-size: 16px;
+	font-weight: 650;
+	line-height: 1.2;
+	text-align: start;
+}
+
+.picode-store-goal .label {
+	position: absolute;
+	inset: 15px auto auto 16px;
+	z-index: 1;
+	max-width: 46%;
+	text-wrap: balance;
+}
+
+.picode-store-goal .picode-store-drawing {
+	position: absolute;
+	inset: 8px 4px -14px auto;
+	width: 54%;
+	transition: transform 260ms cubic-bezier(0.2, 0.8, 0.3, 1.2);
+}
+
+.picode-store-goal .picode-store-drawing svg {
+	height: 100%;
+	overflow: visible;
+}
+
+.picode-store-goal:hover .picode-store-drawing {
+	transform: translateY(-5px) scale(1.03);
+}
+
+/* Every sheet of a drawing floats a little over the one behind. */
+.picode-store-drawing .lift {
+	filter: drop-shadow(0 5px 7px rgba(0, 0, 0, 0.24));
+}
+
+.picode-store-slide .picode-store-drawing .lift,
+.picode-store-banner .picode-store-drawing .lift {
+	filter: drop-shadow(0 16px 20px rgba(0, 0, 0, 0.26));
+}
+
+/* The robot blinks when someone stops on its slide. */
+.picode-store-drawing .eyes {
+	transform-box: fill-box;
+	transform-origin: center;
+}
+
+.picode-store-slide:hover .picode-store-drawing .eyes,
+.picode-store-banner:hover .picode-store-drawing .eyes {
+	animation: picode-store-blink 420ms ease-in-out 200ms 1;
+}
+
+@keyframes picode-store-blink {
+	50% {
+		transform: scaleY(0.08);
+	}
+}
+
+/* -- Packs ---------------------------------------------------------------------------------- */
+
+.picode-store-packs {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 14px;
+}
+
+.picode-store-pack {
+	display: flex;
+	flex-direction: column;
+	padding: 0;
+	overflow: hidden;
+	border-radius: 18px;
+	background: var(--picode-store-card);
+	box-shadow: inset 0 0 0 1px var(--picode-store-line);
+	text-align: start;
+	transition: box-shadow 160ms ease;
+}
+
+.picode-store-pack:hover {
+	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--vscode-foreground) 24%, transparent), 0 10px 26px rgba(0, 0, 0, 0.16);
+}
+
+.picode-store-pack .lid {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: 116px;
+	background:
+		radial-gradient(70% 120% at 50% 0%, color-mix(in srgb, #fff 24%, transparent), transparent 70%),
+		linear-gradient(150deg, var(--picode-store-color), color-mix(in srgb, #000 22%, var(--picode-store-color)));
+}
+
+.picode-store-pack .lid .picode-store-icon {
+	margin-inline: 4px;
+	box-shadow: 0 6px 14px rgba(0, 0, 0, 0.28);
+	transition: transform 200ms ease;
+}
+
+.picode-store-pack .lid .picode-store-icon:nth-child(odd) {
+	transform: translateY(5px) rotate(-3deg);
+}
+
+.picode-store-pack .lid .picode-store-icon:nth-child(even) {
+	transform: translateY(-6px) rotate(3deg);
+}
+
+.picode-store-pack:hover .lid .picode-store-icon:nth-child(odd) {
+	transform: translateY(-5px) rotate(-4deg);
+}
+
+.picode-store-pack:hover .lid .picode-store-icon:nth-child(even) {
+	transform: translateY(4px) rotate(4deg);
+}
+
+.picode-store-pack .text {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: 4px;
+	padding: 15px 17px 16px;
+}
+
+.picode-store-pack .name {
+	font-size: 15px;
+	font-weight: 650;
+}
+
+.picode-store-pack .about {
+	flex: 1;
+	color: var(--vscode-descriptionForeground);
+}
+
+.picode-store-pack .count {
+	margin-top: 6px;
+	font-weight: 600;
+}
+
+.picode-store-packs + .picode-store-rows {
+	margin-top: 24px;
+}
+
+/* -- Rows ----------------------------------------------------------------------------------- */
+
+.picode-store-rows {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 4px 16px;
+}
+
+.picode-store-row {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-width: 0;
+	padding-inline-end: 10px;
+	border-radius: 14px;
+}
+
+.picode-store-row:hover {
+	background: var(--picode-store-soft);
+}
+
+.picode-store-open {
+	display: flex;
+	flex: 1;
+	align-items: center;
+	gap: 13px;
+	min-width: 0;
+	padding: 10px;
+	border-radius: 14px;
+	background: transparent;
+	text-align: start;
+}
+
+.picode-store-open .text {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-width: 0;
+}
+
+.picode-store-open .name {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+	font-size: 14px;
+	font-weight: 600;
+}
+
+.picode-store-open .name .title,
+.picode-store-open .about {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.picode-store-open .about {
+	color: var(--vscode-descriptionForeground);
+}
+
+.picode-store-row.off .picode-store-open {
+	opacity: 0.6;
+}
+
+.picode-store-row.piece {
+	margin-inline: -10px;
+	padding-inline-start: 10px;
+}
+
+.picode-store-row.piece .about {
+	white-space: normal;
+}
+
+.picode-store-row.piece input {
+	flex: none;
+	width: 18px;
+	height: 18px;
+	margin: 0;
+	accent-color: var(--vscode-button-background);
+	cursor: pointer;
+}
+
+.picode-store-row.piece .no-box {
+	flex: none;
+	width: 18px;
+}
+
+.picode-store-icon {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 42px;
+	height: 42px;
+	overflow: hidden;
+	border-radius: 11px;
+	color: #fff;
+	font-size: 18px;
+	font-weight: 600;
+	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--vscode-foreground) 12%, transparent);
+}
+
+.picode-store-icon .codicon {
+	font-size: 21px !important;
+}
+
+.picode-store-icon.logo {
+	background: #fff;
+	box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+}
+
+.picode-store-icon > img,
+.picode-store-icon .picode-pm-logo img {
+	width: 27px;
+	height: 27px;
+	object-fit: contain;
+}
+
+.picode-store-icon .picode-pm-logo {
+	display: grid;
+	place-items: center;
+	width: 100%;
+	height: 100%;
+}
+
+.picode-store-icon.big {
+	width: 108px;
+	height: 108px;
+	border-radius: 27px;
+	box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3);
+	font-size: 46px;
+}
+
+.picode-store-icon.big:not(.logo) {
+	box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3), inset 0 0 0 2px rgba(255, 255, 255, 0.22);
+}
+
+.picode-store-icon.big .codicon {
+	font-size: 54px !important;
+}
+
+.picode-store-icon.big > img,
+.picode-store-icon.big .picode-pm-logo img {
+	width: 66px;
+	height: 66px;
+}
+
+.picode-store-trust {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 5px;
+	color: var(--vscode-textLink-foreground);
+	font-size: 12px;
+	font-weight: 600;
+}
+
+.picode-store-trust .codicon {
+	font-size: 14px !important;
+}
+
+.picode-store-trust.unreviewed {
+	color: var(--vscode-editorWarning-foreground);
+}
+
+/* -- Themes --------------------------------------------------------------------------------- */
+
+.picode-store-themes {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 14px;
+}
+
+.picode-store-themes + .picode-store-rows,
+.picode-store-rows + .picode-store-themes {
+	margin-top: 22px;
+}
+
+.picode-store-theme {
+	display: block;
+	width: 100%;
+	padding: 0;
+	border-radius: 13px;
+	background: transparent;
+	text-align: start;
+}
+
+.picode-store-theme .picode-store-drawing {
+	overflow: hidden;
+	border-radius: 13px;
+	box-shadow: 0 0 0 1px var(--picode-store-line);
+	transition: box-shadow 160ms ease;
+}
+
+.picode-store-theme:hover .picode-store-drawing {
+	box-shadow: 0 0 0 1px color-mix(in srgb, var(--vscode-foreground) 30%, transparent), 0 8px 22px rgba(0, 0, 0, 0.2);
+}
+
+.picode-store-theme .name {
+	display: flex;
+	justify-content: space-between;
+	gap: 8px;
+	margin-top: 8px;
+	font-weight: 600;
+}
+
+.picode-store-theme .in-use {
+	color: var(--vscode-charts-green, #2ea043);
+}
+
+/* -- Lists ---------------------------------------------------------------------------------- */
+
+.picode-store-chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 7px;
+	margin-bottom: 14px;
+}
+
+.picode-store-chip {
+	min-height: 32px;
+	padding: 0 13px;
+	border-radius: 99px;
+	background: transparent;
+	box-shadow: inset 0 0 0 1px var(--picode-store-line);
+}
+
+.picode-store .picode-store-chip:not(.selected) {
+	color: var(--vscode-descriptionForeground);
+}
+
+.picode-store .picode-store-chip:hover {
+	color: var(--vscode-foreground);
+}
+
+.picode-store .picode-store-chip.selected {
+	background: var(--vscode-foreground);
+	box-shadow: none;
+	color: var(--vscode-editor-background);
+	font-weight: 600;
+}
+
+.picode-store-tools {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin: 12px 0 14px;
+}
+
+.picode-store-select {
+	height: 32px;
+	padding: 0 8px;
+	border: 1px solid var(--picode-store-line);
+	border-radius: 9px;
+	background: var(--vscode-dropdown-background);
+	color: var(--vscode-dropdown-foreground);
+}
+
+.picode-store-title {
+	margin-bottom: 14px !important;
+	font-size: 23px;
+	font-weight: 650;
+}
+
+.picode-store-hint {
+	color: var(--vscode-descriptionForeground);
+}
+
+.picode-store-hint + .picode-store-rows,
+.picode-store-hint + .picode-store-themes {
+	margin-top: 14px;
+}
+
+.picode-store-hint.after {
+	margin-top: 20px;
+}
+
+.picode-store-more {
+	display: flex;
+	justify-content: center;
+	margin-top: 20px;
+}
+
+.picode-store-updates {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	margin-bottom: 12px;
+	font-size: 15px;
+	font-weight: 600;
+}
+
+.picode-store-empty {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 6px;
+	padding: 56px 20px;
+	color: var(--vscode-descriptionForeground);
+	text-align: center;
+}
+
+.picode-store-empty > .codicon {
+	margin-bottom: 6px;
+	font-size: 34px !important;
+}
+
+.picode-store-empty h2 {
+	color: var(--vscode-foreground);
+	font-size: 16px;
+	font-weight: 600;
+}
+
+.picode-store-empty .picode-store-button {
+	margin-top: 12px;
+}
+
+/* -- A piece's own page --------------------------------------------------------------------- */
+
+.picode-store-back {
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	min-height: 32px;
+	margin-bottom: 10px;
+	padding: 0 10px 0 6px;
+	border-radius: 9px;
+	background: transparent;
+}
+
+.picode-store-back:hover {
+	background: var(--picode-store-soft);
+}
+
+.picode-store-columns {
+	display: grid;
+	grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+	gap: 30px 34px;
+	margin-top: 28px;
+}
+
+.picode-store-columns h2 {
+	margin-bottom: 11px;
+	font-size: 16px;
+	font-weight: 650;
+}
+
+.picode-store-about {
+	max-width: 62ch;
+	font-size: 14px;
+}
+
+.picode-store-gap {
+	height: 22px;
+}
+
+.picode-store-ask {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	width: 100%;
+	margin-bottom: 9px;
+	padding: 12px 15px;
+	border-radius: 14px 14px 14px 4px;
+	background: var(--picode-store-soft);
+	font-size: 14px;
+	text-align: start;
+}
+
+.picode-store-ask > span:first-child {
+	flex: 1;
+}
+
+.picode-store-ask .try {
+	flex: none;
+	color: var(--vscode-textLink-foreground);
+	font-size: 12px;
+	font-weight: 600;
+}
+
+.picode-store-ask:not(:disabled):hover {
+	background: color-mix(in srgb, var(--vscode-foreground) 13%, transparent);
+}
+
+.picode-store-ask:disabled {
+	cursor: default;
+}
+
+.picode-store-need {
+	display: flex;
+	align-items: flex-start;
+	gap: 10px;
+	padding: 6px 0;
+}
+
+.picode-store-need .codicon {
+	margin-top: 2px;
+	color: var(--vscode-descriptionForeground) !important;
+}
+
+.picode-store-need.none .codicon {
+	color: var(--vscode-charts-green, #2ea043) !important;
+}
+
+.picode-store-meta {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 5px;
+	margin-top: 16px;
+	padding-top: 14px;
+	border-top: 1px solid var(--picode-store-line);
+	color: var(--vscode-descriptionForeground);
+}
+
+.picode-store-warning {
+	display: flex;
+	gap: 9px;
+	margin-bottom: 20px !important;
+	padding: 11px 13px;
+	border-radius: 11px;
+	background: var(--picode-store-soft);
+}
+
+/* -- Narrow: beside the chat, or a small window ---------------------------------------------- */
+
+@container picode-store (max-width: 860px) {
+	.picode-store-packs {
+		grid-template-columns: 1fr;
+	}
+
+	.picode-store-pack {
+		flex-direction: row;
+	}
+
+	.picode-store-pack .lid {
+		flex: none;
+		width: 200px;
+		height: auto;
+		min-height: 104px;
+	}
+
+	.picode-store-themes {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+@container picode-store (max-width: 700px) {
+	.picode-store div.picode-page {
+		padding: 24px 18px 56px;
+	}
+
+	.picode-store-slide,
+	.picode-store-banner,
+	.picode-store-columns,
+	.picode-store-rows {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.picode-store-slide .text,
+	.picode-store-banner .text {
+		justify-content: flex-start;
+		padding: 24px 22px 6px;
+	}
+
+	.picode-store-slide > .picode-store-drawing {
+		height: 190px;
+	}
+
+	.picode-store-banner > .picode-store-drawing {
+		height: 160px;
+	}
+
+	.picode-store-goals {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	/* The name on top and the drawing under it: side by side, a long name runs into it. */
+	.picode-store .picode-store-goal {
+		height: 156px;
+	}
+
+	.picode-store .picode-store-goal .label {
+		max-width: 100%;
+	}
+
+	.picode-store-goal .picode-store-drawing {
+		inset: 62px 4px -12px auto;
+		width: 64%;
+	}
+
+	.picode-store-search {
+		order: 3;
+		flex-basis: 100%;
+	}
+
+	.picode-store-tabs {
+		margin-inline-start: auto;
+	}
+}
+
+@container picode-store (max-width: 480px) {
+	.picode-store-tabs {
+		order: 4;
+		width: 100%;
+	}
+
+	.picode-store-tab {
+		flex: 1;
+		justify-content: center;
+		padding: 0 6px;
+	}
+
+	.picode-store-top > .picode-store-round {
+		margin-inline-start: auto;
+	}
+
+	.picode-store-pack {
+		flex-direction: column;
+	}
+
+	.picode-store-pack .lid {
+		width: auto;
+	}
+}
+
+@keyframes picode-store-in {
+	from { opacity: 0; transform: translateY(6px); }
+	to { opacity: 1; transform: none; }
+}
+
+.monaco-reduce-motion .picode-store-page,
+.monaco-reduce-motion .picode-store * {
+	animation-duration: 1ms !important;
+	transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.picode-store-page,
+	.picode-store * {
+		animation-duration: 1ms !important;
+		transition: none !important;
+	}
+}
+
+/* What can be done with the skills the person already has. */
+.picode-store-tools {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-top: 16px;
+}

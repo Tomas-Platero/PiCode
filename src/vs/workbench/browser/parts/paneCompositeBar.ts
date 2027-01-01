@@ -427,7 +427,8 @@ export class PaneCompositeBar extends Disposable {
 			}
 		}
 
-		return { id, name, classNames, iconUrl, keybindingId };
+		// PiCode: an icon that opens a page may go by the page's name.
+		return { id, name: picodeActivityPages.get(id)?.label?.() ?? name, classNames, iconUrl, keybindingId };
 	}
 
 	private showOrHideViewContainer(viewContainer: ViewContainer): void {

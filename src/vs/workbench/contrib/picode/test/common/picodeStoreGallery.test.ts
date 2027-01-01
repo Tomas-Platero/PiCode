@@ -4,31 +4,17 @@
  *--------------------------------------------------------------------------------------------*/
 
 /**
- * The Extensions page's arithmetic, run on its own: what is asked of the gallery, which installed
- * extensions a search and a category leave, and how counts read.
+ * The gallery side of the Store: what is asked and how counts and colours read.
  */
 
 import assert from 'assert';
 import { test } from 'node:test';
-import { galleryText, letterHue, matchingInstalled, shortCount, type IPicodeExtensionFacts } from '../picodeExtensionsData.js';
-
-const facts = (displayName: string, categories: string[], description = ''): IPicodeExtensionFacts => ({
-	id: `pub.${displayName.toLowerCase()}`, displayName, publisher: 'Pub', description, categories,
-});
-const all = [facts('Prettier', ['Formatters'], 'Formats code'), facts('Dracula', ['Themes']), facts('ESLint', ['Linters', 'Other'])];
-const names = (query: string, category?: string) => matchingInstalled(all, f => f, query, category).map(f => f.displayName);
+import { galleryText, letterHue, shortCount } from '../../browser/picodeStoreGallery.js';
 
 test('the gallery is asked for the category and the words, and quotes cannot break the query', () => {
 	assert.strictEqual(galleryText('', undefined), '');
 	assert.strictEqual(galleryText('  dark  "blue" ', undefined), 'dark blue');
 	assert.strictEqual(galleryText('dark', 'Programming Languages'), 'category:"programming languages" dark');
-});
-
-test('installed extensions are sorted by name and narrowed by every word and the category', () => {
-	assert.deepStrictEqual(names(''), ['Dracula', 'ESLint', 'Prettier']);
-	assert.deepStrictEqual(names('formats pre'), ['Prettier']);
-	assert.deepStrictEqual(names('', 'themes'), ['Dracula']);
-	assert.deepStrictEqual(names('eslint', 'Themes'), []);
 });
 
 test('counts read short', () => {

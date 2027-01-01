@@ -42,7 +42,7 @@ The papers that decide **how everything fits together**. The owner's own words l
 | [CONTROL-DEL-PC.md](CONTROL-DEL-PC.md) | 🖱️ Letting PiCode look at and control other programs on Windows | EN |
 | [ENHANCE.md](ENHANCE.md) | ✨ Improving the chat draft before sending it | EN |
 | [ENTRADA-LOCAL.md](ENTRADA-LOCAL.md) | 🔌 Other apps on the computer starting PiCode chats (ADR-047) | EN |
-| [EXTENSIONES.md](EXTENSIONES.md) | 🧱 The *Extensions* page: discover, installed and updates | EN |
+| [TIENDA.md](TIENDA.md) | 🛍️ The *Store*: apps, skills, extensions and themes in one page | EN |
 | [INSTRUCCIONES.md](INSTRUCCIONES.md) | 📝 Your instructions in every chat and project rules | EN |
 | [MAQUINA-DEL-TIEMPO.md](MAQUINA-DEL-TIEMPO.md) | ⏪ Going back before any request | EN |
 | [MOBILE.md](MOBILE.md) | 📱 PiCode on your phone: the *Remote Mobile* page and the bridge | EN |

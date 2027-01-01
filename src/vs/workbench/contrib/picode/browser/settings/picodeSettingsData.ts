@@ -31,6 +31,9 @@ export function settingsTarget(section: string): { readonly section: string; rea
 		case 'gentle': return { section: 'chatAgent' };
 		// The MCP servers are part of Connectors.
 		case 'mcpServers': return { section: 'general', command: { id: 'picode.connectors.show', args: ['servers'] } };
+		// What is installed for the agent is managed in the Store.
+		case 'plugins': return { section: 'general', command: { id: 'picode.extensions.show', args: ['installed', 'agent'] } };
+		case 'skills': return { section: 'general', command: { id: 'picode.extensions.show', args: ['installed', 'skill'] } };
 		default: return { section };
 	}
 }

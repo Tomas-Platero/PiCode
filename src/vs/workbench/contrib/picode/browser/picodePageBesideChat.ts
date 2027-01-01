@@ -4,7 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 /**
- * PiCode's own pages (Artifacts, Extensions) open as editor tabs. In the Agent layout they take the
+ * PiCode's own pages (Library, Store) open as editor tabs. In the Agent layout they take the
  * chat's place: the chat (the panel) steps aside while one is open, and comes back when the last one
  * closes. Opening a session brings the chat back, and then the pages have done their job and close.
  */

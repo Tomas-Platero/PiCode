@@ -21,7 +21,7 @@ Auxiliary models*: one model for all of them on top and, below, one selector per
 | Add detail to an issue, Split an issue | Two buttons in the issue window | Same for all |
 | Commit messages | *Write it for me* in Review | Same for all |
 | Profile descriptions | *Write a description* in *Agents › Profiles* | Same for all |
-| Find skills, Review your skills | In the menu of the button on *Skills* | Same for all |
+| Find skills, Review your skills | In *Store › Installed › Skills* | Same for all |
 | Subagents and code reviewers | Already had their own models, in *Agents* | Link |
 
 ## Rules

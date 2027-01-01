@@ -394,7 +394,6 @@
 │   ├── ENHANCE.md
 │   ├── ENTRADA-LOCAL.md
 │   ├── ESCRIBIR.md
-│   ├── EXTENSIONES.md
 │   ├── gentle-pi-nan-issue-draft.md
 │   ├── GITHUB.md
 │   ├── GOAL-MODE.md
@@ -405,6 +404,7 @@
 │   ├── howto-build.md
 │   ├── IDIOMAS.md
 │   ├── IMPORTAR.md
+│   ├── INICIOS-DE-SESION.md
 │   ├── INSTRUCCIONES.md
 │   ├── MAPA.md
 │   ├── MAQUINA-DEL-TIEMPO.md
@@ -427,11 +427,12 @@
 │   ├── SESION-NUEVA.md
 │   ├── SETTINGS.md
 │   ├── TAREAS.md
+│   ├── TIENDA.md
 │   ├── UN-CANAL.md
 │   ├── VISION.md
 │   ├── VOZ.md
 │   └── VSCODE-1148.md
-│   └── … 56 files in total
+│   └── … 57 files in total
 ├── extensions/ — Almost everything here is upstream: the extensions VS Code ships with (git, json, markdown, typescript-language-features…), as they descend from…
 │   ├── picode/ — The piece that makes the chat exist. It is the bridge between the editor and pi: it registers the agent in the chat, discovers providers and models,…
 │   │   ├── askpass/ — The helper git, ssh and sudo -A ask for a password when a pi command needs one: it asks the PiCode window, which prompts for it in a masked box, and…
@@ -505,6 +506,7 @@
 │   │   │   ├── agents.ts
 │   │   │   ├── answer-text.ts
 │   │   │   ├── app-clients.ts
+│   │   │   ├── app-connectors.ts
 │   │   │   ├── artifacts.ts
 │   │   │   ├── ask-permission.ts
 │   │   │   ├── askpass.ts
@@ -583,6 +585,7 @@
 │   │   │   ├── mcp-add.ts
 │   │   │   ├── mcp-confirm.ts
 │   │   │   ├── mcp-cwd.ts
+│   │   │   ├── mcp-health.ts
 │   │   │   ├── mcp-notice.ts
 │   │   │   ├── mcp-provider.ts
 │   │   │   ├── mcp-sampling.ts
@@ -670,6 +673,8 @@
 │   │   │   ├── sessions-resume.ts
 │   │   │   ├── share-comments-live.ts
 │   │   │   ├── share-comments.ts
+│   │   │   ├── sign-in-ui.ts
+│   │   │   ├── sign-in.ts
 │   │   │   ├── startup-status.ts
 │   │   │   ├── status-contract.ts
 │   │   │   ├── status-data.ts
@@ -703,7 +708,7 @@
 │   │   │   ├── wellbeing-report.ts
 │   │   │   ├── wizard-models.ts
 │   │   │   └── workspace-area.ts
-│   │   │   └── … 212 files in total
+│   │   │   └── … 216 files in total
 │   │   ├── test/
 │   │   │   ├── fixtures/ — Test programs the tests compile and open themselves: computer-test-window.cs is the dedicated window used to test computer control without touching…
 │   │   │   │   ├── computer-test-window.cs
@@ -720,6 +725,7 @@
 │   │   │   ├── agent-warmup.test.ts
 │   │   │   ├── agents.test.ts
 │   │   │   ├── answer-text.test.ts
+│   │   │   ├── app-connectors.test.ts
 │   │   │   ├── artifacts.test.ts
 │   │   │   ├── ask-permission.test.ts
 │   │   │   ├── askpass.test.ts
@@ -780,6 +786,7 @@
 │   │   │   ├── mcp-confirm.test.ts
 │   │   │   ├── mcp-cwd.test.ts
 │   │   │   ├── mcp-discovered.test.ts
+│   │   │   ├── mcp-health.test.ts
 │   │   │   ├── mcp-notice.test.ts
 │   │   │   ├── mcp-provider.test.ts
 │   │   │   ├── mcp-signin-scope.test.ts
@@ -857,6 +864,7 @@
 │   │   │   ├── sessions-provider.test.ts
 │   │   │   ├── setup-host-no-editor.test.ts
 │   │   │   ├── share-comments.test.ts
+│   │   │   ├── sign-in.test.ts
 │   │   │   ├── startup-status.test.ts
 │   │   │   ├── subagent-failure.test.ts
 │   │   │   ├── subscription-usage.test.ts
@@ -880,7 +888,7 @@
 │   │   │   ├── voice-session.test.ts
 │   │   │   ├── wellbeing-report.test.ts
 │   │   │   └── workspace-area.test.ts
-│   │   │   └── … 172 files in total
+│   │   │   └── … 175 files in total
 │   │   ├── package.json
 │   │   ├── package.nls.cs.json
 │   │   ├── package.nls.de.json

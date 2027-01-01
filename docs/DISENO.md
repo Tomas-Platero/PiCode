@@ -346,7 +346,7 @@ sidebar on the left), whatever the Agent layout remembered.
 - **Inbox** holds *Needs attention* and *Drafts*, which used to sit over the sessions.
 - **One line per session** (34 px): its name, and its age at the end. A dot only when there is something: blue if unread, amber if it waits for the person, the loader while it works. The branch is an icon with its card; the changed lines need more than 300 px.
 
-Under 360 px there is no room for both and they stack in one column: the menu (with *Extensions*, *Memory* and *Control panel* in a small menu that *More* opens and that closes on picking one), the panel and the account. A new Agent layout starts at 460 px (or 29 % of a small window); whoever already had a width keeps it. `layoutBody` puts the `two-columns` class and `picodeAgentLayout.css` does the rest. The cards are `IAgentSessionProjectCards`, an option of the editor's own sessions list: without it the list is the one of always.
+Under 360 px there is no room for both and they stack in one column: the menu (with *Store*, *Memory* and *Control panel* in a small menu that *More* opens and that closes on picking one), the panel and the account. A new Agent layout starts at 460 px (or 29 % of a small window); whoever already had a width keeps it. `layoutBody` puts the `two-columns` class and `picodeAgentLayout.css` does the rest. The cards are `IAgentSessionProjectCards`, an option of the editor's own sessions list: without it the list is the one of always.
 
 The right bar keeps its width (320 px to start with) when a page or a file opens beside the chat: the widths are noted before the editor comes back and put again after. A start that finds it under 240 px gives it the 320 back.
 

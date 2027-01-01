@@ -374,26 +374,40 @@ registerPage({
 			{ value: 'yolo', label: localize('picodeGentlePermYolo', "YOLO"), description: localize('picodeAgentPermYoloDesc', "Also uploads your changes. Only asks before something destructive.") },
 			{ value: 'super-yolo', label: localize('picodeGentlePermSuperYolo', "Super YOLO"), description: localize('picodeAgentPermSuperDesc', "Never asks, not even before deleting.") },
 		];
-		let permissionCards: HTMLElement | undefined;
-		repaintGentle.push(page.valueRow({
-			id: 'permissions',
-			name: AGENT.permissions,
-			description: localize('picodeAgentPermissionsDesc', "How much PiCode can do without asking you. It can't touch your private files, like keys and passwords."),
-			icon: Codicon.shield,
-			keywords: 'permissions mode normal auto yolo super ask gentle',
-			value: () => permissions.find(choice => choice.value === gentle.permissions)?.label ?? '',
-			build: () => {
-				const cards = page.choiceCards(AGENT.permissions, permissions, () => gentle.permissions, (value, saved) => void saveGentle('permissions', value, saved), []);
-				permissionCards = cards.control;
-				repaintGentle.push(cards.paint);
-			},
-		}));
+		// The four in view, with what the chosen one means: how much PiCode may do is not something to go looking for.
+		const permissionsBlock = page.block('picode-agent-permissions');
+		page.within(permissionsBlock, () => {
+			const paintChoice = page.customSegmentedRow({
+				name: AGENT.permissions,
+				description: localize('picodeAgentPermissionsDesc', "How much PiCode can do without asking you. It can't touch your private files, like keys and passwords."),
+				icon: Codicon.shield,
+				keywords: 'permissions mode normal auto yolo super ask gentle',
+			}, permissions, () => gentle.permissions, (value, saved) => {
+				paintMeaning(value);
+				void saveGentle('permissions', value, saved);
+			}, []);
+			const meaning = page.block('picode-agent-permissions-meaning');
+			meaning.setAttribute('role', 'status');
+			const paintMeaning = (value: IGentleSettings['permissions']) => {
+				meaning.textContent = permissions.find(choice => choice.value === value)?.description ?? '';
+				meaning.classList.toggle('risky', value === 'super-yolo');
+			};
+			paintMeaning(gentle.permissions);
+			repaintGentle.push(() => {
+				paintChoice();
+				paintMeaning(gentle.permissions);
+			});
+		});
 
 		const items = instantiationService.invokeFunction(accessor => accessor.get(IAICustomizationItemsModel));
-		const skills = page.linkRow({ name: AGENT.skills, icon: Codicon.mortarBoard }, openPage(AICustomizationManagementSection.Skills));
+		const skills = page.linkRow({ name: AGENT.skills, icon: Codicon.mortarBoard }, () => commandService.executeCommand('picode.extensions.show', 'installed', 'skill'));
 		page.register(autorun(reader => {
-			const active = items.getItems(AICustomizationManagementSection.Skills).read(reader).filter(item => !item.disabled).length;
-			skills.setValue(active === 0 ? '' : localize('picodeAgentSkillsActive', "{0} active", active));
+			// The editor says when they change; the agent says which ones it uses.
+			items.getItems(AICustomizationManagementSection.Skills).read(reader);
+			void commandService.executeCommand<{ skills: readonly unknown[] }>('picode.skills.installed').then(read => {
+				const active = read?.skills.length ?? 0;
+				skills.setValue(active === 0 ? '' : localize('picodeAgentSkillsActive', "{0} active", active));
+			}, () => { /* the connector is not running (AI off): the row stays without a number */ });
 		}));
 		const servers = page.linkRow({ name: AGENT.mcp, icon: Codicon.plug, keywords: 'mcp servers' }, () => commandService.executeCommand('picode.connectors.show'));
 		const paintServers = () => void commandService.executeCommand<IAgentStatus>(STATUS_DATA_COMMAND).then(status => {
@@ -451,10 +465,10 @@ registerPage({
 			if (read) {
 				gentle = read;
 				repaintGentle.forEach(paint => paint());
-				if (read.permissionsBroken && permissionCards) {
+				if (read.permissionsBroken) {
 					// The saved permissions could not be read: replacing them is a person's call, not ours.
 					for (const choice of permissions) {
-						page.lockChoice(permissionCards, choice.value, localize('picodeGentlePermissionsBroken', "Your saved permissions couldn't be read. Delete the file and try again."));
+						page.lockChoice(permissionsBlock, choice.value, localize('picodeGentlePermissionsBroken', "Your saved permissions couldn't be read. Delete the file and try again."));
 					}
 				}
 			}

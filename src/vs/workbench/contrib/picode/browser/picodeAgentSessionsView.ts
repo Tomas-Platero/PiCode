@@ -41,12 +41,12 @@ import { PICODE_AGENT_SEARCH_COMMAND_ID, PICODE_AGENT_SEARCH_ICON, PICODE_CUSTOM
 import { PICODE_SHOW_ARTIFACTS_COMMAND_ID } from './picodeArtifacts.js';
 import { PICODE_REVIEW_INPUT_ID, PICODE_SHOW_REVIEW_COMMAND_ID } from './picodeReview.js';
 import { PICODE_SHOW_CONNECTORS_COMMAND_ID } from './picodeConnectors.js';
-import { PICODE_SHOW_EXTENSIONS_COMMAND_ID } from './picodeExtensions.js';
+import { PICODE_SHOW_STORE_COMMAND_ID } from './picodeStore.js';
 import { PICODE_CONTROL_PANEL_INPUT_ID, PICODE_SHOW_CONTROL_PANEL_COMMAND_ID } from './picodeControlPanel.js';
 import { PICODE_SHOW_MEMORY_COMMAND_ID } from './picodeMemory.js';
 import { PICODE_ARTIFACTS_INPUT_ID } from './picodeArtifactsInput.js';
 import { PICODE_CONNECTORS_INPUT_ID } from './picodeConnectorsInput.js';
-import { PICODE_EXTENSIONS_INPUT_ID } from './picodeExtensionsInput.js';
+import { PICODE_STORE_INPUT_ID } from './picodeStoreInput.js';
 import { PICODE_MEMORY_INPUT_ID } from './picodeMemoryInput.js';
 import { IEditorService } from '../../../services/editor/common/editorService.js';
 import { FONT } from '../../../../base/common/font.js';
@@ -207,7 +207,7 @@ class PicodeAgentSessionsView extends ViewPane {
 		append(moreRow, $(`span.picode-sessions-more-chevron${ThemeIcon.asCSSSelector(Codicon.chevronDown)}`));
 		const more = append(pages, $('.picode-sessions-more'));
 		const morePages = [
-			page(more, Codicon.extensions, localize('picode.sessions.extensions', "Extensions"), PICODE_SHOW_EXTENSIONS_COMMAND_ID, PICODE_EXTENSIONS_INPUT_ID),
+			page(more, Codicon.extensions, localize('picode.sessions.store', "Store"), PICODE_SHOW_STORE_COMMAND_ID, PICODE_STORE_INPUT_ID),
 			page(more, Codicon.database, localize('picode.sessions.memory', "Memory"), PICODE_SHOW_MEMORY_COMMAND_ID, PICODE_MEMORY_INPUT_ID),
 			page(more, Codicon.dashboard, localize('picode.sessions.controlPanel', "Control panel"), PICODE_SHOW_CONTROL_PANEL_COMMAND_ID, PICODE_CONTROL_PANEL_INPUT_ID),
 		];
