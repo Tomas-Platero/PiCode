@@ -4607,6 +4607,7 @@
 	"picode.library.saveCopyTitle": "Сохранить копию",
 	"picode.library.saveCopyFailed": "Не удалось сохранить копию {0}. Попробуйте другую папку.",
 	"picode.store.title": "Магазин",
+	"picode.store.subtitle": "Приложения, навыки, расширения и темы для любых ваших задач.",
 	"picode.store.search.placeholder": "Поиск в магазине",
 	"picode.store.goals": "Что можно сделать",
 	"picode.store.packs": "Наборы",

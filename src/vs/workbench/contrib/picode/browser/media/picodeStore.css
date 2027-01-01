@@ -70,19 +70,29 @@
 
 /* -- The top ------------------------------------------------------------------------------- */
 
+.picode-store-header h1 {
+	font-size: 30px;
+	font-weight: 600;
+	line-height: 1.2;
+	letter-spacing: -0.01em;
+}
+
+.picode-store-header p {
+	margin: 6px 0 0;
+	color: var(--vscode-descriptionForeground);
+	font-size: 13px;
+}
+
+.picode-store.inside .picode-store-header {
+	display: none;
+}
+
 .picode-store-top {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
 	gap: 12px 16px;
 	margin-bottom: 22px;
-}
-
-.picode-store-top h1 {
-	font-size: 30px;
-	line-height: 1.1;
-	font-weight: 650;
-	letter-spacing: -0.01em;
 }
 
 .picode-store-search {
@@ -1264,25 +1274,30 @@
 		flex-basis: 100%;
 	}
 
-	.picode-store-tabs {
+	.picode-store-top > .picode-store-round {
 		margin-inline-start: auto;
 	}
 }
 
 @container picode-store (max-width: 480px) {
 	.picode-store-tabs {
+		flex: 1 1 100%;
+	}
+
+	.picode-store-search {
+		flex: 1 1 0;
+		min-width: 0;
+	}
+
+	.picode-store-top > .picode-store-round {
 		order: 4;
-		width: 100%;
+		margin: 0;
 	}
 
 	.picode-store-tab {
 		flex: 1;
 		justify-content: center;
 		padding: 0 6px;
-	}
-
-	.picode-store-top > .picode-store-round {
-		margin-inline-start: auto;
 	}
 
 	.picode-store-pack,

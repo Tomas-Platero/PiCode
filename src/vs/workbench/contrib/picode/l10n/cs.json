@@ -4607,6 +4607,7 @@
 	"picode.library.saveCopyTitle": "Uložit kopii",
 	"picode.library.saveCopyFailed": "Kopii souboru {0} se nepodařilo uložit. Zkuste jinou složku.",
 	"picode.store.title": "Obchod",
+	"picode.store.subtitle": "Aplikace, skilly, rozšíření a motivy pro cokoli, co chcete dělat.",
 	"picode.store.search.placeholder": "Hledat v obchodě",
 	"picode.store.goals": "Co můžete dělat",
 	"picode.store.packs": "Balíčky",

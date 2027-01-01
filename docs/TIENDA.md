@@ -9,6 +9,7 @@ One page to find, install, update and remove everything PiCode can use: apps, sk
 - **Command:** *PiCode: Show Store*, Ctrl+Shift+X, *View › Extensions* or *Store* in *Settings*. VS Code's own list only opens from the page's ⋯ menu.
 - **Before something nobody has reviewed:** a window of PiCode's own with the piece's picture, who makes it and what it will be able to do (`picodeStoreQuestion.ts`).
 - **Not in any store?** ⋯ › *Add for the agent from a link* installs a package from its repository, after the same question.
+- **Header:** the same one as the other pages, with the robot placing a piece and how many are installed. It hides inside a pack or a piece, which have their own banner.
 - **Discover:** five large slides that only move when the person moves them, six things to do (*Run a website*, *Work with documents*…), three packs and a short shelf per kind.
 - **Search:** one box for every kind at once. The chips below narrow it to one kind.
 - **A piece's page:** what it does, *Try asking* (writes the example in a new chat and never sends it), what it can do on the computer, who publishes it and its badge.

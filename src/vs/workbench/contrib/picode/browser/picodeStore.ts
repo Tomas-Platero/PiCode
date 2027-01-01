@@ -68,6 +68,8 @@ import {
 	appsOf, GOAL_COLORS, goalLabel, IStoreFeature, IStorePack, kindHint, kindLabel, kindName, matchesStore, nextSlide, STORE_FEATURES, STORE_GOALS, STORE_KINDS,
 	StoreGoal, StoreKind, storeKey, StoreNeed, storePacks, storePicks, StoreTab, StoreTrust, trustHint, trustLabel, uniqueByKey,
 } from './picodeStoreData.js';
+import { buildPicodeMascot } from './picodeMascot.js';
+import { drawPicodePageStats } from './picodePageHero.js';
 import { galleryText, letterHue, shortCount } from './picodeStoreGallery.js';
 import { drawStoreNeed, drawStorePicture } from './picodeStoreQuestion.js';
 import { PICODE_STORE_EDITOR_ID, PICODE_STORE_INPUT_ID, PicodeStoreInput } from './picodeStoreInput.js';
@@ -127,6 +129,7 @@ class PicodeStoreEditor extends EditorPane {
 	private root!: HTMLElement;
 	private body!: HTMLElement;
 	private tabsHost!: HTMLElement;
+	private statsHost!: HTMLElement;
 	private search!: HTMLInputElement;
 	private view: IStoreView = HOME;
 	private past: { readonly view: IStoreView; readonly top: number }[] = [];
@@ -173,14 +176,19 @@ class PicodeStoreEditor extends EditorPane {
 
 		this.root = append(parent, $('.picode-store', { tabindex: '-1' }));
 		const page = append(this.root, $('.picode-store-page.picode-page'));
+		const header = append(page, $('.picode-store-header.picode-page-hero'));
+		header.appendChild(buildPicodeMascot('extensions'));
+		const titles = append(header, $('div'));
+		append(titles, $('h1')).textContent = localize('picode.store.title', "Store");
+		append(titles, $('p')).textContent = localize('picode.store.subtitle', "Apps, skills, extensions and themes for whatever you want to do.");
+		this.statsHost = append(header, $('.picode-page-stats'));
 		const top = append(page, $('.picode-store-top'));
-		append(top, $('h1')).textContent = localize('picode.store.title', "Store");
+		this.tabsHost = append(top, $('.picode-store-tabs', { role: 'tablist' }));
 		const searchBox = append(top, $('label.picode-store-search'));
 		append(searchBox, $(`span${ThemeIcon.asCSSSelector(Codicon.search)}`));
 		const searchLabel = localize('picode.store.search.placeholder', "Search the Store");
 		this.search = append(searchBox, $('input', { type: 'search', spellcheck: 'false', placeholder: searchLabel, 'aria-label': searchLabel })) as HTMLInputElement;
 		this._register(addDisposableListener(this.search, EventType.INPUT, () => this.searching.schedule()));
-		this.tabsHost = append(top, $('.picode-store-tabs', { role: 'tablist' }));
 		const moreLabel = localize('picode.extensions.moreOptions', "More options");
 		const more = append(top, $('button.picode-store-round', { type: 'button', title: moreLabel, 'aria-label': moreLabel }));
 		append(more, $(`span${ThemeIcon.asCSSSelector(Codicon.ellipsis)}`));
@@ -345,6 +353,10 @@ class PicodeStoreEditor extends EditorPane {
 		} else {
 			this.drawList(host);
 		}
+		// A pack or a piece has a banner of its own.
+		this.root.classList.toggle('inside', !!shownPack || !!piece);
+		const installed = this.sources.installed().length;
+		drawPicodePageStats(this.statsHost, installed ? [{ value: installed, label: localize('picode.extensions.tab.installed', "Installed"), ok: true }] : []);
 		const html = JSON.stringify(this.view) + host.innerHTML;
 		if (html === this.drawn) {
 			this.drawing.dispose();

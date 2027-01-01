@@ -4607,6 +4607,7 @@
 	"picode.library.saveCopyTitle": "Zapisz kopię",
 	"picode.library.saveCopyFailed": "Nie udało się zapisać kopii {0}. Spróbuj w innym folderze.",
 	"picode.store.title": "Sklep",
+	"picode.store.subtitle": "Aplikacje, skille, rozszerzenia i motywy do tego, co chcesz zrobić.",
 	"picode.store.search.placeholder": "Szukaj w sklepie",
 	"picode.store.goals": "Co możesz zrobić",
 	"picode.store.packs": "Zestawy",

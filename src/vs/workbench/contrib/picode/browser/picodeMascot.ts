@@ -5,7 +5,7 @@
 
 /**
  * PiCode's robot in a pose, for the header of a page: thinking (Memory), looking through a
- * bookshelf (Artifacts), snapping in a piece (Extensions), plugging in an app (Connectors) or
+ * bookshelf (Artifacts), snapping in a piece (Store), plugging in an app (Connectors) or
  * searching with a magnifying glass (Search). The same strokes as `picodeProductLogo.ts`, inlined so the body takes
  * the theme's colour and the parts can move (`media/picodeMascot.css`).
  */

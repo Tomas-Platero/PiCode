@@ -4607,6 +4607,7 @@
 	"picode.library.saveCopyTitle": "Guardar una copia",
 	"picode.library.saveCopyFailed": "No se pudo guardar la copia de {0}. Prueba en otra carpeta.",
 	"picode.store.title": "Tienda",
+	"picode.store.subtitle": "Aplicaciones, skills, extensiones y temas para lo que quieras hacer.",
 	"picode.store.search.placeholder": "Buscar en la tienda",
 	"picode.store.goals": "Qué puedes hacer",
 	"picode.store.packs": "Packs",

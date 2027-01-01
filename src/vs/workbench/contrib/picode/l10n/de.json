@@ -4607,6 +4607,7 @@
 	"picode.library.saveCopyTitle": "Kopie speichern",
 	"picode.library.saveCopyFailed": "Die Kopie von {0} konnte nicht gespeichert werden. Versuch es mit einem anderen Ordner.",
 	"picode.store.title": "Store",
+	"picode.store.subtitle": "Apps, Skills, Erweiterungen und Designs für alles, was du vorhast.",
 	"picode.store.search.placeholder": "Store durchsuchen",
 	"picode.store.goals": "Was du tun kannst",
 	"picode.store.packs": "Pakete zum Loslegen",

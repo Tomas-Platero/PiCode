@@ -4607,6 +4607,7 @@
 	"picode.library.saveCopyTitle": "Kopyasını kaydet",
 	"picode.library.saveCopyFailed": "{0} dosyasının kopyası kaydedilemedi. Başka bir klasör deneyin.",
 	"picode.store.title": "Mağaza",
+	"picode.store.subtitle": "Yapmak istediğiniz her şey için uygulamalar, beceriler, uzantılar ve temalar.",
 	"picode.store.search.placeholder": "Mağazada ara",
 	"picode.store.goals": "Neler yapabilirsiniz",
 	"picode.store.packs": "Paketler",

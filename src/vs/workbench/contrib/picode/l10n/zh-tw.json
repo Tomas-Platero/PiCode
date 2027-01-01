@@ -4607,6 +4607,7 @@
 	"picode.library.saveCopyTitle": "儲存副本",
 	"picode.library.saveCopyFailed": "無法儲存 {0} 的副本。請換一個資料夾試試。",
 	"picode.store.title": "商店",
+	"picode.store.subtitle": "應用程式、技能、擴充功能和佈景主題，想做什麼都找得到。",
 	"picode.store.search.placeholder": "搜尋商店",
 	"picode.store.goals": "你可以做什麼",
 	"picode.store.packs": "組合包",

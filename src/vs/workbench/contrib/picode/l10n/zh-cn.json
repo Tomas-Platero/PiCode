@@ -4607,6 +4607,7 @@
 	"picode.library.saveCopyTitle": "保存副本",
 	"picode.library.saveCopyFailed": "无法保存 {0} 的副本。请换一个文件夹试试。",
 	"picode.store.title": "商店",
+	"picode.store.subtitle": "应用、技能、扩展和主题，想做什么都能找到。",
 	"picode.store.search.placeholder": "搜索商店",
 	"picode.store.goals": "你可以做什么",
 	"picode.store.packs": "组合包",

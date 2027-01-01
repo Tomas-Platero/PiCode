@@ -4607,6 +4607,7 @@
 	"picode.library.saveCopyTitle": "コピーを保存",
 	"picode.library.saveCopyFailed": "{0} のコピーを保存できませんでした。別のフォルダーをお試しください。",
 	"picode.store.title": "ストア",
+	"picode.store.subtitle": "やりたいことに合わせて、アプリ、スキル、拡張機能、テーマを選べます。",
 	"picode.store.search.placeholder": "ストアを検索",
 	"picode.store.goals": "できること",
 	"picode.store.packs": "パック",

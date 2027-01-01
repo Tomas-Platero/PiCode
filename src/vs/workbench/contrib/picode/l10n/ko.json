@@ -4607,6 +4607,7 @@
 	"picode.library.saveCopyTitle": "사본 저장",
 	"picode.library.saveCopyFailed": "{0}의 사본을 저장하지 못했습니다. 다른 폴더를 선택해 보세요.",
 	"picode.store.title": "스토어",
+	"picode.store.subtitle": "하고 싶은 일에 맞는 앱, 스킬, 확장, 테마를 찾아보세요.",
 	"picode.store.search.placeholder": "스토어 검색",
 	"picode.store.goals": "할 수 있는 일",
 	"picode.store.packs": "팩",
