@@ -447,6 +447,8 @@ class PicodeAgentSessionsView extends ViewPane {
 		const project = projects.projects.find(candidate => candidate.label === section.label);
 		const total = section.sessions.length;
 		container.classList.toggle('empty', total === 0);
+		container.classList.toggle('tinted', !!project?.tint);
+		container.style.setProperty('--picode-project-tint', project?.tint ?? '');
 		if (project) {
 			projects.renderTile(container, project);
 		} else {

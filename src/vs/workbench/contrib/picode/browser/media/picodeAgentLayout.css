@@ -422,6 +422,17 @@
 	cursor: pointer;
 }
 
+/* The colour the person gave the project, lit from its tile. */
+.picode-session-card.tinted {
+	border-color: color-mix(in srgb, var(--picode-project-tint) 46%, transparent);
+	background: linear-gradient(100deg, color-mix(in srgb, var(--picode-project-tint) 40%, transparent), color-mix(in srgb, var(--picode-project-tint) 16%, transparent));
+}
+
+.picode-session-card.tinted .picode-session-card-detail,
+.monaco-workbench .picode-session-card.tinted > .picode-session-card-chevron.codicon[class*="codicon-"] {
+	color: color-mix(in srgb, var(--vscode-foreground) 82%, transparent);
+}
+
 .picode-session-card[hidden],
 .agent-session-section[hidden] {
 	display: none !important;
@@ -431,6 +442,12 @@
 .monaco-list:focus .monaco-list-row.focused .picode-session-card {
 	border-color: color-mix(in srgb, var(--vscode-focusBorder) 55%, transparent);
 	background: color-mix(in srgb, var(--vscode-focusBorder) 9%, transparent);
+}
+
+.monaco-list-row:hover .picode-session-card.tinted,
+.monaco-list:focus .monaco-list-row.focused .picode-session-card.tinted {
+	border-color: color-mix(in srgb, var(--picode-project-tint) 80%, transparent);
+	background: linear-gradient(100deg, color-mix(in srgb, var(--picode-project-tint) 50%, transparent), color-mix(in srgb, var(--picode-project-tint) 24%, transparent));
 }
 
 .monaco-workbench .picode-session-card > .picode-project-tile {
@@ -1779,7 +1796,7 @@ h2.picode-sessions-heading {
 	border: 1px solid var(--vscode-widget-border, rgba(128, 128, 128, 0.25));
 	border-radius: 16px;
 	background:
-		radial-gradient(90% 46% at 0% 0%, color-mix(in srgb, var(--vscode-focusBorder) 20%, transparent), transparent 75%),
+		radial-gradient(90% 46% at 0% 0%, color-mix(in srgb, var(--picode-project-tint) 30%, transparent), transparent 75%),
 		var(--vscode-editorWidget-background);
 	color: var(--vscode-foreground);
 	box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
@@ -1864,8 +1881,7 @@ h2.picode-sessions-heading {
 	font-size: 12px;
 }
 
-.picode-projects-customizer > .picode-projects-customizer-label,
-.picode-projects-customizer-colors {
+.picode-projects-customizer > .picode-projects-customizer-label {
 	margin-top: 6px;
 }
 
@@ -1926,7 +1942,6 @@ h2.picode-sessions-heading {
 .picode-projects-customizer-swatches {
 	display: flex;
 	justify-content: space-between;
-	margin-top: 8px;
 }
 
 .picode-projects-swatch {

@@ -33,6 +33,8 @@ export interface IPicodeProjectRef {
 	/** Unlike any other project's: two folders with the same name carry the folder they sit in. */
 	readonly label: string;
 	readonly color: string;
+	/** The colour it was given, which its card wears too; without one the card is like the rest. */
+	readonly tint: string | undefined;
 	/** The icon it was given; without one its tile shows its initial. */
 	readonly icon: ThemeIcon | undefined;
 	/** Its own picture, which goes before the icon. */
@@ -120,6 +122,7 @@ export class PicodeAgentProjects extends Disposable {
 				uri: folder.uri,
 				label,
 				color: look.color ?? colorOf(folder.name),
+				tint: look.color,
 				icon: iconOf(look),
 				image: isSquarePicture(look.image) ? look.image : undefined,
 			};
@@ -127,7 +130,7 @@ export class PicodeAgentProjects extends Disposable {
 	}
 
 	/** The project's tile: its picture, its icon, or its initial, on its colour. */
-	renderTile(container: HTMLElement, project: Omit<IPicodeProjectRef, 'uri'>): void {
+	renderTile(container: HTMLElement, project: Omit<IPicodeProjectRef, 'uri' | 'tint'>): void {
 		const tile = append(container, $('span.picode-project-tile', { 'aria-hidden': 'true' }));
 		tile.style.setProperty('--picode-project-color', project.color);
 		if (project.image) {
@@ -307,8 +310,7 @@ export class PicodeAgentProjects extends Disposable {
 			iconButtons.forEach(button => button.classList.toggle('selected', !image && button.dataset.icon === (icon?.id ?? '')));
 			initial.textContent = (Array.from(input.value.trim() || folder.name)[0] ?? '').toLocaleUpperCase();
 			remove.hidden = !image;
-			// The colour is the background of the icon: a picture covers it.
-			colors.hidden = !!image;
+			panel.style.setProperty('--picode-project-tint', color ?? 'var(--vscode-focusBorder)');
 		};
 		const commitName = () => {
 			const name = input.value.trim();
@@ -394,9 +396,8 @@ export class PicodeAgentProjects extends Disposable {
 		initial.title = localize('picode.sessions.projectInitial', "First letter of its name");
 		PROJECT_ICONS.forEach(iconButton);
 
-		const colors = append(panel, $('.picode-projects-customizer-colors'));
-		append(colors, $('.picode-projects-customizer-label')).textContent = localize('picode.sessions.projectColor', "Colour");
-		const swatches = append(colors, $('.picode-projects-customizer-swatches'));
+		append(panel, $('.picode-projects-customizer-label')).textContent = localize('picode.sessions.projectColor', "Colour");
+		const swatches = append(panel, $('.picode-projects-customizer-swatches'));
 		const swatchButtons: HTMLElement[] = [];
 		for (const value of [undefined, ...PROJECT_COLORS]) {
 			const button = append(swatches, $('button.picode-projects-swatch', { type: 'button' }));
