@@ -61,7 +61,7 @@ Nothing about how it was broken inside.
 
 | What | How | Example |
 | --- | --- | --- |
-| **Button** | A verb and what it does, one to three words | «Abrir Artefactos» |
+| **Button** | A verb and what it does, one to three words | «Abrir la biblioteca» |
 | **Setting name** | The one VS Code, Cursor or Claude use; don't invent another | «Auto save · After delay» |
 | **Setting explanation** | What changes for the person, in one sentence | «PiCode te avisa antes de cambiar de IA si te va a costar más» |
 | **Notice** | What happened and, if needed, a button | «El enlace ya está copiado» |

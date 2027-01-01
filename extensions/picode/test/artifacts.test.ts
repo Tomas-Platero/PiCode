@@ -12,7 +12,7 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { artifactKindOf, artifactsOfTranscript, collectArtifacts, type ArtifactFs } from '../src/artifacts.ts';
+import { artifactKindOf, artifactsOfTranscript, collectArtifacts, linksIn, type ArtifactFs } from '../src/artifacts.ts';
 
 const T0 = Date.parse('2026-11-30T10:00:00.000Z');
 const iso = (offsetMs: number): string => new Date(T0 + offsetMs).toISOString();
@@ -167,4 +167,41 @@ test("pi's own working notes are not artifacts: the method's logbooks and hidden
 	});
 	const found = artifactsOfTranscript(text, { id: 's1', label: 'Upgrade' }, fs);
 	assert.deepEqual(found.map(artifact => artifact.name), ['report.md']);
+});
+
+function said(text: string, offset: number): unknown {
+	return { type: 'message', timestamp: iso(offset), message: { role: 'assistant', content: [{ type: 'text', text }] } };
+}
+function asked(text: string, offset: number): unknown {
+	return { type: 'message', timestamp: iso(offset), message: { role: 'user', content: [{ type: 'text', text }] } };
+}
+
+test('links come from what was written for the person, never from code or this computer', () => {
+	assert.deepEqual(linksIn('See [the **docs**](https://example.com/docs), https://www.example.org/a/b/. Run it at http://localhost:3000 or http://192.168.1.4/x.'), [
+		{ url: 'https://example.com/docs', name: 'the docs' },
+		{ url: 'https://www.example.org/a/b/', name: 'example.org/a/b' },
+	]);
+	assert.deepEqual(linksIn('```\nfetch("https://api.example.com")\n```\nand `https://code.example.com`'), []);
+	assert.deepEqual(linksIn('https://me:secret@example.com/private and https://intranet/page'), []);
+	assert.deepEqual(linksIn('https://example.com/a https://example.com/a').length, 1);
+});
+
+test('each thing knows the request it came from, the folder, and what was made with it', () => {
+	const text = transcript([
+		header,
+		asked('You run inside the PiCode editor.\n\n---\n\nWrite the plan', 500),
+		call('c1', 'write', { path: 'docs/plan.md', content: '# Plan' }, 1000),
+		result('c1', 'write', 'ok', 1100),
+		said('Done. It follows [this guide](https://example.com/guide).', 1200),
+		asked('Now a summary', 2000),
+		call('c2', 'write', { path: 'docs/summary.md', content: 'x' }, 2500),
+		result('c2', 'write', 'ok', 2600),
+	]);
+	const fs = fakeFs({ [at('docs', 'plan.md')]: { size: 6, mtime: T0 + 1100 }, [at('docs', 'summary.md')]: { size: 1, mtime: T0 + 2600 } });
+	const found = artifactsOfTranscript(text, { id: 's1', label: 'Plan' }, fs);
+	assert.deepEqual(found.map(one => [one.name, one.kind, one.request, one.turn, one.project]), [
+		['plan.md', 'document', 'Write the plan', 0, 'demo'],
+		['this guide', 'link', 'Write the plan', 0, 'demo'],
+		['summary.md', 'document', 'Now a summary', 1, 'demo'],
+	]);
 });

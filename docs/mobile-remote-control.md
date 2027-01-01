@@ -274,7 +274,7 @@ Asked for mid-slice: "more design with a menu, seeing the projects and artifacts
 | `list_artifacts {project?}` | `artifacts` | `id`, `name`, `kind` (image, page, document, pdf, sheet, slides, video, audio), `size`, `createdAt`, `sessionTitle`, `project`. Newest first; one project when `project` is given. |
 | `get_artifact {id}` | `artifact` | `name`, `mime`, `size`, `data` (base64), at most 4 MB. |
 
-- **How artifacts are found:** the same rule as the editor's Artifacts page (the `write` tool's file, plus files other tools name that changed after the call; PiCode's own working notes in `odd/`, `openspec/` and hidden folders are left out), over the same transcripts as the history list.
+- **How artifacts are found:** the same rule as the editor's Library (the `write` tool's file, plus files other tools name that changed after the call; PiCode's own working notes in `odd/`, `openspec/` and hidden folders are left out), over the same transcripts as the history list.
 - **What keeps it safe:** a file is listed only if it lies inside an allowed folder; the phone refers to it by a 24-character id, never a path; the id is looked up again on every read, the path is resolved through symlinks and checked against the allowed folders once more, and a file over 4 MB is listed but refused with a clear message. No transcript path ever leaves the bridge (tested). A phone that has not authenticated is disconnected before any of this runs (tested).
 - **Known limit:** images PiCode generates are saved in the PiCode profile, outside the allowed folders, so they do not show up on the phone yet. Offering them needs a decision about exposing that folder (open question below).
 - **Tests:** 8 new in `test/workspace.test.ts` (ownership by folder, notes left out, outside file never listed, relative paths, counts, home view, id lookup with hostile ids and the size cap, symlink escape) and 2 in `test/server.test.ts`. 114 bridge tests in total.
@@ -299,10 +299,10 @@ Goal: the app opens on something to *ask PiCode*, and everything PiCode has done
 
 **States to design.** Empty home (no project: "Add a folder in PiCode on your computer"), bridge stopped ("PC bridge stopped", with a retry), approval waiting, loading skeletons for each shelf, offline cache of the last home screen (read only, labelled "Last seen 5 min ago").
 
-**Look.** PiCode palette and Pi the mascot as in the editor; same words as the editor wherever a thing has a name there (Chats, Projects, Files shown as *Artifacts* on the computer; pick one and use it in both, see open question).
+**Look.** PiCode palette and Pi the mascot as in the editor; same words as the editor wherever a thing has a name there (Chats, Projects, Files shown as *Library* on the computer; pick one and use it in both, see open question).
 
 **Open questions for the owner.**
-1. Files or Artifacts as the name on the phone? The editor says Artifacts.
+1. Files or Artifacts as the name on the phone? The editor says Library since 2027-01-01.
 2. Show PiCode's generated images? It means exposing a PiCode folder to the phone.
 3. Should the phone be able to ask the computer to open a file there?
 

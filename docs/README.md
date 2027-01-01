@@ -36,7 +36,7 @@ The papers that decide **how everything fits together**. The owner's own words l
 | [IMPORTAR.md](IMPORTAR.md) | 📥 Importing from Claude Code, Codex, Cursor, Hermes, Zed and other programs | EN |
 | [INICIOS-DE-SESION.md](INICIOS-DE-SESION.md) | 🔑 Website sign-ins PiCode can't see (built), and the security study for 1Password and Bitwarden (not built) | EN |
 | [AGENT-PROFILES.md](AGENT-PROFILES.md) | 🧩 Gentle AI agent profiles and the profile used by each editor profile | EN |
-| [ARTEFACTOS.md](ARTEFACTOS.md) | 🖼️ The *Artifacts* page and share links (Pro) | EN |
+| [ARTEFACTOS.md](ARTEFACTOS.md) | 🖼️ The *Library* page and share links | EN |
 | [BIENESTAR.md](BIENESTAR.md) | 🌿 Breaks, quiet hours and the personal *Wellbeing* report | EN |
 | [CAMBIOS.md](CAMBIOS.md) | 🔀 The Fork-style *Changes* page and pull requests (Pro) | EN |
 | [CONTROL-DEL-PC.md](CONTROL-DEL-PC.md) | 🖱️ Letting PiCode look at and control other programs on Windows | EN |

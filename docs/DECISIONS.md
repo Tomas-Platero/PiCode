@@ -2494,6 +2494,17 @@ Doing it in another order leaves the bridge without a stable to receive it, or p
 - Deleting the account (on the website) also deletes its files in R2, so **the website needs the same four variables**, and they have to be set before the server starts writing to R2.
 - Sync does not change.
 
+### Addendum (2027-01-01) — Artifacts becomes the Library
+
+> *"Revisa la biblioteca y la parte de artefactos mia, cambia artefactos por biblioteca y añade mejoras como en hermes"*
+
+**What is decided.**
+- **The visible name is *Library*** in every language. Ids, commands and source files keep *artifacts*, so shortcuts and open tabs survive.
+- **Still nothing copied:** the list is rebuilt from the transcripts. The only thing stored is what the person marks (favorites, collections, hidden), on this computer.
+- **Links count too,** only from pi's written answers, and never local addresses or ones that carry a password.
+- **Searching inside files is asked for, never automatic,** and has a ceiling, because it reads the person's files.
+- **Hiding replaces deleting:** the Library never removes a file.
+
 ## ADR-051 — Wellbeing: breaks, quiet hours and a local report
 
 > *"Me gustaría algo de esto"* — 2026-12-01, on *Settings › Wellbeing* in Claude's app.

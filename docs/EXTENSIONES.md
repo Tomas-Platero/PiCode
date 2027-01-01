@@ -1,11 +1,11 @@
 # 🧩 Extensions: PiCode's store
 
-A page to discover, install and update VS Code extensions, in the same style as [Artifacts](ARTEFACTOS.md). Decision: ADR-057.
+A page to discover, install and update VS Code extensions, in the same style as the [Library](ARTEFACTOS.md). Decision: ADR-057.
 
 ## What the owner sees
 
 - **Where, in *Agent*:** the *Extensions* row in the sessions column, under *More*. The page takes the chat's place and Esc (or opening a session) brings it back.
-- **Where, in *Editor*:** the *Extensions* icon in the left bar opens the page as a tab. The bar also gains an *Artifacts* icon, which only exists in this layout.
+- **Where, in *Editor*:** the *Extensions* icon in the left bar opens the page as a tab. The bar also gains a *Library* icon, which only exists in this layout.
 - **Command:** *PiCode: Show Extensions*.
 - **Tabs:** *Discover*, *Installed* and *Updates* (with its number). Search and categories in all three.
 - **Discover:** *Popular*, *Themes*, *Programming languages* and *AI*, with *See all*. When searching or choosing a category, one list appears, with sorting (most installed, highest rated, recent, name) and *Show more*. If there are new versions, a notice at the top with *Update all*.

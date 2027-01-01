@@ -123,7 +123,7 @@ import { startShareComments } from './share-comments-live';
 import { startPulse } from './pulse-live';
 import { OPEN_OUTSIDE_COMMAND, showOfficePreview } from './office-preview-panel';
 import { readWellbeingReport } from './wellbeing-report';
-import { listProjectSessionFiles } from './sessions-provider';
+import { listProjectSessionFiles, listSessionFiles } from './sessions-provider';
 import { REASONING_SETTING, THINKING_TOGGLE_COMMAND } from './piConfig';
 import { describeTargets, fetchNpmLatest, parseSnapshot, runPiUpdate, updatableTargets, UPDATES_STATE_KEY, type CandidateTarget, type UpdatesSnapshot } from './updates-check';
 import { locateNpmCli } from './npm-run';
@@ -1228,17 +1228,19 @@ function registerCustomizations(globalState: vscode.Memento): vscode.Disposable[
 		await vscode.window.showTextDocument(document, { preview: true });
 	}));
 
-	// The Artifacts page's data: what pi made in this window's sessions (documents, pages,
-	// pictures), rebuilt from the transcripts. Not in the palette: the editor's page asks for it.
-	disposables.push(vscode.commands.registerCommand('picode.artifacts.list', () => {
+	// The Library's data: what pi made in this window's sessions, or in every project's when asked
+	// (documents, pages, pictures, links), rebuilt from the transcripts. Not in the palette: the
+	// editor's page asks for it.
+	disposables.push(vscode.commands.registerCommand('picode.artifacts.list', async (everywhere: unknown) => {
 		try {
-			return artifactsOfTranscripts(listProjectSessionFiles(path.join(profileInForce(), 'sessions'), projectSlugsOfWindow()));
+			const sessionsDir = path.join(profileInForce(), 'sessions');
+			return await artifactsOfTranscripts(everywhere === true ? listSessionFiles(sessionsDir) : listProjectSessionFiles(sessionsDir, projectSlugsOfWindow()));
 		} catch {
 			return [];
 		}
 	}));
 
-	// Spreadsheets and Word documents, shown inside PiCode. Internal: the Artifacts page asks.
+	// Spreadsheets and Word documents, shown inside PiCode. Internal: the Library asks.
 	disposables.push(vscode.commands.registerCommand('picode.artifacts.preview', (file: unknown) =>
 		typeof file === 'string' ? showOfficePreview(file) : undefined));
 	disposables.push(vscode.commands.registerCommand(OPEN_OUTSIDE_COMMAND, (file: unknown) =>

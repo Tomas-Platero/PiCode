@@ -20,7 +20,7 @@ Si algo cambia en el proyecto, se actualiza la frase o se añade una nueva, pero
 * **Sin tripas a la vista:** Ocultar rutas absolutas, nombres de fuentes internas o banderas sin traducir. El dueño decide con estados claros: *está / no está*, *funciona / no funciona*, *versión*, *hay actualización*.
 * **Acciones directas:** Si requiere una acción, se convierte en **botón**. "Reinicia pi" debe ser una acción ejecutable, no una instrucción de texto.
 * **Eficiencia de espacio:** Un panel de estado no puede ocupar media pantalla solo para decir "todo bien".
-* **Las páginas completas, al mismo ancho** (*"tienen que mantener el mismo ancho algunas son menos que otras"*, 2026-12-24): *Connectors*, *Extensions*, *Artifacts*, *Memory*, *Control panel* y las que vengan comparten columna y margen, y la cabecera no se mueve al pasar de una a otra.
+* **Las páginas completas, al mismo ancho** (*"tienen que mantener el mismo ancho algunas son menos que otras"*, 2026-12-24): *Connectors*, *Extensions*, *Library*, *Memory*, *Control panel* y las que vengan comparten columna y margen, y la cabecera no se mueve al pasar de una a otra.
 
 ### La pantalla enseña lo que pasa, no cómo está hecho
 >
@@ -324,7 +324,8 @@ Si algo cambia en el proyecto, se actualiza la frase o se añade una nueva, pero
 >
 > *"Mira como está ahí, tiene su propia página, y sustituye al chat. Algo parecido. Quiero que cada archivo se pueda compartir."*
 
-* **Una página, *Artifacts*:** una tarjeta por cada documento, página, imagen o PDF que pi creó en las sesiones. En *Agent* sale en la columna de sesiones y ocupa el sitio del chat; en *Editor*, como pestaña.
+* **Se llama *Library*, «Biblioteca»** (*"cambia artefactos por biblioteca y añade mejoras como en hermes"*, 2027-01-01): también guarda los enlaces y tiene favoritos, colecciones, varias vistas, búsqueda dentro de los archivos y, en *Details*, la petición de la que salió cada cosa. Ocultar nunca borra el archivo.
+* **Una página:** una tarjeta por cada documento, página, imagen o PDF que pi creó en las sesiones. En *Agent* sale en la columna de sesiones y ocupa el sitio del chat; en *Editor*, como pestaña.
 * **Cada archivo se abre en su visor** y, con Pro, **se comparte con un enlace** que cualquiera abre en el navegador, sin PiCode.
 * Detalle: [`docs/ARTEFACTOS.md`](docs/ARTEFACTOS.md) · decisión: ADR-050.
 
@@ -333,7 +334,7 @@ Si algo cambia en el proyecto, se actualiza la frase o se añade una nueva, pero
 > *"Quiero un enlace de bajo de Personalización donde nos abra una ventana como la de artefactos pero para los plugins de VSCODE con su buscador, filtros, varias categorías más buscadas etc. y tambien ver las instaladas y ver si hay que actualizar algo."* — 2026-12-13
 
 * **Una página, *Extensions*:** descubrir, instaladas y actualizaciones, con buscador y categorías. En *Agent*, en la columna de sesiones bajo *Customization* (en *More* desde el 2027-01-01).
-* **En *Editor*,** el icono de extensiones de la izquierda lleva a esa página, y *Artifacts* tiene su propio icono debajo (solo en *Editor*).
+* **En *Editor*,** el icono de extensiones de la izquierda lleva a esa página, y *Library* tiene su propio icono debajo (solo en *Editor*).
 * Detalle: [`docs/EXTENSIONES.md`](docs/EXTENSIONES.md) · decisión: ADR-057.
 
 ### Lo distinto, en una sesión nueva; y se puede apagar

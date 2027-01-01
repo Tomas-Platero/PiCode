@@ -149,7 +149,7 @@ export function whatsNewHighlights(): readonly IWhatsNewHighlight[] {
 			plan: 'free',
 			icon: Codicon.link,
 			title: localize('picodeWhatsNew.freeLinks.title', "Share links without Pro"),
-			summary: localize('picodeWhatsNew.freeLinks.summary', "With a free account you can now keep three share links for your artifacts. Anyone with the link opens the file in their browser, without PiCode."),
+			summary: localize('picodeWhatsNew.freeLinks.summary', "With a free account you can now keep three share links for the files in your Library. Anyone with the link opens the file in their browser, without PiCode."),
 			points: [
 				localize('picodeWhatsNew.freeLinks.point1', "Your account needs a verified email."),
 				localize('picodeWhatsNew.freeLinks.point2', "To share another one, stop sharing one of the three. With Pro you can keep up to 200."),

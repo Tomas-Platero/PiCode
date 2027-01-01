@@ -23,9 +23,9 @@ async function readComments(): Promise<ShareComment[]> {
 
 /** The file on this computer with that name, if PiCode made it. */
 async function localFile(name: string): Promise<string | undefined> {
-	const listed = await Promise.resolve(vscode.commands.executeCommand('picode.artifacts.list')).catch(() => undefined) as { artifacts?: { name?: string; path?: string; createdAt?: number }[] } | { name?: string; path?: string; createdAt?: number }[] | undefined;
+	const listed = await Promise.resolve(vscode.commands.executeCommand('picode.artifacts.list')).catch(() => undefined) as { artifacts?: { name?: string; path?: string; kind?: string; createdAt?: number }[] } | { name?: string; path?: string; kind?: string; createdAt?: number }[] | undefined;
 	const artifacts = Array.isArray(listed) ? listed : listed?.artifacts ?? [];
-	return artifacts.filter(artifact => artifact.name === name).sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0))[0]?.path;
+	return artifacts.filter(artifact => artifact.name === name && artifact.kind !== 'link').sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0))[0]?.path;
 }
 
 async function updateLink(comment: ShareComment): Promise<void> {
@@ -76,7 +76,7 @@ async function showComments(): Promise<void> {
 		return;
 	}
 	if (comments.length === 0) {
-		void vscode.window.showInformationMessage(vscode.l10n.t('No comments yet. Share a file from Artifacts and whoever opens the link can write to you.'));
+		void vscode.window.showInformationMessage(vscode.l10n.t('No comments yet. Share a file from your Library and whoever opens the link can write to you.'));
 		return;
 	}
 	const picked = await vscode.window.showQuickPick(comments.map(comment => ({

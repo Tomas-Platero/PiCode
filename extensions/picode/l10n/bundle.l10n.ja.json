@@ -286,7 +286,7 @@
 	"No background jobs or agents running.": "実行中のバックグラウンドタスクやエージェントはありません。",
 	"No branch has its own copy of this project.": "このプロジェクトの専用コピーを持つブランチはありません。",
 	"No change to the agents’ models.": "エージェントのモデルは変わりません。",
-	"No comments yet. Share a file from Artifacts and whoever opens the link can write to you.": "まだコメントはありません。アーティファクトからファイルを共有すると、リンクを開いた人があなたに書き込めます。",
+	"No comments yet. Share a file from your Library and whoever opens the link can write to you.": "コメントはまだありません。ライブラリからファイルを共有すると、リンクを開いた人がコメントを書けます。",
 	"No declaration of its own to check": "確認する宣言がありません",
 	"No package name or URL was given.": "パッケージ名またはURLが指定されていません。",
 	"No package source was given.": "パッケージの取得元が指定されていません。",

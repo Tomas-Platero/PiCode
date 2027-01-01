@@ -191,7 +191,7 @@ class PicodeAgentSessionsView extends ViewPane {
 			return { icon, label, command, inputId };
 		};
 		page(pages, Codicon.gitCompare, localize('picode.review.title', "Changes"), PICODE_SHOW_REVIEW_COMMAND_ID, PICODE_REVIEW_INPUT_ID);
-		page(pages, Codicon.library, localize('picode.sessions.artifacts', "Artifacts"), PICODE_SHOW_ARTIFACTS_COMMAND_ID, PICODE_ARTIFACTS_INPUT_ID);
+		page(pages, Codicon.library, localize('picode.sessions.artifacts', "Library"), PICODE_SHOW_ARTIFACTS_COMMAND_ID, PICODE_ARTIFACTS_INPUT_ID);
 		page(pages, Codicon.plug, localize('picode.sessions.connectors', "Connectors"), PICODE_SHOW_CONNECTORS_COMMAND_ID, PICODE_CONNECTORS_INPUT_ID);
 		row(pages, PICODE_CUSTOMIZATION_ICON, localize('picode.sessions.customization', "Customization"), () => this.commandService.executeCommand(PICODE_CUSTOMIZATION_COMMAND_ID, 'chatAgent'));
 		// What is opened now and then: rows of their own beside the panel, and a menu under "More" when

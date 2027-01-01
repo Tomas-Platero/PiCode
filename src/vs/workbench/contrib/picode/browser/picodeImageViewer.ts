@@ -387,14 +387,17 @@ function showImageViewer(accessor: ServicesAccessor, args: IPicodeImageViewerArg
 		openButton.classList.toggle('hidden', !resource);
 		revealButton.classList.toggle('hidden', resource?.scheme !== Schemas.file);
 		let src = entry.src ?? '';
+		// A drawing is only recognized when it is told to be one; the other formats speak for themselves.
+		const drawn = /\.svg$/i.test(name);
+		const pictureOf = (bytes: Uint8Array) => new Blob([bytes.slice().buffer as ArrayBuffer], drawn ? { type: 'image/svg+xml' } : {});
 		if (entry.data) {
-			const url = URL.createObjectURL(new Blob([entry.data.slice().buffer]));
+			const url = URL.createObjectURL(pictureOf(entry.data));
 			objectUrls.push(url);
 			src = url;
 		} else if (resource) {
 			try {
 				const bytes = (await fileService.readFile(resource)).value.buffer;
-				const url = URL.createObjectURL(new Blob([bytes.slice().buffer]));
+				const url = URL.createObjectURL(pictureOf(bytes));
 				objectUrls.push(url);
 				src = url;
 			} catch {
@@ -408,8 +411,10 @@ function showImageViewer(accessor: ServicesAccessor, args: IPicodeImageViewerArg
 			if (ticket !== loading || disposables.isDisposed) {
 				return;
 			}
-			const canvas = newCanvas(win, { width: picture.naturalWidth, height: picture.naturalHeight });
-			context(canvas).drawImage(picture, 0, 0);
+			// A drawing has no size of its own: small ones are drawn bigger, so they stay sharp.
+			const scale = drawn ? Math.max(1, 1600 / Math.max(picture.naturalWidth, picture.naturalHeight, 1)) : 1;
+			const canvas = newCanvas(win, { width: Math.round(picture.naturalWidth * scale), height: Math.round(picture.naturalHeight * scale) });
+			context(canvas).drawImage(picture, 0, 0, canvas.width, canvas.height);
 			history = [canvas];
 			fitted = true;
 			show();

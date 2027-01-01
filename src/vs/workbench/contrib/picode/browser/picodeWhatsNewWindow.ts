@@ -372,7 +372,7 @@ function actionLabel(action: WhatsNewAction, services: IWhatsNewWindowServices):
 		case 'openIconTheme':
 			return localize('picodeWhatsNew.openIconTheme', "Choose a file icon theme");
 		case 'openArtifacts':
-			return localize('picodeWhatsNew.openArtifacts', "Open Artifacts");
+			return localize('picodeWhatsNew.openArtifacts', "Open Library");
 		case 'openWellbeing':
 			return localize('picodeWhatsNew.openWellbeing', "Open Wellbeing");
 		case 'openInstructions':
