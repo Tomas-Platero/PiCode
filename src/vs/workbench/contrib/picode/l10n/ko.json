@@ -4544,5 +4544,10 @@
 	"picodePrivateSignInCancel": "취소",
 	"picodePrivateSignInDone": "완료",
 	"picodeSignedInSiteSignOut": "로그아웃",
-	"picode.sessions.more": "더 보기"
+	"picode.sessions.more": "더 보기",
+	"picode.startup.serversFailing": "작동 안 함: {0}",
+	"picode.overview.connectorsFailing": "{0}개가 작동하지 않아요",
+	"picode.overview.viewConnectors": "보기",
+	"picode.connectors.stateFailing": "작동하지 않음",
+	"picode.connectors.failingTooltip": "채팅을 시작할 때 응답이 없었어요. 새 채팅을 시작할 때마다 다시 시도해요."
 }

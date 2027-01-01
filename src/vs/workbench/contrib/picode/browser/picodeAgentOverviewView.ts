@@ -82,6 +82,8 @@ interface IConnector {
 	readonly name: string;
 	readonly on?: boolean;
 	readonly signIn?: 'ok' | 'needed' | 'unknown';
+	/** On, but it did not answer the chat. */
+	readonly failing?: boolean;
 	readonly origin?: string;
 	readonly internal?: boolean;
 	/** Set for the Pro apps, whose name and logo are not read from `name`. */
@@ -778,11 +780,19 @@ export class PicodeAgentOverview extends Disposable {
 		// The ones that ask for something (sign in, off) keep their row and their button; folded, they are
 		// all that shows, so nothing that needs the person is ever behind the fold.
 		const needsYou = connectors.filter(connector => connector.signIn === 'needed' || connector.on === false);
-		if (needsYou.length > 0) {
+		const failing = connectors.filter(connector => connector.failing && !needsYou.includes(connector));
+		// Folded, several that fail are one line: the title already says how many work.
+		const summed = !open && failing.length > 1;
+		if (needsYou.length + failing.length > 0) {
 			// One compact block with an even rhythm: the same row height and the same mark size as the
 			// chips below it, so the two read as one list.
 			const rows = append(section, $('.picode-overview-connector-rows'));
-			for (const connector of needsYou) {
+			if (summed) {
+				const row = append(rows, $('.picode-overview-row'));
+				append(row, $('span.picode-overview-label')).textContent = localize('picode.overview.connectorsFailing', "{0} aren't working", failing.length);
+				this.action(row, localize('picode.overview.viewConnectors', "View"), openConnectors, true);
+			}
+			for (const connector of summed ? needsYou : [...needsYou, ...failing]) {
 				// The same mark the chat settings' MCP list shows: the service's own logo, or its initials.
 				const row = append(rows, $('.picode-overview-row'));
 				append(row, $('span.picode-overview-logo')).appendChild(createServiceLogo(connector.name));
@@ -790,6 +800,8 @@ export class PicodeAgentOverview extends Disposable {
 				if (connector.signIn === 'needed') {
 					row.classList.add('attention');
 					this.action(row, localize('picode.overview.signIn', "Sign in"), connector.origin === 'app' ? openConnectors : () => void this.commandService.executeCommand('picode.mcp.signInServer', connector.name), true);
+				} else if (connector.on !== false) {
+					append(row, $('span.picode-overview-value')).textContent = localize('picode.connectors.stateFailing', "Not working");
 				} else {
 					append(row, $('span.picode-overview-value')).textContent = localize('picode.overview.off', "Off");
 				}

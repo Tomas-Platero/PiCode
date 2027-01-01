@@ -37,7 +37,7 @@ export function mcpNoticeRow(server: string, raw: string): McpNoticeRow {
 }
 
 /**
- * The notice, read; or `undefined` when the message is not pi's MCP notice (any other notice
+ * The notice, read (with no rows when nothing in it needs the person); or `undefined` when the message is not pi's MCP notice (any other notice
  * keeps the generic styling).
  */
 export function mcpNotice(message: string): McpNotice | undefined {
@@ -46,14 +46,20 @@ export function mcpNotice(message: string): McpNotice | undefined {
 		return undefined;
 	}
 	const rows: McpNoticeRow[] = [];
+	let working = false;
 	for (const line of rest) {
+		// A note about how some tools are called: that server works, and nobody has to do anything.
+		if (/only reachable from codemode/i.test(line)) {
+			working = true;
+			continue;
+		}
 		const match = /^[-*•]?\s*([^:]+):\s+(.+)$/.exec(line);
 		if (match !== null) {
 			rows.push(mcpNoticeRow(match[1].trim(), match[2]));
 		}
 		// Anything else is the terminal's "Run /mcp to fix." — the link replaces it.
 	}
-	if (rows.length === 0) {
+	if (rows.length === 0 && !working) {
 		return undefined;
 	}
 	return { rows, key: rows.map(row => `${row.server}=${row.needsSignIn}`).sort().join('|') };

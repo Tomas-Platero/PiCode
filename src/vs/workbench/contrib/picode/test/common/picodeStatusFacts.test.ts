@@ -5,7 +5,7 @@
 
 import * as assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { type IStatusReading, type IStatusSources, statusFacts } from '../../common/picodeStatusFacts.js';
+import { isConnectorWorking, type IStatusReading, type IStatusSources, statusFacts } from '../../common/picodeStatusFacts.js';
 
 const facts = (reading: IStatusReading, more: Partial<IStatusSources> = {}) =>
 	Object.fromEntries(statusFacts({ reading, sync: 'off', editor: 'unknown', outdatedExtensions: 0, ...more }).map(({ id, ...fact }) => [id, fact]));
@@ -42,6 +42,14 @@ test('servers: only the ones turned on, never PiCode\'s own, and a pending sign-
 	assert.deepEqual(facts({ mcpServers: [on, on, { on: false }, { on: true, internal: true }] }).mcp, { tone: 'ok', kind: 'servers', count: 2 });
 	assert.deepEqual(facts({ mcpServers: [on, { on: true, signIn: 'needed' }] }).mcp, { tone: 'attention', kind: 'serversSignIn', count: 1 });
 	assert.equal(facts({ mcpServers: [{ on: false, signIn: 'needed' }] }).mcp.kind, 'none');
+});
+
+test('servers: one that did not answer is not counted as on, and is said after a pending sign-in', () => {
+	const on = { on: true, signIn: 'ok' };
+	const failing = { ...on, failing: true };
+	assert.deepEqual(facts({ mcpServers: [on, failing, failing] }).mcp, { tone: 'attention', kind: 'serversFailing', count: 2 });
+	assert.equal(facts({ mcpServers: [failing, { on: true, signIn: 'needed' }] }).mcp.kind, 'serversSignIn');
+	assert.deepEqual([on, failing].map(isConnectorWorking), [true, false]);
 });
 
 test('connectors: apps, servers and Pro apps in one figure', () => {

@@ -4544,5 +4544,10 @@
 	"picodePrivateSignInCancel": "Zrušit",
 	"picodePrivateSignInDone": "Hotovo",
 	"picodeSignedInSiteSignOut": "Odhlásit se",
-	"picode.sessions.more": "Více"
+	"picode.sessions.more": "Více",
+	"picode.startup.serversFailing": "Nefunguje: {0}",
+	"picode.overview.connectorsFailing": "Nefunguje: {0}",
+	"picode.overview.viewConnectors": "Zobrazit",
+	"picode.connectors.stateFailing": "Nefunguje",
+	"picode.connectors.failingTooltip": "Při spuštění chatu neodpověděl. PiCode to zkusí znovu v každém novém chatu."
 }

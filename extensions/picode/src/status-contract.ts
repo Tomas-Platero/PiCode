@@ -87,6 +87,8 @@ export interface McpServerSwitch {
 	 * answer cannot be had (the profile's sign-ins are off-limits). Left out when `off`.
 	 */
 	readonly signIn?: 'ok' | 'needed' | 'unknown';
+	/** `true` when it is on but did not answer the chat (`mcp-health.ts`). */
+	readonly failing?: boolean;
 	/** `true` when the entry asks for MCP's newest revision (`"protocol": "2026-07-28"`). */
 	readonly latestProtocol?: boolean;
 	/**

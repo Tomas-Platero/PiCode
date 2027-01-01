@@ -440,7 +440,7 @@ class PicodeConnectorsEditor extends EditorPane {
 			return isConnectorWorking(connector.server);
 		}
 		const account = this.accounts[connector.name];
-		return this.isMine(connector) && (!connector.installed || (isContributionEnabled(connector.installed.enablement.get()) && account !== 'signedOut' && account !== 'unavailable'));
+		return this.isMine(connector) && (!connector.installed || (isContributionEnabled(connector.installed.enablement.get()) && account !== 'signedOut' && account !== 'unavailable' && !this.servers.isAppFailing(connector.name)));
 	}
 
 	/** How many apps are connected and how many more there are, beside the title. */
@@ -569,7 +569,17 @@ class PicodeConnectorsEditor extends EditorPane {
 		if (account === 'unavailable') {
 			return { state: localize('picode.connectors.unavailable', "Not available yet"), kind: 'waiting', toggle, menu };
 		}
+		if (this.servers.isAppFailing(connector.name)) {
+			return { ...this.failingState(), toggle, menu };
+		}
 		return { state: on, kind: 'on', toggle, menu };
+	}
+
+	private failingState(): Pick<ITile, 'state' | 'kind' | 'tooltip'> {
+		return {
+			state: localize('picode.connectors.stateFailing', "Not working"), kind: 'waiting',
+			tooltip: localize('picode.connectors.failingTooltip', "It didn't respond when the chat started. PiCode tries again in every new chat."),
+		};
 	}
 
 	private serverTile(server: IPicodeMcpServer, on: string, off: string, signIn: string): ITile {
@@ -593,6 +603,9 @@ class PicodeConnectorsEditor extends EditorPane {
 				tooltip: origin ?? localize('picodeMcpSectionNeedsSignInTooltip', 'Sign in so PiCode can use this server. A browser window opens, and the sign-in stays in PiCode.'),
 				action: editable ? { label: signIn, run: () => void this.servers.signIn(server.name) } : undefined,
 			};
+		}
+		if (server.failing) {
+			return { ...this.failingState(), toggle, menu };
 		}
 		return { state: on, kind: 'on', tooltip: origin ?? (server.signIn === 'unknown' ? localize('picodeMcpSectionSignInUnknownTooltip', 'PiCode couldn\'t tell whether it can sign in to this server.') : undefined), toggle, menu };
 	}

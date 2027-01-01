@@ -4544,5 +4544,10 @@
 	"picodePrivateSignInCancel": "Отмена",
 	"picodePrivateSignInDone": "Готово",
 	"picodeSignedInSiteSignOut": "Выйти",
-	"picode.sessions.more": "Ещё"
+	"picode.sessions.more": "Ещё",
+	"picode.startup.serversFailing": "Не работают: {0}",
+	"picode.overview.connectorsFailing": "Не работают: {0}",
+	"picode.overview.viewConnectors": "Показать",
+	"picode.connectors.stateFailing": "Не работает",
+	"picode.connectors.failingTooltip": "Не ответил при запуске чата. PiCode пробует снова в каждом новом чате."
 }

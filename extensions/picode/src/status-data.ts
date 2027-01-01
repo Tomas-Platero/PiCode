@@ -13,6 +13,7 @@ import { providerInventory } from './providers-list';
 import { probeExternalPi, readInternalPiVersion } from './onboarding';
 import { readPiChatSettings } from './piConfig';
 import { withAppConnectors } from './app-connectors';
+import { mcpHealth } from './mcp-health';
 import { discoveredMcpServers, mergeMcpServers, mcpServerStates, type McpAuthFile } from './mcp-provider';
 import { externalProfileDir } from './profile-import';
 import { internalProfileDir, readRuntimeMode, resolveProjectScope } from './runtime';
@@ -503,17 +504,19 @@ export function registerUsagePanelCommand(distributionRoot: string): vscode.Disp
 /** Everything connected: the servers of the profile in force, the project and the live sessions, and the apps. */
 async function readAllMcpServers(runtime: 'internal' | 'external', profileDir: string, apps: StatusDeps['apps']): Promise<readonly McpServerSwitch[]> {
 	const profileMcpServers = readMcpServers(profileDir, runtime);
-	const servers = mergeMcpServers(
+	const connected = liveSessionMcpServers();
+	mcpHealth.seen(connected);
+	const servers: readonly McpServerSwitch[] = mergeMcpServers(
 		profileMcpServers,
 		readProjectMcpServers(),
-		discoveredMcpServers(profileMcpServers.map(row => row.name), liveSessionMcpServers()),
-	);
+		discoveredMcpServers(profileMcpServers.map(row => row.name), connected),
+	).map(row => mcpHealth.mark(row));
 	// Only PiCode's own agent gets the apps.
 	if (runtime === 'external') {
 		return servers;
 	}
 	const { raw, states } = await apps();
-	return withAppConnectors(servers, raw, states);
+	return withAppConnectors(servers, raw, states, mcpHealth);
 }
 
 /** Builds the one answer the status tree renders, from the profile in force. */

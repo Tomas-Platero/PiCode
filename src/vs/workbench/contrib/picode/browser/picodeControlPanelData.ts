@@ -55,7 +55,7 @@ export interface IPanelStatus {
 	readonly outputTokens?: number;
 	readonly cacheRead?: number;
 	readonly cacheWrite?: number;
-	readonly mcpServers?: readonly { readonly name: string; readonly on: boolean; readonly signIn?: string; readonly origin?: string; readonly internal?: boolean }[];
+	readonly mcpServers?: readonly { readonly name: string; readonly on: boolean; readonly signIn?: string; readonly failing?: boolean; readonly origin?: string; readonly internal?: boolean }[];
 	readonly subscriptions?: readonly { readonly meter: string; readonly current?: boolean; readonly windows: readonly IPanelWindow[] }[];
 }
 

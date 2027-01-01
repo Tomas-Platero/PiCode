@@ -4544,5 +4544,10 @@
 	"picodePrivateSignInCancel": "İptal",
 	"picodePrivateSignInDone": "Tamam",
 	"picodeSignedInSiteSignOut": "Çıkış yap",
-	"picode.sessions.more": "Daha fazla"
+	"picode.sessions.more": "Daha fazla",
+	"picode.startup.serversFailing": "Çalışmayan: {0}",
+	"picode.overview.connectorsFailing": "{0} tanesi çalışmıyor",
+	"picode.overview.viewConnectors": "Göster",
+	"picode.connectors.stateFailing": "Çalışmıyor",
+	"picode.connectors.failingTooltip": "Sohbet başlarken yanıt vermedi. PiCode her yeni sohbette yeniden dener."
 }

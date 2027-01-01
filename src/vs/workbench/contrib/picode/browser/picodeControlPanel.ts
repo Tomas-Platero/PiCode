@@ -375,7 +375,7 @@ class PicodeControlPanelEditor extends EditorPane {
 				name: displayNameOf(server.name),
 				type: typeOf('mcp'),
 				brand: server.name,
-				detail: server.on && server.signIn === 'needed' ? localize('picode.controlPanel.stateSignIn', "Needs sign-in") : server.on ? localize('picode.controlPanel.stateConnected', "Connected") : localize('picode.controlPanel.stateOff', "Off"),
+				detail: server.on && server.signIn === 'needed' ? localize('picode.controlPanel.stateSignIn', "Needs sign-in") : server.on && server.failing ? localize('picode.connectors.stateFailing', "Not working") : server.on ? localize('picode.controlPanel.stateConnected', "Connected") : localize('picode.controlPanel.stateOff', "Off"),
 			});
 		}
 		for (const pack of this.parts?.packages ?? []) {

@@ -67,6 +67,7 @@ import { answeringChatRows, BACKGROUND_JOBS_COMMAND, busySessions, onDidChangeBu
 import { absolutePathOfBeforeUriPath, beforeContentFor, PICODE_BEFORE_SCHEME } from './chat-edits';
 import { registerPiCommandPromptFiles } from './commands';
 import { registerWizardModelCommands } from './wizard-models';
+import { mcpHealth } from './mcp-health';
 import { AGENT_MODELS_COMMAND, registerAgentModelsStateCommands } from './gentle-models-ui';
 import { registerInstructionsCommands } from './instructions-ui';
 import { registerPiSessionsProvider } from './sessions-register';
@@ -511,17 +512,18 @@ function locateMcpServerFile(profile: string, name: string): string | undefined 
 }
 
 /** The command's entry point: the page hands the server's name over; without one, the owner picks it. */
-async function editMcpServerCommand(profile: string, name?: string): Promise<void> {
+async function editMcpServerCommand(profile: string, name?: string): Promise<string | undefined> {
 	const picked = name ?? await pickPiMcpServerName(profile, vscode.l10n.t('Which MCP server to edit'));
 	if (picked === undefined) {
-		return;
+		return undefined;
 	}
 	const file = locateMcpServerFile(profile, picked);
 	if (file === undefined) {
 		void vscode.window.showWarningMessage(vscode.l10n.t('PiCode: there is no MCP server named "{0}" any more.', picked));
-		return;
+		return undefined;
 	}
 	await editMcpServer(file, picked);
+	return picked;
 }
 
 /**
@@ -1503,7 +1505,10 @@ function registerCustomizations(globalState: vscode.Memento): vscode.Disposable[
 	// rather than rejected, and the file is left as it was.
 	disposables.push(vscode.commands.registerCommand(EDIT_MCP_SERVER_COMMAND, async (name?: string) => {
 		try {
-			await editMcpServerCommand(profileInForce(), typeof name === 'string' ? name : undefined);
+			const edited = await editMcpServerCommand(profileInForce(), typeof name === 'string' ? name : undefined);
+			if (edited !== undefined) {
+				mcpHealth.forget(edited);
+			}
 		} catch (error) {
 			const message = error instanceof Error ? error.message : String(error);
 			void vscode.window.showErrorMessage(vscode.l10n.t('PiCode: the MCP server could not be edited ({0}).', message));
@@ -1540,6 +1545,7 @@ function registerCustomizations(globalState: vscode.Memento): vscode.Disposable[
 				void vscode.window.showErrorMessage(vscode.l10n.t('PiCode: "{0}" could not be switched ({1}).', server, message));
 				return;
 			}
+			mcpHealth.forget(server);
 			// The editor's own list follows: an entry that is off stops being offered as a server, so the
 			// page re-reads and its own row moves by one.
 			fire();
@@ -1571,6 +1577,7 @@ function registerCustomizations(globalState: vscode.Memento): vscode.Disposable[
 				void vscode.window.showErrorMessage(vscode.l10n.t('PiCode: "{0}" could not be changed ({1}).', server, message));
 				return undefined;
 			}
+			mcpHealth.forget(server);
 			fire();
 			void vscode.window.showInformationMessage(changed.latest
 				? vscode.l10n.t('"{0}" will use the newest MCP version from now on.', server)
@@ -1622,6 +1629,7 @@ function registerCustomizations(globalState: vscode.Memento): vscode.Disposable[
 			timeout: MCP_LOGIN_TIMEOUT_MS,
 		}, (error, _stdout, stderr) => {
 			if (error === null) {
+				mcpHealth.forget(server);
 				void vscode.window.showInformationMessage(vscode.l10n.t('PiCode: signed in to "{0}".', server));
 				return;
 			}
@@ -1676,6 +1684,7 @@ function registerCustomizations(globalState: vscode.Memento): vscode.Disposable[
 		const controller = signingIn = new AbortController();
 		try {
 			await runAccounts('signIn', servers, module, env, controller.signal, key);
+			servers.forEach(server => mcpHealth.forget(server.name));
 		} catch (error) {
 			// Cancelling is the person's choice, not a failure to report.
 			if (!controller.signal.aborted) {

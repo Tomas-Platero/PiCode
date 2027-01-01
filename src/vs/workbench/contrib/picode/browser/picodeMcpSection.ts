@@ -40,6 +40,8 @@ interface IMcpServerState {
 	readonly on: boolean;
 	/** Whether pi can use the server (`mcp-provider.ts`); left out when the row is off. */
 	readonly signIn?: 'ok' | 'needed' | 'unknown';
+	/** On, but it did not answer the chat. */
+	readonly failing?: boolean;
 	/** `true` when the entry asks for MCP's newest revision from the start. */
 	readonly latestProtocol?: boolean;
 	/** Where the server comes from (`status-view.ts`): left out for the profile's own rows. */
@@ -75,6 +77,8 @@ export interface IPicodeMcpServer {
 	readonly on?: boolean;
 	/** Whether pi can use the server; `needed` asks for a sign-in. */
 	readonly signIn?: 'ok' | 'needed' | 'unknown';
+	/** On, but it did not answer the chat. */
+	readonly failing?: boolean;
 	/** `true` when the server asks for MCP's newest revision from the start. */
 	readonly latestProtocol?: boolean;
 	/** Where the server comes from; the actions write the profile, so only its rows get them. */
@@ -102,6 +106,8 @@ export class PicodeMcpServers extends Disposable {
 	 */
 	private declared: readonly IMcpServerSettingRow[] = [];
 	private states = new Map<string, IMcpServerState>();
+	/** The apps whose server did not answer the chat. */
+	private failingApps: ReadonlySet<string> = new Set();
 
 	constructor(
 		@ICommandService private readonly commandService: ICommandService,
@@ -136,15 +142,19 @@ export class PicodeMcpServers extends Disposable {
 		// The on/off state is pi's, not the store's: the same command the Status section
 		// reads answers it. Without it the servers still list, but show no switch.
 		const states = new Map<string, IMcpServerState>();
+		const failingApps = new Set<string>();
 		try {
 			const data = await this.commandService.executeCommand<IStatusDataSlice>(STATUS_DATA_COMMAND);
 			this.answered ||= data !== undefined;
 			for (const server of data?.mcpServers ?? []) {
 				// An app is its own connector.
 				if (server.origin === 'app') {
+					if (server.failing) {
+						failingApps.add(server.name);
+					}
 					continue;
 				}
-				states.set(server.name, { on: server.on, signIn: server.signIn, origin: server.origin, ...(server.internal === true ? { internal: true } : {}), ...(server.latestProtocol === true ? { latestProtocol: true } : {}) });
+				states.set(server.name, { on: server.on, signIn: server.signIn, failing: server.failing, origin: server.origin, ...(server.internal === true ? { internal: true } : {}), ...(server.latestProtocol === true ? { latestProtocol: true } : {}) });
 			}
 		} catch {
 			// The connector is not answering; the rows stay honest about not knowing.
@@ -155,6 +165,7 @@ export class PicodeMcpServers extends Disposable {
 		}
 		this.declared = declared;
 		this.states = states;
+		this.failingApps = failingApps;
 		// Usually the agent is still starting: look again a few times.
 		if (!this.answered && this.retries++ < 3) {
 			this.retry.value = disposableTimeout(() => void this.refresh(), 5000);
@@ -173,6 +184,7 @@ export class PicodeMcpServers extends Disposable {
 				args: row.args,
 				on: states.get(row.name)?.on,
 				signIn: states.get(row.name)?.signIn,
+				failing: states.get(row.name)?.failing,
 				latestProtocol: states.get(row.name)?.latestProtocol,
 				origin: 'profile',
 			}));
@@ -182,11 +194,15 @@ export class PicodeMcpServers extends Disposable {
 				if (state.internal === true) {
 					continue;
 				}
-				rows.push({ name, on: state.on, signIn: state.signIn, latestProtocol: state.latestProtocol, origin: state.origin === 'app' ? undefined : state.origin });
+				rows.push({ name, on: state.on, signIn: state.signIn, failing: state.failing, latestProtocol: state.latestProtocol, origin: state.origin === 'app' ? undefined : state.origin });
 			}
 		}
 
 		return rows;
+	}
+
+	isAppFailing(app: string): boolean {
+		return this.failingApps.has(app);
 	}
 
 	/** Whether the person can change it here: a project's server is edited in the project, and a discovered one has no entry anywhere. */
@@ -237,8 +253,9 @@ export class PicodeMcpServers extends Disposable {
 		// `refresh` instead would ask for the whole status — git for the Project row — before
 		// anything on this page changed.
 		if (switched !== undefined) {
-			// A flip changes only the switch; the sign-in fact stays what the last reading said.
-			this.states.set(switched.name, { ...this.states.get(switched.name), on: switched.on });
+			// A flip changes only the switch; the sign-in fact stays what the last reading said. Whether
+			// it answers is known again when a chat starts with it.
+			this.states.set(switched.name, { ...this.states.get(switched.name), on: switched.on, failing: undefined });
 			this._onDidChange.fire();
 			return;
 		}

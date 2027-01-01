@@ -4544,5 +4544,10 @@
 	"picodePrivateSignInCancel": "キャンセル",
 	"picodePrivateSignInDone": "完了",
 	"picodeSignedInSiteSignOut": "サインアウト",
-	"picode.sessions.more": "その他"
+	"picode.sessions.more": "その他",
+	"picode.startup.serversFailing": "動作していません: {0}",
+	"picode.overview.connectorsFailing": "{0} 個が動作していません",
+	"picode.overview.viewConnectors": "表示",
+	"picode.connectors.stateFailing": "動作していません",
+	"picode.connectors.failingTooltip": "チャットの開始時に応答がありませんでした。新しいチャットを始めるたびに、もう一度試します。"
 }

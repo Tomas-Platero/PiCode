@@ -36,7 +36,7 @@ import { PI_TOOLS, PICODE_DISABLED_TOOLS_SETTING } from './picodeToolsPage.js';
 /** What the connector's status reading says about dictation and the MCP servers; the rest is unused here. */
 interface IAgentStatus {
 	readonly voice?: { readonly state: 'unsupported' | 'not-installed' | 'downloading' | 'ready'; readonly sizeMb?: number; readonly percent?: number };
-	readonly mcpServers?: readonly { readonly on: boolean; readonly signIn?: string; readonly internal?: boolean }[];
+	readonly mcpServers?: readonly { readonly on: boolean; readonly signIn?: string; readonly failing?: boolean; readonly internal?: boolean }[];
 }
 
 const STATUS_DATA_COMMAND = 'picode.setup.status';

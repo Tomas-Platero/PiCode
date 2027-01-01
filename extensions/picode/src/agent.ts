@@ -34,6 +34,7 @@ import { loadedSkillAliases, NO_PLUGINS, type PluginSkill, pluginMcpExtension, P
 import { asPiCustomTools, piToolsFromEditor, type ToolTokenHolder } from './mcp';
 import { windowPastConversationTools } from './past-conversations-window';
 import { scheduleMessageTool } from './schedule-tool';
+import { mcpHealth } from './mcp-health';
 import { mcpNotice, mcpNoticeLine } from './mcp-notice';
 import { sessionProblems, unseenProblems, type SessionProblem } from './session-problems';
 import { recordLoadFailures } from './package-warnings';
@@ -1925,6 +1926,11 @@ function extensionUiContext(log: (line: string) => void, turn: TurnHolder, chatK
 				log(message.trim());
 				return;
 			}
+			const mcp = mcpNotice(message.trim());
+			if (mcp !== undefined) {
+				// Also while nobody reads the chat: Status and Connectors count what answers.
+				mcpHealth.note(mcp);
+			}
 			const stream = turn.current?.stream;
 			if (stream === undefined) {
 				turn.early?.push({ message, type });
@@ -1937,11 +1943,10 @@ function extensionUiContext(log: (line: string) => void, turn: TurnHolder, chatK
 			if (isExpectedHelperNotice(message) || isStartupHousekeepingNotice(message)) {
 				return;
 			}
-			const mcp = mcpNotice(message.trim());
 			if (mcp !== undefined) {
 				// pi repeats this at the start of every conversation; the chat says it once per window
 				// for the same servers in the same state (the Status panel keeps showing it).
-				if (shownMcpNotices.has(mcp.key)) {
+				if (mcp.rows.length === 0 || shownMcpNotices.has(mcp.key)) {
 					return;
 				}
 				shownMcpNotices.add(mcp.key);
@@ -3082,6 +3087,7 @@ export function registerPiAgent(context: vscode.ExtensionContext, deps: AgentDep
 			chat.services = undefined;
 		}
 		warmServices = undefined;
+		mcpHealth.clear();
 		gentleAgents.clear(); backgroundJobs.clear(); commandRuns.clear(); notifyAgentStatus(); sessionChangedEmitter.fire();
 	};
 	sessionUsageProvider = () => {

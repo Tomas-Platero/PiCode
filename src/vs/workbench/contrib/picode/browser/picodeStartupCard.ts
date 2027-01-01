@@ -122,6 +122,7 @@ function factText(fact: IStatusFact): string {
 		case 'limitReached': return localize('picode.startup.limitReached', "Limit reached");
 		case 'servers': return localize('picode.startup.servers', "{0} on", fact.count);
 		case 'serversSignIn': return localize('picode.startup.serversSignIn', "Sign-in needed: {0}", fact.count);
+		case 'serversFailing': return localize('picode.startup.serversFailing', "Not working: {0}", fact.count);
 		case 'none': return localize('picode.startup.none', "None");
 		case 'syncOff': return localize('picode.startup.syncOff', "Off");
 		case 'syncing': return localize('picode.startup.syncing', "Syncing…");

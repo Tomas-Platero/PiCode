@@ -14,7 +14,7 @@ export type StatusTone = 'ok' | 'attention' | 'quiet';
 export type StatusFactKind =
 	| 'model' | 'modelMissing'
 	| 'used' | 'limitReached'
-	| 'servers' | 'serversSignIn' | 'none'
+	| 'servers' | 'serversSignIn' | 'serversFailing' | 'none'
 	| 'syncOff' | 'syncing' | 'synced' | 'syncAttention'
 	| 'upToDate' | 'available' | 'restart' | 'notChecked';
 
@@ -31,7 +31,7 @@ export interface IStatusReading {
 	readonly runtime?: string;
 	readonly model?: string;
 	readonly defaultModel?: string;
-	readonly mcpServers?: readonly { readonly on: boolean; readonly signIn?: string; readonly internal?: boolean }[];
+	readonly mcpServers?: readonly { readonly on: boolean; readonly signIn?: string; readonly failing?: boolean; readonly internal?: boolean }[];
 	readonly subscription?: { readonly windows: readonly { readonly usedPercent: number }[]; readonly limitReached: boolean };
 	readonly updates?: { readonly targets: readonly unknown[] };
 }
@@ -48,9 +48,9 @@ export interface IStatusSources {
 	readonly outdatedExtensions: number;
 }
 
-/** A connection the agent can use now: on, signed in, and not one of PiCode's own. The one rule every count follows. */
-export function isConnectorWorking(row: { readonly on?: boolean; readonly signIn?: string; readonly internal?: boolean }): boolean {
-	return row.on !== false && row.signIn !== 'needed' && row.internal !== true;
+/** A connection the agent can use now: on, signed in, answering, and not one of PiCode's own. The one rule every count follows. */
+export function isConnectorWorking(row: { readonly on?: boolean; readonly signIn?: string; readonly failing?: boolean; readonly internal?: boolean }): boolean {
+	return row.on !== false && row.signIn !== 'needed' && row.failing !== true && row.internal !== true;
 }
 
 /** `omni/deepseek/deepseek-v4` is read as `deepseek-v4`: the provider is on the page the row opens. */
@@ -77,7 +77,9 @@ export function statusFacts({ reading, proApps = 0, chatModel, sync, editor, out
 	const servers = (reading.mcpServers ?? []).filter(server => server.on && !server.internal);
 	const working = servers.filter(isConnectorWorking).length + proApps;
 	const signIn = servers.filter(server => server.signIn === 'needed').length;
+	const failing = servers.filter(server => server.failing).length;
 	facts.push(signIn > 0 ? { id: 'mcp', tone: 'attention', kind: 'serversSignIn', count: signIn }
+		: failing > 0 ? { id: 'mcp', tone: 'attention', kind: 'serversFailing', count: failing }
 		: working > 0 ? { id: 'mcp', tone: 'ok', kind: 'servers', count: working }
 			: { id: 'mcp', tone: 'quiet', kind: 'none' });
 

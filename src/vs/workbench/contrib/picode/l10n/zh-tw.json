@@ -4544,5 +4544,10 @@
 	"picodePrivateSignInCancel": "取消",
 	"picodePrivateSignInDone": "完成",
 	"picodeSignedInSiteSignOut": "登出",
-	"picode.sessions.more": "更多"
+	"picode.sessions.more": "更多",
+	"picode.startup.serversFailing": "無法使用：{0}",
+	"picode.overview.connectorsFailing": "{0} 個無法使用",
+	"picode.overview.viewConnectors": "檢視",
+	"picode.connectors.stateFailing": "無法使用",
+	"picode.connectors.failingTooltip": "聊天開始時沒有回應。每次新增聊天時，PiCode 都會重試。"
 }

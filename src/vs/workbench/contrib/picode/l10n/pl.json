@@ -4544,5 +4544,10 @@
 	"picodePrivateSignInCancel": "Anuluj",
 	"picodePrivateSignInDone": "Gotowe",
 	"picodeSignedInSiteSignOut": "Wyloguj się",
-	"picode.sessions.more": "Więcej"
+	"picode.sessions.more": "Więcej",
+	"picode.startup.serversFailing": "Nie działają: {0}",
+	"picode.overview.connectorsFailing": "Nie działa: {0}",
+	"picode.overview.viewConnectors": "Pokaż",
+	"picode.connectors.stateFailing": "Nie działa",
+	"picode.connectors.failingTooltip": "Brak odpowiedzi przy rozpoczęciu czatu. PiCode spróbuje ponownie w każdym nowym czacie."
 }

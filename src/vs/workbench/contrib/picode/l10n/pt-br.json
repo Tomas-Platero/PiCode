@@ -4544,5 +4544,10 @@
 	"picodePrivateSignInCancel": "Cancelar",
 	"picodePrivateSignInDone": "Concluído",
 	"picodeSignedInSiteSignOut": "Sair",
-	"picode.sessions.more": "Mais"
+	"picode.sessions.more": "Mais",
+	"picode.startup.serversFailing": "Sem funcionar: {0}",
+	"picode.overview.connectorsFailing": "{0} não estão funcionando",
+	"picode.overview.viewConnectors": "Ver",
+	"picode.connectors.stateFailing": "Não está funcionando",
+	"picode.connectors.failingTooltip": "Não respondeu quando o chat começou. O PiCode tenta de novo a cada novo chat."
 }

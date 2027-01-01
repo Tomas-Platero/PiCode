@@ -44,3 +44,9 @@ test('the same set of servers has the same key, whatever the order pi listed the
 	assert.ok(a && b);
 	assert.equal(a.key, b.key);
 });
+
+test('a server that works with a remark about its tools is not one that fails', () => {
+	const remark = 'docs: search only reachable from codemode (parameter names providers reject)';
+	assert.deepEqual(mcpNotice(`MCP servers need attention:\n${remark}\nRun /mcp to fix.`)?.rows, []);
+	assert.equal(line(remark, 'files: failed'), `files isn't working. ${VIEW}`);
+});
