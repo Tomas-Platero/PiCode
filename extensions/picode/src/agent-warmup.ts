@@ -17,7 +17,9 @@ export interface Warmup {
 	dispose(): void;
 }
 
-export function createWarmup(work: () => Promise<void>, log: (line: string) => void): Warmup {
+/** `work` gets a signal that fires when a message starts waiting for it: whatever only saves time stops there. */
+export function createWarmup(work: (waitedFor: AbortSignal) => Promise<void>, log: (line: string) => void): Warmup {
+	const waitedFor = new AbortController();
 	let scheduled = false;
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	let running: Promise<void> | undefined;
@@ -38,13 +40,14 @@ export function createWarmup(work: () => Promise<void>, log: (line: string) => v
 			scheduled = true;
 			timer = setTimeout(() => {
 				timer = undefined;
-				running = work().catch((error: unknown) =>
+				running = work(waitedFor.signal).catch((error: unknown) =>
 					log(`the agent could not be prepared in advance: ${error instanceof Error ? error.message : String(error)}`)).finally(done);
 			}, delayMs);
 		},
 		settled() {
 			scheduled = true;
 			cancel();
+			waitedFor.abort();
 			return running ?? Promise.resolve();
 		},
 		finished: () => finished,

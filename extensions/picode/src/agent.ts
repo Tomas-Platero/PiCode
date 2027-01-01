@@ -97,8 +97,9 @@ import {
 import { builtinsModuleOf, loadPiSdk, piBuiltinExtensions, type OfficialSdk } from './piSdk';
 import { setStartupState, trackStartup } from './startup-status';
 import { canPrepareSession, createWarmup } from './agent-warmup';
+import { loadOneByOne, preloadElsewhere } from './agent-preload';
 import { recordTiming } from './perf-timings';
-import { settingsForFolder } from './folder-trust';
+import { isFolderTrusted, settingsForFolder } from './folder-trust';
 import { ensureProfilePackages } from './packages-install';
 import { classifyRecoveryResponse, confirmEngineRecovery, confirmNpmRecovery, confirmRuntimeRecovery, hasUpdatedExtensionError, pendingEngineRecovery, pendingEngineVersion, pendingNpmRecovery, pendingRuntimeRecovery, recoverNpmOnStartup, recoverRuntimeOnStartup, RecoveryBusyError, recoveryReadyForHost, rememberFailedVersions, restoreNpmRecovery, restoreRuntimeRecovery } from './update-recovery';
 import { compareVersions } from './memory-update';
@@ -3535,24 +3536,37 @@ export function registerPiAgent(context: vscode.ExtensionContext, deps: AgentDep
 	 * extension of the profile. No session is made, so nothing starts, connects or is written.
 	 */
 	let warmServices: PiServices | undefined;
-	const warmup = createWarmup(async () => {
+	const warmup = createWarmup(async waitedFor => {
 		const profile = internalProfileDir(deps.distributionRoot);
 		// An update that has to be rolled back is settled by the first message, before pi loads.
 		if (readRuntimeMode() === 'internal' && ['update-recovery', 'runtime-recovery'].some(name => fs.existsSync(path.join(profile, name)))) {
 			return;
 		}
 		const started = performance.now();
-		const loaded = await loadSdk(deps.distributionRoot, deps.log);
-		if (!loaded) {
-			return;
-		}
 		const cwd = resolveSessionCwd(resolveProjectScope().folders, os.homedir()).cwd;
 		const agentDir = chatAgentDir(deps.distributionRoot);
 		const runtimeRoot = piRuntimeRoot(deps.distributionRoot);
 		await ensureProfilePackages({ profileDir: profile, runtimeRoot, npmCli: locateNpmCli(), log: deps.log });
 		const gentle = prepareProfileForPi(runtimeRoot, agentDir, deps.log);
-		pinAgentDir(agentDir);
+		const entry = sdkEntryCandidates(deps.distributionRoot).find(candidate => fs.existsSync(candidate));
 		const generation = resets;
+		let extensions: readonly string[] = [];
+		if (entry !== undefined && agentDir !== undefined) {
+			setStartupState('pi', 'starting');
+			setStartupState('gentle', 'starting');
+			extensions = await preloadElsewhere(path.join(context.extensionPath, 'out', 'agent-preload-worker.js'), { entry, agentDir, cwd, projectTrusted: isFolderTrusted(cwd) }, waitedFor);
+		}
+		recordTiming('agent: loaded in a process apart', performance.now() - started);
+		const loaded = await loadSdk(deps.distributionRoot, deps.log);
+		if (!loaded) {
+			setStartupState('pi', 'failed');
+			setStartupState('gentle', 'failed');
+			return;
+		}
+		pinAgentDir(agentDir);
+		if (entry !== undefined && generation === resets) {
+			await loadOneByOne(entry, extensions, cwd, waitedFor);
+		}
 		const built = await trackStartup(['pi', 'gentle'], () => loaded.sdk.createAgentSessionServices({
 			cwd,
 			...(agentDir === undefined ? {} : { agentDir }),

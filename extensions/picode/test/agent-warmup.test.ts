@@ -82,3 +82,13 @@ test('a cancelled preparation counts as finished', async () => {
 	await warmup.settled();
 	await finished;
 });
+
+test('a message that arrives while it runs tells it that someone is waiting', async () => {
+	let signal: AbortSignal | undefined;
+	const warmup = createWarmup(async waitedFor => { signal = waitedFor; }, () => { });
+	warmup.schedule(1);
+	await tick();
+	assert.strictEqual(signal?.aborted, false);
+	await warmup.settled();
+	assert.strictEqual(signal?.aborted, true);
+});
