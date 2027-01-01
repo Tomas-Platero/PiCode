@@ -8,6 +8,9 @@ the missing ones. Newest at the top.
 
 | Piece | Version | Date | What it brings and what was done |
 | --- | --- | --- | --- |
+| gentle-pi | 5.8.0 | 2027-01-01 | ✅ Agents wait for the work they left in the background instead of losing it. 5.7.0: a review that stops with an unknown cause shows what it found and can go on after a change, and agents ask less about implementation details. 🧩 When the agent stops with open tasks it goes over them once: PiCode hides the reminder, which speaks to the model, turns it off while a goal is running and has its own switch, *Settings › Chat › Go over unfinished tasks*. 🖥️ Gentle Desktop for Herdr leaves, and the microphone choice, the favoured words and the faster live text belong to its own dictation: PiCode's would need them built (below) |
+| gentle-ai | 5.6.0 | 2027-01-01 | ✅ 5.5.0 closes a security hole: the Claude reviewer could read local files named inside the change under review. Reviews that are due start without asking when they are on (off by default in PiCode). 🖥️ 5.5.1 and 5.6.0 are about installing Engram and Antigravity, which PiCode does not use |
+| engram | 3.10.0 | 2027-01-01 | ✅ 3.9.1: the first memory of a new project is saved instead of rejected, and wrong numbers in a command are reported. 🖥️ The Antigravity hooks and the lighter starts of Claude Code and Codex belong to those programs |
 | gentle-pi | 5.6.1 | 2026-12-29 | ✅ Mentioning another repository no longer blocks a subagent. Same Gentle AI 5.4.0, no new features. 🖥️ The dictation fixes and `gentle-shell upgrade` belong to its own desktop app and terminal: PiCode has its own dictation |
 | gentle-pi | 5.6.0 | 2026-12-28 | ✅ Agents on the same computer write to each other without asking, reviews start without asking when they are on (off by default in PiCode), and sessions weigh less. Ships with the same Gentle AI 5.4.0. ➖ `/gentle:review-session-permission` no longer exists; PiCode already hid it |
 | pi | 1.12.0 | 2026-12-25 | ✅ A moderate security fix in version parsing (semver) and the right run time when a command times out. ➖ Two sign-in texts and the Radius description need nothing from PiCode |
@@ -33,4 +36,4 @@ the missing ones. Newest at the top.
 
 ## ⏳ Pending
 
-Nothing pending.
+- **Dictation: choose the microphone and list words to favour** (gentle-pi 5.7.0). PiCode has its own dictation, so both would be built here.

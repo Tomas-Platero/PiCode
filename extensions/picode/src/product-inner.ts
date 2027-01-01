@@ -9,7 +9,7 @@
  * The exact versions of what each package PiCode ships brings with it, as npm overrides.
  */
 export const PRODUCT_INNER: Readonly<Record<string, Readonly<Record<string, string>>>> = {
-	'gentle-pi@5.6.1': {
+	'gentle-pi@5.8.0': {
 		'@ff-labs/fff-bin-android-arm64@0.10.6': '0.10.6',
 		'@ff-labs/fff-bin-darwin-arm64@0.10.6': '0.10.6',
 		'@ff-labs/fff-bin-darwin-x64@0.10.6': '0.10.6',
@@ -81,12 +81,12 @@ export const PRODUCT_INNER: Readonly<Record<string, Readonly<Record<string, stri
 		'space-separated-tokens@2.0.2': '2.0.2',
 		'stringify-entities@4.0.5': '4.0.5',
 		'trim-lines@3.0.1': '3.0.1',
-		'unist-util-is@6.0.1': '6.0.1',
+		'unist-util-is@6.0.2': '6.0.2',
 		'unist-util-position@5.0.0': '5.0.0',
 		'unist-util-stringify-position@4.0.0': '4.0.0',
 		'unist-util-visit@5.2.0': '5.2.0',
 		'unist-util-visit-parents@6.1.0': '6.1.0',
-		'vfile@6.0.3': '6.0.3',
+		'vfile@6.0.4': '6.0.4',
 		'vfile-message@4.0.4': '4.0.4',
 		'zwitch@2.0.4': '2.0.4'
 	},
