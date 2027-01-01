@@ -6,7 +6,7 @@
 
 ## 📊 Status
 
-- **28** folders documented · **22** without a README.
+- **26** folders documented · **22** without a README.
 - Root files described: 14.
 
 ## 🌳 Tree
@@ -1002,9 +1002,6 @@
 │   │   ├── README.md
 │   │   └── stable.json
 │   └── README.md
-├── odd/ — Seguimiento de los cambios de PiCode que requieren varias fases.
-│   └── tasks/ — Cada documento recoge las peticiones, los cambios y las comprobaciones de una mejora.
-│       └── store.md
 ├── remote/ · ⬆️ upstream, no breakdown
 ├── resources/
 │   ├── picode/ — Images for the repository itself (not for the product): what you see in the public README and in the GitHub header.
