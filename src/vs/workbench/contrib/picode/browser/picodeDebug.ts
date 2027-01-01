@@ -49,7 +49,7 @@ import { openPicodeChatDraft } from './picodeChatDraft.js';
 import { IBreakpoint, IConfig, IDebugService, IDebugSession, IExpression, IScope, IStackFrame, isFrameDeemphasized, State, VIEWLET_ID as DEBUG_VIEWLET_ID } from '../../debug/common/debug.js';
 import { Variable } from '../../debug/common/debugModel.js';
 import { buildOutputPrompt, buildPausePrompt } from './picodeDebugPrompt.js';
-import { currentPicodeLayout, picodeLayoutOf } from './picodeLayoutStyle.js';
+import { currentPicodeLayout } from './picodeLayoutStyle.js';
 import { buildPicodeMascot } from './picodeMascot.js';
 import { openPicodePage } from './picodePageBesideChat.js';
 
@@ -805,9 +805,9 @@ registerAction2(class extends Action2 {
 	}
 });
 
-// The Editor layout's Run and Debug icon opens this page; VS Code's own view stays behind its shortcut.
+// The Run and Debug icon opens this page in both layouts; VS Code's own view stays behind its shortcut.
 picodeActivityPages.set(DEBUG_VIEWLET_ID, {
 	commandId: PICODE_SHOW_DEBUG_COMMAND_ID,
-	applies: configurationService => picodeLayoutOf(configurationService) === 'editor',
+	applies: () => true,
 	shows: editor => editor instanceof PicodeDebugInput,
 });
