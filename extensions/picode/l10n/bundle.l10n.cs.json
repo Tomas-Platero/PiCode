@@ -938,5 +938,6 @@
 	"This skill is too big to install from here.": "Tato dovednost je příliš velká, než aby šla nainstalovat odsud.",
 	"GitHub is limiting requests right now. Try again in a while.": "GitHub teď omezuje požadavky. Zkuste to znovu za chvíli.",
 	"PiCode couldn’t download it. Check your connection and try again.": "PiCode ji nemohl stáhnout. Zkontrolujte připojení a zkuste to znovu.",
-	"PiCode couldn’t remove that skill. Try again in a moment.": "PiCode tuto dovednost nemohl odebrat. Zkuste to za chvíli znovu."
+	"PiCode couldn’t remove that skill. Try again in a moment.": "PiCode tuto dovednost nemohl odebrat. Zkuste to za chvíli znovu.",
+	"You can turn this on or off in Settings › Chat › Go over unfinished tasks.": "Zapnete to nebo vypnete v Nastavení › Chat › Projít nedokončené úkoly."
 }

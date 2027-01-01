@@ -6,7 +6,7 @@
 
 ## 📊 Status
 
-- **26** folders documented · **22** without a README.
+- **28** folders documented · **22** without a README.
 - Root files described: 14.
 
 ## 🌳 Tree
@@ -522,6 +522,7 @@
 │   │   │   ├── cloud-bundle.ts
 │   │   │   ├── cloud-copies.ts
 │   │   │   ├── cloud-files.ts
+│   │   │   ├── cloud-memory.ts
 │   │   │   ├── cloud-native.ts
 │   │   │   ├── command-card-files.ts
 │   │   │   ├── command-output.ts
@@ -678,6 +679,8 @@
 │   │   │   ├── startup-status.ts
 │   │   │   ├── status-contract.ts
 │   │   │   ├── status-data.ts
+│   │   │   ├── store-run.ts
+│   │   │   ├── store-skills.ts
 │   │   │   ├── subagent-failure.ts
 │   │   │   ├── subagent-model-fallback.ts
 │   │   │   ├── subscription-usage.ts
@@ -708,7 +711,7 @@
 │   │   │   ├── wellbeing-report.ts
 │   │   │   ├── wizard-models.ts
 │   │   │   └── workspace-area.ts
-│   │   │   └── … 216 files in total
+│   │   │   └── … 219 files in total
 │   │   ├── test/
 │   │   │   ├── fixtures/ — Test programs the tests compile and open themselves: computer-test-window.cs is the dedicated window used to test computer control without touching…
 │   │   │   │   ├── computer-test-window.cs
@@ -741,6 +744,7 @@
 │   │   │   ├── child-trace.test.ts
 │   │   │   ├── cloud-bundle.test.ts
 │   │   │   ├── cloud-files.test.ts
+│   │   │   ├── cloud-memory.test.ts
 │   │   │   ├── cloud-native.test.ts
 │   │   │   ├── command-output.test.ts
 │   │   │   ├── command-registry.test.ts
@@ -866,6 +870,7 @@
 │   │   │   ├── share-comments.test.ts
 │   │   │   ├── sign-in.test.ts
 │   │   │   ├── startup-status.test.ts
+│   │   │   ├── store-skills.test.ts
 │   │   │   ├── subagent-failure.test.ts
 │   │   │   ├── subscription-usage.test.ts
 │   │   │   ├── tasks-rows.test.ts
@@ -888,7 +893,7 @@
 │   │   │   ├── voice-session.test.ts
 │   │   │   ├── wellbeing-report.test.ts
 │   │   │   └── workspace-area.test.ts
-│   │   │   └── … 175 files in total
+│   │   │   └── … 177 files in total
 │   │   ├── package.json
 │   │   ├── package.nls.cs.json
 │   │   ├── package.nls.de.json
@@ -988,6 +993,9 @@
 │   │   ├── README.md
 │   │   └── stable.json
 │   └── README.md
+├── odd/ — Seguimiento de los cambios de PiCode que requieren varias fases.
+│   └── tasks/ — Cada documento recoge las peticiones, los cambios y las comprobaciones de una mejora.
+│       └── store.md
 ├── remote/ · ⬆️ upstream, no breakdown
 ├── resources/
 │   ├── picode/ — Images for the repository itself (not for the product): what you see in the public README and in the GitHub header.

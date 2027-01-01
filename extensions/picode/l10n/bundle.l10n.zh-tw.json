@@ -938,5 +938,6 @@
 	"This skill is too big to install from here.": "這個技能太大，無法從這裡安裝。",
 	"GitHub is limiting requests right now. Try again in a while.": "GitHub 目前正在限制要求。請過一會兒再試。",
 	"PiCode couldn’t download it. Check your connection and try again.": "PiCode 無法下載它。請檢查網路連線後再試一次。",
-	"PiCode couldn’t remove that skill. Try again in a moment.": "PiCode 無法移除這個技能。請稍後再試。"
+	"PiCode couldn’t remove that skill. Try again in a moment.": "PiCode 無法移除這個技能。請稍後再試。",
+	"You can turn this on or off in Settings › Chat › Go over unfinished tasks.": "可以在「設定 › 聊天 › 回頭檢查未完成的任務」中開啟或關閉。"
 }

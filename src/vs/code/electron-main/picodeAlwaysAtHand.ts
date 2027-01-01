@@ -21,7 +21,9 @@ import { BACKGROUND_ARGUMENT, hiddenWindows, setPicodeKeepsRunning } from '../..
 import { INativeRunActionInWindowRequest } from '../../platform/window/common/window.js';
 import { IWindowsMainService } from '../../platform/windows/electron-main/windows.js';
 import { IWorkspacesHistoryMainService } from '../../platform/workspaces/electron-main/workspacesHistoryMainService.js';
+import { workWindows } from './picodeFloatingWindow.js';
 import { PicodeQuickEntryWindow } from './picodeQuickEntryWindow.js';
+import { PicodeSearchWindow } from './picodeSearchWindow.js';
 
 /** Set once the person has been told where PiCode goes when its window closes. */
 const NOTICE_SHOWN_KEY = 'picode.background.noticeShown';
@@ -44,6 +46,7 @@ export class PicodeAlwaysAtHand extends Disposable {
 	private readonly registered = new Map<GlobalShortcutName, string>();
 	private readonly status = new Map<GlobalShortcutName, GlobalShortcutStatus>();
 	private readonly quickEntry: PicodeQuickEntryWindow;
+	private readonly search: PicodeSearchWindow;
 
 	constructor(
 		@IConfigurationService private readonly configurationService: IConfigurationService,
@@ -57,6 +60,7 @@ export class PicodeAlwaysAtHand extends Disposable {
 	) {
 		super();
 		this.quickEntry = this._register(new PicodeQuickEntryWindow(windowsMainService, environmentMainService, themeMainService, workspacesHistoryMainService, logService));
+		this.search = this._register(new PicodeSearchWindow(windowsMainService, environmentMainService, themeMainService, logService));
 
 		this.applyTray();
 		this.applyShortcuts();
@@ -125,7 +129,7 @@ export class PicodeAlwaysAtHand extends Disposable {
 		this.tray?.setContextMenu(Menu.buildFromTemplate([
 			{ label: localize('picodeTrayOpen', "Open PiCode"), click: () => this.showWindows() },
 			...shortcutItem('quickEntry', localize('picodeTrayQuickEntry', "Quick entry"), () => void this.quickEntry.show()),
-			...shortcutItem('search', localize('picodeTraySearch', "Search"), () => this.openSearch()),
+			...shortcutItem('search', localize('picodeTraySearch', "Search"), () => void this.search.show()),
 			{ type: 'separator' as const },
 			{ label: localize('picodeTrayQuit', "Quit PiCode"), click: () => this.quit() },
 		]));
@@ -220,13 +224,16 @@ export class PicodeAlwaysAtHand extends Disposable {
 		}
 		for (const name of names) {
 			const keys = wanted(name);
-			if (keys && !this.registered.has(name) && this.registerShortcut(keys, name === 'quickEntry' ? () => this.quickEntry.toggle() : () => this.openSearch())) {
+			if (keys && !this.registered.has(name) && this.registerShortcut(keys, name === 'quickEntry' ? () => this.quickEntry.toggle() : () => this.toggleSearch())) {
 				this.registered.set(name, keys);
 			}
 			this.status.set(name, !keys ? 'off' : this.registered.has(name) ? 'ready' : 'taken');
 		}
 		if (this.status.get('quickEntry') === 'off') {
 			this.quickEntry.close();
+		}
+		if (this.status.get('search') === 'off') {
+			this.search.close();
 		}
 		this.updateTrayMenu();
 	}
@@ -248,20 +255,16 @@ export class PicodeAlwaysAtHand extends Disposable {
 		}
 	}
 
-	/** In the window in use; from another program, the last one used comes forward with the search open. */
-	private openSearch(): void {
-		const usable = this.windowsMainService.getWindows().filter(window => !window.isOnboardingSyncWindow && !window.config?.isSessionsWindow && !window.isExtensionDevelopmentHost);
-		const focused = usable.find(window => window.win?.isFocused());
-		const window = focused ?? usable.sort((a, b) => b.lastFocusTime - a.lastFocusTime).at(0);
-		if (!window) {
+	/** In PiCode, its own search; in any other program, the box over it, and PiCode stays where it was. */
+	private toggleSearch(): void {
+		// A minimized window can still count as focused when no other program took its place.
+		const focused = workWindows(this.windowsMainService).find(window => window.win?.isFocused() && !window.win.isMinimized());
+		if (!focused) {
+			this.search.toggle();
 			return;
 		}
-		if (!focused) {
-			window.focus();
-		}
-		// Coming from outside, a search left open stays open; inside, the same keys close it.
-		const request: INativeRunActionInWindowRequest = { id: SEARCH_COMMAND, from: 'systemWideKeybinding', args: [{ keepOpen: !focused }] };
-		window.sendWhenReady('vscode:runAction', CancellationToken.None, request);
+		const request: INativeRunActionInWindowRequest = { id: SEARCH_COMMAND, from: 'systemWideKeybinding' };
+		focused.sendWhenReady('vscode:runAction', CancellationToken.None, request);
 	}
 
 	//#endregion

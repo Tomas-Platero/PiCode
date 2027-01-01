@@ -410,9 +410,15 @@ registerPage({
 			}, () => { /* the connector is not running (AI off): the row stays without a number */ });
 		}));
 		const servers = page.linkRow({ name: AGENT.mcp, icon: Codicon.plug, keywords: 'mcp servers' }, () => commandService.executeCommand('picode.connectors.show'));
+		// Taken now: the window may be closed, and its services with it, before the count arrives.
+		const proApps = instantiationService.invokeFunction(accessor => {
+			const connectors = accessor.get(IPicodeConnectorService);
+			const entitlement = accessor.get(IPicodeProEntitlement);
+			return () => connectedProApps(connectors, entitlement);
+		});
 		const paintServers = () => void commandService.executeCommand<IAgentStatus>(STATUS_DATA_COMMAND).then(status => {
 			const on = (status?.mcpServers ?? []).filter(isConnectorWorking).length
-				+ instantiationService.invokeFunction(accessor => connectedProApps(accessor.get(IPicodeConnectorService), accessor.get(IPicodeProEntitlement))).length;
+				+ proApps().length;
 			servers.setValue(on === 0 ? '' : localize('picodeAgentServersOn', "{0} on", on));
 		}, () => { /* the connector is not running (AI off): the row stays without a number */ });
 		paintServers();
@@ -714,6 +720,7 @@ const CHAT = {
 	tasks: localize('picodeTasksAboveChatSetting', "Show tasks and agents above the chat"),
 	autoName: localize('picodeSessionAutoNameSetting', "Name sessions automatically"),
 	newSessions: localize('picodeSuggestNewSessionsSetting', "Suggest new sessions for unrelated tasks"),
+	unfinished: localize('picodeUnfinishedTasksSetting', "Go over unfinished tasks"),
 	goalSteps: localize('picodeGoalStepsSetting', "Goal step limit"),
 	confirmClose: localize('picodeChatConfirmCloseSetting', "Confirm before closing an active chat"),
 	archive: localize('picodeAutoArchiveSetting', "Archive inactive chats"),
@@ -770,6 +777,7 @@ registerPage({
 		page.group(localize('picodeChatGroupSessions', "Sessions"));
 		page.switchRow({ key: 'picode.sessions.autoName', name: CHAT.autoName, icon: Codicon.tag, description: localize('picodeSessionAutoNameDescription', "Name new sessions from their first message. Turn off to choose a name.") });
 		page.switchRow({ key: 'picode.chat.suggestNewSessions', name: CHAT.newSessions, icon: Codicon.splitHorizontal, description: localize('picodeSuggestNewSessionsDesc', "When you ask for something unrelated in the middle of a chat, PiCode offers to start it in a new session so this conversation stays focused.") });
+		page.switchRow({ key: 'picode.chat.checkUnfinishedTasks', name: CHAT.unfinished, icon: Codicon.checklist, description: localize('picodeUnfinishedTasksDesc', "When PiCode stops with tasks still open, it goes over them once and carries on if it can. This may use one more request per message.") });
 		page.choiceRow<number>({
 			key: 'picode.chat.goalSteps', name: CHAT.goalSteps, icon: Codicon.target,
 			description: localize('picodeGoalStepsDesc', "How many steps PiCode takes toward a goal before it stops and asks whether to go on. More steps get further and use more of your plan."),

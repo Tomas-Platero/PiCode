@@ -938,5 +938,6 @@
 	"This skill is too big to install from here.": "このスキルは大きすぎるため、ここからインストールできません。",
 	"GitHub is limiting requests right now. Try again in a while.": "GitHub が現在リクエストを制限しています。しばらくしてからもう一度お試しください。",
 	"PiCode couldn’t download it. Check your connection and try again.": "ダウンロードできませんでした。接続を確認して、もう一度お試しください。",
-	"PiCode couldn’t remove that skill. Try again in a moment.": "このスキルを削除できませんでした。少ししてからもう一度お試しください。"
+	"PiCode couldn’t remove that skill. Try again in a moment.": "このスキルを削除できませんでした。少ししてからもう一度お試しください。",
+	"You can turn this on or off in Settings › Chat › Go over unfinished tasks.": "［設定］›［チャット］›［残っているタスクを見直す］でオンとオフを切り替えられます。"
 }

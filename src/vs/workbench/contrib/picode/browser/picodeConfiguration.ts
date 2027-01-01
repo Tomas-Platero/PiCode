@@ -173,7 +173,7 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration).regis
 			type: 'boolean',
 			default: true,
 			scope: ConfigurationScope.MACHINE,
-			description: localize('picodeSearchAnywhereDesc', "A shortcut brings PiCode forward with its search open, whatever program you are in. It works while PiCode is running."),
+			description: localize('picodeSearchAnywhereDesc', "A shortcut opens PiCode's search over any program. PiCode only comes forward when you open a result. It works while PiCode is running."),
 		},
 		[SEARCH_ANYWHERE_SHORTCUT_SETTING]: {
 			type: 'string',
@@ -349,6 +349,12 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration).regis
 			enum: [0, 200_000, 300_000],
 			default: 200_000,
 			description: localize('picodeSummarizeAtDesc', "Every message sends the whole chat again. Summarizing it sooner usually costs less, though PiCode may forget small details from the start."),
+		},
+		// Read by the connector before each message (`extensions/picode/src/unfinished-work.ts`).
+		'picode.chat.checkUnfinishedTasks': {
+			type: 'boolean',
+			default: true,
+			description: localize('picodeUnfinishedTasksDesc', "When PiCode stops with tasks still open, it goes over them once and carries on if it can. This may use one more request per message."),
 		},
 		// Read by the connector when a goal starts or goes on (`extensions/picode/src/goal-mode.ts`). A step is
 		// one answer of the model with its actions, so this is what bounds the cost of leaving it alone.

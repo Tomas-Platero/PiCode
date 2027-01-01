@@ -222,7 +222,7 @@ registerPage({
 			page.switchRow({ key: START_WITH_WINDOWS_SETTING, name: localize('picodeStartWithWindows', "Start with Windows"), description: localize('picodeStartWithWindowsDesc', "Opens PiCode when you sign in. If it keeps running in the background, it waits next to the clock without opening a window."), keywords: 'startup login autostart' });
 			page.switchRow({ key: QUICK_ENTRY_SETTING, name: localize('picodeQuickEntry', "Quick entry"), description: localize('picodeQuickEntryDesc', "A shortcut opens a small box over any program to write to PiCode. It works while PiCode is running."), keywords: 'shortcut hotkey global' });
 			globalShortcutRow(page, 'quickEntry', localize('picodeQuickEntryShortcut', "Quick entry shortcut"), configurationService, commandService);
-			page.switchRow({ key: SEARCH_ANYWHERE_SETTING, name: localize('picodeSearchAnywhere', "Search from any program"), description: localize('picodeSearchAnywhereDesc', "A shortcut brings PiCode forward with its search open, whatever program you are in. It works while PiCode is running."), keywords: 'shortcut hotkey global find sessions' });
+			page.switchRow({ key: SEARCH_ANYWHERE_SETTING, name: localize('picodeSearchAnywhere', "Search from any program"), description: localize('picodeSearchAnywhereDesc', "A shortcut opens PiCode's search over any program. PiCode only comes forward when you open a result. It works while PiCode is running."), keywords: 'shortcut hotkey global find sessions' });
 			globalShortcutRow(page, 'search', localize('picodeSearchAnywhereShortcut', "Search shortcut"), configurationService, commandService);
 		}
 

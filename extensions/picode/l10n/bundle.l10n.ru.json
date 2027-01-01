@@ -938,5 +938,6 @@
 	"This skill is too big to install from here.": "Этот навык слишком большой, чтобы установить его отсюда.",
 	"GitHub is limiting requests right now. Try again in a while.": "GitHub сейчас ограничивает запросы. Попробуйте ещё раз позже.",
 	"PiCode couldn’t download it. Check your connection and try again.": "Не удалось скачать навык. Проверьте подключение и попробуйте ещё раз.",
-	"PiCode couldn’t remove that skill. Try again in a moment.": "Не удалось убрать этот навык. Попробуйте ещё раз чуть позже."
+	"PiCode couldn’t remove that skill. Try again in a moment.": "Не удалось убрать этот навык. Попробуйте ещё раз чуть позже.",
+	"You can turn this on or off in Settings › Chat › Go over unfinished tasks.": "Включить или выключить это можно в разделе «Настройки › Чат › Возвращаться к незаконченным задачам»."
 }

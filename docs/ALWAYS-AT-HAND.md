@@ -12,7 +12,7 @@ other two off. Cloud sync doesn't carry them elsewhere, and they exist on Window
 | **Keep running in the background** | Closing the last window hides it. PiCode stays next to the clock, and chats, background tasks and scheduled messages carry on. | `picode.background.keepRunning` |
 | **Start with Windows** | Opens PiCode at sign-in. With the previous one on, it waits next to the clock without a window. | `picode.background.startWithWindows` |
 | **Quick entry** | A shortcut opens a small box over any program to write to PiCode. | `picode.quickEntry.enabled`, `picode.quickEntry.shortcut` (`Alt+Shift+Space`) |
-| **Search from any program** | A shortcut brings PiCode forward with its search open. | `picode.search.anywhere`, `picode.search.shortcut` (`Alt+Shift+K`) |
+| **Search from any program** | A shortcut opens PiCode's search over any program. | `picode.search.anywhere`, `picode.search.shortcut` (`Alt+Shift+K`) |
 
 ## Next to the clock
 
@@ -54,8 +54,12 @@ other two off. Cloud sync doesn't carry them elsewhere, and they exist on Window
 
 ## Search from any program
 
-- From another program, the last used PiCode window comes forward, even if it was hidden, with the search open.
-  If a search was already open there, it stays as it was. Inside PiCode, the same keys open it and close it.
+> *"abre el buscador fuera de picode también cuando haga el hotkey no me abras picode y el buscador"* — 2027-01-01
+
+- A small box opens over the program in use, and PiCode stays where it was, hidden windows included. It comes
+  forward when a result is opened. The same keys, Escape or a click elsewhere hide the box.
+- It finds the same as the search inside PiCode, in the project of the last used window. There is no preview.
+- Inside PiCode, the same keys open and close its own search.
 - `Alt+Shift+K` is also the normal shortcut of *Search Everything* inside PiCode, on every system, so it works there
   with this setting off. Changing the keys here doesn't change that one; *Settings › Keyboard* does.
 - With two copies of PiCode running, the first one to open has the shortcuts.
@@ -65,8 +69,10 @@ other two off. Cloud sync doesn't carry them elsewhere, and they exist on Window
 | Part | File |
 | --- | --- |
 | Icon, start with Windows and shortcuts | `src/vs/code/electron-main/picodeAlwaysAtHand.ts` |
-| The box's window and where the message goes | `src/vs/code/electron-main/picodeQuickEntryWindow.ts` |
-| The box's page | `resources/quick-entry/` |
+| The window of both boxes | `src/vs/code/electron-main/picodeFloatingWindow.ts` |
+| Quick entry: where the message goes | `src/vs/code/electron-main/picodeQuickEntryWindow.ts` |
+| Search: its box, and the window that does the searching | `src/vs/code/electron-main/picodeSearchWindow.ts`, `src/vs/workbench/contrib/picode/electron-browser/picodeFloatingSearch.ts` |
+| Both pages | `resources/quick-entry/` |
 | Hiding instead of closing, starting hidden | `src/vs/platform/window/electron-main/picodeBackground.ts`, used by `lifecycleMainService.ts`, `windowImpl.ts` and `launchMainService.ts` |
 | Setting keys and shortcut format | `src/vs/platform/window/common/picodeQuickEntry.ts` |
 | The search | `src/vs/workbench/contrib/picode/browser/picodeAgentSearch.ts` |

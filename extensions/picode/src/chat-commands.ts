@@ -20,6 +20,7 @@
 
 import { withoutTerminalCodes } from './background-cards.ts';
 import { l10n } from './l10n.ts';
+import { MOMENTUM_COMMAND, MOMENTUM_MESSAGE_TYPE } from './unfinished-work.ts';
 
 /** One command as the chat's slash list shows it. */
 export interface ChatSlashCommand {
@@ -130,6 +131,7 @@ export const TERMINAL_ONLY_COMMANDS: ReadonlyMap<string, UnavailableCommand> = n
 	['gentle:review-session-permission', { message: l10n.t('Review permissions are only available in the terminal.') }],
 	// Only a session with the verified runtime can open Gentle's review controls.
 	...Array.from(GENTLE_REVIEW_COMMANDS, name => [name, REVIEW_UNAVAILABLE] as const),
+	[MOMENTUM_COMMAND, { message: l10n.t('You can turn this on or off in Settings › Chat › Go over unfinished tasks.') }],
 	['gentle:telemetry', { message: l10n.t('Gentle AI telemetry is off in PiCode.') }],
 	['gentle:dev-binary', { message: l10n.t('This command needs the Gentle AI program, which PiCode does not include.') }],
 ]);
@@ -249,9 +251,9 @@ export function panelText(lines: readonly string[]): string | undefined {
 
 /**
  * Messages an extension marks as visible although they speak to the model: gentle-pi's reminder of
- * how much the agent has read. pi still hands them to the model; the chat does not draw them.
+ * how much the agent has read, and its second look at unfinished tasks. pi still hands them to the model; the chat does not draw them.
  */
-const MODEL_ONLY_MESSAGE_TYPES: ReadonlySet<unknown> = new Set(['gentle-pi.exploration-budget']);
+const MODEL_ONLY_MESSAGE_TYPES: ReadonlySet<unknown> = new Set(['gentle-pi.exploration-budget', MOMENTUM_MESSAGE_TYPE]);
 
 /**
  * The text of a message an extension posted for the person to read (`pi.sendMessage` with

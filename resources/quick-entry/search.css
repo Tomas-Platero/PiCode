@@ -1,0 +1,163 @@
+/* On top of quick-entry.css: the same box, with a list. */
+
+body {
+	background:
+		radial-gradient(420px 180px at 0 0, color-mix(in srgb, var(--accent) 16%, transparent), transparent),
+		radial-gradient(360px 220px at 100% 100%, color-mix(in srgb, #a06bff 11%, transparent), transparent),
+		var(--bg);
+}
+
+#box {
+	display: flex;
+	flex-direction: column;
+	max-height: 520px;
+	padding: 16px 0 0;
+}
+
+.write {
+	align-items: center;
+	padding: 0 16px;
+}
+
+input {
+	-webkit-app-region: no-drag;
+	flex: 1;
+	min-width: 0;
+	padding: 1px 0;
+	border: 0;
+	outline: 0;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	font-size: 16px;
+	line-height: 24px;
+}
+
+input::placeholder {
+	color: var(--muted);
+}
+
+.icon {
+	flex: none;
+	width: 16px;
+	font: 16px/1 codicon;
+	text-align: center;
+}
+
+#filters {
+	display: flex;
+	flex: none;
+	flex-wrap: wrap;
+	gap: 4px;
+	padding: 14px 12px 10px;
+	border-bottom: 1px solid var(--line);
+}
+
+#filters:empty,
+#results:empty {
+	display: none;
+}
+
+#filters button {
+	gap: 6px;
+	color: var(--muted);
+	font-size: 12px;
+}
+
+#filters button span {
+	margin: 0;
+}
+
+#filters .icon {
+	font-size: 14px;
+}
+
+#filters button[aria-selected="true"] {
+	background: color-mix(in srgb, var(--accent) 22%, transparent);
+	color: var(--fg);
+}
+
+#filters .count {
+	opacity: .75;
+	font-size: 11px;
+}
+
+#results {
+	-webkit-app-region: no-drag;
+	flex: 1;
+	min-height: 0;
+	overflow-y: auto;
+	padding: 4px 8px 8px;
+	scrollbar-width: thin;
+	scrollbar-color: color-mix(in srgb, var(--fg) 22%, transparent) transparent;
+}
+
+.section {
+	padding: 10px 10px 4px;
+	color: var(--muted);
+	font-size: 11px;
+}
+
+.row {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 7px 10px;
+	border-radius: 8px;
+	cursor: pointer;
+}
+
+.row[aria-selected="true"] {
+	background: color-mix(in srgb, var(--fg) 11%, transparent);
+}
+
+.row .icon,
+.row .detail {
+	color: var(--muted);
+}
+
+.row .label {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+.row mark {
+	background: transparent;
+	color: var(--accent);
+	font-weight: 600;
+}
+
+.row .detail {
+	flex: none;
+	max-width: 40%;
+	overflow: hidden;
+	font-size: 11px;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+.row .tab {
+	flex: none;
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background: var(--accent);
+}
+
+.empty {
+	padding: 24px 10px;
+	color: var(--muted);
+	text-align: center;
+}
+
+footer {
+	flex: none;
+	gap: 16px;
+	margin: 0;
+	padding: 8px 16px;
+	border-top: 1px solid var(--line);
+	font-size: 11px;
+}

@@ -938,5 +938,6 @@
 	"This skill is too big to install from here.": "Dieser Skill ist zu groß, um ihn von hier zu installieren.",
 	"GitHub is limiting requests right now. Try again in a while.": "GitHub begrenzt gerade die Anfragen. Versuch es später noch einmal.",
 	"PiCode couldn’t download it. Check your connection and try again.": "PiCode konnte ihn nicht herunterladen. Prüf deine Verbindung und versuch es noch einmal.",
-	"PiCode couldn’t remove that skill. Try again in a moment.": "PiCode konnte diesen Skill nicht entfernen. Versuch es gleich noch einmal."
+	"PiCode couldn’t remove that skill. Try again in a moment.": "PiCode konnte diesen Skill nicht entfernen. Versuch es gleich noch einmal.",
+	"You can turn this on or off in Settings › Chat › Go over unfinished tasks.": "Du kannst das unter Einstellungen › Chat › Offene Aufgaben noch einmal durchgehen ein- oder ausschalten."
 }

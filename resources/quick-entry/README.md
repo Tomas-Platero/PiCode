@@ -1,11 +1,12 @@
-# resources/quick-entry/ — ⌨️ The quick entry box
+# resources/quick-entry/ — ⌨️ The boxes that open over any program
 
-**The small page a shortcut opens over any program to write to PiCode.** It has no Node and only talks to
-`src/vs/code/electron-main/picodeQuickEntryWindow.ts`, which gives it its words, colors and projects.
+**Two small pages a shortcut opens over any program: one to write to PiCode and one to search in it.** They have
+no Node and only talk to `picodeQuickEntryWindow.ts` and `picodeSearchWindow.ts`, in `src/vs/code/electron-main/`.
 
 | File | What it is |
 | --- | --- |
 | `index.html`, `quick-entry.css`, `quick-entry.js` | The box: the text, the project and the two ways to send. |
-| `preload.cjs` | The only calls the page can make. |
+| `search.html`, `search.css`, `search.js` | The search: what is written, the filters and the results. Shares `quick-entry.css`. |
+| `preload.cjs`, `search-preload.cjs` | The only calls each page can make. |
 
 How it works: [`docs/ALWAYS-AT-HAND.md`](../../docs/ALWAYS-AT-HAND.md).

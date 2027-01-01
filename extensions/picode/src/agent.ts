@@ -3,6 +3,7 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
+import { logLine } from './log-line';
 import { agentProfilesExtension } from './agent-profiles-live';
 import { agentProgressExtension } from './agent-progress-live';
 import { GENTLE_REVIEW_SETTING, hasUnmanagedGentleRuntime, prepareGentleReview } from './gentle-review-runtime';
@@ -136,6 +137,7 @@ import { appendSystemSources } from './instructions';
 import { chatStyleExtension } from './chat-style';
 import type { Risk } from './goal-guard';
 import { GOAL_TOOL, goalExtension, parseGoalArgs, previewShows } from './goal-mode';
+import { type MomentumSession, setUnfinishedWorkCheck, UNFINISHED_WORK_SETTING } from './unfinished-work';
 import { configuredGoalSteps, goals, goalStatusText, recallGoal, registerGoalMode, riskQuestion } from './goal-mode-ui';
 import { ASK_PERMISSION_TOOL, askPermissionExtension, type PermissionResultDetails } from './ask-permission';
 import { SIGN_IN_TOOL, signInExtension, type SignInResultDetails } from './sign-in';
@@ -1304,7 +1306,13 @@ export async function runTurn(session: PiSession, prompt: string, stream: vscode
 		const promptOptions = session.isStreaming || images.length > 0
 			? { ...(session.isStreaming ? { streamingBehavior: 'followUp' as const } : {}), ...(images.length > 0 ? { images } : {}) }
 			: undefined;
-		chatConfirm.run((message, choices, app) => askAppInChat(turn, message, choices, app, log), () => session.prompt(prompt, promptOptions)).then(() => {
+		// A goal already carries on by itself, so it needs no second look at the task list.
+		const secondLook = vscode.workspace.getConfiguration().get<boolean>(UNFINISHED_WORK_SETTING, true) && !(turn.chatKey !== undefined && goals.isRunning(turn.chatKey));
+		const send = async () => {
+			await setUnfinishedWorkCheck(session as unknown as MomentumSession, secondLook).catch(error => log(`unfinished tasks: ${String(error)}`));
+			return session.prompt(prompt, promptOptions);
+		};
+		chatConfirm.run((message, choices, app) => askAppInChat(turn, message, choices, app, log), send).then(() => {
 			// A command an extension answers itself ends when its handler does: no agent run begins, so
 			// pi never says `agent_settled` and the turn would stay "working" for ever. A moment is
 			// allowed for a command that hands its text on to the agent (a skill) to start its run.
@@ -2638,7 +2646,7 @@ function registerAgentCards(context: vscode.ExtensionContext): void {
 		get: () => context.globalState.get<Record<string, JobCardRow>>(JOB_CARDS_KEY),
 		set: value => { void context.globalState.update(JOB_CARDS_KEY, value); },
 	});
-	const commandCardStore = commandCardFiles(path.join(context.globalStorageUri.fsPath, 'command-cards'), line => console.error(`[pi] ${line}`));
+	const commandCardStore = commandCardFiles(path.join(context.globalStorageUri.fsPath, 'command-cards'), line => logLine('pi', line));
 	commandCards = new CommandCardBook(commandCardStore);
 	// PiCode 5.0.6 kept them all in one capped entry: move what it holds into the files.
 	const legacyCards = context.globalState.get<Record<string, CommandCardRow>>(COMMAND_CARDS_KEY);

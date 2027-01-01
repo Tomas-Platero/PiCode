@@ -48,6 +48,26 @@ export interface IQuickEntryMessage {
 	readonly text: string;
 }
 
+/** The search over any program: what its box asks of the window that searches, and what comes back. */
+export const FLOATING_SEARCH_CHANNEL = 'vscode:picodeFloatingSearch';
+export const FLOATING_SEARCH_RESULTS_CHANNEL = 'vscode:picodeFloatingSearchResults';
+
+export type FloatingSearchRequest =
+	| { readonly type: 'search'; readonly query: string; readonly filter: string }
+	| { readonly type: 'open'; readonly revision: number; readonly index: number }
+	| { readonly type: 'close' };
+
+/** Icons are characters of the editor's icon font. */
+export interface IFloatingSearchResults {
+	readonly revision: number;
+	readonly query: string;
+	readonly filter: string;
+	readonly filters: readonly { readonly id: string; readonly label: string; readonly icon: string; readonly count?: number }[];
+	readonly entries: readonly { readonly section: string; readonly icon: string; readonly label: string; readonly detail?: string; readonly open?: boolean }[];
+	/** What to say in place of an empty list. */
+	readonly empty?: string;
+}
+
 const NAMED_KEYS: Readonly<Record<string, string>> = {
 	Space: 'Space', Enter: 'Enter', Tab: 'Tab', Backspace: 'Backspace', Delete: 'Delete', Insert: 'Insert',
 	Home: 'Home', End: 'End', PageUp: 'PageUp', PageDown: 'PageDown',

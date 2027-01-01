@@ -938,5 +938,6 @@
 	"This skill is too big to install from here.": "Bu beceri buradan yüklenemeyecek kadar büyük.",
 	"GitHub is limiting requests right now. Try again in a while.": "GitHub şu anda istekleri sınırlıyor. Bir süre sonra yeniden deneyin.",
 	"PiCode couldn’t download it. Check your connection and try again.": "PiCode beceriyi indiremedi. Bağlantınızı denetleyip yeniden deneyin.",
-	"PiCode couldn’t remove that skill. Try again in a moment.": "PiCode bu beceriyi kaldıramadı. Biraz sonra yeniden deneyin."
+	"PiCode couldn’t remove that skill. Try again in a moment.": "PiCode bu beceriyi kaldıramadı. Biraz sonra yeniden deneyin.",
+	"You can turn this on or off in Settings › Chat › Go over unfinished tasks.": "Bunu Ayarlar › Sohbet › Yarım kalan görevlere yeniden bak bölümünden açıp kapatabilirsiniz."
 }
