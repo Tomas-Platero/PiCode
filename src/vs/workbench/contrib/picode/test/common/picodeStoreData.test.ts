@@ -44,7 +44,7 @@ test('every goal and every kind has something to show', () => {
 });
 
 test('the text over each colour can be read', () => {
-	const low = [...picks, ...storePacks()].filter(piece => contrastWithWhite(piece.color) < 4.5).map(piece => piece.title);
+	const low = picks.filter(piece => contrastWithWhite(piece.color) < 4.5).map(piece => piece.title);
 	assert.deepStrictEqual(low, []);
 });
 

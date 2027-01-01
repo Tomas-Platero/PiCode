@@ -47,7 +47,7 @@ export interface IStorePick {
 	readonly description: string;
 	readonly goals: readonly StoreGoal[];
 	readonly publisher: string;
-	/** Strong enough for white text on top. */
+	/** What its sign is drawn and tinted with: deep enough to read on a pale tint of itself. */
 	readonly color: string;
 	readonly needs: readonly StoreNeed[];
 	/** Things to ask for, the way a person would. */
@@ -65,8 +65,8 @@ export interface IStorePack {
 	readonly id: string;
 	readonly title: string;
 	readonly description: string;
+	/** What its cards glow with. */
 	readonly color: string;
-	readonly accent: string;
 	readonly scene: StoreScene;
 	readonly goals: readonly StoreGoal[];
 	/** Keys of the pieces it brings. */
@@ -78,11 +78,9 @@ export interface IStorePack {
 export interface IStoreFeature {
 	readonly pack?: string;
 	readonly pick?: string;
+	/** What its slide glows with. */
 	readonly color: string;
-	readonly accent: string;
 	readonly scene: StoreScene;
-	/** Dark letters, on a light colour. */
-	readonly dark?: boolean;
 }
 
 export function storeKey(kind: StoreKind, id: string): string {
@@ -113,9 +111,9 @@ export function kindName(kind: StoreKind): string {
 /** What the kind is, said once under its filter. */
 export function kindHint(kind: StoreKind): string {
 	switch (kind) {
-		case 'app': return localize('picode.store.hint.app', "Services you already use, so you can ask about them in the chat.");
-		case 'skill': return localize('picode.store.hint.skill', "Instructions that teach PiCode to do one kind of work well.");
-		case 'agent': return localize('picode.store.hint.agent', "New abilities and tools for PiCode’s agent.");
+		case 'app': return localize('picode.store.hint.app', "Connect the services you already use and ask about them in the chat.");
+		case 'skill': return localize('picode.store.hint.skill', "They teach PiCode to do a particular job well.");
+		case 'agent': return localize('picode.store.hint.agent', "New tools for PiCode, like searching the web or drawing charts.");
 		case 'extension': return localize('picode.store.hint.extension', "Languages and tools for the editor.");
 		case 'theme': return localize('picode.store.hint.theme', "Colours for the whole editor.");
 	}
@@ -132,13 +130,14 @@ export function goalLabel(goal: StoreGoal): string {
 	}
 }
 
-export const GOAL_STYLE: Readonly<Record<StoreGoal, { readonly color: string; readonly tint: string }>> = {
-	web: { color: '#C74018', tint: '#F0713F' },
-	docs: { color: '#B4287A', tint: '#D14E98' },
-	week: { color: '#1457C9', tint: '#3E7FEA' },
-	code: { color: '#0B705C', tint: '#27A088' },
-	design: { color: '#6D3BD1', tint: '#9066EA' },
-	look: { color: '#8A5E00', tint: '#C48E1B' },
+/** What each goal's card glows with. */
+export const GOAL_COLORS: Readonly<Record<StoreGoal, string>> = {
+	web: '#ff6a3d',
+	docs: '#f0529c',
+	week: '#3b82f6',
+	code: '#14b895',
+	design: '#8b5cf6',
+	look: '#e0a021',
 };
 
 export function trustLabel(trust: StoreTrust): string {
@@ -152,8 +151,8 @@ export function trustLabel(trust: StoreTrust): string {
 
 export function trustHint(trust: StoreTrust): string {
 	switch (trust) {
-		case 'picode': return localize('picode.store.trustHint.picode', "We make it and look after it.");
-		case 'reviewed': return localize('picode.store.trustHint.reviewed', "We looked at what it does before adding it here.");
+		case 'picode': return localize('picode.store.trustHint.picode', "We make it ourselves and keep it up to date.");
+		case 'reviewed': return localize('picode.store.trustHint.reviewed', "We looked at what it does before adding it.");
 		case 'verified': return localize('picode.store.trustHint.verified', "The extension store has confirmed who publishes it.");
 		case 'unreviewed': return localize('picode.store.trustHint.unreviewed', "Nobody at PiCode has looked at it yet.");
 	}
@@ -162,7 +161,7 @@ export function trustHint(trust: StoreTrust): string {
 export function needLabel(need: StoreNeed): string {
 	switch (need) {
 		case 'internet': return localize('picode.store.need.internet', "Connect to the internet");
-		case 'account': return localize('picode.store.need.account', "Sign in with your account, on its own page");
+		case 'account': return localize('picode.store.need.account', "Ask you to sign in, on its own website");
 		case 'read': return localize('picode.store.need.read', "Read the files of your project");
 		case 'run': return localize('picode.store.need.run', "Run programs on your computer");
 	}
@@ -208,22 +207,22 @@ export function storePicks(): readonly IStorePick[] {
 		},
 		{
 			kind: 'app', id: 'sentry', title: 'Sentry', publisher: 'Sentry', color: '#362D59', goals: ['code', 'web'], needs: ['account', 'internet'],
-			description: localize('picode.store.sentry', "Look into the errors your applications report."),
+			description: localize('picode.store.sentry', "See which errors your apps have and where they come from."),
 			asks: [localize('picode.store.sentry.ask1', "Which error happens the most today?"), localize('picode.store.sentry.ask2', "Find the cause of the latest error and fix it")],
 		},
 		{
 			kind: 'app', id: 'linear', title: 'Linear', publisher: 'Linear', color: '#4C57B8', goals: ['code', 'week'], needs: ['account', 'internet'],
-			description: localize('picode.store.linear', "Work on your team’s issues."),
+			description: localize('picode.store.linear', "See your team’s issues and keep them up to date."),
 			asks: [localize('picode.store.linear.ask1', "Show me my most urgent issue and how you would solve it")],
 		},
 		{
 			kind: 'app', id: 'webflow', title: 'Webflow', publisher: 'Webflow', color: '#1257C4', goals: ['web', 'design'], needs: ['account', 'internet'],
-			description: localize('picode.store.webflow', "Manage your Webflow sites."),
+			description: localize('picode.store.webflow', "Ask for changes to your Webflow sites."),
 			asks: [localize('picode.store.webflow.ask1', "Change the opening hours on the contact page")],
 		},
 		{
 			kind: 'app', id: 'wordpress', title: 'WordPress', publisher: 'WordPress.com', color: '#21607A', goals: ['web', 'docs'], needs: ['account', 'internet'],
-			description: localize('picode.store.wordpress', "Manage the content of your WordPress.com sites."),
+			description: localize('picode.store.wordpress', "See and edit what’s on your WordPress.com sites."),
 			asks: [localize('picode.store.wordpress.ask1', "Show me the drafts I haven’t published yet")],
 		},
 		{
@@ -233,47 +232,47 @@ export function storePicks(): readonly IStorePick[] {
 		},
 		{
 			kind: 'skill', id: 'picode/skills/humanizer', title: localize('picode.store.humanizer.title', "Natural writing"), publisher: 'PiCode', icon: 'edit', color: '#B4287A', goals: ['docs', 'web'], needs: ['read'],
-			description: localize('picode.store.humanizer', "Takes out of a text what sounds written by a machine."),
+			description: localize('picode.store.humanizer', "Rewrites what sounds like a machine so it sounds like you."),
 			asks: [localize('picode.store.humanizer.ask1', "Rewrite this email so it sounds like me"), localize('picode.store.humanizer.ask2', "Review the texts of the home page")],
 		},
 		{
 			kind: 'skill', id: 'picode/skills/web-preview', title: localize('picode.store.preview.title', "Web preview"), publisher: 'PiCode', icon: 'browser', color: '#C74018', goals: ['web', 'code'], needs: ['read', 'run'],
-			description: localize('picode.store.preview', "Opens your website and checks how it looks."),
+			description: localize('picode.store.preview', "Opens your website and looks for anything that seems off."),
 			asks: [localize('picode.store.preview.ask1', "Open the website and check how it looks on a phone")],
 		},
 		{
 			kind: 'skill', id: 'picode/skills/chat-visuals', title: localize('picode.store.visuals.title', "Charts and diagrams"), publisher: 'PiCode', icon: 'graph', color: '#0B705C', goals: ['docs', 'design'], needs: ['read'],
-			description: localize('picode.store.visuals', "Draws your data and ideas inside the chat."),
+			description: localize('picode.store.visuals', "Turns your data and ideas into drawings without leaving the chat."),
 			asks: [localize('picode.store.visuals.ask1', "Draw this quarter’s sales, month by month")],
 		},
 		{
-			kind: 'skill', id: 'picode/skills/systemic-issue-triage', title: localize('picode.store.triage.title', "Root cause of a bug"), publisher: 'PiCode', icon: 'bug', color: '#8C3B12', goals: ['code'], needs: ['read', 'run'],
-			description: localize('picode.store.triage', "Looks for why a bug happens and where else it could."),
+			kind: 'skill', id: 'picode/skills/systemic-issue-triage', title: localize('picode.store.triage.title', "Why something fails"), publisher: 'PiCode', icon: 'bug', color: '#8C3B12', goals: ['code'], needs: ['read', 'run'],
+			description: localize('picode.store.triage', "Finds out where a bug comes from and whether it could happen anywhere else."),
 			asks: [localize('picode.store.triage.ask1', "Find out why this keeps failing and whether it happens elsewhere")],
 		},
 		{
 			kind: 'skill', id: 'anthropics/skills/frontend-design', commit: ANTHROPIC, title: localize('picode.store.frontend.title', "Page design"), publisher: 'Anthropic', icon: 'layout', color: '#6D3BD1', goals: ['web', 'design'], needs: ['read', 'run'],
-			description: localize('picode.store.frontend', "Gives each page its own look instead of a template’s."),
+			description: localize('picode.store.frontend', "Designs pages with a style of their own, so they don’t look like a template."),
 			asks: [localize('picode.store.frontend.ask1', "Make a page for my bakery, with opening hours and photos")],
 		},
 		{
 			kind: 'skill', id: 'anthropics/skills/theme-factory', commit: ANTHROPIC, title: localize('picode.store.palettes.title', "Ready-made styles"), publisher: 'Anthropic', icon: 'symbol-color', color: '#A33A5B', goals: ['design', 'docs'], needs: ['read', 'run'],
-			description: localize('picode.store.palettes', "Ten sets of colours and fonts for documents and pages."),
+			description: localize('picode.store.palettes', "Ten combinations of colours and fonts, ready for your documents and pages."),
 			asks: [localize('picode.store.palettes.ask1', "Show me the styles and apply one to this document")],
 		},
 		{
 			kind: 'skill', id: 'addyosmani/web-quality-skills/accessibility', commit: WEB_QUALITY, title: localize('picode.store.a11y.title', "Accessibility"), publisher: 'Addy Osmani', icon: 'person', color: '#1F5F99', goals: ['web', 'code'], needs: ['read', 'run', 'internet'],
-			description: localize('picode.store.a11y', "Checks that everyone can use your website."),
+			description: localize('picode.store.a11y', "Checks that everyone can use your website, even with just the keyboard."),
 			asks: [localize('picode.store.a11y.ask1', "Check whether the form can be filled in with the keyboard only")],
 		},
 		{
-			kind: 'skill', id: 'addyosmani/web-quality-skills/seo', commit: WEB_QUALITY, title: localize('picode.store.seo.title', "Search engines"), publisher: 'Addy Osmani', icon: 'search', color: '#4F6613', goals: ['web'], needs: ['read', 'run', 'internet'],
-			description: localize('picode.store.seo', "Helps Google and others find your website."),
+			kind: 'skill', id: 'addyosmani/web-quality-skills/seo', commit: WEB_QUALITY, title: localize('picode.store.seo.title', "Show up on Google"), publisher: 'Addy Osmani', icon: 'search', color: '#4F6613', goals: ['web'], needs: ['read', 'run', 'internet'],
+			description: localize('picode.store.seo', "Goes over your website so people can find it when they search."),
 			asks: [localize('picode.store.seo.ask1', "Check the titles and descriptions of every page")],
 		},
 		{
 			kind: 'agent', id: 'pi-web-access', title: localize('picode.store.search.title', "Web search"), publisher: 'nicobailon', icon: 'globe', color: '#1457C9', goals: ['docs', 'code'], needs: ['internet'],
-			description: localize('picode.store.search', "Lets PiCode search the web and read pages and PDFs."),
+			description: localize('picode.store.search', "PiCode looks things up on the internet and reads pages and PDFs."),
 			asks: [localize('picode.store.search.ask1', "Compare three hosting options and their prices")],
 		},
 		{
@@ -325,20 +324,20 @@ export function bundledSkillName(id: string): string | undefined {
 export function storePacks(): readonly IStorePack[] {
 	return [
 		{
-			id: 'web', title: localize('picode.store.pack.web', "Your website, start to finish"), description: localize('picode.store.pack.web.about', "Design the page, check how it looks and help people find it."),
-			color: '#C74018', accent: '#4A1404', scene: 'web', goals: ['web', 'design'],
+			id: 'web', title: localize('picode.store.pack.web', "Create your website"), description: localize('picode.store.pack.web.about', "Ask for the page you need: PiCode designs it, checks how it looks and gets it ready for Google."),
+			color: GOAL_COLORS.web, scene: 'web', goals: ['web', 'design'],
 			pieces: ['skill:anthropics/skills/frontend-design', 'skill:picode/skills/web-preview', 'skill:addyosmani/web-quality-skills/seo', 'extension:esbenp.prettier-vscode', 'app:webflow'],
 			asks: [localize('picode.store.frontend.ask1', "Make a page for my bakery, with opening hours and photos"), localize('picode.store.pack.web.ask', "Open it and fix whatever looks wrong")],
 		},
 		{
-			id: 'week', title: localize('picode.store.pack.week', "Your week in order"), description: localize('picode.store.pack.week.about', "Calendar, tasks and notes in the same chat."),
-			color: '#1457C9', accent: '#0A2A66', scene: 'calendar', goals: ['week'],
+			id: 'week', title: localize('picode.store.pack.week', "Calendar, tasks and notes"), description: localize('picode.store.pack.week.about', "See your events, to-dos and notes without leaving the chat."),
+			color: GOAL_COLORS.week, scene: 'calendar', goals: ['week'],
 			pieces: ['app:google-calendar', 'app:todoist', 'app:notion'],
 			asks: [localize('picode.store.pack.week.ask', "Plan my week with everything I have pending")],
 		},
 		{
-			id: 'bugs', title: localize('picode.store.pack.bugs', "Bug hunt"), description: localize('picode.store.pack.bugs.about', "Find the error, write it down and fix it."),
-			color: '#0B705C', accent: '#06352C', scene: 'bug', goals: ['code'],
+			id: 'bugs', title: localize('picode.store.pack.bugs', "Find and fix bugs"), description: localize('picode.store.pack.bugs.about', "See which errors your app has, find out why they happen and keep track of each one."),
+			color: GOAL_COLORS.code, scene: 'bug', goals: ['code'],
 			pieces: ['app:sentry', 'app:linear', 'skill:picode/skills/systemic-issue-triage', 'extension:usernamehw.errorlens'],
 			asks: [localize('picode.store.pack.bugs.ask', "Find the error that happens the most and fix it")],
 		},
@@ -346,11 +345,11 @@ export function storePacks(): readonly IStorePack[] {
 }
 
 export const STORE_FEATURES: readonly IStoreFeature[] = [
-	{ pack: 'web', color: '#C74018', accent: '#4A1404', scene: 'web' },
-	{ pack: 'week', color: '#1457C9', accent: '#0A2A66', scene: 'calendar' },
-	{ pick: 'skill:picode/skills/humanizer', color: '#B4287A', accent: '#430A2C', scene: 'write' },
-	{ pack: 'bugs', color: '#0B705C', accent: '#06352C', scene: 'bug' },
-	{ pick: 'app:notion', color: '#E3A008', accent: '#0B1020', scene: 'shelf', dark: true },
+	{ pack: 'web', color: GOAL_COLORS.web, scene: 'web' },
+	{ pack: 'week', color: GOAL_COLORS.week, scene: 'calendar' },
+	{ pick: 'skill:picode/skills/humanizer', color: GOAL_COLORS.docs, scene: 'write' },
+	{ pack: 'bugs', color: GOAL_COLORS.code, scene: 'bug' },
+	{ pick: 'app:notion', color: GOAL_COLORS.look, scene: 'shelf' },
 ];
 
 /** What is said about a piece in a list, enough to look for it. */

@@ -30,7 +30,9 @@ The store never invents a number. Installs and ratings come from Open VSX and on
 
 ## The drawings
 
-Everything is drawn in `picodeStoreScenes.ts`, with no images: a big slide shows what the piece leaves done (a page, a week, a corrected text) with PiCode's robot next to it, and each goal has a small one. Only the slides and the packs use full colour; the goals take a light tint of theirs over the theme's background, so they sit well in light and dark.
+Everything is drawn in `picodeStoreScenes.ts`, with no images: a big slide shows what the piece leaves done (a page, a week, a corrected text) with PiCode's robot next to it, and each goal has a small one.
+
+Nothing is a flat fill (*"lo que no quiero son colores o backgrounds flat"*, 2027-01-01). Slides, goals and packs take the editor theme's background and are lit by one colour each, like the header of *Library*; the drawings are panes of glass with a light edge, in the theme's own ink, so they work in light and dark. Apps keep their real logo.
 
 ## What is in it
 

@@ -41,7 +41,7 @@ export function drawStorePicture(parent: HTMLElement, item: StorePicture, size =
 	const sign = () => {
 		clearNode(host);
 		host.classList.remove('logo');
-		host.style.background = item.pick?.color ?? `hsl(${letterHue(item.id)} 45% 36%)`;
+		host.style.setProperty('--picode-store-sign', item.pick?.color ?? `hsl(${letterHue(item.id)} 45% 36%)`);
 		if (item.pick?.palette) {
 			const [, side, first] = item.pick.palette;
 			host.style.background = `linear-gradient(90deg, ${side} 34%, ${first} 34%)`;

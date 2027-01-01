@@ -7,6 +7,13 @@
 	--picode-store-line: color-mix(in srgb, var(--vscode-foreground) 11%, transparent);
 	--picode-store-soft: color-mix(in srgb, var(--vscode-foreground) 8%, transparent);
 	--picode-store-card: color-mix(in srgb, var(--vscode-foreground) 3%, var(--vscode-editor-background));
+	/* The glass: how strong a colour shines, and the light of a pane, its edge and its shadow. */
+	--picode-store-shine: 34%;
+	--picode-store-pane-start: color-mix(in srgb, #fff 88%, transparent);
+	--picode-store-pane-end: color-mix(in srgb, #fff 52%, transparent);
+	--picode-store-edge-start: #fff;
+	--picode-store-edge-end: color-mix(in srgb, var(--vscode-foreground) 16%, transparent);
+	--picode-store-shadow: rgba(28, 44, 84, 0.2);
 	container: picode-store / inline-size;
 	height: 100%;
 	overflow-y: auto;
@@ -17,6 +24,15 @@
 	color: var(--vscode-foreground);
 	font-size: 13px;
 	line-height: 1.5;
+}
+
+.vs-dark .picode-store,
+.hc-black .picode-store {
+	--picode-store-shine: 55%;
+	--picode-store-pane-start: rgba(207, 224, 255, 0.17);
+	--picode-store-pane-end: rgba(207, 224, 255, 0.05);
+	--picode-store-edge-start: rgba(255, 255, 255, 0.46);
+	--picode-store-shadow: rgba(0, 0, 0, 0.5);
 }
 
 .picode-store-page {
@@ -249,7 +265,7 @@
 	margin-top: 22px;
 }
 
-/* -- The big slides and banners: always white (or ink) on the piece's own colour ------------- */
+/* -- The big slides and banners: the editor's background, lit with the piece's own colour ----- */
 
 .picode-store-slides {
 	display: flex;
@@ -264,17 +280,24 @@
 	position: relative;
 	display: grid;
 	overflow: hidden;
+	border: 1px solid var(--picode-store-line);
+	border-radius: 22px;
 	background:
-		radial-gradient(90% 130% at 92% 0%, color-mix(in srgb, #fff 24%, transparent), transparent 60%),
-		linear-gradient(118deg, var(--picode-store-color), color-mix(in srgb, #000 24%, var(--picode-store-color)));
-	color: #fff;
+		radial-gradient(46% 90% at 80% 104%, color-mix(in srgb, var(--picode-store-color) 62%, transparent), transparent 72%),
+		radial-gradient(38% 80% at 100% 0%, color-mix(in srgb, #8b5cf6 34%, transparent), transparent 74%),
+		radial-gradient(52% 110% at 52% -12%, color-mix(in srgb, var(--vscode-focusBorder) 44%, transparent), transparent 72%),
+		radial-gradient(60% 120% at 0% 100%, color-mix(in srgb, var(--vscode-focusBorder) 15%, transparent), transparent 70%),
+		var(--picode-store-card);
 }
 
-.picode-store-slide.dark-ink,
-.picode-store-banner.dark-ink {
-	background:
-		radial-gradient(90% 130% at 92% 0%, color-mix(in srgb, #fff 42%, transparent), transparent 60%),
-		linear-gradient(118deg, var(--picode-store-color), color-mix(in srgb, #7a4a00 14%, var(--picode-store-color)));
+/* The dots of the Connectors board, only where the drawing is. */
+.picode-store-slide::before,
+.picode-store-banner::before {
+	content: '';
+	position: absolute;
+	inset: 0;
+	background: radial-gradient(circle, color-mix(in srgb, var(--vscode-foreground) 15%, transparent) 1px, transparent 1.5px) 0 0 / 18px 18px;
+	mask-image: linear-gradient(90deg, transparent 30%, #000 78%);
 }
 
 .picode-store-slide {
@@ -287,12 +310,6 @@
 .picode-store-banner {
 	grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
 	min-height: 236px;
-	border-radius: 22px;
-}
-
-.picode-store-slide.dark-ink,
-.picode-store-banner.dark-ink {
-	color: #0b1020;
 }
 
 .picode-store-slide .text,
@@ -308,23 +325,27 @@
 
 .picode-store-slide .kind,
 .picode-store-banner .kind {
-	font-size: 13px;
+	padding: 3px 10px;
+	border: 1px solid var(--picode-store-line);
+	border-radius: 99px;
+	background: color-mix(in srgb, var(--vscode-foreground) 6%, transparent);
+	font-size: 12px;
 	font-weight: 600;
 }
 
 .picode-store-slide h2 {
 	font-size: clamp(25px, 4cqi, 38px);
-	font-weight: 700;
+	font-weight: 650;
 	line-height: 1.07;
-	letter-spacing: -0.015em;
+	letter-spacing: -0.022em;
 	text-wrap: balance;
 }
 
 .picode-store-banner h1 {
 	font-size: clamp(24px, 3.4cqi, 32px);
-	font-weight: 700;
+	font-weight: 650;
 	line-height: 1.1;
-	letter-spacing: -0.01em;
+	letter-spacing: -0.018em;
 	text-wrap: balance;
 	overflow-wrap: anywhere;
 }
@@ -332,6 +353,7 @@
 .picode-store-slide p,
 .picode-store-banner p {
 	max-width: 44ch;
+	color: var(--vscode-descriptionForeground);
 	font-size: 15px;
 }
 
@@ -350,16 +372,6 @@
 	height: 228px;
 }
 
-/* A soft shadow on the ground, under everything. */
-.picode-store-slide > .picode-store-drawing::before,
-.picode-store-banner > .picode-store-drawing::before {
-	content: '';
-	position: absolute;
-	inset: 62% -4% -30% 0;
-	border-radius: 50%;
-	background: radial-gradient(closest-side, rgba(0, 0, 0, 0.3), transparent);
-}
-
 .picode-store-slide > .picode-store-drawing svg,
 .picode-store-banner > .picode-store-drawing svg {
 	position: absolute;
@@ -369,52 +381,31 @@
 	overflow: visible;
 }
 
-.picode-store .picode-store-slide .picode-store-button.main,
-.picode-store .picode-store-banner .picode-store-button.main,
+/* The first button is always the one that matters. */
 .picode-store .picode-store-slide .text .picode-store-button:first-child,
 .picode-store .picode-store-banner .text .picode-store-button:first-child {
+	background: var(--vscode-button-background);
+	box-shadow: inset 0 0 0 1px var(--vscode-contrastBorder, transparent);
+	color: var(--vscode-button-foreground);
+}
+
+.picode-store .picode-store-slide .text .picode-store-button:first-child:hover,
+.picode-store .picode-store-banner .text .picode-store-button:first-child:hover {
+	background: var(--vscode-button-hoverBackground);
+}
+
+.picode-store .picode-store-slide .picode-store-button,
+.picode-store .picode-store-banner .picode-store-button {
 	min-height: 38px;
-	background: #fff;
-	color: #0b1020;
-}
-
-.picode-store .picode-store-slide .picode-store-button.soft,
-.picode-store .picode-store-banner .picode-store-button.soft {
-	min-height: 38px;
-	background: rgba(0, 0, 0, 0.22);
-}
-
-.picode-store .picode-store-slide .picode-store-button:hover,
-.picode-store .picode-store-banner .picode-store-button:hover {
-	filter: brightness(0.93);
-}
-
-.picode-store .picode-store-slide.dark-ink .picode-store-button.soft:not(:first-child),
-.picode-store .picode-store-banner.dark-ink .picode-store-button.soft:not(:first-child) {
-	background: rgba(0, 0, 0, 0.13);
 }
 
 .picode-store-slide .picode-store-state,
 .picode-store-banner .picode-store-state {
 	min-height: 38px;
 	padding: 0 13px;
+	border: 1px solid var(--picode-store-line);
 	border-radius: 9px;
-	background: #fff;
-	color: #0b1020;
-}
-
-.picode-store-slide .picode-store-state.done,
-.picode-store-banner .picode-store-state.done {
-	color: #0f6b33;
-}
-
-.picode-store-banner .picode-store-round:hover {
-	background: rgba(0, 0, 0, 0.18);
-}
-
-.picode-store .picode-store-slide :focus-visible,
-.picode-store .picode-store-banner :focus-visible {
-	outline-color: currentColor !important;
+	background: color-mix(in srgb, var(--vscode-foreground) 6%, transparent);
 }
 
 .picode-store .picode-store-slides:focus-visible {
@@ -425,14 +416,14 @@
 	display: grid;
 	place-items: center;
 	padding: 24px;
-	background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.16), transparent 62%);
+	position: relative;
 }
 
 .picode-store-emblem .picode-store-drawing {
 	width: min(100%, 300px);
 	overflow: hidden;
 	border-radius: 13px;
-	box-shadow: 0 12px 32px rgba(0, 0, 0, 0.38);
+	box-shadow: 0 12px 32px var(--picode-store-shadow);
 	rotate: -3deg;
 }
 
@@ -479,42 +470,67 @@
 
 /* -- What you can do ------------------------------------------------------------------------ */
 
+/* Cards of two sizes, the same ones in both rows. */
 .picode-store-goals {
 	display: grid;
-	grid-template-columns: repeat(3, minmax(0, 1fr));
+	grid-template-columns: repeat(4, minmax(0, 1fr));
 	gap: 12px;
 }
 
 .picode-store .picode-store-goal {
 	position: relative;
-	height: 132px;
-	padding: 15px 16px;
+	height: 164px;
+	padding: 0;
 	overflow: hidden;
-	border-radius: 18px;
+	border-radius: 20px;
 	background:
-		radial-gradient(75% 120% at 100% 100%, color-mix(in srgb, var(--picode-store-tint) 46%, transparent), transparent 74%),
-		color-mix(in oklab, var(--picode-store-tint) 20%, var(--vscode-editor-background));
-	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--picode-store-tint) 26%, transparent);
+		radial-gradient(95% 105% at 88% 112%, color-mix(in srgb, var(--picode-store-color) var(--picode-store-shine), transparent), transparent 76%),
+		radial-gradient(70% 80% at 0% 0%, color-mix(in srgb, var(--vscode-focusBorder) 10%, transparent), transparent 74%),
+		var(--picode-store-card);
+	box-shadow: inset 0 0 0 1px var(--picode-store-line);
 	color: var(--vscode-foreground);
 	font-size: 16px;
 	font-weight: 650;
 	line-height: 1.2;
 	text-align: start;
+	transition: box-shadow 160ms ease;
+}
+
+.picode-store .picode-store-goal:hover {
+	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--picode-store-color) 60%, transparent);
+}
+
+.picode-store .picode-store-goal:first-child,
+.picode-store .picode-store-goal:last-child {
+	grid-column: span 2;
+	font-size: 19px;
+	letter-spacing: -0.01em;
 }
 
 .picode-store-goal .label {
 	position: absolute;
 	inset: 15px auto auto 16px;
 	z-index: 1;
-	max-width: 46%;
+	max-width: calc(100% - 32px);
 	text-wrap: balance;
 }
 
 .picode-store-goal .picode-store-drawing {
 	position: absolute;
-	inset: 8px 4px -14px auto;
-	width: 54%;
+	inset: 42px -4px -12px auto;
+	width: 100%;
 	transition: transform 260ms cubic-bezier(0.2, 0.8, 0.3, 1.2);
+}
+
+.picode-store-goal:first-child .label,
+.picode-store-goal:last-child .label {
+	max-width: 40%;
+}
+
+.picode-store-goal:first-child .picode-store-drawing,
+.picode-store-goal:last-child .picode-store-drawing {
+	inset: 10px 6px -16px auto;
+	width: 62%;
 }
 
 .picode-store-goal .picode-store-drawing svg {
@@ -523,22 +539,79 @@
 }
 
 .picode-store-goal:hover .picode-store-drawing {
-	transform: translateY(-5px) scale(1.03);
+	transform: translateY(-5px) scale(1.02);
 }
 
-/* White paper glares on a dark page. */
-.vs-dark .picode-store-goal .picode-store-drawing {
-	filter: brightness(0.86);
+/* -- The glass of the drawings ---------------------------------------------------------------- */
+
+.picode-store-drawing .pane {
+	fill: color-mix(in srgb, var(--vscode-editor-background) 74%, transparent);
+}
+
+.picode-store-drawing .pane.solid {
+	fill: var(--vscode-editor-background);
+}
+
+.picode-store-drawing .sheen-start {
+	stop-color: var(--picode-store-pane-start);
+}
+
+.picode-store-drawing .sheen-end {
+	stop-color: var(--picode-store-pane-end);
+}
+
+.picode-store-drawing .edge-start {
+	stop-color: var(--picode-store-edge-start);
+}
+
+.picode-store-drawing .edge-end {
+	stop-color: var(--picode-store-edge-end);
+}
+
+.picode-store-drawing .picture-end {
+	stop-color: var(--picode-store-color);
+	stop-opacity: 0.9;
+}
+
+.picode-store-drawing .edge {
+	stroke-width: 1.2;
+	vector-effect: non-scaling-stroke;
+}
+
+.picode-store-drawing .rule {
+	fill: none;
+	stroke: color-mix(in srgb, var(--vscode-foreground) 14%, transparent);
+	vector-effect: non-scaling-stroke;
+}
+
+.picode-store-drawing .tone-ink {
+	fill: var(--vscode-foreground);
+}
+
+.picode-store-drawing .tone-muted {
+	fill: color-mix(in srgb, var(--vscode-foreground) 28%, transparent);
+}
+
+.picode-store-drawing .tone-soft {
+	fill: color-mix(in srgb, var(--vscode-foreground) 10%, transparent);
+}
+
+.picode-store-drawing .tone-glow {
+	fill: var(--picode-store-color);
+}
+
+.picode-store-drawing .tone-glow-soft {
+	fill: color-mix(in srgb, var(--picode-store-color) 45%, transparent);
 }
 
 /* Every sheet of a drawing floats a little over the one behind. */
 .picode-store-drawing .lift {
-	filter: drop-shadow(0 5px 7px rgba(0, 0, 0, 0.24));
+	filter: drop-shadow(0 5px 8px var(--picode-store-shadow));
 }
 
 .picode-store-slide .picode-store-drawing .lift,
 .picode-store-banner .picode-store-drawing .lift {
-	filter: drop-shadow(0 16px 20px rgba(0, 0, 0, 0.26));
+	filter: drop-shadow(0 10px 16px var(--picode-store-shadow));
 }
 
 /* The robot blinks when someone stops on its slide. */
@@ -571,7 +644,7 @@
 	flex-direction: column;
 	padding: 0;
 	overflow: hidden;
-	border-radius: 18px;
+	border-radius: 20px;
 	background: var(--picode-store-card);
 	box-shadow: inset 0 0 0 1px var(--picode-store-line);
 	text-align: start;
@@ -605,15 +678,18 @@
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	height: 116px;
+	height: 124px;
 	background:
-		radial-gradient(70% 120% at 50% 0%, color-mix(in srgb, #fff 24%, transparent), transparent 70%),
-		linear-gradient(150deg, var(--picode-store-color), color-mix(in srgb, #000 22%, var(--picode-store-color)));
+		radial-gradient(62% 100% at 50% 110%, color-mix(in srgb, var(--picode-store-color) calc(var(--picode-store-shine) * 1.2), transparent), transparent 78%),
+		radial-gradient(50% 80% at 0% 0%, color-mix(in srgb, var(--vscode-focusBorder) 14%, transparent), transparent 74%);
 }
 
 .picode-store-pack .lid .picode-store-icon {
+	width: 46px;
+	height: 46px;
 	margin-inline: 4px;
-	box-shadow: 0 6px 14px rgba(0, 0, 0, 0.28);
+	border-radius: 13px;
+	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--picode-store-sign, transparent) 42%, transparent), 0 6px 14px var(--picode-store-shadow);
 	transition: transform 200ms ease;
 }
 
@@ -764,10 +840,13 @@
 	height: 42px;
 	overflow: hidden;
 	border-radius: 11px;
-	color: #fff;
+	background:
+		linear-gradient(160deg, color-mix(in srgb, var(--picode-store-sign) 34%, transparent), color-mix(in srgb, var(--picode-store-sign) 12%, transparent)),
+		var(--vscode-editor-background);
+	color: color-mix(in oklab, var(--picode-store-sign) 62%, var(--vscode-foreground));
 	font-size: 18px;
 	font-weight: 600;
-	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--vscode-foreground) 12%, transparent);
+	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--picode-store-sign) 42%, transparent);
 }
 
 .picode-store-icon .codicon {
@@ -797,12 +876,12 @@
 	width: 108px;
 	height: 108px;
 	border-radius: 27px;
-	box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3);
+	box-shadow: 0 12px 32px var(--picode-store-shadow);
 	font-size: 46px;
 }
 
 .picode-store-icon.big:not(.logo) {
-	box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3), inset 0 0 0 2px rgba(255, 255, 255, 0.22);
+	box-shadow: 0 12px 32px var(--picode-store-shadow), inset 0 0 0 1px color-mix(in srgb, var(--picode-store-sign) 50%, transparent);
 }
 
 .picode-store-icon.big .codicon {
@@ -1096,6 +1175,10 @@
 /* -- Narrow: beside the chat, or a small window ---------------------------------------------- */
 
 @container picode-store (max-width: 860px) {
+	.picode-store-goals {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
 	.picode-store-packs {
 		grid-template-columns: 1fr;
 	}
@@ -1146,22 +1229,18 @@
 		height: 160px;
 	}
 
-	.picode-store-goals {
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-	}
-
-	/* The name on top and the drawing under it: side by side, a long name runs into it. */
+	/* No room beside the drawing: the name goes on top in the wide cards too. */
 	.picode-store .picode-store-goal {
-		height: 156px;
+		font-size: 16px;
 	}
 
 	.picode-store .picode-store-goal .label {
-		max-width: 100%;
+		max-width: calc(100% - 32px);
 	}
 
-	.picode-store-goal .picode-store-drawing {
-		inset: 62px 4px -12px auto;
-		width: 64%;
+	.picode-store .picode-store-goal .picode-store-drawing {
+		inset: 46px -4px -12px auto;
+		width: 100%;
 	}
 
 	.picode-store-search {

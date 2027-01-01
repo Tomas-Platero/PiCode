@@ -65,7 +65,7 @@ import { currentPicodeLayout, picodeLayoutOf } from './picodeLayoutStyle.js';
 import { openPicodePage } from './picodePageBesideChat.js';
 import { skeletonBlock } from './picodeSkeleton.js';
 import {
-	GOAL_STYLE, goalLabel, IStoreFeature, IStorePack, kindHint, kindLabel, kindName, matchesStore, nextSlide, STORE_FEATURES, STORE_GOALS, STORE_KINDS,
+	GOAL_COLORS, goalLabel, IStoreFeature, IStorePack, kindHint, kindLabel, kindName, matchesStore, nextSlide, STORE_FEATURES, STORE_GOALS, STORE_KINDS,
 	StoreGoal, StoreKind, storeKey, StoreNeed, storePacks, storePicks, StoreTab, StoreTrust, trustHint, trustLabel, uniqueByKey,
 } from './picodeStoreData.js';
 import { galleryText, letterHue, shortCount } from './picodeStoreGallery.js';
@@ -434,12 +434,10 @@ class PicodeStoreEditor extends EditorPane {
 		this.heading(host, localize('picode.store.goals', "What you can do"));
 		const goals = append(host, $('.picode-store-goals'));
 		for (const goal of STORE_GOALS) {
-			const style = GOAL_STYLE[goal];
 			const tile = append(goals, $('button.picode-store-goal', { type: 'button', 'data-focus': `goal ${goal}` }));
-			tile.style.setProperty('--picode-store-color', style.color);
-			tile.style.setProperty('--picode-store-tint', style.tint);
+			this.glow(tile, GOAL_COLORS[goal]);
 			append(tile, $('span.label')).textContent = goalLabel(goal);
-			tile.appendChild(buildStoreGoal(goal, style.color, style.tint));
+			tile.appendChild(buildStoreGoal(goal));
 			this.listen(tile, () => this.go({ tab: 'discover', goal, query: '' }));
 		}
 
@@ -447,13 +445,13 @@ class PicodeStoreEditor extends EditorPane {
 		const packs = append(host, $('.picode-store-packs'));
 		this.packs.forEach(pack => this.drawPackCard(packs, pack));
 
-		this.heading(host, localize('picode.store.shelf.apps', "Your apps, in the chat"), () => this.go({ tab: 'discover', kind: 'app', query: '' }));
+		this.heading(host, localize('picode.store.shelf.apps', "Connect your apps"), () => this.go({ tab: 'discover', kind: 'app', query: '' }));
 		if (this.sources.appsFailed) {
 			this.drawFailed(host);
 		} else {
 			this.drawRows(host, this.sources.picked('app').slice(0, SAMPLE));
 		}
-		this.heading(host, localize('picode.store.shelf.skills', "Skills and abilities"), () => this.go({ tab: 'discover', kind: 'skill', query: '' }));
+		this.heading(host, localize('picode.store.shelf.skills', "More things PiCode can do"), () => this.go({ tab: 'discover', kind: 'skill', query: '' }));
 		this.drawRows(host, [...this.sources.picked('skill').filter(item => item.trust !== 'picode').slice(0, 3), ...this.sources.picked('agent'), ...this.sources.picked('skill').filter(item => item.trust === 'picode').slice(0, 2)]);
 		this.heading(host, localize('picode.store.shelf.extensions', "Extensions for your code"), () => this.go({ tab: 'discover', kind: 'extension', query: '' }));
 		this.drawRows(host, this.sources.picked('extension').slice(0, 4));
@@ -471,7 +469,7 @@ class PicodeStoreEditor extends EditorPane {
 		});
 		for (const { feature, pack, item } of features) {
 			const slide = append(strip, $('article.picode-store-slide'));
-			this.paint(slide, feature);
+			this.glow(slide, feature.color);
 			const text = append(slide, $('.text'));
 			append(text, $('span.kind')).textContent = pack ? localize('picode.store.pack', "Pack") : kindName(item!.kind);
 			append(text, $('h2')).textContent = pack?.title ?? item!.title;
@@ -483,7 +481,7 @@ class PicodeStoreEditor extends EditorPane {
 				this.drawState(actions, item!, 'slide');
 				this.button(actions, localize('picode.extensions.details', "Details"), 'soft', `slide details ${item!.id}`, () => this.open(item!));
 			}
-			slide.appendChild(buildStoreScene(feature.scene, feature.accent));
+			slide.appendChild(buildStoreScene(feature.scene));
 		}
 
 		const dots = append(host, $('.picode-store-dots'));
@@ -516,9 +514,9 @@ class PicodeStoreEditor extends EditorPane {
 		}));
 	}
 
-	private paint(element: HTMLElement, look: { readonly color: string; readonly dark?: boolean }): void {
-		element.style.setProperty('--picode-store-color', look.color);
-		element.classList.toggle('dark-ink', !!look.dark);
+	/** The colour the element is lit with, over the editor's own background. */
+	private glow(element: HTMLElement, color: string): void {
+		element.style.setProperty('--picode-store-color', color);
 	}
 
 	// -- Lists -----------------------------------------------------------------------------------
@@ -623,7 +621,7 @@ class PicodeStoreEditor extends EditorPane {
 				this.drawRows(host, answer.items);
 			}
 			if (kind === 'skill' && query.length < 2) {
-				append(host, $('p.picode-store-hint.after')).textContent = localize('picode.store.moreSkills', "There are thousands more by other people: type what you need in the search.");
+				append(host, $('p.picode-store-hint.after')).textContent = localize('picode.store.moreSkills', "There are thousands more made by other people. Type what you need to find them.");
 			}
 			this.drawMore(host, answer);
 		}
@@ -983,10 +981,10 @@ class PicodeStoreEditor extends EditorPane {
 		this.drawBack(host);
 		const info = item.kind === 'skill' && !item.pick && !item.home ? this.sources.skillInfo(item.id) : undefined;
 		const feature = STORE_FEATURES.find(known => known.pick === storeKey(item.kind, item.id));
-		const color = feature?.color ?? item.pick?.color ?? `hsl(${letterHue(item.id)} 42% 30%)`;
+		const color = feature?.color ?? item.pick?.color ?? `hsl(${letterHue(item.id)} 70% 58%)`;
 		const description = info === 'loading' ? localize('picode.store.reading', "Reading what it does…") : item.description;
 		const { banner, actions } = this.banner(host, kindName(item.kind), item.title, description);
-		this.paint(banner, { color, dark: feature?.dark });
+		this.glow(banner, color);
 		this.drawState(actions, item, 'page');
 		if (item.file) {
 			this.button(actions, this.fileLabel(item), 'soft', 'file', () => this.openFile(item));
@@ -998,7 +996,7 @@ class PicodeStoreEditor extends EditorPane {
 			this.listen(more, () => this.showMenu(more, item));
 		}
 		if (feature) {
-			banner.appendChild(buildStoreScene(feature.scene, feature.accent));
+			banner.appendChild(buildStoreScene(feature.scene));
 		} else {
 			const art = append(banner, $('.picode-store-emblem'));
 			if (item.pick?.palette) {
@@ -1022,7 +1020,7 @@ class PicodeStoreEditor extends EditorPane {
 			append(left, $('h2')).textContent = localize('picode.store.about', "What it does");
 			append(left, $('p.picode-store-about')).textContent = [description, item.kind === 'extension' ? localize('picode.store.worksAlone', "It works in the editor by itself: you don’t have to ask for it in the chat.")
 				: item.kind === 'theme' ? localize('picode.store.themeAbout', "You can go back to your previous theme in Settings at any time.")
-					: item.home && description ? '' : localize('picode.store.worksInChat', "Once installed, PiCode uses it in the chat when it helps.")].filter(line => line.length > 0).join(' ');
+					: item.home && description ? '' : localize('picode.store.worksInChat', "Once it’s installed, PiCode uses it on its own when it helps.")].filter(line => line.length > 0).join(' ');
 		}
 		if (item.extension) {
 			this.button(append(left, $('.picode-store-links')), localize('picode.store.fullDetails', "Full details"), 'link', 'full', () => this.openExtension(item));
@@ -1066,7 +1064,7 @@ class PicodeStoreEditor extends EditorPane {
 			}
 		}
 		if (!ready) {
-			append(host, $('p.picode-store-hint')).textContent = localize('picode.store.installFirst', "Available once it is installed and ready.");
+			append(host, $('p.picode-store-hint')).textContent = localize('picode.store.installFirst', "You can use these once everything is installed.");
 		}
 	}
 
@@ -1096,7 +1094,7 @@ class PicodeStoreEditor extends EditorPane {
 		const pieces = this.piecesOf(pack);
 		const card = append(host, $('button.picode-store-pack', { type: 'button', 'data-focus': `pack ${pack.id}` }));
 		const lid = append(card, $('span.lid'));
-		lid.style.setProperty('--picode-store-color', pack.color);
+		this.glow(lid, pack.color);
 		pieces.forEach(item => drawStorePicture(lid, item));
 		const text = append(card, $('span.text'));
 		append(text, $('span.name')).textContent = pack.title;
@@ -1113,8 +1111,8 @@ class PicodeStoreEditor extends EditorPane {
 		const pieces = this.piecesOf(pack);
 		const wanted = pieces.filter(item => item.state === 'available' && !this.leftOut.has(storeKey(item.kind, item.id)));
 		const { banner, actions } = this.banner(host, localize('picode.store.pack', "Pack"), pack.title, pack.description);
-		this.paint(banner, pack);
-		banner.appendChild(buildStoreScene(pack.scene, pack.accent));
+		this.glow(banner, pack.color);
+		banner.appendChild(buildStoreScene(pack.scene));
 		if (this.installingPack === pack.id) {
 			const state = append(actions, $('span.picode-store-state.working'));
 			this.icon(state, ThemeIcon.modify(Codicon.loading, 'spin'));

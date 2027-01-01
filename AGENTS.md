@@ -22,6 +22,13 @@ Si algo cambia en el proyecto, se actualiza la frase o se añade una nueva, pero
 * **Eficiencia de espacio:** Un panel de estado no puede ocupar media pantalla solo para decir "todo bien".
 * **Las páginas completas, al mismo ancho** (*"tienen que mantener el mismo ancho algunas son menos que otras"*, 2026-12-24): *Connectors*, *Extensions*, *Library*, *Memory*, *Control panel* y las que vengan comparten columna y margen, y la cabecera no se mueve al pasar de una a otra.
 
+### Nada plano, y que pegue con el resto
+>
+> *"lo que no quiero son colores o backgrounds flat me entiendes?"* · *"¿pega con todo el diseño general?"* — 2027-01-01
+
+* **Fondos con luz, no rellenos lisos:** el fondo sale del tema y cada pieza lleva un resplandor suave de su color, como la cabecera de *Library* o la *Store*.
+* **Antes de enseñar un diseño,** se compara al lado de otra página de PiCode, en claro y en oscuro.
+
 ### La pantalla enseña lo que pasa, no cómo está hecho
 >
 > *"para que quiero eso, omg"*

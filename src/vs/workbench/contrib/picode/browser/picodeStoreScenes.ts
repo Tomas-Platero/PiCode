@@ -4,9 +4,11 @@
  *--------------------------------------------------------------------------------------------*/
 
 /**
- * The drawings of the Store. On the big slides, what the piece leaves done (a page, a week, a text, a
- * fixed error, some notes) with PiCode's robot next to it; on each goal, a small one of the same kind;
- * and a theme as a small window in its own colours. Drawn here so they stay sharp at any size.
+ * The drawings of the Store: panes of lit glass over a glow of the piece's own colour. On the big
+ * slides, what the piece leaves done (a page, a week, a text, a fixed error, some notes) with PiCode's
+ * robot next to it; on each goal, a small one of the same kind; and a theme as a small window in its
+ * own colours. What belongs to the glass and the ink takes the editor theme's colours through the
+ * classes of `media/picodeStore.css`, so one drawing serves light and dark.
  */
 
 import { $ } from '../../../../base/browser/dom.js';
@@ -14,15 +16,17 @@ import { StoreGoal, StorePalette, StoreScene } from './picodeStoreData.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const WHITE = '#fff';
-const GREY = '#C9D2E0';
-const YELLOW = '#FFC94D';
-const RED = '#F2555A';
-const GREEN = '#22B573';
-const BLUE = '#3B82F6';
-const VIOLET = '#8B5CF6';
-const INK = '#1B2233';
-const PAPER = '#F4F6FA';
+const RED = '#f2555a';
+const YELLOW = '#f5b83d';
+const GREEN = '#2fbf78';
+const BLUE = '#3b9bff';
+const VIOLET = '#8b5cf6';
+const ORANGE = '#ff6a3d';
+/** The colour the drawing stands on, which its page sets. */
+const GLOW = 'var(--picode-store-color)';
 
+/** What a shape is made of: the theme's ink in three strengths, or the glow in two. */
+type Tone = 'ink' | 'muted' | 'soft' | 'glow' | 'glow-soft';
 type Attributes = Record<string, string | number>;
 
 function add(parent: Element, tag: string, attributes: Attributes): SVGElement {
@@ -34,23 +38,58 @@ function add(parent: Element, tag: string, attributes: Attributes): SVGElement {
 	return element;
 }
 
-const line = (parent: Element, d: string, color = WHITE, width = 78) =>
+const line = (parent: Element, d: string, color: string, width: number) =>
 	add(parent, 'path', { d, fill: 'none', stroke: color, 'stroke-width': width, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
-const dot = (parent: Element, cx: number, cy: number, r: number, fill: string) => add(parent, 'circle', { cx, cy, r, fill });
-const box = (parent: Element, x: number, y: number, width: number, height: number, rx: number, fill: string) => add(parent, 'rect', { x, y, width, height, rx, fill });
-const shape = (parent: Element, d: string, fill: string) => add(parent, 'path', { d, fill });
+const dot = (parent: Element, cx: number, cy: number, r: number, fill: string, opacity = 1) => add(parent, 'circle', { cx, cy, r, fill, opacity });
+const box = (parent: Element, x: number, y: number, width: number, height: number, rx: number, fill: string, opacity = 1) => add(parent, 'rect', { x, y, width, height, rx, fill, opacity });
+const shape = (parent: Element, d: string, fill: string, opacity = 1) => add(parent, 'path', { d, fill, opacity });
+/** A bar in the theme's ink or in the glow, rounded at its ends unless it says otherwise. */
+const bar = (parent: Element, x: number, y: number, width: number, height: number, tone: Tone, rx = height / 2) =>
+	add(parent, 'rect', { x, y, width, height, rx, class: `tone-${tone}` });
+const INK = 'var(--vscode-foreground)';
 
-/** A sheet that floats over what is behind it. */
-function card(parent: Element, x: number, y: number, width: number, height: number, turn = 0, rx = 26, fill = WHITE): SVGElement {
-	const group = add(parent, 'g', { class: 'lift', transform: `translate(${x} ${y}) rotate(${turn} ${width / 2} ${height / 2})` });
-	box(group, 0, 0, width, height, rx, fill);
+/** One drawing: where its panes go and the gradients they share. */
+interface ICanvas {
+	readonly svg: SVGElement;
+	/** The fill of a picture inside the drawing. */
+	readonly picture: string;
+	readonly sheen: string;
+	readonly edge: string;
+}
+
+let canvases = 0;
+
+function createCanvas(svg: SVGElement): ICanvas {
+	const id = `picode-store-${canvases++}`;
+	const defs = add(svg, 'defs', {});
+	const gradient = (name: string, x2: number, stops: readonly Attributes[]) => {
+		const element = add(defs, 'linearGradient', { id: `${id}-${name}`, x1: 0, y1: 0, x2, y2: 1 });
+		stops.forEach(stop => add(element, 'stop', stop));
+		return `url(#${id}-${name})`;
+	};
+	return {
+		svg,
+		sheen: gradient('sheen', 0.55, [{ offset: 0, class: 'sheen-start' }, { offset: 1, class: 'sheen-end' }]),
+		edge: gradient('edge', 0.7, [{ offset: 0, class: 'edge-start' }, { offset: 0.55, class: 'edge-end' }]),
+		picture: gradient('picture', 1, [{ offset: 0, 'stop-color': BLUE, 'stop-opacity': 0.8 }, { offset: 0.55, 'stop-color': VIOLET, 'stop-opacity': 0.75 }, { offset: 1, class: 'picture-end' }]),
+	};
+}
+
+/** A sheet of glass that floats over what is behind it, with a light edge. */
+function pane(canvas: ICanvas, x: number, y: number, width: number, height: number, turn = 0, rx = 24): SVGElement {
+	const group = add(canvas.svg, 'g', { class: 'lift', transform: `translate(${x} ${y}) rotate(${turn} ${width / 2} ${height / 2})` });
+	add(group, 'rect', { width, height, rx, class: 'pane' });
+	add(group, 'rect', { width, height, rx, fill: canvas.sheen });
+	add(group, 'rect', { width, height, rx, fill: 'none', stroke: canvas.edge, class: 'edge' });
 	return group;
 }
 
+const rule = (parent: Element, d: string) => add(parent, 'path', { d, class: 'rule' });
+
 /** The top of a window, with its three buttons. */
-function titleBar(parent: Element, width: number, fill: string, height = 46): void {
-	shape(parent, `M0 26 Q0 0 26 0 H${width - 26} Q${width} 0 ${width} 26 V${height} H0Z`, fill);
-	[RED, YELLOW, GREEN].forEach((color, index) => dot(parent, 28 + index * 24, height / 2, 7, color));
+function titleBar(parent: Element, width: number, height: number): void {
+	[0, 1, 2].forEach(index => add(parent, 'circle', { cx: height * (0.55 + index * 0.42), cy: height / 2, r: height * 0.12, class: 'tone-muted' }));
+	rule(parent, `M0 ${height} H${width}`);
 }
 
 /** A round mark that says it is done. */
@@ -59,208 +98,225 @@ function done(parent: Element, cx: number, cy: number, r: number): void {
 	line(parent, `M${cx - r * 0.42} ${cy + r * 0.04} L${cx - r * 0.1} ${cy + r * 0.36} L${cx + r * 0.44} ${cy - r * 0.34}`, WHITE, r * 0.22);
 }
 
-/** PiCode's mark with a dark face, standing at the left of the scene. */
-function robot(parent: Element, accent: string, light: string): void {
-	const body = add(parent, 'g', { class: 'lift robot', transform: 'translate(-52 178) scale(0.56)' });
-	shape(body, 'M360 660 V262 Q360 200 422 200 H602 Q664 200 664 262 V660Z', accent);
-	line(body, 'M512 190 V140', WHITE, 40);
-	dot(body, 512, 104, 42, light);
-	line(body, 'M360 660 V262 Q360 200 422 200 H602 Q664 200 664 262 V660', WHITE, 60);
-	line(body, 'M284 452 H740', WHITE, 60);
+/** PiCode's robot, in the colours it has on every page, standing at the left of the scene. */
+function robot({ svg }: ICanvas): void {
+	const body = add(svg, 'g', { class: 'lift robot', transform: 'translate(-30 196) scale(0.52)' });
+	line(body, 'M512 200 V152', INK, 60);
+	dot(body, 512, 112, 48, BLUE);
+	shape(body, 'M360 640 V262 Q360 200 422 200 H602 Q664 200 664 262 V640Z', 'var(--vscode-editor-background)');
+	line(body, 'M360 640 V262 Q360 200 422 200 H602 Q664 200 664 262 V640', INK, 84);
+	line(body, 'M268 432 H760', INK, 72);
+	line(body, 'M424 590 L360 660 L424 730', BLUE, 84);
+	line(body, 'M600 590 L664 660 L600 730', BLUE, 84);
 	const eyes = add(body, 'g', { class: 'eyes' });
-	dot(eyes, 456, 322, 32, light);
-	dot(eyes, 568, 322, 32, light);
-	line(body, 'M436 560 L392 612 L436 664', light, 44);
-	line(body, 'M588 560 L632 612 L588 664', light, 44);
+	dot(eyes, 452, 316, 34, BLUE);
+	dot(eyes, 572, 316, 34, BLUE);
 }
 
-const SCENES: Readonly<Record<StoreScene, (svg: Element, accent: string) => void>> = {
-	web(svg, accent) {
-		const page = card(svg, 250, 60, 620, 470, 2);
-		titleBar(page, 620, '#E6EAF2');
-		box(page, 120, 12, 380, 22, 11, WHITE);
-		box(page, 30, 74, 560, 196, 18, '#FFD9B8');
-		dot(page, 470, 140, 34, YELLOW);
-		shape(page, 'M250 270 L360 148 L432 222 L486 172 L590 262 V252 Q590 270 572 270Z', '#F0713F');
-		shape(page, 'M250 270 L360 148 L400 190 L330 270Z', accent);
-		box(page, 58, 112, 190, 26, 13, accent);
-		box(page, 58, 152, 140, 16, 8, '#B8674A');
-		box(page, 58, 196, 110, 40, 20, accent);
-		[BLUE, GREEN, VIOLET].forEach((color, index) => {
-			const x = 30 + index * 192;
-			box(page, x, 294, 176, 144, 16, PAPER);
-			box(page, x + 18, 312, 42, 42, 12, color);
-			box(page, x + 18, 372, 120, 14, 7, INK);
-			box(page, x + 18, 398, 88, 12, 6, GREY);
+const SCENES: Readonly<Record<StoreScene, (canvas: ICanvas) => void>> = {
+	web(canvas) {
+		const page = pane(canvas, 290, 52, 620, 500);
+		titleBar(page, 620, 46);
+		bar(page, 200, 13, 220, 20, 'soft');
+		box(page, 28, 72, 564, 214, 16, canvas.picture);
+		shape(page, 'M250 286 L372 168 L440 236 L492 190 L592 270 Q592 286 576 286Z', WHITE, 0.22);
+		dot(page, 500, 134, 28, WHITE, 0.75);
+		box(page, 58, 108, 214, 24, 12, WHITE, 0.95);
+		box(page, 58, 148, 150, 12, 6, WHITE, 0.55);
+		box(page, 58, 200, 104, 36, 18, WHITE, 0.95);
+		[BLUE, VIOLET, ORANGE].forEach((color, index) => {
+			const x = 28 + index * 193;
+			bar(page, x, 308, 178, 150, 'soft', 16);
+			box(page, x + 18, 326, 36, 36, 11, color, 0.9);
+			bar(page, x + 18, 384, 118, 11, 'muted');
+			bar(page, x + 18, 408, 84, 9, 'soft');
 		});
-		const score = card(svg, 784, 22, 172, 172, 6, 40);
-		add(score, 'circle', { cx: 86, cy: 86, r: 54, fill: 'none', stroke: '#DDF3E7', 'stroke-width': 18 });
-		add(score, 'circle', { cx: 86, cy: 86, r: 54, fill: 'none', stroke: GREEN, 'stroke-width': 18, 'stroke-linecap': 'round', 'stroke-dasharray': '300 340', transform: 'rotate(-90 86 86)' });
-		line(score, 'M64 88 L80 104 L110 70', INK, 12);
-		const colors = card(svg, 742, 452, 226, 82, -5, 24);
-		[accent, '#F0713F', YELLOW, BLUE].forEach((color, index) => dot(colors, 42 + index * 47, 41, 18, color));
-		robot(svg, accent, YELLOW);
+		const score = pane(canvas, 812, 6, 164, 164, 0, 34);
+		add(score, 'circle', { cx: 82, cy: 82, r: 50, fill: 'none', stroke: INK, 'stroke-opacity': 0.12, 'stroke-width': 12 });
+		add(score, 'circle', { cx: 82, cy: 82, r: 50, fill: 'none', stroke: GREEN, 'stroke-width': 12, 'stroke-linecap': 'round', 'stroke-dasharray': '270 320', transform: 'rotate(-90 82 82)' });
+		line(score, 'M62 84 L77 99 L104 68', INK, 9);
+		const colors = pane(canvas, 800, 446, 206, 72, 0, 22);
+		[BLUE, VIOLET, ORANGE, YELLOW].forEach((color, index) => dot(colors, 38 + index * 43, 36, 14, color));
+		robot(canvas);
 	},
-	calendar(svg, accent) {
-		const week = card(svg, 244, 74, 640, 460, 2);
-		shape(week, 'M0 26 Q0 0 26 0 H614 Q640 0 640 26 V74 H0Z', '#E3ECFB');
-		box(week, 30, 26, 150, 22, 11, accent);
+	calendar(canvas) {
+		const week = pane(canvas, 270, 66, 640, 480);
+		bar(week, 30, 28, 150, 18, 'ink');
+		rule(week, 'M0 74 H640');
 		[0, 1, 2, 3, 4].forEach(day => {
-			box(week, 30 + day * 120, 94, 60, 12, 6, day === 2 ? BLUE : GREY);
+			bar(week, 30 + day * 122, 94, 56, 10, day === 2 ? 'glow' : 'muted');
 			if (day > 0) {
-				box(week, 18 + day * 120, 92, 2, 350, 1, '#E6EAF2');
+				rule(week, `M${18 + day * 122} 90 V456`);
 			}
 		});
 		const events: readonly (readonly [number, number, number, string])[] = [
-			[0, 124, 90, '#A9C8F5'], [0, 300, 120, '#FFE0A3'], [1, 176, 132, '#BFEAD4'], [2, 124, 70, '#FFC9C4'], [2, 212, 150, BLUE], [3, 150, 96, '#D9CBFA'], [3, 320, 100, '#A9C8F5'], [4, 200, 150, '#FFE0A3'],
+			[0, 124, 90, BLUE], [0, 300, 120, YELLOW], [1, 176, 132, GREEN], [2, 124, 70, ORANGE], [3, 150, 96, VIOLET], [3, 320, 100, BLUE], [4, 200, 150, YELLOW],
 		];
 		for (const [day, y, height, color] of events) {
-			box(week, 28 + day * 120, y, 100, height, 14, color);
-			box(week, 42 + day * 120, y + 16, 58, 11, 5.5, color === BLUE ? WHITE : accent);
-			box(week, 42 + day * 120, y + 36, 38, 9, 4.5, color === BLUE ? '#BFD6FF' : 'rgba(10, 42, 102, 0.35)');
+			box(week, 28 + day * 122, y, 100, height, 14, color, 0.26);
+			box(week, 28 + day * 122, y + 12, 4, height - 24, 2, color);
+			bar(week, 42 + day * 122, y + 16, 58, 10, 'ink');
+			bar(week, 42 + day * 122, y + 36, 38, 8, 'muted');
 		}
-		const tasks = card(svg, 720, 26, 250, 190, 6, 28);
-		[40, 92, 144].forEach((y, index) => {
+		box(week, 272, 212, 100, 150, 14, canvas.picture);
+		box(week, 286, 228, 58, 10, 5, WHITE, 0.95);
+		box(week, 286, 248, 38, 8, 4, WHITE, 0.6);
+		const tasks = pane(canvas, 752, 14, 232, 184, 0, 28);
+		[40, 90, 140].forEach((y, index) => {
 			if (index < 2) {
-				done(tasks, 46, y + 6, 17);
+				done(tasks, 44, y + 5, 15);
 			} else {
-				add(tasks, 'circle', { cx: 46, cy: y + 6, r: 15, fill: 'none', stroke: GREY, 'stroke-width': 5 });
+				add(tasks, 'circle', { cx: 44, cy: y + 5, r: 13, fill: 'none', stroke: INK, 'stroke-opacity': 0.35, 'stroke-width': 3 });
 			}
-			box(tasks, 80, y, [130, 96, 116][index], 13, 6.5, index < 2 ? GREY : INK);
+			bar(tasks, 76, y, [120, 92, 108][index], 10, index < 2 ? 'muted' : 'ink');
 		});
-		robot(svg, accent, '#7FB2FF');
+		robot(canvas);
 	},
-	write(svg, accent) {
-		card(svg, 356, 56, 440, 520, 9, 26, '#F6D5E8');
-		const page = card(svg, 316, 56, 460, 530, 2);
-		box(page, 44, 48, 220, 28, 14, accent);
-		[[108, 370], [140, 330], [172, 356]].forEach(([y, width]) => box(page, 44, y, width, 14, 7, GREY));
-		box(page, 34, 212, 392, 62, 14, '#FDE3E4');
-		[[226, 340], [250, 250]].forEach(([y, width]) => box(page, 48, y, width, 12, 6, '#F2A3A6'));
-		line(page, 'M42 244 H412', RED, 6);
-		box(page, 34, 290, 392, 84, 14, '#DDF3E7');
-		[[306, 350], [330, 300], [354, 190]].forEach(([y, width]) => box(page, 48, y, width, 12, 6, '#1E8F5C'));
-		[[404, 370], [436, 300], [468, 340]].forEach(([y, width]) => box(page, 44, y, width, 14, 7, GREY));
-		const pencil = add(svg, 'g', { class: 'lift', transform: 'translate(806 316) rotate(34)' });
-		box(pencil, -26, -240, 52, 40, 14, '#FF9FB0');
-		box(pencil, -26, -208, 52, 22, 0, '#DDE3EE');
-		box(pencil, -26, -188, 52, 190, 0, YELLOW);
-		box(pencil, -9, -188, 18, 190, 0, '#F2B32E');
-		shape(pencil, 'M-26 2 H26 L0 62Z', '#FFE3C2');
-		shape(pencil, 'M-10 39 H10 L0 62Z', INK);
-		const mark = card(svg, 842, 430, 104, 104, 8, 32);
-		done(mark, 52, 52, 30);
-		robot(svg, accent, '#FF9BD0');
+	write(canvas) {
+		pane(canvas, 420, 46, 430, 520, 8);
+		const page = pane(canvas, 340, 46, 480, 530);
+		bar(page, 44, 48, 220, 24, 'ink');
+		[[106, 380], [136, 340], [166, 364]].forEach(([y, width]) => bar(page, 44, y, width, 11, 'muted'));
+		box(page, 30, 208, 420, 64, 14, RED, 0.16);
+		[[224, 350], [246, 260]].forEach(([y, width]) => box(page, 48, y, width, 10, 5, RED, 0.5));
+		line(page, 'M44 240 H424', RED, 4);
+		box(page, 30, 288, 420, 88, 14, GREEN, 0.18);
+		[[306, 360], [328, 310], [350, 200]].forEach(([y, width]) => box(page, 48, y, width, 10, 5, GREEN));
+		[[406, 380], [436, 310], [466, 350]].forEach(([y, width]) => bar(page, 44, y, width, 11, 'muted'));
+		// The same sentence, said like a person: a bubble over the page.
+		const bubble = pane(canvas, 716, 108, 262, 118, 0, 34);
+		shape(bubble, 'M34 41 Q34 30 45 30 H77 Q88 30 88 41 V77 Q88 88 77 88 H45 Q34 88 34 77Z', canvas.picture);
+		line(bubble, 'M50 68 L54 54 L68 42 L76 50 L64 64Z', WHITE, 4);
+		bar(bubble, 108, 42, 116, 11, 'ink');
+		bar(bubble, 108, 66, 82, 10, 'muted');
+		const mark = pane(canvas, 866, 438, 100, 100, 0, 30);
+		done(mark, 50, 50, 27);
+		robot(canvas);
 	},
-	bug(svg, accent) {
-		const code = card(svg, 250, 66, 620, 470, 2, 26, '#172033');
-		titleBar(code, 620, '#222D45');
-		const rows: readonly (readonly (readonly [number, number, string])[])[] = [
-			[[40, 90, VIOLET], [142, 150, '#7FB2FF']], [[72, 130, '#7FE0B5'], [214, 80, GREY]], [[72, 70, VIOLET], [154, 180, YELLOW]], [[104, 150, '#7FB2FF'], [266, 110, GREY]],
-			[[104, 90, '#7FE0B5'], [206, 60, YELLOW]], [[72, 120, GREY]], [[40, 60, VIOLET]],
+	bug(canvas) {
+		const code = pane(canvas, 280, 56, 620, 490);
+		titleBar(code, 620, 46);
+		const rows: readonly (readonly (readonly [number, number, Tone])[])[] = [
+			[[40, 90, 'glow'], [142, 150, 'muted']], [[72, 130, 'glow-soft'], [214, 80, 'muted']], [[72, 70, 'glow'], [154, 180, 'muted']], [[104, 150, 'ink'], [266, 110, 'muted']],
+			[[104, 90, 'glow-soft'], [206, 60, 'muted']], [[72, 120, 'muted']], [[40, 60, 'glow']],
 		];
-		box(code, 20, 222, 580, 44, 10, 'rgba(242, 85, 90, 0.28)');
-		rows.forEach((row, index) => row.forEach(([x, width, color]) => box(code, x, 80 + index * 52, width, 16, 8, color)));
-		const lens = add(svg, 'g', { class: 'lift' });
-		line(lens, 'M830 378 L918 470', '#DDE3EE', 40);
-		dot(lens, 742, 288, 126, WHITE);
-		for (const [x, y] of [[-76, -42], [-86, 4], [-74, 52], [76, -42], [86, 4], [74, 52]]) {
-			line(lens, `M742 ${294 + y / 3} L${742 + x} ${294 + y}`, '#7A1F23', 11);
+		box(code, 20, 222, 580, 44, 12, RED, 0.24);
+		box(code, 20, 222, 4, 44, 2, RED);
+		rows.forEach((row, index) => row.forEach(([x, width, tone]) => bar(code, x, 82 + index * 54, width, 12, tone)));
+		const lens = add(canvas.svg, 'g', { class: 'lift' });
+		line(lens, 'M836 366 L912 442', INK, 26);
+		add(lens, 'circle', { cx: 756, cy: 286, r: 112, class: 'pane' });
+		dot(lens, 756, 286, 112, canvas.sheen);
+		for (const [x, y] of [[-66, -36], [-74, 4], [-64, 46], [66, -36], [74, 4], [64, 46]]) {
+			line(lens, `M756 ${292 + y / 3} L${756 + x} ${292 + y}`, RED, 7);
 		}
-		add(lens, 'ellipse', { cx: 742, cy: 302, rx: 46, ry: 58, fill: RED });
-		dot(lens, 742, 236, 28, '#7A1F23');
-		line(lens, 'M742 252 V352', '#7A1F23', 8);
-		[[722, 290], [764, 290], [724, 326], [762, 326]].forEach(([x, y]) => dot(lens, x, y, 7, '#7A1F23'));
-		add(lens, 'circle', { cx: 742, cy: 288, r: 126, fill: 'none', stroke: '#DDE3EE', 'stroke-width': 24 });
-		const fixed = card(svg, 690, 474, 270, 84, -4, 42);
-		done(fixed, 44, 42, 24);
-		box(fixed, 86, 26, 140, 13, 6.5, INK);
-		box(fixed, 86, 48, 96, 11, 5.5, GREY);
-		robot(svg, accent, '#7FE0B5');
+		add(lens, 'ellipse', { cx: 756, cy: 300, rx: 38, ry: 50, fill: RED });
+		dot(lens, 756, 242, 22, RED);
+		line(lens, 'M756 262 V344', WHITE, 5);
+		add(lens, 'circle', { cx: 756, cy: 286, r: 112, fill: 'none', stroke: INK, 'stroke-width': 12 });
+		const fixed = pane(canvas, 706, 470, 270, 80, 0, 40);
+		done(fixed, 42, 40, 21);
+		bar(fixed, 82, 26, 140, 11, 'ink');
+		bar(fixed, 82, 46, 96, 9, 'muted');
+		robot(canvas);
 	},
-	shelf(svg, accent) {
-		card(svg, 420, 54, 430, 480, 8, 26, '#FFF3D0');
-		const note = card(svg, 262, 62, 560, 480, 2);
-		shape(note, 'M0 26 Q0 0 26 0 H534 Q560 0 560 26 V120 H0Z', '#CFE3FF');
-		shape(note, 'M0 120 L150 48 L270 104 L380 40 L560 116 V120Z', BLUE);
-		box(note, 40, 86, 68, 68, 18, YELLOW);
-		line(note, 'M58 108 H90 M58 122 H90 M58 136 H78', INK, 6);
-		box(note, 40, 178, 250, 26, 13, INK);
-		[[228, GREEN], [284, VIOLET], [340, RED], [396, BLUE]].forEach(([y, color], index) => {
-			box(note, 40, Number(y), 480, 44, 12, PAPER);
-			box(note, 56, Number(y) + 13, 18, 18, 6, String(color));
-			box(note, 90, Number(y) + 16, [190, 150, 210, 130][index], 12, 6, INK);
-			box(note, 404, Number(y) + 13, 96, 18, 9, `${color}44`);
+	shelf(canvas) {
+		pane(canvas, 440, 46, 430, 490, 7);
+		const note = pane(canvas, 290, 52, 560, 500);
+		shape(note, 'M0 120 V24 Q0 0 24 0 H536 Q560 0 560 24 V120Z', canvas.picture);
+		shape(note, 'M0 120 L150 48 L270 104 L380 40 L560 116 V120Z', WHITE, 0.22);
+		const sign = add(note, 'g', { transform: 'translate(40 84)' });
+		add(sign, 'rect', { width: 68, height: 68, rx: 18, class: 'pane solid' });
+		box(sign, 0, 0, 68, 68, 18, YELLOW, 0.3);
+		line(sign, 'M18 24 H50 M18 36 H50 M18 48 H38', INK, 5);
+		bar(note, 40, 178, 250, 22, 'ink');
+		[GREEN, VIOLET, RED, BLUE].forEach((color, index) => {
+			const y = 226 + index * 58;
+			bar(note, 40, y, 480, 46, 'soft', 13);
+			box(note, 56, y + 14, 18, 18, 6, color);
+			bar(note, 92, y + 18, [190, 150, 210, 130][index], 10, 'muted');
+			box(note, 408, y + 14, 92, 18, 9, color, 0.35);
 		});
-		const books = add(svg, 'g', { class: 'lift' });
-		[[720, 500, 240, RED], [736, 456, 210, GREEN], [712, 412, 226, VIOLET]].forEach(([x, y, width, color]) => {
-			box(books, Number(x), Number(y), Number(width), 46, 12, String(color));
-			box(books, Number(x) + 26, Number(y) + 18, 78, 10, 5, 'rgba(255, 255, 255, 0.7)');
-		});
-		robot(svg, accent, YELLOW);
+		const found = pane(canvas, 756, 18, 228, 74, 0, 37);
+		add(found, 'circle', { cx: 42, cy: 35, r: 13, fill: 'none', stroke: INK, 'stroke-width': 5 });
+		line(found, 'M52 45 L61 54', INK, 5);
+		bar(found, 82, 32, 110, 10, 'muted');
+		robot(canvas);
 	},
 };
 
-/** What each goal leaves done, small and in its own colour. */
-const GOALS: Readonly<Record<StoreGoal, (svg: Element, color: string, tint: string) => void>> = {
-	web(svg, color, tint) {
-		const page = card(svg, 34, 22, 210, 150, -4, 14);
-		shape(page, 'M0 14 Q0 0 14 0 H196 Q210 0 210 14 V24 H0Z', color);
-		[14, 26, 38].forEach(x => dot(page, x, 12, 3.5, WHITE));
-		box(page, 12, 36, 186, 54, 8, '#FFE3D3');
-		box(page, 24, 50, 70, 9, 4.5, color);
-		box(page, 24, 66, 46, 7, 3.5, tint);
-		dot(page, 168, 62, 16, tint);
-		[0, 1, 2].forEach(index => box(page, 12 + index * 64, 100, 58, 36, 7, PAPER));
-		shape(svg, 'M214 118 L250 134 L234 141 L228 157Z', INK);
+const GOALS: Readonly<Record<StoreGoal, (canvas: ICanvas) => void>> = {
+	web(canvas) {
+		const page = pane(canvas, 10, 20, 240, 170, 0, 14);
+		titleBar(page, 240, 20);
+		box(page, 12, 32, 216, 72, 9, canvas.picture);
+		box(page, 26, 48, 78, 10, 5, WHITE, 0.95);
+		box(page, 26, 64, 52, 6, 3, WHITE, 0.6);
+		shape(page, 'M110 104 L154 62 L178 86 L196 70 L228 100 Q226 104 220 104Z', WHITE, 0.22);
+		[0, 1, 2].forEach(index => {
+			bar(page, 12 + index * 74, 114, 68, 50, 'soft', 8);
+			bar(page, 22 + index * 74, 126, 34, 6, 'muted');
+		});
+		const visits = pane(canvas, -38, 74, 92, 62, 0, 12);
+		line(visits, 'M12 44 L30 30 L46 38 L78 14', GLOW, 4);
+		dot(visits, 78, 14, 5, GLOW);
 	},
-	docs(svg, color, tint) {
-		card(svg, 96, 18, 128, 168, 10, 12, '#F6D5E8');
-		const page = card(svg, 64, 16, 134, 172, -4, 12);
-		box(page, 16, 18, 70, 11, 5.5, color);
-		[42, 56, 70].forEach((y, index) => box(page, 16, y, [102, 90, 98][index], 6, 3, GREY));
-		[[16, 30], [38, 44], [60, 24], [82, 54], [104, 38]].forEach(([x, height], index) => box(page, x, 156 - height, 14, height, 4, index === 3 ? color : tint));
+	docs(canvas) {
+		pane(canvas, 128, 10, 112, 150, 9, 10);
+		const page = pane(canvas, 84, 6, 124, 170, 0, 11);
+		bar(page, 14, 18, 62, 9, 'glow');
+		[[38, 96], [50, 88], [62, 70]].forEach(([y, width]) => bar(page, 14, y, width, 5, 'muted'));
+		[26, 42, 32, 58, 48].forEach((height, index) => bar(page, 14 + index * 18, 138 - height, 12, height, index === 3 ? 'glow' : 'glow-soft', 3.5));
 	},
-	week(svg, color, tint) {
-		const month = card(svg, 50, 20, 176, 152, -4, 16);
-		shape(month, 'M0 16 Q0 0 16 0 H160 Q176 0 176 16 V34 H0Z', color);
-		line(month, 'M46 -8 V12 M130 -8 V12', tint, 9);
-		for (let row = 0; row < 3; row++) {
-			for (let column = 0; column < 5; column++) {
-				box(month, 14 + column * 31, 48 + row * 33, 24, 24, 7, row === 1 && column === 2 ? color : row === 0 && column > 2 ? '#BFD6FF' : PAPER);
+	week(canvas) {
+		const month = pane(canvas, 58, 8, 186, 168, 0, 13);
+		bar(month, 14, 14, 56, 8, 'ink');
+		rule(month, 'M0 34 H186');
+		for (let row = 0; row < 4; row++) {
+			for (let day = 0; day < 6; day++) {
+				bar(month, 14 + day * 27.5, 46 + row * 27, 20, 20, row === 1 && day === 3 ? 'glow' : (row + day) % 4 === 1 ? 'glow-soft' : 'soft', 6);
 			}
 		}
-		done(svg, 222, 148, 21);
+		const task = pane(canvas, 20, 92, 92, 50, 0, 12);
+		done(task, 22, 25, 10);
+		bar(task, 40, 18, 40, 5, 'muted');
+		bar(task, 40, 28, 28, 5, 'muted');
 	},
-	code(svg, color) {
-		const code = card(svg, 34, 24, 208, 148, -4, 14, '#172033');
-		[16, 30, 44].forEach((x, index) => dot(code, x, 15, 4, [RED, YELLOW, GREEN][index]));
-		const rows: readonly (readonly [number, number, number, string])[] = [
-			[16, 36, 40, VIOLET], [64, 36, 66, '#7FB2FF'], [30, 56, 58, '#7FE0B5'], [96, 56, 36, GREY], [30, 76, 30, VIOLET], [68, 76, 84, YELLOW], [30, 96, 74, '#7FB2FF'], [16, 116, 30, VIOLET],
+	code(canvas) {
+		const code = pane(canvas, 36, 10, 210, 168, 0, 13);
+		titleBar(code, 210, 20);
+		const pieces: readonly (readonly [number, number, number, Tone])[] = [
+			[14, 36, 24, 'glow'], [44, 36, 52, 'muted'], [26, 52, 40, 'glow-soft'], [72, 52, 64, 'muted'], [26, 68, 30, 'muted'], [62, 68, 46, 'glow'], [26, 84, 70, 'muted'], [14, 100, 20, 'glow'], [40, 100, 58, 'muted'],
 		];
-		rows.forEach(([x, y, width, fill]) => box(code, x, y, width, 8, 4, fill));
-		const chip = card(svg, 172, 112, 72, 52, 6, 16, color);
-		line(chip, 'M26 16 L15 26 L26 36 M46 16 L57 26 L46 36', WHITE, 6);
+		pieces.forEach(([x, y, width, tone]) => bar(code, x, y, width, 6, tone));
+		const sign = pane(canvas, 148, 78, 86, 38, 0, 11);
+		line(sign, 'M30 11 L21 19 L30 27', GLOW, 4);
+		line(sign, 'M56 11 L65 19 L56 27', GLOW, 4);
+		line(sign, 'M47 9 L39 29', INK, 3);
 	},
-	design(svg, color, tint) {
-		const board = card(svg, 40, 22, 200, 148, -4, 14);
-		dot(board, 62, 64, 34, tint);
-		box(board, 84, 52, 68, 68, 14, YELLOW);
-		shape(board, 'M128 30 L172 104 H84Z', color);
-		add(board, 'rect', { x: 78, y: 24, width: 100, height: 86, rx: 2, fill: 'none', stroke: BLUE, 'stroke-width': 3 });
-		[[78, 24], [178, 24], [78, 110], [178, 110]].forEach(([x, y]) => add(board, 'rect', { x: x - 5, y: y - 5, width: 10, height: 10, rx: 2, fill: WHITE, stroke: BLUE, 'stroke-width': 3 }));
-		const colors = card(svg, 62, 146, 124, 34, 3, 17);
-		[color, tint, YELLOW, GREEN].forEach((fill, index) => dot(colors, 20 + index * 28, 17, 9, fill));
+	design(canvas) {
+		const board = pane(canvas, 42, 8, 204, 168, 0, 13);
+		for (let column = 1; column < 8; column++) {
+			for (let row = 1; row < 7; row++) {
+				add(board, 'circle', { cx: column * 25.5, cy: row * 23, r: 1, class: 'tone-muted' });
+			}
+		}
+		dot(board, 74, 62, 32, GLOW, 0.5);
+		box(board, 82, 58, 64, 56, 12, BLUE, 0.55);
+		shape(board, 'M118 30 L158 98 H78Z', canvas.picture);
+		add(board, 'path', { d: 'M74 26 H162 V102 H74Z', fill: 'none', stroke: BLUE, 'stroke-width': 1.6 });
+		[[74, 26], [162, 26], [74, 102], [162, 102]].forEach(([x, y]) => add(board, 'rect', { x: x - 3.5, y: y - 3.5, width: 7, height: 7, rx: 1.5, fill: 'var(--vscode-editor-background)', stroke: BLUE, 'stroke-width': 1.6 }));
 	},
-	look(svg, color, tint) {
-		const themes: readonly (readonly [number, number, number, string, string, string, string])[] = [
-			[86, 14, 7, '#1F2335', '#16161E', '#7AA2F7', '#BB9AF7'], [36, 40, -5, '#FFF8E7', '#F3E5C3', color, tint],
+	look(canvas) {
+		const themes: readonly (readonly [number, number, string, string, string])[] = [
+			[88, 4, '#14182a', '#dfe7ff', '#a78bfa'], [44, 34, '#fff8e8', '#4b3a12', '#d08a00'], [0, 64, '#0d2b2a', '#d6fff4', '#34d3a6'],
 		];
-		for (const [x, y, turn, editor, side, first, second] of themes) {
-			const window = card(svg, x, y, 158, 116, turn, 13, editor);
-			shape(window, 'M0 13 Q0 0 13 0 H42 V116 H13 Q0 116 0 103Z', side);
-			[18, 34, 50].forEach((at, index) => box(window, 10, at, [22, 16, 20][index], 5, 2.5, second));
-			[[54, 20, 40, first], [100, 20, 30, second], [64, 38, 62, second], [64, 56, 36, first], [106, 56, 28, second], [54, 74, 54, first]].forEach(([left, top, width, fill]) => box(window, Number(left), Number(top), Number(width), 7, 3.5, String(fill)));
+		for (const [x, y, background, ink, color] of themes) {
+			const theme = add(canvas.svg, 'g', { class: 'lift', transform: `translate(${x} ${y})` });
+			box(theme, 0, 0, 176, 120, 13, background);
+			add(theme, 'rect', { width: 176, height: 120, rx: 13, fill: 'none', stroke: canvas.edge, class: 'edge' });
+			box(theme, 10, 12, 30, 96, 7, ink, 0.08);
+			[[52, 18, 34, 1], [92, 18, 48, 0], [62, 34, 52, 0], [62, 50, 28, 1], [96, 50, 40, 0], [52, 66, 62, 0], [52, 82, 24, 1]].forEach(([left, top, width, lit]) => box(theme, left, top, width, 6, 3, lit ? color : ink, lit ? 1 : 0.35));
 		}
 	},
 };
@@ -270,15 +326,15 @@ function drawing(viewBox: string, fit: string): { host: HTMLElement; svg: SVGEle
 	return { host, svg: add(host, 'svg', { viewBox, preserveAspectRatio: fit, focusable: 'false' }) };
 }
 
-export function buildStoreScene(scene: StoreScene, accent: string): HTMLElement {
+export function buildStoreScene(scene: StoreScene): HTMLElement {
 	const { host, svg } = drawing('60 -6 960 606', 'xMaxYMax meet');
-	SCENES[scene](svg, accent);
+	SCENES[scene](createCanvas(svg));
 	return host;
 }
 
-export function buildStoreGoal(goal: StoreGoal, color: string, tint: string): HTMLElement {
-	const { host, svg } = drawing('0 0 270 180', 'xMaxYMid meet');
-	GOALS[goal](svg, color, tint);
+export function buildStoreGoal(goal: StoreGoal): HTMLElement {
+	const { host, svg } = drawing('0 0 260 180', 'xMaxYMid meet');
+	GOALS[goal](createCanvas(svg));
 	return host;
 }
 
