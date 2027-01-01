@@ -102,6 +102,8 @@ export const PICODE_SESSIONS_CONTAINER_ID = 'workbench.view.picodeSessions';
 export const PICODE_SESSIONS_VIEW_ID = 'workbench.view.picodeSessions.list';
 /** Whether the pages under "More" are in sight. */
 const MORE_OPEN_KEY = 'picode.sessions.moreOpen';
+/** From this width on, the menu and the conversations stand side by side; under it, one over the other. */
+const TWO_COLUMNS_WIDTH = 360;
 
 class PicodeAgentSessionsView extends ViewPane {
 
@@ -132,9 +134,13 @@ class PicodeAgentSessionsView extends ViewPane {
 	protected override renderBody(parent: HTMLElement): void {
 		super.renderBody(parent);
 		const root = append(parent, $('.picode-sessions'));
+		// The menu and the conversations: two columns, or one when there is no room (`layoutBody`).
+		const columns = append(root, $('.picode-sessions-columns'));
+		const menu = append(columns, $('.picode-sessions-menu'));
+		const conversations = append(columns, $('.picode-sessions-conversations'));
 
 		// The top: a new session as the column's one button, then rows of text, never bare icons.
-		const actions = append(root, $('.picode-sessions-actions'));
+		const actions = append(menu, $('.picode-sessions-actions'));
 		const createNewChat = () => this.commandService.executeCommand(ACTION_ID_NEW_CHAT);
 		const row = (parent: HTMLElement, icon: ThemeIcon, label: string, run: () => unknown, shortcutOf?: string) => {
 			const button = append(parent, $('button.picode-sessions-row', { type: 'button' }));
@@ -154,7 +160,7 @@ class PicodeAgentSessionsView extends ViewPane {
 		row(actions, PICODE_AGENT_SEARCH_ICON, localize('picode.sessions.search', "Search"), () => this.commandService.executeCommand(PICODE_AGENT_SEARCH_COMMAND_ID), PICODE_AGENT_SEARCH_COMMAND_ID);
 
 		// The pages. The row of the one on screen is marked, the way the open conversation is.
-		const pages = append(root, $('.picode-sessions-pages'));
+		const pages = append(menu, $('.picode-sessions-pages'));
 		const pageRows = new Map<string, HTMLElement>();
 		const page = (parent: HTMLElement, icon: ThemeIcon, label: string, command: string, inputId: string) =>
 			pageRows.set(inputId, row(parent, icon, label, () => this.commandService.executeCommand(command)));
@@ -190,16 +196,16 @@ class PicodeAgentSessionsView extends ViewPane {
 		paintPage();
 		this._register(this.editorService.onDidVisibleEditorsChange(paintPage));
 
-		// Drafts and the workspace's projects sit right under the top actions, compact and folded to a
-		// line when they have nothing to show: the conversations below keep the room that is left.
-		const inboxHost = append(root, $('.picode-sessions-inbox'));
+		// The projects close the menu, since picking one narrows the conversations; what waits for the
+		// person and the drafts open the conversations. Both are compact and fold to a line.
+		const inboxHost = append(conversations, $('.picode-sessions-inbox'));
 		const inbox = this._register(this.instantiationService.createInstance(PicodeAgentInbox, inboxHost));
-		const projectsHost = append(root, $('.picode-sessions-projects'));
+		const projectsHost = append(menu, $('.picode-sessions-projects'));
 		const projects = this._register(this.instantiationService.createInstance(PicodeAgentProjects, projectsHost));
 
 		// Then the conversations: their heading with its tools, the project the list is narrowed to,
 		// and the list itself, which takes whatever the column has left and scrolls on its own.
-		const toolbarRow = append(root, $('.picode-sessions-toolbar-row'));
+		const toolbarRow = append(conversations, $('.picode-sessions-toolbar-row'));
 		append(toolbarRow, $('span.picode-sessions-heading')).textContent = localize('picode.sessions.conversations', "Conversations");
 		const toolbarContainer = append(toolbarRow, $('.picode-sessions-toolbar'));
 		const toolbar = this._register(this.instantiationService.createInstance(MenuWorkbenchToolBar, toolbarContainer, MenuId.AgentSessionsToolbar, {
@@ -241,10 +247,10 @@ class PicodeAgentSessionsView extends ViewPane {
 			notifyResults: count => baseFilter.notifyResults?.(count),
 		};
 
-		const filterRow = append(root, $('.picode-sessions-filter'));
+		const filterRow = append(conversations, $('.picode-sessions-filter'));
 		filterRow.style.display = 'none';
 
-		const listContainer = append(root, $('.picode-sessions-list'));
+		const listContainer = append(conversations, $('.picode-sessions-list'));
 
 		/** The chip of the project the list is narrowed to, with the click that shows them all again. */
 		const filterRowDisposables = this._register(new DisposableStore());
@@ -445,20 +451,22 @@ class PicodeAgentSessionsView extends ViewPane {
 		if (!root || !list) {
 			return;
 		}
+		root.classList.toggle('two-columns', width >= TWO_COLUMNS_WIDTH);
 		// The column's flex layout already gave the list whatever the blocks above it leave, so its own
 		// box is the room to fill: nothing gets counted twice and the order of those blocks is free.
-		let room = list.getBoundingClientRect().height;
+		const box = list.getBoundingClientRect();
+		let room = box.height;
 		if (room === 0) {
 			// Not laid out yet: fall back to the column's height minus everything else in it.
 			let reserved = 0;
-			for (const child of Array.from(root.children)) {
+			for (const child of Array.from(root.querySelectorAll('.picode-sessions-columns > * > *, .picode-sessions-footer'))) {
 				if (child !== list) {
 					reserved += (child as HTMLElement).getBoundingClientRect().height;
 				}
 			}
 			room = Math.max(0, height - reserved);
 		}
-		this.control?.layout(Math.max(0, room), width);
+		this.control?.layout(Math.max(0, room), box.width || width);
 	}
 
 	override focus(): void {

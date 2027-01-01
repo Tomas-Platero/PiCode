@@ -26,6 +26,63 @@
 	height: 100%;
 }
 
+/* With little room everything stacks: the menu, what waits, the projects and the conversations. */
+.picode-sessions-columns {
+	display: flex;
+	flex: 1 1 0;
+	flex-direction: column;
+	min-height: 0;
+}
+
+.picode-sessions-menu,
+.picode-sessions-conversations {
+	display: contents;
+}
+
+.picode-sessions-inbox {
+	order: 1;
+}
+
+.picode-sessions-projects {
+	order: 2;
+}
+
+.picode-sessions-toolbar-row,
+.picode-sessions-filter,
+.picode-sessions-list {
+	order: 3;
+}
+
+/* With room, the menu on the left and the conversations beside it, each with the full height. */
+.picode-sessions.two-columns .picode-sessions-columns {
+	flex-direction: row;
+}
+
+.picode-sessions.two-columns :is(.picode-sessions-menu, .picode-sessions-conversations) {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	min-height: 0;
+}
+
+.picode-sessions.two-columns .picode-sessions-menu {
+	flex: 0 0 clamp(156px, 40%, 200px);
+	border-right: 1px solid color-mix(in srgb, var(--vscode-foreground) 8%, transparent);
+}
+
+.picode-sessions.two-columns .picode-sessions-conversations {
+	flex: 1 1 0;
+}
+
+/* A menu with the whole height has nothing to fold. */
+.picode-sessions.two-columns .picode-sessions-row[aria-expanded] {
+	display: none;
+}
+
+.picode-sessions.two-columns .picode-sessions-more .picode-sessions-row:not(.active) {
+	display: flex;
+}
+
 .picode-sessions-actions,
 .picode-sessions-pages {
 	display: flex;

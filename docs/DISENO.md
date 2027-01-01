@@ -337,10 +337,12 @@ sidebar on the left), whatever the Agent layout remembered.
 
 > *"a la sidebar de la izq en modo agente hay que darle mejor diseño, revisa como lo tiene hermes o otros cli"*
 
-What was wrong: nine links at the same weight, four kinds of heading, and two-line conversations that left room for six.
+**Two columns** (2027-01-01, *"me gustaría que estuviese el menú y las sesiones separadas verticalmente, no se explicarme, en 2 columnas ¿probamos?"*): the menu on the left, with *Projects* at its end because picking one narrows the conversations, and beside it *Needs attention*, *Drafts* and *Conversations* with the full height. The account stays along the foot of both. In two columns nothing folds under *More*: every page is in sight. Under 360 px of width there is no room for both and they stack in one column, as described below. A new Agent layout starts at 420 px (or 29 % of a small window); whoever already had a width keeps it. `layoutBody` puts the `two-columns` class and `picodeAgentLayout.css` does the rest.
+
+What was wrong with the first one: nine links at the same weight, four kinds of heading, and two-line conversations that left room for six.
 
 - **One button.** *New session* is the only row drawn as a button, with its shortcut; *Search* goes under it, with its own.
-- **Pages by use.** *Changes*, *Artifacts*, *Connectors* and *Customization* are always in sight. *Extensions*, *Memory* and *Control panel* fold under *More*, which remembers how it was left. The row of the page on screen is marked, even if *More* is folded.
+- **Pages by use** (in one column). *Changes*, *Artifacts*, *Connectors* and *Customization* are always in sight. *Extensions*, *Memory* and *Control panel* fold under *More*, which remembers how it was left. The row of the page on screen is marked, even if *More* is folded.
 - **One heading** for *Needs attention*, *Drafts*, *Projects* and *Conversations*: small, quiet, with its count beside it. Only *Needs attention* has colour. The arrow that folds a section shows under the pointer.
 - **One line per conversation** (34 px): its name, and its age at the end. A dot only when there is something: blue if unread, amber if it waits for the person, the loader while it works, with what it is doing. The branch is an icon with its card; the changed lines need a column of more than 300 px.
 - **Everything starts on the same line:** 8 px, a 16 px icon, 8 px, the text. What is on screen, page or conversation, wears the accent with a fine ring.

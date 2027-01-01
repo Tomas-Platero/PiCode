@@ -127,8 +127,8 @@ const SAVED_PANEL_POSITION_KEY = 'picode.layout.editorPanelPosition';
 /** Whether the bottom panel was open in the Editor layout: the Agent layout uses it for the chat and always shows it. */
 const SAVED_PANEL_VISIBLE_KEY = 'picode.layout.editorPanelVisible';
 
-/** The sessions column's width when the Agent layout starts. */
-const AGENT_SESSIONS_WIDTH = 260;
+/** The sessions column's width when the Agent layout starts: the menu and the conversations side by side. */
+const AGENT_SESSIONS_WIDTH = 420;
 
 /** The review side bar's width when the Agent layout is first arranged: one column, with only Status in it. */
 const AGENT_REVIEW_WIDTH = 320;
@@ -514,7 +514,7 @@ class PicodeLayoutContribution extends Disposable implements IWorkbenchContribut
 	 */
 	private sizeColumns(resetSides = false): void {
 		const { width } = this.layoutService.mainContainerDimension;
-		const sessions = resetSides ? Math.min(AGENT_SESSIONS_WIDTH, Math.round(width * 0.22)) : this.layoutService.getSize(Parts.AUXILIARYBAR_PART).width;
+		const sessions = resetSides ? Math.min(AGENT_SESSIONS_WIDTH, Math.round(width * 0.29)) : this.layoutService.getSize(Parts.AUXILIARYBAR_PART).width;
 		const review = resetSides ? Math.min(AGENT_REVIEW_WIDTH, Math.round(width * 0.33)) : this.layoutService.getSize(Parts.SIDEBAR_PART).width;
 		const rest = width - sessions - review;
 		const chat = this.editorService.visibleEditors.length === 0 ? rest : Math.round(rest * AGENT_CHAT_SHARE_WITH_EDITOR);
