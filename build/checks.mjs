@@ -557,6 +557,7 @@ import { pathToFileURL } from 'node:url';
 		walk(contrib);
 		// The start-up modules are plain Node too; only those written for `node:test` are picked up.
 		walk(path.join(root, 'src', 'vs', 'code', 'electron-main', 'test'));
+		walk(path.join(root, 'src', 'vs', 'platform', 'browserView', 'test'));
 		files.sort();
 		let failed = false;
 		for (const full of files) {

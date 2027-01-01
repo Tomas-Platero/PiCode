@@ -31,6 +31,8 @@ import { IActionViewItem } from '../../../../base/browser/ui/actionbar/actionbar
 import { IActionViewItemOptions } from '../../../../base/browser/ui/actionbar/actionViewItems.js';
 
 export const CONTEXT_BROWSER_FOCUSED = new RawContextKey<boolean>('browserFocused', true, localize('browser.editorFocused', "Whether the browser editor is focused"));
+/** PiCode: the tab is a private sign-in, so nothing of it can go to a chat. */
+export const CONTEXT_BROWSER_IS_PRIVATE = new RawContextKey<boolean>('browserIsPrivate', false, localize('picodeBrowserIsPrivate', "Whether the browser tab is a private sign-in"));
 export const CONTEXT_BROWSER_HAS_URL = new RawContextKey<boolean>('browserHasUrl', false, localize('browser.hasUrl', "Whether the browser has a URL loaded"));
 export const CONTEXT_BROWSER_HAS_ERROR = new RawContextKey<boolean>('browserHasError', false, localize('browser.hasError', "Whether the browser has a load error"));
 

@@ -929,5 +929,9 @@
 	"Skill saved: {0}": "技能已保存：{0}",
 	"The skill was not saved": "技能没有保存",
 	"$(edit) Open the skill": "$(edit) 打开技能",
-	"There is nothing to learn from yet. Do the task in this chat first, or write what PiCode should learn after `/learn`.": "这里还没有可以学的内容。请先在这个聊天里完成任务，或在 `/learn` 后面写下要 PiCode 学什么。"
+	"There is nothing to learn from yet. Do the task in this chat first, or write what PiCode should learn after `/learn`.": "这里还没有可以学的内容。请先在这个聊天里完成任务，或在 `/learn` 后面写下要 PiCode 学什么。",
+	"Sign in to {0}? It opens in a private tab that PiCode can't see.": "要登录 {0} 吗？页面会在 PiCode 看不到的私密标签页中打开。",
+	"Waiting for you to sign in…": "正在等待你登录…",
+	"You signed in to {0} privately": "你已私密登录 {0}",
+	"Not signed in to {0}": "未登录 {0}"
 }

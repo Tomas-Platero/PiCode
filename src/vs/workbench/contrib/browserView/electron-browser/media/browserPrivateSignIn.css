@@ -1,0 +1,82 @@
+/*---------------------------------------------------------------------------------------------
+ *  Copyright (c) PiCode. All rights reserved.
+ *  Licensed under the MIT License. See License.txt in the project root for license information.
+ *--------------------------------------------------------------------------------------------*/
+
+/* PiCode: the bar over a private sign-in tab. */
+
+.picode-private-signin {
+	--picode-signin-tint: var(--vscode-button-background);
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	margin: 6px 8px 8px;
+	padding: 8px 10px 8px 12px;
+	border: 1px solid color-mix(in srgb, var(--picode-signin-tint) 45%, transparent);
+	border-radius: 10px;
+	background: color-mix(in srgb, var(--picode-signin-tint) 14%, var(--vscode-editor-background));
+	color: var(--vscode-foreground);
+	font-size: 12px;
+}
+
+.picode-private-signin[hidden] {
+	display: none;
+}
+
+.picode-private-signin.warning {
+	--picode-signin-tint: var(--vscode-editorWarning-foreground);
+}
+
+.picode-private-signin-icon {
+	flex: none;
+	font-size: 16px;
+	color: var(--picode-signin-tint);
+}
+
+.picode-private-signin-text {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+}
+
+/* The whole address is always readable: its end is what tells a website from an imitation. */
+.picode-private-signin-text strong {
+	font-size: 13px;
+	overflow-wrap: anywhere;
+}
+
+.picode-private-signin-text span {
+	opacity: 0.8;
+}
+
+.picode-private-signin-button {
+	flex: none;
+	height: 28px;
+	padding: 0 14px;
+	border: 1px solid color-mix(in srgb, var(--vscode-foreground) 18%, transparent);
+	border-radius: 8px;
+	background: transparent;
+	color: inherit;
+	cursor: pointer;
+}
+
+.picode-private-signin-button:hover {
+	background: var(--vscode-toolbar-hoverBackground);
+}
+
+.picode-private-signin-button:focus-visible {
+	outline: 1px solid var(--vscode-focusBorder);
+	outline-offset: 1px;
+}
+
+.picode-private-signin-button.primary {
+	border-color: transparent;
+	background: var(--vscode-button-background);
+	color: var(--vscode-button-foreground);
+}
+
+.picode-private-signin-button.primary:hover {
+	background: var(--vscode-button-hoverBackground);
+}

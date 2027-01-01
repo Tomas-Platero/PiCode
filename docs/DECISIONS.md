@@ -2871,3 +2871,17 @@ sign-ins are never read, and what Gentle AI manages in those programs isn't offe
 **Alternatives.** Deleting `_` when an install starts loses the only good copy. Moving it to `%APPDATA%` can fail when PiCode is on another disk, and leaves the person to put it back by hand.
 
 **Consequences.** Recovered copies take up space until someone deletes them. Because only what is missing is copied, two different `settings.json` are not merged: the current one stays. `build/win32/update-data.test.mjs` runs the installer's real code on every state an interrupted update can leave.
+
+## ADR-070 — A private sign-in takes the whole browser away from the agent
+
+**Date:** 2027-01-01 · **Status:** accepted, waiting for an independent review and the owner's yes to go out
+
+> *"Constrúyelo"*
+
+**Context.** Anything typed in a page the agent can reach can be read by it: the page's text, its code, its requests, a screenshot. Hiding the password from the chat changes nothing. Detail: [`INICIOS-DE-SESION.md`](INICIOS-DE-SESION.md).
+
+**Decision.** The person signs in by hand in a fresh tab, and while it is open the agent has no browser: not that tab, nor its other pages, nor new ones. This is enforced in the main process, where the agent's connection is served, not in the tool that asks. If the tab can't be prepared, everything goes back as it was.
+
+**Alternatives.** Withholding only the sign-in tab leaves the agent with other pages and workers of the same website, which share its session. Filling the password for the person needs a password manager and its permissions; it can be added on top.
+
+**Consequences.** The agent's other browser work stops for that while. Once signed in, the agent acts as the person on that website, so its permissions still matter, and *Settings* offers *Sign out*.

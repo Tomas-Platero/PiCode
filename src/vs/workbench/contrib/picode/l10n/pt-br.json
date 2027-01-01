@@ -4530,5 +4530,18 @@
 	"picodeUpdLast": "Última verificação: {0}",
 	"picodeUpdModeStart": "O PiCode procura uma versão nova sempre que é aberto.",
 	"picodeUpdModeManual": "O PiCode só procura uma versão nova quando você pede.",
-	"picodeUpdModeOff": "O PiCode fica nesta versão. Você ainda pode atualizar o agente e as extensões aqui."
+	"picodeUpdModeOff": "O PiCode fica nesta versão. Você ainda pode atualizar o agente e as extensões aqui.",
+	"picodePrivateSignInTab": "Login privado",
+	"picodePrivateSignInTitle": "Entrando em {0}",
+	"picodePrivateSignInUnprotected": "Esta página não tem conexão segura: outras pessoas na sua rede poderiam ler sua senha.",
+	"picodePrivateSignInDetail": "O PiCode não consegue ver esta página. Clique em Concluído quando tiver entrado.",
+	"picodeSignedInSites": "Sites em que você entrou",
+	"picodeSignedInSitesNone": "Nenhum por enquanto",
+	"picodeSignedInSitesNoneDesc": "Quando o PiCode precisa que você entre em um site, você faz isso em uma aba privada que ele não consegue ver. Depois, o site aparece aqui.",
+	"picodeSignedInSiteKept": "O PiCode pode usar sua conta nesse site até você sair dela.",
+	"picodeSignedInSiteChat": "O PiCode pode usar sua conta nesse site a partir desse chat, até você fechar o PiCode.",
+	"picodeBrowserIsPrivate": "Se a aba do navegador é um login privado",
+	"picodePrivateSignInCancel": "Cancelar",
+	"picodePrivateSignInDone": "Concluído",
+	"picodeSignedInSiteSignOut": "Sair"
 }

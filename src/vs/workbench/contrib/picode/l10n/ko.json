@@ -4530,5 +4530,18 @@
 	"picodeUpdLast": "마지막 확인: {0}",
 	"picodeUpdModeStart": "PiCode를 열 때마다 새 버전을 확인해요.",
 	"picodeUpdModeManual": "직접 요청할 때만 새 버전을 확인해요.",
-	"picodeUpdModeOff": "PiCode는 지금 버전을 유지해요. 에이전트와 확장 프로그램은 여기에서 계속 업데이트할 수 있어요."
+	"picodeUpdModeOff": "PiCode는 지금 버전을 유지해요. 에이전트와 확장 프로그램은 여기에서 계속 업데이트할 수 있어요.",
+	"picodePrivateSignInTab": "비공개 로그인",
+	"picodePrivateSignInTitle": "{0}에 로그인하는 중",
+	"picodePrivateSignInUnprotected": "이 페이지는 보안 연결이 아니에요. 같은 네트워크의 다른 사람이 비밀번호를 볼 수 있어요.",
+	"picodePrivateSignInDetail": "PiCode는 이 페이지를 볼 수 없어요. 로그인했으면 완료를 누르세요.",
+	"picodeSignedInSites": "로그인한 웹사이트",
+	"picodeSignedInSitesNone": "아직 없어요",
+	"picodeSignedInSitesNoneDesc": "PiCode에서 웹사이트 로그인이 필요하면 PiCode가 볼 수 없는 비공개 탭에서 직접 로그인해요. 로그인한 사이트는 여기에 표시돼요.",
+	"picodeSignedInSiteKept": "로그아웃할 때까지 PiCode가 그 사이트의 계정을 사용할 수 있어요.",
+	"picodeSignedInSiteChat": "PiCode를 닫을 때까지 해당 채팅에서 그 사이트의 계정을 사용할 수 있어요.",
+	"picodeBrowserIsPrivate": "브라우저 탭이 비공개 로그인인지 여부",
+	"picodePrivateSignInCancel": "취소",
+	"picodePrivateSignInDone": "완료",
+	"picodeSignedInSiteSignOut": "로그아웃"
 }

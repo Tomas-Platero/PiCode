@@ -929,5 +929,9 @@
 	"🤖 Answers": "🤖 Answers",
 	"🧠 Model": "🧠 Model",
 	"🧠 Thinking set to **{0}**.": "🧠 Thinking set to **{0}**.",
-	"🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.": "🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}."
+	"🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.": "🧠 Thinking: **{0}**. Choose one with `/thinking <level>`: {1}.",
+	"Sign in to {0}? It opens in a private tab that PiCode can't see.": "Sign in to {0}? It opens in a private tab that PiCode can't see.",
+	"Waiting for you to sign in…": "Waiting for you to sign in…",
+	"You signed in to {0} privately": "You signed in to {0} privately",
+	"Not signed in to {0}": "Not signed in to {0}"
 }

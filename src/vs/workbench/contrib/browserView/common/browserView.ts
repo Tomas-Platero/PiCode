@@ -239,6 +239,9 @@ export interface IBrowserViewWorkbenchCreateOptions {
 export interface IBrowserViewWorkbenchService {
 	readonly _serviceBrand: undefined;
 
+	/** PiCode: private sign-ins and the websites signed in to with them; not available on the web. */
+	readonly privateSignIn?: Pick<IBrowserViewService, 'beginPrivateSignIn' | 'endPrivateSignIn' | 'getSignedInSites' | 'signOut' | 'onDidChangeSignedInSites'>;
+
 	/** Returns true if the remote proxy is enabled; i.e. we are in a remote workspace and the setting is enabled. */
 	willUseRemoteProxy(): boolean;
 
@@ -381,6 +384,8 @@ export interface IBrowserViewModel extends IDisposable {
 	readonly history: BrowserHistoryStore;
 	readonly permissions: BrowserPermissionStore;
 	readonly sharingState: BrowserViewSharingState;
+	/** PiCode: a private sign-in tab, which no agent can see. */
+	readonly isPrivate: boolean;
 	readonly isRemoteSession: boolean;
 	readonly zoomFactor: number;
 	readonly canZoomIn: boolean;
@@ -461,6 +466,7 @@ export class BrowserViewModel extends Disposable implements IBrowserViewModel {
 	private _isEphemeral: boolean = false;
 	private _zoomHost: string | undefined = undefined;
 	private _sharedWithAgent: boolean = false;
+	readonly isPrivate: boolean;
 	private _browserZoomIndex: number = browserZoomDefaultIndex;
 	private _elementSelectionState: IBrowserElementSelectionState = { active: false, options: {} };
 	private _isAreaSelectionActive: boolean = false;
@@ -519,6 +525,7 @@ export class BrowserViewModel extends Disposable implements IBrowserViewModel {
 		this._elementSelectionState = initialState.elementSelectionState;
 		this._isAreaSelectionActive = initialState.isAreaSelectionActive;
 		this._device = initialState.device;
+		this.isPrivate = initialState.isPrivate;
 		this._sharedWithAgent = initialState.audiences.some(audience => audience.type === 'agent');
 		this._isEphemeral = this._storageScope === BrowserViewStorageScope.Ephemeral;
 		this._zoomHost = parseZoomHost(this._url);
@@ -655,7 +662,7 @@ export class BrowserViewModel extends Disposable implements IBrowserViewModel {
 	get storageScope(): BrowserViewStorageScope { return this._storageScope; }
 	get isRemoteSession(): boolean { return this._isRemoteSession; }
 	get sharingState(): BrowserViewSharingState {
-		if (!this.browserViewWorkbenchService.isSharingAvailable) {
+		if (this.isPrivate || !this.browserViewWorkbenchService.isSharingAvailable) {
 			return BrowserViewSharingState.Unavailable;
 		}
 		return this._sharedWithAgent ? BrowserViewSharingState.Shared : BrowserViewSharingState.NotShared;

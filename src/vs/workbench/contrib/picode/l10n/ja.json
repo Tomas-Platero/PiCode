@@ -4530,5 +4530,18 @@
 	"picodeUpdLast": "最終確認: {0}",
 	"picodeUpdModeStart": "PiCode を開くたびに新しいバージョンを確認します。",
 	"picodeUpdModeManual": "新しいバージョンの確認は、自分で操作したときだけ行います。",
-	"picodeUpdModeOff": "PiCode はこのバージョンのままです。エージェントと拡張機能は、ここから更新できます。"
+	"picodeUpdModeOff": "PiCode はこのバージョンのままです。エージェントと拡張機能は、ここから更新できます。",
+	"picodePrivateSignInTab": "プライベートサインイン",
+	"picodePrivateSignInTitle": "{0} にサインイン中",
+	"picodePrivateSignInUnprotected": "このページは安全に接続されていません。同じネットワークのほかの人にパスワードを読まれるおそれがあります。",
+	"picodePrivateSignInDetail": "PiCode はこのページを見られません。サインインできたら「完了」を押してください。",
+	"picodeSignedInSites": "サインイン済みのウェブサイト",
+	"picodeSignedInSitesNone": "まだありません",
+	"picodeSignedInSitesNoneDesc": "ウェブサイトへのサインインが必要なときは、PiCode から見えないプライベートタブで行います。サインインしたサイトはここに表示されます。",
+	"picodeSignedInSiteKept": "サインアウトするまで、PiCode はそのサイトのアカウントを使えます。",
+	"picodeSignedInSiteChat": "PiCode を閉じるまで、そのチャットからサイトのアカウントを使えます。",
+	"picodeBrowserIsPrivate": "ブラウザーのタブがプライベートサインインかどうか",
+	"picodePrivateSignInCancel": "キャンセル",
+	"picodePrivateSignInDone": "完了",
+	"picodeSignedInSiteSignOut": "サインアウト"
 }

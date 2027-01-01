@@ -929,5 +929,9 @@
 	"Skill saved: {0}": "Skill uložen: {0}",
 	"The skill was not saved": "Skill se neuložil",
 	"$(edit) Open the skill": "$(edit) Otevřít skill",
-	"There is nothing to learn from yet. Do the task in this chat first, or write what PiCode should learn after `/learn`.": "Zatím se tu není co učit. Nejdřív v tomto chatu udělejte daný úkol, nebo za `/learn` napište, co se má PiCode naučit."
+	"There is nothing to learn from yet. Do the task in this chat first, or write what PiCode should learn after `/learn`.": "Zatím se tu není co učit. Nejdřív v tomto chatu udělejte daný úkol, nebo za `/learn` napište, co se má PiCode naučit.",
+	"Sign in to {0}? It opens in a private tab that PiCode can't see.": "Přihlásit se k {0}? Otevře se na soukromé kartě, kterou PiCode nevidí.",
+	"Waiting for you to sign in…": "Čeká se na vaše přihlášení…",
+	"You signed in to {0} privately": "Soukromě jste se přihlásili k {0}",
+	"Not signed in to {0}": "Nepřihlášeno k {0}"
 }

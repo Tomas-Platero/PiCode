@@ -929,5 +929,9 @@
 	"Skill saved: {0}": "Skill salvata: {0}",
 	"The skill was not saved": "La skill non è stata salvata",
 	"$(edit) Open the skill": "$(edit) Apri la skill",
-	"There is nothing to learn from yet. Do the task in this chat first, or write what PiCode should learn after `/learn`.": "Qui non c’è ancora nulla da imparare. Svolgi prima l’attività in questa chat, oppure scrivi dopo `/learn` che cosa deve imparare PiCode."
+	"There is nothing to learn from yet. Do the task in this chat first, or write what PiCode should learn after `/learn`.": "Qui non c’è ancora nulla da imparare. Svolgi prima l’attività in questa chat, oppure scrivi dopo `/learn` che cosa deve imparare PiCode.",
+	"Sign in to {0}? It opens in a private tab that PiCode can't see.": "Accedere a {0}? Si apre in una scheda privata che PiCode non può vedere.",
+	"Waiting for you to sign in…": "In attesa del tuo accesso…",
+	"You signed in to {0} privately": "Hai effettuato l'accesso a {0} in privato",
+	"Not signed in to {0}": "Accesso a {0} non effettuato"
 }

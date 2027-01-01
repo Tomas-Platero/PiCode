@@ -57,6 +57,20 @@ export class BrowserViewGroup extends Disposable implements ICDPBrowserTarget, I
 	) {
 		super();
 
+		this._register(this.browserViewMainService.onDidChangePrivateSignIn(() => {
+			if (!this._isActive || this.filter.audience === undefined) {
+				return;
+			}
+			for (const id of this.viewAudienceListeners.keys()) {
+				const view = this.browserViewMainService.tryGetBrowserView(id);
+				if (view) {
+					void this._reconcileView(view).catch(error => {
+						this.logService.error(`[BrowserViewGroup] Failed to reconcile view ${view.id}`, error);
+					});
+				}
+			}
+		}));
+
 		this._register(this.browserViewMainService.onDidCreateBrowserView(({ info }) => {
 			if (info.hostWindowId !== this.targetContext.hostWindowId) {
 				return;
@@ -119,12 +133,20 @@ export class BrowserViewGroup extends Disposable implements ICDPBrowserTarget, I
 	}
 
 	private async _reconcileView(view: BrowserView): Promise<void> {
-		const matches = matchesBrowserViewGroupFilter(view.id, view.audiences, this.filter);
+		const matches = !this._isShutOut(view) && matchesBrowserViewGroupFilter(view.id, view.audiences, this.filter);
 		if (matches) {
 			await this.addView(view.id);
 		} else {
 			await this.removeView(view.id);
 		}
+	}
+
+	/**
+	 * PiCode: a private tab is never in a group, and while there is one no agent has any page: from
+	 * another page of the same site, or through the browser itself, it could reach the sign-in.
+	 */
+	private _isShutOut(view: BrowserView): boolean {
+		return view.isPrivate || (this.filter.audience !== undefined && this.browserViewMainService.isPrivateSignInActive);
 	}
 
 	/**
@@ -158,6 +180,9 @@ export class BrowserViewGroup extends Disposable implements ICDPBrowserTarget, I
 		if (!view) {
 			throw new Error(`Browser view ${viewId} not found`);
 		}
+		if (this._isShutOut(view)) {
+			throw new Error('The browser is unavailable while the user signs in to a website privately.');
+		}
 		this.views.set(view.id, view);
 		this.knownContextIds.add(view.session.id);
 
@@ -186,12 +211,17 @@ export class BrowserViewGroup extends Disposable implements ICDPBrowserTarget, I
 		this.debugger.registerTarget(target);
 
 		// Register sub-targets of the view
+		// PiCode: they leave with the view. A worker or a frame left behind would keep a way into
+		// the website after the page stops being shared or while the person signs in.
+		const registerSubTarget = (targetInfo: CDPTargetInfo) => {
+			const subTarget = new BrowserViewCDPTarget(view, targetInfo);
+			store.add(subTarget);
+			this.debugger.registerTarget(subTarget);
+		};
 		for (const targetInfo of view.debugger.knownTargets.values()) {
-			this.debugger.registerTarget(new BrowserViewCDPTarget(view, targetInfo));
+			registerSubTarget(targetInfo);
 		}
-		store.add(view.debugger.onTargetDiscovered(targetInfo => {
-			this.debugger.registerTarget(new BrowserViewCDPTarget(view, targetInfo));
-		}));
+		store.add(view.debugger.onTargetDiscovered(registerSubTarget));
 
 		// Some sessions won't go through the proxy -- e.g. when auto-attaching to workers.
 		// So we let the proxy know that the session exists, and it decides whether it cares about it.
@@ -276,6 +306,9 @@ export class BrowserViewGroup extends Disposable implements ICDPBrowserTarget, I
 	async createTarget(url: string, browserContextId?: string): Promise<ICDPTarget> {
 		if (browserContextId && !this.knownContextIds.has(browserContextId)) {
 			throw new Error(`Unknown browser context ${browserContextId}`);
+		}
+		if (this.filter.audience !== undefined && this.browserViewMainService.isPrivateSignInActive) {
+			throw new Error('The browser is unavailable while the user signs in to a website privately.');
 		}
 
 		const target = await this.browserViewMainService.createTarget(url, {

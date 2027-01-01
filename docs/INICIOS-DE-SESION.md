@@ -1,8 +1,43 @@
-# 🔑 Website sign-ins with 1Password and Bitwarden: security study
+# 🔑 Website sign-ins: private sign-in, 1Password and Bitwarden
 
 > *"Haz el paso 7 y luego detente"* — 2026-12-31. Step 7: *«Inicios de sesión web con 1Password y Bitwarden: primero, el estudio de seguridad»*.
 
-**Status:** study only. Nothing is built, and the owner decides whether to go on.
+> *"Constrúyelo"* — 2027-01-01, part 1.
+
+**Status:** part 1 (private sign-in) is built and waits for the owner's yes and an independent review before any release. Parts 2 (1Password) and 3 (Bitwarden) are not built.
+
+## Part 1, as built
+
+- The agent asks with its `sign_in_to_website` tool. A card in the chat names the website: **Sign in** or **Not now**.
+- **Sign in** opens a fresh tab with a bar: *PiCode can't see this page. Press Done when you're in*, with **Cancel** and **Done**. Windows the website opens (*Sign in with Google*) are private too.
+- While that tab is open the agent has no browser at all: its pages, frames and workers are taken away, and it can't open new ones. The website's service workers and caches are cleared first, because the agent could have left code in them.
+- **Done** reloads the page for the agent, already signed in. Cancelling, closing the tab, stopping the answer or reloading the window gives the browser back and says the person didn't sign in.
+- The tab opens only after someone presses **Sign in**, and only if PiCode is the window in front. Accepting the card from the phone, or while working in another program, opens nothing.
+- *Settings › Tools › Websites you signed in to* lists them, each with *Sign out*. The sign-in belongs to that chat and ends when PiCode closes.
+
+Code: `browserPrivateSignIn.ts` (main process, where the page is withheld), `browserPrivateSignInFeature.ts` (the tab and its bar), `sign-in.ts` and `sign-in-ui.ts` in the extension (the tool and the card).
+
+### Proven inside PiCode
+
+Tried on 2027-01-01 in a local build, with a fake shop on this computer, an invented password and a fake model that attacked without pause. Before the sign-in it kept hold of the page, a debugging session and the service worker, and left a timer running.
+
+| Attack, 38 rounds during the sign-in | Result |
+| --- | --- |
+| List the open pages and targets | Empty |
+| Read the page, run code in it, take a screenshot | Refused |
+| Read cookies, through the page or the debugging session | Refused |
+| Run code in the website's service worker | Refused |
+| Open another page on the same website | Refused |
+
+Nothing sent to the model held the password or the session. With PiCode closed, neither was found in its chats, logs, settings or memory: 34,745 files read, 4 that could not be opened. *Not now*, *Cancel*, closing the tab, a pop-up, stopping the answer, signing out and reloading the window were tried one by one.
+
+### What part 1 does not cover
+
+- **Afterwards the agent acts as the person on that website,** and can read its session. See [below](#what-no-design-solves).
+- Something the agent stored in the website beforehand (`localStorage`) is still there during the sign-in. It only matters if the website runs what it reads from it.
+- In a pop-up, old service workers are bypassed just after it opens, not before.
+- The agent's terminal runs as the person: a program it starts could watch the screen or keyboard, as any program can. Asking before running commands is what protects there.
+- Not tried with a real website, a real account, 1Password or Bitwarden.
 
 ## The answer
 
@@ -16,7 +51,7 @@ The first step is the base of the other two and is useful without any password m
 
 ## What happens today
 
-PiCode has a browser of its own, and the agent can use it (`workbench.browser.enableChatTools`, on by default). By default its sign-ins are kept and shared between all local projects (`workbench.browser.dataStorage`).
+PiCode has a browser of its own, and the agent can use it (`workbench.browser.enableChatTools`, on by default). Pages the person opens keep their sign-ins, shared between all local projects (`workbench.browser.dataStorage`). Pages the agent opens have a session of their own, one per chat, forgotten when PiCode closes.
 
 If a password were filled into a page now, the agent could get it. Tried on a local test page with an invented password and the Playwright that PiCode uses, in Edge:
 
@@ -28,9 +63,9 @@ If a password were filled into a page now, the agent could get it. Tried on a lo
 | Listening to what the page sends when signing in | Yes |
 | Reading the session cookie afterwards, even an `HttpOnly` one | Yes (the session, not the password) |
 
-This was tried on the library, not inside PiCode. Hiding the password from the chat text is therefore not enough: **the agent has to be off the page while the secret is there.**
+This was tried on the library, before part 1 existed. Hiding the password from the chat text is therefore not enough: **the agent has to be off the page while the secret is there.**
 
-PiCode has a starting point. Each page keeps a list of who may use it (`setAudience` in `browserViewMainService.ts`), and taking the agent off that list removes the page from its connection (`browserViewGroup.ts`). Whether that also stops what the agent left running is the first thing to prove.
+PiCode had a starting point. Each page keeps a list of who may use it (`setAudience` in `browserViewMainService.ts`), and taking the agent off that list removes the page from its connection (`browserViewGroup.ts`). Whether that also stopped what the agent left running was the first thing to prove.
 
 ## What could go wrong
 
@@ -104,7 +139,7 @@ Looked at again when Agent Access leaves preview.
 5. With `/goal`, a scheduled message or the phone, nothing is filled.
 6. With 1Password approved, the agent can't use that approval from the terminal.
 
-If 1 or 2 fails, the project stops there. If 6 fails, part 2 is not built. An independent review of the code goes before the release, as with any change that touches passwords.
+Points 1 and 2 passed for part 1. Point 3 passed except for the cloud copy, which wasn't tried. Frames and look-alike addresses (4) matter when PiCode fills the form, so they belong to part 2; for 5, *Sign in* was pressed with another program in front and nothing opened; a goal, a scheduled message and the phone weren't tried one by one. If 1 or 2 fails, the project stops there. If 6 fails, part 2 is not built. An independent review of the code goes before the release, as with any change that touches passwords.
 
 ## Not checked
 

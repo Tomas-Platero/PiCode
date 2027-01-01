@@ -80,7 +80,7 @@ export class MainThreadBrowsers extends Disposable implements MainThreadBrowsers
 	private async _syncActiveBrowserTab(): Promise<void> {
 		const active = this.editorService.activeEditorPane?.input;
 		let activeId: string | undefined;
-		if (active instanceof BrowserEditorInput) {
+		if (active instanceof BrowserEditorInput && !active.isPrivate) {
 			this._track(active);
 			activeId = active.id;
 		}
@@ -91,7 +91,8 @@ export class MainThreadBrowsers extends Disposable implements MainThreadBrowsers
 	}
 
 	private _track(input: BrowserEditorInput): void {
-		if (this._knownBrowsers.has(input.id)) {
+		// PiCode: extensions are not told about a private sign-in either.
+		if (input.isPrivate || this._knownBrowsers.has(input.id)) {
 			return;
 		}
 		const disposables = new DisposableStore();

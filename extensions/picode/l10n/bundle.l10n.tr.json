@@ -929,5 +929,9 @@
 	"Skill saved: {0}": "Skill kaydedildi: {0}",
 	"The skill was not saved": "Skill kaydedilmedi",
 	"$(edit) Open the skill": "$(edit) Skill’i aç",
-	"There is nothing to learn from yet. Do the task in this chat first, or write what PiCode should learn after `/learn`.": "Burada henüz öğrenilecek bir şey yok. Önce işi bu sohbette yapın veya PiCode’un ne öğreneceğini `/learn` komutundan sonra yazın."
+	"There is nothing to learn from yet. Do the task in this chat first, or write what PiCode should learn after `/learn`.": "Burada henüz öğrenilecek bir şey yok. Önce işi bu sohbette yapın veya PiCode’un ne öğreneceğini `/learn` komutundan sonra yazın.",
+	"Sign in to {0}? It opens in a private tab that PiCode can't see.": "{0} sitesinde oturum açılsın mı? PiCode'un göremediği özel bir sekmede açılır.",
+	"Waiting for you to sign in…": "Oturum açmanız bekleniyor…",
+	"You signed in to {0} privately": "{0} sitesinde özel olarak oturum açtınız",
+	"Not signed in to {0}": "{0} sitesinde oturum açılmadı"
 }

@@ -929,5 +929,9 @@
 	"Skill saved: {0}": "스킬을 저장했어요: {0}",
 	"The skill was not saved": "스킬을 저장하지 않았어요",
 	"$(edit) Open the skill": "$(edit) 스킬 열기",
-	"There is nothing to learn from yet. Do the task in this chat first, or write what PiCode should learn after `/learn`.": "아직 배울 내용이 없어요. 먼저 이 채팅에서 작업을 하거나, `/learn` 뒤에 PiCode가 배울 내용을 적어 주세요."
+	"There is nothing to learn from yet. Do the task in this chat first, or write what PiCode should learn after `/learn`.": "아직 배울 내용이 없어요. 먼저 이 채팅에서 작업을 하거나, `/learn` 뒤에 PiCode가 배울 내용을 적어 주세요.",
+	"Sign in to {0}? It opens in a private tab that PiCode can't see.": "{0}에 로그인할까요? PiCode가 볼 수 없는 비공개 탭에서 열려요.",
+	"Waiting for you to sign in…": "로그인을 기다리는 중…",
+	"You signed in to {0} privately": "{0}에 비공개로 로그인했어요",
+	"Not signed in to {0}": "{0}에 로그인하지 않았어요"
 }

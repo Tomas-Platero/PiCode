@@ -4530,5 +4530,18 @@
 	"picodeUpdLast": "上次檢查：{0}",
 	"picodeUpdModeStart": "每次開啟 PiCode 時都會尋找新版本。",
 	"picodeUpdModeManual": "只有在你要求時，PiCode 才會尋找新版本。",
-	"picodeUpdModeOff": "PiCode 會停留在目前版本。你仍可以在這裡更新代理程式和擴充功能。"
+	"picodeUpdModeOff": "PiCode 會停留在目前版本。你仍可以在這裡更新代理程式和擴充功能。",
+	"picodePrivateSignInTab": "私密登入",
+	"picodePrivateSignInTitle": "正在登入 {0}",
+	"picodePrivateSignInUnprotected": "此頁面沒有安全連線：你網路中的其他人可能會看到你的密碼。",
+	"picodePrivateSignInDetail": "PiCode 看不到此頁面。登入後請按「完成」。",
+	"picodeSignedInSites": "你已登入的網站",
+	"picodeSignedInSitesNone": "目前沒有",
+	"picodeSignedInSitesNoneDesc": "當 PiCode 需要你登入某個網站時，你會在它看不到的私密分頁中登入。之後該網站會顯示在這裡。",
+	"picodeSignedInSiteKept": "在你登出之前，PiCode 可以使用你在該網站的帳號。",
+	"picodeSignedInSiteChat": "在你關閉 PiCode 之前，它可以在那個聊天中使用你在該網站的帳號。",
+	"picodeBrowserIsPrivate": "瀏覽器分頁是否為私密登入",
+	"picodePrivateSignInCancel": "取消",
+	"picodePrivateSignInDone": "完成",
+	"picodeSignedInSiteSignOut": "登出"
 }

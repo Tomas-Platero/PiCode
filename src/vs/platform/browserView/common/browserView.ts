@@ -305,6 +305,15 @@ export interface IBrowserViewCreateOptions extends IBrowserViewCreationContext {
 	readonly associatedResource?: UriComponents;
 	readonly initialUrl?: string;
 	readonly openSource?: IntegratedBrowserOpenSource;
+	/** PiCode: a private sign-in tab, and any window it opens. */
+	readonly isPrivate?: boolean;
+}
+
+/** PiCode: a website the person signed in to with a private sign-in. */
+export interface IBrowserViewSignedInSite {
+	readonly origin: string;
+	/** Kept after PiCode closes, instead of only while its chat is open. */
+	readonly kept: boolean;
 }
 
 export function isBrowserViewAssociatedResourceNavigation(associatedResource: URI, target: string): boolean {
@@ -344,6 +353,8 @@ export interface IBrowserViewState {
 	isAreaSelectionActive: boolean;
 	device: IBrowserDeviceProfile | undefined;
 	audiences: IBrowserViewAudience[];
+	/** PiCode: a private sign-in tab. No agent can see it, whatever its audiences. */
+	isPrivate: boolean;
 }
 
 export interface IBrowserViewNavigationEvent {
@@ -499,6 +510,25 @@ export interface IBrowserViewService {
 	 * Fires when a new browser view is created.
 	 */
 	onDidCreateBrowserView: Event<IBrowserViewCreatedEvent>;
+
+	/** PiCode: the signed-in websites changed. */
+	readonly onDidChangeSignedInSites: Event<void>;
+
+	/**
+	 * PiCode: opens the page of a browser view in a private tab for the person to sign in, and shuts
+	 * every agent out of the browser until it closes. Resolves to the private view's ID, or
+	 * `undefined` when there is one already or the page has left `origin`, the website the person
+	 * agreed to sign in to.
+	 */
+	beginPrivateSignIn(id: string, origin: string): Promise<string | undefined>;
+
+	/** PiCode: closes the private tab and whatever it opened, and lets the agents back in. */
+	endPrivateSignIn(): Promise<void>;
+
+	getSignedInSites(): Promise<IBrowserViewSignedInSite[]>;
+
+	/** PiCode: signs out of a website, here only: its cookies and data are deleted. */
+	signOut(origin: string): Promise<void>;
 
 	/**
 	 * Dynamic events that return an Event for a specific browser view ID.

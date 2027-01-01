@@ -415,6 +415,15 @@ Si algo cambia en el proyecto, se actualiza la frase o se añade una nueva, pero
 * **Nunca los inicios de sesión,** y lo que ya hay en PiCode se queda. El otro programa no se toca.
 * **Un agente no gana permisos al llegar.** Detalle: [`docs/IMPORTAR.md`](docs/IMPORTAR.md) · decisión: ADR-068.
 
+### Iniciar sesión en una web sin que PiCode lo vea
+>
+> *"Constrúyelo"* — 2027-01-01, sobre el inicio de sesión privado
+
+* **PiCode lo pide, la persona entra:** una tarjeta en el chat con *Sign in* y *Not now* abre una pestaña privada. Al pulsar *Done*, PiCode sigue con la sesión ya iniciada.
+* **Mientras tanto se queda sin navegador:** no puede leer esa pestaña ni ninguna otra.
+* **Nunca pide ni guarda contraseñas,** y la pestaña no se abre si no hay nadie delante.
+* **Se cierra la sesión** en *Settings › Tools*. 1Password y Bitwarden no están hechos. Detalle: [`docs/INICIOS-DE-SESION.md`](docs/INICIOS-DE-SESION.md) · decisión: ADR-070.
+
 ---
 
 ## 6. Modelo de Negocio y Nube

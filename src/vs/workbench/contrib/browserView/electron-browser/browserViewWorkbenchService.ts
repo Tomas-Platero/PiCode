@@ -108,6 +108,10 @@ export class BrowserViewWorkbenchService extends Disposable implements IBrowserV
 	private readonly _onDidChangeSharingAvailable = this._register(new Emitter<boolean>());
 	readonly onDidChangeSharingAvailable: Event<boolean> = this._onDidChangeSharingAvailable.event;
 
+	get privateSignIn(): IBrowserViewService {
+		return this._browserViewService;
+	}
+
 	get isSharingAvailable(): boolean {
 		return this._isSharingAvailable;
 	}
@@ -222,13 +226,11 @@ export class BrowserViewWorkbenchService extends Disposable implements IBrowserV
 	}
 
 	getContextualBrowserViews(context?: IBrowserViewFilterContext): Map<string, BrowserEditorInput> {
-		if (this._contextualFilters.size === 0) {
-			return this._known;
-		}
 		const filters = [...this._contextualFilters];
 		const result = new Map<string, BrowserEditorInput>();
 		for (const [id, input] of this._known) {
-			if (filters.every(filter => filter.include(input, { ...context }))) {
+			// PiCode: a private sign-in is nobody's context.
+			if (!input.isPrivate && filters.every(filter => filter.include(input, { ...context }))) {
 				result.set(id, input);
 			}
 		}
@@ -426,6 +428,10 @@ export class BrowserViewWorkbenchService extends Disposable implements IBrowserV
 	 * models for them so they are available synchronously.
 	 */
 	private async _initializeExistingViews(): Promise<void> {
+		// PiCode: a private sign-in does not outlive a reload, as nothing would be waiting for it.
+		if ((await this._browserViewService.getBrowserViews(this._mainWindowId)).some(info => info.state.isPrivate)) {
+			await this._browserViewService.endPrivateSignIn();
+		}
 		const views = await this._browserViewService.getBrowserViews(this._mainWindowId);
 		for (const info of views) {
 			this._createModel(info);

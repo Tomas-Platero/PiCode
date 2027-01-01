@@ -6,7 +6,7 @@
 import { Emitter, Event } from '../../../base/common/event.js';
 import { Disposable, DisposableMap } from '../../../base/common/lifecycle.js';
 import { VSBuffer } from '../../../base/common/buffer.js';
-import { BrowserViewSessionSelector, IBrowserElementCommentsUpdate, IBrowserElementSelectionOptions, IBrowserViewAudience, IBrowserViewBounds, IBrowserViewState, IBrowserViewService, IBrowserViewCaptureScreenshotOptions, IBrowserViewFindInPageOptions, BrowserViewCommandId, IBrowserViewOwner, IBrowserViewInfo, IBrowserViewCreatedEvent, IBrowserViewEditorOpenOptions, IBrowserViewCreateOptions, IBrowserViewCreationContext, IBrowserViewWindowConfiguration, IBrowserDeviceProfile, IBrowserViewAuthCredentials } from '../common/browserView.js';
+import { BrowserViewSessionSelector, IBrowserElementCommentsUpdate, IBrowserElementSelectionOptions, IBrowserViewAudience, IBrowserViewBounds, IBrowserViewState, IBrowserViewService, IBrowserViewCaptureScreenshotOptions, IBrowserViewFindInPageOptions, BrowserViewCommandId, IBrowserViewOwner, IBrowserViewInfo, IBrowserViewCreatedEvent, IBrowserViewEditorOpenOptions, IBrowserViewCreateOptions, IBrowserViewCreationContext, IBrowserViewWindowConfiguration, IBrowserDeviceProfile, IBrowserViewAuthCredentials, IBrowserViewSignedInSite } from '../common/browserView.js';
 import { clipboard, Menu, MenuItem } from 'electron';
 import { IEnvironmentMainService } from '../../environment/electron-main/environmentMainService.js';
 import { createDecorator, IInstantiationService } from '../../instantiation/common/instantiation.js';
@@ -25,6 +25,7 @@ import { BrowserViewInspectElementId } from './browserViewInspector.js';
 import { equals } from '../../../base/common/objects.js';
 import { URI } from '../../../base/common/uri.js';
 import { ILogService } from '../../log/common/log.js';
+import { BrowserPrivateSignIn } from './browserPrivateSignIn.js';
 
 export const IBrowserViewMainService = createDecorator<IBrowserViewMainService>('browserViewMainService');
 
@@ -35,6 +36,10 @@ export interface IBrowserViewMainService extends IBrowserViewService {
 
 	/** Create a new target and return it. */
 	createTarget(url: string, context: IBrowserViewCreationContext): Promise<BrowserView>;
+
+	/** PiCode: the person is signing in to a website, and no agent may use the browser. */
+	readonly isPrivateSignInActive: boolean;
+	readonly onDidChangePrivateSignIn: Event<void>;
 }
 
 export class BrowserViewMainService extends Disposable implements IBrowserViewMainService {
@@ -71,6 +76,48 @@ export class BrowserViewMainService extends Disposable implements IBrowserViewMa
 	) {
 		super();
 	}
+
+	// #region PiCode: private sign-in
+
+	private readonly _privateSignIn = this._register(new BrowserPrivateSignIn({
+		openPrivate: source => this._createBrowserView(generateUuid(), {
+			hostWindowId: source.hostWindowId,
+			owner: { type: 'user' },
+			session: source.session.id,
+			isPrivate: true
+		}),
+		tryGetView: id => this.browserViews.get(id),
+		getSession: id => id === 'global'
+			? BrowserSession.getOrCreateGlobal(this.instantiationService)
+			: id.startsWith('workspace:')
+				? BrowserSession.getOrCreateWorkspace(this.instantiationService, id.slice('workspace:'.length), this.environmentMainService.workspaceStorageHome)
+				: BrowserSession.get(id),
+	}, this.applicationStorageMainService, this.logService));
+
+	readonly onDidChangePrivateSignIn: Event<void> = this._privateSignIn.onDidChangeActive;
+	readonly onDidChangeSignedInSites: Event<void> = this._privateSignIn.onDidChangeSites;
+
+	get isPrivateSignInActive(): boolean {
+		return this._privateSignIn.isActive;
+	}
+
+	async beginPrivateSignIn(id: string, origin: string): Promise<string | undefined> {
+		return this._privateSignIn.begin(this._getBrowserView(id), origin);
+	}
+
+	async endPrivateSignIn(): Promise<void> {
+		return this._privateSignIn.end();
+	}
+
+	async getSignedInSites(): Promise<IBrowserViewSignedInSite[]> {
+		return this._privateSignIn.getSites();
+	}
+
+	async signOut(origin: string): Promise<void> {
+		return this._privateSignIn.signOut(origin);
+	}
+
+	// #endregion
 
 	async getOrCreateBrowserView(id: string, options: IBrowserViewCreateOptions): Promise<IBrowserViewInfo> {
 		if (this.browserViews.has(id)) {
@@ -430,7 +477,7 @@ export class BrowserViewMainService extends Disposable implements IBrowserViewMa
 	/**
 	 * Create a browser view backed by the given {@link BrowserSession}.
 	 */
-	private _createNativeBrowserView(id: string, hostWindowId: number, owner: IBrowserViewOwner, browserSession: BrowserSession, associatedResource?: URI, options?: Electron.WebContentsViewConstructorOptions): BrowserView {
+	private _createNativeBrowserView(id: string, hostWindowId: number, owner: IBrowserViewOwner, browserSession: BrowserSession, associatedResource?: URI, options?: Electron.WebContentsViewConstructorOptions, isPrivate = false): BrowserView {
 		if (this.browserViews.has(id)) {
 			throw new Error(`Browser view with id ${id} already exists`);
 		}
@@ -457,13 +504,18 @@ export class BrowserViewMainService extends Disposable implements IBrowserViewMa
 					hostWindowId,
 					owner,
 					session: browserSession.id,
-					initialUrl: url || undefined
+					initialUrl: url || undefined,
+					isPrivate
 				}, editorOptions, electronOptions);
 			},
 			(v, params) => this.showContextMenu(v, params),
-			options
+			options,
+			isPrivate
 		);
 		this.browserViews.set(id, view);
+		if (isPrivate) {
+			this._privateSignIn.track(view);
+		}
 		if (windowConfiguration?.theme) {
 			view.inspector.setTheme(windowConfiguration.theme);
 		}
@@ -481,7 +533,7 @@ export class BrowserViewMainService extends Disposable implements IBrowserViewMa
 
 	private _createBrowserView(id: string, options: IBrowserViewCreateOptions, editorOpenRequest?: IBrowserViewEditorOpenOptions, electronOptions?: Electron.WebContentsViewConstructorOptions): BrowserView {
 		const browserSession = this._resolveBrowserSession(id, options.hostWindowId, options.session);
-		const view = this._createNativeBrowserView(id, options.hostWindowId, options.owner, browserSession, URI.revive(options.associatedResource), electronOptions);
+		const view = this._createNativeBrowserView(id, options.hostWindowId, options.owner, browserSession, URI.revive(options.associatedResource), electronOptions, options.isPrivate);
 		if (options.initialAudiences) {
 			view.setAudiences(options.initialAudiences);
 		}
@@ -503,7 +555,7 @@ export class BrowserViewMainService extends Disposable implements IBrowserViewMa
 
 	private async openNew(
 		url: string,
-		context: IBrowserViewCreationContext,
+		context: IBrowserViewCreationContext & { readonly isPrivate?: boolean },
 		editorOpenRequest: IBrowserViewEditorOpenOptions | undefined,
 		source: IntegratedBrowserOpenSource,
 	): Promise<BrowserView> {
@@ -523,7 +575,7 @@ export class BrowserViewMainService extends Disposable implements IBrowserViewMa
 		}
 
 		const windowConfiguration = this._windowConfigurations.get(view.hostWindowId);
-		const inspectTarget = windowConfiguration?.aiFeaturesDisabled
+		const inspectTarget = windowConfiguration?.aiFeaturesDisabled || view.isPrivate
 			? undefined
 			: params.frame && await view.inspector.getElementHandle(BrowserViewInspectElementId.ContextMenuTarget, params.frame);
 		const menu = new Menu();
@@ -536,6 +588,7 @@ export class BrowserViewMainService extends Disposable implements IBrowserViewMa
 						hostWindowId: view.hostWindowId,
 						owner: view.owner,
 						session: view.session.id,
+						isPrivate: view.isPrivate,
 					}, { preserveFocus: true, background: true }, 'browserLinkBackground');
 				}
 			}));
@@ -566,6 +619,7 @@ export class BrowserViewMainService extends Disposable implements IBrowserViewMa
 						hostWindowId: view.hostWindowId,
 						owner: view.owner,
 						session: view.session.id,
+						isPrivate: view.isPrivate,
 					}, { preserveFocus: true, background: true }, 'browserLinkBackground');
 				}
 			}));

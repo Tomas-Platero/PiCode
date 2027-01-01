@@ -929,5 +929,9 @@
 	"Skill saved: {0}": "Навык сохранён: {0}",
 	"The skill was not saved": "Навык не сохранён",
 	"$(edit) Open the skill": "$(edit) Открыть навык",
-	"There is nothing to learn from yet. Do the task in this chat first, or write what PiCode should learn after `/learn`.": "Здесь пока нечему учиться. Сначала выполните задачу в этом чате или напишите после `/learn`, чему PiCode должен научиться."
+	"There is nothing to learn from yet. Do the task in this chat first, or write what PiCode should learn after `/learn`.": "Здесь пока нечему учиться. Сначала выполните задачу в этом чате или напишите после `/learn`, чему PiCode должен научиться.",
+	"Sign in to {0}? It opens in a private tab that PiCode can't see.": "Войти на {0}? Страница откроется в приватной вкладке, которую PiCode не видит.",
+	"Waiting for you to sign in…": "Ожидание вашего входа…",
+	"You signed in to {0} privately": "Вы вошли на {0} в приватной вкладке",
+	"Not signed in to {0}": "Вход на {0} не выполнен"
 }

@@ -372,6 +372,22 @@ export class PicodeSettingsPage extends Disposable {
 		});
 	}
 
+	/** Builds rows inside `parent`, for a list that is painted again when it changes. */
+	within(parent: HTMLElement, build: () => void): void {
+		const body = this.body;
+		this.body = parent;
+		try {
+			build();
+		} finally {
+			this.body = body;
+		}
+	}
+
+	/** Ties something to the life of the page. */
+	track(disposable: IDisposable): void {
+		this._register(disposable);
+	}
+
 	/** A free block in the current group, for content that is not a row (a list, a result). */
 	block(className: string): HTMLElement {
 		return DOM.append(this.body, $(`.${className}`));

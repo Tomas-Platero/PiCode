@@ -4530,5 +4530,18 @@
 	"picodeUpdLast": "Последняя проверка: {0}",
 	"picodeUpdModeStart": "PiCode ищет новую версию при каждом запуске.",
 	"picodeUpdModeManual": "PiCode ищет новую версию, только когда вы об этом просите.",
-	"picodeUpdModeOff": "PiCode останется на этой версии. Агента и расширения по-прежнему можно обновлять здесь."
+	"picodeUpdModeOff": "PiCode останется на этой версии. Агента и расширения по-прежнему можно обновлять здесь.",
+	"picodePrivateSignInTab": "Приватный вход",
+	"picodePrivateSignInTitle": "Вход на {0}",
+	"picodePrivateSignInUnprotected": "У этой страницы нет защищённого соединения: другие люди в вашей сети могут прочитать пароль.",
+	"picodePrivateSignInDetail": "PiCode не видит эту страницу. Когда войдёте, нажмите «Готово».",
+	"picodeSignedInSites": "Сайты, на которые вы вошли",
+	"picodeSignedInSitesNone": "Пока нет",
+	"picodeSignedInSitesNoneDesc": "Когда PiCode нужно, чтобы вы вошли на сайт, вы делаете это в приватной вкладке, которую он не видит. После этого сайт появится здесь.",
+	"picodeSignedInSiteKept": "PiCode может пользоваться вашей учётной записью на этом сайте, пока вы не выйдете.",
+	"picodeSignedInSiteChat": "PiCode может пользоваться вашей учётной записью на этом сайте из того чата, пока вы не закроете PiCode.",
+	"picodeBrowserIsPrivate": "Является ли вкладка браузера приватным входом",
+	"picodePrivateSignInCancel": "Отмена",
+	"picodePrivateSignInDone": "Готово",
+	"picodeSignedInSiteSignOut": "Выйти"
 }

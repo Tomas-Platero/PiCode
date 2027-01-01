@@ -4530,5 +4530,18 @@
 	"picodeUpdLast": "Son denetim: {0}",
 	"picodeUpdModeStart": "PiCode her açılışta yeni sürüm arar.",
 	"picodeUpdModeManual": "PiCode yalnızca siz istediğinizde yeni sürüm arar.",
-	"picodeUpdModeOff": "PiCode bu sürümde kalır. Ajanı ve eklentilerinizi buradan güncellemeye devam edebilirsiniz."
+	"picodeUpdModeOff": "PiCode bu sürümde kalır. Ajanı ve eklentilerinizi buradan güncellemeye devam edebilirsiniz.",
+	"picodePrivateSignInTab": "Özel oturum açma",
+	"picodePrivateSignInTitle": "{0} sitesinde oturum açılıyor",
+	"picodePrivateSignInUnprotected": "Bu sayfanın güvenli bağlantısı yok: ağınızdaki başkaları parolanızı okuyabilir.",
+	"picodePrivateSignInDetail": "PiCode bu sayfayı göremez. Oturum açtığınızda Tamam'a basın.",
+	"picodeSignedInSites": "Oturum açtığınız web siteleri",
+	"picodeSignedInSitesNone": "Henüz yok",
+	"picodeSignedInSitesNoneDesc": "PiCode bir web sitesinde oturum açmanıza ihtiyaç duyduğunda, bunu onun göremediği özel bir sekmede yaparsınız. Site daha sonra burada görünür.",
+	"picodeSignedInSiteKept": "PiCode, siz oturumu kapatana kadar o sitedeki hesabınızı kullanabilir.",
+	"picodeSignedInSiteChat": "PiCode, siz PiCode'u kapatana kadar o sitedeki hesabınızı o sohbetten kullanabilir.",
+	"picodeBrowserIsPrivate": "Tarayıcı sekmesinin özel oturum açma olup olmadığı",
+	"picodePrivateSignInCancel": "İptal",
+	"picodePrivateSignInDone": "Tamam",
+	"picodeSignedInSiteSignOut": "Çıkış yap"
 }

@@ -929,5 +929,9 @@
 	"Skill saved: {0}": "スキルを保存しました: {0}",
 	"The skill was not saved": "スキルは保存されませんでした",
 	"$(edit) Open the skill": "$(edit) スキルを開く",
-	"There is nothing to learn from yet. Do the task in this chat first, or write what PiCode should learn after `/learn`.": "まだ覚えられる内容がありません。先にこのチャットで作業するか、`/learn` の後に PiCode に覚えさせたいことを書いてください。"
+	"There is nothing to learn from yet. Do the task in this chat first, or write what PiCode should learn after `/learn`.": "まだ覚えられる内容がありません。先にこのチャットで作業するか、`/learn` の後に PiCode に覚えさせたいことを書いてください。",
+	"Sign in to {0}? It opens in a private tab that PiCode can't see.": "{0} にサインインしますか？PiCode から見えないプライベートタブで開きます。",
+	"Waiting for you to sign in…": "サインインを待っています…",
+	"You signed in to {0} privately": "{0} にプライベートでサインインしました",
+	"Not signed in to {0}": "{0} にサインインしていません"
 }

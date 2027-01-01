@@ -4530,5 +4530,18 @@
 	"picodeUpdLast": "Poslední kontrola: {0}",
 	"picodeUpdModeStart": "PiCode hledá novou verzi při každém spuštění.",
 	"picodeUpdModeManual": "PiCode hledá novou verzi, jen když o to požádáte.",
-	"picodeUpdModeOff": "PiCode zůstane na této verzi. Agenta a rozšíření tu můžete aktualizovat dál."
+	"picodeUpdModeOff": "PiCode zůstane na této verzi. Agenta a rozšíření tu můžete aktualizovat dál.",
+	"picodePrivateSignInTab": "Soukromé přihlášení",
+	"picodePrivateSignInTitle": "Přihlašování k {0}",
+	"picodePrivateSignInUnprotected": "Tato stránka nemá zabezpečené připojení: ostatní ve vaší síti by mohli přečíst vaše heslo.",
+	"picodePrivateSignInDetail": "PiCode tuto stránku nevidí. Až budete přihlášeni, stiskněte Hotovo.",
+	"picodeSignedInSites": "Weby, ke kterým jste se přihlásili",
+	"picodeSignedInSitesNone": "Zatím žádné",
+	"picodeSignedInSitesNoneDesc": "Když PiCode potřebuje, abyste se přihlásili k webu, uděláte to na soukromé kartě, kterou nevidí. Web se pak zobrazí zde.",
+	"picodeSignedInSiteKept": "PiCode může používat váš účet na tomto webu, dokud se neodhlásíte.",
+	"picodeSignedInSiteChat": "PiCode může používat váš účet na tomto webu z daného chatu, dokud PiCode nezavřete.",
+	"picodeBrowserIsPrivate": "Zda je karta prohlížeče soukromým přihlášením",
+	"picodePrivateSignInCancel": "Zrušit",
+	"picodePrivateSignInDone": "Hotovo",
+	"picodeSignedInSiteSignOut": "Odhlásit se"
 }

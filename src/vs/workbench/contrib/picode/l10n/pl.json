@@ -4530,5 +4530,18 @@
 	"picodeUpdLast": "Ostatnie sprawdzenie: {0}",
 	"picodeUpdModeStart": "PiCode szuka nowej wersji przy każdym uruchomieniu.",
 	"picodeUpdModeManual": "PiCode szuka nowej wersji tylko na Twoje polecenie.",
-	"picodeUpdModeOff": "PiCode pozostanie przy tej wersji. Agenta i rozszerzenia nadal można tu aktualizować."
+	"picodeUpdModeOff": "PiCode pozostanie przy tej wersji. Agenta i rozszerzenia nadal można tu aktualizować.",
+	"picodePrivateSignInTab": "Prywatne logowanie",
+	"picodePrivateSignInTitle": "Logowanie do {0}",
+	"picodePrivateSignInUnprotected": "Ta strona nie ma bezpiecznego połączenia: inne osoby w Twojej sieci mogą odczytać Twoje hasło.",
+	"picodePrivateSignInDetail": "PiCode nie widzi tej strony. Po zalogowaniu naciśnij Gotowe.",
+	"picodeSignedInSites": "Witryny, do których masz zalogowane konto",
+	"picodeSignedInSitesNone": "Na razie brak",
+	"picodeSignedInSitesNoneDesc": "Gdy PiCode potrzebuje Twojego logowania do witryny, robisz to na prywatnej karcie, której nie widzi. Potem witryna pojawia się tutaj.",
+	"picodeSignedInSiteKept": "PiCode może używać Twojego konta w tej witrynie, dopóki się nie wylogujesz.",
+	"picodeSignedInSiteChat": "PiCode może używać Twojego konta w tej witrynie z tego czatu, dopóki nie zamkniesz PiCode.",
+	"picodeBrowserIsPrivate": "Czy karta przeglądarki to prywatne logowanie",
+	"picodePrivateSignInCancel": "Anuluj",
+	"picodePrivateSignInDone": "Gotowe",
+	"picodeSignedInSiteSignOut": "Wyloguj się"
 }
