@@ -51,5 +51,5 @@ test('starting over forgets everything', () => {
 test('an app fails with the server it works through', () => {
 	const notion = { name: 'notion', enabled: true, mcpServers: [{ name: 'notion-api' }] };
 	const rows = withAppConnectors([on('mine')], [notion], { notion: 'signedIn' }, health('notion-api: failed'));
-	assert.deepEqual(rows.map(row => [row.name, row.failing === true]), [['mine', false], ['notion', true]]);
+	assert.deepEqual(rows.map(row => [row.name, 'failing' in row && row.failing === true]), [['mine', false], ['notion', true]]);
 });

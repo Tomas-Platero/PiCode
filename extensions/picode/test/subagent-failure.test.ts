@@ -81,13 +81,14 @@ test('model references split at the first slash', () => {
 	assert.equal(refusalOf([refusal(NAN_CAP), { role: 'assistant', stopReason: 'stop' }]), undefined);
 });
 
-type Handler = Parameters<FallbackPi['on']>[1];
+/** What both of the handlers the fallback registers can be called with here. */
+type Handler = (event: unknown, ctx?: unknown) => unknown;
 
 function fakePi() {
 	const handlers: Handler[] = [];
 	const chosen: Array<{ provider: string; id: string }> = [];
 	const pi: FallbackPi = {
-		on: (_event, handler) => { handlers.push(handler); },
+		on: (_event, handler) => { handlers.push(handler as Handler); },
 		setModel: async model => { chosen.push(model); return true; },
 	};
 	const registry = { find: (provider: string, id: string) => ({ provider, id }) };
