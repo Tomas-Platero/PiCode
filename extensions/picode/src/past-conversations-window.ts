@@ -7,8 +7,8 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import type { PiToolDefinition } from './mcp';
 import { pastConversationTools } from './past-conversations';
-import { windowSessionScope } from './runtime';
-import { areaConversationsReport, conversationsReport, sessionTurns } from './sessions-provider';
+import { sessionWindow } from './runtime';
+import { sessionTurns, windowConversationsReport } from './sessions-provider';
 
 /**
  * The past-conversation tools over this window's own list — the same one the Sessions panel shows
@@ -21,12 +21,7 @@ export function windowPastConversationTools(agentDir: string | undefined, curren
 	}
 	const sessionsDir = path.join(agentDir, 'sessions');
 	return pastConversationTools({
-		list: () => {
-			const scope = windowSessionScope();
-			return scope.mode === 'workspace' && scope.slugs[0] !== undefined
-				? areaConversationsReport(sessionsDir, scope.slugs[0]).files
-				: conversationsReport(sessionsDir, scope.slugs).files;
-		},
+		list: () => windowConversationsReport(sessionsDir, sessionWindow()).files,
 		current,
 		turns: async file => {
 			let text: string;

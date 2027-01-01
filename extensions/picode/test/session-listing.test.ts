@@ -3,20 +3,15 @@
  *--------------------------------------------------------------------------------------------*/
 
 /**
- * The panel's listing: **one list, and it is the window's own**.
- *
- * The owner's instruction, and a
- * row label that read *«Artictempest (Workspace) (workspace area)»* said the same word twice. So
- * there are no groups and no per-folder split any more: the rows are the conversations filed under
- * the slugs the window covers (`runtime.ts` `projectSlugsOfWindow` — the area's, then each open
- * folder's), newest first, capped, and never anything from a project that is not open.
+ * The panel's listing: every conversation of the open projects, and the ones of the group they are
+ * open in, newest first, and never anything from a project that is not open.
  *
  * The rules run here with a memory file system, without the editor.
  */
 
 import assert from 'assert';
 import { test } from 'node:test';
-import { areaConversationsReport, areaFamilyPrefix, areaFamilySlugs, conversationsReport, listAreaConversations, listedSessionSlugs, listProjectConversations, piProjectSlug, type SessionsFs } from '../src/sessions-provider.ts';
+import { areaFamilyPrefix, conversationsReport, listProjectConversations, piProjectSlug, windowConversationsReport, windowSessionsReport, type SessionsFs } from '../src/sessions-provider.ts';
 
 /** A listing file system over a flat record of file → content, listing ancestor directories too. */
 function memoryFs(files: Record<string, string>): SessionsFs {
@@ -65,12 +60,54 @@ function delegation(id: string, cwd: string, slug: string, mtime: number, parent
 	return [file, lines.join('\n')];
 }
 
-test('a workspace lists the workspace\u2019s own sessions, and a folder window lists the folder\u2019s', () => {
-	// The owner's instruction, twice. A folder's history is that folder's, and a workspace does not gather it up.
-	assert.deepStrictEqual(listedSessionSlugs('workspace', AREA_SLUG, [WEB, BOT]), [AREA_SLUG]);
-	assert.deepStrictEqual(listedSessionSlugs('folder', undefined, [WEB]), [WEB_SLUG]);
-	// A workspace with no area identity falls back to the folders rather than to nothing.
-	assert.deepStrictEqual(listedSessionSlugs('workspace', undefined, [WEB, BOT]), [WEB_SLUG, BOT_SLUG]);
+/** The ids a window lists, newest first. */
+function listed(files: Record<string, string>, window: Parameters<typeof windowConversationsReport>[1]): string[] {
+	return windowConversationsReport('/sessions', window, memoryFs(files)).files.map(file => file.id);
+}
+
+/** Conversations of two projects, held alone and in two groups of projects, plus one of a closed project. */
+const OTHER_GROUP = '--area-Artictempest-9f8e7d6c--';
+const EVERYWHERE = Object.fromEntries([
+	transcript('web-alone', WEB, WEB_SLUG, 60),
+	transcript('bot-alone', BOT, BOT_SLUG, 50),
+	transcript('web-in-group', WEB, AREA_SLUG, 40),
+	transcript('closed-in-group', OTHER, AREA_SLUG, 30),
+	transcript('bot-in-another-group', BOT, OTHER_GROUP, 20),
+	transcript('closed-in-another-group', OTHER, OTHER_GROUP, 10),
+	transcript('closed-alone', OTHER, OTHER_SLUG, 5),
+]);
+
+test('adding a project keeps the conversations of the one that was open', () => {
+	const alone = listed(EVERYWHERE, { folders: [WEB] });
+	const both = listed(EVERYWHERE, { folders: [WEB, BOT], areaSlug: AREA_SLUG, unnamed: true });
+	assert.deepStrictEqual(alone, ['web-alone', 'web-in-group']);
+	assert.deepStrictEqual(alone.filter(id => !both.includes(id)), []);
+});
+
+test('each project brings all its conversations, and a group that was never saved only its own besides', () => {
+	// Every group without a name of its own is called the same, so the name says nothing.
+	assert.deepStrictEqual(listed(EVERYWHERE, { folders: [WEB, BOT], areaSlug: AREA_SLUG, unnamed: true }),
+		['web-alone', 'bot-alone', 'web-in-group', 'closed-in-group', 'bot-in-another-group']);
+});
+
+test('a group with a name also gets what it filed under its other identities', () => {
+	assert.ok(listed(EVERYWHERE, { folders: [WEB], areaSlug: AREA_SLUG }).includes('closed-in-another-group'));
+});
+
+test('several folders with no group list each folder\u2019s', () => {
+	assert.deepStrictEqual(listed(EVERYWHERE, { folders: [WEB, BOT] }), ['web-alone', 'bot-alone', 'web-in-group', 'bot-in-another-group']);
+});
+
+test('a conversation that worked in a copy of the project is that project\u2019s', () => {
+	const copy = 'D:\\repos\\.picode-worktrees\\web\\feat-login';
+	assert.deepStrictEqual(listed(Object.fromEntries([transcript('in-copy', copy, OTHER_GROUP, 10)]), { folders: [WEB] }), process.platform === 'win32' ? ['in-copy'] : []);
+});
+
+test('the agents a conversation launched are among the window\u2019s sessions, not its conversations', () => {
+	const [parentFile] = transcript('web-in-group', WEB, AREA_SLUG, 40);
+	const files = { ...EVERYWHERE, ...Object.fromEntries([delegation('agent', WEB, AREA_SLUG, 70, parentFile)]) };
+	assert.ok(!listed(files, { folders: [WEB] }).includes('agent'));
+	assert.ok(windowSessionsReport('/sessions', { folders: [WEB] }, memoryFs(files)).files.some(file => file.id === 'agent'));
 });
 
 test('the window is one list: the area and its folders together, newest first', () => {
@@ -112,13 +149,13 @@ test('a directory that cannot be read is not an empty one', () => {
 	// one directory refused to be read, and the walk could not tell that from "there is nothing
 	// here". This is the difference, and it is the whole fix.
 	const blocked: SessionsFs = { read: () => '', list: () => undefined, mtime: () => 0 };
-	const area = areaConversationsReport('/sessions', AREA_SLUG, undefined, blocked);
+	const area = windowConversationsReport('/sessions', { folders: [WEB], areaSlug: AREA_SLUG }, blocked);
 	assert.deepStrictEqual(area.files, []);
 	assert.strictEqual(area.complete, false);
 
 	// A directory that is readable and holds nothing is complete **and** empty: publishing that is
 	// telling the truth, and it must stay possible.
-	const empty = areaConversationsReport('/sessions', AREA_SLUG, undefined, memoryFs({}));
+	const empty = windowConversationsReport('/sessions', { folders: [WEB], areaSlug: AREA_SLUG }, memoryFs({}));
 	assert.deepStrictEqual(empty.files, []);
 	assert.strictEqual(empty.complete, true);
 
@@ -146,12 +183,12 @@ test('one unreadable identity makes the whole area incomplete, even with rows to
 		list: dir => (dir === `/sessions/${otherIdentity}` ? undefined : base.list(dir)),
 	};
 
-	const report = areaConversationsReport('/sessions', AREA_SLUG, undefined, partial);
+	const report = windowConversationsReport('/sessions', { folders: [WEB], areaSlug: AREA_SLUG }, partial);
 	assert.deepStrictEqual(report.files.map(entry => entry.id), ['2026_a']);
 	assert.strictEqual(report.complete, false);
 
 	// The same walk with everything readable is complete, and the second identity's row is there.
-	const whole = areaConversationsReport('/sessions', AREA_SLUG, undefined, memoryFs(files));
+	const whole = windowConversationsReport('/sessions', { folders: [WEB], areaSlug: AREA_SLUG }, memoryFs(files));
 	assert.deepStrictEqual(whole.files.map(entry => entry.id).sort(), ['2026_a', '2026_b']);
 	assert.strictEqual(whole.complete, true);
 });
@@ -174,9 +211,9 @@ test('an area lists its sessions whatever identity they were filed under', () =>
 	}
 
 	// The identity that is on disk right now finds them...
-	assert.deepStrictEqual(listAreaConversations('/sessions', filedUnder, undefined, memoryFs(files)).map(file => file.id), ['2026_b', '2026_a']);
+	assert.deepStrictEqual(listed(files, { folders: [WEB], areaSlug: filedUnder }), ['2026_b', '2026_a']);
 	// ...and so does the one computed a second later, which is the case that was broken.
-	assert.deepStrictEqual(listAreaConversations('/sessions', canonical, undefined, memoryFs(files)).map(file => file.id), ['2026_b', '2026_a']);
+	assert.deepStrictEqual(listed(files, { folders: [WEB], areaSlug: canonical }), ['2026_b', '2026_a']);
 });
 
 test('the family is one area\u2019s own name, never another workspace\u2019s', () => {
@@ -190,10 +227,7 @@ test('the family is one area\u2019s own name, never another workspace\u2019s', (
 		'/sessions/--area-Artictempest--Workspace--513d6f42--/b.jsonl': '{}',
 		'/sessions/--area-Other--Workspace--abcdef01--/c.jsonl': '{}',
 	};
-	assert.deepStrictEqual(areaFamilySlugs('/sessions', mine, memoryFs(files)).sort(), [
-		'--area-Artictempest--Workspace--19976c25--',
-		'--area-Artictempest--Workspace--513d6f42--',
-	]);
+	assert.deepStrictEqual(listed(files, { folders: [WEB], areaSlug: mine }).sort(), ['a', 'b']);
 });
 
 test('with no project open there is no list, and no fall-back to the whole profile', () => {

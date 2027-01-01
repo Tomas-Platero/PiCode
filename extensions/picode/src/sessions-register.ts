@@ -8,7 +8,7 @@ import * as vscode from 'vscode';
 import { generatedImageMarkdown, type AgentDeps } from './agent';
 import { piResumeRequestHandler, transcriptAfterLostFolderQuestion } from './sessions-resume';
 import { defaultBranchNow, githubRepoNow, onSessionGitChanged, readSessionGitStore, rowGitFor } from './session-git';
-import { restoreListingCache, serializeListingCache, takeListingCacheChange, areaConversationsReport, areaFamilySlugs, conversationsReport, listProjectSessionFiles, listingForPanel, reuseRows, sessionHeader, replayWithNotice, sessionReplay, type PiToolResult } from './sessions-provider';
+import { restoreListingCache, serializeListingCache, takeListingCacheChange, listingForPanel, reuseRows, sessionHeader, replayWithNotice, sessionReplay, windowConversationsReport, windowSessionsReport, type PiToolResult } from './sessions-provider';
 import { generatedImagesOf } from './generated-images';
 import { filesBlock } from './agent-cards';
 import { filesByTurn, readTranscript } from './artifacts';
@@ -22,8 +22,9 @@ async function replayedImages(results: readonly PiToolResult[] | undefined): Pro
 	const previews = await Promise.all(results.map(result => generatedImagesOf(result.toolName, { content: result.content }, { offline: true })));
 	return previews.flat().map(({ path }) => generatedImageMarkdown(path)).join('');
 }
-import { projectSlugsOfWindow, resolveProjectScope, windowSessionScope } from './runtime';
+import { sessionWindow } from './runtime';
 import { coarseMinute, transcriptDigest } from './sessions-digest';
+import { projectFolderOf } from './session-cwd';
 import { changedLines, type CopyLineChange } from './session-worktree';
 import { baseSideUri } from './session-actions';
 
@@ -138,14 +139,9 @@ export function registerPiSessionsProvider(options: PiSessionsOptions): { fireCh
 			if (token.isCancellationRequested) {
 				return lastItems ?? [];
 			}
-			// The window's own conversations, and only those. In a workspace the listing asks for
-			// every identity the workspace ever filed under, because the area's identity moves
-			// whenever its folder list does; in a folder window the project's own slug is the answer.
+			// Every conversation of the open projects, and the ones of this group of projects.
 			const folders = vscode.workspace.workspaceFolders;
-			const scope = windowSessionScope();
-			const report = scope.mode === 'workspace' && scope.slugs[0] !== undefined
-				? areaConversationsReport(sessionsDir(), scope.slugs[0])
-				: conversationsReport(sessionsDir(), scope.slugs);
+			const report = windowConversationsReport(sessionsDir(), sessionWindow());
 			saveListingCacheSoon();
 			const gitRecords = readSessionGitStore(options.profileDir());
 			const busy = options.busy?.() ?? new Map<string, string>();
@@ -155,8 +151,10 @@ export function registerPiSessionsProvider(options: PiSessionsOptions): { fireCh
 				// A session in its own copy shows what it changed there, like the other agents' rows.
 				const changes = record?.worktree && fs.existsSync(record.cwd) ? rowChangesOf(record.cwd, copyChangesNow(record.cwd, () => changed.fire())) : undefined;
 				// The folder this conversation belongs to, so the panel can tell projects apart: the
-				// transcript's own header names it, and the session store is the fallback.
-				const workingDirectoryPath = file.cwd ?? (record === undefined || record.cwd.length === 0 ? undefined : record.cwd);
+				// transcript's own header names it, and the session store is the fallback. One that
+				// worked in a copy of the project is that project's.
+				const folder = file.cwd ?? (record === undefined || record.cwd.length === 0 ? undefined : record.cwd);
+				const workingDirectoryPath = folder === undefined ? undefined : projectFolderOf(folder);
 				return {
 					resource: vscode.Uri.from({ scheme: PI_SESSION_SCHEME, path: `/${file.id}` }),
 					// The name the owner gave it, else its first prompt.
@@ -206,14 +204,8 @@ export function registerPiSessionsProvider(options: PiSessionsOptions): { fireCh
 				return empty;
 			}
 			const id = resource.path.split('/').pop();
-			// Every transcript of the open projects, the area's whole family included: a row the
-			// panel lists has to resolve when it is clicked, whatever identity it was written under.
-			const areaSlug = resolveProjectScope().area?.slug;
-			const lookupSlugs = [
-				...projectSlugsOfWindow(),
-				...(areaSlug === undefined ? [] : areaFamilySlugs(sessionsDir(), areaSlug)),
-			];
-			const file = listProjectSessionFiles(sessionsDir(), lookupSlugs).find(entry => entry.id === id);
+			// The same sessions the panel lists, and the agents they launched: a row resolves when clicked.
+			const file = windowSessionsReport(sessionsDir(), sessionWindow()).files.find(entry => entry.id === id);
 			if (file === undefined) {
 				return empty;
 			}

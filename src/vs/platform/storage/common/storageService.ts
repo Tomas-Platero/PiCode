@@ -202,6 +202,16 @@ export class RemoteStorageService extends AbstractStorageService {
 		this.workspaceStorage = this.createWorkspaceStorage(toWorkspace);
 		await this.workspaceStorage.init();
 
+		// PiCode: bring over what the window knew (the conversation each chat goes on in, its worktree, the
+		// views in use). What the workspace being entered already keeps is its own and stays.
+		if (preserveData) {
+			for (const [key, value] of oldItems) {
+				if (this.workspaceStorage.get(key) === undefined) {
+					this.workspaceStorage.set(key, value);
+				}
+			}
+		}
+
 		// Handle data switch and eventing
 		this.switchData(oldItems, this.workspaceStorage, StorageScope.WORKSPACE);
 	}

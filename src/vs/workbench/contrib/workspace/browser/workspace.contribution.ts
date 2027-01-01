@@ -351,21 +351,8 @@ export class WorkspaceTrustUXHandler extends Disposable implements IWorkbenchCon
 					const addedFoldersTrustInfo = await Promise.all(e.changes.added.map(folder => this.workspaceTrustManagementService.getUriTrustInfo(folder.uri)));
 
 					if (!addedFoldersTrustInfo.map(info => info.trusted).every(trusted => trusted)) {
-						let detail = localize('addWorkspaceFolderDetail', "You are adding files that are not currently trusted to a trusted workspace. Do you trust the authors of these new files?");
-						const sessionsTrustNote = getSessionsWindowTrustNote(this.environmentService, this.productService, false);
-						if (sessionsTrustNote) {
-							detail += '\n\n' + sessionsTrustNote;
-						}
-						const { confirmed } = await this.dialogService.confirm({
-							type: Severity.Info,
-							message: localize('addWorkspaceFolderMessage', "Do you trust the authors of the files in this folder?"),
-							detail,
-							cancelButton: localize('no', 'No'),
-							custom: { icon: Codicon.shield }
-						});
-
-						// Mark added/changed folders as trusted
-						await this.workspaceTrustManagementService.setUrisTrust(addedFoldersTrustInfo.map(i => i.uri), confirmed);
+						// PiCode trusts every folder it opens (`picodeAutoTrust.ts`), so an added one is not asked about.
+						await this.workspaceTrustManagementService.setUrisTrust(addedFoldersTrustInfo.map(i => i.uri), true);
 					}
 				}
 			};

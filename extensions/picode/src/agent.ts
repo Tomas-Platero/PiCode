@@ -20,14 +20,14 @@ import { generatedImagesOf, isImageCreationTool } from './generated-images';
 import { readPiChatSettings, THINKING_LEVELS } from './piConfig';
 import { compareModels, MAX_COMPARED_MODELS, MIN_COMPARED_MODELS, renderComparison } from './compare-models';
 import { listModels } from './wizard-models';
-import { chatAgentDir, internalProfileDir, piRuntimeRoot, projectSlugsOfWindow, readRuntimeMode, resolveProjectScope, sdkEntryCandidates } from './runtime';
+import { chatAgentDir, internalProfileDir, piRuntimeRoot, readRuntimeMode, resolveProjectScope, sdkEntryCandidates, sessionWindow } from './runtime';
 import * as path from 'node:path';
 import * as os from 'node:os';
 import * as fs from 'node:fs';
 import { mcpBuiltinWithExistingCwd } from './mcp-cwd';
 import { mcpServerNameOfTool } from './mcp-provider';
 import { contextBreakdown, type IContextBreakdown } from './context-breakdown';
-import { foldersFrom, resolveSessionCwd } from './session-cwd';
+import { foldersFrom, projectFolderOf, resolveSessionCwd } from './session-cwd';
 import { bundledSkillPaths } from './bundled-skills';
 import { readAppClients } from './app-clients';
 import { readGoogleClient } from './google-plugins';
@@ -105,7 +105,7 @@ import { classifyRecoveryResponse, confirmEngineRecovery, confirmNpmRecovery, co
 import { compareVersions } from './memory-update';
 import { activeMemoryVersion, awaitMemoryReady, restoreMemoryEngine } from './engram-activation';
 import { locateNpmCli } from './npm-run';
-import { areaFamilySlugs, listProjectSessionFiles, piProjectSlug } from './sessions-provider';
+import { piProjectSlug, windowSessionsReport } from './sessions-provider';
 import { forwardPromptToPhone, isPhoneOwned, transcriptKeyOf } from './phone-chat-sync';
 import { findTaskSession, TASK_ENTRY_TYPE, taskStatus, type SessionEntryLike, type TaskMark } from './agent-bridge-task';
 import { chatSlashCommandsOf, piArgumentCompletionsOf, piCommandsOfRunner, type PiCommand } from './command-registry';
@@ -113,6 +113,7 @@ import { modelRefOf } from './providerIds';
 import { VENDOR } from './providers';
 import { gentleAgents, isActiveStatus } from './gentle-agents-store';
 import { isRunning as isAgentTaskRunning, isTaskId, transcriptOf as transcriptOfTask, transcriptOfJson as transcriptOfTaskJson, transcriptText } from './agent-transcript';
+import { chatsToRelease, goesOnInTranscript, needsNewTranscript } from './live-chats';
 import { taskBoardData } from './tasks-view';
 import { conversationName, isSlashCommand } from './context';
 import { isAgentModelsCommand } from './gentle-models';
@@ -2446,10 +2447,7 @@ const DEFAULT_COMPACTION_RESERVE = 16_384;
 
 /** The background jobs this window's agent left running, as the pill above the chat input reads them. */
 const backgroundJobs = new BackgroundJobTracker();
-/** The chat whose plan `agentTodos` holds. */
-let todosChat: string | undefined;
-
-/** The task list the agent keeps while it works: the Tasks block and the status column draw it. */
+/** The task list each chat's agent keeps while it works: the Tasks block and the status column draw it. */
 const agentTodos = new TodoTracker();
 
 /** The core's command that adds a finished entry to a conversation. */
@@ -2612,17 +2610,29 @@ function openJobOutput(file: string, fallbackTitle?: string): void {
 /** Each chat's pi session, so the Sessions list can mark the conversations that are busy. */
 const chatSessionIds = new Map<string, string>();
 
-/** The chats running a turn pi started on its own. */
-const lateTurnChats = new Set<string>();
+/** The chats running a turn pi started on its own, each with what that turn is doing. */
+const lateTurnChats = new Map<string, string | undefined>();
 
 const busySessionsChanged = new vscode.EventEmitter<void>();
 
 /** Fires when a conversation starts or stops being busy with agents or work of its own. */
 export const onDidChangeBusySessions = busySessionsChanged.event;
 
+/** What `busySessions` said last, so the list is refreshed only when it really changed. */
+let lastBusySessions = '[]';
+
+/** Tells the Sessions list when a conversation started or stopped working. */
+function notifyBusySessions(): void {
+	const busy = JSON.stringify([...busySessions()]);
+	if (busy !== lastBusySessions) {
+		lastBusySessions = busy;
+		busySessionsChanged.fire();
+	}
+}
+
 /**
- * The conversations busy with work the chat is not showing as an answer — agents it launched, or a
- * turn pi ran on its own — by pi session id, with the line the Sessions list shows under them.
+ * The conversations at work — answering, with agents launched, or running a turn of their own — by
+ * pi session id, with the line the Sessions list shows under them.
  */
 export function busySessions(): ReadonlyMap<string, string> {
 	const busy = new Map<string, string>();
@@ -2632,6 +2642,8 @@ export function busySessions(): ReadonlyMap<string, string> {
 			busy.set(sessionId, activeAgents === 1 ? vscode.l10n.t('1 agent working') : vscode.l10n.t('{0} agents working', activeAgents));
 		} else if (lateTurnChats.has(chatKey)) {
 			busy.set(sessionId, vscode.l10n.t('Working on its own'));
+		} else if ([...answeringChats.keys()].some(turn => turn.chatKey === chatKey)) {
+			busy.set(sessionId, vscode.l10n.t('Working…'));
 		}
 	}
 	return busy;
@@ -2668,24 +2680,22 @@ function registerAgentCards(context: vscode.ExtensionContext): void {
 	}));
 	context.subscriptions.push(vscode.commands.registerCommand(COMMAND_CARD_COMMAND, (chat: unknown, id: unknown) =>
 		typeof chat === 'string' && typeof id === 'string' ? commandCardRow(chat, id) : undefined));
-	let lastBusy = '';
 	const stop = gentleAgents.onDidChange(() => {
 		void vscode.commands.executeCommand(AGENT_CARDS_CHANGED_COMMAND).then(undefined, () => undefined);
-		// The Sessions list is refreshed only when a conversation's busy line really changed.
-		const busy = JSON.stringify([...busySessions()]);
-		if (busy !== lastBusy) {
-			lastBusy = busy;
-			busySessionsChanged.fire();
-		}
+		notifyBusySessions();
 	});
 	context.subscriptions.push(new vscode.Disposable(stop));
 }
 
-/** The list to show now, or `undefined` when there is none (or it ended long ago). */
+/** The list a chat's agent keeps, or `undefined` when there is none (or it ended long ago). With no chat named, the one that changed last. */
 export function currentTodos(chat?: string): TodoBoard | undefined {
-	const board = chat === undefined || chat === todosChat ? agentTodos.current(Date.now()) : undefined;
-	const activity = agentActivity ?? lateTurnActivity;
-	return board === undefined ? undefined : { ...board, working: runningTurns > 0 || lateTurnsRunning > 0, ...(activity === undefined ? {} : { activity }) };
+	const owner = chat ?? agentTodos.latest(Date.now());
+	const board = owner === undefined ? undefined : agentTodos.current(Date.now(), owner);
+	if (owner === undefined || board === undefined) {
+		return undefined;
+	}
+	const turn = chatTurnStatuses().find(status => status.chat === owner);
+	return { ...board, working: turn?.running === true, ...(turn?.activity === undefined ? {} : { activity: turn.activity }) };
 }
 
 const agentWorkChanged = new vscode.EventEmitter<void>();
@@ -2709,6 +2719,34 @@ export interface AgentStatusPush {
 	readonly running: boolean;
 	readonly activity?: string;
 	readonly queued: number;
+	/** The same facts chat by chat: what sits over one chat's input tells that chat's only. */
+	readonly chats: readonly ChatTurnStatus[];
+}
+
+/** What one chat is doing now. */
+interface ChatTurnStatus {
+	readonly chat: string;
+	readonly running: boolean;
+	readonly activity?: string;
+	readonly queued: number;
+}
+
+/** The chats that are answering, running a turn of their own or holding messages that wait. */
+function chatTurnStatuses(): readonly ChatTurnStatus[] {
+	const running = new Map(lateTurnChats);
+	for (const turn of answeringChats.keys()) {
+		if (turn.chatKey !== undefined) {
+			running.set(turn.chatKey, turn.activity);
+		}
+	}
+	const queued = new Map<string, number>();
+	for (const { chat } of waitingTurns) {
+		queued.set(chat, (queued.get(chat) ?? 0) + 1);
+	}
+	return [...new Set([...running.keys(), ...queued.keys()])].map(chat => {
+		const activity = running.get(chat);
+		return { chat, running: running.has(chat), ...(activity === undefined ? {} : { activity }), queued: queued.get(chat) ?? 0 };
+	});
 }
 
 /** What the agent is doing this instant, as the tool's progress line says it. */
@@ -2719,9 +2757,6 @@ const sessionsInChatTurn = new WeakSet<PiSession>();
 
 /** How many chats have a turn running that pi started on its own. */
 let lateTurnsRunning = 0;
-
-/** What the latest of those turns is doing. */
-let lateTurnActivity: string | undefined;
 
 /**
  * Shows what pi does on its own once a chat's answer has closed, as an entry of that conversation:
@@ -2735,14 +2770,16 @@ function watchLateTurns(session: PiSession, chatKey: string, log: (line: string)
 		if (collector.running !== wasRunning) {
 			lateTurnsRunning += collector.running ? 1 : -1;
 			if (collector.running) {
-				lateTurnChats.add(chatKey);
+				lateTurnChats.set(chatKey, collector.activity);
 			} else {
 				lateTurnChats.delete(chatKey);
 			}
 			busySessionsChanged.fire();
 		}
 		if (collector.running || wasRunning) {
-			lateTurnActivity = collector.activity;
+			if (collector.running) {
+				lateTurnChats.set(chatKey, collector.activity);
+			}
 			notifyAgentStatus();
 		}
 		if (turn !== undefined) {
@@ -2810,8 +2847,7 @@ function watchAgentWork(session: PiSession, chatKey = ''): void {
 		if (event.toolName === TODO_TOOL_NAME) {
 			const list = todoFromResult(event.result);
 			if (list !== undefined) {
-				agentTodos.set(list, Date.now());
-				todosChat = chatKey;
+				agentTodos.set(list, Date.now(), chatKey);
 				recordPlanSteps(session.sessionId, list);
 				notifyAgentStatus();
 			}
@@ -2873,6 +2909,7 @@ export function chatIsAnswering(): boolean {
  * return without ever running, at once — not when the running turn ends.
  */
 interface WaitingTurn {
+	readonly chat: string;
 	drop(): void;
 }
 const waitingTurns = new Set<WaitingTurn>();
@@ -2884,13 +2921,8 @@ const waitingTurns = new Set<WaitingTurn>();
  */
 const notifyAgentStatus = (): void => {
 	agentWorkChanged.fire();
-	const status: AgentStatusPush = {
-		backgroundJobs: runningBackgroundJobs(),
-		running: runningTurns > 0,
-		...(agentActivity === undefined ? {} : { activity: agentActivity }),
-		queued: waitingTurns.size,
-	};
-	void vscode.commands.executeCommand('picode.picodeAgentStatusChanged', status)
+	notifyBusySessions();
+	void vscode.commands.executeCommand('picode.picodeAgentStatusChanged', currentAgentStatus())
 		.then(() => undefined, () => undefined);
 };
 
@@ -2904,22 +2936,23 @@ export function currentAgentStatus(): AgentStatusPush {
 		running: runningTurns > 0,
 		...(agentActivity === undefined ? {} : { activity: agentActivity }),
 		queued: waitingTurns.size,
+		chats: chatTurnStatuses(),
 	};
 }
 
 /**
- * Drops every turn waiting for its slot — the pill's "Cancel" for the queue. Returns how
+ * Drops the turns of one chat waiting for their slot, or every chat's when none is named — the pill's "Cancel" for the queue. Returns how
  * many were waiting. Turns already running are not touched: the chat's own stop button is
  * what aborts the turn in flight.
  */
-export function cancelQueuedTurns(): number {
-	const count = waitingTurns.size;
-	for (const waiting of waitingTurns) {
+export function cancelQueuedTurns(chat?: string): number {
+	const dropped = [...waitingTurns].filter(waiting => chat === undefined || waiting.chat === chat);
+	for (const waiting of dropped) {
 		waiting.drop();
+		waitingTurns.delete(waiting);
 	}
-	waitingTurns.clear();
 	notifyAgentStatus();
-	return count;
+	return dropped.length;
 }
 
 /**
@@ -2945,7 +2978,7 @@ export function liveSessionMcpServers(): readonly string[] | undefined {
 	return sessionMcpProvider?.();
 }
 
-/** How many chats keep a live pi session at once; the rest reopen their transcript on their next message. */
+/** How many chats keep a live pi session at once, besides those still working; the rest reopen their transcript on their next message. */
 const MAX_LIVE_CHATS = 6;
 
 /** One chat's pi conversation: its session, the transcript it writes and what it was built against. */
@@ -2980,6 +3013,8 @@ interface ChatPi {
 	turnChain: Promise<void>;
 	/** This chat's turns started and not finished, the running one included. */
 	turnsWaiting: number;
+	/** This chat's messages being attended, from their arrival to their last word. */
+	handling: number;
 	/** The worktree this chat works in, on its own branch (`session-worktree.ts`); the window's folder otherwise. */
 	worktree?: string;
 	/** The chat already said which branch it works on. */
@@ -3336,6 +3371,16 @@ export function registerPiAgent(context: vscode.ExtensionContext, deps: AgentDep
 			return bound !== undefined && transcriptKeyOf(bound) === wanted;
 		});
 	};
+	// The chat of this window a conversation of the list is open in, if any: its row goes back to it,
+	// with its answer, tasks and agents as they are, instead of reading the file again. One the phone
+	// is writing is followed from the file.
+	context.subscriptions.push(vscode.commands.registerCommand('picode.agent.chatOfConversation', async (id: unknown): Promise<string | undefined> => {
+		const chat = [...chats.values()]
+			.filter(candidate => candidate.sessionManager !== undefined && candidate.sessionManager.getSessionId() === id)
+			.toSorted((a, b) => b.lastUsed - a.lastUsed)[0];
+		const file = chat?.sessionManager?.getSessionFile();
+		return file !== undefined && await isPhoneOwned(file) ? undefined : chat?.key;
+	}));
 	// A rename from the phone of a conversation a chat of this window owns. The chat's own session
 	// writes it, as `/name` does. `undefined`: that conversation is not in this window.
 	context.subscriptions.push(vscode.commands.registerCommand('picode.agent.renameByTranscript', async (file: unknown, name: unknown): Promise<boolean | undefined> => {
@@ -3385,9 +3430,7 @@ export function registerPiAgent(context: vscode.ExtensionContext, deps: AgentDep
 			return undefined;
 		}
 		const sessionsDir = path.join(agentDir, 'sessions');
-		const areaSlug = resolveProjectScope().area?.slug;
-		const slugs = [...projectSlugsOfWindow(), ...(areaSlug === undefined ? [] : areaFamilySlugs(sessionsDir, areaSlug))];
-		const files = listProjectSessionFiles(sessionsDir, slugs);
+		const files = windowSessionsReport(sessionsDir, sessionWindow()).files;
 		return findTaskSession(files, { taskId, promptHash }, file => {
 			try {
 				return fs.readFileSync(file, 'utf8');
@@ -3442,7 +3485,8 @@ export function registerPiAgent(context: vscode.ExtensionContext, deps: AgentDep
 			// A conversation opened from the list goes on in the project it ran in, which its first line says.
 			const file = transcriptOf(key);
 			if (file !== undefined && !conversationFolders.has(key)) {
-				conversationFolders.set(key, transcriptFolder(file));
+				const ranIn = transcriptFolder(file);
+				conversationFolders.set(key, ranIn === undefined ? undefined : projectFolderOf(ranIn));
 			}
 			return conversationFolders.get(key);
 		},
@@ -3452,7 +3496,7 @@ export function registerPiAgent(context: vscode.ExtensionContext, deps: AgentDep
 		bind: (key, folder, branch, name) => {
 			let chat = chats.get(key);
 			if (chat === undefined) {
-				chat = { key, mcpSignature: '', disabledToolsKey: '', lastUsed: Date.now(), turn: { chatKey: key }, toolToken: {}, turnChain: Promise.resolve(), turnsWaiting: 0 };
+				chat = { key, mcpSignature: '', disabledToolsKey: '', lastUsed: Date.now(), turn: { chatKey: key }, toolToken: {}, turnChain: Promise.resolve(), turnsWaiting: 0, handling: 0 };
 				chats.set(key, chat);
 			}
 			chat.worktree = folder;
@@ -3480,7 +3524,7 @@ export function registerPiAgent(context: vscode.ExtensionContext, deps: AgentDep
 	const chatOfKey = (key: string): ChatPi => {
 		let chat = chats.get(key);
 		if (chat === undefined) {
-			chat = { key, mcpSignature: '', disabledToolsKey: '', lastUsed: 0, turn: { chatKey: key }, toolToken: {}, turnChain: Promise.resolve(), turnsWaiting: 0 };
+			chat = { key, mcpSignature: '', disabledToolsKey: '', lastUsed: 0, turn: { chatKey: key }, toolToken: {}, turnChain: Promise.resolve(), turnsWaiting: 0, handling: 0 };
 			const kept = context.workspaceState.get<Record<string, string>>(WORKTREES_KEY)?.[key];
 			if (kept !== undefined) {
 				chat.worktree = kept;
@@ -3645,9 +3689,14 @@ export function registerPiAgent(context: vscode.ExtensionContext, deps: AgentDep
 		const reviewEnabled = agentDir !== undefined && vscode.workspace.getConfiguration().get<boolean>(GENTLE_REVIEW_SETTING) === true;
 		const sessionPlugins = agentDir === undefined ? NO_PLUGINS : plugins;
 		// The disabled tools reshape the session like the MCP tools do: changing them rebuilds.
-		const stale = chat.session === undefined || chat.skillLearned === true || scopeChanged || profileChanged || signature !== chat.mcpSignature
+		// Building again ends what the session has out. What only adds to it (a project opened, a
+		// connector, a skill) waits until its answer, agents and jobs are done; what takes something
+		// away from it, or moves it to another folder, does not.
+		const canWait = chat.sessionFolder === cwd && hasWorkOut(chat);
+		const stale = chat.session === undefined || profileChanged
 			|| chat.disabledToolsKey !== settings.disabledTools.join('\u0000') || chat.gentleReviewEnabled !== reviewEnabled
-			|| (chat.pluginsKey ?? pluginsSignature(NO_PLUGINS)) !== pluginsSignature(sessionPlugins);
+			|| (!canWait && (chat.skillLearned === true || scopeChanged || signature !== chat.mcpSignature
+				|| (chat.pluginsKey ?? pluginsSignature(NO_PLUGINS)) !== pluginsSignature(sessionPlugins)));
 		return { sessionPlugins, scope, picked, cwd, settings, signature, agentDir, scopeKey, scopeChanged, profileChanged, reviewEnabled, stale };
 	};
 
@@ -3708,7 +3757,7 @@ export function registerPiAgent(context: vscode.ExtensionContext, deps: AgentDep
 				},
 			},
 		}));
-		if (scopeChanged || chat.sessionManager === undefined || profileChanged) {
+		if (chat.sessionManager === undefined || profileChanged || (scopeChanged && needsNewTranscript(chat, cwd))) {
 			// pi's own session home: the per-project folder under the profile's `sessions/`,
 			// the same shape `getDefaultSessionDirPath` builds (replicated by `piProjectSlug`,
 			// which the Sessions listing matches against). In workspace mode the session is a
@@ -3724,17 +3773,19 @@ export function registerPiAgent(context: vscode.ExtensionContext, deps: AgentDep
 			// slug puts the chat's sessions where pi's own live, and the listing — and the
 			// click that replays one — sees them.
 			const sessionDir = agentDir === undefined ? undefined : path.join(agentDir, 'sessions', scope.area?.slug ?? piProjectSlug(picked.cwd));
-			// A chat the editor restored after a reload goes on in its own transcript, when it is
-			// still where this scope files them; anything else starts a new one.
+			// A chat the editor restored after a reload goes on in its own transcript, when it is where
+			// this scope files them or the chat still works in the same folder (a project was added or
+			// removed meanwhile, which files new ones elsewhere); anything else starts a new one.
 			const known = chat.sessionManager === undefined ? transcriptOf(chat.key) : undefined;
 			// A saved conversation opened from Sessions (`pi:/<id>`) goes on in the transcript the
 			// list resolved for it, wherever the list found it (another folder of the area, a
 			// drive letter spelt otherwise): starting a new one there split the conversation in two.
 			// `pi` is the sessions list's scheme (`PI_SESSION_SCHEME`, which imports this file).
 			const savedConversation = chat.key.startsWith('pi:');
-			const reopen = known !== undefined && sessionDir !== undefined && (savedConversation || path.dirname(known) === sessionDir) && fs.existsSync(known);
+			const reopen = known !== undefined && sessionDir !== undefined && fs.existsSync(known)
+				&& (savedConversation || goesOnInTranscript({ dir: path.dirname(known), cwd: transcriptFolder(known) }, { dir: sessionDir, cwd }));
 			chat.sessionManager = reopen
-				? loaded.sdk.SessionManager.open(known, savedConversation ? path.dirname(known) : sessionDir, cwd)
+				? loaded.sdk.SessionManager.open(known, path.dirname(known), cwd)
 				: loaded.sdk.SessionManager.create(cwd, sessionDir);
 			// A chat another app started (the local agent bridge) carries its task mark in
 			// the session itself, before the assignment: pi writes the file only with the
@@ -3908,9 +3959,19 @@ export function registerPiAgent(context: vscode.ExtensionContext, deps: AgentDep
 	context.subscriptions.push(vscode.window.onDidChangeActiveChatPanelSessionResource(schedulePrepare), { dispose: () => clearTimeout(prepareTimer) });
 	schedulePrepare();
 
+	/** Whether letting go of the chat's session would cut something. */
+	const isWorkingChat = (chat: ChatPi): boolean => chat.handling > 0 || hasWorkOut(chat);
+
+	/** Whether the chat has an answer, a turn of its own, agents or jobs under way, whatever message is being looked at now. */
+	const hasWorkOut = (chat: ChatPi): boolean => chat.turnsWaiting > 0
+		|| chat.session?.isStreaming === true
+		|| lateTurnChats.has(chat.key)
+		|| gentleAgents.current(chat.key).some(row => isActiveStatus(row.status))
+		|| backgroundJobs.list(chat.key).length > 0;
+
 	const trimLiveChats = (keep: ChatPi): void => {
-		const live = [...chats.values()].filter(chat => chat.session !== undefined && chat !== keep).toSorted((a, b) => b.lastUsed - a.lastUsed);
-		for (const chat of live.slice(MAX_LIVE_CHATS - 1)) {
+		const live = [...chats.values()].filter(chat => chat.session !== undefined && chat !== keep);
+		for (const chat of chatsToRelease(live, MAX_LIVE_CHATS, isWorkingChat)) {
 			chat.session?.dispose();
 			chat.session = undefined;
 			chat.services = undefined;
@@ -4133,8 +4194,9 @@ const handler: vscode.ChatRequestHandler = async (request, context, stream, toke
 			const plan = sessionPlan(chat, scope, picked, cwd, settings);
 			if (plan.stale) {
 				if (chat.session !== undefined) {
-					// The agents the old session published are gone with it.
-					gentleAgents.clear();
+					// The agents and jobs of the old session are gone with it; the other chats keep theirs.
+					gentleAgents.clear(chat.key);
+					backgroundJobs.clear(chat.key);
 				}
 				if (!await buildSession(chat, loaded, plan, selected)) {
 					return {};
@@ -4223,7 +4285,8 @@ const handler: vscode.ChatRequestHandler = async (request, context, stream, toke
 					// Built again, with everything re-read, on the next message; the conversation stays.
 					chat.session.dispose();
 					chat.session = undefined;
-					gentleAgents.clear();
+					gentleAgents.clear(chat.key);
+					backgroundJobs.clear(chat.key);
 					sessionChangedEmitter.fire();
 				}
 				return {};
@@ -4243,8 +4306,12 @@ const handler: vscode.ChatRequestHandler = async (request, context, stream, toke
 			// waiting for the running turn to end first — that is what "Cancel queued" means.
 			let dropWaiting!: () => void;
 			const droppedWhileWaiting = new Promise<void>(resolve => { dropWaiting = resolve; });
-			const waitingTurn: WaitingTurn = { drop: dropWaiting };
-			waitingTurns.add(waitingTurn);
+			let dropped = false;
+			const waitingTurn: WaitingTurn = { chat: chat.key, drop: () => { dropped = true; dropWaiting(); } };
+			// Only a message behind another one of this chat waits; the first is the answer itself.
+			if (chat.turnsWaiting > 1) {
+				waitingTurns.add(waitingTurn);
+			}
 			runningTurns++;
 			notifyAgentStatus();
 			try {
@@ -4252,7 +4319,8 @@ const handler: vscode.ChatRequestHandler = async (request, context, stream, toke
 					stream.progress(vscode.l10n.t('PiCode is finishing the answer already running in this chat…'));
 				}
 				await Promise.race([previousTurn.catch(() => undefined), droppedWhileWaiting]);
-				if (token.isCancellationRequested) {
+				waitingTurns.delete(waitingTurn);
+				if (dropped || token.isCancellationRequested) {
 					// Cancelled while waiting: the turn this request would have run must not start.
 					return {};
 				}
@@ -4333,10 +4401,13 @@ const handler: vscode.ChatRequestHandler = async (request, context, stream, toke
 				}
 			} finally {
 				waitingTurns.delete(waitingTurn);
-				answeringChats.delete(chat.turn);
+				// A dropped message never ran: the answer in flight is another one's, and goes on.
+				if (!dropped) {
+					answeringChats.delete(chat.turn);
+					chat.turn.activity = undefined;
+				}
 				// Its row moves up now, and out of Archived if it was there.
 				void vscode.commands.executeCommand('picode.mobile.refreshSessions');
-				chat.turn.activity = undefined;
 				chat.turnsWaiting--;
 				runningTurns--;
 				// A message that made room for itself goes on with the goal; without one, it waits.
@@ -4353,7 +4424,12 @@ const handler: vscode.ChatRequestHandler = async (request, context, stream, toke
 					agentActivity = undefined;
 				}
 				notifyAgentStatus();
-				releaseTurn();
+				if (dropped) {
+					// The messages behind it still wait for the answer in flight.
+					void previousTurn.catch(() => undefined).then(releaseTurn);
+				} else {
+					releaseTurn();
+				}
 			}
 		} catch (error) {
 			const message = error instanceof Error ? error.message : String(error);
@@ -4595,7 +4671,16 @@ const handler: vscode.ChatRequestHandler = async (request, context, stream, toke
 		return id === undefined ? [] : [vscode.Uri.from({ scheme: 'pi', path: `/${id}` }).toString()];
 	})));
 
-	const participant = vscode.chat.createChatParticipant(PI_PARTICIPANT, handler);
+	const attend: vscode.ChatRequestHandler = async (request, chatContext, stream, token) => {
+		const chat = chatFor(request);
+		chat.handling++;
+		try {
+			return await handler(request, chatContext, stream, token);
+		} finally {
+			chat.handling--;
+		}
+	};
+	const participant = vscode.chat.createChatParticipant(PI_PARTICIPANT, attend);
 	// The answer header's avatar is the participant's icon: the host turns `iconPath` into the
 	// agent metadata the chat renderer reads (`chatListRenderer.getAgentIcon`), which is why the
 	// manifest has no `iconPath` of its own. The brand mark is the line-art `media/picode.svg`.

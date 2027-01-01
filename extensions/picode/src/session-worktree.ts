@@ -17,8 +17,7 @@ import { execFile } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { countLines } from './diff-stat';
-
-export const WORKTREES_FOLDER = '.picode-worktrees';
+import { WORKTREES_FOLDER } from './session-cwd';
 
 const GIT_TIMEOUT_MS = 60_000;
 

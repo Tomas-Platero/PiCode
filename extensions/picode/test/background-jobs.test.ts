@@ -168,3 +168,12 @@ test('two chats with a job of the same number keep their own', () => {
 	assert.deepStrictEqual(tracker.finished('chat-a'), []);
 	assert.deepStrictEqual(tracker.finished('chat-b').map(job => job.label), ['second']);
 });
+
+test('a chat whose session goes takes only its own running jobs', () => {
+	const tracker = new BackgroundJobTracker();
+	tracker.start({ jobNumber: '1' }, 1, 'one');
+	tracker.start({ jobNumber: '1' }, 2, 'two');
+	tracker.clear('one');
+	assert.deepEqual(tracker.list('one'), []);
+	assert.equal(tracker.list('two').length, 1);
+});

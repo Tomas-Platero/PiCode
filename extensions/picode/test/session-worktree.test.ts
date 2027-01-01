@@ -26,8 +26,9 @@ registerHooks({
 });
 
 const {
-	worktreePathFor, isPicodeWorktree, parseWorktreeList, openWorktree, removeWorktree, listBranches, repoRootOf, WORKTREES_FOLDER,
+	worktreePathFor, isPicodeWorktree, parseWorktreeList, openWorktree, removeWorktree, listBranches, repoRootOf,
 } = await import('../src/session-worktree');
+const { projectFolderOf, WORKTREES_FOLDER } = await import('../src/session-cwd');
 
 test('the worktree lives beside the repository, one folder per branch', () => {
 	const repo = path.join('D:', 'code', 'app');
@@ -203,4 +204,10 @@ test('a copy counts its lines added and removed, untracked files included', asyn
 	} finally {
 		fs.rmSync(root, { recursive: true, force: true });
 	}
+});
+
+test('a session\u2019s copy belongs to the project it was made from, and any other folder to itself', () => {
+	const repo = path.resolve('code', 'app');
+	assert.strictEqual(projectFolderOf(worktreePathFor(repo, 'feat/login')), repo);
+	assert.strictEqual(projectFolderOf(repo), repo);
 });

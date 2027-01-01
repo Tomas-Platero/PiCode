@@ -13,7 +13,7 @@
 
 import assert from 'assert';
 import { test } from 'node:test';
-import { agentStatusOf, elapsedLabel, trayOf, pillFace, pillRowsOf, pillTooltipLine, type TrayRow } from '../picodeAgentStatusData.js';
+import { agentStatusOf, elapsedLabel, trayOf, pillFace, pillRowsOf, pillTooltipLine, statusOfChat, type TrayRow } from '../picodeAgentStatusData.js';
 
 const T0 = 1_000_000_000;
 
@@ -129,4 +129,17 @@ test('nothing running and no turn: no tray', () => {
 
 	assert.strictEqual(trayOf({ running: [], finished: [], todos }, false), undefined);
 	assert.strictEqual(trayOf(undefined, true), undefined);
+});
+
+test('each chat is told its own turn and waiting messages, never another chat\u2019s', () => {
+	const status = agentStatusOf({
+		running: true, activity: 'read a.ts', queued: 1, backgroundJobs: [],
+		chats: [{ chat: 'one', running: true, activity: 'read a.ts', queued: 0 }, { chat: 'two', running: true, queued: 1 }, { chat: 7 }, null],
+	});
+	assert.deepStrictEqual(statusOfChat(status, 'one'), { chat: 'one', running: true, activity: 'read a.ts', queued: 0 });
+	assert.deepStrictEqual(statusOfChat(status, 'two'), { chat: 'two', running: true, queued: 1 });
+	assert.strictEqual(statusOfChat(status, 'idle'), undefined);
+	// A connector from before says nothing per chat: its one answer stands.
+	const older = agentStatusOf({ running: true, queued: 0, backgroundJobs: [] });
+	assert.strictEqual(statusOfChat(older, 'one'), older);
 });

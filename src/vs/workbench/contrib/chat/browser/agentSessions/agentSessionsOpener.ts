@@ -16,6 +16,9 @@ import { getChatSessionType } from '../../common/model/chatUri.js';
 import { IInstantiationService } from '../../../../../platform/instantiation/common/instantiation.js';
 import { INotificationService } from '../../../../../platform/notification/common/notification.js';
 import { localize } from '../../../../../nls.js';
+import { ICommandService } from '../../../../../platform/commands/common/commands.js';
+import { IChatService } from '../../common/chatService/chatService.js';
+import { PI_TRANSCRIPT_SESSION_PROVIDER } from './agentSessionsFilter.js';
 import { toErrorMessage } from '../../../../../base/common/errorMessage.js';
 import { ILogService } from '../../../../../platform/log/common/log.js';
 import { URI } from '../../../../../base/common/uri.js';
@@ -172,11 +175,23 @@ export async function openSession(accessor: ServicesAccessor, session: IAgentSes
 	return instantiationService.invokeFunction(accessor => openSessionDefault(accessor, session, openOptions));
 }
 
+/**
+ * PiCode: the chat of this window that conversation is already open in. Opening it again from its
+ * transcript would show a still copy: no answer under way, and no tasks or agents.
+ */
+async function liveChatOf(conversation: URI, commandService: ICommandService, chatService: IChatService): Promise<URI | undefined> {
+	const key = await commandService.executeCommand<string | undefined>('picode.agent.chatOfConversation', conversation.path.substring(1)).catch(() => undefined);
+	const chat = key ? URI.parse(key) : undefined;
+	return chat && (chatService.getSession(chat) || chatService.getSessionTitle(chat)) ? chat : undefined;
+}
+
 async function openSessionDefault(accessor: ServicesAccessor, session: IAgentSession, openOptions?: ISessionOpenOptions): Promise<IChatWidget | undefined> {
 	const chatSessionsService = accessor.get(IChatSessionsService);
 	const chatWidgetService = accessor.get(IChatWidgetService);
 	const notificationService = accessor.get(INotificationService);
 	const logService = accessor.get(ILogService);
+	const commandService = accessor.get(ICommandService);
+	const chatService = accessor.get(IChatService);
 
 	try {
 		session.setRead(true); // mark as read when opened
@@ -210,7 +225,8 @@ async function openSessionDefault(accessor: ServicesAccessor, session: IAgentSes
 			options = { ...options, revealIfOpened: true };
 		}
 
-		return await chatWidgetService.openSession(session.resource, target, options);
+		const live = session.providerType === PI_TRANSCRIPT_SESSION_PROVIDER ? await liveChatOf(session.resource, commandService, chatService) : undefined;
+		return await chatWidgetService.openSession(live ?? session.resource, target, options);
 	} catch (error) {
 		logService.error(`[AgentSessions] openSession failed: ${session.resource.toString()}`, error);
 		notificationService.error(localize('chat.openSessionFailed', "Failed to open chat session: {0}", toErrorMessage(error)));

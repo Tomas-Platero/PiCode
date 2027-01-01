@@ -70,7 +70,7 @@ import { PicodeChatSessionTabs } from '../../../../picode/browser/picodeChatSess
 import { PicodeChatDrafts } from '../../../../picode/browser/picodeChatDrafts.js';
 import { IActivityService, ProgressBadge } from '../../../../../services/activity/common/activity.js';
 import { disposableTimeout } from '../../../../../../base/common/async.js';
-import { AgentSessionsFilter, AgentSessionsGrouping } from '../../agentSessions/agentSessionsFilter.js';
+import { AgentSessionsFilter, AgentSessionsGrouping, PI_TRANSCRIPT_SESSION_PROVIDER } from '../../agentSessions/agentSessionsFilter.js';
 import { IAgentSessionsService } from '../../agentSessions/agentSessionsService.js';
 import { IAgentHostEnablementService } from '../../../../../../platform/agentHost/common/agentHostEnablementService.js';
 import { HoverPosition } from '../../../../../../base/browser/ui/hover/hoverWidget.js';
@@ -1417,6 +1417,12 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 					// Session doesn't exist in the list yet (e.g., new untitled session),
 					// clear the selection so the list doesn't show stale selection
 					sessionsControl.clearFocus();
+					// PiCode: a chat is listed by the conversation it writes, which only the connector knows.
+					void this.commandService.executeCommand<string | undefined>('picode.agent.conversationOf', sessionResource.toString()).then(id => {
+						if (id && isEqual(chatWidget.viewModel?.sessionResource, sessionResource)) {
+							sessionsControl.reveal(URI.from({ scheme: PI_TRANSCRIPT_SESSION_PROVIDER, path: `/${id}` }));
+						}
+					}, () => undefined);
 				}
 			}
 		}));
