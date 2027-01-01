@@ -67,10 +67,11 @@ import { AgentSessionsViewerOrientation, AgentSessionsViewerPosition } from '../
 import { IProgressService } from '../../../../../../platform/progress/common/progress.js';
 import { CHAT_WIDGET_VIEW_STATE_CACHE_LIMIT, ChatViewId, ChatViewPaneTarget, IChatWidget, IChatWidgetService, IChatWidgetViewState, setModelPreservingInputTypedWhileLoading } from '../../chat.js';
 import { PicodeChatSessionTabs } from '../../../../picode/browser/picodeChatSessionTabs.js';
+import { PicodeSessionMark } from '../../../../picode/browser/picodeSessionMark.js';
 import { PicodeChatDrafts } from '../../../../picode/browser/picodeChatDrafts.js';
 import { IActivityService, ProgressBadge } from '../../../../../services/activity/common/activity.js';
 import { disposableTimeout } from '../../../../../../base/common/async.js';
-import { AgentSessionsFilter, AgentSessionsGrouping, PI_TRANSCRIPT_SESSION_PROVIDER } from '../../agentSessions/agentSessionsFilter.js';
+import { AgentSessionsFilter, AgentSessionsGrouping } from '../../agentSessions/agentSessionsFilter.js';
 import { IAgentSessionsService } from '../../agentSessions/agentSessionsService.js';
 import { IAgentHostEnablementService } from '../../../../../../platform/agentHost/common/agentHostEnablementService.js';
 import { HoverPosition } from '../../../../../../base/browser/ui/hover/hoverWidget.js';
@@ -1399,6 +1400,9 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 			}
 		}));
 
+		// PiCode: the chat in front is the one marked (`picodeSessionMark.ts`).
+		const sessionMark = this._register(this.instantiationService.createInstance(PicodeSessionMark, sessionsControl, this.sessionsControlContainer!, () => chatWidget.viewModel?.sessionResource));
+
 		// Track the active chat model and reveal it in the sessions control if side-by-side
 		this._register(chatWidget.onDidChangeViewModel(() => {
 			const model = chatWidget.viewModel?.model;
@@ -1410,21 +1414,7 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 				return; // only reveal in side-by-side mode
 			}
 
-			const sessionResource = chatWidget.viewModel?.sessionResource;
-			if (sessionResource) {
-				const revealed = sessionsControl.reveal(sessionResource);
-				if (!revealed) {
-					// Session doesn't exist in the list yet (e.g., new untitled session),
-					// clear the selection so the list doesn't show stale selection
-					sessionsControl.clearFocus();
-					// PiCode: a chat is listed by the conversation it writes, which only the connector knows.
-					void this.commandService.executeCommand<string | undefined>('picode.agent.conversationOf', sessionResource.toString()).then(id => {
-						if (id && isEqual(chatWidget.viewModel?.sessionResource, sessionResource)) {
-							sessionsControl.reveal(URI.from({ scheme: PI_TRANSCRIPT_SESSION_PROVIDER, path: `/${id}` }));
-						}
-					}, () => undefined);
-				}
-			}
+			sessionMark.chatChanged();
 		}));
 
 		// PiCode: keep the words of the draft in front with its tab a moment after typing stops.
@@ -1439,14 +1429,7 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 				return; // only reveal in side-by-side mode
 			}
 
-			if (sessionsControl.hasFocusOrSelection()) {
-				return; // do not reveal if user is interacting with sessions control
-			}
-
-			const sessionResource = chatWidget.viewModel?.sessionResource;
-			if (sessionResource) {
-				sessionsControl.reveal(sessionResource);
-			}
+			sessionMark.rowsChanged();
 		}));
 
 		// When the currently displayed session is archived, start a new session

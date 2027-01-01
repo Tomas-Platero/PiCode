@@ -47,6 +47,17 @@ export function isAgentModelsNotice(message: string): boolean {
 }
 
 /**
+ * Whether a notice is about gentle-pi's own list of skills ("Skill registry refreshed (7 skills)",
+ * "Skill registry is unavailable: … is not writable (EPERM)").
+ *
+ * Every chat writes that list when it starts, so two starting together can trip over the file. The
+ * skills work the same and the next start writes it again: nothing to do, so it goes to the log.
+ */
+export function isSkillRegistryNotice(message: string): boolean {
+	return /^Skill registry (refreshed|refresh failed|is unavailable|watcher stopped)\b/.test(message.trimStart());
+}
+
+/**
  * Whether a notice is gentle-pi's start-up housekeeping report ("applied saved model config to 6
  * agent(s). Global delegation/review assets ready: 10 new agent(s)…").
  *

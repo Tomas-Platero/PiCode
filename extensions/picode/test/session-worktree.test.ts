@@ -211,3 +211,13 @@ test('a session\u2019s copy belongs to the project it was made from, and any oth
 	assert.strictEqual(projectFolderOf(worktreePathFor(repo, 'feat/login')), repo);
 	assert.strictEqual(projectFolderOf(repo), repo);
 });
+
+test('a copy made from a folder inside a repository belongs to that folder when it is the one open', () => {
+	const repo = path.resolve('code', 'app');
+	const inside = path.join(repo, 'web');
+	const copy = worktreePathFor(repo, 'feat/login');
+	assert.strictEqual(projectFolderOf(copy, [path.resolve('code', 'other'), inside]), inside);
+	assert.strictEqual(projectFolderOf(copy, [inside, repo]), repo);
+	assert.strictEqual(projectFolderOf(copy, [path.resolve('code', 'app-two'), path.resolve('code')]), repo);
+	assert.strictEqual(projectFolderOf(repo, [inside]), repo);
+});

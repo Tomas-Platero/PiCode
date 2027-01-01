@@ -12,6 +12,7 @@ import { IEnvironmentService } from '../../environment/common/environment.js';
 import { IRemoteService } from '../../ipc/common/services.js';
 import { AbstractStorageService, isProfileUsingDefaultStorage, StorageScope, WillSaveStateReason } from './storage.js';
 import { ApplicationStorageDatabaseClient, ApplicationSharedStorageDatabaseClient, ProfileStorageDatabaseClient, WorkspaceStorageDatabaseClient } from './storageIpc.js';
+import { copyMissingItems } from '../../../base/common/picodeStorageItems.js';
 import { isUserDataProfile, IUserDataProfile } from '../../userDataProfile/common/userDataProfile.js';
 import { IAnyWorkspaceIdentifier } from '../../workspace/common/workspace.js';
 
@@ -205,11 +206,7 @@ export class RemoteStorageService extends AbstractStorageService {
 		// PiCode: bring over what the window knew (the conversation each chat goes on in, its worktree, the
 		// views in use). What the workspace being entered already keeps is its own and stays.
 		if (preserveData) {
-			for (const [key, value] of oldItems) {
-				if (this.workspaceStorage.get(key) === undefined) {
-					this.workspaceStorage.set(key, value);
-				}
-			}
+			copyMissingItems(oldItems, this.workspaceStorage);
 		}
 
 		// Handle data switch and eventing

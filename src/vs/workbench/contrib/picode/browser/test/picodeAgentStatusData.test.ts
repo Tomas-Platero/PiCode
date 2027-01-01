@@ -143,3 +143,8 @@ test('each chat is told its own turn and waiting messages, never another chat\u2
 	const older = agentStatusOf({ running: true, queued: 0, backgroundJobs: [] });
 	assert.strictEqual(statusOfChat(older, 'one'), older);
 });
+
+test('agents still at work are a status of their own, so nothing restarts under them', () => {
+	assert.strictEqual(agentStatusOf({ running: false, queued: 0, backgroundJobs: [], agents: 2 })?.agents, 2);
+	assert.strictEqual(agentStatusOf({ running: false, queued: 0, backgroundJobs: [], agents: 0 }), undefined);
+});

@@ -30,6 +30,8 @@ export interface PillStatus {
 	readonly running: boolean;
 	readonly activity?: string;
 	readonly queued: number;
+	/** How many agents are at work; an older connector does not say. */
+	readonly agents?: number;
 	/** The same facts chat by chat; an older connector does not send them. */
 	readonly chats?: readonly PillChatStatus[];
 }
@@ -95,8 +97,9 @@ export function agentStatusOf(raw: unknown): PillStatus | undefined {
 	const running = record['running'] === true;
 	const queued = countOf(record['queued']);
 	const activity = textOf(record['activity']);
+	const agents = countOf(record['agents']);
 	const jobs = pillRowsOf(record['backgroundJobs']);
-	if (!running && queued === 0 && activity === undefined && jobs.length === 0) {
+	if (!running && queued === 0 && agents === 0 && activity === undefined && jobs.length === 0) {
 		return undefined;
 	}
 	return {
@@ -104,6 +107,7 @@ export function agentStatusOf(raw: unknown): PillStatus | undefined {
 		running,
 		...(activity === undefined ? {} : { activity }),
 		queued,
+		...(agents === 0 ? {} : { agents }),
 		...(Array.isArray(record['chats']) ? { chats: record['chats'].flatMap(chatStatusOf) } : {}),
 	};
 }

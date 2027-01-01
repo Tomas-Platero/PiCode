@@ -92,9 +92,19 @@ export function foldersFrom(chosen: string | undefined, folders: readonly string
 /** Beside a repository, the folder that holds the copies PiCode makes of it for its sessions (`session-worktree.ts`). */
 export const WORKTREES_FOLDER = '.picode-worktrees';
 
-/** The project `folder` belongs to: the repository a PiCode worktree was made from, or the folder itself. */
-export function projectFolderOf(folder: string): string {
+/**
+ * The project `folder` belongs to: the repository a PiCode worktree was made from, or the folder
+ * itself. When the project open is a folder inside that repository, it is that one.
+ */
+export function projectFolderOf(folder: string, open: readonly string[] = []): string {
 	const parts = path.resolve(folder).split(path.sep);
 	const at = parts.indexOf(WORKTREES_FOLDER);
-	return at < 1 || parts[at + 1] === undefined ? folder : [...parts.slice(0, at), parts[at + 1]].join(path.sep);
+	if (at < 1 || parts[at + 1] === undefined) {
+		return folder;
+	}
+	const repo = [...parts.slice(0, at), parts[at + 1]].join(path.sep);
+	return open.find(project => sameFolder(project, repo)) ?? open.find(project => {
+		const inside = path.relative(repo, project);
+		return inside !== '' && !inside.startsWith('..') && !path.isAbsolute(inside);
+	}) ?? repo;
 }

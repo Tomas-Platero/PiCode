@@ -178,7 +178,12 @@ export class NativeWorkspaceEditingService extends AbstractWorkspaceEditingServi
 	async enterWorkspace(workspaceUri: URI): Promise<void> {
 		// Adding a project never cuts the work in progress: when restarting the extensions would (a chat
 		// answering, a debug session), they keep running and follow the change of workspace instead.
-		const stopped = await this.extensionService.stopExtensionHosts(localize('restartExtensionHost.reason', "Opening a multi-root workspace"), true);
+		// A remote window reloads and a development host must restart, so those still ask.
+		const keepsWork = !this.environmentService.remoteAuthority && !this.environmentService.isExtensionDevelopment;
+		const stopped = await this.extensionService.stopExtensionHosts(localize('restartExtensionHost.reason', "Opening a multi-root workspace"), keepsWork);
+		if (!stopped && !keepsWork) {
+			return;
+		}
 
 		const oldWorkspace = toWorkspaceIdentifier(this.contextService.getWorkspace());
 		const result = await this.doEnterWorkspace(workspaceUri);

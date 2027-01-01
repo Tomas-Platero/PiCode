@@ -154,7 +154,7 @@ export function registerPiSessionsProvider(options: PiSessionsOptions): { fireCh
 				// transcript's own header names it, and the session store is the fallback. One that
 				// worked in a copy of the project is that project's.
 				const folder = file.cwd ?? (record === undefined || record.cwd.length === 0 ? undefined : record.cwd);
-				const workingDirectoryPath = folder === undefined ? undefined : projectFolderOf(folder);
+				const workingDirectoryPath = folder === undefined ? undefined : projectFolderOf(folder, (folders ?? []).map(open => open.uri.fsPath));
 				return {
 					resource: vscode.Uri.from({ scheme: PI_SESSION_SCHEME, path: `/${file.id}` }),
 					// The name the owner gave it, else its first prompt.

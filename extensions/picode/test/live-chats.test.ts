@@ -5,7 +5,7 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { chatsToRelease, goesOnInTranscript, needsNewTranscript } from '../src/live-chats.ts';
+import { chatsToRelease, goesOnInTranscript, needsNewTranscript, takeTurn } from '../src/live-chats.ts';
 
 /** The live chats besides the one that just got a message; `lastUsed` doubles as the name. */
 const chats = (...lastUsed: number[]) => lastUsed.map(value => ({ lastUsed: value }));
@@ -40,4 +40,19 @@ test('a restored chat goes on in its transcript when it is filed here or ran in 
 	assert.equal(goesOnInTranscript({ dir: '/s/web', cwd: '/web' }, { dir: '/s/area', cwd: '/web' }), true);
 	assert.equal(goesOnInTranscript({ dir: '/s/bot', cwd: '/bot' }, { dir: '/s/area', cwd: '/web' }), false);
 	assert.equal(goesOnInTranscript({ dir: '/s/bot', cwd: undefined }, { dir: '/s/area', cwd: '/web' }), false);
+});
+
+test('two messages of a chat decide about its session one after the other', async () => {
+	const chat: { building?: Promise<void> } = {};
+	const said: string[] = [];
+	const decide = async (name: string) => {
+		const done = await takeTurn(chat);
+		said.push(`${name} in`);
+		await new Promise(resolve => setTimeout(resolve, 5));
+		said.push(`${name} out`);
+		done();
+		done();
+	};
+	await Promise.all([decide('a'), decide('b'), decide('c')]);
+	assert.deepEqual(said, ['a in', 'a out', 'b in', 'b out', 'c in', 'c out']);
 });

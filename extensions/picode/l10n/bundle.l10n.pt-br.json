@@ -939,5 +939,6 @@
 	"GitHub is limiting requests right now. Try again in a while.": "O GitHub está limitando os pedidos agora. Tente de novo daqui a um tempo.",
 	"PiCode couldn’t download it. Check your connection and try again.": "O PiCode não conseguiu baixar a skill. Confira sua conexão e tente de novo.",
 	"PiCode couldn’t remove that skill. Try again in a moment.": "O PiCode não conseguiu remover essa skill. Tente de novo daqui a pouco.",
-	"You can turn this on or off in Settings › Chat › Go over unfinished tasks.": "Você pode ativar ou desativar isso em Configurações › Chat › Rever tarefas inacabadas."
+	"You can turn this on or off in Settings › Chat › Go over unfinished tasks.": "Você pode ativar ou desativar isso em Configurações › Chat › Rever tarefas inacabadas.",
+	"This chat still has agents or commands running. Your changes to projects, connectors or skills will reach it when they finish.": "Este chat ainda tem agentes ou comandos em andamento. Suas mudanças em projetos, conectores ou skills chegam aqui quando eles terminarem."
 }

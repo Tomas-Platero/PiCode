@@ -939,5 +939,6 @@
 	"GitHub is limiting requests right now. Try again in a while.": "지금 GitHub에서 요청을 제한하고 있어요. 잠시 후 다시 시도하세요.",
 	"PiCode couldn’t download it. Check your connection and try again.": "다운로드하지 못했어요. 연결을 확인하고 다시 시도하세요.",
 	"PiCode couldn’t remove that skill. Try again in a moment.": "이 스킬을 제거하지 못했어요. 잠시 후 다시 시도하세요.",
-	"You can turn this on or off in Settings › Chat › Go over unfinished tasks.": "설정 › 채팅 › 남은 작업 다시 살펴보기에서 켜거나 끌 수 있어요."
+	"You can turn this on or off in Settings › Chat › Go over unfinished tasks.": "설정 › 채팅 › 남은 작업 다시 살펴보기에서 켜거나 끌 수 있어요.",
+	"This chat still has agents or commands running. Your changes to projects, connectors or skills will reach it when they finish.": "이 채팅에서 아직 에이전트나 명령이 실행 중이에요. 프로젝트, 커넥터, 스킬 변경 사항은 실행이 끝나면 적용돼요."
 }

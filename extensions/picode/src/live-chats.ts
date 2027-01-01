@@ -36,3 +36,16 @@ export function needsNewTranscript(chat: { readonly answered?: boolean; readonly
 export function goesOnInTranscript(known: { readonly dir: string; readonly cwd: string | undefined }, now: { readonly dir: string; readonly cwd: string }): boolean {
 	return known.dir === now.dir || (known.cwd !== undefined && path.relative(known.cwd, now.cwd) === '');
 }
+
+/**
+ * Waits for the ones before and takes the place: what it returns gives it up, and may be called more
+ * than once. The messages of a chat decide this way, one by one, whether its session is built again.
+ */
+export async function takeTurn(holder: { building?: Promise<void> }): Promise<() => void> {
+	const before = holder.building;
+	let done!: () => void;
+	const mine = new Promise<void>(resolve => { done = resolve; });
+	holder.building = before === undefined ? mine : before.then(() => mine);
+	await before;
+	return done;
+}

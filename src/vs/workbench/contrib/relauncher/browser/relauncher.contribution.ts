@@ -271,7 +271,7 @@ export class WorkspaceChangeExtHostRelauncher extends Disposable implements IWor
 			} else if (isNative) {
 				// Work in progress (a chat answering, a debug session) is never cut for this: the
 				// extensions keep running, and only the deprecated `rootPath` keeps its old value.
-				const stopped = await extensionService.stopExtensionHosts(localize('restartExtensionHost.reason', "Changing workspace folders"), true);
+				const stopped = await extensionService.stopExtensionHosts(localize('restartExtensionHost.reason', "Changing workspace folders"), !environmentService.isExtensionDevelopment);
 				if (stopped) {
 					extensionService.startExtensionHosts();
 				}

@@ -644,7 +644,7 @@ export function windowSessionsReport(sessionsDir: string, window: SessionWindow,
 		return hash === undefined
 			|| hash === ownHash
 			|| (ownPrefix !== undefined && filedUnder.startsWith(ownPrefix))
-			|| (file.cwd !== undefined && open.has(folderKey(projectFolderOf(file.cwd))));
+			|| (file.cwd !== undefined && open.has(folderKey(projectFolderOf(file.cwd, window.folders))));
 	});
 	return { files, complete: walk.complete };
 }

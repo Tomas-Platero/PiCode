@@ -88,7 +88,7 @@ CommandsRegistry.registerCommand(PUSH_COMMAND_ID, (_accessor, raw: unknown) => {
 
 /**
  * A restart of the extensions nobody asked for (adding a project, an update) would lose the
- * commands a chat left running: it waits for them as it waits for an answer.
+ * commands and agents a chat left running: it waits for them as it waits for an answer.
  */
 class PicodeBackgroundWorkKeeper extends Disposable implements IWorkbenchContribution {
 
@@ -98,7 +98,7 @@ class PicodeBackgroundWorkKeeper extends Disposable implements IWorkbenchContrib
 		super();
 		this._register(extensionService.onWillStop(e => {
 			if (e.auto) {
-				e.veto((latestStatus?.jobs.length ?? 0) > 0, 'A chat has commands running in the background.');
+				e.veto((latestStatus?.jobs.length ?? 0) > 0 || (latestStatus?.agents ?? 0) > 0, 'A chat has commands or agents running in the background.');
 			}
 		}));
 	}
