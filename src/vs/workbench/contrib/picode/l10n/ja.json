@@ -4474,7 +4474,7 @@
 	"picodePm.writingDescription": "書いています…",
 	"picodePm.descriptionFailed": "説明を作成できませんでした。モデルを確認して、もう一度お試しください。",
 	"picodeReadAloudFailed": "読み上げできませんでした。コンピューターに音声がインストールされているか確認してください。",
-	"picodeFindSkill": "スキルを探す…",
+	"picodeFindSkill": "必要なことを伝える…",
 	"picodeReviewSkills": "自分のスキルを見直す",
 	"picodeAttach.learn": "このチャットからスキルを作る",
 	"picode.skills.learn": "このチャットからスキルを作る",

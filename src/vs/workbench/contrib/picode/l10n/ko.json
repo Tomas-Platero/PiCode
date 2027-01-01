@@ -4474,7 +4474,7 @@
 	"picodePm.writingDescription": "쓰는 중…",
 	"picodePm.descriptionFailed": "설명을 쓰지 못했어요. 모델을 확인하고 다시 시도하세요.",
 	"picodeReadAloudFailed": "소리 내어 읽지 못했어요. 컴퓨터에 음성이 설치되어 있는지 확인하세요.",
-	"picodeFindSkill": "스킬 찾기…",
+	"picodeFindSkill": "필요한 것 설명하기…",
 	"picodeReviewSkills": "내 스킬 점검",
 	"picodeAttach.learn": "이 채팅에서 스킬 배우기",
 	"picode.skills.learn": "이 채팅에서 스킬 배우기",

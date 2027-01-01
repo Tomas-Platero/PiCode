@@ -4474,7 +4474,7 @@
 	"picodePm.writingDescription": "Yazılıyor…",
 	"picodePm.descriptionFailed": "Açıklama yazılamadı. Modeli kontrol edip yeniden deneyin.",
 	"picodeReadAloudFailed": "PiCode bunu sesli okuyamadı. Bilgisayarınızda yüklü bir ses olduğunu kontrol edin.",
-	"picodeFindSkill": "Skill bul…",
+	"picodeFindSkill": "İhtiyacını anlat…",
 	"picodeReviewSkills": "Skill'lerimi gözden geçir",
 	"picodeAttach.learn": "Bu sohbetten bir skill öğren",
 	"picode.skills.learn": "Bu sohbetten bir skill öğren",

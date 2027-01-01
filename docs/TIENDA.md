@@ -13,7 +13,7 @@ One page to find, install, update and remove everything PiCode can use: apps, sk
 - **Search:** one box for every kind at once. The chips below narrow it to one kind.
 - **A piece's page:** what it does, *Try asking* (writes the example in a new chat and never sends it), what it can do on the computer, who publishes it and its badge.
 - **Packs:** several pieces that go well together. Each one has its checkbox, what is already there is marked, and every piece can be removed on its own later.
-- **Your skills:** *Installed › Skills* has the ones you wrote or learned, the project's, and the ones that come with PiCode and your packages. Yours and the project's can be edited and removed (to the recycle bin, after asking); the others can only be read. *Learn from this chat*, *Review my skills* and *Find a skill…* are at the top.
+- **Your skills:** *Installed › Skills* has the ones you wrote or learned, the project's, and the ones that come with PiCode and your packages. Yours and the project's can be edited and removed (to the recycle bin, after asking); the others can only be read. *Learn from this chat*, *Review my skills* and *Describe what you need…* (PiCode looks for a skill that does it) are at the top. Rows there do not say *Installed*: everything on that tab is.
 - **Where the list of skills comes from:** the agent itself (`picode.store.state`), not the editor, which also finds some the agent never uses. Removing one never takes the folder where they are all kept.
 - **Installed and Updates:** extensions and agent packages together, with *Update all*.
 

@@ -4474,7 +4474,7 @@
 	"picodePm.writingDescription": "Píše se…",
 	"picodePm.descriptionFailed": "Popis se nepodařilo napsat. Zkontrolujte model a zkuste to znovu.",
 	"picodeReadAloudFailed": "PiCode to nedokázal přečíst nahlas. Zkontrolujte, že máte v počítači nainstalovaný hlas.",
-	"picodeFindSkill": "Najít skill…",
+	"picodeFindSkill": "Popsat, co potřebuji…",
 	"picodeReviewSkills": "Zkontrolovat moje skilly",
 	"picodeAttach.learn": "Naučit se skill z tohoto chatu",
 	"picode.skills.learn": "Naučit se skill z tohoto chatu",

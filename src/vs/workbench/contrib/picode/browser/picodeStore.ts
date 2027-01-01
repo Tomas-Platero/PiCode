@@ -572,7 +572,7 @@ class PicodeStoreEditor extends EditorPane {
 			const list = append(host, $('.picode-store-packs'));
 			packs.forEach(pack => this.drawPackCard(list, pack));
 		}
-		this.drawRows(host, items.filter(item => item.kind !== 'theme'));
+		this.drawRows(host, items.filter(item => item.kind !== 'theme'), !kind);
 		this.drawThemes(host, items.filter(item => item.kind === 'theme'));
 	}
 
@@ -740,7 +740,7 @@ class PicodeStoreEditor extends EditorPane {
 		const tools = append(host, $('.picode-store-tools'));
 		this.button(tools, localize('picodeLearnSkill', "Learn from this chat"), 'soft', 'learn', () => this.commandService.executeCommand('picode.skills.learn'));
 		this.button(tools, localize('picodeReviewSkills', "Review my skills"), 'soft', 'review', () => this.commandService.executeCommand('picode.skills.review'));
-		this.button(tools, localize('picodeFindSkill', "Find a skill…"), 'soft', 'find', () => this.commandService.executeCommand('picode.skills.find'));
+		this.button(tools, localize('picodeFindSkill', "Describe what you need…"), 'soft', 'find', () => this.commandService.executeCommand('picode.skills.find'));
 	}
 
 	private drawSkillGroups(host: HTMLElement, skills: readonly IStoreItem[]): void {
@@ -753,6 +753,7 @@ class PicodeStoreEditor extends EditorPane {
 			this.heading(host, label);
 			this.drawRows(host, items);
 		}
+		host.classList.add('roomy');
 	}
 
 	private drawUpdates(host: HTMLElement): void {
@@ -806,15 +807,16 @@ class PicodeStoreEditor extends EditorPane {
 		this.go({ tab: this.view.tab, query: this.view.query, piece: { kind: item.kind, id: item.id } });
 	}
 
-	private drawRows(host: HTMLElement, items: readonly IStoreItem[]): void {
+	/** `mixed` says what each piece is, where several kinds share one list. */
+	private drawRows(host: HTMLElement, items: readonly IStoreItem[], mixed = false): void {
 		if (items.length === 0) {
 			return;
 		}
 		const rows = append(host, $('.picode-store-rows', { role: 'list' }));
-		items.forEach(item => this.drawRow(rows, item));
+		items.forEach(item => this.drawRow(rows, item, mixed));
 	}
 
-	private drawRow(rows: HTMLElement, item: IStoreItem): void {
+	private drawRow(rows: HTMLElement, item: IStoreItem, mixed: boolean): void {
 		const row = append(rows, $('.picode-store-row', { role: 'listitem' }));
 		row.classList.toggle('off', item.state === 'off');
 		const open = append(row, $('button.picode-store-open', { type: 'button', 'data-focus': `open ${item.kind} ${item.id}` }));
@@ -825,9 +827,13 @@ class PicodeStoreEditor extends EditorPane {
 		if (item.trust === 'unreviewed' && item.kind !== 'extension' && item.kind !== 'theme') {
 			this.drawTrust(name, item.trust);
 		}
-		append(text, $('span.about')).textContent = item.description || item.publisher;
+		const about = item.description || item.publisher;
+		append(text, $('span.about')).textContent = mixed ? `${kindName(item.kind)} · ${about}` : about;
 		this.listen(open, () => this.open(item));
-		this.drawState(row, item, 'row');
+		// Under *Installed*, every row would say the same.
+		if (this.view.tab !== 'installed' || item.state !== 'installed' || item.kind === 'theme' || this.sources.working(item)) {
+			this.drawState(row, item, 'row');
+		}
 		this.drawing.add(addDisposableListener(row, EventType.CONTEXT_MENU, e => {
 			e.preventDefault();
 			this.showMenu({ x: e.clientX, y: e.clientY }, item);

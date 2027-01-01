@@ -280,8 +280,13 @@
 .picode-store-slide {
 	flex: 0 0 100%;
 	grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-	min-height: 310px;
+	min-height: 272px;
 	scroll-snap-align: start;
+}
+
+/* Set here, or the picture makes the slide as tall as it likes. */
+.picode-store-slide > .picode-store-drawing {
+	height: 272px;
 }
 
 .picode-store-banner {
@@ -526,6 +531,11 @@
 	transform: translateY(-5px) scale(1.03);
 }
 
+/* White paper glares on a dark page. */
+.vs-dark .picode-store-goal .picode-store-drawing {
+	filter: brightness(0.86);
+}
+
 /* Every sheet of a drawing floats a little over the one behind. */
 .picode-store-drawing .lift {
 	filter: drop-shadow(0 5px 7px rgba(0, 0, 0, 0.24));
@@ -577,6 +587,25 @@
 	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--vscode-foreground) 24%, transparent), 0 10px 26px rgba(0, 0, 0, 0.16);
 }
 
+/* Alone in its row it takes all of it, instead of leaving two thirds empty. */
+.picode-store-pack:only-child {
+	flex-direction: row;
+	grid-column: 1 / -1;
+}
+
+.picode-store-pack:only-child .lid {
+	flex: none;
+	width: 300px;
+}
+
+.picode-store-pack:only-child .text {
+	justify-content: center;
+}
+
+.picode-store-pack:only-child .about {
+	flex: none;
+}
+
 .picode-store-pack .lid {
 	display: flex;
 	align-items: center;
@@ -624,6 +653,7 @@
 
 .picode-store-pack .about {
 	flex: 1;
+	text-wrap: pretty;
 	color: var(--vscode-descriptionForeground);
 }
 
@@ -694,6 +724,14 @@
 
 .picode-store-open .about {
 	color: var(--vscode-descriptionForeground);
+}
+
+/* The person's own list: what a skill does matters more than how many fit. */
+.roomy .picode-store-open .about {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	white-space: normal;
 }
 
 .picode-store-row.off .picode-store-open {
@@ -1078,6 +1116,10 @@
 		min-height: 104px;
 	}
 
+	.picode-store-pack:only-child .lid {
+		width: 200px;
+	}
+
 	.picode-store-themes {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
@@ -1153,11 +1195,13 @@
 		margin-inline-start: auto;
 	}
 
-	.picode-store-pack {
+	.picode-store-pack,
+	.picode-store-pack:only-child {
 		flex-direction: column;
 	}
 
-	.picode-store-pack .lid {
+	.picode-store-pack .lid,
+	.picode-store-pack:only-child .lid {
 		width: auto;
 	}
 }

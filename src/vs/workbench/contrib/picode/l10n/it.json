@@ -4474,7 +4474,7 @@
 	"picodePm.writingDescription": "Scrittura in corso…",
 	"picodePm.descriptionFailed": "Non è stato possibile scrivere la descrizione. Controlla il modello e riprova.",
 	"picodeReadAloudFailed": "PiCode non è riuscito a leggerlo ad alta voce. Controlla che sul computer sia installata una voce.",
-	"picodeFindSkill": "Trova una skill…",
+	"picodeFindSkill": "Descrivi cosa ti serve…",
 	"picodeReviewSkills": "Controlla le mie skill",
 	"picodeAttach.learn": "Impara una skill da questa chat",
 	"picode.skills.learn": "Impara una skill da questa chat",

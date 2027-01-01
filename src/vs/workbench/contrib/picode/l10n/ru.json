@@ -4474,7 +4474,7 @@
 	"picodePm.writingDescription": "Пишу…",
 	"picodePm.descriptionFailed": "Не удалось написать описание. Проверьте модель и попробуйте снова.",
 	"picodeReadAloudFailed": "PiCode не удалось прочитать это вслух. Проверьте, что на компьютере установлен голос.",
-	"picodeFindSkill": "Найти навык…",
+	"picodeFindSkill": "Описать, что нужно…",
 	"picodeReviewSkills": "Обзор моих навыков",
 	"picodeAttach.learn": "Создать навык из этого чата",
 	"picode.skills.learn": "Создать навык из этого чата",

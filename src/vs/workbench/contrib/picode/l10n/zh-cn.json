@@ -4474,7 +4474,7 @@
 	"picodePm.writingDescription": "正在写…",
 	"picodePm.descriptionFailed": "没能写出说明。请检查模型后重试。",
 	"picodeReadAloudFailed": "PiCode 无法朗读这段内容。请检查电脑上是否安装了语音。",
-	"picodeFindSkill": "查找技能…",
+	"picodeFindSkill": "描述你的需求…",
 	"picodeReviewSkills": "检查我的技能",
 	"picodeAttach.learn": "从这个聊天学习技能",
 	"picode.skills.learn": "从这个聊天学习技能",
