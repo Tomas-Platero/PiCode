@@ -4543,5 +4543,6 @@
 	"picodeBrowserIsPrivate": "浏览器标签页是否为私密登录",
 	"picodePrivateSignInCancel": "取消",
 	"picodePrivateSignInDone": "完成",
-	"picodeSignedInSiteSignOut": "退出登录"
+	"picodeSignedInSiteSignOut": "退出登录",
+	"picode.sessions.more": "更多"
 }

@@ -4543,5 +4543,6 @@
 	"picodeBrowserIsPrivate": "Se la scheda del browser è un accesso privato",
 	"picodePrivateSignInCancel": "Annulla",
 	"picodePrivateSignInDone": "Fatto",
-	"picodeSignedInSiteSignOut": "Esci"
+	"picodeSignedInSiteSignOut": "Esci",
+	"picode.sessions.more": "Altro"
 }

@@ -45,7 +45,7 @@ import {
 	PERMISSION_QUESTION_ID,
 	shouldAsk,
 } from './permissions';
-import { editorTools, toolSetSignature, type EditorToolInfo } from './mcpTools';
+import { BROWSER_TOOL_IDS, editorTools, toolSetSignature, type EditorToolInfo } from './mcpTools';
 import { toolInputText, toolOutputText, toolProgress } from './progress';
 import { appendDelta, CommandRunTracker, commandEnded, commandStarted, extractCommandText, extractStreamText, forgetCommand, isStreamedCommand, type CommandRun } from './command-output';
 import { firstCacheMiss, piNotice, type PiNotices } from './pi-notices';
@@ -534,11 +534,12 @@ function pushToolCard(
  * Whether a tool already gets a card of its own.
  *
  * A background job and a memory call have richer cards (`background-cards.ts`,
- * `memory-cards.ts`), and a generic row beside them would say the same thing
- * twice.
+ * `memory-cards.ts`), and the editor writes its own row for each browser call
+ * ("Opened Demo shop"): a generic row beside them would say the same thing twice,
+ * the second time by the tool's code name.
  */
 function hasOwnToolCard(toolName: string): boolean {
-	return isBackgroundTool(toolName) || isSubagentTool(toolName) || isMemoryTool(toolName) || toolName === PRESENT_PLAN_TOOL || toolName === EXIT_PLAN_TOOL || toolName === PROPOSE_NEW_SESSION_TOOL || toolName === ASK_PERMISSION_TOOL || toolName === SIGN_IN_TOOL || toolName === GOAL_TOOL || toolName === PROPOSE_INSTRUCTION_TOOL || toolName === SAVE_SKILL_TOOL || toolName === REPORT_CHECKS_TOOL || COMPUTER_TOOLS.includes(toolName);
+	return BROWSER_TOOL_IDS.has(toolName) || isBackgroundTool(toolName) || isSubagentTool(toolName) || isMemoryTool(toolName) || toolName === PRESENT_PLAN_TOOL || toolName === EXIT_PLAN_TOOL || toolName === PROPOSE_NEW_SESSION_TOOL || toolName === ASK_PERMISSION_TOOL || toolName === SIGN_IN_TOOL || toolName === GOAL_TOOL || toolName === PROPOSE_INSTRUCTION_TOOL || toolName === SAVE_SKILL_TOOL || toolName === REPORT_CHECKS_TOOL || COMPUTER_TOOLS.includes(toolName);
 }
 
 /** The one helper of the editor, started the first time a chat uses the computer. */
@@ -1945,8 +1946,8 @@ function extensionUiContext(log: (line: string) => void, turn: TurnHolder, chatK
 				}
 				shownMcpNotices.add(mcp.key);
 				try {
-					// One quiet line with the fixes as links, instead of pi's "Run /mcp to fix.".
-					const line = new vscode.MarkdownString(`\n${mcpNoticeLine(mcp, SIGN_IN_MCP_SERVER_COMMAND_ID, OPEN_MCP_SERVERS_COMMAND_ID)}\n`);
+					// One quiet sentence with its link, instead of pi's "Run /mcp to fix.".
+					const line = new vscode.MarkdownString(`\n\n${mcpNoticeLine(mcp, SIGN_IN_MCP_SERVER_COMMAND_ID, OPEN_MCP_SERVERS_COMMAND_ID)}\n\n`);
 					line.isTrusted = { enabledCommands: [SIGN_IN_MCP_SERVER_COMMAND_ID, OPEN_MCP_SERVERS_COMMAND_ID] };
 					stream.markdown(line);
 				} catch { /* a stream that already closed is not an error to report */ }

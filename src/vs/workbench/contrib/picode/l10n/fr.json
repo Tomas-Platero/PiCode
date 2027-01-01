@@ -4543,5 +4543,6 @@
 	"picodeBrowserIsPrivate": "Si l'onglet du navigateur est une connexion privée",
 	"picodePrivateSignInCancel": "Annuler",
 	"picodePrivateSignInDone": "Terminé",
-	"picodeSignedInSiteSignOut": "Se déconnecter"
+	"picodeSignedInSiteSignOut": "Se déconnecter",
+	"picode.sessions.more": "Plus"
 }

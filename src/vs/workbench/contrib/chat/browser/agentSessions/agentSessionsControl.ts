@@ -59,6 +59,8 @@ export interface IAgentSessionsControlOptions {
 	readonly compactShowMore?: boolean;
 	readonly itemHeight?: number;
 	readonly sectionHeight?: number;
+	/** PiCode: see `IAgentSessionRendererOptions.shortAge`. */
+	readonly shortAge?: boolean;
 
 	/** PiCode: see `IAgentSessionRendererOptions.badgeHover`. */
 	badgeHover?(session: IAgentSession, target: HTMLElement): IDisposable | undefined;

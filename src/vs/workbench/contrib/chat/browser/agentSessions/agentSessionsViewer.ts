@@ -205,6 +205,8 @@ export interface IAgentSessionRendererOptions {
 	readonly disableHover?: boolean;
 	readonly hideSessionBadge?: boolean;
 	readonly useStatusOnlyIcons?: boolean;
+	/** PiCode: the age alone ("2 hrs"), for rows that show it beside the title. */
+	readonly shortAge?: boolean;
 	getHoverPosition(): HoverPosition;
 
 	isGroupedByRepository?(): boolean;
@@ -625,7 +627,7 @@ export class AgentSessionRenderer extends Disposable implements ICompressibleTre
 				if (seconds < 60) {
 					timeLabel = localize('secondsDuration', "now");
 				} else {
-					timeLabel = sessionDateFromNow(date, true);
+					timeLabel = sessionDateFromNow(date, !this.options.shortAge);
 				}
 			}
 

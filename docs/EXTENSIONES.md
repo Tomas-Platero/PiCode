@@ -4,7 +4,7 @@ A page to discover, install and update VS Code extensions, in the same style as 
 
 ## What the owner sees
 
-- **Where, in *Agent*:** the *Extensions* row in the sessions column, below *Customization*. The page takes the chat's place and Esc (or opening a session) brings it back.
+- **Where, in *Agent*:** the *Extensions* row in the sessions column, under *More*. The page takes the chat's place and Esc (or opening a session) brings it back.
 - **Where, in *Editor*:** the *Extensions* icon in the left bar opens the page as a tab. The bar also gains an *Artifacts* icon, which only exists in this layout.
 - **Command:** *PiCode: Show Extensions*.
 - **Tabs:** *Discover*, *Installed* and *Updates* (with its number). Search and categories in all three.

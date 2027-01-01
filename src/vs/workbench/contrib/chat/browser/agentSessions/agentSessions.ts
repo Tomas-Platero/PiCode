@@ -60,7 +60,7 @@ export function getAgentSessionProviderName(provider: AgentSessionTarget): strin
 			// agent (`agent.ts`). Naming it "Local" named the plumbing; the owner asked for what it
 			// is. Same rule everywhere the provider name surfaces (list badges, pickers, the
 			// sessions window, whose `Background` → `Local` override resolves through this case).
-			return 'Pi';
+			return 'PiCode';
 		case AgentSessionProviders.Background:
 			return localize('chat.session.providerLabel.background', "Copilot CLI");
 		case AgentSessionProviders.Cloud:

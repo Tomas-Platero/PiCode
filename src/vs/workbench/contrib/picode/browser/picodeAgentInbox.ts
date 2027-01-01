@@ -81,12 +81,11 @@ export class PicodeAgentInbox extends Disposable {
 	) {
 		super();
 		this.folded = this.readFolded();
-		const section = (id: InboxSectionId, title: string, icon: ThemeIcon): { element: HTMLElement; list: HTMLElement; count: HTMLElement } => {
-			const element = append(container, $('.picode-projects.picode-inbox'));
+		const section = (id: InboxSectionId, title: string): { element: HTMLElement; list: HTMLElement; count: HTMLElement } => {
+			const element = append(container, $(`.picode-projects.picode-inbox.${id}`));
 			const header = append(element, $('.picode-projects-header'));
 			const toggle = append(header, $('button.picode-projects-toggle', { type: 'button' }));
 			const chevron = append(toggle, $('span.picode-projects-chevron'));
-			append(toggle, $(`span.picode-inbox-heading-icon${ThemeIcon.asCSSSelector(icon)}`));
 			append(toggle, $('span.picode-projects-title')).textContent = title;
 			const count = append(toggle, $('span.picode-projects-count'));
 			const list = append(element, $('.picode-inbox-list'));
@@ -94,8 +93,8 @@ export class PicodeAgentInbox extends Disposable {
 			this._register(addDisposableListener(toggle, EventType.CLICK, () => this.toggleFolded(id)));
 			return { element, list, count };
 		};
-		({ element: this.inbox, list: this.inboxList, count: this.inboxCount } = section('attention', localize('picodeInboxTitle', "Needs attention"), Codicon.bell));
-		({ element: this.drafts, list: this.draftsList, count: this.draftsCount } = section('drafts', localize('picodeDraftsTitle', "Drafts"), Codicon.edit));
+		({ element: this.inbox, list: this.inboxList, count: this.inboxCount } = section('attention', localize('picodeInboxTitle', "Needs attention")));
+		({ element: this.drafts, list: this.draftsList, count: this.draftsCount } = section('drafts', localize('picodeDraftsTitle', "Drafts")));
 		this.paintFolded();
 
 		this._register(this.agentSessionsService.model.onDidChangeSessions(() => this.render()));
@@ -257,8 +256,9 @@ export class PicodeAgentInbox extends Disposable {
 		for (const item of waiting.slice(0, INBOX_LIMIT)) {
 			const session = byId.get(item.id)!;
 			const icon = session.status === ChatSessionStatus.NeedsInput ? Codicon.question : session.status === ChatSessionStatus.InProgress ? Codicon.loading : Codicon.circleFilled;
-			const row = this.row(this.inboxList, icon, session.label, fromNow(item.lastActivity, true), () => void this.instantiationService.invokeFunction(openSession, session));
+			const row = this.row(this.inboxList, icon, session.label, fromNow(item.lastActivity), () => void this.instantiationService.invokeFunction(openSession, session));
 			row.classList.toggle('waiting', session.status === ChatSessionStatus.NeedsInput);
+			row.classList.toggle('unread', icon === Codicon.circleFilled);
 			this.rowAction(row, Codicon.eye, localize('picodeInboxSeen', "Mark as seen"), () => {
 				const marks = readSeen(this.storageService.get(SEEN_KEY, StorageScope.PROFILE));
 				marks[item.id] = item.lastActivity;
@@ -271,7 +271,7 @@ export class PicodeAgentInbox extends Disposable {
 		this.drafts.classList.toggle('hidden', drafts.length === 0);
 		this.draftsCount.textContent = String(drafts.length);
 		for (const draft of drafts) {
-			const row = this.row(this.draftsList, Codicon.note, draft.text.replace(/\s+/g, ' '), fromNow(draft.savedAt, true), () => void this.openDraft(draft));
+			const row = this.row(this.draftsList, Codicon.note, draft.text.replace(/\s+/g, ' '), fromNow(draft.savedAt), () => void this.openDraft(draft));
 			this.deleteAction(row, draft);
 		}
 		this._onDidChangeHeight.fire();

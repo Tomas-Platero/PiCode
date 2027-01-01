@@ -4543,5 +4543,6 @@
 	"picodeBrowserIsPrivate": "Se a aba do navegador é um login privado",
 	"picodePrivateSignInCancel": "Cancelar",
 	"picodePrivateSignInDone": "Concluído",
-	"picodeSignedInSiteSignOut": "Sair"
+	"picodeSignedInSiteSignOut": "Sair",
+	"picode.sessions.more": "Mais"
 }

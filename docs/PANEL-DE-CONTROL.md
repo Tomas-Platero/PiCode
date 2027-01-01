@@ -29,7 +29,7 @@ Only ideas, not the package: its *Handoffs* board (state, age and stop actions p
 
 ## Where it is
 
-- **Agent:** *Control panel* row in the sessions column, under *Memory*.
+- **Agent:** *Control panel* row in the sessions column, under *More*.
 - **Both layouts:** *Help › Control Panel* menu and the palette (*PiCode: Show Control Panel*).
 - **Editor:** also, its icon (the dashboard) in the left bar; with the page closed, the column offers a *Show Control Panel* button.
 - **Debug also floats:** the *Debug* page carries *New Window* in its controls, with the same mechanism.

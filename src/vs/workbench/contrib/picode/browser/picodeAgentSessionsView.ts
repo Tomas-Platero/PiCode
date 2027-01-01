@@ -39,11 +39,17 @@ import { IAgentSessionsFilter } from '../../chat/browser/agentSessions/agentSess
 import { PICODE_LAYOUT_SETTING } from './picodeLayoutStyle.js';
 import { isListedSession, PICODE_AGENT_SEARCH_COMMAND_ID, PICODE_AGENT_SEARCH_ICON, PICODE_CUSTOMIZATION_COMMAND_ID, PICODE_CUSTOMIZATION_ICON } from './picodeAgentSearch.js';
 import { PICODE_SHOW_ARTIFACTS_COMMAND_ID } from './picodeArtifacts.js';
-import { PICODE_SHOW_REVIEW_COMMAND_ID } from './picodeReview.js';
+import { PICODE_REVIEW_INPUT_ID, PICODE_SHOW_REVIEW_COMMAND_ID } from './picodeReview.js';
 import { PICODE_SHOW_CONNECTORS_COMMAND_ID } from './picodeConnectors.js';
 import { PICODE_SHOW_EXTENSIONS_COMMAND_ID } from './picodeExtensions.js';
-import { PICODE_SHOW_CONTROL_PANEL_COMMAND_ID } from './picodeControlPanel.js';
+import { PICODE_CONTROL_PANEL_INPUT_ID, PICODE_SHOW_CONTROL_PANEL_COMMAND_ID } from './picodeControlPanel.js';
 import { PICODE_SHOW_MEMORY_COMMAND_ID } from './picodeMemory.js';
+import { PICODE_ARTIFACTS_INPUT_ID } from './picodeArtifactsInput.js';
+import { PICODE_CONNECTORS_INPUT_ID } from './picodeConnectorsInput.js';
+import { PICODE_EXTENSIONS_INPUT_ID } from './picodeExtensionsInput.js';
+import { PICODE_MEMORY_INPUT_ID } from './picodeMemoryInput.js';
+import { IEditorService } from '../../../services/editor/common/editorService.js';
+import { FONT } from '../../../../base/common/font.js';
 import { PicodeAgentInbox } from './picodeAgentInbox.js';
 import { IPicodeProjectRef, PicodeAgentProjects } from './picodeAgentProjects.js';
 import { setupSessionBranchHover } from './picodeSessionBranchHover.js';
@@ -53,7 +59,7 @@ import { PICODE_AUTH_PROVIDER_ID, PICODE_EMAIL_STORAGE_KEY, PICODE_PLAN_STORAGE_
 import { GlobalCompositeBar } from '../../../browser/parts/globalCompositeBar.js';
 import { IColorTheme } from '../../../../platform/theme/common/themeService.js';
 import { badgeBackground, badgeForeground, foreground } from '../../../../platform/theme/common/colorRegistry.js';
-import { IStorageService, StorageScope } from '../../../../platform/storage/common/storage.js';
+import { IStorageService, StorageScope, StorageTarget } from '../../../../platform/storage/common/storage.js';
 import { IWorkspaceContextService, IWorkspaceFolder } from '../../../../platform/workspace/common/workspace.js';
 
 /**
@@ -94,6 +100,8 @@ function projectOfSession(session: IAgentSession, folders: readonly IWorkspaceFo
  */
 export const PICODE_SESSIONS_CONTAINER_ID = 'workbench.view.picodeSessions';
 export const PICODE_SESSIONS_VIEW_ID = 'workbench.view.picodeSessions.list';
+/** Whether the pages under "More" are in sight. */
+const MORE_OPEN_KEY = 'picode.sessions.moreOpen';
 
 class PicodeAgentSessionsView extends ViewPane {
 
@@ -116,6 +124,7 @@ class PicodeAgentSessionsView extends ViewPane {
 		@IWorkspaceContextService private readonly workspaceService: IWorkspaceContextService,
 		@IPicodeConnectorService private readonly connectorService: IPicodeConnectorService,
 		@IAgentSessionsService private readonly agentSessionsService: IAgentSessionsService,
+		@IEditorService private readonly editorService: IEditorService,
 	) {
 		super(options, keybindingService, contextMenuService, configurationService, contextKeyService, viewDescriptorService, instantiationService, openerService, themeService, hoverService);
 	}
@@ -124,29 +133,62 @@ class PicodeAgentSessionsView extends ViewPane {
 		super.renderBody(parent);
 		const root = append(parent, $('.picode-sessions'));
 
-		// The actions on top, as rows of text rather than icons: new session, search (a window in the
-		// middle of the screen) and the chat's customization page; then the list's own tools.
+		// The top: a new session as the column's one button, then rows of text, never bare icons.
 		const actions = append(root, $('.picode-sessions-actions'));
 		const createNewChat = () => this.commandService.executeCommand(ACTION_ID_NEW_CHAT);
-		const row = (icon: ThemeIcon, label: string, run: () => unknown) => {
-			const button = append(actions, $('button.picode-sessions-row', { type: 'button' }));
+		const row = (parent: HTMLElement, icon: ThemeIcon, label: string, run: () => unknown, shortcutOf?: string) => {
+			const button = append(parent, $('button.picode-sessions-row', { type: 'button' }));
 			append(button, $(`span${ThemeIcon.asCSSSelector(icon)}`));
 			append(button, $('span.label')).textContent = label;
+			if (shortcutOf !== undefined) {
+				const keys = append(button, $('span.picode-sessions-keys'));
+				const paintKeys = () => { keys.textContent = this.keybindingService.lookupKeybinding(shortcutOf)?.getLabel() ?? ''; };
+				paintKeys();
+				this._register(this.keybindingService.onDidUpdateKeybindings(paintKeys));
+			}
 			this._register(addDisposableListener(button, EventType.CLICK, () => void run()));
+			return button;
 		};
 		// Whether a new session works in a worktree is chosen under the chat, with its "Worktree" box.
-		row(Codicon.add, localize('picode.sessions.new', "New session"), createNewChat);
-		row(PICODE_AGENT_SEARCH_ICON, localize('picode.sessions.search', "Search"), () => this.commandService.executeCommand(PICODE_AGENT_SEARCH_COMMAND_ID));
-		// What the person works with, then what sets PiCode up.
-		append(actions, $('.picode-sessions-separator', { role: 'separator' }));
-		row(Codicon.gitCompare, localize('picode.review.title', "Changes"), () => this.commandService.executeCommand(PICODE_SHOW_REVIEW_COMMAND_ID));
-		row(Codicon.library, localize('picode.sessions.artifacts', "Artifacts"), () => this.commandService.executeCommand(PICODE_SHOW_ARTIFACTS_COMMAND_ID));
-		row(Codicon.database, localize('picode.sessions.memory', "Memory"), () => this.commandService.executeCommand(PICODE_SHOW_MEMORY_COMMAND_ID));
-		row(Codicon.dashboard, localize('picode.sessions.controlPanel', "Control panel"), () => this.commandService.executeCommand(PICODE_SHOW_CONTROL_PANEL_COMMAND_ID));
-		append(actions, $('.picode-sessions-separator', { role: 'separator' }));
-		row(Codicon.extensions, localize('picode.sessions.extensions', "Extensions"), () => this.commandService.executeCommand(PICODE_SHOW_EXTENSIONS_COMMAND_ID));
-		row(Codicon.plug, localize('picode.sessions.connectors', "Connectors"), () => this.commandService.executeCommand(PICODE_SHOW_CONNECTORS_COMMAND_ID));
-		row(PICODE_CUSTOMIZATION_ICON, localize('picode.sessions.customization', "Customization"), () => this.commandService.executeCommand(PICODE_CUSTOMIZATION_COMMAND_ID, 'chatAgent'));
+		row(actions, Codicon.add, localize('picode.sessions.new', "New session"), createNewChat, ACTION_ID_NEW_CHAT).classList.add('primary');
+		row(actions, PICODE_AGENT_SEARCH_ICON, localize('picode.sessions.search', "Search"), () => this.commandService.executeCommand(PICODE_AGENT_SEARCH_COMMAND_ID), PICODE_AGENT_SEARCH_COMMAND_ID);
+
+		// The pages. The row of the one on screen is marked, the way the open conversation is.
+		const pages = append(root, $('.picode-sessions-pages'));
+		const pageRows = new Map<string, HTMLElement>();
+		const page = (parent: HTMLElement, icon: ThemeIcon, label: string, command: string, inputId: string) =>
+			pageRows.set(inputId, row(parent, icon, label, () => this.commandService.executeCommand(command)));
+		page(pages, Codicon.gitCompare, localize('picode.review.title', "Changes"), PICODE_SHOW_REVIEW_COMMAND_ID, PICODE_REVIEW_INPUT_ID);
+		page(pages, Codicon.library, localize('picode.sessions.artifacts', "Artifacts"), PICODE_SHOW_ARTIFACTS_COMMAND_ID, PICODE_ARTIFACTS_INPUT_ID);
+		page(pages, Codicon.plug, localize('picode.sessions.connectors', "Connectors"), PICODE_SHOW_CONNECTORS_COMMAND_ID, PICODE_CONNECTORS_INPUT_ID);
+		row(pages, PICODE_CUSTOMIZATION_ICON, localize('picode.sessions.customization', "Customization"), () => this.commandService.executeCommand(PICODE_CUSTOMIZATION_COMMAND_ID, 'chatAgent'));
+		// What is opened now and then folds under "More"; a page that is on screen stays in sight.
+		const moreToggle = row(pages, Codicon.ellipsis, localize('picode.sessions.more', "More"), () => {
+			this.storageService.store(MORE_OPEN_KEY, !more.classList.contains('open'), StorageScope.PROFILE, StorageTarget.USER);
+			paintMore();
+		});
+		const moreChevron = append(moreToggle, $('span'));
+		const more = append(pages, $('.picode-sessions-more'));
+		page(more, Codicon.extensions, localize('picode.sessions.extensions', "Extensions"), PICODE_SHOW_EXTENSIONS_COMMAND_ID, PICODE_EXTENSIONS_INPUT_ID);
+		page(more, Codicon.database, localize('picode.sessions.memory', "Memory"), PICODE_SHOW_MEMORY_COMMAND_ID, PICODE_MEMORY_INPUT_ID);
+		page(more, Codicon.dashboard, localize('picode.sessions.controlPanel', "Control panel"), PICODE_SHOW_CONTROL_PANEL_COMMAND_ID, PICODE_CONTROL_PANEL_INPUT_ID);
+		const paintMore = () => {
+			const open = this.storageService.getBoolean(MORE_OPEN_KEY, StorageScope.PROFILE, false);
+			more.classList.toggle('open', open);
+			moreToggle.setAttribute('aria-expanded', String(open));
+			moreChevron.className = `picode-sessions-more-chevron ${ThemeIcon.asClassName(open ? Codicon.chevronDown : Codicon.chevronRight)}`;
+		};
+		paintMore();
+		const paintPage = () => {
+			const shown = new Set(this.editorService.visibleEditors.map(editor => editor.typeId));
+			for (const [inputId, element] of pageRows) {
+				const active = shown.has(inputId);
+				element.classList.toggle('active', active);
+				element.setAttribute('aria-current', active ? 'page' : 'false');
+			}
+		};
+		paintPage();
+		this._register(this.editorService.onDidVisibleEditorsChange(paintPage));
 
 		// Drafts and the workspace's projects sit right under the top actions, compact and folded to a
 		// line when they have nothing to show: the conversations below keep the room that is left.
@@ -263,6 +305,10 @@ class PicodeAgentSessionsView extends ViewPane {
 			filter,
 			overrideStyles: this.getLocationBasedColors().listOverrideStyles,
 			createNewChat,
+			// One line per conversation: its name, and its age at the end.
+			get itemHeight() { return FONT.sidebarSize34; },
+			hideSectionCount: true,
+			shortAge: true,
 			getHoverPosition: () => HoverPosition.RIGHT,
 			trackActiveEditorSession: () => true,
 			// The branch a conversation worked on, and its pull requests (`picodeSessionBranchHover.ts`).
@@ -275,7 +321,7 @@ class PicodeAgentSessionsView extends ViewPane {
 		// Any block above the list changing height (a project folder unfolding, a filter chip showing up,
 		// a draft landing) re-lays the list out, so its room never comes from a stale reading.
 		const aboveList = new ResizeObserver(() => this.relayout());
-		for (const host of [inboxHost, projectsHost, toolbarRow, filterRow]) {
+		for (const host of [pages, inboxHost, projectsHost, toolbarRow, filterRow]) {
 			aboveList.observe(host);
 		}
 		this._register({ dispose: () => aboveList.disconnect() });
@@ -283,7 +329,7 @@ class PicodeAgentSessionsView extends ViewPane {
 		// Until the first listing arrives the list would be a blank column: hold the rows' places.
 		// A listing that never comes stops being waited for, so an empty profile shows its empty list.
 		const model = this.agentSessionsService.model;
-		const loadingRows = skeletonRows(listContainer, 6, 'dot-two-lines');
+		const loadingRows = skeletonRows(listContainer, 6, 'line');
 		loadingRows.classList.add('picode-sessions-skeleton');
 		const settle = () => {
 			if (model.resolved || model.sessions.length > 0) {

@@ -18,11 +18,6 @@
 	border-color: color-mix(in srgb, var(--vscode-foreground) 14%, transparent);
 }
 
-/* Session rows as soft pills. */
-.monaco-workbench.picode-agent .part.auxiliarybar .agent-sessions-viewer .monaco-list-row {
-	border-radius: 8px;
-}
-
 /* -- the sessions column (Agent layout, left) --------------------------------------------------- */
 
 .picode-sessions {
@@ -31,31 +26,121 @@
 	height: 100%;
 }
 
-.picode-sessions-actions {
+.picode-sessions-actions,
+.picode-sessions-pages {
 	display: flex;
 	flex-direction: column;
 	flex: none;
-	gap: 2px;
-	padding: 6px 8px 4px;
+	gap: 1px;
+	padding: 8px 8px 0;
 }
 
+.picode-sessions-pages {
+	padding-bottom: 4px;
+}
+
+/* Every row of the column starts on the same line: 8px, a 16px icon, 8px, the text. */
 .picode-sessions-row {
 	display: flex;
 	align-items: center;
 	gap: 8px;
 	width: 100%;
-	padding: 6px 8px;
+	min-height: 30px;
+	padding: 0 8px;
 	border: none;
 	border-radius: 8px;
 	background: transparent;
-	color: var(--vscode-foreground);
+	color: color-mix(in srgb, var(--vscode-foreground) 84%, transparent);
 	font: inherit;
 	text-align: left;
 	cursor: pointer;
+	transition: background-color 120ms ease, color 120ms ease;
+}
+
+.picode-sessions-row .label {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+.picode-sessions-row > .codicon {
+	flex: none;
+	color: color-mix(in srgb, var(--vscode-foreground) 62%, transparent);
 }
 
 .picode-sessions-row:hover {
-	background: color-mix(in srgb, var(--vscode-foreground) 8%, transparent);
+	background: color-mix(in srgb, var(--vscode-foreground) 7%, transparent);
+	color: var(--vscode-foreground);
+}
+
+.picode-sessions-row:focus-visible {
+	outline: 1px solid var(--vscode-focusBorder);
+	outline-offset: -1px;
+}
+
+/* What is on screen, page or conversation, wears the accent with a fine ring. */
+.picode-sessions-row.active {
+	background: color-mix(in srgb, var(--vscode-focusBorder) 15%, transparent) !important;
+	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--vscode-focusBorder) 40%, transparent);
+	color: var(--vscode-foreground) !important;
+	outline: none !important;
+}
+
+.picode-sessions-row.active > .codicon {
+	color: var(--vscode-foreground);
+}
+
+/* A new session is what the column is for: the only row drawn as a button. */
+.picode-sessions-row.primary {
+	min-height: 36px;
+	margin-bottom: 4px;
+	border-radius: 10px;
+	background: color-mix(in srgb, var(--vscode-foreground) 7%, transparent);
+	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--vscode-foreground) 10%, transparent);
+	color: var(--vscode-foreground);
+	font-weight: 600;
+}
+
+.picode-sessions-row.primary > .codicon {
+	color: var(--vscode-textLink-foreground);
+}
+
+.picode-sessions-row.primary:hover {
+	background: color-mix(in srgb, var(--vscode-foreground) 12%, transparent);
+}
+
+.picode-sessions-keys {
+	flex: none;
+	color: var(--vscode-descriptionForeground);
+	font-size: 11px;
+	font-weight: 400;
+}
+
+.monaco-workbench .picode-sessions .picode-sessions-row > .picode-sessions-more-chevron.codicon[class*="codicon-"] {
+	font-size: 12px;
+	opacity: 0;
+}
+
+.picode-sessions-row:hover > .picode-sessions-more-chevron,
+.picode-sessions-row:focus-visible > .picode-sessions-more-chevron,
+.picode-sessions-row[aria-expanded="true"] > .picode-sessions-more-chevron {
+	opacity: 1;
+}
+
+.picode-sessions-more {
+	display: flex;
+	flex-direction: column;
+	gap: 1px;
+}
+
+.picode-sessions-more:not(.open) .picode-sessions-row:not(.active) {
+	display: none;
+}
+
+.monaco-reduce-motion .picode-sessions-row {
+	transition: none;
 }
 
 .picode-sessions-toolbar-row {
@@ -63,7 +148,107 @@
 	align-items: center;
 	justify-content: space-between;
 	flex: none;
-	padding: 10px 8px 2px;
+	min-height: 26px;
+	padding: 8px 12px 0 16px;
+}
+
+/* -- a conversation: one line, its name and its age -------------------------------------------- */
+
+.monaco-workbench .picode-sessions .picode-sessions-list.picode-sessions-list .agent-sessions-viewer .monaco-list-row.agent-session-item-row {
+	padding-bottom: 4px;
+}
+
+.monaco-workbench .picode-sessions .picode-sessions-list.picode-sessions-list .agent-sessions-viewer .monaco-list-row.agent-session-item-row > .monaco-tl-row {
+	border-radius: 8px;
+}
+
+.monaco-workbench .picode-sessions .picode-sessions-list.picode-sessions-list .agent-sessions-viewer .monaco-list-row.agent-session-item-row.selected {
+	background: transparent !important;
+	outline: none !important;
+}
+
+.monaco-workbench .picode-sessions .picode-sessions-list.picode-sessions-list .agent-sessions-viewer .monaco-list-row.agent-session-item-row.selected > .monaco-tl-row {
+	background: color-mix(in srgb, var(--vscode-focusBorder) 15%, transparent) !important;
+	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--vscode-focusBorder) 40%, transparent);
+	color: var(--vscode-foreground);
+	outline: none !important;
+}
+
+.monaco-workbench .picode-sessions .picode-sessions-list.picode-sessions-list .agent-sessions-viewer .agent-session-item {
+	align-items: center;
+	height: 100%;
+	box-sizing: border-box;
+	padding: 0 8px;
+}
+
+.monaco-workbench .picode-sessions .picode-sessions-list.picode-sessions-list .agent-sessions-viewer .agent-session-item .agent-session-icon-col {
+	width: 16px;
+	justify-content: center;
+	align-items: center;
+	line-height: 1;
+}
+
+/* The rows keep the column's own 8px on each side. */
+.monaco-workbench .picode-sessions .picode-sessions-list.picode-sessions-list .agent-sessions-viewer .monaco-scrollable-element {
+	padding: 0 4px;
+}
+
+.monaco-workbench .picode-sessions .picode-sessions-list.picode-sessions-list .agent-sessions-viewer .agent-session-section {
+	padding: 0 8px;
+}
+
+/* Nothing to say, no dot; something unread, a small one. */
+.monaco-workbench .picode-sessions .picode-sessions-list.picode-sessions-list .agent-sessions-viewer .agent-session-icon > .codicon-circle-small-filled {
+	visibility: hidden;
+}
+
+.monaco-workbench .picode-sessions .picode-sessions-list.picode-sessions-list .agent-sessions-viewer .agent-session-icon > .codicon-circle-filled {
+	font-size: 8px;
+}
+
+.monaco-workbench .picode-sessions .picode-sessions-list.picode-sessions-list .agent-sessions-viewer .agent-session-item .agent-session-main-col {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding-left: 8px;
+}
+
+.monaco-workbench .picode-sessions .picode-sessions-list.picode-sessions-list .agent-sessions-viewer .agent-session-item .agent-session-title-row {
+	flex: 1 1 0;
+	padding-bottom: 0;
+}
+
+.monaco-workbench .picode-sessions .picode-sessions-list.picode-sessions-list .agent-sessions-viewer .agent-session-item .agent-session-details-row {
+	flex: 0 1 auto;
+	max-width: 50%;
+	font-size: 11px;
+}
+
+/* The branch is its icon here; its name and its pull requests are in the card over it. */
+.monaco-workbench .picode-sessions .picode-sessions-list.picode-sessions-list .agent-sessions-viewer .agent-session-item .agent-session-badge.has-badge {
+	font-size: 0;
+}
+
+.monaco-workbench .picode-sessions .picode-sessions-list.picode-sessions-list .agent-sessions-viewer .agent-session-item .agent-session-separator,
+.monaco-workbench .picode-sessions .picode-sessions-list.picode-sessions-list .agent-sessions-viewer .agent-session-item .agent-session-details-row .has-separator::before {
+	display: none;
+}
+
+/* Under the pointer, the row's own buttons take the place of the age. */
+.monaco-workbench .picode-sessions .picode-sessions-list.picode-sessions-list .agent-sessions-viewer .monaco-list-row:hover .agent-session-details-row > :not(.agent-session-badge),
+.monaco-workbench .picode-sessions .picode-sessions-list.picode-sessions-list .agent-sessions-viewer .monaco-list-row.focused:not(.selected) .agent-session-details-row > :not(.agent-session-badge) {
+	display: none;
+}
+
+/* A narrow column keeps the names: the changed lines are what goes. */
+.picode-sessions-list {
+	container-type: inline-size;
+}
+
+@container (max-width: 300px) {
+	.monaco-workbench .picode-sessions .picode-sessions-list.picode-sessions-list .agent-sessions-viewer .agent-session-item .agent-session-diff-container.has-diff {
+		display: none;
+	}
 }
 
 /* The project the conversations are narrowed to: one line, with the way back on it. */
@@ -142,19 +327,73 @@
 	padding: 0 8px;
 }
 
-.picode-sessions-projects {
-	border-bottom: 1px solid color-mix(in srgb, var(--vscode-foreground) 8%, transparent);
-	padding-bottom: 2px;
-}
-
 .picode-sessions-inbox .picode-projects,
 .picode-sessions-projects .picode-projects {
-	margin: 2px 0 0;
+	margin: 8px 0 0;
 }
 
-.picode-sessions-heading {
+/* One look for every heading of the column. */
+.picode-sessions-heading,
+.picode-sessions .picode-projects-title {
+	color: color-mix(in srgb, var(--vscode-foreground) 62%, transparent);
+	font-size: 11px;
+	font-weight: 600;
+}
+
+.picode-sessions .picode-projects-toggle {
+	gap: 6px;
+	padding: 4px 8px;
+}
+
+.picode-sessions .picode-projects-toggle:hover .picode-projects-title {
+	color: var(--vscode-foreground);
+}
+
+.picode-sessions .picode-projects-count {
+	padding: 0;
+	background: none;
 	color: var(--vscode-descriptionForeground);
 	font-size: 11px;
+}
+
+/* The fold shows itself when it is needed: under the pointer, or while the section is folded. */
+.picode-sessions .picode-projects-chevron {
+	order: 3;
+	opacity: 0;
+}
+
+.picode-sessions .picode-projects-toggle:hover .picode-projects-chevron,
+.picode-sessions .picode-projects-toggle:focus-visible .picode-projects-chevron,
+.picode-sessions .picode-projects-toggle[aria-expanded="false"] .picode-projects-chevron {
+	opacity: 1;
+}
+
+.picode-sessions .picode-projects-title {
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+/* A very narrow column: the words stay, the shortcuts go. */
+.picode-sessions-actions {
+	container-type: inline-size;
+}
+
+@container (max-width: 190px) {
+	.picode-sessions-keys {
+		display: none;
+	}
+}
+
+/* What waits for the person is the one heading with a colour. */
+.picode-sessions .picode-inbox.attention .picode-projects-count {
+	min-width: 16px;
+	box-sizing: border-box;
+	padding: 0 5px;
+	background: color-mix(in srgb, var(--vscode-editorWarning-foreground) 20%, transparent);
+	color: var(--vscode-foreground);
+	font-size: 10px;
+	text-align: center;
 }
 
 .picode-sessions-list {
@@ -162,7 +401,6 @@
 	/* It is the last block of the column: the room the drafts and projects leave is its own, and
 	   what the conversations do not fill stays at the end, never between two sections. */
 	min-height: 120px;
-	padding: 0 4px;
 }
 
 .picode-sessions-list {
@@ -177,15 +415,12 @@
 }
 
 .picode-sessions-list .picode-sessions-skeleton .picode-skeleton-row {
-	padding: 4px 12px;
+	height: 34px;
+	padding: 0 12px 0 36px;
 }
 
 .picode-sessions-footer .picode-sessions-identity.loading .picode-skeleton {
 	margin: 4px 0;
-}
-
-.picode-sessions-list .monaco-list-row {
-	border-radius: 8px;
 }
 
 .picode-sessions-footer {
@@ -1137,8 +1372,8 @@
 
 /* The project the conversations are narrowed to. */
 .picode-projects-row.selected {
-	background: color-mix(in srgb, var(--vscode-focusBorder) 16%, transparent);
-	outline: 1px solid var(--vscode-focusBorder);
+	background: color-mix(in srgb, var(--vscode-focusBorder) 15%, transparent);
+	outline: 1px solid color-mix(in srgb, var(--vscode-focusBorder) 40%, transparent);
 	outline-offset: -1px;
 }
 
@@ -1438,16 +1673,10 @@
 	cursor: default;
 }
 
-.picode-inbox-heading-icon {
-	font-size: 12px;
-	opacity: 0.8;
-}
-
 .picode-inbox-list {
 	display: flex;
 	flex-direction: column;
 	gap: 1px;
-	padding: 2px 4px 6px;
 	/* A long list of drafts never eats the column: it scrolls inside this much room. */
 	max-height: 112px;
 	overflow-y: auto;
@@ -1464,9 +1693,10 @@
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	min-height: 26px;
-	padding: 0 6px 0 8px;
-	border-radius: 7px;
+	flex: none;
+	min-height: 28px;
+	padding: 0 8px;
+	border-radius: 8px;
 	cursor: pointer;
 	transition: background-color 120ms ease;
 }
@@ -1477,13 +1707,21 @@
 	outline: none;
 }
 
-.picode-inbox-row-icon {
+.monaco-workbench .picode-sessions .picode-inbox .picode-inbox-row-icon.codicon[class*="codicon-"] {
 	flex: none;
-	font-size: 12px;
-	opacity: 0.8;
+	width: 16px;
+	text-align: center;
+	font-size: 14px;
+	opacity: 0.75;
 }
 
-.picode-inbox-row.waiting .picode-inbox-row-icon {
+.monaco-workbench .picode-sessions .picode-inbox-row.unread .picode-inbox-row-icon.codicon[class*="codicon-"] {
+	color: var(--vscode-textLink-foreground);
+	font-size: 8px;
+	opacity: 1;
+}
+
+.monaco-workbench .picode-sessions .picode-inbox-row.waiting .picode-inbox-row-icon.codicon[class*="codicon-"] {
 	color: var(--vscode-agentSessionNeedsInput-foreground, var(--vscode-editorWarning-foreground));
 	opacity: 1;
 }
@@ -1753,13 +1991,6 @@
 .picode-search-preview-body {
 	scrollbar-width: thin;
 	scrollbar-color: color-mix(in srgb, var(--vscode-foreground) 22%, transparent) transparent;
-}
-
-/* Splits the top actions into everyday, the person's work, and setup. */
-.picode-sessions-separator {
-	height: 1px;
-	margin: 4px 8px;
-	background: color-mix(in srgb, var(--vscode-foreground) 12%, transparent);
 }
 
 /* The sessions column already searches: the right bar offers no second Search tab. The text search
