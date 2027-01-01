@@ -431,7 +431,8 @@ export class ChatSessionsService extends Disposable implements IChatSessionsServ
 	}
 
 	private reportInProgress(chatSessionType: string, count: number): void {
-		if (!this._itemControllers.has(chatSessionType)) {
+		// PiCode: a type still starting has nothing in progress to report, which is no problem.
+		if (count > 0 && !this._itemControllers.has(chatSessionType)) {
 			this._logService.warn(`Attempted to report in-progress status for unknown chat session type '${chatSessionType}'`);
 		}
 

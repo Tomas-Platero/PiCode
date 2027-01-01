@@ -183,7 +183,7 @@ export class LocalPipeServer {
 		const encoded = Buffer.from(helperScript(pipeName), 'utf16le').toString('base64');
 		// By full path: never whatever `powershell.exe` the search path finds first.
 		const powershell = join(process.env['SystemRoot'] ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
-		const child = spawn(powershell, ['-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', encoded], {
+		const child = spawn(powershell, ['-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-OutputFormat', 'Text', '-EncodedCommand', encoded], {
 			windowsHide: true,
 			stdio: ['pipe', 'pipe', 'pipe'],
 		});

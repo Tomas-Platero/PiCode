@@ -42,7 +42,9 @@ export class ExtHostLocalizationService implements ExtHostLocalizationShape {
 		if (comment && comment.length > 0) {
 			key += `/${Array.isArray(comment) ? comment.join('') : comment}`;
 		}
-		const str = this.bundleCache.get(extensionId)?.contents[key];
+		const contents = this.bundleCache.get(extensionId)?.contents;
+		// PiCode: the language packs name VS Code where this product's own text says PiCode.
+		const str = contents?.[key] ?? contents?.[key.replaceAll('PiCode', 'VS Code')]?.replaceAll('VS Code', 'PiCode');
 		if (!str) {
 			this.logService.warn(`Using default string since no string found in i18n bundle that has the key: ${key}`);
 		}

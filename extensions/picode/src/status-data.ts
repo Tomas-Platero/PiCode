@@ -7,6 +7,7 @@ import * as vscode from 'vscode';
 import { execFile } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import * as path from 'node:path';
+import { sharedWork } from './shared-work';
 import { getSessionUsage, liveSessionMcpServers } from './agent';
 import { declarationsFromSetting, isRecord } from './declarations';
 import { providerInventory } from './providers-list';
@@ -602,13 +603,16 @@ export async function buildStatusData(deps: StatusDeps): Promise<StatusData> {
 
 /** Registers the command the status surface calls; the caller collects the disposable. */
 export function registerStatusDataCommand(deps: StatusDeps): vscode.Disposable {
+	// Several places ask for the same figures as the window starts: they share one reading.
+	const shareReading = sharedWork<StatusData>();
+	const shareSubscriptions = sharedWork<object>();
 	return vscode.Disposable.from(
-		vscode.commands.registerCommand(STATUS_DATA_COMMAND, (): Promise<StatusData> => timed('status: full reading', () => buildStatusData(deps))),
+		vscode.commands.registerCommand(STATUS_DATA_COMMAND, (): Promise<StatusData> => shareReading('all', () => timed('status: full reading', () => buildStatusData(deps)))),
 		// Only the plan meters, for the ring in the chat input: no git, pi version or MCP reads, so its
 		// first figures do not wait for the whole status page.
 		// The ring passes the model picked in the chat input (`provider/model`), which leads over the
 		// one that last answered: picking another model must move the ring before any message.
-		vscode.commands.registerCommand(SUBSCRIPTIONS_COMMAND, (picked?: unknown) => timed('status: subscriptions', async () => {
+		vscode.commands.registerCommand(SUBSCRIPTIONS_COMMAND, (picked?: unknown) => shareSubscriptions(typeof picked === 'string' ? picked : '', () => timed('status: subscriptions', async () => {
 			const runtime = readRuntimeMode();
 			const profileDir = runtime === 'external' ? externalProfileDir() : internalProfileDir(deps.distributionRoot);
 			const sources = providerSources(profileDir);
@@ -616,7 +620,7 @@ export function registerStatusDataCommand(deps: StatusDeps): vscode.Disposable {
 				providers: providerInventory(sources.declared, sources.models, sources.credentials, sources.subscriptions),
 				subscriptions: await readAccountSubscriptions(profileDir, (typeof picked === 'string' && currentModelRef(picked) !== undefined ? picked : undefined) ?? getSessionUsage()?.model ?? readDefaultModel(profileDir)),
 			};
-		})),
+		}))),
 		vscode.commands.registerCommand(MCP_SERVERS_COMMAND, () => timed('status: MCPs', () => {
 			const runtime = readRuntimeMode();
 			return readAllMcpServers(runtime, runtime === 'external' ? externalProfileDir() : internalProfileDir(deps.distributionRoot), deps.apps);

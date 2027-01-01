@@ -40,6 +40,8 @@
 		"onCommand:picode.setup.gallerySearch",
 		"onCommand:picode.setup.galleryThumb",
 		"onCommand:picode.setup.galleryInstall",
+		"onCommand:picode.plugins.apps",
+		"onCommand:picode.plugins.accounts",
 		"onStartupFinished"
 	],
 	"contributes": {

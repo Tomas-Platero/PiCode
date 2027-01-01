@@ -7,6 +7,7 @@ import * as vscode from 'vscode';
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { logLine } from './log-line';
 import { EVERY_APP, readAppClients } from './app-clients';
 import { googleScopesOf, readGoogleClient } from './google-plugins';
 import { accountState, pluginAccounts, runAccounts } from './plugin-accounts';
@@ -2141,7 +2142,7 @@ export async function refreshProviderCatalogues(profileDir: string): Promise<Pro
 			if ('problem' in loaded || typeof loaded.sdk.createAgentSessionServices !== 'function') {
 				return undefined;
 			}
-			await ensureProfilePackages({ profileDir, runtimeRoot: piRuntimeRoot(root), npmCli: locateNpmCli(), log: line => console.error(`[picode] ${line}`) });
+			await ensureProfilePackages({ profileDir, runtimeRoot: piRuntimeRoot(root), npmCli: locateNpmCli(), log: line => logLine('picode', line) });
 			runtimeCache = { cwd, agentDir, services: await loaded.sdk.createAgentSessionServices({ cwd, ...(agentDir === undefined ? {} : { agentDir }), ...settingsForFolder(loaded.sdk, cwd, agentDir) }) as PiRuntimeServices };
 			runtime = runtimeCache.services.modelRuntime;
 		} catch (error) {
@@ -2211,7 +2212,7 @@ async function subscriptionModels(distributionRoot: string, agentDir: string | u
 			// The same guard every pi load has: if any declared package is still missing, it is
 			// installed here (hidden, one run) rather than being left for pi's loader to install
 			// with its own process — and its own window — per package.
-			await ensureProfilePackages({ profileDir: profileDirectory(requireProfileUri()), runtimeRoot: piRuntimeRoot(distributionRoot), npmCli: locateNpmCli(), log: line => console.error(`[picode] ${line}`) });
+			await ensureProfilePackages({ profileDir: profileDirectory(requireProfileUri()), runtimeRoot: piRuntimeRoot(distributionRoot), npmCli: locateNpmCli(), log: line => logLine('picode', line) });
 			runtimeCache = { cwd, agentDir, services: await sdk.createAgentSessionServices({ cwd, ...(agentDir === undefined ? {} : { agentDir }), ...settingsForFolder(sdk, cwd, agentDir) }) };
 		}
 	} catch {
@@ -3318,7 +3319,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 		candidate => fs.existsSync(candidate),
 	));
 	// What those children do, and when: a line each in the log, so an agent that fails to end can be read.
-	traceChildPi(require('node:child_process'), line => console.error(`[pi] ${line}`));
+	traceChildPi(require('node:child_process'), line => logLine('pi', line));
 	// Modules that imported `spawn` by name see the wrapped one.
 	require('node:module').syncBuiltinESMExports();
 	profileUri = context.extensionUri;
@@ -3373,7 +3374,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 		profileDir: profileDirectory(context.extensionUri),
 		runtimeRoot: piRuntimeRoot(distributionRoot(context.extensionUri)),
 		npmCli: locateNpmCli(),
-		log: line => console.error(`[picode] ${line}`),
+		log: line => logLine('picode', line),
 	}).then(outcome => {
 		if (outcome.failed > 0) {
 			void vscode.window.showInformationMessage(outcome.failed === 1
@@ -3419,14 +3420,14 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 	context.subscriptions.push(...registerInstructionsCommands(() => chatAgentDir(distributionRoot(context.extensionUri)), resetChatSession));
 	// Gentle's agent profiles: the settings page, the chat's chip and each editor profile's own choice.
 	context.subscriptions.push(...registerAgentProfilesCommands(profileDirectory(context.extensionUri)));
-	context.subscriptions.push(startTimeMachine(context.globalStorageUri.fsPath, line => console.error(`[pi] ${line}`)));
+	context.subscriptions.push(startTimeMachine(context.globalStorageUri.fsPath, line => logLine('pi', line)));
 	context.subscriptions.push(startUnreadChanges(context.workspaceState));
 	context.subscriptions.push(startShareComments(context.globalState));
-	context.subscriptions.push(startCloudCopies(context.globalState, memoryBinary, line => console.error(`[pi] ${line}`)));
+	context.subscriptions.push(startCloudCopies(context.globalState, memoryBinary, line => logLine('pi', line)));
 	context.subscriptions.push(startPulse(context.globalState, () => path.join(profileInForce(), 'sessions')));
 	const piParticipant = registerPiAgent(context, {
 		distributionRoot: distributionRoot(context.extensionUri),
-		log: line => console.error(`[pi] ${line}`),
+		log: line => logLine('pi', line),
 		// `/gentle:profiles` (and the older `/gentle:models`) open the editor's agent profiles page,
 		// the version of Gentle's terminal screen this editor can draw.
 		chooseAgentModels: async () => {
@@ -3441,7 +3442,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 	// `onPiSessionChanged`.
 	const piCommands = registerPiCommandPromptFiles(context, {
 		distributionRoot: distributionRoot(context.extensionUri),
-		log: line => console.error(`[pi] ${line}`),
+		log: line => logLine('pi', line),
 		liveSessionCommands,
 		onSessionChanged: onPiSessionChanged,
 		isTerminalOnly: isLearnedTerminalOnly,
@@ -3467,7 +3468,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 	// The block exists only while memory is on: the manifest's `when` reads this key, written
 	// here before the views are created and again whenever the switch is flicked.
 	void vscode.commands.executeCommand('setContext', MEMORY_ENABLED_CONTEXT, memoryEnabled());
-	startMemory(profileDirectory(context.extensionUri), line => console.error(`[memory] ${line}`));
+	startMemory(profileDirectory(context.extensionUri), line => logLine('memory', line));
 	context.subscriptions.push(
 		vscode.workspace.onDidChangeConfiguration(event => {
 			if (event.affectsConfiguration('picode.mcp.servers')) {
@@ -3478,7 +3479,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 			// engine. The store is never touched, so nothing is lost either way.
 			if (event.affectsConfiguration('picode.memory.enabled')) {
 				void vscode.commands.executeCommand('setContext', MEMORY_ENABLED_CONTEXT, memoryEnabled());
-				startMemory(profileDirectory(context.extensionUri), line => console.error(`[memory] ${line}`));
+				startMemory(profileDirectory(context.extensionUri), line => logLine('memory', line));
 			}
 			// The runtime in force changed, so the command list belongs to another pi's
 			// registry: the slash list re-reads.
@@ -3513,7 +3514,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 	context.subscriptions.push(registerSessionBranchCommands(), registerSessionActions(), registerReviewCommands(), registerPlanMode(context, distributionRoot(context.extensionUri)));
 	const piSessions = registerPiSessionsProvider({
 		participant: piParticipant,
-		deps: { distributionRoot: distributionRoot(context.extensionUri), log: (line: string) => { console.error(`[pi] ${line}`); picodeLog.info(line); } },
+		deps: { distributionRoot: distributionRoot(context.extensionUri), log: (line: string) => { logLine('pi', line); picodeLog.info(line); } },
 		profileDir: profileInForce,
 		listingCacheFile: path.join(context.globalStorageUri.fsPath, 'sessions-listing.json'),
 		bindTranscript: (resource, transcript) => rememberChatTranscript(context.workspaceState, resource.toString(), transcript),
