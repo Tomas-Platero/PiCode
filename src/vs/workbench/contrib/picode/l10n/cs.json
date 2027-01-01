@@ -483,6 +483,7 @@
 	"picode.sessions.projectCustomizeTitle": "Přizpůsobit projekt",
 	"picode.sessions.projectDone": "Hotovo",
 	"picode.sessions.projectIcon": "Ikona",
+	"picode.sessions.projectInitial": "První písmeno názvu",
 	"picode.sessions.projectMoveDown": "Posunout dolů",
 	"picode.sessions.projectMoveUp": "Posunout nahoru",
 	"picode.sessions.projectName": "Název",

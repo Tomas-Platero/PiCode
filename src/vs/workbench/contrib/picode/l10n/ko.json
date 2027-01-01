@@ -483,6 +483,7 @@
 	"picode.sessions.projectCustomizeTitle": "프로젝트 사용자 지정",
 	"picode.sessions.projectDone": "완료",
 	"picode.sessions.projectIcon": "아이콘",
+	"picode.sessions.projectInitial": "이름의 첫 글자",
 	"picode.sessions.projectMoveDown": "아래로 이동",
 	"picode.sessions.projectMoveUp": "위로 이동",
 	"picode.sessions.projectName": "이름",

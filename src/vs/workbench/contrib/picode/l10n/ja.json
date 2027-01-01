@@ -483,6 +483,7 @@
 	"picode.sessions.projectCustomizeTitle": "プロジェクトのカスタマイズ",
 	"picode.sessions.projectDone": "完了",
 	"picode.sessions.projectIcon": "アイコン",
+	"picode.sessions.projectInitial": "名前の最初の文字",
 	"picode.sessions.projectMoveDown": "下へ移動",
 	"picode.sessions.projectMoveUp": "上へ移動",
 	"picode.sessions.projectName": "名前",

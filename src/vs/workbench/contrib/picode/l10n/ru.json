@@ -483,6 +483,7 @@
 	"picode.sessions.projectCustomizeTitle": "Настроить проект",
 	"picode.sessions.projectDone": "Готово",
 	"picode.sessions.projectIcon": "Значок",
+	"picode.sessions.projectInitial": "Первая буква названия",
 	"picode.sessions.projectMoveDown": "Вниз",
 	"picode.sessions.projectMoveUp": "Вверх",
 	"picode.sessions.projectName": "Название",

@@ -483,6 +483,7 @@
 	"picode.sessions.projectCustomizeTitle": "Personalizza progetto",
 	"picode.sessions.projectDone": "Fatto",
 	"picode.sessions.projectIcon": "Icona",
+	"picode.sessions.projectInitial": "Prima lettera del nome",
 	"picode.sessions.projectMoveDown": "Sposta giù",
 	"picode.sessions.projectMoveUp": "Sposta su",
 	"picode.sessions.projectName": "Nome",

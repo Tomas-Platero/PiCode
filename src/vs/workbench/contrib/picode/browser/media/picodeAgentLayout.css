@@ -389,6 +389,19 @@
 	font-size: 13px;
 }
 
+/* A picture keeps its corners: a circle would cut a logo. */
+.monaco-workbench .picode-project-tile.picture {
+	overflow: hidden;
+	border-radius: 27%;
+	background: none;
+}
+
+.picode-project-tile.picture img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
 .monaco-workbench .picode-project-tile.other.codicon[class*="codicon-"] {
 	background: color-mix(in srgb, var(--vscode-foreground) 12%, transparent);
 	color: var(--vscode-foreground);
@@ -1759,41 +1772,110 @@ h2.picode-sessions-heading {
 .picode-projects-customizer {
 	display: flex;
 	flex-direction: column;
-	gap: 6px;
-	width: 264px;
-	padding: 12px;
+	gap: 8px;
+	width: 340px;
+	padding: 18px;
 	box-sizing: border-box;
 	border: 1px solid var(--vscode-widget-border, rgba(128, 128, 128, 0.25));
-	border-radius: 12px;
-	background: var(--vscode-editorWidget-background);
+	border-radius: 16px;
+	background:
+		radial-gradient(90% 46% at 0% 0%, color-mix(in srgb, var(--vscode-focusBorder) 20%, transparent), transparent 75%),
+		var(--vscode-editorWidget-background);
 	color: var(--vscode-foreground);
 	box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
 }
 
+.picode-projects-customizer.dropping {
+	border-color: var(--vscode-focusBorder);
+	box-shadow: 0 0 0 2px color-mix(in srgb, var(--vscode-focusBorder) 45%, transparent), 0 8px 28px rgba(0, 0, 0, 0.35);
+}
+
+.picode-projects-customizer [hidden] {
+	display: none !important;
+}
+
+.picode-projects-customizer button:focus-visible {
+	outline: 2px solid var(--vscode-focusBorder);
+	outline-offset: 2px;
+}
+
 .picode-projects-customizer-title {
+	margin-bottom: 4px;
+	font-size: 15px;
 	font-weight: 600;
 }
 
-.picode-projects-customizer-preview {
+.picode-projects-customizer-head {
 	display: flex;
 	align-items: center;
-	gap: 8px;
-	padding: 8px 10px;
-	border-radius: 8px;
-	background: color-mix(in srgb, var(--vscode-foreground) 6%, transparent);
+	gap: 14px;
+}
+
+.picode-projects-customizer-preview {
+	position: relative;
+	flex: none;
+	width: 64px;
+	height: 64px;
+	padding: 0;
+	border: none;
+	border-radius: 50%;
+	background: none;
+	cursor: pointer;
+}
+
+.monaco-workbench .picode-projects-customizer-preview .picode-project-tile {
+	width: 64px;
+	height: 64px;
+	font-size: 27px;
+	box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+}
+
+.monaco-workbench .picode-projects-customizer-preview .picode-project-tile .codicon[class*="codicon-"] {
+	font-size: 30px;
+}
+
+.monaco-workbench .picode-projects-customizer-preview > .edit.codicon[class*="codicon-"] {
+	position: absolute;
+	right: -4px;
+	bottom: -4px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 24px;
+	height: 24px;
+	border: 2px solid var(--vscode-editorWidget-background);
+	border-radius: 50%;
+	box-sizing: border-box;
+	background: var(--vscode-button-background);
+	color: var(--vscode-button-foreground);
+	font-size: 12px;
+}
+
+.picode-projects-customizer-named {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: 5px;
+	min-width: 0;
 }
 
 .picode-projects-customizer-label {
-	margin-top: 4px;
 	color: var(--vscode-descriptionForeground);
-	font-size: 11px;
+	font-size: 12px;
+}
+
+.picode-projects-customizer > .picode-projects-customizer-label,
+.picode-projects-customizer-colors {
+	margin-top: 6px;
 }
 
 .picode-projects-customizer-input {
-	height: 26px;
-	padding: 0 8px;
+	width: 100%;
+	height: 32px;
+	padding: 0 10px;
+	box-sizing: border-box;
 	border: 1px solid var(--vscode-input-border, rgba(128, 128, 128, 0.3));
-	border-radius: 6px;
+	border-radius: 8px;
 	background: var(--vscode-input-background);
 	color: var(--vscode-input-foreground);
 	font: inherit;
@@ -1804,15 +1886,52 @@ h2.picode-sessions-heading {
 	border-color: var(--vscode-focusBorder);
 }
 
+.picode-projects-customizer-picture {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin-top: 8px;
+}
+
+.picode-projects-customizer-picture button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	height: 34px;
+	padding: 0 12px;
+	border: none;
+	border-radius: 9px;
+	background: transparent;
+	color: var(--vscode-descriptionForeground);
+	font: inherit;
+	cursor: pointer;
+}
+
+.picode-projects-customizer-picture .choose {
+	flex: 1;
+	background: color-mix(in srgb, var(--vscode-foreground) 9%, transparent);
+	color: var(--vscode-foreground);
+	font-weight: 600;
+}
+
+.picode-projects-customizer-picture .choose:hover {
+	background: color-mix(in srgb, var(--vscode-foreground) 15%, transparent);
+}
+
+.picode-projects-customizer-picture .remove:hover {
+	color: var(--vscode-foreground);
+}
+
 .picode-projects-customizer-swatches {
 	display: flex;
-	flex-wrap: wrap;
-	gap: 6px;
+	justify-content: space-between;
+	margin-top: 8px;
 }
 
 .picode-projects-swatch {
-	width: 20px;
-	height: 20px;
+	width: 26px;
+	height: 26px;
 	padding: 0;
 	border: 2px solid transparent;
 	border-radius: 50%;
@@ -1831,7 +1950,7 @@ h2.picode-sessions-heading {
 
 .picode-projects-customizer-icons {
 	display: grid;
-	grid-template-columns: repeat(7, 1fr);
+	grid-template-columns: repeat(8, 1fr);
 	gap: 4px;
 }
 
@@ -1839,13 +1958,22 @@ h2.picode-sessions-heading {
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	height: 28px;
+	height: 34px;
 	padding: 0;
 	border: 1px solid transparent;
-	border-radius: 6px;
+	border-radius: 8px;
 	background: transparent;
 	color: var(--vscode-foreground);
 	cursor: pointer;
+}
+
+.monaco-workbench .picode-projects-icon-choice.codicon[class*="codicon-"] {
+	font-size: 17px;
+}
+
+.picode-projects-icon-choice.initial {
+	font: inherit;
+	font-weight: 700;
 }
 
 .picode-projects-icon-choice:hover {
@@ -1860,20 +1988,21 @@ h2.picode-sessions-heading {
 .picode-projects-customizer-footer {
 	display: flex;
 	justify-content: space-between;
-	margin-top: 6px;
+	margin-top: 8px;
 }
 
 .picode-projects-customizer-reset,
 .picode-projects-customizer-done {
-	height: 26px;
-	padding: 0 12px;
+	height: 32px;
+	padding: 0 16px;
 	border: none;
-	border-radius: 6px;
+	border-radius: 9px;
 	font: inherit;
 	cursor: pointer;
 }
 
 .picode-projects-customizer-reset {
+	margin-inline-start: -16px;
 	background: transparent;
 	color: var(--vscode-descriptionForeground);
 }

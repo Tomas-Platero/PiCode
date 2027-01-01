@@ -458,18 +458,22 @@ class PicodeAgentSessionsView extends ViewPane {
 			: total === 1 ? localize('picode.sessions.cardOne', "1 session")
 				: localize('picode.sessions.cardCount', "{0} sessions", total);
 		if (project) {
-			const start = append(container, $(`button.picode-sessions-icon-button${ThemeIcon.asCSSSelector(Codicon.add)}`, { type: 'button', tabIndex: -1 }));
-			start.title = localize('picode.sessions.newInProject', "New session in {0}", project.label);
-			start.setAttribute('aria-label', start.title);
-			// The card folds on a click: this one is the button's alone.
-			for (const type of [EventType.MOUSE_DOWN, EventType.MOUSE_UP, EventType.POINTER_DOWN, EventType.DBLCLICK]) {
-				store.add(addDisposableListener(start, type, e => e.stopPropagation()));
-			}
-			store.add(addDisposableListener(start, EventType.CLICK, e => {
-				e.preventDefault();
-				e.stopPropagation();
-				void this.newSessionIn(project);
-			}));
+			// The card folds on a click: these are the buttons' alone.
+			const onClick = (element: HTMLElement, label: string, run: () => void) => {
+				element.title = label;
+				element.setAttribute('aria-label', label);
+				for (const type of [EventType.MOUSE_DOWN, EventType.MOUSE_UP, EventType.POINTER_DOWN, EventType.DBLCLICK]) {
+					store.add(addDisposableListener(element, type, e => e.stopPropagation()));
+				}
+				store.add(addDisposableListener(element, EventType.CLICK, e => {
+					e.preventDefault();
+					e.stopPropagation();
+					run();
+				}));
+			};
+			const button = (icon: ThemeIcon) => append(container, $(`button.picode-sessions-icon-button${ThemeIcon.asCSSSelector(icon)}`, { type: 'button', tabIndex: -1 }));
+			onClick(button(Codicon.edit), localize('picode.sessions.projectCustomizeTitle', "Customize project"), () => projects.customize(project, container));
+			onClick(button(Codicon.add), localize('picode.sessions.newInProject', "New session in {0}", project.label), () => void this.newSessionIn(project));
 		}
 		append(container, $(`span.picode-session-card-chevron${ThemeIcon.asCSSSelector(Codicon.chevronDown)}`));
 		return store;

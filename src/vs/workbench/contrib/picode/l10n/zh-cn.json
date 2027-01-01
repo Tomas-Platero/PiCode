@@ -483,6 +483,7 @@
 	"picode.sessions.projectCustomizeTitle": "自定义项目",
 	"picode.sessions.projectDone": "完成",
 	"picode.sessions.projectIcon": "图标",
+	"picode.sessions.projectInitial": "名称的第一个字",
 	"picode.sessions.projectMoveDown": "下移",
 	"picode.sessions.projectMoveUp": "上移",
 	"picode.sessions.projectName": "名称",

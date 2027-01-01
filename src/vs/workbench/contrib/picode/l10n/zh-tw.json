@@ -483,6 +483,7 @@
 	"picode.sessions.projectCustomizeTitle": "自訂專案",
 	"picode.sessions.projectDone": "完成",
 	"picode.sessions.projectIcon": "圖示",
+	"picode.sessions.projectInitial": "名稱的第一個字",
 	"picode.sessions.projectMoveDown": "下移",
 	"picode.sessions.projectMoveUp": "上移",
 	"picode.sessions.projectName": "名稱",

@@ -483,6 +483,7 @@
 	"picode.sessions.projectCustomizeTitle": "Projeyi özelleştir",
 	"picode.sessions.projectDone": "Tamam",
 	"picode.sessions.projectIcon": "Simge",
+	"picode.sessions.projectInitial": "Adının ilk harfi",
 	"picode.sessions.projectMoveDown": "Aşağı taşı",
 	"picode.sessions.projectMoveUp": "Yukarı taşı",
 	"picode.sessions.projectName": "Ad",
