@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import { getActiveElement, isHTMLElement } from '../../../../base/browser/dom.js';
+import { mainWindow } from '../../../../base/browser/window.js';
 import './media/picodeAgentLayout.css';
 import './media/picodeChatParts.css';
 import { localize, localize2 } from '../../../../nls.js';
@@ -128,10 +129,13 @@ const SAVED_PANEL_POSITION_KEY = 'picode.layout.editorPanelPosition';
 const SAVED_PANEL_VISIBLE_KEY = 'picode.layout.editorPanelVisible';
 
 /** The sessions column's width when the Agent layout starts: the menu and the conversations side by side. */
-const AGENT_SESSIONS_WIDTH = 420;
+const AGENT_SESSIONS_WIDTH = 460;
 
 /** The review side bar's width when the Agent layout is first arranged: one column, with only Status in it. */
 const AGENT_REVIEW_WIDTH = 320;
+
+/** Under this the review bar cuts its texts: a start that finds it narrower gives it its own width back. */
+const AGENT_REVIEW_LEAST_WIDTH = 240;
 
 /** Set once a workspace's Agent columns are arranged: later starts keep what the user left. */
 export const AGENT_ARRANGED_KEY = 'picode.layout.agentArranged';
@@ -292,6 +296,12 @@ class PicodeLayoutContribution extends Disposable implements IWorkbenchContribut
 		this._register(this.layoutService.onDidAddContainer(({ container }) => {
 			container.classList.toggle(PICODE_AGENT_LAYOUT_CLASS, picodeLayoutOf(this.configurationService) === 'agent');
 		}));
+		// The editor comes back by taking room from the side columns: their widths are noted before.
+		this._register(this.editorService.onWillOpenEditor(() => {
+			if (picodeLayoutOf(this.configurationService) === 'agent' && !this.layoutService.isVisible(Parts.EDITOR_PART, mainWindow)) {
+				this.sidesBefore = this.sideWidths();
+			}
+		}));
 		// In the Agent layout the editor gives its room back to the chat when the last file closes;
 		// the workbench already brings it back when one opens, and the columns are sized again.
 		this._register(this.editorService.onDidVisibleEditorsChange(() => {
@@ -302,7 +312,11 @@ class PicodeLayoutContribution extends Disposable implements IWorkbenchContribut
 				this.hideEditorArea();
 			} else {
 				// Once the workbench has brought the editor back: the chat and the file share the room.
-				void timeout(0).then(() => this.sizeColumns());
+				void timeout(0).then(() => {
+					const before = this.sidesBefore;
+					this.sidesBefore = undefined;
+					this.sizeColumns(before);
+				});
 			}
 		}));
 	}
@@ -440,11 +454,16 @@ class PicodeLayoutContribution extends Disposable implements IWorkbenchContribut
 			if (startView !== STATUS_CONTAINER_ID || !sidebarSideColumn.visible) {
 				await this.openLayoutPane(startView, ViewContainerLocation.Sidebar);
 			}
+			const sides = this.sideWidths();
+			if (this.layoutService.isVisible(Parts.SIDEBAR_PART) && sides.review < AGENT_REVIEW_LEAST_WIDTH) {
+				this.sizeColumns({ ...sides, review: AGENT_REVIEW_WIDTH });
+			}
 			return;
 		}
 		// After the settings above have moved the parts: sizes are only meaningful in the new grid.
 		await timeout(0);
-		this.sizeColumns(true);
+		const { width } = this.layoutService.mainContainerDimension;
+		this.sizeColumns({ sessions: Math.min(AGENT_SESSIONS_WIDTH, Math.round(width * 0.29)), review: Math.min(AGENT_REVIEW_WIDTH, Math.round(width * 0.33)) });
 		this.orderReviewTabs();
 		// The bar starts with Status alone; once it is laid out narrow, Status is a tab to open.
 		await timeout(0);
@@ -506,16 +525,21 @@ class PicodeLayoutContribution extends Disposable implements IWorkbenchContribut
 		this.storageService.store(TABS_TRIMMED_KEY, true, StorageScope.PROFILE, StorageTarget.USER);
 	}
 
+	/** The side columns' widths when the editor was about to come back. */
+	private sidesBefore: { readonly sessions: number; readonly review: number } | undefined;
+
+	private sideWidths(): { readonly sessions: number; readonly review: number } {
+		return { sessions: this.layoutService.getSize(Parts.AUXILIARYBAR_PART).width, review: this.layoutService.getSize(Parts.SIDEBAR_PART).width };
+	}
+
 	/**
 	 * The chat takes what the side columns leave, or half of it beside a file. The side columns get
-	 * their starting widths only when the Agent layout starts (`resetSides`); otherwise they keep
-	 * whatever they have, so a file opening never undoes a width set by hand or by PiCode itself
-	 * (the review bar narrows for the changes tab).
+	 * `sides`: their starting widths when the Agent layout starts, and otherwise the ones they had,
+	 * so a file opening or closing never undoes a width set by hand or by PiCode itself (the review
+	 * bar narrows for the changes tab).
 	 */
-	private sizeColumns(resetSides = false): void {
+	private sizeColumns({ sessions, review } = this.sideWidths()): void {
 		const { width } = this.layoutService.mainContainerDimension;
-		const sessions = resetSides ? Math.min(AGENT_SESSIONS_WIDTH, Math.round(width * 0.29)) : this.layoutService.getSize(Parts.AUXILIARYBAR_PART).width;
-		const review = resetSides ? Math.min(AGENT_REVIEW_WIDTH, Math.round(width * 0.33)) : this.layoutService.getSize(Parts.SIDEBAR_PART).width;
 		const rest = width - sessions - review;
 		const chat = this.editorService.visibleEditors.length === 0 ? rest : Math.round(rest * AGENT_CHAT_SHARE_WITH_EDITOR);
 		// The chat first and the side columns last: resizing a part takes room from its neighbours,
@@ -594,8 +618,9 @@ class PicodeLayoutContribution extends Disposable implements IWorkbenchContribut
 
 	/** With no file open the centre is the chat's: the editor steps aside. */
 	private hideEditorArea(): void {
+		const sides = this.sideWidths();
 		this.layoutService.setPartHidden(true, Parts.EDITOR_PART);
-		this.sizeColumns();
+		this.sizeColumns(sides);
 	}
 
 	/** Moves a view for this window only; `undefined` gives back the place every window shares. */
