@@ -2795,6 +2795,9 @@ one ends PiCode, so nothing could carry on or answer a shortcut.
 creates it hidden. The three settings belong to the computer and start off. Detail:
 [`ALWAYS-AT-HAND.md`](ALWAYS-AT-HAND.md).
 
+**Addendum (2027-01-01).** The owner asked for quick entry on from the start, and for the search to work from any
+program too: both shortcuts start on. Running in the background and starting with Windows stay off.
+
 **Alternatives.** Moving the chats to a process without a window would use less memory, but means taking the chat
 apart from the editor. Closing the window and starting it again would lose the work in progress.
 

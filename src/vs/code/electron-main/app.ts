@@ -982,7 +982,7 @@ export class CodeApplication extends Disposable {
 				accessor.get(IConfigurationService), accessor.get(IWindowsMainService), this.environmentMainService, this.logService)));
 		}
 
-		// PiCode: the icon next to the clock, starting with Windows and the quick entry box. All off by default.
+		// PiCode: the icon next to the clock, starting with Windows, and the shortcuts for quick entry and search.
 		if (isWindows) {
 			this._register(appInstantiationService.createInstance(PicodeAlwaysAtHand));
 		}

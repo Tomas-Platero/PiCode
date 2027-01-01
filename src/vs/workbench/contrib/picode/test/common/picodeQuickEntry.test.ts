@@ -5,7 +5,7 @@
 
 import assert from 'node:assert/strict';
 import { suite, test } from 'node:test';
-import { shortcutFromKeys, shortcutLabel } from '../../../../../platform/window/common/picodeQuickEntry.js';
+import { GLOBAL_SHORTCUTS, shortcutFromKeys, shortcutLabel, wantedShortcut } from '../../../../../platform/window/common/picodeQuickEntry.js';
 
 suite('PiCode quick entry shortcut', () => {
 	const press = (code: string, modifiers = '') => shortcutFromKeys({
@@ -23,6 +23,13 @@ suite('PiCode quick entry shortcut', () => {
 		assert.deepStrictEqual(
 			[press('KeyA'), press('KeyA', 's'), press('Space'), press('ControlLeft', 'c'), press('AltLeft', 'ca'), press('toString', 'c')],
 			[undefined, undefined, undefined, undefined, undefined, undefined]);
+	});
+
+	test('quick entry and search listen until they are turned off, each with its own keys', () => {
+		const wanted = (settings: Record<string, unknown>) => Object.values(GLOBAL_SHORTCUTS).map(shortcut => wantedShortcut(shortcut, setting => settings[setting]));
+		assert.deepStrictEqual(wanted({}), ['Alt+Shift+Space', 'Alt+Shift+K']);
+		assert.deepStrictEqual(wanted({ 'picode.quickEntry.enabled': false, 'picode.search.shortcut': 'Ctrl+F9' }), [undefined, 'Ctrl+F9']);
+		assert.deepStrictEqual(wanted({ 'picode.quickEntry.shortcut': '', 'picode.search.anywhere': false }), ['Alt+Shift+Space', undefined]);
 	});
 
 	test('is shown with the names on the keyboard', () => {

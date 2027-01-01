@@ -2,19 +2,22 @@
 
 > *"Haz el paso 3 y luego detente: PiCode siempre a mano: bandeja, arranque con Windows y atajo de entrada rápida"* — 2026-12-31
 
-Three settings of this computer, in **Settings › General › Always at hand**. All three start off, cloud
-sync doesn't turn them on elsewhere, and they exist on Windows only.
+> *"enciendela por defecto la caja de entrada rapida y dale un atajo al buscador y que se pueda usar también desde fuera"* — 2027-01-01
+
+Four settings of this computer, in **Settings › General › Always at hand**. The two shortcuts start on and the
+other two off. Cloud sync doesn't carry them elsewhere, and they exist on Windows only.
 
 | Setting | What it does | Key |
 | --- | --- | --- |
 | **Keep running in the background** | Closing the last window hides it. PiCode stays next to the clock, and chats, background tasks and scheduled messages carry on. | `picode.background.keepRunning` |
 | **Start with Windows** | Opens PiCode at sign-in. With the previous one on, it waits next to the clock without a window. | `picode.background.startWithWindows` |
-| **Quick entry** | A shortcut opens a small box over any program to write to PiCode. | `picode.quickEntry.enabled`, `picode.quickEntry.shortcut` (`Ctrl+Alt+Space`) |
+| **Quick entry** | A shortcut opens a small box over any program to write to PiCode. | `picode.quickEntry.enabled`, `picode.quickEntry.shortcut` (`Alt+Shift+Space`) |
+| **Search from any program** | A shortcut brings PiCode forward with its search open. | `picode.search.anywhere`, `picode.search.shortcut` (`Alt+Shift+K`) |
 
 ## Next to the clock
 
 - A click on the icon brings the hidden windows back. Opening PiCode again does the same instead of
-  opening an empty window. The right-click menu has *Open PiCode*, *Quick entry* and *Quit PiCode*.
+  opening an empty window. The right-click menu has *Open PiCode*, *Quick entry*, *Search* and *Quit PiCode*.
 - **The window is hidden, never closed.** Everything that has to carry on lives in it. That also means
   PiCode uses the same memory as with the window open.
 - With several windows open, the X closes them as always; only the last one hides. *File › Exit*, an
@@ -44,18 +47,28 @@ sync doesn't turn them on elsewhere, and they exist on Windows only.
 - With *Name sessions automatically* off, PiCode asks for the name only when its window is in front; otherwise the
   chat is named after its message, so nothing waits for an answer behind a hidden window.
 - If the message can't be sent, it is left in the chat box and PiCode comes to the front.
+- Its first keys avoid Ctrl+Alt+Space and Alt+Space, which other assistants use.
 - The shortcut needs Ctrl, Alt or the Windows key, or a function key on its own. If another program has it, the
   settings page says so.
 - It works while PiCode is running; closed, nobody is listening to the shortcut.
+
+## Search from any program
+
+- From another program, the last used PiCode window comes forward, even if it was hidden, with the search open.
+  If a search was already open there, it stays as it was. Inside PiCode, the same keys open it and close it.
+- `Alt+Shift+K` is also the normal shortcut of *Search Everything* inside PiCode, on every system, so it works there
+  with this setting off. Changing the keys here doesn't change that one; *Settings › Keyboard* does.
+- With two copies of PiCode running, the first one to open has the shortcuts.
 
 ## Where the code is
 
 | Part | File |
 | --- | --- |
-| Icon, start with Windows and shortcut | `src/vs/code/electron-main/picodeAlwaysAtHand.ts` |
+| Icon, start with Windows and shortcuts | `src/vs/code/electron-main/picodeAlwaysAtHand.ts` |
 | The box's window and where the message goes | `src/vs/code/electron-main/picodeQuickEntryWindow.ts` |
 | The box's page | `resources/quick-entry/` |
 | Hiding instead of closing, starting hidden | `src/vs/platform/window/electron-main/picodeBackground.ts`, used by `lifecycleMainService.ts`, `windowImpl.ts` and `launchMainService.ts` |
 | Setting keys and shortcut format | `src/vs/platform/window/common/picodeQuickEntry.ts` |
+| The search | `src/vs/workbench/contrib/picode/browser/picodeAgentSearch.ts` |
 | The chat it starts | `src/vs/workbench/contrib/picode/electron-browser/picodeQuickEntry.ts` |
 | Tests | `picodeBackground.test.ts` and `picodeQuickEntry.test.ts` in `src/vs/workbench/contrib/picode/test/common/` |

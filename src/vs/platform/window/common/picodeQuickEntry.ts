@@ -7,10 +7,41 @@ export const KEEP_RUNNING_SETTING = 'picode.background.keepRunning';
 export const START_WITH_WINDOWS_SETTING = 'picode.background.startWithWindows';
 export const QUICK_ENTRY_SETTING = 'picode.quickEntry.enabled';
 export const QUICK_ENTRY_SHORTCUT_SETTING = 'picode.quickEntry.shortcut';
-export const QUICK_ENTRY_DEFAULT_SHORTCUT = 'Ctrl+Alt+Space';
+/** Not Ctrl+Alt+Space nor Alt+Space: other assistants already have those. */
+export const QUICK_ENTRY_DEFAULT_SHORTCUT = 'Alt+Shift+Space';
+export const SEARCH_ANYWHERE_SETTING = 'picode.search.anywhere';
+export const SEARCH_ANYWHERE_SHORTCUT_SETTING = 'picode.search.shortcut';
+/** The same keys the search has inside PiCode (`picodeAgentSearch.ts`). */
+export const SEARCH_ANYWHERE_DEFAULT_SHORTCUT = 'Alt+Shift+K';
+
+/** A shortcut that works over any program: what turns it on, where its keys are kept, and its first keys. */
+export interface IGlobalShortcut {
+	readonly enabledSetting: string;
+	readonly shortcutSetting: string;
+	readonly defaultShortcut: string;
+}
+
+export const GLOBAL_SHORTCUTS = {
+	quickEntry: { enabledSetting: QUICK_ENTRY_SETTING, shortcutSetting: QUICK_ENTRY_SHORTCUT_SETTING, defaultShortcut: QUICK_ENTRY_DEFAULT_SHORTCUT },
+	search: { enabledSetting: SEARCH_ANYWHERE_SETTING, shortcutSetting: SEARCH_ANYWHERE_SHORTCUT_SETTING, defaultShortcut: SEARCH_ANYWHERE_DEFAULT_SHORTCUT },
+} satisfies Record<string, IGlobalShortcut>;
+export type GlobalShortcutName = keyof typeof GLOBAL_SHORTCUTS;
+
+/**
+ * The keys to listen for, or `undefined` when the person turned the shortcut off. Both are on until
+ * then, and the main process does not know the defaults the windows register: there, a setting
+ * nobody has touched has no value.
+ */
+export function wantedShortcut(shortcut: IGlobalShortcut, read: (setting: string) => unknown): string | undefined {
+	if (read(shortcut.enabledSetting) === false) {
+		return undefined;
+	}
+	const keys = read(shortcut.shortcutSetting);
+	return typeof keys === 'string' && keys !== '' ? keys : shortcut.defaultShortcut;
+}
 
 /** `taken`: another program, or Windows, owns the shortcut. */
-export type QuickEntryStatus = 'off' | 'ready' | 'taken';
+export type GlobalShortcutStatus = 'off' | 'ready' | 'taken';
 
 /** What the quick entry box hands to a window. */
 export interface IQuickEntryMessage {

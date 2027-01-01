@@ -411,3 +411,5 @@ Qué cambió en PiCode y cuándo, con las palabras del dueño. Las reglas que si
 * **2027-01-01:** el panel de *Your agent* queda como una tarjeta junto a la página, no pegado al otro borde de la ventana, y el cuadro de las instrucciones crece con el texto: *"Esto queda algo feo no?"*.
 * **2027-01-01:** el chat estrena mensajes: tu burbuja con el avatar al lado, la mascota junto a cada respuesta, tarjetas para los archivos que crea PiCode y menos hueco entre mensajes: *"ves bien el chat? dame recomenadcionesw"* · *"Primero un boceto"* · *"ok"*.
 * **2027-01-01:** una página web abierta ya no tapa el visor de imágenes ni las demás ventanas de PiCode: *"mira esto"*.
+* **2027-01-01:** la entrada rápida viene encendida (Alt+Mayús+Espacio) y el buscador estrena atajo, Alt+Mayús+K, que también funciona desde cualquier programa: *"enciendela por defecto la caja de entrada rapida y dale un atajo al buscador y que se pueda usar también desde fuera"*.
+* **2027-01-01:** la memoria en la nube admite hasta 10 MB comprimidos, antes 3, limpia sus copias viejas y avisa una sola vez si no cabe (incidencia 559): *"y arregla esa incidencia"*.

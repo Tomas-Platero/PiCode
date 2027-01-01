@@ -13,10 +13,10 @@ import { ConfigurationTarget, IConfigurationService } from '../../../../../platf
 import { INativeHostService } from '../../../../../platform/native/common/native.js';
 import { IKeybindingService } from '../../../../../platform/keybinding/common/keybinding.js';
 import { ColorScheme } from '../../../../../platform/theme/common/theme.js';
-import { KEEP_RUNNING_SETTING, QUICK_ENTRY_DEFAULT_SHORTCUT, QUICK_ENTRY_SETTING, QUICK_ENTRY_SHORTCUT_SETTING, QuickEntryStatus, shortcutFromKeys, shortcutLabel, START_WITH_WINDOWS_SETTING } from '../../../../../platform/window/common/picodeQuickEntry.js';
+import { GLOBAL_SHORTCUTS, GlobalShortcutName, GlobalShortcutStatus, KEEP_RUNNING_SETTING, QUICK_ENTRY_SETTING, SEARCH_ANYWHERE_SETTING, shortcutFromKeys, shortcutLabel, START_WITH_WINDOWS_SETTING } from '../../../../../platform/window/common/picodeQuickEntry.js';
 import { AICustomizationManagementSection } from '../../../chat/common/aiCustomizationWorkspaceService.js';
 import { PICODE_PLAYFUL_ANIMATIONS_SETTING } from '../picodePlayfulMotion.js';
-import { QUICK_ENTRY_STATUS_COMMAND } from '../../common/picodeQuickEntryCommands.js';
+import { GLOBAL_SHORTCUT_STATUS_COMMAND } from '../../common/picodeQuickEntryCommands.js';
 import { registerPage } from './picodeSettingsPageSpec.js';
 import { PicodeSettingsPage } from './picodeSettingsRows.js';
 
@@ -30,29 +30,30 @@ function languageName(locale: string): string {
 	}
 }
 
-/** The quick entry shortcut: press the button, then the keys. Says so when another program has them. */
-function quickEntryShortcutRow(page: PicodeSettingsPage, configurationService: IConfigurationService, commandService: ICommandService): void {
-	const control = page.row({ name: localize('picodeQuickEntryShortcut', "Quick entry shortcut"), description: ' ', keywords: 'keys hotkey global' });
+/** The keys of a shortcut that works from any program: press the button, then the keys. Says so when another program has them. */
+function globalShortcutRow(page: PicodeSettingsPage, which: GlobalShortcutName, name: string, configurationService: IConfigurationService, commandService: ICommandService): void {
+	const { enabledSetting, shortcutSetting, defaultShortcut } = GLOBAL_SHORTCUTS[which];
+	const control = page.row({ name, description: ' ', keywords: 'keys hotkey global' });
 	const description = control.parentElement!.querySelector<HTMLElement>('.picode-set-row-desc')!;
 	description.setAttribute('role', 'status');
 	let recording = false;
 	const button = page.button(control, '', () => setRecording(!recording));
 	const label = button.querySelector('span')!;
 	let chosen: string | undefined;
-	const shortcut = () => chosen ?? (configurationService.getValue<string>(QUICK_ENTRY_SHORTCUT_SETTING) || QUICK_ENTRY_DEFAULT_SHORTCUT);
+	const shortcut = () => chosen ?? (configurationService.getValue<string>(shortcutSetting) || defaultShortcut);
 
 	const say = (text: string, warn = false) => {
 		description.textContent = text;
 		description.classList.toggle('warn', warn);
 	};
 	const paint = () => {
-		button.disabled = configurationService.getValue(QUICK_ENTRY_SETTING) !== true;
+		button.disabled = configurationService.getValue(enabledSetting) !== true;
 		label.textContent = recording ? localize('picodeQuickEntryPress', "Press the keys…") : shortcutLabel(shortcut());
 	};
 	let asked = 0;
 	const check = async () => {
 		const ask = ++asked;
-		const status = await commandService.executeCommand<QuickEntryStatus>(QUICK_ENTRY_STATUS_COMMAND);
+		const status = await commandService.executeCommand<GlobalShortcutStatus>(GLOBAL_SHORTCUT_STATUS_COMMAND, which);
 		if (ask === asked && !recording) {
 			say(status === 'taken'
 				? localize('picodeQuickEntryTaken', "Another program already uses these keys. Choose different ones.")
@@ -90,7 +91,7 @@ function quickEntryShortcutRow(page: PicodeSettingsPage, configurationService: I
 			recording = false;
 			paint();
 			try {
-				await configurationService.updateValue(QUICK_ENTRY_SHORTCUT_SETTING, keys, ConfigurationTarget.USER);
+				await configurationService.updateValue(shortcutSetting, keys, ConfigurationTarget.USER);
 			} finally {
 				chosen = undefined;
 				paint();
@@ -98,8 +99,8 @@ function quickEntryShortcutRow(page: PicodeSettingsPage, configurationService: I
 			}
 		}
 	}));
-	page.onSettingChange(QUICK_ENTRY_SETTING, () => { paint(); void check(); });
-	page.onSettingChange(QUICK_ENTRY_SHORTCUT_SETTING, paint);
+	page.onSettingChange(enabledSetting, () => { paint(); void check(); });
+	page.onSettingChange(shortcutSetting, paint);
 	paint();
 	void check();
 }
@@ -220,7 +221,9 @@ registerPage({
 			page.switchRow({ key: KEEP_RUNNING_SETTING, name: localize('picodeKeepRunning', "Keep running in the background"), description: localize('picodeKeepRunningDesc', "When you close the window, PiCode stays next to the clock and your chats and scheduled messages carry on. Right-click its icon to quit."), keywords: 'tray close minimize clock' });
 			page.switchRow({ key: START_WITH_WINDOWS_SETTING, name: localize('picodeStartWithWindows', "Start with Windows"), description: localize('picodeStartWithWindowsDesc', "Opens PiCode when you sign in. If it keeps running in the background, it waits next to the clock without opening a window."), keywords: 'startup login autostart' });
 			page.switchRow({ key: QUICK_ENTRY_SETTING, name: localize('picodeQuickEntry', "Quick entry"), description: localize('picodeQuickEntryDesc', "A shortcut opens a small box over any program to write to PiCode. It works while PiCode is running."), keywords: 'shortcut hotkey global' });
-			quickEntryShortcutRow(page, configurationService, commandService);
+			globalShortcutRow(page, 'quickEntry', localize('picodeQuickEntryShortcut', "Quick entry shortcut"), configurationService, commandService);
+			page.switchRow({ key: SEARCH_ANYWHERE_SETTING, name: localize('picodeSearchAnywhere', "Search from any program"), description: localize('picodeSearchAnywhereDesc', "A shortcut brings PiCode forward with its search open, whatever program you are in. It works while PiCode is running."), keywords: 'shortcut hotkey global find sessions' });
+			globalShortcutRow(page, 'search', localize('picodeSearchAnywhereShortcut', "Search shortcut"), configurationService, commandService);
 		}
 
 		page.group(localize('picodePrefStartup', "Startup"));

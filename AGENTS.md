@@ -384,7 +384,8 @@ Si algo cambia en el proyecto, se actualiza la frase o se añade una nueva, pero
 * **Junto al reloj:** al cerrar la última ventana, PiCode se esconde y sigue con los chats y los mensajes programados. Se vuelve con un clic en su icono; de ahí también se sale.
 * **Con Windows:** arranca al iniciar sesión, sin abrir ventana si sigue en segundo plano.
 * **Entrada rápida:** un atajo abre una cajita encima de cualquier programa para escribirle.
-* **Todo apagado de serie,** solo en Windows, y propio de cada ordenador. Está en *Settings › General › Always at hand*. Detalle: [`docs/ALWAYS-AT-HAND.md`](docs/ALWAYS-AT-HAND.md) · decisión: ADR-064.
+* **Buscar desde fuera** (*"enciendela por defecto la caja de entrada rapida y dale un atajo al buscador y que se pueda usar también desde fuera"*, 2027-01-01): otro atajo trae PiCode al frente con el buscador abierto; dentro de PiCode, las mismas teclas lo abren y lo cierran.
+* **Los dos atajos vienen encendidos; lo demás, apagado.** Solo en Windows, y propio de cada ordenador. Está en *Settings › General › Always at hand*. Detalle: [`docs/ALWAYS-AT-HAND.md`](docs/ALWAYS-AT-HAND.md) · decisión: ADR-064.
 
 ### Un objetivo, y PiCode sigue hasta cumplirlo
 >

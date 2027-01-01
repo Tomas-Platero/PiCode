@@ -4,7 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import { CHAT_SOUND_STYLES } from '../common/picodeChatSoundData.js';
-import { KEEP_RUNNING_SETTING, QUICK_ENTRY_DEFAULT_SHORTCUT, QUICK_ENTRY_SETTING, QUICK_ENTRY_SHORTCUT_SETTING, START_WITH_WINDOWS_SETTING } from '../../../../platform/window/common/picodeQuickEntry.js';
+import { KEEP_RUNNING_SETTING, QUICK_ENTRY_DEFAULT_SHORTCUT, QUICK_ENTRY_SETTING, QUICK_ENTRY_SHORTCUT_SETTING, SEARCH_ANYWHERE_DEFAULT_SHORTCUT, SEARCH_ANYWHERE_SETTING, SEARCH_ANYWHERE_SHORTCUT_SETTING, START_WITH_WINDOWS_SETTING } from '../../../../platform/window/common/picodeQuickEntry.js';
 import { localize } from '../../../../nls.js';
 import { ConfigurationScope, Extensions as ConfigurationExtensions, IConfigurationRegistry } from '../../../../platform/configuration/common/configurationRegistry.js';
 import { Registry } from '../../../../platform/registry/common/platform.js';
@@ -143,7 +143,7 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration).regis
 			scope: ConfigurationScope.MACHINE,
 			description: localize('picode.agentBridge.enabled', "Let apps you run on this computer open a project and start a PiCode chat. Only your Windows account on this computer can connect."),
 		},
-		// The next four are read by the main process (`code/electron-main/picodeAlwaysAtHand.ts`), on
+		// The next six are read by the main process (`code/electron-main/picodeAlwaysAtHand.ts`), on
 		// Windows. Machine scope: each computer decides for itself.
 		[KEEP_RUNNING_SETTING]: {
 			type: 'boolean',
@@ -159,7 +159,7 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration).regis
 		},
 		[QUICK_ENTRY_SETTING]: {
 			type: 'boolean',
-			default: false,
+			default: true,
 			scope: ConfigurationScope.MACHINE,
 			description: localize('picodeQuickEntryDesc', "A shortcut opens a small box over any program to write to PiCode. It works while PiCode is running."),
 		},
@@ -168,6 +168,18 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration).regis
 			default: QUICK_ENTRY_DEFAULT_SHORTCUT,
 			scope: ConfigurationScope.MACHINE,
 			description: localize('picodeQuickEntryShortcutDesc', "The keys that open quick entry."),
+		},
+		[SEARCH_ANYWHERE_SETTING]: {
+			type: 'boolean',
+			default: true,
+			scope: ConfigurationScope.MACHINE,
+			description: localize('picodeSearchAnywhereDesc', "A shortcut brings PiCode forward with its search open, whatever program you are in. It works while PiCode is running."),
+		},
+		[SEARCH_ANYWHERE_SHORTCUT_SETTING]: {
+			type: 'string',
+			default: SEARCH_ANYWHERE_DEFAULT_SHORTCUT,
+			scope: ConfigurationScope.MACHINE,
+			description: localize('picodeSearchAnywhereShortcutDesc', "The keys that open PiCode's search from any program."),
 		},
 		// Read by the main process (`code/electron-main/picodeMobile/`). Machine scope: each computer decides for itself.
 		'picode.mobile.enabled': {

@@ -19,6 +19,7 @@ import { localize, localize2 } from '../../../../nls.js';
 import { Action2, registerAction2 } from '../../../../platform/actions/common/actions.js';
 import { ICommandService } from '../../../../platform/commands/common/commands.js';
 import { IInstantiationService, ServicesAccessor } from '../../../../platform/instantiation/common/instantiation.js';
+import { KeybindingWeight } from '../../../../platform/keybinding/common/keybindingsRegistry.js';
 import { IWorkbenchLayoutService } from '../../../services/layout/browser/layoutService.js';
 import { ACTION_ID_NEW_CHAT } from '../../chat/browser/actions/chatActions.js';
 import { AgentSessionsSorting, RETIRED_SESSION_PROVIDERS } from '../../chat/browser/agentSessions/agentSessionsFilter.js';
@@ -103,7 +104,7 @@ export function listOpenSessions(agentSessionsService: IAgentSessionsService): I
 }
 
 /** The one search window open, so asking again closes it. */
-let openSearch: { readonly filter: PicodeSearchFilter; close(): void } | undefined;
+let openSearch: { readonly filter: PicodeSearchFilter; close(): void; focus(): void } | undefined;
 
 export function showPicodeSearch(accessor: ServicesAccessor, initialFilter: PicodeSearchFilter = 'all'): void {
 	const layoutService = accessor.get(IWorkbenchLayoutService);
@@ -410,7 +411,7 @@ export function showPicodeSearch(accessor: ServicesAccessor, initialFilter: Pico
 	const setFilter = (next: PicodeSearchFilter) => {
 		filter = next;
 		active = 0;
-		openSearch = { filter, close };
+		openSearch = { filter, close, focus: () => input.focus() };
 		searchSlow();
 		render();
 	};
@@ -465,10 +466,17 @@ registerAction2(class PicodeAgentSearchAction extends Action2 {
 			category: localize2('picode.category', "PiCode"),
 			icon: Codicon.search,
 			f1: true,
+			// The same keys open it from any program (`SEARCH_ANYWHERE_DEFAULT_SHORTCUT`).
+			keybinding: { weight: KeybindingWeight.WorkbenchContrib, primary: KeyMod.Alt | KeyMod.Shift | KeyCode.KeyK },
 		});
 	}
 
-	run(accessor: ServicesAccessor): void {
+	/** `keepOpen`: asked from another program, so a search left open is what the person wants to see. */
+	run(accessor: ServicesAccessor, options?: { readonly keepOpen?: boolean }): void {
+		if (options?.keepOpen && openSearch) {
+			openSearch.focus();
+			return;
+		}
 		showPicodeSearch(accessor);
 	}
 });

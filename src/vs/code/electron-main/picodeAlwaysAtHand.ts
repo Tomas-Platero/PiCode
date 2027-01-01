@@ -7,6 +7,7 @@ import { app, globalShortcut, Menu, nativeImage, Tray } from 'electron';
 import { createHash } from 'crypto';
 import { dirname, join } from 'path';
 import { validatedIpcMain } from '../../base/parts/ipc/electron-main/ipcMain.js';
+import { CancellationToken } from '../../base/common/cancellation.js';
 import { Disposable, toDisposable } from '../../base/common/lifecycle.js';
 import { localize } from '../../nls.js';
 import { IConfigurationService } from '../../platform/configuration/common/configuration.js';
@@ -15,8 +16,9 @@ import { ILifecycleMainService } from '../../platform/lifecycle/electron-main/li
 import { ILogService } from '../../platform/log/common/log.js';
 import { IStateService } from '../../platform/state/node/state.js';
 import { IThemeMainService } from '../../platform/theme/electron-main/themeMainService.js';
-import { KEEP_RUNNING_SETTING, QUICK_ENTRY_DEFAULT_SHORTCUT, QUICK_ENTRY_SETTING, QUICK_ENTRY_SHORTCUT_SETTING, QuickEntryStatus, START_WITH_WINDOWS_SETTING } from '../../platform/window/common/picodeQuickEntry.js';
+import { GLOBAL_SHORTCUTS, GlobalShortcutName, GlobalShortcutStatus, KEEP_RUNNING_SETTING, START_WITH_WINDOWS_SETTING, wantedShortcut } from '../../platform/window/common/picodeQuickEntry.js';
 import { BACKGROUND_ARGUMENT, hiddenWindows, setPicodeKeepsRunning } from '../../platform/window/electron-main/picodeBackground.js';
+import { INativeRunActionInWindowRequest } from '../../platform/window/common/window.js';
 import { IWindowsMainService } from '../../platform/windows/electron-main/windows.js';
 import { IWorkspacesHistoryMainService } from '../../platform/workspaces/electron-main/workspacesHistoryMainService.js';
 import { PicodeQuickEntryWindow } from './picodeQuickEntryWindow.js';
@@ -24,19 +26,23 @@ import { PicodeQuickEntryWindow } from './picodeQuickEntryWindow.js';
 /** Set once the person has been told where PiCode goes when its window closes. */
 const NOTICE_SHOWN_KEY = 'picode.background.noticeShown';
 
+/** The workbench's search (`picodeAgentSearch.ts`). */
+const SEARCH_COMMAND = 'picode.agent.search';
+
 /** How long quitting may take before the hidden windows are shown, in case one is asking something. */
 const QUIT_PATIENCE_MS = 3000;
 
 /**
  * PiCode always at hand, on Windows: the icon next to the clock that keeps it running with its
- * window closed, starting with Windows, and the quick entry box a shortcut opens from any program.
- * All three are settings of this computer and start off.
+ * window closed, starting with Windows, and the two shortcuts that work from any program, for the
+ * quick entry box and for the search. All are settings of this computer; only the shortcuts start on.
  */
 export class PicodeAlwaysAtHand extends Disposable {
 
 	private tray: Tray | undefined;
-	private registeredShortcut: string | undefined;
-	private status: QuickEntryStatus = 'off';
+	/** The keys Windows gave us, by what they open. */
+	private readonly registered = new Map<GlobalShortcutName, string>();
+	private readonly status = new Map<GlobalShortcutName, GlobalShortcutStatus>();
 	private readonly quickEntry: PicodeQuickEntryWindow;
 
 	constructor(
@@ -53,15 +59,15 @@ export class PicodeAlwaysAtHand extends Disposable {
 		this.quickEntry = this._register(new PicodeQuickEntryWindow(windowsMainService, environmentMainService, themeMainService, workspacesHistoryMainService, logService));
 
 		this.applyTray();
-		this.applyShortcut();
+		this.applyShortcuts();
 		this.applyStartWithWindows(false);
 
 		this._register(configurationService.onDidChangeConfiguration(e => {
 			if (e.affectsConfiguration(KEEP_RUNNING_SETTING)) {
 				this.applyTray();
 			}
-			if (e.affectsConfiguration(QUICK_ENTRY_SETTING) || e.affectsConfiguration(QUICK_ENTRY_SHORTCUT_SETTING)) {
-				this.applyShortcut();
+			if (Object.values(GLOBAL_SHORTCUTS).some(shortcut => e.affectsConfiguration(shortcut.enabledSetting) || e.affectsConfiguration(shortcut.shortcutSetting))) {
+				this.applyShortcuts();
 			}
 			if (e.affectsConfiguration(START_WITH_WINDOWS_SETTING)) {
 				this.applyStartWithWindows(true);
@@ -69,16 +75,16 @@ export class PicodeAlwaysAtHand extends Disposable {
 		}));
 
 		// The settings page asks after saving, so the answer is about what was just saved.
-		validatedIpcMain.handle('vscode:picodeQuickEntryStatus', async () => {
+		validatedIpcMain.handle('vscode:picodeGlobalShortcutStatus', async (_event, name: unknown) => {
 			await this.configurationService.reloadConfiguration();
-			this.applyShortcut();
-			return this.status;
+			this.applyShortcuts();
+			return this.status.get(name as GlobalShortcutName) ?? 'off';
 		});
-		this._register(toDisposable(() => validatedIpcMain.removeHandler('vscode:picodeQuickEntryStatus')));
+		this._register(toDisposable(() => validatedIpcMain.removeHandler('vscode:picodeGlobalShortcutStatus')));
 		this._register(toDisposable(() => {
 			setPicodeKeepsRunning(false);
 			this.tray?.destroy();
-			this.releaseShortcut();
+			[...this.registered.keys()].forEach(name => this.releaseShortcut(name));
 		}));
 	}
 
@@ -109,15 +115,17 @@ export class PicodeAlwaysAtHand extends Disposable {
 	}
 
 	private updateTrayMenu(): void {
+		const shortcutItem = (name: GlobalShortcutName, label: string, click: () => void) => this.registered.has(name) ? [{
+			label,
+			accelerator: this.registered.get(name),
+			// The shortcut is already registered with Windows; here it is only shown.
+			registerAccelerator: false,
+			click
+		}] : [];
 		this.tray?.setContextMenu(Menu.buildFromTemplate([
 			{ label: localize('picodeTrayOpen', "Open PiCode"), click: () => this.showWindows() },
-			...(this.status === 'ready' ? [{
-				label: localize('picodeTrayQuickEntry', "Quick entry"),
-				accelerator: this.registeredShortcut,
-				// The shortcut is already registered with Windows; here it is only shown.
-				registerAccelerator: false,
-				click: () => this.openQuickEntry()
-			}] : []),
+			...shortcutItem('quickEntry', localize('picodeTrayQuickEntry', "Quick entry"), () => void this.quickEntry.show()),
+			...shortcutItem('search', localize('picodeTraySearch', "Search"), () => this.openSearch()),
 			{ type: 'separator' as const },
 			{ label: localize('picodeTrayQuit', "Quit PiCode"), click: () => this.quit() },
 		]));
@@ -199,40 +207,61 @@ export class PicodeAlwaysAtHand extends Disposable {
 
 	//#endregion
 
-	//#region Quick entry
+	//#region Shortcuts from any program
 
-	private applyShortcut(): void {
-		const enabled = this.configurationService.getValue<boolean>(QUICK_ENTRY_SETTING) === true;
-		const shortcut = this.configurationService.getValue<string>(QUICK_ENTRY_SHORTCUT_SETTING) || QUICK_ENTRY_DEFAULT_SHORTCUT;
-		if (enabled && this.registeredShortcut === shortcut) {
-			return;
-		}
-		this.releaseShortcut();
-		this.status = 'off';
-		if (enabled) {
-			let registered = false;
-			try {
-				registered = globalShortcut.register(shortcut, () => this.quickEntry.toggle());
-			} catch (error) {
-				this.logService.warn(`picode: "${shortcut}" is not a shortcut Windows understands`, error);
+	private applyShortcuts(): void {
+		const wanted = (name: GlobalShortcutName) => wantedShortcut(GLOBAL_SHORTCUTS[name], setting => this.configurationService.getValue(setting));
+		const names = Object.keys(GLOBAL_SHORTCUTS) as GlobalShortcutName[];
+		// Let go first, so one can take the keys the other has just left.
+		for (const name of names) {
+			if (this.registered.get(name) !== wanted(name)) {
+				this.releaseShortcut(name);
 			}
-			this.registeredShortcut = registered ? shortcut : undefined;
-			this.status = registered ? 'ready' : 'taken';
-		} else {
+		}
+		for (const name of names) {
+			const keys = wanted(name);
+			if (keys && !this.registered.has(name) && this.registerShortcut(keys, name === 'quickEntry' ? () => this.quickEntry.toggle() : () => this.openSearch())) {
+				this.registered.set(name, keys);
+			}
+			this.status.set(name, !keys ? 'off' : this.registered.has(name) ? 'ready' : 'taken');
+		}
+		if (this.status.get('quickEntry') === 'off') {
 			this.quickEntry.close();
 		}
 		this.updateTrayMenu();
 	}
 
-	private releaseShortcut(): void {
-		if (this.registeredShortcut) {
-			globalShortcut.unregister(this.registeredShortcut);
-			this.registeredShortcut = undefined;
+	private registerShortcut(keys: string, run: () => void): boolean {
+		try {
+			return !globalShortcut.isRegistered(keys) && globalShortcut.register(keys, run);
+		} catch (error) {
+			this.logService.warn(`picode: "${keys}" is not a shortcut Windows understands`, error);
+			return false;
 		}
 	}
 
-	private openQuickEntry(): void {
-		this.quickEntry.show();
+	private releaseShortcut(name: GlobalShortcutName): void {
+		const keys = this.registered.get(name);
+		if (keys) {
+			globalShortcut.unregister(keys);
+			this.registered.delete(name);
+		}
+	}
+
+	/** In the window in use; from another program, the last one used comes forward with the search open. */
+	private openSearch(): void {
+		const usable = this.windowsMainService.getWindows().filter(window => !window.isOnboardingSyncWindow && !window.config?.isSessionsWindow && !window.isExtensionDevelopmentHost);
+		const focused = usable.find(window => window.win?.isFocused());
+		const window = focused ?? usable.sort((a, b) => b.lastFocusTime - a.lastFocusTime).at(0);
+		if (!window) {
+			return;
+		}
+		if (!focused) {
+			window.focus();
+		}
+		// Coming from outside, a search left open stays open; inside, the same keys close it.
+		const request: INativeRunActionInWindowRequest = { id: SEARCH_COMMAND, from: 'systemWideKeybinding', args: [{ keepOpen: !focused }] };
+		window.sendWhenReady('vscode:runAction', CancellationToken.None, request);
 	}
 
 	//#endregion

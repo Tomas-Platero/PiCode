@@ -11,13 +11,13 @@ import { localize } from '../../../../nls.js';
 import { CommandsRegistry } from '../../../../platform/commands/common/commands.js';
 import { ILogService } from '../../../../platform/log/common/log.js';
 import { INotificationService } from '../../../../platform/notification/common/notification.js';
-import { IQuickEntryMessage, QuickEntryStatus } from '../../../../platform/window/common/picodeQuickEntry.js';
+import { GlobalShortcutName, GlobalShortcutStatus, IQuickEntryMessage } from '../../../../platform/window/common/picodeQuickEntry.js';
 import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase } from '../../../common/contributions.js';
 import { IHostService } from '../../../services/host/browser/host.js';
 import { ChatViewPaneTarget, IChatWidget, IChatWidgetService } from '../../chat/browser/chat.js';
 import { IChatService } from '../../chat/common/chatService/chatService.js';
 import { ChatAgentLocation, ChatModeKind } from '../../chat/common/constants.js';
-import { QUICK_ENTRY_STATUS_COMMAND } from '../common/picodeQuickEntryCommands.js';
+import { GLOBAL_SHORTCUT_STATUS_COMMAND } from '../common/picodeQuickEntryCommands.js';
 
 /** Registered by the connector: before that, a message would have nobody to answer it. */
 const CONNECTOR_COMMAND = 'picode.agent.sessionFor';
@@ -93,4 +93,4 @@ class PicodeQuickEntry extends Disposable implements IWorkbenchContribution {
 
 registerWorkbenchContribution2(PicodeQuickEntry.ID, PicodeQuickEntry, WorkbenchPhase.BlockRestore);
 
-CommandsRegistry.registerCommand(QUICK_ENTRY_STATUS_COMMAND, (): Promise<QuickEntryStatus> => ipcRenderer.invoke('vscode:picodeQuickEntryStatus') as Promise<QuickEntryStatus>);
+CommandsRegistry.registerCommand(GLOBAL_SHORTCUT_STATUS_COMMAND, (_accessor, name: GlobalShortcutName): Promise<GlobalShortcutStatus> => ipcRenderer.invoke('vscode:picodeGlobalShortcutStatus', name) as Promise<GlobalShortcutStatus>);
