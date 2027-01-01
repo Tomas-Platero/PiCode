@@ -1027,22 +1027,27 @@ function welcomeView() {
 					{ id: 'pi', name: 'Pi', icon: 'media/source-pi.svg' },
 					{ id: 'vscode:code', name: 'VS Code', icon: 'media/source-vscode.svg' },
 					{ id: 'vscode:vscodium', name: 'VSCodium', icon: 'media/source-vscodium.svg' },
+					{ id: 'claude', name: 'Claude Code' },
+					{ id: 'codex', name: 'Codex' },
+					{ id: 'cursor', name: 'Cursor' },
+					// Which ones are here is only looked at once it is chosen.
+					{ id: IMPORT_OTHERS, name: t('impOthers') },
 				].map(source => el('button', {
 					type: 'button', key: source.id, role: 'radio', tabindex: state.importSource === source.id ? '0' : '-1', 'aria-checked': String(state.importSource === source.id),
-					class: `setup-source${state.importSource === source.id ? ' selected' : ''}`,
+					class: `setup-source${source.id === IMPORT_OTHERS ? ' is-wide' : ''}${state.importSource === source.id ? ' selected' : ''}`,
 					onclick: () => { state.importSource = source.id; render(); },
 					onkeydown: event => {
 						const direction = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 0;
 						if (direction === 0) { return; }
 						event.preventDefault();
-						const ids = ['pi', 'vscode:code', 'vscode:vscodium'];
+						const ids = ['pi', 'vscode:code', 'vscode:vscodium', 'claude', 'codex', 'cursor', IMPORT_OTHERS];
 						state.importSource = ids[(ids.indexOf(source.id) + direction + ids.length) % ids.length];
 						render();
 						document.querySelector('.setup-source.selected')?.focus();
 					},
 				},
 					state.importSource === source.id ? el('span', { class: 'setup-source-check', 'aria-hidden': 'true', text: '✓' }) : undefined,
-					el('img', { class: `setup-source-icon${source.id === 'pi' ? ' source-pi' : ''}`, src: source.icon, alt: '' }),
+					source.icon ? el('img', { class: `setup-source-icon${source.id === 'pi' ? ' source-pi' : ''}`, src: source.icon, alt: '' }) : source.id === IMPORT_OTHERS ? undefined : assistantLogo(source.id, source.name, 'setup-source-icon'),
 					el('span', { class: 'setup-source-name', text: source.name }),
 				)),
 			),

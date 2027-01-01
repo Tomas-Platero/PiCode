@@ -56,7 +56,7 @@ import { createServiceLogo, displayNameOf } from './picodeServiceLogo.js';
 
 export const PICODE_SHOW_CONTROL_PANEL_COMMAND_ID = 'picode.controlPanel.show';
 const EDITOR_ID = 'workbench.editor.picodeControlPanel';
-const INPUT_ID = 'workbench.input.picodeControlPanel';
+export const PICODE_CONTROL_PANEL_INPUT_ID = 'workbench.input.picodeControlPanel';
 const STATUS_COMMAND = 'picode.setup.status';
 const PROCESSES_COMMAND = 'picode.controlPanel.processes';
 const STOP_COMMAND = 'picode.controlPanel.stop';
@@ -68,7 +68,7 @@ type Section = 'overview' | 'processes' | 'tokens' | 'limits';
 
 class PicodeControlPanelInput extends EditorInput {
 	readonly resource = URI.from({ scheme: 'picode-control-panel', path: '/' });
-	override get typeId(): string { return INPUT_ID; }
+	override get typeId(): string { return PICODE_CONTROL_PANEL_INPUT_ID; }
 	override get editorId(): string { return EDITOR_ID; }
 	override getName(): string { return localize('picode.controlPanel.title', "Control panel"); }
 	override getIcon(): ThemeIcon { return Codicon.dashboard; }
@@ -370,12 +370,12 @@ class PicodeControlPanelEditor extends EditorPane {
 		for (const server of this.status?.mcpServers ?? []) {
 			if (server.internal || brandsRunning.has(server.name.toLowerCase())) { continue; }
 			rows.push({
-				key: `m${server.name}`,
+				key: `m${server.origin === 'app' ? 'app:' : ''}${server.name}`,
 				kind: 'mcp',
 				name: displayNameOf(server.name),
 				type: typeOf('mcp'),
 				brand: server.name,
-				detail: server.signIn ? localize('picode.controlPanel.stateSignIn', "Needs sign-in") : server.on ? localize('picode.controlPanel.stateConnected', "Connected") : localize('picode.controlPanel.stateOff', "Off"),
+				detail: server.on && server.signIn === 'needed' ? localize('picode.controlPanel.stateSignIn', "Needs sign-in") : server.on && server.failing ? localize('picode.connectors.stateFailing', "Not working") : server.on ? localize('picode.controlPanel.stateConnected', "Connected") : localize('picode.controlPanel.stateOff', "Off"),
 			});
 		}
 		for (const pack of this.parts?.packages ?? []) {
@@ -689,7 +689,7 @@ class PicodeControlPanelInputSerializer implements IEditorSerializer {
 	serialize(): string { return '{}'; }
 	deserialize(): PicodeControlPanelInput { return new PicodeControlPanelInput(); }
 }
-Registry.as<IEditorFactoryRegistry>(EditorExtensions.EditorFactory).registerEditorSerializer(INPUT_ID, PicodeControlPanelInputSerializer);
+Registry.as<IEditorFactoryRegistry>(EditorExtensions.EditorFactory).registerEditorSerializer(PICODE_CONTROL_PANEL_INPUT_ID, PicodeControlPanelInputSerializer);
 
 registerAction2(class extends Action2 {
 	constructor() {

@@ -159,6 +159,9 @@ import { AgentNetworkFilterService, IAgentNetworkFilterService } from '../../pla
 import { ITerminalSandboxService, NullTerminalSandboxService } from '../../platform/sandbox/common/terminalSandboxService.js';
 import ErrorTelemetry from '../../platform/telemetry/electron-main/errorTelemetry.js';
 import { PicodeAgentBridge } from './picodeAgentBridge.js';
+import { PicodeAlwaysAtHand } from './picodeAlwaysAtHand.js';
+import { KEEP_RUNNING_SETTING } from '../../platform/window/common/picodeQuickEntry.js';
+import { setPicodeStartingHidden } from '../../platform/window/electron-main/picodeBackground.js';
 import { PicodeMobileController } from './picodeMobile/picodeMobileController.js';
 import { isPairingLink } from '../node/picodeMobile/pairingUri.js';
 import { moveToStable, takeChannelMoved, uninstallRetiredChannel } from './picodeChannelMoveMain.js';
@@ -949,7 +952,16 @@ export class CodeApplication extends Disposable {
 		setPicodeSetupCovering(setup !== undefined);
 
 		// Open Windows
-		const openedWindows = await appInstantiationService.invokeFunction(accessor => this.openFirstWindow(accessor, initialProtocolUrls));
+		// PiCode: started by the sign-in, it waits next to the clock when it has its icon there.
+		setPicodeStartingHidden(isWindows && this.environmentMainService.args['picode-background'] === true && setup === undefined
+			&& !initialProtocolUrls?.urls.length && !initialProtocolUrls?.openables.length
+			&& this.configurationService.getValue<boolean>(KEEP_RUNNING_SETTING) === true);
+		let openedWindows: ICodeWindow[];
+		try {
+			openedWindows = await appInstantiationService.invokeFunction(accessor => this.openFirstWindow(accessor, initialProtocolUrls));
+		} finally {
+			setPicodeStartingHidden(false);
+		}
 
 		if (setup !== undefined) {
 			const windowsMainService = appInstantiationService.invokeFunction(accessor => accessor.get(IWindowsMainService));
@@ -968,6 +980,11 @@ export class CodeApplication extends Disposable {
 		if (isWindows) {
 			appInstantiationService.invokeFunction(accessor => this._register(new PicodeAgentBridge(
 				accessor.get(IConfigurationService), accessor.get(IWindowsMainService), this.environmentMainService, this.logService)));
+		}
+
+		// PiCode: the icon next to the clock, starting with Windows, and the shortcuts for quick entry and search.
+		if (isWindows) {
+			this._register(appInstantiationService.createInstance(PicodeAlwaysAtHand));
 		}
 
 		// PiCode: the phone bridge. Off by default; it watches its own setting and starts or stops with it.

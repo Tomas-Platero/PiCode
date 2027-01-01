@@ -57,8 +57,8 @@ A private repository uses the git sign-in the computer already has.
 2. It hands the connector, for each one, its skill folders and MCP server definitions.
 3. **Skills:** added to `additionalSkillPaths` next to PiCode's own (`extensions/picode/src/agent.ts`,
    where the session services are created).
-4. **MCP servers:** they must appear in *Status* and *Settings > MCP servers*, marked with the plugin they
-   come from. A plugin never overwrites a server the person already has, and removing the plugin removes only
+4. **MCP servers:** *Status* and *Connectors* show the app, not the servers it brings
+   (`extensions/picode/src/app-connectors.ts`). A plugin never overwrites a server the person already has, and removing the plugin removes only
    what it added.
 5. A change (install, remove, turn off) applies to the next message, without restarting PiCode.
 

@@ -175,6 +175,9 @@ const DISPLAY_NAMES: Readonly<Record<string, string>> = {
 	paypal: 'PayPal',
 };
 
+/** Words a name writes in capitals. */
+const INITIALS = /^(?:ai|api|css|html|odd|pdf|pr|rdd|sdd|seo|sql|ui|ux)$/i;
+
 /** `atlassian-rovo-mcp` → `Atlassian Rovo`, `aikido` → `Aikido`: the name as a person would write it. */
 export function displayNameOf(id: string): string {
 	const known = DISPLAY_NAMES[id.toLowerCase()];
@@ -182,7 +185,7 @@ export function displayNameOf(id: string): string {
 		return known;
 	}
 	return id.split(/[-_]/).filter(word => word.length > 0 && word.toLowerCase() !== 'mcp' && word.toLowerCase() !== 'server')
-		.map(word => word[0].toUpperCase() + word.slice(1))
+		.map(word => INITIALS.test(word) ? word.toUpperCase() : word[0].toUpperCase() + word.slice(1))
 		.join(' ') || id;
 }
 

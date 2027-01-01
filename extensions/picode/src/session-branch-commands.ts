@@ -12,10 +12,10 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
 import * as fs from 'node:fs';
-import { bindChatToWorktree, chatWantsWorktree, setChatWantsWorktree, worktreeOfChat } from './agent';
+import { bindChatToFolder, bindChatToWorktree, chatWantsWorktree, folderOfChat, setChatWantsWorktree, worktreeOfChat } from './agent';
 import { worktreeOfSession } from './session-git';
 import { resolveProjectScope } from './runtime';
-import { resolveSessionCwd } from './session-cwd';
+import { foldersFrom, resolveSessionCwd } from './session-cwd';
 import { isPicodeWorktree, listBranches, listWorktrees, openWorktree, removeWorktree, repoRootOf, type OpenWorktreeResult } from './session-worktree';
 
 export const NEW_SESSION_ON_BRANCH_COMMAND = 'picode.session.newOnBranch';
@@ -24,6 +24,8 @@ export const REMOVE_BRANCH_COPY_COMMAND = 'picode.session.removeBranchCopy';
 const OPEN_CHAT_ON_WORKTREE_COMMAND = 'picode.agent.newChatOnWorktree';
 /** Called back by the editor with the new chat's id. */
 const BIND_WORKTREE_COMMAND = 'picode.session.bindWorktree';
+/** The editor's "New session in…": the new chat's id and the project it starts in. */
+const BIND_FOLDER_COMMAND = 'picode.session.bindFolder';
 const WORKTREE_OPTION_COMMAND = 'picode.session.worktreeOption';
 const SET_WORKTREE_COMMAND = 'picode.session.setWorktree';
 
@@ -172,13 +174,15 @@ export function registerSessionBranchCommands(): vscode.Disposable {
 			if (typeof key !== 'string' || worktreeOfChatKey(key) !== undefined) {
 				return { available: false, on: false };
 			}
-			return { available: await repoRootOf(resolveSessionCwd(resolveProjectScope().folders, os.homedir()).cwd) !== undefined, on: chatWantsWorktree(key) };
+			return { available: await repoRootOf(resolveSessionCwd(foldersFrom(folderOfChat(key), resolveProjectScope().folders), os.homedir()).cwd) !== undefined, on: chatWantsWorktree(key) };
 		}),
 		vscode.commands.registerCommand(SET_WORKTREE_COMMAND, (key: unknown, on: unknown) => {
 			if (typeof key === 'string') {
 				setChatWantsWorktree(key, on === true);
 			}
 		}),
+		vscode.commands.registerCommand(BIND_FOLDER_COMMAND, (key: unknown, folder: unknown) =>
+			typeof key === 'string' && typeof folder === 'string' && bindChatToFolder(key, folder)),
 		vscode.commands.registerCommand(BIND_WORKTREE_COMMAND, (key: unknown, folder: unknown, branch: unknown, name: unknown) =>
 			typeof key === 'string' && typeof folder === 'string' && typeof branch === 'string' && isPicodeWorktree(folder)
 			&& bindChatToWorktree(key, folder, branch, typeof name === 'string' ? name : undefined)),

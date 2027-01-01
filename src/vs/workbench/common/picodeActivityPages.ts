@@ -13,8 +13,10 @@ import { IConfigurationService } from '../../platform/configuration/common/confi
  */
 export interface IPicodeActivityPage {
 	readonly commandId: string;
-	/** Whether the icon opens the page right now (the Editor layout only). */
+	/** Whether the icon opens the page right now (most of them in the Editor layout only). */
 	applies(configurationService: IConfigurationService): boolean;
+	/** The icon's name, when the page is not called like the view it stands for. */
+	label?(): string;
 	/** Whether this editor is the icon's page. Absent for a page that is a floating window. */
 	shows?(editor: object): boolean;
 }

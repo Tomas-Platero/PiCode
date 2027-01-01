@@ -111,6 +111,9 @@ for f in test/*.test.ts; do node --experimental-strip-types --test "$f"; done
 | `profile-import.ts` | The single copy of a profile and the scan that previews it. |
 | `import-project.ts` | What an imported profile means for editor settings. |
 | `import-catalog.ts` | The Import window: what comes from pi or VS Code item by item, and copying only the ticked items without overwriting yours. |
+| `import-assistants.ts` | The same for Claude Code, Codex, Cursor, Hermes, Zed, OpenCode, Gemini CLI, Windsurf and GitHub Copilot: their instructions, skills, agents, commands and MCP servers in PiCode's shape. |
+| `import-toml.ts`, `import-yaml.ts` | Read the TOML and YAML files of those programs. |
+| `learn-skill.ts`, `learn-skill-ui.ts` | `/learn`: a chat turned into a skill, shown first and saved only with a click. |
 | `import-extensions.ts` | Installs in the editor the extensions the Import window queued. |
 
 ### 📚 pi sessions

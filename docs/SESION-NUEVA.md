@@ -17,7 +17,7 @@ When mid-conversation you ask for something that has nothing to do with what was
 - **The first message** in a conversation is never offered to another session.
 - **Continuations, corrections, questions about what was done or the next step** of that work: never. In doubt, it stays here.
 - **Once per message:** if it already asked, it won't ask again until your next message.
-- **With the setting off:** *Settings › Chat and agent › Suggest new sessions for unrelated tasks* (`picode.chat.suggestNewSessions`). It ships **on**: the card only asks, nothing moves without your click and turning it off is a switch. It's read on every offer, so the change applies right away, including in open chats.
+- **With the setting off:** *Settings › Chat › Suggest new sessions for unrelated tasks* (`picode.chat.suggestNewSessions`). It ships **on**: the card only asks, nothing moves without your click and turning it off is a switch. It's read on every offer, so the change applies right away, including in open chats.
 
 The first three rules are applied by the editor, not the model: even if pi asked for the card on a first message or twice in a row, it doesn't show.
 
@@ -33,7 +33,7 @@ When you choose *New session* the brief is **sent**, not left written for you to
 | Card texts, reading the setting and calling the editor | `extensions/picode/src/new-session-offer-ui.ts` |
 | The card left in the chat and the *Open the new session* button | `extensions/picode/src/agent.ts` (`pushNewSessionCard`) |
 | Opening the new chat in agent mode and sending it the brief; bringing a chat to the front | `src/vs/workbench/contrib/picode/browser/picodeNewSessionOffer.ts` (`picode.chat.startSessionWithBrief`, `picode.chat.openSession`) |
-| The setting and its row in *Chat and agent* | `picodeConfiguration.ts`, `settings/picodePreferencesPages.ts` |
+| The setting and its row in *Chat* | `picodeConfiguration.ts`, `settings/picodeAgentPages.ts` |
 | Tests | `extensions/picode/test/new-session-offer.test.ts` |
 
 - The question is the one any pi extension uses (`ctx.ui.select`), which the chat already draws as a card with buttons; no other surface is needed.

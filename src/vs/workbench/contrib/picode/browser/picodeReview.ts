@@ -53,7 +53,7 @@ import { PicodeReviewPulls } from './picodeReviewPulls.js';
 
 export const PICODE_SHOW_REVIEW_COMMAND_ID = 'picode.review.show';
 const EDITOR_ID = 'workbench.editor.picodeReview';
-const INPUT_ID = 'workbench.input.picodeReview';
+export const PICODE_REVIEW_INPUT_ID = 'workbench.input.picodeReview';
 const SCM_CONTAINER_ID = 'workbench.view.scm';
 const GRAPH_COLORS = 8;
 const LANE_WIDTH = 14;
@@ -115,7 +115,7 @@ export class PicodeReviewInput extends EditorInput {
 	readonly resource = URI.from({ scheme: 'picode-review', path: '/' });
 
 	override get typeId(): string {
-		return INPUT_ID;
+		return PICODE_REVIEW_INPUT_ID;
 	}
 
 	override matches(otherInput: EditorInput | IUntypedEditorInput): boolean {
@@ -824,7 +824,7 @@ class PicodeReviewInputSerializer implements IEditorSerializer {
 		return new PicodeReviewInput();
 	}
 }
-Registry.as<IEditorFactoryRegistry>(EditorExtensions.EditorFactory).registerEditorSerializer(INPUT_ID, PicodeReviewInputSerializer);
+Registry.as<IEditorFactoryRegistry>(EditorExtensions.EditorFactory).registerEditorSerializer(PICODE_REVIEW_INPUT_ID, PicodeReviewInputSerializer);
 
 registerAction2(class extends Action2 {
 	constructor() {

@@ -1300,6 +1300,7 @@ export class ChatListWidget extends Disposable {
 	 * Layout the list.
 	 */
 	layout(height: number, width: number): void {
+		this._container.classList.toggle('picode-chat-roomy', this._renderer.hasRoomForMark(width ?? this._container.clientWidth));
 		this._tree.layout(height, width);
 		this._renderer.layout(width ?? this._container.clientWidth);
 		this._tree.refreshStickyScroll();

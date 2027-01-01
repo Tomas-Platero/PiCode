@@ -20,7 +20,14 @@ Si algo cambia en el proyecto, se actualiza la frase o se añade una nueva, pero
 * **Sin tripas a la vista:** Ocultar rutas absolutas, nombres de fuentes internas o banderas sin traducir. El dueño decide con estados claros: *está / no está*, *funciona / no funciona*, *versión*, *hay actualización*.
 * **Acciones directas:** Si requiere una acción, se convierte en **botón**. "Reinicia pi" debe ser una acción ejecutable, no una instrucción de texto.
 * **Eficiencia de espacio:** Un panel de estado no puede ocupar media pantalla solo para decir "todo bien".
-* **Las páginas completas, al mismo ancho** (*"tienen que mantener el mismo ancho algunas son menos que otras"*, 2026-12-24): *Connectors*, *Extensions*, *Artifacts*, *Memory*, *Control panel* y las que vengan comparten columna y margen, y la cabecera no se mueve al pasar de una a otra.
+* **Las páginas completas, al mismo ancho** (*"tienen que mantener el mismo ancho algunas son menos que otras"*, 2026-12-24): *Connectors*, *Extensions*, *Library*, *Memory*, *Control panel* y las que vengan comparten columna y margen, y la cabecera no se mueve al pasar de una a otra.
+
+### Nada plano, y que pegue con el resto
+>
+> *"lo que no quiero son colores o backgrounds flat me entiendes?"* · *"¿pega con todo el diseño general?"* — 2027-01-01
+
+* **Fondos con luz, no rellenos lisos:** el fondo sale del tema y cada pieza lleva un resplandor suave de su color, como la cabecera de *Library* o la *Store*.
+* **Antes de enseñar un diseño,** se compara al lado de otra página de PiCode, en claro y en oscuro.
 
 ### La pantalla enseña lo que pasa, no cómo está hecho
 >
@@ -260,6 +267,10 @@ Si algo cambia en el proyecto, se actualiza la frase o se añade una nueva, pero
 * **Agent se parece a la vista de agente de Claude Code** (*"quiero el mismo diseño que claude code en agentic y las mismas funcionalidades"*, *"la activity bar en agentic no debería existir y a la derecha del chat debería estar otra sidebar"*): sin barra de iconos ni barra de estado; las sesiones en su propia columna a la izquierda (*"Saca todo lo de las sesiones a la izq como claude code"*); el chat en el centro; a la derecha una barra de revisión con pestañas arriba (archivos, búsqueda, cambios, terminal…); un fichero abierto se pone junto al chat y, al cerrarlo, el chat recupera el sitio. Lo que aún falta para igualar funciones (navegador, revisión de cambios con aceptar/descartar, tareas) va en `docs/`.
 * **No es otra ventana:** VS Code trae una «Agents Window» aparte para Copilot; aquí *Agent* es el mismo editor con las columnas recolocadas.
 * **La columna de sesiones habla con texto, no con iconos** (*"esos iconos quítalos y haz que el chat settings se abra desde un texto escrito como 'personalización' y buscar abra una ventana como esa"*, *"tiene que ser una ventana centrada"*): arriba *New session*, *Search* y *Customization*; abajo la cuenta (avatar, email y plan) y el engranaje. *Search* abre una ventana centrada sobre el editor oscurecido con las sesiones que piden atención, las recientes y las acciones. El chat no lleva iconos en su título. Todo esto solo en *Agent*.
+* **La columna, más limpia** (*"a la sidebar de la izq en modo agente hay que darle mejor diseño, revisa como lo tiene hermes o otros cli"*, 2027-01-01): *New session* es el único botón; las páginas menos usadas (*Extensions*, *Memory*, *Control panel*) van en *More*; cada conversación ocupa una línea, con un punto solo si hay algo que mirar. Detalle: [`docs/DISENO.md`](docs/DISENO.md).
+* **La columna, como la de Hermes** (*"me gustaría que estuviese el menú y las sesiones separadas verticalmente […] en 2 columnas"*, *"quiero el diseño de hermes, algo que podamos hacer igual"*, 2027-01-01): a la izquierda el menú, con la marca y el buscador arriba; al lado, un panel con su título, el botón *New session* y una tarjeta por proyecto con sus conversaciones dentro. La flecha del botón pregunta en qué proyecto empezar. Lo pendiente y los borradores van en *Inbox*. Si la barra se estrecha mucho, vuelve a una sola columna, con *More*.
+* **El bicho de la derecha abre la ventana de depuración de PiCode** (*"esto me tiene que llevar a la ventana de depuración no a esa"*, 2027-01-01), no la de VS Code, en los dos diseños.
+* **Los avisos del chat no gritan** (*"Estos mensajes en el chat quedan feos"*, 2027-01-01): un conector que falla es una línea gris con su enlace, sin aspas rojas ni lista de nombres.
 * **El estado de la derecha no se pierde al encogerla** (*"que entorno al hacerse la parte derecha más pequeño vuelva a estar en el listado de arriba a la derecha de iconitos. Para poder ponerlo solo a él o al explorador de ficheros"*; 2026-11-02: *"quería que estado se ocultara de la izq y fuera a la derecha cuando la barra de la derecha fuera pequeña y saliese en el icono, si no, se oculta el icono y luego aparece estado + lo que sea"*): *Status* (entorno, MCPs, cambios y tareas) es **o columna o pestaña, nunca las dos**. Con la barra ancha es su columna a la izquierda de la barra, junto a lo que esté abierto, y su icono no sale arriba. Con la barra estrecha la columna se va y *Status* vuelve como un icono más de la fila de arriba.
 * **Cada ventana, su diseño** (*"Si tengo 2 picodes abiertos ¿sería posible que cada picode tenga un layout diferente?"*, 2026-11-30): cambiar de diseño solo cambia esa ventana. Se recuerda por carpeta, y una ventana nueva abre con el último que se eligió.
 * **Dónde se elige:** en su propio paso del asistente de primer arranque, *Layout*, el segundo (*"Pon el estilo la 2º pestaña y añade un mejor diseño para explicar las diferencias"*), con un dibujo de cada diseño y sus zonas rotuladas; en **Ajustes > Workbench > Appearance** con el interruptor *Agent / Editor* arriba a la derecha (el robot 🤖 y `</>`, junto a los botones de las barras) y con el comando *PiCode: Switch Layout (Agent / Editor)*. Cambia al momento, sin reiniciar.
@@ -285,12 +296,23 @@ Si algo cambia en el proyecto, se actualiza la frase o se añade una nueva, pero
 
 * **Una ventana, tres grupos:** *Settings* reúne *Preferences* (General, Editor, Chat and agent, Terminal, Memory, Updates, Accessibility, Keyboard), *Account* (Overview, Cloud sync, Connections, Privacy) y *Agent* (Overview, Providers and models, Agents, Skills, MCP servers, Packages, Tools, Usage limits). Ya no hay ventana *Account* ni *Chat Settings* aparte.
 * **Cinco grupos desde el 2026-12-24** (*"Está bien categorizado y ordenado el menú de settings?"*, *"ok me parece"*): *General* (sin título, porque su primera página ya se llama así), *Code*, *Agent*, *Models & tools* y *Account*, del uso diario a lo técnico; *Updates* e *Import* van al final, bajo una raya, junto a *All settings*. Detalle: [`docs/AJUSTES.md`](docs/AJUSTES.md), S18.
+* **Desde el 2026-12-31, *Your agent* y *Chat*** (*"Construir los ajustes del agente como en el boceto"*): lo que había en *Chat and agent*, *Instructions*, *Gentle AI* y *Memory* son dos páginas. Cada fila dice lo que hay elegido y al pulsarla se abre un panel al lado con las opciones explicadas. Lo Pro pasa a *Cloud sync*. Donde este fichero diga *Chat and agent* o *Agent › Instructions*, son esas dos. Detalle: [`docs/AJUSTES.md`](docs/AJUSTES.md), S21.
 * **Cada botón lleva a su categoría:** Ctrl+, y el engranaje abren *General*; el avatar, *Account*; *Sync*, *Cloud sync*; el anillo de consumo, *Usage limits*. Si la ventana ya está abierta, solo cambia de categoría.
 * **Un dato, una casa** (*"Revisa lo que hay en "cuenta" y "Chat Settings" para ver que no se duplique o si hay que quitar algo"*): cada cosa se cambia en un solo sitio; en los demás, como mucho, un enlace.
 * **Con movimiento, pero opcional:** la ventana entra con un fundido, la marca del menú se desliza, la fila buscada se ilumina; *Reduce motion* lo apaga todo.
 * **El árbol de VS Code no desaparece:** es *All settings*, al pie del menú. Detalle: ADR-046 · [`docs/AJUSTES.md`](docs/AJUSTES.md).
 
 ---
+
+### Todo lo conectado, en *Connectors*
+>
+> *"en las settings tenemos los mcp servers y luego tenemos una ventana de conexiones ¿esto está bien? dale una vuelta a esto"* · *"Júntalos"* — 2026-12-31
+>
+> *"no me dejes la parte de conexiones como si fueran los MCP. Ya que son MCP, que son los mismos que conexiones, déjalo todo igualado. Deja un diseño bueno y novedoso, no me dejes eso igual, como una lista fea."*
+
+* **Una sola casa:** una aplicación y un servidor MCP son lo mismo, un conector, y se ven y se manejan igual en *Connectors*, sin apartado «MCP». En *Settings* la entrada se llama *Connectors* y abre esa página.
+* **Un tablero, no una lista:** PiCode es la primera pieza y de ella sale un cable a cada conector: encendido con su color si funciona, desenchufado si está apagado.
+* **Una sola cuenta:** *Status*, *PiCode status* y *Your agent* dicen el mismo número, y los servidores que trae una aplicación no salen aparte. Detalle: [`docs/AJUSTES.md`](docs/AJUSTES.md), S27.
 
 ### Bienestar: descansos, silencio y un repaso
 >
@@ -309,17 +331,21 @@ Si algo cambia en el proyecto, se actualiza la frase o se añade una nueva, pero
 >
 > *"Mira como está ahí, tiene su propia página, y sustituye al chat. Algo parecido. Quiero que cada archivo se pueda compartir."*
 
-* **Una página, *Artifacts*:** una tarjeta por cada documento, página, imagen o PDF que pi creó en las sesiones. En *Agent* sale en la columna de sesiones y ocupa el sitio del chat; en *Editor*, como pestaña.
+* **Se llama *Library*, «Biblioteca»** (*"cambia artefactos por biblioteca y añade mejoras como en hermes"*, 2027-01-01): también guarda los enlaces y tiene favoritos, colecciones, varias vistas, búsqueda dentro de los archivos y, en *Details*, la petición de la que salió cada cosa. Ocultar nunca borra el archivo.
+* **Una página:** una tarjeta por cada documento, página, imagen o PDF que pi creó en las sesiones. En *Agent* sale en la columna de sesiones y ocupa el sitio del chat; en *Editor*, como pestaña.
 * **Cada archivo se abre en su visor** y, con Pro, **se comparte con un enlace** que cualquiera abre en el navegador, sin PiCode.
 * Detalle: [`docs/ARTEFACTOS.md`](docs/ARTEFACTOS.md) · decisión: ADR-050.
 
-### Las extensiones tienen su tienda
+### Una tienda para todo
 >
 > *"Quiero un enlace de bajo de Personalización donde nos abra una ventana como la de artefactos pero para los plugins de VSCODE con su buscador, filtros, varias categorías más buscadas etc. y tambien ver las instaladas y ver si hay que actualizar algo."* — 2026-12-13
 
-* **Una página, *Extensions*:** descubrir, instaladas y actualizaciones, con buscador y categorías. En *Agent*, en la columna de sesiones bajo *Customization*.
-* **En *Editor*,** el icono de extensiones de la izquierda lleva a esa página, y *Artifacts* tiene su propio icono debajo (solo en *Editor*).
-* Detalle: [`docs/EXTENSIONES.md`](docs/EXTENSIONES.md) · decisión: ADR-057.
+* **Se llama *Store*, «Tienda»** (*"La store me gusta mucho, se de bien, estaría guay algo así nuestro"*, *"Constrúyela"*, 2027-01-01): aplicaciones, skills, piezas para el agente, extensiones y temas en una página, ordenada por lo que quieres hacer, con packs y una ficha por pieza.
+* **Dice quién la ha revisado:** lo que nadie de PiCode ha mirado avisa antes de instalarse y cuenta qué podrá hacer. Sin notas ni cifras inventadas, y sin nada de pago.
+* **Instalado y actualizaciones, juntos.** *Connectors* sigue siendo el tablero de lo conectado.
+* **En *Editor*,** el icono de extensiones de la izquierda lleva a esa página, y *Library* tiene su propio icono debajo (solo en *Editor*).
+* **Instalar y quitar, solo en la tienda** (*"revisa en la settings si h ay que quitar algo de mcps, packages no dupliquemos cosas"*, 2027-01-01): *Settings* ya no tiene *Packages*; en su lugar, *Store* lleva a la tienda. Tampoco *Skills* (*"y para que guardas la settings de skills, eso que se pueda hacer en la store no?"*): las tuyas se leen, editan y borran en *Store › Installed*.
+* Detalle: [`docs/TIENDA.md`](docs/TIENDA.md) · decisiones: ADR-057 y ADR-071.
 
 ### Lo distinto, en una sesión nueva; y se puede apagar
 >
@@ -350,6 +376,69 @@ Si algo cambia en el proyecto, se actualiza la frase o se añade una nueva, pero
 * **Lo tuyo y lo del proyecto se suman,** nunca se pisan; lo del proyecto se edita en su `AGENTS.md`.
 * **PiCode propone, tú decides:** si dices «a partir de ahora…», sale una tarjeta *Save* / *Not now*; nada se guarda sin ella. Se apaga con *Suggest saving preferences*.
 * **Viaja con la nube y se importa** del pi del ordenador sin pisar lo tuyo. Detalle: [`docs/INSTRUCCIONES.md`](docs/INSTRUCCIONES.md) · decisión: ADR-054.
+
+### PiCode, siempre a mano
+>
+> *"PiCode siempre a mano: bandeja, arranque con Windows y atajo de entrada rápida"* — 2026-12-31
+
+* **Junto al reloj:** al cerrar la última ventana, PiCode se esconde y sigue con los chats y los mensajes programados. Se vuelve con un clic en su icono; de ahí también se sale.
+* **Con Windows:** arranca al iniciar sesión, sin abrir ventana si sigue en segundo plano.
+* **Entrada rápida:** un atajo abre una cajita encima de cualquier programa para escribirle.
+* **Buscar desde fuera** (*"enciendela por defecto la caja de entrada rapida y dale un atajo al buscador y que se pueda usar también desde fuera"*, 2027-01-01): otro atajo abre el buscador encima de cualquier programa, sin traer PiCode, que solo sale al abrir un resultado (*"no me abras picode y el buscador"*).
+* **Los dos atajos vienen encendidos; lo demás, apagado.** Solo en Windows, y propio de cada ordenador. Está en *Settings › General › Always at hand*. Detalle: [`docs/ALWAYS-AT-HAND.md`](docs/ALWAYS-AT-HAND.md) · decisión: ADR-064.
+
+### Un objetivo, y PiCode sigue hasta cumplirlo
+>
+> *"Modo objetivo: límite de pasos, pausa y parada, sin publicar ni borrar solo"* — 2026-12-31
+
+* **`/goal` y lo que quieres conseguir:** PiCode trabaja en ese chat hasta lograrlo, sin que haya que decirle «sigue». También está en **+ › Set a goal**.
+* **Siempre se ve y se para:** una barra sobre el chat enseña el paso por el que va, con *Pause*, *Continue* y *Stop*. A los 50 pasos se detiene y pregunta; se cambia en *Settings › Chat › Goal step limit*.
+* **Nunca publica ni borra por su cuenta:** lo pregunta cada vez, aunque los permisos estén en automático; si no hay nadie para responder, no lo hace.
+* Detalle: [`docs/GOAL-MODE.md`](docs/GOAL-MODE.md) · decisión: ADR-065.
+
+### Un modelo barato para lo pequeño, chats que se archivan solos y un sonido
+>
+> *"Modelo barato para resúmenes y títulos, archivado automático y sonido"* — 2026-12-31
+
+* **Títulos y resúmenes con otro modelo:** se elige en *Settings › Your agent*. Si ese modelo falla, el resumen lo escribe el del chat; nunca se pierde.
+* **Archivar no es borrar:** los chats sin usar pasan al archivo tras los días elegidos. Los fijados, abiertos o en marcha se quedan, y cualquiera se recupera; si escribes en uno, vuelve solo.
+* **Un sonido** cuando PiCode termina o necesita a la persona, también en los chats que no están a la vista. Se elige entre cinco (*"deja que ese sonido se pueda cambiar"*); de serie, la campanita.
+* **Los tres vienen apagados.** Detalle: [`docs/AJUSTES.md`](docs/AJUSTES.md), S24.
+
+### Todos los modelos auxiliares, y que hagan algo
+>
+> *"pues quiero todas o.o me gustaría que pudieramos añadirlas todas"* — 2026-12-31, sobre los modelos auxiliares de Hermes
+
+* **Un modelo para todas las tareas pequeñas, y uno por tarea si se quiere:** *Settings › Your agent › Auxiliary models*.
+* **Ninguno es un ajuste vacío:** cada uno cambia algo real en PiCode.
+* **Los que gastan o comparten datos por su cuenta vienen apagados** y no siguen al modelo común: imágenes, búsquedas en la memoria, acciones delicadas, servidores MCP y tono de voz.
+* **Lo que propone, se enseña antes:** no se guarda ni se instala nada sin un clic. Detalle: [`docs/HELPER-MODELS.md`](docs/HELPER-MODELS.md) · decisión: ADR-066.
+
+### Aprender una skill de un chat
+>
+> *"Aprender una skill de un chat e importar desde Claude Code, Codex y Cursor"* — 2026-12-31
+
+* **`/learn` y lo hecho en el chat pasa a ser una skill.** También en **+ › Learn a skill from this chat** y en el menú de *Skills*.
+* **Se enseña antes:** el borrador se abre al lado y se puede cambiar. Se guarda para todos los proyectos o solo para este, y nunca sin un clic ni encima de otra.
+* **Solo cuando se pide:** PiCode no crea skills por su cuenta. Detalle: [`docs/APRENDER-SKILLS.md`](docs/APRENDER-SKILLS.md) · decisión: ADR-067.
+
+### Traerlo todo de otros programas
+>
+> *"añade más importas como hermes, zed, etc no?"* — 2026-12-31
+
+* **De Claude Code, Codex, Cursor, Hermes, Zed, OpenCode, Gemini CLI, Windsurf y GitHub Copilot:** solo salen los que hay en el ordenador.
+* **En *Settings › Import*,** cosa por cosa: instrucciones, skills, agentes, comandos y servidores MCP.
+* **Nunca los inicios de sesión,** y lo que ya hay en PiCode se queda. El otro programa no se toca.
+* **Un agente no gana permisos al llegar.** Detalle: [`docs/IMPORTAR.md`](docs/IMPORTAR.md) · decisión: ADR-068.
+
+### Iniciar sesión en una web sin que PiCode lo vea
+>
+> *"Constrúyelo"* — 2027-01-01, sobre el inicio de sesión privado
+
+* **PiCode lo pide, la persona entra:** una tarjeta en el chat con *Sign in* y *Not now* abre una pestaña privada. Al pulsar *Done*, PiCode sigue con la sesión ya iniciada.
+* **Mientras tanto se queda sin navegador:** no puede leer esa pestaña ni ninguna otra.
+* **Nunca pide ni guarda contraseñas,** y la pestaña no se abre si no hay nadie delante.
+* **Se cierra la sesión** en *Settings › Tools*. 1Password y Bitwarden no están hechos. Detalle: [`docs/INICIOS-DE-SESION.md`](docs/INICIOS-DE-SESION.md) · decisión: ADR-070.
 
 ---
 

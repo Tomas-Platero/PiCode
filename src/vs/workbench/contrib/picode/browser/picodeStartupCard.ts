@@ -13,16 +13,29 @@ import { MenuId, MenuRegistry } from '../../../../platform/actions/common/action
 import { CommandsRegistry, ICommandService } from '../../../../platform/commands/common/commands.js';
 import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
 import { ContextKeyExpr } from '../../../../platform/contextkey/common/contextkey.js';
+import { IInstantiationService } from '../../../../platform/instantiation/common/instantiation.js';
 import { registerIcon } from '../../../../platform/theme/common/iconRegistry.js';
+import { IUpdateService } from '../../../../platform/update/common/update.js';
+import { IUserDataSyncEnablementService, IUserDataSyncService, SyncStatus } from '../../../../platform/userDataSync/common/userDataSync.js';
 import { IStatusbarEntry, IStatusbarEntryAccessor, IStatusbarService, StatusbarAlignment } from '../../../services/statusbar/browser/statusbar.js';
 import { IsAuxiliaryWindowContext } from '../../../common/contextkeys.js';
 import { registerWorkbenchContribution2, WorkbenchPhase, type IWorkbenchContribution } from '../../../common/contributions.js';
 import { IWorkbenchLayoutService } from '../../../services/layout/browser/layoutService.js';
+import { IChatWidgetService } from '../../chat/browser/chat.js';
+import { AICustomizationManagementSection } from '../../chat/common/aiCustomizationWorkspaceService.js';
+import { IExtensionsWorkbenchService } from '../../extensions/common/extensions.js';
+import { statusFacts, type IStatusFact, type IStatusReading, type StatusFactId } from '../common/picodeStatusFacts.js';
+import { editorPartState } from '../common/picodeUpdatesData.js';
+import { IPicodeConnectorService } from './account/issues/picodeConnectorService.js';
+import { connectedProApps } from './account/picodeConnectors.js';
+import { IPicodeProEntitlement } from './account/picodeProEntitlement.js';
 import { PICODE_LAYOUT_SETTING } from './picodeLayoutStyle.js';
 import { buildPicodeProductLogo } from './picodeProductLogo.js';
 
 /**
- * The startup card: where memory, the PiCode agent and Gentle AI stand while they start.
+ * The PiCode status card: where memory, the PiCode agent and Gentle AI stand while they start and,
+ * below, whether the rest is in place: the model, the plan's usage, the MCP servers, cloud sync and
+ * updates. Each row opens its page in Settings.
  *
  * It reads the extension's `picode.startup.status` answer once a second and shows itself only while
  * a part is starting or has failed. When everything is ready it says so for a moment and leaves.
@@ -31,7 +44,12 @@ import { buildPicodeProductLogo } from './picodeProductLogo.js';
 
 /** The extension's command (`extensions/picode/src/startup-status.ts`). */
 const STARTUP_STATUS_COMMAND = 'picode.startup.status';
+/** The connector's own reading of the agent (`extensions/picode/src/status-contract.ts`). */
+const STATUS_DATA_COMMAND = 'picode.setup.status';
+const OPEN_SETTINGS_PAGE = 'aiCustomization.openManagementEditor';
 const POLL_MS = 1000;
+// The rest of the card reads git and the profile, so it is asked less often, and only while on screen.
+const FACTS_MS = 5000;
 // How long the "Ready" card stays before it leaves, so the person sees it.
 const READY_HOLD_MS = 4000;
 
@@ -77,8 +95,56 @@ function stateText(state: PartState): string {
 		case 'starting': return localize('picode.startup.starting', "Starting…");
 		case 'ready': return localize('picode.startup.ready', "Ready");
 		case 'failed': return localize('picode.startup.failed', "Couldn't start");
-		case 'waiting': return localize('picode.startup.waiting', "Starts with your first chat");
+		case 'waiting': return localize('picode.startup.waiting', "On standby");
 		case 'off': return '';
+	}
+}
+
+const SHOW_CONNECTORS_COMMAND = 'picode.connectors.show';
+
+const FACTS: readonly StatusFactId[] = ['model', 'usage', 'mcp', 'sync', 'updates'];
+
+function factLabel(id: StatusFactId): string {
+	switch (id) {
+		case 'model': return localize('picode.startup.model', "Model");
+		case 'usage': return localize('picode.startup.usage', "Plan usage");
+		case 'mcp': return localize('picode.connectors.title', "Connectors");
+		case 'sync': return localize('picode.startup.sync', "Cloud sync");
+		case 'updates': return localize('picode.startup.updates', "Updates");
+	}
+}
+
+function factText(fact: IStatusFact): string {
+	switch (fact.kind) {
+		case 'model': return fact.text ?? '';
+		case 'modelMissing': return localize('picode.startup.modelMissing', "Choose one");
+		case 'used': return localize('picode.startup.used', "{0}% used", fact.count);
+		case 'limitReached': return localize('picode.startup.limitReached', "Limit reached");
+		case 'servers': return localize('picode.startup.servers', "{0} on", fact.count);
+		case 'serversSignIn': return localize('picode.startup.serversSignIn', "Sign-in needed: {0}", fact.count);
+		case 'serversFailing': return localize('picode.startup.serversFailing', "Not working: {0}", fact.count);
+		case 'none': return localize('picode.startup.none', "None");
+		case 'syncOff': return localize('picode.startup.syncOff', "Off");
+		case 'syncing': return localize('picode.startup.syncing', "Syncing…");
+		case 'synced': return localize('picode.startup.synced', "On");
+		case 'syncAttention': return localize('picode.startup.syncAttention', "Needs review");
+		case 'upToDate': return localize('picode.startup.upToDate', "Up to date");
+		case 'available': return localize('picode.startup.available', "{0} available", fact.count);
+		case 'restart': return localize('picode.startup.restart', "Restart to update");
+		case 'notChecked': return localize('picode.startup.notChecked', "Not checked yet");
+	}
+}
+
+function pageOf(row: Exclude<PartName | StatusFactId, 'mcp'>): AICustomizationManagementSection {
+	switch (row) {
+		case 'memory':
+		case 'pi':
+		case 'gentle': return AICustomizationManagementSection.ChatAgent;
+		case 'mobile': return AICustomizationManagementSection.Mobile;
+		case 'model': return AICustomizationManagementSection.ProvidersModels;
+		case 'usage': return AICustomizationManagementSection.UsageLimits;
+		case 'sync': return AICustomizationManagementSection.CloudSync;
+		case 'updates': return AICustomizationManagementSection.Updates;
 	}
 }
 
@@ -93,7 +159,9 @@ class PicodeStartupCardContribution extends Disposable implements IWorkbenchCont
 	static readonly ID = 'workbench.contrib.picodeStartupCard';
 
 	private card: HTMLElement | undefined;
-	private readonly rows = new Map<PartName, RowRefs>();
+	private readonly rows = new Map<PartName | StatusFactId, RowRefs>();
+	private factsHost: HTMLElement | undefined;
+	private factsAt = 0;
 	private finishTimer: ReturnType<typeof setTimeout> | undefined;
 	private finishing = false;
 	private dismissed = false;
@@ -108,6 +176,7 @@ class PicodeStartupCardContribution extends Disposable implements IWorkbenchCont
 		@IWorkbenchLayoutService private readonly layoutService: IWorkbenchLayoutService,
 		@IStatusbarService private readonly statusbarService: IStatusbarService,
 		@IConfigurationService private readonly configurationService: IConfigurationService,
+		@IInstantiationService private readonly instantiationService: IInstantiationService,
 	) {
 		super();
 		const timer = setInterval(() => void this.read(), POLL_MS);
@@ -128,11 +197,77 @@ class PicodeStartupCardContribution extends Disposable implements IWorkbenchCont
 				const mobile = await this.commandService.executeCommand<PartState>(MOBILE_STATE_COMMAND).then(state => state ?? 'off', () => 'off' as const);
 				this.apply({ ...status, mobile });
 			}
+			await this.readFacts();
 		} catch {
 			// The extension may not be ready yet; the next second asks again.
 		} finally {
 			this.reading = false;
 		}
+	}
+
+	/** The lower half of the card, while it is on screen. */
+	private async readFacts(): Promise<void> {
+		if (this.card === undefined || this.card.hidden || Date.now() - this.factsAt < FACTS_MS) {
+			return;
+		}
+		this.factsAt = Date.now();
+		const reading = await this.commandService.executeCommand<IStatusReading>(STATUS_DATA_COMMAND);
+		if (reading === undefined) {
+			return;
+		}
+		const facts = this.instantiationService.invokeFunction(accessor => {
+			const chats = accessor.get(IChatWidgetService);
+			const chatModel = [chats.lastFocusedWidget, ...chats.getAllWidgets()]
+				.map(widget => widget?.input.selectedLanguageModel.get()?.metadata.name)
+				.find(name => !!name);
+			const syncStatus = accessor.get(IUserDataSyncService).status;
+			return statusFacts({
+				reading,
+				proApps: connectedProApps(accessor.get(IPicodeConnectorService), accessor.get(IPicodeProEntitlement)).length,
+				chatModel,
+				sync: !accessor.get(IUserDataSyncEnablementService).isEnabled() ? 'off'
+					: syncStatus === SyncStatus.Syncing ? 'syncing'
+						: syncStatus === SyncStatus.HasConflicts ? 'attention' : 'synced',
+				editor: editorPartState(accessor.get(IUpdateService).state, false),
+				outdatedExtensions: accessor.get(IExtensionsWorkbenchService).outdated.length,
+			});
+		});
+		for (const id of FACTS) {
+			const refs = this.rows.get(id);
+			const fact = facts.find(candidate => candidate.id === id);
+			if (refs === undefined) {
+				continue;
+			}
+			refs.row.hidden = fact === undefined;
+			if (fact !== undefined) {
+				refs.row.className = `picode-startup-card-row is-${id} is-${fact.tone}`;
+				refs.state.textContent = refs.state.title = factText(fact);
+				this.setIcon(refs, fact.tone === 'ok' ? Codicon.check : fact.tone === 'attention' ? Codicon.warning : Codicon.circleOutline);
+			}
+		}
+		if (this.factsHost !== undefined) {
+			this.factsHost.hidden = false;
+		}
+	}
+
+	private setIcon(refs: RowRefs, icon: ThemeIcon): void {
+		refs.icon.replaceChildren($(`span${ThemeIcon.asCSSSelector(icon)}`));
+	}
+
+	private addRow(host: HTMLElement, id: PartName | StatusFactId, label: string): void {
+		const row = append(host, $(`button.picode-startup-card-row.is-${id}`, { type: 'button' }));
+		const icon = append(row, $('span.picode-startup-card-icon'));
+		append(row, $('span.picode-startup-card-name')).textContent = label;
+		const state = append(row, $('span.picode-startup-card-state'));
+		this._register(addDisposableListener(row, EventType.CLICK, () => {
+			this.dismiss();
+			if (id === 'mcp') {
+				void this.commandService.executeCommand(SHOW_CONNECTORS_COMMAND);
+			} else {
+				void this.commandService.executeCommand(OPEN_SETTINGS_PAGE, pageOf(id));
+			}
+		}));
+		this.rows.set(id, { row, icon, state });
 	}
 
 	private apply(status: StartupStatus): void {
@@ -148,6 +283,7 @@ class PicodeStartupCardContribution extends Disposable implements IWorkbenchCont
 			if (this.card !== undefined && !this.card.hidden && !this.finishing && !this.openedByUser) {
 				this.finish(status);
 			} else if (this.openedByUser) {
+				this.card?.classList.remove('is-starting', 'is-failed');
 				this.renderRows(status);
 			}
 			return;
@@ -155,7 +291,6 @@ class PicodeStartupCardContribution extends Disposable implements IWorkbenchCont
 
 		this.clearFinishTimer();
 		this.finishing = false;
-		this.openedByUser = false;
 		if (this.dismissed) {
 			return;
 		}
@@ -241,11 +376,13 @@ class PicodeStartupCardContribution extends Disposable implements IWorkbenchCont
 
 		const rowsHost = append(card, $('.picode-startup-card-rows'));
 		for (const part of PARTS) {
-			const row = append(rowsHost, $(`.picode-startup-card-row.is-${part}`));
-			const icon = append(row, $('span.picode-startup-card-icon'));
-			append(row, $('span.picode-startup-card-name')).textContent = partLabel(part);
-			const state = append(row, $('span.picode-startup-card-state'));
-			this.rows.set(part, { row, icon, state });
+			this.addRow(rowsHost, part, partLabel(part));
+		}
+		// Hidden until its first answer, so it never shows empty rows.
+		this.factsHost = append(card, $('.picode-startup-card-rows.is-facts'));
+		this.factsHost.hidden = true;
+		for (const id of FACTS) {
+			this.addRow(this.factsHost, id, factLabel(id));
 		}
 
 		this.card = card;
@@ -262,10 +399,7 @@ class PicodeStartupCardContribution extends Disposable implements IWorkbenchCont
 			refs.row.hidden = state === 'off';
 			refs.row.className = `picode-startup-card-row is-${part} is-${state}`;
 			refs.state.textContent = stateText(state);
-			refs.icon.className = 'picode-startup-card-icon';
-			const icon = iconFor(state);
-			refs.icon.replaceChildren();
-			append(refs.icon, $(`span${ThemeIcon.asCSSSelector(icon)}`));
+			this.setIcon(refs, iconFor(state));
 		}
 	}
 
@@ -282,6 +416,8 @@ class PicodeStartupCardContribution extends Disposable implements IWorkbenchCont
 		if (this.lastStatus !== undefined) {
 			this.renderRows(this.lastStatus);
 		}
+		this.factsAt = 0;
+		void this.read();
 	}
 
 	// Next to its robot: under the title bar in Agent, over the status bar in Editor.

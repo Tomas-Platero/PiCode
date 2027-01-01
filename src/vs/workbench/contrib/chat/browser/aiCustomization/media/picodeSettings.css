@@ -286,6 +286,10 @@
 	color: var(--vscode-descriptionForeground);
 }
 
+.picode-set-row-desc.warn {
+	color: var(--vscode-editorWarning-foreground);
+}
+
 .picode-set-row-control {
 	flex: 0 0 auto;
 	display: flex;
@@ -295,6 +299,317 @@
 
 .picode-set-row.danger .picode-set-row-name {
 	color: var(--vscode-errorForeground);
+}
+
+/* ---- Pages of cards: short rows with their value, and a side panel to change it ---------- */
+
+.picode-set-page.cards .picode-set-page-inner > .picode-set-group {
+	overflow: hidden;
+	border: 1px solid color-mix(in srgb, var(--vscode-foreground) 12%, transparent);
+	border-radius: 10px;
+}
+
+.picode-set-page .picode-set-group:empty {
+	display: none;
+}
+
+.picode-set-page.cards .picode-set-group-title {
+	margin-bottom: 8px;
+}
+
+.picode-set-page.cards .picode-set-row {
+	box-sizing: border-box;
+	width: 100%;
+	min-height: 44px;
+	margin: 0;
+	padding: 9px 14px;
+	border-radius: 0;
+}
+
+.picode-set-page.cards .picode-set-row:last-child {
+	border-bottom: none;
+}
+
+.picode-set-page.cards .picode-set-row-name {
+	gap: 12px;
+}
+
+.picode-set-page.cards .picode-set-row-name > .codicon {
+	flex: 0 0 auto;
+	font-size: 16px;
+	color: var(--vscode-textLink-foreground);
+}
+
+.picode-set-page.cards .picode-set-row.danger .picode-set-row-name > .codicon {
+	color: inherit;
+}
+
+.picode-set-page.cards .picode-set-row:is(.switch, .picode-set-value-row) {
+	cursor: pointer;
+}
+
+.picode-set-page.cards .picode-set-row:is(.switch, .picode-set-value-row):hover {
+	background: var(--vscode-list-hoverBackground);
+}
+
+.monaco-enable-motion .picode-set-page.cards .picode-set-row {
+	transition: background 120ms ease;
+}
+
+button.picode-set-value-row {
+	border-width: 0 0 1px;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	text-align: start;
+}
+
+button.picode-set-value-row:focus-visible {
+	outline: 1px solid var(--vscode-focusBorder);
+	outline-offset: -2px;
+}
+
+.picode-set-page.cards button.picode-set-value-row.selected {
+	background: color-mix(in srgb, var(--vscode-focusBorder) 22%, transparent);
+}
+
+.picode-set-value-row .picode-set-row-name {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.picode-set-row-value {
+	flex: 0 1 auto;
+	max-width: 52%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 13px;
+	color: var(--vscode-descriptionForeground);
+}
+
+.picode-set-row-chevron.codicon {
+	flex: 0 0 auto;
+	margin-inline-start: -8px;
+	font-size: 14px;
+	color: var(--vscode-descriptionForeground);
+}
+
+/* The side panel is a card beside the page's column, and the page makes room for it. */
+.ai-customization-management-editor .picode-set-panel-host {
+	position: relative;
+	overflow: hidden;
+	container-type: inline-size;
+	/* Where the page's column ends: its margin, its width and the gap to the card. */
+	--picode-set-panel-start: 772px;
+}
+
+.picode-set-panel {
+	--picode-set-panel-width: clamp(380px, 100cqw - var(--picode-set-panel-start) - 24px, 520px);
+	box-sizing: border-box;
+	position: absolute;
+	top: 18px;
+	/* Beside the column when there is room, and at the edge when there is not. */
+	right: max(16px, 100cqw - var(--picode-set-panel-start) - var(--picode-set-panel-width));
+	width: var(--picode-set-panel-width);
+	max-height: calc(100% - 36px);
+	padding: 20px 22px 24px;
+	overflow-y: auto;
+	visibility: hidden;
+	opacity: 0;
+	transform: translateX(20px);
+	background:
+		radial-gradient(120% 220px at 0% 0%, color-mix(in srgb, var(--vscode-focusBorder) 16%, transparent), transparent 75%),
+		color-mix(in srgb, var(--vscode-focusBorder) 4%, var(--vscode-editor-background));
+	border: 1px solid color-mix(in srgb, var(--vscode-foreground) 14%, transparent);
+	border-radius: 16px;
+	box-shadow: 0 12px 36px rgba(0, 0, 0, 0.22);
+}
+
+.panel-open > .picode-set-panel {
+	visibility: visible;
+	opacity: 1;
+	transform: none;
+}
+
+.panel-open > .picode-set-page.cards {
+	padding-inline-end: 416px;
+}
+
+.monaco-enable-motion .picode-set-panel {
+	transition: transform 220ms var(--picode-settings-ease), opacity 160ms ease, visibility 220ms;
+}
+
+@container (max-width: 720px) {
+	.picode-set-panel {
+		inset: 0;
+		width: 100%;
+		max-height: none;
+		border: none;
+		border-radius: 0;
+		box-shadow: none;
+	}
+	.panel-open > .picode-set-page.cards {
+		padding-inline-end: 28px;
+	}
+}
+
+.picode-set-panel-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+}
+
+.picode-set-panel-title {
+	font-size: 17px;
+	font-weight: 600;
+}
+
+.picode-set-panel-close {
+	display: inline-flex;
+	flex: 0 0 auto;
+	padding: 6px;
+	border: none;
+	border-radius: 6px;
+	background: transparent;
+	color: var(--vscode-icon-foreground);
+	cursor: pointer;
+}
+
+.picode-set-panel-close:hover {
+	background: var(--vscode-toolbar-hoverBackground);
+}
+
+.picode-set-panel-close:focus-visible {
+	outline: 1px solid var(--vscode-focusBorder);
+}
+
+.picode-set-panel-lead {
+	margin: 4px 0 16px;
+	line-height: 1.5;
+	color: var(--vscode-descriptionForeground);
+}
+
+/* Inside the panel a list or a text box sits under its name, as wide as the panel. */
+.picode-set-panel .picode-set-row {
+	margin: 0;
+	padding: 10px 0;
+	border-bottom: none;
+}
+
+.picode-set-panel .picode-set-row:has(.picode-set-select-wrap, input.picode-set-input, .picode-set-segmented, .picode-set-button) {
+	flex-direction: column;
+	align-items: stretch;
+	gap: 8px;
+}
+
+.picode-set-panel .picode-set-select-wrap,
+.picode-set-panel input.picode-set-input {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.picode-set-panel select.picode-set-select {
+	width: 100%;
+	max-width: none;
+}
+
+.picode-set-panel .picode-set-row-control > .picode-set-saved {
+	order: 1;
+}
+
+/* A stacked row says it was saved beside its name, so the list keeps the panel's whole width. */
+.picode-set-panel .picode-set-row:has(.picode-set-select-wrap, input.picode-set-input, .picode-set-segmented) {
+	position: relative;
+}
+
+.picode-set-panel .picode-set-row:has(.picode-set-select-wrap, input.picode-set-input, .picode-set-segmented) .picode-set-row-control > .picode-set-saved {
+	position: absolute;
+	top: 10px;
+	right: 0;
+}
+
+.picode-set-panel .picode-instr-project {
+	flex-direction: column;
+	align-items: flex-start;
+}
+
+.picode-set-panel .picode-set-row.switch {
+	cursor: pointer;
+}
+
+.picode-set-choices {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.picode-set-choice {
+	display: flex;
+	align-items: flex-start;
+	gap: 12px;
+	padding: 10px 12px;
+	border: 1px solid color-mix(in srgb, var(--vscode-foreground) 14%, transparent);
+	border-radius: 8px;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	text-align: start;
+	cursor: pointer;
+}
+
+.picode-set-choice:hover:not(:disabled) {
+	border-color: color-mix(in srgb, var(--vscode-focusBorder) 65%, transparent);
+}
+
+.picode-set-choice[aria-checked="true"] {
+	border-color: var(--vscode-focusBorder);
+	background: color-mix(in srgb, var(--vscode-focusBorder) 16%, transparent);
+}
+
+.picode-set-choice:focus-visible {
+	outline: 1px solid var(--vscode-focusBorder);
+	outline-offset: 1px;
+}
+
+.picode-set-choice:disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
+}
+
+.picode-set-choice-dot {
+	box-sizing: border-box;
+	flex: 0 0 auto;
+	width: 15px;
+	height: 15px;
+	margin-top: 2px;
+	border: 2px solid var(--vscode-descriptionForeground);
+	border-radius: 50%;
+}
+
+.picode-set-choice[aria-checked="true"] .picode-set-choice-dot {
+	border: 5px solid var(--vscode-focusBorder);
+}
+
+.picode-set-choice-text {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+	font-size: 13px;
+}
+
+.monaco-enable-motion .picode-set-choice {
+	transition: background 150ms ease, border-color 150ms ease;
+}
+
+.picode-set-panel-saved {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	margin-top: 12px;
+	font-size: 12px;
 }
 
 /* A short check beside a control after its value was saved. */
@@ -597,6 +912,8 @@ input.picode-set-input:focus {
 
 .picode-settings-nav-scroll::-webkit-scrollbar,
 .picode-set-page::-webkit-scrollbar,
+.picode-set-panel textarea::-webkit-scrollbar,
+.picode-set-panel::-webkit-scrollbar,
 .ai-customization-management-editor .picode-account-content::-webkit-scrollbar {
 	width: 8px;
 	height: 8px;
@@ -604,20 +921,28 @@ input.picode-set-input:focus {
 
 .picode-settings-nav-scroll::-webkit-scrollbar-track,
 .picode-set-page::-webkit-scrollbar-track,
+.picode-set-panel textarea::-webkit-scrollbar-track,
+.picode-set-panel::-webkit-scrollbar-track,
 .ai-customization-management-editor .picode-account-content::-webkit-scrollbar-track,
 .picode-settings-nav-scroll::-webkit-scrollbar-corner,
-.picode-set-page::-webkit-scrollbar-corner {
+.picode-set-page::-webkit-scrollbar-corner,
+.picode-set-panel textarea::-webkit-scrollbar-corner,
+.picode-set-panel::-webkit-scrollbar-corner {
 	background: transparent;
 }
 
 .picode-settings-nav-scroll::-webkit-scrollbar-button,
 .picode-set-page::-webkit-scrollbar-button,
+.picode-set-panel textarea::-webkit-scrollbar-button,
+.picode-set-panel::-webkit-scrollbar-button,
 .ai-customization-management-editor .picode-account-content::-webkit-scrollbar-button {
 	display: none;
 }
 
 .picode-settings-nav-scroll::-webkit-scrollbar-thumb,
 .picode-set-page::-webkit-scrollbar-thumb,
+.picode-set-panel textarea::-webkit-scrollbar-thumb,
+.picode-set-panel::-webkit-scrollbar-thumb,
 .ai-customization-management-editor .picode-account-content::-webkit-scrollbar-thumb {
 	border: 2px solid transparent;
 	border-radius: 999px;
@@ -627,6 +952,8 @@ input.picode-set-input:focus {
 
 .picode-settings-nav-scroll::-webkit-scrollbar-thumb:hover,
 .picode-set-page::-webkit-scrollbar-thumb:hover,
+.picode-set-panel textarea::-webkit-scrollbar-thumb:hover,
+.picode-set-panel::-webkit-scrollbar-thumb:hover,
 .ai-customization-management-editor .picode-account-content::-webkit-scrollbar-thumb:hover {
 	background-color: var(--vscode-scrollbarSlider-hoverBackground);
 }
@@ -1011,4 +1338,33 @@ body:not(.picode-still) .monaco-enable-motion .picode-settings-nav-item[data-sec
 	.picode-review-grid {
 		grid-template-columns: minmax(0, 1fr);
 	}
+}
+
+/* How much PiCode may do without asking: the four options in view, and what the chosen one means. */
+.picode-agent-permissions .picode-set-row {
+	flex-wrap: wrap;
+	row-gap: 8px;
+	padding-bottom: 4px !important;
+	border-bottom: none;
+}
+
+.picode-agent-permissions .picode-set-row-text {
+	flex: 1 1 200px;
+}
+
+.picode-agent-permissions .picode-set-row-control {
+	flex: 0 1 auto;
+	max-width: 100%;
+}
+
+.picode-agent-permissions-meaning {
+	padding: 0 14px 12px 42px;
+	border-bottom: 1px solid color-mix(in srgb, var(--vscode-panel-border) 70%, transparent);
+	color: var(--vscode-descriptionForeground);
+	font-size: 12px;
+	line-height: 1.45;
+}
+
+.picode-agent-permissions-meaning.risky {
+	color: var(--vscode-editorWarning-foreground);
 }

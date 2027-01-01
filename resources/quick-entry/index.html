@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'">
+	<title>PiCode</title>
+	<link rel="stylesheet" href="quick-entry.css">
+</head>
+<body>
+	<main id="box">
+		<div class="write">
+			<svg class="mark" viewBox="118 116 788 788" aria-hidden="true">
+				<g transform="translate(0,92)" fill="none" stroke="currentColor" stroke-width="84" stroke-linecap="round" stroke-linejoin="round">
+					<path d="M512 200 V152" stroke-width="60"/>
+					<circle cx="512" cy="112" r="48" class="fill"/>
+					<path d="M360 640 V262 Q360 200 422 200 H602 Q664 200 664 262 V640"/>
+					<path d="M268 432 H756"/>
+					<circle cx="452" cy="316" r="34" class="fill"/>
+					<circle cx="572" cy="316" r="34" class="fill"/>
+					<path d="M424 590 L360 660 L424 730" class="line"/>
+					<path d="M600 590 L664 660 L600 730" class="line"/>
+				</g>
+			</svg>
+			<textarea id="text" rows="1"></textarea>
+		</div>
+		<p id="error" role="alert" hidden></p>
+		<footer>
+			<label class="project">
+				<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 4.5v7a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1v-6a1 1 0 0 0-1-1H8L6.5 3h-4a1 1 0 0 0-1 1z" fill="none" stroke="currentColor"/></svg>
+				<select id="project"></select>
+			</label>
+			<button id="quiet" type="button"><span></span><kbd>Ctrl</kbd><kbd>↵</kbd></button>
+			<button id="send" type="button"><span></span><kbd>↵</kbd></button>
+		</footer>
+	</main>
+	<script src="quick-entry.js"></script>
+</body>
+</html>

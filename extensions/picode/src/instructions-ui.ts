@@ -4,7 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 /**
- * The commands behind Settings › Agent › Instructions (docs/INSTRUCCIONES.md). The page reads
+ * The commands behind Settings › Your agent › Your instructions (docs/INSTRUCCIONES.md). The page reads
  * and saves through them; a save restarts the chat's session, so the next message carries it.
  */
 

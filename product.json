@@ -388,8 +388,7 @@
 			"scmActionButton",
 			"scmSelectedProvider",
 			"scmValidation",
-			"textSearchProvider",
-			"timeline"
+			"textSearchProvider"
 		],
 		"ms-vscode-remote.remote-wsl": [
 			"resolvers",
@@ -483,8 +482,7 @@
 			"workspaceTrust",
 			"scmSelectedProvider",
 			"scmValidation",
-			"textSearchProvider",
-			"timeline"
+			"textSearchProvider"
 		],
 		"ms-python.vscode-pylance": [
 			"terminalShellEnv",

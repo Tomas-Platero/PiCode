@@ -238,6 +238,8 @@ export interface PiToolResult {
 /** A replayed turn; an answer also carries the successful tool results of its turn. */
 export interface PiReplayTurn extends PiSessionTurn {
 	readonly toolResults?: readonly PiToolResult[];
+	/** Which of the transcript's user messages it answers, counted from 0 as `artifacts.ts` does. */
+	readonly answers?: readonly number[];
 }
 
 /**
@@ -250,14 +252,16 @@ export function sessionReplay(text: string, receivedLabel = 'A message from anot
 	const turns: PiReplayTurn[] = [];
 	let pending: PiToolResult[] = [];
 	let lastAnswer = -1;
+	let users = 0;
+	let asked: number[] = [];
 	const settle = () => {
 		if (pending.length === 0) {
 			return;
 		}
 		if (lastAnswer === -1) {
-			turns.push({ role: 'assistant', text: '', toolResults: pending });
+			turns.push({ role: 'assistant', text: '', toolResults: pending, answers: asked });
 		} else {
-			turns[lastAnswer] = { ...turns[lastAnswer], toolResults: pending };
+			turns[lastAnswer] = { ...turns[lastAnswer], toolResults: pending, answers: asked };
 		}
 		pending = [];
 	};
@@ -286,11 +290,16 @@ export function sessionReplay(text: string, receivedLabel = 'A message from anot
 		}
 		const [turn] = sessionTurns(JSON.stringify(entry));
 		if (turn === undefined) {
+			if (role === 'user') {
+				// Nothing of it is shown, so what answers it joins the answer under way.
+				asked = [...asked, users++];
+			}
 			continue;
 		}
 		if (turn.role === 'user') {
 			settle();
 			lastAnswer = -1;
+			asked = [users++];
 		} else {
 			lastAnswer = turns.length;
 		}

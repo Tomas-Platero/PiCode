@@ -1065,17 +1065,6 @@ export class AICustomizationListWidget extends Disposable {
 			}];
 		}
 
-		// Skills: a single "Browse Skill" button opens the skill gallery in the
-		// external browser. AI generation and manual creation are not offered
-		// for this section (product decision D6).
-		if (this.currentSection === AICustomizationManagementSection.Skills) {
-			return [{
-				label: `$(${Codicon.linkExternal.id}) ${localize('browseSkill', "Browse Skill")}`,
-				enabled: true,
-				run: () => { this.openerService.open(URI.parse('https://www.skills.sh/')); },
-			}];
-		}
-
 		// Check for menu-contributed create actions from extensions.
 		// Extensions contribute to AICustomizationManagementCreateMenuId with
 		// when-clauses targeting chatCustomizationSessionType and

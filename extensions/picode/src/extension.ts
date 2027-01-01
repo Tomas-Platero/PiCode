@@ -7,6 +7,7 @@ import * as vscode from 'vscode';
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { logLine } from './log-line';
 import { EVERY_APP, readAppClients } from './app-clients';
 import { googleScopesOf, readGoogleClient } from './google-plugins';
 import { accountState, pluginAccounts, runAccounts } from './plugin-accounts';
@@ -67,6 +68,7 @@ import { answeringChatRows, BACKGROUND_JOBS_COMMAND, busySessions, onDidChangeBu
 import { absolutePathOfBeforeUriPath, beforeContentFor, PICODE_BEFORE_SCHEME } from './chat-edits';
 import { registerPiCommandPromptFiles } from './commands';
 import { registerWizardModelCommands } from './wizard-models';
+import { mcpHealth } from './mcp-health';
 import { AGENT_MODELS_COMMAND, registerAgentModelsStateCommands } from './gentle-models-ui';
 import { registerInstructionsCommands } from './instructions-ui';
 import { registerPiSessionsProvider } from './sessions-register';
@@ -119,10 +121,13 @@ import { showTimeMachine, startTimeMachine, TIME_MACHINE_COMMAND_ID } from './ti
 import { startUnreadChanges } from './unread-live';
 import { startCloudCopies } from './cloud-copies';
 import { startShareComments } from './share-comments-live';
+import { bundledSkillPaths } from './bundled-skills';
+import { searchSkills } from './helper-run';
+import { registerStore } from './store-run';
 import { startPulse } from './pulse-live';
 import { OPEN_OUTSIDE_COMMAND, showOfficePreview } from './office-preview-panel';
 import { readWellbeingReport } from './wellbeing-report';
-import { listProjectSessionFiles } from './sessions-provider';
+import { listProjectSessionFiles, listSessionFiles } from './sessions-provider';
 import { REASONING_SETTING, THINKING_TOGGLE_COMMAND } from './piConfig';
 import { describeTargets, fetchNpmLatest, parseSnapshot, runPiUpdate, updatableTargets, UPDATES_STATE_KEY, type CandidateTarget, type UpdatesSnapshot } from './updates-check';
 import { locateNpmCli } from './npm-run';
@@ -511,17 +516,18 @@ function locateMcpServerFile(profile: string, name: string): string | undefined 
 }
 
 /** The command's entry point: the page hands the server's name over; without one, the owner picks it. */
-async function editMcpServerCommand(profile: string, name?: string): Promise<void> {
+async function editMcpServerCommand(profile: string, name?: string): Promise<string | undefined> {
 	const picked = name ?? await pickPiMcpServerName(profile, vscode.l10n.t('Which MCP server to edit'));
 	if (picked === undefined) {
-		return;
+		return undefined;
 	}
 	const file = locateMcpServerFile(profile, picked);
 	if (file === undefined) {
 		void vscode.window.showWarningMessage(vscode.l10n.t('PiCode: there is no MCP server named "{0}" any more.', picked));
-		return;
+		return undefined;
 	}
 	await editMcpServer(file, picked);
+	return picked;
 }
 
 /**
@@ -1064,6 +1070,23 @@ function registerCustomizations(globalState: vscode.Memento): vscode.Disposable[
 		provideSkills: (): NamedChatResource[] => timed('skills: listing', () => discoverSkills(currentSkillRoots(), fsReader))
 			.map(skill => ({ uri: vscode.Uri.file(skill.file), name: skill.name, ...(skill.description === undefined ? {} : { description: skill.description }) })),
 	};
+	// For the skill review (`helper-run.ts`).
+	disposables.push(vscode.commands.registerCommand('picode.skills.installed', () => ({ skills: discoverSkills(currentSkillRoots(), fsReader), profileDir: profileInForce() })));
+
+	disposables.push(...registerStore({
+		profileDir: profileInForce,
+		refusal: externalProfileRefusal,
+		search: query => searchSkills([query]),
+		bundled: () => bundledSkillPaths(path.join(__dirname, '..')).map(dir => path.basename(dir)),
+		taken: () => [
+			...bundledSkillPaths(path.join(__dirname, '..')).map(dir => path.basename(dir)),
+			...discoverSkills(currentSkillRoots(), fsReader).flatMap(skill => [skill.name, path.basename(path.dirname(skill.file))]),
+		],
+		skills: () => discoverSkills(currentSkillRoots(), fsReader),
+		projectSkills: () => currentSkillRoots().filter(root => root.source === 'local').map(root => root.dir),
+		changed: fire,
+		log: report,
+	}));
 
 	const mcpProvider: vscode.McpServerDefinitionProvider = {
 		onDidChangeMcpServerDefinitions: changed.event,
@@ -1182,10 +1205,9 @@ function registerCustomizations(globalState: vscode.Memento): vscode.Disposable[
 		return read.packages.map(found => {
 			const row = { ...found, ...info.get(found.path) };
 			const warning = packageWarning(found.id, row.source);
-			if (warning !== undefined) {
-				return { ...row, warning };
-			}
-			return isCheckedPackage(found.id) ? row : { ...row, unchecked: true as const };
+			// A package from a link can carry any name: only the one npm has under it was looked at.
+			const checked = isCheckedPackage(found.id) && (row.source === undefined || row.source === `npm:${found.id}` || row.source.startsWith(`npm:${found.id}@`));
+			return { ...row, ...(warning === undefined ? {} : { warning }), ...(checked ? {} : { unchecked: true as const }) };
 		});
 	};
 
@@ -1224,17 +1246,19 @@ function registerCustomizations(globalState: vscode.Memento): vscode.Disposable[
 		await vscode.window.showTextDocument(document, { preview: true });
 	}));
 
-	// The Artifacts page's data: what pi made in this window's sessions (documents, pages,
-	// pictures), rebuilt from the transcripts. Not in the palette: the editor's page asks for it.
-	disposables.push(vscode.commands.registerCommand('picode.artifacts.list', () => {
+	// The Library's data: what pi made in this window's sessions, or in every project's when asked
+	// (documents, pages, pictures, links), rebuilt from the transcripts. Not in the palette: the
+	// editor's page asks for it.
+	disposables.push(vscode.commands.registerCommand('picode.artifacts.list', async (everywhere: unknown) => {
 		try {
-			return artifactsOfTranscripts(listProjectSessionFiles(path.join(profileInForce(), 'sessions'), projectSlugsOfWindow()));
+			const sessionsDir = path.join(profileInForce(), 'sessions');
+			return await artifactsOfTranscripts(everywhere === true ? listSessionFiles(sessionsDir) : listProjectSessionFiles(sessionsDir, projectSlugsOfWindow()));
 		} catch {
 			return [];
 		}
 	}));
 
-	// Spreadsheets and Word documents, shown inside PiCode. Internal: the Artifacts page asks.
+	// Spreadsheets and Word documents, shown inside PiCode. Internal: the Library asks.
 	disposables.push(vscode.commands.registerCommand('picode.artifacts.preview', (file: unknown) =>
 		typeof file === 'string' ? showOfficePreview(file) : undefined));
 	disposables.push(vscode.commands.registerCommand(OPEN_OUTSIDE_COMMAND, (file: unknown) =>
@@ -1501,7 +1525,10 @@ function registerCustomizations(globalState: vscode.Memento): vscode.Disposable[
 	// rather than rejected, and the file is left as it was.
 	disposables.push(vscode.commands.registerCommand(EDIT_MCP_SERVER_COMMAND, async (name?: string) => {
 		try {
-			await editMcpServerCommand(profileInForce(), typeof name === 'string' ? name : undefined);
+			const edited = await editMcpServerCommand(profileInForce(), typeof name === 'string' ? name : undefined);
+			if (edited !== undefined) {
+				mcpHealth.forget(edited);
+			}
 		} catch (error) {
 			const message = error instanceof Error ? error.message : String(error);
 			void vscode.window.showErrorMessage(vscode.l10n.t('PiCode: the MCP server could not be edited ({0}).', message));
@@ -1538,6 +1565,7 @@ function registerCustomizations(globalState: vscode.Memento): vscode.Disposable[
 				void vscode.window.showErrorMessage(vscode.l10n.t('PiCode: "{0}" could not be switched ({1}).', server, message));
 				return;
 			}
+			mcpHealth.forget(server);
 			// The editor's own list follows: an entry that is off stops being offered as a server, so the
 			// page re-reads and its own row moves by one.
 			fire();
@@ -1569,6 +1597,7 @@ function registerCustomizations(globalState: vscode.Memento): vscode.Disposable[
 				void vscode.window.showErrorMessage(vscode.l10n.t('PiCode: "{0}" could not be changed ({1}).', server, message));
 				return undefined;
 			}
+			mcpHealth.forget(server);
 			fire();
 			void vscode.window.showInformationMessage(changed.latest
 				? vscode.l10n.t('"{0}" will use the newest MCP version from now on.', server)
@@ -1620,6 +1649,7 @@ function registerCustomizations(globalState: vscode.Memento): vscode.Disposable[
 			timeout: MCP_LOGIN_TIMEOUT_MS,
 		}, (error, _stdout, stderr) => {
 			if (error === null) {
+				mcpHealth.forget(server);
 				void vscode.window.showInformationMessage(vscode.l10n.t('PiCode: signed in to "{0}".', server));
 				return;
 			}
@@ -1659,7 +1689,9 @@ function registerCustomizations(globalState: vscode.Memento): vscode.Disposable[
 		const { accounts, module, env, key } = await pluginRequest();
 		const servers = accounts.flatMap(account => account.servers);
 		const look = servers.length > 0 ? await runAccounts('status', servers, module, env, undefined, key) : { signedIn: new Set<string>(), open: new Set<string>() };
-		return Object.fromEntries(accounts.map(account => [account.plugin, accountState(account, look.signedIn, look.open)]));
+		appStates = Object.fromEntries(accounts.map(account => [account.plugin, accountState(account, look.signedIn, look.open)]));
+		appStatesAt = Date.now();
+		return appStates;
 	}));
 	let signingIn: AbortController | undefined;
 	disposables.push(vscode.commands.registerCommand('picode.plugins.signIn', async (plugin: string): Promise<void> => {
@@ -1672,6 +1704,7 @@ function registerCustomizations(globalState: vscode.Memento): vscode.Disposable[
 		const controller = signingIn = new AbortController();
 		try {
 			await runAccounts('signIn', servers, module, env, controller.signal, key);
+			servers.forEach(server => mcpHealth.forget(server.name));
 		} catch (error) {
 			// Cancelling is the person's choice, not a failure to report.
 			if (!controller.signal.aborted) {
@@ -2109,7 +2142,7 @@ export async function refreshProviderCatalogues(profileDir: string): Promise<Pro
 			if ('problem' in loaded || typeof loaded.sdk.createAgentSessionServices !== 'function') {
 				return undefined;
 			}
-			await ensureProfilePackages({ profileDir, runtimeRoot: piRuntimeRoot(root), npmCli: locateNpmCli(), log: line => console.error(`[picode] ${line}`) });
+			await ensureProfilePackages({ profileDir, runtimeRoot: piRuntimeRoot(root), npmCli: locateNpmCli(), log: line => logLine('picode', line) });
 			runtimeCache = { cwd, agentDir, services: await loaded.sdk.createAgentSessionServices({ cwd, ...(agentDir === undefined ? {} : { agentDir }), ...settingsForFolder(loaded.sdk, cwd, agentDir) }) as PiRuntimeServices };
 			runtime = runtimeCache.services.modelRuntime;
 		} catch (error) {
@@ -2179,7 +2212,7 @@ async function subscriptionModels(distributionRoot: string, agentDir: string | u
 			// The same guard every pi load has: if any declared package is still missing, it is
 			// installed here (hidden, one run) rather than being left for pi's loader to install
 			// with its own process — and its own window — per package.
-			await ensureProfilePackages({ profileDir: profileDirectory(requireProfileUri()), runtimeRoot: piRuntimeRoot(distributionRoot), npmCli: locateNpmCli(), log: line => console.error(`[picode] ${line}`) });
+			await ensureProfilePackages({ profileDir: profileDirectory(requireProfileUri()), runtimeRoot: piRuntimeRoot(distributionRoot), npmCli: locateNpmCli(), log: line => logLine('picode', line) });
 			runtimeCache = { cwd, agentDir, services: await sdk.createAgentSessionServices({ cwd, ...(agentDir === undefined ? {} : { agentDir }), ...settingsForFolder(sdk, cwd, agentDir) }) };
 		}
 	} catch {
@@ -3168,6 +3201,29 @@ let voice = makeVoice();
 /** The editor's encrypted secret storage, for the cloud services PiCode signs in to itself. */
 let nativeSecrets: vscode.SecretStorage | undefined;
 
+/** How each installed app stood when its sign-in was last read. */
+let appStates: Readonly<Record<string, string>> = {};
+let appStatesAt = 0;
+let appStatesAsked = 0;
+const APP_STATES_MS = 10 * 60_000;
+const APP_STATES_RETRY_MS = 60_000;
+
+/**
+ * The apps for the status readings, which come every few seconds. Reading the sign-ins starts a
+ * program, so the answer is the last one known and a new look runs behind it, for the next reading.
+ */
+async function readAppConnectors(): Promise<{ readonly raw: unknown; readonly states: Readonly<Record<string, string>> }> {
+	const raw: unknown = await Promise.resolve(vscode.commands.executeCommand(PLUGINS_LIST_COMMAND, true)).catch(() => []);
+	const names = (Array.isArray(raw) ? raw : []).map(item => String((item as { name?: unknown } | null)?.name));
+	const now = Date.now();
+	const stale = now - appStatesAt > APP_STATES_MS || names.some(name => appStates[name] === undefined);
+	if (names.length > 0 && stale && now - appStatesAsked > APP_STATES_RETRY_MS) {
+		appStatesAsked = now;
+		void vscode.commands.executeCommand('picode.plugins.accounts').then(undefined, () => { /* asked again later */ });
+	}
+	return { raw, states: appStates };
+}
+
 /** Undo an unfinished update while nothing is open, saying so: it can take minutes. */
 async function settleUpdatesBeforeStart(extensionUri: vscode.Uri, log: (line: string) => void): Promise<void> {
 	if (readRuntimeMode() !== 'internal') {
@@ -3263,7 +3319,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 		candidate => fs.existsSync(candidate),
 	));
 	// What those children do, and when: a line each in the log, so an agent that fails to end can be read.
-	traceChildPi(require('node:child_process'), line => console.error(`[pi] ${line}`));
+	traceChildPi(require('node:child_process'), line => logLine('pi', line));
 	// Modules that imported `spawn` by name see the wrapped one.
 	require('node:module').syncBuiltinESMExports();
 	profileUri = context.extensionUri;
@@ -3318,7 +3374,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 		profileDir: profileDirectory(context.extensionUri),
 		runtimeRoot: piRuntimeRoot(distributionRoot(context.extensionUri)),
 		npmCli: locateNpmCli(),
-		log: line => console.error(`[picode] ${line}`),
+		log: line => logLine('picode', line),
 	}).then(outcome => {
 		if (outcome.failed > 0) {
 			void vscode.window.showInformationMessage(outcome.failed === 1
@@ -3337,7 +3393,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 	// the same page the chat's `/gentle:profiles` opens.
 	context.subscriptions.push(vscode.commands.registerCommand(AGENT_MODELS_COMMAND, () => vscode.commands.executeCommand('picode.providersModels.open', 'agents')));
 	context.subscriptions.push(...registerAgentModelsStateCommands(profileDirectory(context.extensionUri), resetChatSession));
-	// Settings › Gentle AI › Code review: one switch for every project, and the open project's exception.
+	// Settings › Your agent › Code review: one switch for every project, and the open project's exception.
 	// "Everywhere" also turns PiCode's own review setting on or off, so there is one switch, not two.
 	{
 		const reviewFolder = () => vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
@@ -3360,18 +3416,18 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 			}),
 		);
 	}
-	// Settings › Agent › Instructions: the owner's own instructions, read and saved for the chat's agent.
+	// Settings › Your agent › Your instructions: the owner's own instructions, read and saved for the chat's agent.
 	context.subscriptions.push(...registerInstructionsCommands(() => chatAgentDir(distributionRoot(context.extensionUri)), resetChatSession));
 	// Gentle's agent profiles: the settings page, the chat's chip and each editor profile's own choice.
 	context.subscriptions.push(...registerAgentProfilesCommands(profileDirectory(context.extensionUri)));
-	context.subscriptions.push(startTimeMachine(context.globalStorageUri.fsPath, line => console.error(`[pi] ${line}`)));
+	context.subscriptions.push(startTimeMachine(context.globalStorageUri.fsPath, line => logLine('pi', line)));
 	context.subscriptions.push(startUnreadChanges(context.workspaceState));
 	context.subscriptions.push(startShareComments(context.globalState));
-	context.subscriptions.push(startCloudCopies(context.globalState, memoryBinary, line => console.error(`[pi] ${line}`)));
+	context.subscriptions.push(startCloudCopies(context.globalState, memoryBinary, line => logLine('pi', line)));
 	context.subscriptions.push(startPulse(context.globalState, () => path.join(profileInForce(), 'sessions')));
 	const piParticipant = registerPiAgent(context, {
 		distributionRoot: distributionRoot(context.extensionUri),
-		log: line => console.error(`[pi] ${line}`),
+		log: line => logLine('pi', line),
 		// `/gentle:profiles` (and the older `/gentle:models`) open the editor's agent profiles page,
 		// the version of Gentle's terminal screen this editor can draw.
 		chooseAgentModels: async () => {
@@ -3386,7 +3442,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 	// `onPiSessionChanged`.
 	const piCommands = registerPiCommandPromptFiles(context, {
 		distributionRoot: distributionRoot(context.extensionUri),
-		log: line => console.error(`[pi] ${line}`),
+		log: line => logLine('pi', line),
 		liveSessionCommands,
 		onSessionChanged: onPiSessionChanged,
 		isTerminalOnly: isLearnedTerminalOnly,
@@ -3412,7 +3468,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 	// The block exists only while memory is on: the manifest's `when` reads this key, written
 	// here before the views are created and again whenever the switch is flicked.
 	void vscode.commands.executeCommand('setContext', MEMORY_ENABLED_CONTEXT, memoryEnabled());
-	startMemory(profileDirectory(context.extensionUri), line => console.error(`[memory] ${line}`));
+	startMemory(profileDirectory(context.extensionUri), line => logLine('memory', line));
 	context.subscriptions.push(
 		vscode.workspace.onDidChangeConfiguration(event => {
 			if (event.affectsConfiguration('picode.mcp.servers')) {
@@ -3423,7 +3479,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 			// engine. The store is never touched, so nothing is lost either way.
 			if (event.affectsConfiguration('picode.memory.enabled')) {
 				void vscode.commands.executeCommand('setContext', MEMORY_ENABLED_CONTEXT, memoryEnabled());
-				startMemory(profileDirectory(context.extensionUri), line => console.error(`[memory] ${line}`));
+				startMemory(profileDirectory(context.extensionUri), line => logLine('memory', line));
 			}
 			// The runtime in force changed, so the command list belongs to another pi's
 			// registry: the slash list re-reads.
@@ -3458,7 +3514,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 	context.subscriptions.push(registerSessionBranchCommands(), registerSessionActions(), registerReviewCommands(), registerPlanMode(context, distributionRoot(context.extensionUri)));
 	const piSessions = registerPiSessionsProvider({
 		participant: piParticipant,
-		deps: { distributionRoot: distributionRoot(context.extensionUri), log: (line: string) => { console.error(`[pi] ${line}`); picodeLog.info(line); } },
+		deps: { distributionRoot: distributionRoot(context.extensionUri), log: (line: string) => { logLine('pi', line); picodeLog.info(line); } },
 		profileDir: profileInForce,
 		listingCacheFile: path.join(context.globalStorageUri.fsPath, 'sessions-listing.json'),
 		bindTranscript: (resource, transcript) => rememberChatTranscript(context.workspaceState, resource.toString(), transcript),
@@ -3471,6 +3527,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 const setupDeps = {
 		voice: () => voice.status(),
 		distributionRoot: distributionRoot(context.extensionUri),
+		apps: readAppConnectors,
 		profileDir: profileDirectory(context.extensionUri),
 		// The account hand-over is written straight into `<userData>/User/settings.json`, because its
 		// keys are hidden from Settings and the configuration service therefore refuses to write them.
@@ -3503,7 +3560,7 @@ const setupDeps = {
 	// not exist, and the gallery answers an empty list as if the search had found nothing.
 	context.subscriptions.push(...registerThemeGalleryCommands(context));
 	// The status is one command (`picode.setup.status`) and three readers: the Status section of the
-	// Agent Customizations page, the MCP Servers section (which takes the servers out of it) and the
+	// Agent Customizations page, the servers of Connectors (which takes them out of it) and the
 	// providers list in Settings. The command is registered before any of them asks, because a reader
 	// that arrives first would answer with an error row.
 	context.subscriptions.push(registerStatusDataCommand(setupDeps));

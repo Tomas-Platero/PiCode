@@ -11,6 +11,7 @@ import type { MobileSharedSettings } from './sharedSettings.js';
 import type { MobileTasksSnapshot } from './tasks.js';
 import type { TunnelStatus } from './tunnel.js';
 import type { MobileWorkspacesSnapshot } from './workspaces.js';
+import type { EditorChatCall } from './editorChat.js';
 
 export type BridgeState =
 	| { readonly kind: 'off' }
@@ -61,6 +62,7 @@ export class BridgeSupervisor {
 	private hostActionHandler: ((action: HostAction) => Promise<boolean>) | undefined;
 	private editorPromptHandler: ((file: string, message: string) => Promise<boolean>) | undefined;
 	private editorPlanHandler: ((file: string, on: boolean) => Promise<boolean>) | undefined;
+	private editorChatHandler: ((file: string, call: EditorChatCall) => Promise<unknown>) | undefined;
 	private issuesHandler: ((call: IssuesCall) => Promise<unknown>) | undefined;
 	private held: readonly string[] = [];
 	private readonly pending = new Map<string, { readonly resolve: (result: ChildResult) => void; readonly reject: (error: Error) => void; readonly timer: ReturnType<typeof setTimeout> }>();
@@ -103,6 +105,11 @@ export class BridgeSupervisor {
 	/** Who toggles plan mode in the PiCode chat that owns a conversation. */
 	onEditorPlan(handler: (file: string, on: boolean) => Promise<boolean>): void {
 		this.editorPlanHandler = handler;
+	}
+
+	/** Asks the PiCode chat that owns a conversation to rename itself or for its usage; `undefined` when none has it. */
+	onEditorChat(handler: (file: string, call: EditorChatCall) => Promise<unknown>): void {
+		this.editorChatHandler = handler;
 	}
 
 	/** Who reads GitHub and Jira issues for the phone: a PiCode window. */
@@ -270,6 +277,15 @@ export class BridgeSupervisor {
 							reply(false);
 						} else {
 							handler(message.file, message.on).then(reply, () => reply(false));
+						}
+					} else if (message.type === 'editor_chat') {
+						const answering = handle;
+						const reply = (result: unknown) => { if (mine()) { answering?.send({ type: 'editor_chat_result', id: message.id, result }); } };
+						const handler = this.editorChatHandler;
+						if (handler === undefined) {
+							reply(undefined);
+						} else {
+							handler(message.file, message.call).then(reply, () => reply(undefined));
 						}
 					} else if (message.type === 'sessions_changed') {
 						for (const listener of this.sessionListeners) {

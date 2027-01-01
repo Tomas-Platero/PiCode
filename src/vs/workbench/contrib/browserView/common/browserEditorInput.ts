@@ -77,6 +77,7 @@ export class BrowserEditorInput extends EditorInput {
 	private _initialData: IBrowserEditorInputData;
 
 	private _model: IBrowserViewModel | undefined;
+	private _isPrivate = false;
 	private _modelPromise: Promise<IBrowserViewModel> | undefined;
 	private _modelStore = this._register(new DisposableStore());
 
@@ -111,6 +112,7 @@ export class BrowserEditorInput extends EditorInput {
 
 		this._modelStore.clear();
 		this._model = model;
+		this._isPrivate = model.isPrivate;
 
 		// Set up cleanup when the model is disposed
 		this._modelStore.add(this._model.onWillDispose(() => {
@@ -147,6 +149,11 @@ export class BrowserEditorInput extends EditorInput {
 
 	get id() {
 		return this._id;
+	}
+
+	/** PiCode: a private sign-in tab. It is not copied, saved with the window or opened again. */
+	get isPrivate(): boolean {
+		return this._isPrivate;
 	}
 
 	get associatedResource(): URI | undefined {
@@ -211,7 +218,7 @@ export class BrowserEditorInput extends EditorInput {
 	}
 
 	override get capabilities(): EditorInputCapabilities {
-		return EditorInputCapabilities.ForceReveal | EditorInputCapabilities.Readonly;
+		return EditorInputCapabilities.ForceReveal | EditorInputCapabilities.Readonly | (this._isPrivate ? EditorInputCapabilities.Singleton : EditorInputCapabilities.None);
 	}
 
 	override get resource(): URI {
@@ -241,6 +248,9 @@ export class BrowserEditorInput extends EditorInput {
 	}
 
 	override getName(): string {
+		if (this._isPrivate) {
+			return localize('picodePrivateSignInTab', "Private sign-in");
+		}
 		if (this.title) {
 			return truncate(this.title!, MAX_TITLE_LENGTH);
 		}
@@ -250,13 +260,16 @@ export class BrowserEditorInput extends EditorInput {
 	}
 
 	override getTitle(verbosity = Verbosity.MEDIUM): string {
+		if (this._isPrivate) {
+			return this.getName();
+		}
 		const description = this.url && this.getURLTitles.get(this.url)[verbosity];
 		const title = this.title ? `${this.title} (${description})` : description;
 		return title || BrowserEditorInput.DEFAULT_LABEL;
 	}
 
 	override getDescription(verbosity = Verbosity.MEDIUM): string | undefined {
-		return this.url && this.getURLTitles.get(this.url)[verbosity];
+		return this.url && !this._isPrivate ? this.getURLTitles.get(this.url)[verbosity] : undefined;
 	}
 
 	private readonly getURLTitles = new LRUCachedFunction((url: string) => {
@@ -291,7 +304,7 @@ export class BrowserEditorInput extends EditorInput {
 	});
 
 	override canReopen(): boolean {
-		return true;
+		return !this._isPrivate;
 	}
 
 	override matches(otherInput: EditorInput | IUntypedEditorInput): boolean {
@@ -414,7 +427,7 @@ export class BrowserEditorInput extends EditorInput {
 
 export class BrowserEditorSerializer implements IEditorSerializer {
 	canSerialize(editorInput: EditorInput): editorInput is BrowserEditorInput {
-		return editorInput instanceof BrowserEditorInput;
+		return editorInput instanceof BrowserEditorInput && !editorInput.isPrivate;
 	}
 
 	serialize(editorInput: EditorInput): string | undefined {

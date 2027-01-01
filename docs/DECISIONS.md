@@ -2494,6 +2494,17 @@ Doing it in another order leaves the bridge without a stable to receive it, or p
 - Deleting the account (on the website) also deletes its files in R2, so **the website needs the same four variables**, and they have to be set before the server starts writing to R2.
 - Sync does not change.
 
+### Addendum (2027-01-01) — Artifacts becomes the Library
+
+> *"Revisa la biblioteca y la parte de artefactos mia, cambia artefactos por biblioteca y añade mejoras como en hermes"*
+
+**What is decided.**
+- **The visible name is *Library*** in every language. Ids, commands and source files keep *artifacts*, so shortcuts and open tabs survive.
+- **Still nothing copied:** the list is rebuilt from the transcripts. The only thing stored is what the person marks (favorites, collections, hidden), on this computer.
+- **Links count too,** only from pi's written answers, and never local addresses or ones that carry a password.
+- **Searching inside files is asked for, never automatic,** and has a ceiling, because it reads the person's files.
+- **Hiding replaces deleting:** the Library never removes a file.
+
 ## ADR-051 — Wellbeing: breaks, quiet hours and a local report
 
 > *"Me gustaría algo de esto"* — 2026-12-01, on *Settings › Wellbeing* in Claude's app.
@@ -2636,7 +2647,7 @@ Details: [`PICODE-4.md`](PICODE-4.md), [`MAQUINA-DEL-TIEMPO.md`](MAQUINA-DEL-TIE
 
 **Reversal.** Removing the two entries from `picodeActivityPages` returns the icons to how they were.
 
-Details: [`EXTENSIONES.md`](EXTENSIONES.md).
+Details: [`TIENDA.md`](TIENDA.md). Since ADR-071 the page holds every kind of piece.
 
 ## ADR-058 — Remote Mobile: PiCode on your phone, run by the editor
 
@@ -2770,3 +2781,135 @@ Detalle: [`MOBILE-SYNC.md`](MOBILE-SYNC.md).
 - Without the 24 hours, a compromised version is caught only by the tests and by reading what changed. The PR lists the inner packages that are new or moved.
 - A version can wait days if the owner is away. PiCode keeps working with the one it has.
 - The approval is a rule for whoever works here, not a lock: anyone with write access to the repository can still merge. A required reviewer on a protected GitHub environment would make it one; that is a repository setting, and the owner's to turn on.
+
+## ADR-064 — Running next to the clock hides the window instead of closing it
+
+**Date:** 2026-12-31 · **Status:** accepted, waiting for the owner's yes to go out
+
+> *"PiCode siempre a mano: bandeja, arranque con Windows y atajo de entrada rápida"*
+
+**Context.** Chats, background tasks and scheduled messages run inside a window. On Windows, closing the last
+one ends PiCode, so nothing could carry on or answer a shortcut.
+
+**Decision.** With *Keep running in the background* on, closing the last window hides it, and starting with Windows
+creates it hidden. The three settings belong to the computer and start off. Detail:
+[`ALWAYS-AT-HAND.md`](ALWAYS-AT-HAND.md).
+
+**Addendum (2027-01-01).** The owner asked for quick entry on from the start, and for the search to work from any
+program too: both shortcuts start on. Running in the background and starting with Windows stay off.
+
+**Alternatives.** Moving the chats to a process without a window would use less memory, but means taking the chat
+apart from the editor. Closing the window and starting it again would lose the work in progress.
+
+**Consequences.** PiCode uses the same memory hidden as open. Anything that asks a question on closing has to be
+seen, so quitting from the icon shows the hidden windows if it takes too long.
+
+## ADR-065 — A goal runs in the chat, and asks before publishing or deleting
+
+**Date:** 2026-12-31 · **Status:** accepted, waiting for the owner's yes to go out
+
+> *"Modo objetivo: límite de pasos, pausa y parada, sin publicar ni borrar solo"*
+
+**Context.** For long work the person had to write "go on" again and again. Leaving the agent alone needs a bound
+on cost and a guarantee that nothing leaves the computer or is lost.
+
+**Decision.** `/goal` keeps the same chat request going until the model closes the goal with proof, up to a number
+of steps. Publishing and deleting ask every time, even with permissions on automatic, and are refused when nobody
+can be asked. Agents started by a goal cannot do either. Detail: [`GOAL-MODE.md`](GOAL-MODE.md).
+
+**Alternatives.** Sending "go on" as new messages would fill the conversation and lose the stop button between
+them. A limit in money or tokens doesn't work for subscriptions, which have no price per answer. Refusing to publish
+or delete at all would leave ordinary goals half done.
+
+**Consequences.** The guard reads commands, so a script that publishes or deletes under an ordinary name gets
+through. The upstream goal banner stays unused; PiCode's bar takes its place in the chat box.
+
+## ADR-066 — One shared auxiliary model, and tasks that stay off until chosen
+
+**Date:** 2026-12-31 · **Status:** accepted, waiting for the owner's yes to go out
+
+> *"pues quiero todas o.o me gustaría que pudieramos añadirlas todas"*
+
+**Context.** Hermes lets each small task use its own model. PiCode had one cheap model for titles and summaries, and several of
+those tasks didn't exist here.
+
+**Decision.** One shared model and an optional one per task. Tasks that send more requests or data by themselves (images, memory
+searches, risky actions, MCP servers, tone of voice) don't follow the shared one. Each choice does something real; where the
+feature was missing, it was added. Detail: [`HELPER-MODELS.md`](HELPER-MODELS.md).
+
+**Alternatives.** Making every task follow the shared model would be simpler, but picking a cheap model for titles would also let
+MCP servers spend with it. A list without a shared model, as in Hermes, means choosing fifteen times.
+
+**Consequences.** The check of risky actions adds questions to those Gentle AI already asks, and only for whoever turns it on. Reading aloud works in PiCode for the first time: until now its button did nothing.
+
+## ADR-067 — A skill learned from a chat is a draft until someone saves it
+
+**Date:** 2026-12-31 · **Status:** accepted, waiting for the owner's yes to go out
+
+> *"Aprender una skill de un chat"*
+
+**Context.** Hermes writes skills on its own as it works. A skill changes how PiCode works from then on, and a wrong or poisoned one is hard to notice.
+
+**Decision.** PiCode only learns when asked (`/learn`). The chat's own model writes the draft, because it already has the whole
+conversation; the person sees it, can edit it and chooses where it goes. It never replaces another skill. Detail: [`APRENDER-SKILLS.md`](APRENDER-SKILLS.md).
+
+**Alternatives.** Learning by itself, as Hermes does, saves a step but fills the list with skills nobody read. A cheaper auxiliary model would have to be sent the conversation again.
+
+**Consequences.** Nothing accumulates by itself. Improving a skill that exists is still done by editing it.
+
+## ADR-068 — Imports from other agents are translated, never widened
+
+**Date:** 2026-12-31 · **Status:** accepted, waiting for the owner's yes to go out
+
+> *"importar desde Claude Code, Codex y Cursor"* · *"añade más importas como hermes, zed, etc no?"*
+
+**Context.** Claude Code, Codex, Cursor, Hermes, Zed, OpenCode, Gemini CLI, Windsurf and GitHub Copilot keep the same things in different shapes, with other tool names and permissions.
+
+**Decision.** Each thing is rewritten in PiCode's shape when it comes over. If a permission has no equivalent, the agent loses it. Their
+sign-ins are never read, and what Gentle AI manages in those programs isn't offered. Detail: [`IMPORTAR.md`](IMPORTAR.md).
+
+**Alternatives.** Reading their folders live would keep everything in step, but PiCode would depend on files another program changes.
+
+**Consequences.** It's a copy: later changes in the other program don't arrive by themselves, and the window can be opened again to bring what's new.
+
+## ADR-069 — An interrupted update keeps both copies of the data
+
+**Date:** 2026-12-31 · **Status:** accepted, waiting for the owner's yes to go out
+
+> *"arregla lo del instalador con esas correcciones"*
+
+**Context.** An installed copy parks `data` (the agent's profile and conversations) inside the update folder `_` while it swaps versions. If that is cut short and PiCode opens before the update runs again, there are two copies: the parked one, usually the one with the conversations, and a new one. The installer refused to choose, so that copy never updated again.
+
+**Decision.** The installer neither chooses nor deletes. It moves the parked copy to `data/recovered/<date>` and goes ahead; at the next start PiCode puts it to use (`src/vs/code/electron-main/picodeParkedData.ts`). If the current profile has no conversations, the recovered one takes its place and the new one is kept. If both have some, what is missing is copied in and what the current profile has wins. The rest of `_` is emptied before each install, never `data`.
+
+**Alternatives.** Deleting `_` when an install starts loses the only good copy. Moving it to `%APPDATA%` can fail when PiCode is on another disk, and leaves the person to put it back by hand.
+
+**Consequences.** Recovered copies take up space until someone deletes them. Because only what is missing is copied, two different `settings.json` are not merged: the current one stays. `build/win32/update-data.test.mjs` runs the installer's real code on every state an interrupted update can leave.
+
+## ADR-070 — A private sign-in takes the whole browser away from the agent
+
+**Date:** 2027-01-01 · **Status:** accepted, waiting for an independent review and the owner's yes to go out
+
+> *"Constrúyelo"*
+
+**Context.** Anything typed in a page the agent can reach can be read by it: the page's text, its code, its requests, a screenshot. Hiding the password from the chat changes nothing. Detail: [`INICIOS-DE-SESION.md`](INICIOS-DE-SESION.md).
+
+**Decision.** The person signs in by hand in a fresh tab, and while it is open the agent has no browser: not that tab, nor its other pages, nor new ones. This is enforced in the main process, where the agent's connection is served, not in the tool that asks. If the tab can't be prepared, everything goes back as it was.
+
+**Alternatives.** Withholding only the sign-in tab leaves the agent with other pages and workers of the same website, which share its session. Filling the password for the person needs a password manager and its permissions; it can be added on top.
+
+**Consequences.** The agent's other browser work stops for that while. Once signed in, the agent acts as the person on that website, so its permissions still matter, and *Settings* offers *Sign out*.
+
+## ADR-071 — One store for everything, with its own word on who has read each piece
+
+**Date:** 2027-01-01 · **Status:** accepted, waiting for an independent review of the skill installer and the owner's yes to go out
+
+> *"La store me gusta mucho, se de bien, estaría guay algo así nuestro."* · *"Constrúyela"*
+
+**Context.** Extensions had a page, apps were in *Connectors*, skills opened a website and packages were in *Settings*. Whoever wanted PiCode to do something new had to know first which kind of thing it was. Detail: [`TIENDA.md`](TIENDA.md).
+
+**Decision.** One page, the Store, takes the place of *Extensions* and keeps its command and shortcut. It is organized by what the person wants to do. Each piece says whether PiCode's team has read it; installing one that nobody has read asks first and lists what it will be able to do. Skills can now be installed from here, at one exact commit.
+
+**Alternatives.** A catalogue on our server would let the front change without a release, but it adds a service that decides what people install; it can come later, signed. Ratings of our own need accounts and moderation. Blocking what is not reviewed would leave out most of Open VSX.
+
+**Consequences.** The reviewed skills stay at the version we read until someone reads the next one. A skill is still instructions the agent follows, so the chat's permissions matter as much as before.

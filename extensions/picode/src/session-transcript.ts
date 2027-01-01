@@ -29,6 +29,24 @@ export function uuidv7(now: number = Date.now()): string {
 	return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
+/** The folder a transcript's session ran in, from its first line; undefined when it cannot be read. */
+export function transcriptFolder(file: string): string | undefined {
+	let handle: number | undefined;
+	try {
+		handle = fs.openSync(file, 'r');
+		const head = Buffer.alloc(8192);
+		const line = head.subarray(0, fs.readSync(handle, head, 0, head.length, 0)).toString('utf8').split('\n', 1)[0];
+		const cwd = (JSON.parse(line) as { cwd?: unknown }).cwd;
+		return typeof cwd === 'string' && cwd.length > 0 ? cwd : undefined;
+	} catch {
+		return undefined;
+	} finally {
+		if (handle !== undefined) {
+			fs.closeSync(handle);
+		}
+	}
+}
+
 /** Writes a new transcript in `sessionDir` for a session running in `cwd`, named `name`. */
 export function writeNamedTranscript(sessionDir: string, cwd: string, name: string, now: number = Date.now()): { readonly id: string; readonly file: string } {
 	const id = uuidv7(now);

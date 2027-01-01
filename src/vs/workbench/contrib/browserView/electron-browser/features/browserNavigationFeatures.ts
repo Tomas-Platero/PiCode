@@ -293,6 +293,13 @@ export class BrowserNavigationFeatures extends BrowserEditorContribution {
 		this._hasInitiatedNavigation = model.loading;
 		this._updateFromModel(model);
 		store.add(model.onDidNavigate(() => this._updateFromModel(model)));
+		// PiCode: the first page can arrive before the listener above does, and a private sign-in must never
+		// show an address the tab is not on.
+		store.add(model.onDidChangeLoadingState(e => {
+			if (!e.loading) {
+				this._updateFromModel(model);
+			}
+		}));
 		store.add(model.onWillNavigate(url => {
 			this._hasInitiatedNavigation = true;
 			this._navbar.previewUrl(url);

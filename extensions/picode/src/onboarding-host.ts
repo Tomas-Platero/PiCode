@@ -10,6 +10,7 @@ import { addonsState, searchAgentPackages, searchEditorExtensions, setAddonExten
 import { prepareEditorLanguage, type LanguageOutcome } from './display-language';
 import { existsSync, readFileSync } from 'node:fs';
 import * as path from 'node:path';
+import { applyAssistantImport, ASSISTANTS, isAssistant, scanAssistant, type AssistantId } from './import-assistants';
 import { applyPiImport, applyVsCodeImport, scanPiProfile, scanVsCode, type ImportChoice, type ImportOutcome, type SourceCatalog } from './import-catalog';
 import { externalProfileDir, importProfile, scanExternalProfile, type ImportReport, type ImportSelection, type ProfilePreview } from './profile-import';
 import { isChatModelEntry, NO_KEY_PLACEHOLDER, projectDeclaration } from './declarations';
@@ -417,15 +418,20 @@ export function scan(externalProfile: string | undefined): ScanAnswer {
 	return { ...scanExternalProfile(profile), profile };
 }
 
-/** What the Import window can offer: the external pi profile and every VS Code found. */
+/** What the Import window can offer: the external pi profile, every VS Code found and the other agents. */
 export interface ImportScanAnswer {
 	readonly pi?: SourceCatalog;
 	readonly vscode: readonly SourceCatalog[];
+	readonly assistants: readonly SourceCatalog[];
 }
 
-export function importScan(paths: SetupPaths, externalProfile: string | undefined, source?: 'pi' | 'vscode', product?: string, scanners: { pi: typeof scanPiProfile; vscode: typeof scanVsCode } = { pi: scanPiProfile, vscode: scanVsCode }): ImportScanAnswer {
-	const pi = source === 'vscode' ? undefined : scanners.pi(typeof externalProfile === 'string' && externalProfile.length > 0 ? externalProfile : externalProfileDir(), paths.profileDir);
-	return { pi, vscode: source === 'pi' ? [] : scanners.vscode(undefined, paths, product) };
+export function importScan(paths: SetupPaths, externalProfile: string | undefined, source?: 'pi' | 'vscode' | AssistantId, product?: string, scanners: { pi: typeof scanPiProfile; vscode: typeof scanVsCode; assistant: typeof scanAssistant } = { pi: scanPiProfile, vscode: scanVsCode, assistant: scanAssistant }): ImportScanAnswer {
+	const pi = source !== undefined && source !== 'pi' ? undefined : scanners.pi(typeof externalProfile === 'string' && externalProfile.length > 0 ? externalProfile : externalProfileDir(), paths.profileDir);
+	return {
+		pi,
+		vscode: source !== undefined && source !== 'vscode' ? [] : scanners.vscode(undefined, paths, product),
+		assistants: ASSISTANTS.filter(({ id }) => source === undefined || source === id).map(({ id }) => scanners.assistant(id, paths.profileDir)),
+	};
 }
 
 /** Keeps only the shape a choice can have: ids per category, or `'all'`. Anything else is dropped. */
@@ -447,6 +453,9 @@ export function sanitizeChoice(value: unknown): ImportChoice {
 export async function importApply(paths: SetupPaths, request: { source: string; product?: string; profile?: string; choice: ImportChoice }): Promise<ImportOutcome & { packagesSettled: boolean }> {
 	if (request.source === 'vscode') {
 		return { ...applyVsCodeImport({ product: request.product ?? 'code', choice: request.choice, paths }), packagesSettled: false };
+	}
+	if (isAssistant(request.source)) {
+		return { ...applyAssistantImport({ id: request.source, to: paths.profileDir, choice: request.choice }), packagesSettled: false };
 	}
 	if (request.source !== 'pi') {
 		throw new Error('unknown import source');
@@ -720,7 +729,7 @@ export async function runHostCommand(paths: SetupPaths, command: string, payload
 		case 'importScan': {
 			const source = payload['source'];
 			const product = payload['product'];
-			if (source !== undefined && source !== 'pi' && source !== 'vscode') {
+			if (source !== undefined && source !== 'pi' && source !== 'vscode' && !isAssistant(source)) {
 				throw new Error('unknown import source');
 			}
 			if (product !== undefined && (source !== 'vscode' || (product !== 'code' && product !== 'insiders' && product !== 'vscodium'))) {
@@ -831,7 +840,7 @@ export async function runHostCommand(paths: SetupPaths, command: string, payload
 			return gentleSettings(paths.profileDir);
 		case 'setGentle':
 			return setGentleSetting(paths.profileDir, { key: payload['key'], value: payload['value'] });
-		// The owner's instructions: the same file Settings › Instructions edits, in PiCode's profile.
+		// The owner's instructions: the same file Settings › Your agent edits, in PiCode's profile.
 		case 'instructions':
 			return { text: instructionsState(paths.profileDir, undefined).text };
 		case 'setInstructions':

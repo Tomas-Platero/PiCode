@@ -6,6 +6,7 @@
 import { randomUUID } from 'node:crypto';
 import { mkdirSync, readdirSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import type { EditorChatCall } from './editorChat.js';
 import { isSessionId, listHistory, listTranscripts, type HistoryItem, type StoredTranscript } from './history.js';
 import { MirrorSession } from './mirrorSession.js';
 import type { PiLaunchSpec } from './piProcess.js';
@@ -43,6 +44,8 @@ export interface SessionManagerOptions {
 	forwardPrompt?(file: string, text: string): Promise<boolean>;
 	/** Toggles plan mode on a PiCode chat the phone mirrors. False when no chat took it. */
 	forwardPlanMode?(file: string, on: boolean): Promise<boolean>;
+	/** Asks the PiCode chat that holds the transcript to rename itself or for its usage. `undefined` when no chat answered. */
+	askEditorChat?(file: string, call: EditorChatCall): Promise<unknown>;
 	/** Where each phone-owned session's plan-mode flag file is written (`on` / `off`). */
 	planFlagDir?: string;
 	onStderr?(sessionId: string, text: string): void;
@@ -244,6 +247,7 @@ export class SessionManager {
 					logLimit: this.options.logLimit,
 					pollMs: this.options.mirrorPollMs,
 					...(this.options.forwardPrompt === undefined ? {} : { onPrompt: (text: string) => this.options.forwardPrompt!(stored.file, text) }),
+					...(this.options.askEditorChat === undefined ? {} : { onChat: (call: EditorChatCall) => this.options.askEditorChat!(stored.file, call) }),
 					onInfoChange: (changed) => {
 						if (this.sessions.get(id) === changed) this.notify({ type: 'updated', session: changed.info() });
 					},
@@ -344,6 +348,22 @@ export class SessionManager {
 		}
 	}
 
+	/** A name the person chose: every device hears it, and the first message no longer names the chat. */
+	async rename(session: BridgeSession, command: JsonObject): Promise<JsonObject> {
+		// Given up before asking pi, so a message sent right behind cannot name the chat over it.
+		const wasFresh = this.fresh.delete(session.id);
+		let renamed = false;
+		try {
+			const response = await session.proc.request(command);
+			renamed = response.success === true;
+			// A mirror reads the name back from the transcript the PiCode chat writes.
+			if (renamed && typeof command.name === 'string' && !(session instanceof MirrorSession)) session.name = command.name.trim();
+			return response;
+		} finally {
+			if (!renamed && wasFresh) this.fresh.add(session.id);
+		}
+	}
+
 	get(id: string): BridgeSession | undefined {
 		return this.sessions.get(id);
 	}
@@ -370,12 +390,33 @@ export class SessionManager {
 		return undefined;
 	}
 
-	/** Record the transcript a session writes, once pi reports it. */
+	/** Record the transcript a session writes, once pi reports it, and again when pi moved to another one. */
 	noteSessionFile(session: BridgeSession, response: JsonObject): void {
-		if (session instanceof MirrorSession || this.transcripts.has(session.id)) return;
+		if (session instanceof MirrorSession) return;
 		const data = response['data'];
 		if (!isObject(data) || typeof data['sessionFile'] !== 'string' || data['sessionFile'].length === 0) return;
+		const known = this.transcripts.get(session.id);
+		// pi may spell the same path another way: the one already known stays.
+		if (known !== undefined && transcriptKey(known) === transcriptKey(data['sessionFile'])) return;
 		this.transcripts.set(session.id, data['sessionFile']);
+	}
+
+	/**
+	 * After a fork, a clone or a new session, pi writes to another transcript under the same process.
+	 * Follows it, so PiCode protects the file being written and lets go of the old one.
+	 */
+	async followTranscript(session: BridgeSession): Promise<void> {
+		if (session instanceof MirrorSession) return;
+		try {
+			const response = await session.proc.request({ type: 'get_state' }, 3_000);
+			const data = response['data'];
+			if (response.success !== true || !isObject(data)) return;
+			this.noteSessionFile(session, response);
+			session.name = typeof data['sessionName'] === 'string' && data['sessionName'].length > 0 ? data['sessionName'] : null;
+			if (this.sessions.get(session.id) === session) this.notify({ type: 'updated', session: session.info() });
+		} catch {
+			// the next `get_state` answer corrects it
+		}
 	}
 
 	/** Ask pi where its transcript is, for a chat started from the phone (pi reveals it after the first message). */

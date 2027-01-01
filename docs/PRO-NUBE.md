@@ -1,6 +1,6 @@
 # ☁️ Safe copies and memory everywhere (Pro)
 
-Both off by default (*Settings › Chat and agent*) and no changes on the server: they use new sync API resources (`picodeSafeCopies`, `picodeMemory`), which already require Pro and encrypt what they store.
+Both off by default (*Settings › Account › Cloud sync*) and no changes on the server: they use new sync API resources (`picodeSafeCopies`, `picodeMemory`), which already require Pro and encrypt what they store.
 
 ## Safe copies
 
@@ -14,7 +14,11 @@ Both off by default (*Settings › Chat and agent*) and no changes on the server
 - On opening and every 30 minutes: imports the latest from the cloud and sends the whole memory if it changed. Merging is done by engram itself (`export` / `import`); importing twice does not duplicate (checked on 2026-12-11 with a test store).
 - Exported memory also includes messages written to PiCode and to other agents sharing the store; the setting and the privacy policy say so.
 - *PiCode: Sync Memory Now* does it immediately.
-- Current limit: 3 MB packed. Over 1,000,000 characters it goes in parts (`picodeMemory-1`, `-2`…) and `picodeMemory` keeps the list. Older versions skip that list and send their own memory.
+- With nothing new on either side, it is neither downloaded nor sent.
+- Current limit: 10 MB packed and 40 MB unpacked (it was 3 MB until 2027-01-01, issue 559). Past it, or with the account full, PiCode says once that what is new doesn't reach the other computers; the memory stays whole on this one, and still receives theirs. Deleting memories doesn't make it smaller: the engine keeps what was deleted, so other computers delete it too.
+- Over 1,000,000 characters it goes in parts (`picodeMemory-1`, `-2`…) and `picodeMemory` keeps the list. Older versions skip that list and send their own memory.
+- The memory just sent and the one before stay; PiCode removes the older ones that went in parts. It removes only what an old list names: a part in no list may belong to an upload another computer has not finished. The server would keep twenty of each, and a big memory would push the history of everything else out of the 50 MB of the account.
+- If a part is missing, the computer sends its own memory instead of failing for ever. If that, or two computers sending at once, leaves out something another one has, that one sends its memory again, once.
 
 ## Not tested
 

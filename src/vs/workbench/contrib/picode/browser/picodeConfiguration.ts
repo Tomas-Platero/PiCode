@@ -3,6 +3,8 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
+import { CHAT_SOUND_STYLES } from '../common/picodeChatSoundData.js';
+import { KEEP_RUNNING_SETTING, QUICK_ENTRY_DEFAULT_SHORTCUT, QUICK_ENTRY_SETTING, QUICK_ENTRY_SHORTCUT_SETTING, SEARCH_ANYWHERE_DEFAULT_SHORTCUT, SEARCH_ANYWHERE_SETTING, SEARCH_ANYWHERE_SHORTCUT_SETTING, START_WITH_WINDOWS_SETTING } from '../../../../platform/window/common/picodeQuickEntry.js';
 import { localize } from '../../../../nls.js';
 import { ConfigurationScope, Extensions as ConfigurationExtensions, IConfigurationRegistry } from '../../../../platform/configuration/common/configurationRegistry.js';
 import { Registry } from '../../../../platform/registry/common/platform.js';
@@ -12,9 +14,12 @@ import { Registry } from '../../../../platform/registry/common/platform.js';
 // startup (from the chat and preferences contributions). Keeping the registration inside
 // the contrib folder is deliberate — the provider is core code, not an extension.
 import './picodeAccount.js';
+import './picodeAutoArchive.js';
 import './picodeAutoTrust.js';
+import './picodeChatSound.js';
+import './picodeChatYou.js';
 import './settings/picodeImportPage.js';
-import './settings/picodeInstructionsPage.js';
+import './settings/picodeAgentPages.js';
 import './picodeSetupNudge.js';
 import './picodeSetupPending.js';
 import './account/picodeAccount.contribution.js';
@@ -23,6 +28,7 @@ import './account/picodePlanRefresh.js';
 import './picodeChatLateTurn.js';
 import './picodeChatRemote.js';
 import './picodeChatAgentCards.js';
+import './picodeChatFileCards.js';
 import './picodeNewSessionOffer.js';
 import './picodeWellbeing.js';
 import './picodePlayfulMotion.js';
@@ -32,6 +38,7 @@ import './picodeMcpSection.js';
 import './picodeProvidersModelsSection.js';
 import './picodeUsageLimitsSection.js';
 import './settings/picodePreferencesPages.js';
+import './settings/picodeUpdatesPage.js';
 import './settings/picodeToolsPage.js';
 import './settings/picodeThemesPage.js';
 import './picodeUsageMeter.js';
@@ -39,6 +46,8 @@ import './picodeChatBranchChip.js';
 import './picodeChatFiles.js';
 import './picodeChatProfileChip.js';
 import './picodeChatPlanChip.js';
+import './picodeChatGoalBar.js';
+import './picodeLearnSkill.js';
 import './picodePlugins.js';
 import './picodeConnectors.js';
 import './picodeChatEnhance.js';
@@ -58,7 +67,7 @@ import './picodeAgentSearch.js';
 import './picodeSessionsQuickAccess.js';
 import './picodeArtifacts.js';
 import './picodeReview.js';
-import './picodeExtensions.js';
+import './picodeStore.js';
 import './picodeMemory.js';
 import './picodeControlPanel.js';
 import './picodeImageViewer.js';
@@ -134,6 +143,44 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration).regis
 			scope: ConfigurationScope.MACHINE,
 			description: localize('picode.agentBridge.enabled', "Let apps you run on this computer open a project and start a PiCode chat. Only your Windows account on this computer can connect."),
 		},
+		// The next six are read by the main process (`code/electron-main/picodeAlwaysAtHand.ts`), on
+		// Windows. Machine scope: each computer decides for itself.
+		[KEEP_RUNNING_SETTING]: {
+			type: 'boolean',
+			default: false,
+			scope: ConfigurationScope.MACHINE,
+			description: localize('picodeKeepRunningDesc', "When you close the window, PiCode stays next to the clock and your chats and scheduled messages carry on. Right-click its icon to quit."),
+		},
+		[START_WITH_WINDOWS_SETTING]: {
+			type: 'boolean',
+			default: false,
+			scope: ConfigurationScope.MACHINE,
+			description: localize('picodeStartWithWindowsDesc', "Opens PiCode when you sign in. If it keeps running in the background, it waits next to the clock without opening a window."),
+		},
+		[QUICK_ENTRY_SETTING]: {
+			type: 'boolean',
+			default: true,
+			scope: ConfigurationScope.MACHINE,
+			description: localize('picodeQuickEntryDesc', "A shortcut opens a small box over any program to write to PiCode. It works while PiCode is running."),
+		},
+		[QUICK_ENTRY_SHORTCUT_SETTING]: {
+			type: 'string',
+			default: QUICK_ENTRY_DEFAULT_SHORTCUT,
+			scope: ConfigurationScope.MACHINE,
+			description: localize('picodeQuickEntryShortcutDesc', "The keys that open quick entry."),
+		},
+		[SEARCH_ANYWHERE_SETTING]: {
+			type: 'boolean',
+			default: true,
+			scope: ConfigurationScope.MACHINE,
+			description: localize('picodeSearchAnywhereDesc', "A shortcut opens PiCode's search over any program. PiCode only comes forward when you open a result. It works while PiCode is running."),
+		},
+		[SEARCH_ANYWHERE_SHORTCUT_SETTING]: {
+			type: 'string',
+			default: SEARCH_ANYWHERE_DEFAULT_SHORTCUT,
+			scope: ConfigurationScope.MACHINE,
+			description: localize('picodeSearchAnywhereShortcutDesc', "The keys that open PiCode's search from any program."),
+		},
 		// Read by the main process (`code/electron-main/picodeMobile/`). Machine scope: each computer decides for itself.
 		'picode.mobile.enabled': {
 			type: 'boolean',
@@ -203,6 +250,34 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration).regis
 			type: 'boolean',
 			default: true,
 			description: localize('picodeSessionAutoNameDescription', "Name new sessions from their first message. Turn off to choose a name."),
+		},
+		// Read by `picodeAutoArchive.ts`. In days; off by default, so an update never moves anyone's chats.
+		'picode.sessions.archiveAfter': {
+			type: 'number',
+			enum: [0, 7, 14, 30, 90],
+			default: 0,
+			description: localize('picodeAutoArchiveDesc', "Moves chats you haven't used in a while to Archived. Pinned and open chats stay where they are. Nothing is deleted, and you can bring any chat back."),
+		},
+		// Read by `picodeChatSound.ts`.
+		'picode.chat.sound': {
+			type: 'string',
+			enum: ['off', 'windowNotFocused', 'always'],
+			default: 'off',
+			description: localize('picodeChatSoundDesc', "Hear a short sound when PiCode finishes or needs you."),
+		},
+		// Read by `picodeChatSound.ts`.
+		'picode.chat.soundStyle': {
+			type: 'string',
+			enum: [...CHAT_SOUND_STYLES],
+			enumDescriptions: [
+				localize('picodeChatSoundBellDesc', "Two rising notes, clear and short."),
+				localize('picodeChatSoundWoodDesc', "Warm and dry, like a marimba."),
+				localize('picodeChatSoundSoftDesc', "A round chord, the quietest one."),
+				localize('picodeChatSoundGlassDesc', "Bright, heard from further away."),
+				localize('picodeChatSoundDropDesc', "Two very short bubbles."),
+			],
+			default: 'bell',
+			description: localize('picodeChatSoundStyleDesc', "Pick the one you'll recognize. You hear it when you choose it, and it has another version for when PiCode needs you."),
 		},
 		// Read by `electron-browser/picodeKeepAwake.ts`. Machine scope: plugged in or not is this computer's matter.
 		'picode.chat.keepAwake': {
@@ -274,6 +349,43 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration).regis
 			enum: [0, 200_000, 300_000],
 			default: 200_000,
 			description: localize('picodeSummarizeAtDesc', "Every message sends the whole chat again. Summarizing it sooner usually costs less, though PiCode may forget small details from the start."),
+		},
+		// Read by the connector before each message (`extensions/picode/src/unfinished-work.ts`).
+		'picode.chat.checkUnfinishedTasks': {
+			type: 'boolean',
+			default: true,
+			description: localize('picodeUnfinishedTasksDesc', "When PiCode stops with tasks still open, it goes over them once and carries on if it can. This may use one more request per message."),
+		},
+		// Read by the connector when a goal starts or goes on (`extensions/picode/src/goal-mode.ts`). A step is
+		// one answer of the model with its actions, so this is what bounds the cost of leaving it alone.
+		'picode.chat.goalSteps': {
+			type: 'number',
+			enum: [25, 50, 100, 200],
+			default: 50,
+			description: localize('picodeGoalStepsDesc', "How many steps PiCode takes toward a goal before it stops and asks whether to go on. More steps get further and use more of your plan."),
+		},
+		// Read by the connector when a model fails (`extensions/picode/src/chat-recovery.ts`), in order, as
+		// `provider/model`. Empty by default: only the owner knows which other accounts may be spent.
+		'picode.chat.backupModels': {
+			type: 'array',
+			items: { type: 'string' },
+			uniqueItems: true,
+			default: [],
+			description: localize('picodeBackupModelDesc', "If your model is down or runs out of usage, this one carries on with the answer. PiCode tells you in the chat, and goes back to yours after a few minutes."),
+		},
+		// Read by the connector (`extensions/picode/src/light-model.ts`), as `provider/model`. Empty by
+		// default: chats keep their first message as the title and their own model writes the summaries.
+		'picode.chat.lightModel': {
+			type: 'string',
+			default: '',
+			description: localize('picodeHelpersDesc', "Cheaper models for the small tasks around your chats, so your main model is saved for the work."),
+		},
+		// Each task's own choice (`extensions/picode/src/helper-models.ts`): `provider/model`, `chat` or `off`.
+		'picode.chat.helperModels': {
+			type: 'object',
+			additionalProperties: { type: 'string' },
+			default: {},
+			description: localize('picodeHelpersSettingDesc', "Tasks that use their own model instead of the one shared by all."),
 		},
 		// Read by the connector on every proposal (`extensions/picode/src/instruction-proposal.ts`). On by
 		// default: the card only asks, and nothing is saved unless the owner picks Save.

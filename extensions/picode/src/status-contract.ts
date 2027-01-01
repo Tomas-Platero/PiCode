@@ -87,16 +87,19 @@ export interface McpServerSwitch {
 	 * answer cannot be had (the profile's sign-ins are off-limits). Left out when `off`.
 	 */
 	readonly signIn?: 'ok' | 'needed' | 'unknown';
+	/** `true` when it is on but did not answer the chat (`mcp-health.ts`). */
+	readonly failing?: boolean;
 	/** `true` when the entry asks for MCP's newest revision (`"protocol": "2026-07-28"`). */
 	readonly latestProtocol?: boolean;
 	/**
 	 * Where this row comes from: `profile` — the profile's own `mcp.json` (the list the
 	 * settings form edits); `project` — the workspace's `.pi/mcp.json`, which pi loads for
 	 * trusted projects; `discovered` — a server a pi extension or plugin connected into the
-	 * live session, which has no entry anywhere the form can edit. Left out for the profile
+	 * live session, which has no entry anywhere the form can edit; `app` — an app installed from
+	 * Connectors, which stands for the servers it brings. Left out for the profile
 	 * rows the reading has always answered.
 	 */
-	readonly origin?: 'profile' | 'project' | 'discovered';
+	readonly origin?: 'profile' | 'project' | 'discovered' | 'app';
 	/**
 	 * `true` when the entry is this product's own — the memory engine's declaration — rather than
 	 * a server the owner added. The MCP section leaves those out: they are machinery, not choices.

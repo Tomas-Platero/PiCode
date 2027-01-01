@@ -304,6 +304,7 @@
 │   │   ├── code.iss
 │   │   ├── inno_updater.exe
 │   │   ├── signature.ts
+│   │   ├── update-data.test.mjs
 │   │   └── vcruntime140.dll
 │   ├── archive-staging.test.mjs
 │   ├── auto-release.mjs
@@ -377,6 +378,8 @@
 │   ├── AGENT-PROFILES.md
 │   ├── AGENTE-DIARIO.md
 │   ├── AJUSTES.md
+│   ├── ALWAYS-AT-HAND.md
+│   ├── APRENDER-SKILLS.md
 │   ├── ARCHITECTURE.md
 │   ├── ARTEFACTOS.md
 │   ├── BIENESTAR.md
@@ -391,14 +394,17 @@
 │   ├── ENHANCE.md
 │   ├── ENTRADA-LOCAL.md
 │   ├── ESCRIBIR.md
-│   ├── EXTENSIONES.md
 │   ├── gentle-pi-nan-issue-draft.md
 │   ├── GITHUB.md
+│   ├── GOAL-MODE.md
 │   ├── GOOGLE-VERIFICATION.md
 │   ├── HARNESS.md
+│   ├── HELPER-MODELS.md
 │   ├── HOTFIX.md
 │   ├── howto-build.md
 │   ├── IDIOMAS.md
+│   ├── IMPORTAR.md
+│   ├── INICIOS-DE-SESION.md
 │   ├── INSTRUCCIONES.md
 │   ├── MAPA.md
 │   ├── MAQUINA-DEL-TIEMPO.md
@@ -421,11 +427,12 @@
 │   ├── SESION-NUEVA.md
 │   ├── SETTINGS.md
 │   ├── TAREAS.md
+│   ├── TIENDA.md
 │   ├── UN-CANAL.md
 │   ├── VISION.md
 │   ├── VOZ.md
 │   └── VSCODE-1148.md
-│   └── … 51 files in total
+│   └── … 57 files in total
 ├── extensions/ — Almost everything here is upstream: the extensions VS Code ships with (git, json, markdown, typescript-language-features…), as they descend from…
 │   ├── picode/ — The piece that makes the chat exist. It is the bridge between the editor and pi: it registers the agent in the chat, discovers providers and models,…
 │   │   ├── askpass/ — The helper git, ssh and sudo -A ask for a password when a pi command needs one: it asks the PiCode window, which prompts for it in a masked box, and…
@@ -487,6 +494,8 @@
 │   │   ├── src/
 │   │   │   ├── agent-bridge-task.ts
 │   │   │   ├── agent-cards.ts
+│   │   │   ├── agent-preload-worker.ts
+│   │   │   ├── agent-preload.ts
 │   │   │   ├── agent-profiles-live.ts
 │   │   │   ├── agent-profiles-ui.ts
 │   │   │   ├── agent-profiles.ts
@@ -499,6 +508,7 @@
 │   │   │   ├── agents.ts
 │   │   │   ├── answer-text.ts
 │   │   │   ├── app-clients.ts
+│   │   │   ├── app-connectors.ts
 │   │   │   ├── artifacts.ts
 │   │   │   ├── ask-permission.ts
 │   │   │   ├── askpass.ts
@@ -508,16 +518,19 @@
 │   │   │   ├── chat-commands.ts
 │   │   │   ├── chat-edits.ts
 │   │   │   ├── chat-images.ts
+│   │   │   ├── chat-recovery.ts
 │   │   │   ├── chat-style.ts
 │   │   │   ├── child-trace.ts
 │   │   │   ├── cloud-bundle.ts
 │   │   │   ├── cloud-copies.ts
 │   │   │   ├── cloud-files.ts
+│   │   │   ├── cloud-memory.ts
 │   │   │   ├── cloud-native.ts
 │   │   │   ├── command-card-files.ts
 │   │   │   ├── command-output.ts
 │   │   │   ├── command-registry.ts
 │   │   │   ├── commands.ts
+│   │   │   ├── compaction-limit.ts
 │   │   │   ├── compare-models.ts
 │   │   │   ├── computer-control.ts
 │   │   │   ├── computer-helper.ts
@@ -547,25 +560,39 @@
 │   │   │   ├── gentle-models.ts
 │   │   │   ├── gentle-review-runtime.ts
 │   │   │   ├── gentle-settings.ts
+│   │   │   ├── goal-guard.ts
+│   │   │   ├── goal-mode-ui.ts
+│   │   │   ├── goal-mode.ts
 │   │   │   ├── google-plugins.ts
+│   │   │   ├── helper-models.ts
+│   │   │   ├── helper-run.ts
 │   │   │   ├── image-generation.ts
+│   │   │   ├── import-assistants.ts
 │   │   │   ├── import-catalog.ts
 │   │   │   ├── import-extensions.ts
 │   │   │   ├── import-project.ts
+│   │   │   ├── import-toml.ts
+│   │   │   ├── import-yaml.ts
 │   │   │   ├── instruction-proposal.ts
 │   │   │   ├── instructions-ui.ts
 │   │   │   ├── instructions.ts
 │   │   │   ├── l10n.ts
 │   │   │   ├── late-turn.ts
+│   │   │   ├── learn-skill-ui.ts
+│   │   │   ├── learn-skill.ts
 │   │   │   ├── learned-commands.ts
 │   │   │   ├── left-behind-packages.ts
+│   │   │   ├── light-model.ts
 │   │   │   ├── live-output-panel.ts
+│   │   │   ├── log-line.ts
 │   │   │   ├── login.ts
 │   │   │   ├── mcp-add.ts
 │   │   │   ├── mcp-confirm.ts
 │   │   │   ├── mcp-cwd.ts
+│   │   │   ├── mcp-health.ts
 │   │   │   ├── mcp-notice.ts
 │   │   │   ├── mcp-provider.ts
+│   │   │   ├── mcp-sampling.ts
 │   │   │   ├── mcp-scopes.ts
 │   │   │   ├── mcp.ts
 │   │   │   ├── mcpServers.ts
@@ -650,9 +677,14 @@
 │   │   │   ├── sessions-resume.ts
 │   │   │   ├── share-comments-live.ts
 │   │   │   ├── share-comments.ts
+│   │   │   ├── shared-work.ts
+│   │   │   ├── sign-in-ui.ts
+│   │   │   ├── sign-in.ts
 │   │   │   ├── startup-status.ts
 │   │   │   ├── status-contract.ts
 │   │   │   ├── status-data.ts
+│   │   │   ├── store-run.ts
+│   │   │   ├── store-skills.ts
 │   │   │   ├── subagent-failure.ts
 │   │   │   ├── subagent-model-fallback.ts
 │   │   │   ├── subscription-usage.ts
@@ -666,6 +698,7 @@
 │   │   │   ├── time-machine-live.ts
 │   │   │   ├── token-vault.ts
 │   │   │   ├── turn-snapshots.ts
+│   │   │   ├── unfinished-work.ts
 │   │   │   ├── unread-changes.ts
 │   │   │   ├── unread-live.ts
 │   │   │   ├── update-recovery.ts
@@ -683,7 +716,7 @@
 │   │   │   ├── wellbeing-report.ts
 │   │   │   ├── wizard-models.ts
 │   │   │   └── workspace-area.ts
-│   │   │   └── … 198 files in total
+│   │   │   └── … 224 files in total
 │   │   ├── test/
 │   │   │   ├── fixtures/ — Test programs the tests compile and open themselves: computer-test-window.cs is the dedicated window used to test computer control without touching…
 │   │   │   │   ├── computer-test-window.cs
@@ -691,6 +724,7 @@
 │   │   │   ├── account-access.test.ts
 │   │   │   ├── agent-bridge-task.test.ts
 │   │   │   ├── agent-cards.test.ts
+│   │   │   ├── agent-preload.test.ts
 │   │   │   ├── agent-prepare.test.ts
 │   │   │   ├── agent-profiles-live.test.ts
 │   │   │   ├── agent-profiles.test.ts
@@ -700,6 +734,7 @@
 │   │   │   ├── agent-warmup.test.ts
 │   │   │   ├── agents.test.ts
 │   │   │   ├── answer-text.test.ts
+│   │   │   ├── app-connectors.test.ts
 │   │   │   ├── artifacts.test.ts
 │   │   │   ├── ask-permission.test.ts
 │   │   │   ├── askpass.test.ts
@@ -709,13 +744,17 @@
 │   │   │   ├── chat-commands.test.ts
 │   │   │   ├── chat-edits.test.ts
 │   │   │   ├── chat-images.test.ts
+│   │   │   ├── chat-recovery-agent.test.ts
+│   │   │   ├── chat-recovery.test.ts
 │   │   │   ├── chat-style.test.ts
 │   │   │   ├── child-trace.test.ts
 │   │   │   ├── cloud-bundle.test.ts
 │   │   │   ├── cloud-files.test.ts
+│   │   │   ├── cloud-memory.test.ts
 │   │   │   ├── cloud-native.test.ts
 │   │   │   ├── command-output.test.ts
 │   │   │   ├── command-registry.test.ts
+│   │   │   ├── compaction-limit.test.ts
 │   │   │   ├── compare-models.test.ts
 │   │   │   ├── computer-control-live.test.ts
 │   │   │   ├── computer-control.test.ts
@@ -739,18 +778,26 @@
 │   │   │   ├── gentle-models.test.ts
 │   │   │   ├── gentle-review-runtime.test.ts
 │   │   │   ├── gentle-settings.test.ts
+│   │   │   ├── goal-guard.test.ts
+│   │   │   ├── goal-mode.test.ts
+│   │   │   ├── helper-models.test.ts
 │   │   │   ├── image-generation.test.ts
+│   │   │   ├── import-assistants.test.ts
 │   │   │   ├── import-catalog.test.ts
 │   │   │   ├── instruction-proposal.test.ts
 │   │   │   ├── instructions.test.ts
 │   │   │   ├── late-turn.test.ts
+│   │   │   ├── learn-skill.test.ts
 │   │   │   ├── learned-commands.test.ts
 │   │   │   ├── left-behind-packages.test.ts
+│   │   │   ├── light-model.test.ts
+│   │   │   ├── log-line.test.ts
 │   │   │   ├── mcp-add.test.ts
 │   │   │   ├── mcp-command.test.ts
 │   │   │   ├── mcp-confirm.test.ts
 │   │   │   ├── mcp-cwd.test.ts
 │   │   │   ├── mcp-discovered.test.ts
+│   │   │   ├── mcp-health.test.ts
 │   │   │   ├── mcp-notice.test.ts
 │   │   │   ├── mcp-provider.test.ts
 │   │   │   ├── mcp-signin-scope.test.ts
@@ -828,7 +875,10 @@
 │   │   │   ├── sessions-provider.test.ts
 │   │   │   ├── setup-host-no-editor.test.ts
 │   │   │   ├── share-comments.test.ts
+│   │   │   ├── shared-work.test.ts
+│   │   │   ├── sign-in.test.ts
 │   │   │   ├── startup-status.test.ts
+│   │   │   ├── store-skills.test.ts
 │   │   │   ├── subagent-failure.test.ts
 │   │   │   ├── subscription-usage.test.ts
 │   │   │   ├── tasks-rows.test.ts
@@ -836,6 +886,7 @@
 │   │   │   ├── theme-catalog.test.ts
 │   │   │   ├── token-vault.test.ts
 │   │   │   ├── turn-snapshots.test.ts
+│   │   │   ├── unfinished-work.test.ts
 │   │   │   ├── unread-changes.test.ts
 │   │   │   ├── update-intercom-broker.test.ts
 │   │   │   ├── update-memory-engine.test.ts
@@ -851,7 +902,7 @@
 │   │   │   ├── voice-session.test.ts
 │   │   │   ├── wellbeing-report.test.ts
 │   │   │   └── workspace-area.test.ts
-│   │   │   └── … 163 files in total
+│   │   │   └── … 181 files in total
 │   │   ├── package.json
 │   │   ├── package.nls.cs.json
 │   │   ├── package.nls.de.json
@@ -969,7 +1020,7 @@
 │   │   ├── picode-banner.png
 │   │   ├── README.md
 │   │   └── vscodium.svg
-│   └── … and 4 upstream built-in extensions (only picode/ is ours)
+│   └── … and 5 upstream built-in extensions (only picode/ is ours)
 ├── scripts/ · ⬆️ upstream, no breakdown
 ├── src/ — Upstream folder: files are not documented one by one here. These are the 9,400 files of the VS Code editor as they descend from… · ⬆️ upstream, no breakdown
 ├── updates/ — The static documents the editor's updater reads. They are served from this directory by raw.githubusercontent.com; the editor reaches them through…
@@ -1017,6 +1068,7 @@
 ├── package.json
 ├── product.json
 ├── README.md — 🌍 Public face: what PiCode is, downloads and how to build it.
+├── REGISTRO.md — 📜 The dated log of changes in the owner's words; it only grows.
 ├── repomix.config.json — Settings for the repository dump for LLMs.
 ├── SECURITY.md — 🛡️ How to report a vulnerability.
 └── tsfmt.json

@@ -3,9 +3,9 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import { $, addDisposableListener, append, clearNode, EventType } from '../../../../base/browser/dom.js';
-import { StandardMouseEvent } from '../../../../base/browser/mouseEvent.js';
-import { Action, Separator } from '../../../../base/common/actions.js';
+import { $, addDisposableListener, append, EventType, isHTMLElement } from '../../../../base/browser/dom.js';
+import { IMouseEvent } from '../../../../base/browser/mouseEvent.js';
+import { Action, IAction, Separator } from '../../../../base/common/actions.js';
 import { Codicon } from '../../../../base/common/codicons.js';
 import { Emitter } from '../../../../base/common/event.js';
 import { Disposable, DisposableStore, IDisposable, toDisposable } from '../../../../base/common/lifecycle.js';
@@ -15,7 +15,7 @@ import { URI } from '../../../../base/common/uri.js';
 import { localize } from '../../../../nls.js';
 import { IClipboardService } from '../../../../platform/clipboard/common/clipboardService.js';
 import { ICommandService } from '../../../../platform/commands/common/commands.js';
-import { IContextMenuService, IContextViewService } from '../../../../platform/contextview/browser/contextView.js';
+import { IContextViewService } from '../../../../platform/contextview/browser/contextView.js';
 import { containsDragType, extractEditorsAndFilesDropData } from '../../../../platform/dnd/browser/dnd.js';
 import { DataTransfers } from '../../../../base/browser/dnd.js';
 import { IFileService } from '../../../../platform/files/common/files.js';
@@ -23,18 +23,22 @@ import { IInstantiationService } from '../../../../platform/instantiation/common
 import { IStorageService, StorageScope, StorageTarget } from '../../../../platform/storage/common/storage.js';
 import { IWorkspaceContextService, IWorkspaceFolder } from '../../../../platform/workspace/common/workspace.js';
 import { IWorkspaceEditingService } from '../../../services/workspaces/common/workspaceEditing.js';
+import { dropSquarePicture, isSquarePicture, pickSquarePicture } from './picodeSquarePicture.js';
 
-const COLLAPSED_STORAGE_KEY = 'picode.sessions.projectsCollapsed';
 const LOOKS_STORAGE_KEY = 'picode.sessions.projectLooks';
-/** The one project the conversations are narrowed to, per window: it is a view choice, not a folder change. */
-const SELECTED_STORAGE_KEY = 'picode.sessions.selectedProject';
 
 /** How the column names a project: the words and the look it shows. */
 export interface IPicodeProjectRef {
-	readonly uri: string;
+	readonly uri: URI;
+	/** Unlike any other project's: two folders with the same name carry the folder they sit in. */
 	readonly label: string;
-	readonly color?: string;
-	readonly icon: ThemeIcon;
+	readonly color: string;
+	/** The colour it was given, which its card wears too; without one the card is like the rest. */
+	readonly tint: string | undefined;
+	/** The icon it was given; without one its tile shows its initial. */
+	readonly icon: ThemeIcon | undefined;
+	/** Its own picture, which goes before the icon. */
+	readonly image: string | undefined;
 }
 
 /** How a project is shown in the column; nothing here changes the folder or the workspace file. */
@@ -42,6 +46,8 @@ interface IProjectLook {
 	readonly name?: string;
 	readonly color?: string;
 	readonly icon?: string;
+	/** A small square PNG, as a data address. */
+	readonly image?: string;
 }
 
 /** Colours that read on dark and light themes alike. */
@@ -54,39 +60,40 @@ const PROJECT_ICONS: readonly ThemeIcon[] = [
 	Codicon.code, Codicon.heart, Codicon.star, Codicon.flame, Codicon.cloud, Codicon.shield, Codicon.robot,
 ];
 
+/** The colour of a project nobody gave one: always the same for the same name. */
+function colorOf(name: string): string {
+	let sum = 0;
+	for (let i = 0; i < name.length; i++) {
+		sum = (sum * 31 + name.charCodeAt(i)) >>> 0;
+	}
+	return PROJECT_COLORS[sum % PROJECT_COLORS.length];
+}
+
+function iconOf(look: IProjectLook): ThemeIcon | undefined {
+	return PROJECT_ICONS.find(candidate => candidate.id === look.icon);
+}
+
 /**
- * The open projects, on top of the Agent layout's sessions column.
+ * The open projects of the Agent layout's sessions column.
  *
- * The same folders the Explorer shows as the workspace's roots, so the column says what the chat is
- * working on without opening the Explorer: each folder is a row that reveals it, opens a terminal in
- * it or leaves the workspace, and new ones come in from the "+" button or by dropping folders on the
- * section. Adding a second folder to a folder window turns it into a workspace, as in the Explorer.
+ * The same folders the Explorer shows as the workspace's roots. Each one is a card over its own
+ * conversations and a place a new session can start in; its menu reveals it, opens a terminal in it,
+ * changes its name, picture, colour and icon or takes it out of the workspace. New ones come in from the "New
+ * session" menu or by dropping folders on the column. Adding a second folder to a folder window turns
+ * it into a workspace, as in the Explorer.
  */
 export class PicodeAgentProjects extends Disposable {
 
-	private readonly _onDidChangeHeight = this._register(new Emitter<void>());
-	/** The section grew or shrank (a folder came or went, or it was folded): the list below re-lays out. */
-	readonly onDidChangeHeight = this._onDidChangeHeight.event;
-
-	private readonly rowDisposables = this._register(new DisposableStore());
-	private readonly _onDidSelectProject = this._register(new Emitter<IPicodeProjectRef | undefined>());
-	/** A project was picked to narrow the conversations to, or `undefined` to show them all again. */
-	readonly onDidSelectProject = this._onDidSelectProject.event;
-	private readonly element: HTMLElement;
-	private readonly list: HTMLElement;
-	private readonly count: HTMLElement;
-	private collapsed: boolean;
-	/** The folder the conversations are narrowed to; `undefined` while they are all shown. */
-	private selected: string | undefined;
-	/** The row that shows every project again, there whenever one is picked. */
-	private allRow: HTMLElement | undefined;
+	private readonly _onDidChange = this._register(new Emitter<void>());
+	/** A project came or went, moved, or was given another name or look. */
+	readonly onDidChange = this._onDidChange.event;
 
 	constructor(
-		container: HTMLElement,
+		/** Where folders can be dropped to join the workspace. */
+		private readonly element: HTMLElement,
 		@IWorkspaceContextService private readonly workspaceService: IWorkspaceContextService,
 		@IWorkspaceEditingService private readonly workspaceEditingService: IWorkspaceEditingService,
 		@ICommandService private readonly commandService: ICommandService,
-		@IContextMenuService private readonly contextMenuService: IContextMenuService,
 		@IStorageService private readonly storageService: IStorageService,
 		@IFileService private readonly fileService: IFileService,
 		@IClipboardService private readonly clipboardService: IClipboardService,
@@ -94,41 +101,72 @@ export class PicodeAgentProjects extends Disposable {
 		@IContextViewService private readonly contextViewService: IContextViewService,
 	) {
 		super();
-		// Per window: the fold is how this column is set up now, and the profile value is only its first start.
-		this.collapsed = this.storageService.getBoolean(COLLAPSED_STORAGE_KEY, StorageScope.WORKSPACE,
-			this.storageService.getBoolean(COLLAPSED_STORAGE_KEY, StorageScope.PROFILE, false));
-		this.selected = this.storageService.get(SELECTED_STORAGE_KEY, StorageScope.WORKSPACE) || undefined;
-
-		this.element = append(container, $('.picode-projects'));
-		const header = append(this.element, $('.picode-projects-header'));
-		const toggle = append(header, $('button.picode-projects-toggle', { type: 'button' }));
-		const chevron = append(toggle, $('span.picode-projects-chevron'));
-		append(toggle, $('span.picode-projects-title')).textContent = localize('picode.sessions.projects', "Projects");
-		this.count = append(toggle, $('span.picode-projects-count'));
-		const add = append(header, $(`button.picode-projects-add${ThemeIcon.asCSSSelector(Codicon.add)}`, { type: 'button' }));
-		add.title = localize('picode.sessions.addProject', "Add a project to this workspace");
-		add.setAttribute('aria-label', add.title);
-		this.list = append(this.element, $('.picode-projects-list'));
-
-		const paintCollapsed = () => {
-			this.element.classList.toggle('collapsed', this.collapsed);
-			chevron.className = `picode-projects-chevron ${ThemeIcon.asClassName(this.collapsed ? Codicon.chevronRight : Codicon.chevronDown)}`;
-			toggle.setAttribute('aria-expanded', String(!this.collapsed));
-		};
-		paintCollapsed();
-		this._register(addDisposableListener(toggle, EventType.CLICK, () => {
-			this.collapsed = !this.collapsed;
-			this.storageService.store(COLLAPSED_STORAGE_KEY, this.collapsed, StorageScope.WORKSPACE, StorageTarget.MACHINE);
-			paintCollapsed();
-			this._onDidChangeHeight.fire();
-		}));
-		this._register(addDisposableListener(add, EventType.CLICK, () => void this.addProject()));
-
 		this.registerDrop();
-		this.render();
-		this._register(this.workspaceService.onDidChangeWorkspaceFolders(() => this.render()));
-		this._register(this.workspaceService.onDidChangeWorkbenchState(() => this.render()));
-		this._register(this.storageService.onDidChangeValue(StorageScope.PROFILE, LOOKS_STORAGE_KEY, this._store)(() => this.render()));
+		this._register(this.workspaceService.onDidChangeWorkspaceFolders(() => this._onDidChange.fire()));
+		this._register(this.workspaceService.onDidChangeWorkbenchState(() => this._onDidChange.fire()));
+		this._register(this.storageService.onDidChangeValue(StorageScope.PROFILE, LOOKS_STORAGE_KEY, this._store)(() => this._onDidChange.fire()));
+	}
+
+	/** The open projects, in the workspace's order. */
+	get projects(): readonly IPicodeProjectRef[] {
+		const folders = this.workspaceService.getWorkspace().folders;
+		const named = folders.map(folder => ({ folder, look: this.lookOf(folder.uri) })).map(({ folder, look }) => ({ folder, look, name: look.name || folder.name }));
+		const taken = new Set<string>();
+		return named.map(({ folder, look, name }) => {
+			let label = named.filter(other => other.name === name).length > 1 ? `${name} · ${basename(dirname(folder.uri))}` : name;
+			while (taken.has(label)) {
+				label += ' ·';
+			}
+			taken.add(label);
+			return {
+				uri: folder.uri,
+				label,
+				color: look.color ?? colorOf(folder.name),
+				tint: look.color,
+				icon: iconOf(look),
+				image: isSquarePicture(look.image) ? look.image : undefined,
+			};
+		});
+	}
+
+	/** The project's tile: its picture, its icon, or its initial, on its colour. */
+	renderTile(container: HTMLElement, project: Omit<IPicodeProjectRef, 'uri' | 'tint'>): void {
+		const tile = append(container, $('span.picode-project-tile', { 'aria-hidden': 'true' }));
+		tile.style.setProperty('--picode-project-color', project.color);
+		if (project.image) {
+			tile.classList.add('picture');
+			append(tile, $('img', { alt: '', draggable: 'false' }) as HTMLImageElement).src = project.image;
+		} else if (project.icon) {
+			append(tile, $(`span${ThemeIcon.asCSSSelector(project.icon)}`));
+		} else {
+			tile.textContent = (Array.from(project.label)[0] ?? '').toLocaleUpperCase();
+		}
+	}
+
+	/** What can be done with a project. */
+	actionsFor(project: IPicodeProjectRef, anchor: HTMLElement | IMouseEvent): IAction[] {
+		const folders = this.workspaceService.getWorkspace().folders;
+		const index = folders.findIndex(folder => folder.uri.toString() === project.uri.toString());
+		const folder = folders[index];
+		if (!folder) {
+			return [];
+		}
+		return [
+			new Action('picode.projects.reveal', localize('picode.sessions.projectReveal', "Show in Explorer"), undefined, true, () => this.commandService.executeCommand('revealInExplorer', folder.uri)),
+			new Action('picode.projects.terminal', localize('picode.sessions.projectTerminal', "Open in Terminal"), undefined, true, () => this.commandService.executeCommand('openInIntegratedTerminal', folder.uri)),
+			new Action('picode.projects.copy', localize('picode.sessions.projectCopyPath', "Copy Path"), undefined, true, () => this.clipboardService.writeText(folder.uri.fsPath)),
+			new Separator(),
+			new Action('picode.projects.customize', localize('picode.sessions.projectCustomize', "Customize…"), undefined, true, async () => this.customize(project, anchor)),
+			new Action('picode.projects.up', localize('picode.sessions.projectMoveUp', "Move Up"), undefined, index > 0, () => this.move(index, -1)),
+			new Action('picode.projects.down', localize('picode.sessions.projectMoveDown', "Move Down"), undefined, index < folders.length - 1, () => this.move(index, 1)),
+			new Separator(),
+			new Action('picode.projects.remove', localize('picode.sessions.projectRemove', "Remove from Workspace"), undefined, true, () => this.workspaceEditingService.removeFolders([folder.uri])),
+		];
+	}
+
+	/** Asks for a folder and adds it; with nothing open, opens it. */
+	add(): Promise<unknown> {
+		return this.commandService.executeCommand(this.workspaceService.getWorkspace().folders.length === 0 ? 'workbench.action.files.openFolder' : 'addRootFolder');
 	}
 
 	private looks(): Record<string, IProjectLook> {
@@ -142,65 +180,6 @@ export class PicodeAgentProjects extends Disposable {
 
 	private lookOf(uri: URI): IProjectLook {
 		return this.looks()[uri.toString()] ?? {};
-	}
-
-	/** How this project reads in the column: the name and look it was given, or its folder's own. */
-	private refOf(folder: IWorkspaceFolder): IPicodeProjectRef {
-		const look = this.lookOf(folder.uri);
-		return {
-			uri: folder.uri.toString(),
-			label: look.name || folder.name,
-			color: look.color,
-			icon: PROJECT_ICONS.find(candidate => candidate.id === look.icon) ?? Codicon.folder,
-		};
-	}
-
-	/** The project the conversations are narrowed to, if it is still one of the workspace's folders. */
-	get selectedProject(): IPicodeProjectRef | undefined {
-		if (this.selected === undefined) {
-			return undefined;
-		}
-		const folder = this.workspaceService.getWorkspace().folders.find(candidate => candidate.uri.toString() === this.selected);
-		return folder === undefined ? undefined : this.refOf(folder);
-	}
-
-	/**
-	 * Narrows the conversations to one project, or shows them all again with `undefined`. The same
-	 * project picked twice clears the filter, so a click is never a one-way trip.
-	 */
-	select(uri: string | undefined): void {
-		const next = uri !== undefined && uri === this.selected ? undefined : uri;
-		if (next === this.selected) {
-			return;
-		}
-		this.selected = next;
-		if (next === undefined) {
-			this.storageService.remove(SELECTED_STORAGE_KEY, StorageScope.WORKSPACE);
-		} else {
-			this.storageService.store(SELECTED_STORAGE_KEY, next, StorageScope.WORKSPACE, StorageTarget.MACHINE);
-		}
-		// Only the marks move: the rows are not rebuilt, so a row that opened its window stays where it is.
-		this.paintSelected();
-		this._onDidChangeHeight.fire();
-		const folder = this.workspaceService.getWorkspace().folders.find(candidate => candidate.uri.toString() === next);
-		this._onDidSelectProject.fire(folder === undefined ? undefined : this.refOf(folder));
-	}
-
-	/** The picked project wears the accent, and the way back sits on top of the list it narrows. */
-	private paintSelected(): void {
-		if (this.allRow) {
-			this.allRow.hidden = this.selected === undefined;
-		}
-		for (const child of Array.from(this.list.children)) {
-			const row = child as HTMLElement;
-			const uri = row.dataset.uri;
-			if (uri === undefined) {
-				continue;
-			}
-			const chosen = uri === this.selected;
-			row.classList.toggle('selected', chosen);
-			row.setAttribute('aria-pressed', String(chosen));
-		}
 	}
 
 	private setLook(uri: URI, change: IProjectLook): void {
@@ -217,124 +196,6 @@ export class PicodeAgentProjects extends Disposable {
 			all[uri.toString()] = next;
 		}
 		this.storageService.store(LOOKS_STORAGE_KEY, JSON.stringify(all), StorageScope.PROFILE, StorageTarget.USER);
-	}
-
-	private render(): void {
-		this.rowDisposables.clear();
-		clearNode(this.list);
-		const folders = this.workspaceService.getWorkspace().folders;
-		this.count.textContent = folders.length > 0 ? String(folders.length) : '';
-		this.allRow = undefined;
-
-		// A folder that left the workspace takes its filter with it, so the list is never narrowed to nothing.
-		if (this.selected !== undefined && !folders.some(folder => folder.uri.toString() === this.selected)) {
-			this.selected = undefined;
-			this.storageService.remove(SELECTED_STORAGE_KEY, StorageScope.WORKSPACE);
-			this._onDidSelectProject.fire(undefined);
-		}
-
-		if (folders.length === 0) {
-			const empty = append(this.list, $('button.picode-projects-row.empty', { type: 'button' }));
-			append(empty, $(`span.picode-projects-icon${ThemeIcon.asCSSSelector(Codicon.folderOpened)}`));
-			append(empty, $('span.picode-projects-name')).textContent = localize('picode.sessions.openFolder', "Open a folder");
-			this.rowDisposables.add(addDisposableListener(empty, EventType.CLICK, () => void this.commandService.executeCommand('workbench.action.files.openFolder')));
-		}
-
-		// Two folders with the same name are told apart by the folder they sit in.
-		const names = new Map<string, number>();
-		for (const folder of folders) {
-			names.set(folder.name, (names.get(folder.name) ?? 0) + 1);
-		}
-		// The way back, at the top of the list the picked project narrows: shown only while one is picked.
-		if (folders.length > 0) {
-			const all = append(this.list, $('button.picode-projects-row.all-projects', { type: 'button' }));
-			append(all, $(`span.picode-projects-icon${ThemeIcon.asCSSSelector(Codicon.listFlat)}`));
-			append(all, $('span.picode-projects-name')).textContent = localize('picode.sessions.allProjects', "All projects");
-			this.rowDisposables.add(addDisposableListener(all, EventType.CLICK, () => this.select(undefined)));
-			this.allRow = all;
-		}
-		folders.forEach((folder, index) => this.renderRow(folder, index, folders.length, (names.get(folder.name) ?? 0) > 1));
-		this.paintSelected();
-		this._onDidChangeHeight.fire();
-	}
-
-	private renderRow(folder: IWorkspaceFolder, index: number, count: number, showParent: boolean): void {
-		const look = this.lookOf(folder.uri);
-		const label = look.name || folder.name;
-		const uri = folder.uri.toString();
-		const row = append(this.list, $('.picode-projects-row', { role: 'button', tabIndex: 0 }));
-		row.dataset.uri = uri;
-		row.setAttribute('aria-label', label);
-		if (look.color) {
-			row.style.setProperty('--picode-project-color', look.color);
-			row.classList.add('colored');
-		}
-		const icon = PROJECT_ICONS.find(candidate => candidate.id === look.icon) ?? Codicon.folder;
-		append(row, $(`span.picode-projects-icon${ThemeIcon.asCSSSelector(icon)}`));
-		append(row, $('span.picode-projects-name')).textContent = label;
-		if (look.name && look.name !== folder.name) {
-			row.title = folder.name;
-		}
-		if (showParent) {
-			append(row, $('span.picode-projects-parent')).textContent = basename(dirname(folder.uri));
-		}
-
-		const actions = append(row, $('.picode-projects-row-actions'));
-		const rowAction = (icon: ThemeIcon, label: string, run: () => unknown) => {
-			const button = append(actions, $(`button.picode-projects-row-action${ThemeIcon.asCSSSelector(icon)}`, { type: 'button' }));
-			button.title = label;
-			button.setAttribute('aria-label', label);
-			this.rowDisposables.add(addDisposableListener(button, EventType.CLICK, e => {
-				e.stopPropagation();
-				void run();
-			}));
-		};
-		rowAction(Codicon.folderOpened, localize('picode.sessions.projectReveal', "Show in Explorer"), () => this.reveal(folder.uri));
-		rowAction(Codicon.terminal, localize('picode.sessions.projectTerminal', "Open in Terminal"), () => this.openTerminal(folder.uri));
-		rowAction(Codicon.close, localize('picode.sessions.projectRemove', "Remove from Workspace"), () => this.remove(folder.uri));
-
-		// A click picks the project the conversations are narrowed to; picking it again shows them all.
-		this.rowDisposables.add(addDisposableListener(row, EventType.CLICK, (e: MouseEvent) => {
-			// The second click of a double click belongs to the window that opens, not to the filter.
-			if (e.detail <= 1) {
-				this.select(uri);
-			}
-		}));
-		this.rowDisposables.add(addDisposableListener(row, EventType.DBLCLICK, e => {
-			e.preventDefault();
-			this.customize(folder, row);
-		}));
-		this.rowDisposables.add(addDisposableListener(row, EventType.KEY_DOWN, (e: KeyboardEvent) => {
-			if (e.key === 'Enter' || e.key === ' ') {
-				e.preventDefault();
-				this.select(uri);
-			} else if (e.key === 'F2') {
-				e.preventDefault();
-				this.customize(folder, row);
-			} else if (e.key === 'Delete') {
-				e.preventDefault();
-				void this.remove(folder.uri);
-			}
-		}));
-		this.rowDisposables.add(addDisposableListener(row, EventType.CONTEXT_MENU, (e: MouseEvent) => {
-			e.preventDefault();
-			const event = new StandardMouseEvent(row.ownerDocument.defaultView!, e);
-			this.contextMenuService.showContextMenu({
-				getAnchor: () => event,
-				getActions: () => [
-					new Action('picode.projects.reveal', localize('picode.sessions.projectReveal', "Show in Explorer"), undefined, true, () => this.reveal(folder.uri)),
-					new Action('picode.projects.terminal', localize('picode.sessions.projectTerminal', "Open in Terminal"), undefined, true, () => this.openTerminal(folder.uri)),
-					new Action('picode.projects.copy', localize('picode.sessions.projectCopyPath', "Copy Path"), undefined, true, () => this.clipboardService.writeText(folder.uri.fsPath)),
-					new Separator(),
-					new Action('picode.projects.customize', localize('picode.sessions.projectCustomize', "Customize…"), undefined, true, async () => this.customize(folder, row)),
-					new Action('picode.projects.up', localize('picode.sessions.projectMoveUp', "Move Up"), undefined, index > 0, () => this.move(index, -1)),
-					new Action('picode.projects.down', localize('picode.sessions.projectMoveDown', "Move Down"), undefined, index < count - 1, () => this.move(index, 1)),
-					new Separator(),
-					new Action('picode.projects.add', localize('picode.sessions.addProjectShort', "Add Project…"), undefined, true, () => this.addProject()),
-					new Action('picode.projects.remove', localize('picode.sessions.projectRemove', "Remove from Workspace"), undefined, true, () => this.remove(folder.uri)),
-				],
-			});
-		}));
 	}
 
 	/** Folders dragged from the system or the Explorer join the workspace when dropped on the section. */
@@ -402,10 +263,17 @@ export class PicodeAgentProjects extends Disposable {
 		await this.workspaceEditingService.updateFolders(0, folders.length, folders);
 	}
 
-	/** A small window beside the row: the name shown here, a colour and an icon. */
-	private customize(folder: IWorkspaceFolder, anchor: HTMLElement): void {
+	/** A window beside the project's card: the name shown here, a picture, or an icon and a colour. */
+	customize(project: IPicodeProjectRef, anchor: HTMLElement | IMouseEvent): void {
+		const folder = this.workspaceService.getWorkspace().folders.find(candidate => candidate.uri.toString() === project.uri.toString());
+		if (!folder) {
+			return;
+		}
+		// Every change draws the list again, and the card it opened from with it: the place stays.
+		const box = isHTMLElement(anchor) ? anchor.getBoundingClientRect() : undefined;
+		const at = box ? { x: box.left, y: box.top, width: box.width, height: box.height } : { x: (anchor as IMouseEvent).posx, y: (anchor as IMouseEvent).posy };
 		this.contextViewService.showContextView({
-			getAnchor: () => anchor,
+			getAnchor: () => at,
 			render: container => this.renderCustomizer(container, folder),
 		});
 	}
@@ -418,27 +286,37 @@ export class PicodeAgentProjects extends Disposable {
 
 		append(panel, $('.picode-projects-customizer-title')).textContent = localize('picode.sessions.projectCustomizeTitle', "Customize project");
 
-		const preview = append(panel, $('.picode-projects-customizer-preview'));
-		const previewIcon = append(preview, $('span'));
-		const previewName = append(preview, $('span.picode-projects-name'));
 		let color = look.color;
-		let icon = PROJECT_ICONS.find(candidate => candidate.id === look.icon) ?? Codicon.folder;
+		let icon = iconOf(look);
+		let image = isSquarePicture(look.image) ? look.image : undefined;
 
-		append(panel, $('label.picode-projects-customizer-label')).textContent = localize('picode.sessions.projectName', "Name");
-		const input = append(panel, $('input.picode-projects-customizer-input', { type: 'text', spellcheck: 'false' })) as HTMLInputElement;
+		// How it looks and its name, as they will be on the card; the picture is one click away.
+		const head = append(panel, $('.picode-projects-customizer-head'));
+		const preview = append(head, $('button.picode-projects-customizer-preview', { type: 'button' }));
+		preview.title = localize('picodePm.pickImage', "Choose a picture");
+		preview.setAttribute('aria-label', preview.title);
+		const previewTile = append(preview, $('span.tile'));
+		append(preview, $(`span.edit${ThemeIcon.asCSSSelector(Codicon.edit)}`));
+		const named = append(head, $('label.picode-projects-customizer-named'));
+		append(named, $('span.picode-projects-customizer-label')).textContent = localize('picode.sessions.projectName', "Name");
+		const input = append(named, $('input.picode-projects-customizer-input', { type: 'text', spellcheck: 'false' })) as HTMLInputElement;
 		input.value = look.name ?? folder.name;
 		input.placeholder = folder.name;
 
-		const paintPreview = () => {
-			previewIcon.className = ThemeIcon.asClassName(icon);
-			previewIcon.style.color = color ?? '';
-			previewName.textContent = input.value.trim() || folder.name;
+		const paint = () => {
+			previewTile.replaceChildren();
+			this.renderTile(previewTile, { label: input.value.trim() || folder.name, color: color ?? colorOf(folder.name), icon, image });
+			swatchButtons.forEach(button => button.classList.toggle('selected', (button.dataset.color || undefined) === color));
+			iconButtons.forEach(button => button.classList.toggle('selected', !image && button.dataset.icon === (icon?.id ?? '')));
+			initial.textContent = (Array.from(input.value.trim() || folder.name)[0] ?? '').toLocaleUpperCase();
+			remove.hidden = !image;
+			panel.style.setProperty('--picode-project-tint', color ?? 'var(--vscode-focusBorder)');
 		};
 		const commitName = () => {
 			const name = input.value.trim();
 			this.setLook(folder.uri, { name: name && name !== folder.name ? name : undefined });
 		};
-		store.add(addDisposableListener(input, EventType.INPUT, paintPreview));
+		store.add(addDisposableListener(input, EventType.INPUT, paint));
 		store.add(addDisposableListener(input, EventType.KEY_DOWN, (e: KeyboardEvent) => {
 			if (e.key === 'Enter') {
 				e.preventDefault();
@@ -447,10 +325,80 @@ export class PicodeAgentProjects extends Disposable {
 			}
 		}));
 
-		append(panel, $('label.picode-projects-customizer-label')).textContent = localize('picode.sessions.projectColor', "Colour");
+		const setImage = (value: string | undefined) => {
+			image = value;
+			this.setLook(folder.uri, { image: value });
+			if (!store.isDisposed) {
+				paint();
+			}
+		};
+		const take = async (picture: Promise<string | undefined>) => {
+			const value = await picture;
+			if (value) {
+				setImage(value);
+			}
+		};
+		const pick = () => take(this.instantiationService.invokeFunction(accessor => pickSquarePicture(accessor, true)));
+		store.add(addDisposableListener(preview, EventType.CLICK, pick));
+		const picture = append(panel, $('.picode-projects-customizer-picture'));
+		const choose = append(picture, $('button.choose', { type: 'button' }));
+		append(choose, $(`span${ThemeIcon.asCSSSelector(Codicon.fileMedia)}`));
+		append(choose, $('span')).textContent = localize('picodePm.uploadImage', "Use a picture…");
+		choose.title = localize('picodePm.uploadImageHint', "PNG, JPG, WebP, GIF or SVG");
+		store.add(addDisposableListener(choose, EventType.CLICK, pick));
+		const remove = append(picture, $('button.remove', { type: 'button' }));
+		remove.textContent = localize('picodePm.removeImage', "Remove the picture");
+		store.add(addDisposableListener(remove, EventType.CLICK, () => {
+			setImage(undefined);
+			choose.focus();
+		}));
+
+		// A picture dropped anywhere on the window is the same as choosing it.
+		store.add(addDisposableListener(panel, EventType.DRAG_OVER, (e: DragEvent) => {
+			if (e.dataTransfer?.types.includes('Files')) {
+				e.preventDefault();
+				e.stopPropagation();
+				e.dataTransfer.dropEffect = 'copy';
+				panel.classList.add('dropping');
+			}
+		}));
+		store.add(addDisposableListener(panel, EventType.DRAG_LEAVE, (e: DragEvent) => {
+			if (!panel.contains(e.relatedTarget as Node | null)) {
+				panel.classList.remove('dropping');
+			}
+		}));
+		store.add(addDisposableListener(panel, EventType.DROP, (e: DragEvent) => {
+			panel.classList.remove('dropping');
+			const file = e.dataTransfer?.files[0];
+			if (file) {
+				e.preventDefault();
+				e.stopPropagation();
+				void take(this.instantiationService.invokeFunction(accessor => dropSquarePicture(accessor, file, true)));
+			}
+		}));
+
+		append(panel, $('.picode-projects-customizer-label')).textContent = localize('picode.sessions.projectIcon', "Icon");
+		const icons = append(panel, $('.picode-projects-customizer-icons'));
+		const iconButtons: HTMLElement[] = [];
+		const iconButton = (candidate: ThemeIcon | undefined): HTMLElement => {
+			const button = append(icons, $(`button.picode-projects-icon-choice${candidate ? ThemeIcon.asCSSSelector(candidate) : '.initial'}`, { type: 'button' }));
+			button.dataset.icon = candidate?.id ?? '';
+			iconButtons.push(button);
+			store.add(addDisposableListener(button, EventType.CLICK, () => {
+				icon = candidate;
+				image = undefined;
+				this.setLook(folder.uri, { icon: candidate?.id, image: undefined });
+				paint();
+			}));
+			return button;
+		};
+		const initial = iconButton(undefined);
+		initial.title = localize('picode.sessions.projectInitial', "First letter of its name");
+		PROJECT_ICONS.forEach(iconButton);
+
+		append(panel, $('.picode-projects-customizer-label')).textContent = localize('picode.sessions.projectColor', "Colour");
 		const swatches = append(panel, $('.picode-projects-customizer-swatches'));
 		const swatchButtons: HTMLElement[] = [];
-		const paintSwatches = () => swatchButtons.forEach(button => button.classList.toggle('selected', (button.dataset.color || undefined) === color));
 		for (const value of [undefined, ...PROJECT_COLORS]) {
 			const button = append(swatches, $('button.picode-projects-swatch', { type: 'button' }));
 			button.dataset.color = value ?? '';
@@ -464,24 +412,7 @@ export class PicodeAgentProjects extends Disposable {
 			store.add(addDisposableListener(button, EventType.CLICK, () => {
 				color = value;
 				this.setLook(folder.uri, { color: value });
-				paintSwatches();
-				paintPreview();
-			}));
-		}
-
-		append(panel, $('label.picode-projects-customizer-label')).textContent = localize('picode.sessions.projectIcon', "Icon");
-		const icons = append(panel, $('.picode-projects-customizer-icons'));
-		const iconButtons: HTMLElement[] = [];
-		const paintIcons = () => iconButtons.forEach(button => button.classList.toggle('selected', button.dataset.icon === icon.id));
-		for (const candidate of PROJECT_ICONS) {
-			const button = append(icons, $(`button.picode-projects-icon-choice${ThemeIcon.asCSSSelector(candidate)}`, { type: 'button' }));
-			button.dataset.icon = candidate.id;
-			iconButtons.push(button);
-			store.add(addDisposableListener(button, EventType.CLICK, () => {
-				icon = candidate;
-				this.setLook(folder.uri, { icon: candidate.id === Codicon.folder.id ? undefined : candidate.id });
-				paintIcons();
-				paintPreview();
+				paint();
 			}));
 		}
 
@@ -516,9 +447,7 @@ export class PicodeAgentProjects extends Disposable {
 			}
 		}));
 
-		paintSwatches();
-		paintIcons();
-		paintPreview();
+		paint();
 		store.add(toDisposable(() => panel.remove()));
 		const focus = setTimeout(() => {
 			input.focus();
@@ -526,22 +455,5 @@ export class PicodeAgentProjects extends Disposable {
 		}, 0);
 		store.add(toDisposable(() => clearTimeout(focus)));
 		return store;
-	}
-
-
-	private addProject(): Promise<unknown> {
-		return this.commandService.executeCommand('addRootFolder');
-	}
-
-	private reveal(uri: URI): Promise<unknown> {
-		return this.commandService.executeCommand('revealInExplorer', uri);
-	}
-
-	private openTerminal(uri: URI): Promise<unknown> {
-		return this.commandService.executeCommand('openInIntegratedTerminal', uri);
-	}
-
-	private remove(uri: URI): Promise<void> {
-		return this.workspaceEditingService.removeFolders([uri]);
 	}
 }

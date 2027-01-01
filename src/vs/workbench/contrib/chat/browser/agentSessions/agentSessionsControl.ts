@@ -13,7 +13,7 @@ import { StandardKeyboardEvent } from '../../../../../base/browser/keyboardEvent
 import { KeyCode } from '../../../../../base/common/keyCodes.js';
 import { localize } from '../../../../../nls.js';
 import { AgentSessionSection, getAgentSessionPullRequestContextValue, IAgentSession, IAgentSessionSection, IAgentSessionsModel, IMarshalledAgentSessionContext, isAgentSession, isAgentSessionSection, isAgentSessionShowLess, isAgentSessionShowMore } from './agentSessionsModel.js';
-import { AgentSessionListItem, AgentSessionRenderer, AgentSessionsAccessibilityProvider, AgentSessionsCompressionDelegate, AgentSessionsDataSource, AgentSessionsDragAndDrop, AgentSessionsIdentityProvider, AgentSessionsKeyboardNavigationLabelProvider, AgentSessionsListDelegate, AgentSessionSectionRenderer, AgentSessionSectionLabels, AgentSessionShowLessRenderer, AgentSessionShowMoreRenderer, AgentSessionsSorter, getRepositoryName, IAgentSessionsFilter } from './agentSessionsViewer.js';
+import { AgentSessionListItem, AgentSessionRenderer, AgentSessionsAccessibilityProvider, AgentSessionsCompressionDelegate, AgentSessionsDataSource, AgentSessionsDragAndDrop, AgentSessionsIdentityProvider, AgentSessionsKeyboardNavigationLabelProvider, AgentSessionsListDelegate, AgentSessionSectionRenderer, AgentSessionSectionLabels, AgentSessionShowLessRenderer, AgentSessionShowMoreRenderer, AgentSessionsSorter, getRepositoryName, IAgentSessionProjectCards, IAgentSessionsFilter } from './agentSessionsViewer.js';
 import { AgentSessionsGrouping, AgentSessionsSorting } from './agentSessionsFilter.js';
 import { AgentSessionApprovalModel } from './agentSessionApprovalModel.js';
 import { FuzzyScore } from '../../../../../base/common/filters.js';
@@ -59,6 +59,11 @@ export interface IAgentSessionsControlOptions {
 	readonly compactShowMore?: boolean;
 	readonly itemHeight?: number;
 	readonly sectionHeight?: number;
+	/** PiCode: see `IAgentSessionRendererOptions.shortAge`. */
+	readonly shortAge?: boolean;
+
+	/** PiCode: the projects as cards, each with its conversations under it. */
+	readonly projectCards?: IAgentSessionProjectCards;
 
 	/** PiCode: see `IAgentSessionRendererOptions.badgeHover`. */
 	badgeHover?(session: IAgentSession, target: HTMLElement): IDisposable | undefined;
@@ -200,7 +205,12 @@ export class AgentSessionsControl extends Disposable implements IAgentSessionsCo
 
 	private static readonly SECTION_COLLAPSE_STATE_KEY = 'agentSessions.sectionCollapseState';
 
-	private getSavedCollapseState(section: AgentSessionSection): boolean | undefined {
+	/** PiCode: each project folds on its own; the date sections and the archive, as they always did. */
+	private collapseKeyOf(section: IAgentSessionSection): string {
+		return section.section === AgentSessionSection.Repository && this.options.projectCards ? `${section.section}:${section.label}` : section.section;
+	}
+
+	private getSavedCollapseState(section: string): boolean | undefined {
 		const raw = this.storageService.get(AgentSessionsControl.SECTION_COLLAPSE_STATE_KEY, StorageScope.PROFILE);
 		if (raw) {
 			try {
@@ -215,7 +225,7 @@ export class AgentSessionsControl extends Disposable implements IAgentSessionsCo
 		return undefined;
 	}
 
-	private saveSectionCollapseState(section: AgentSessionSection, collapsed: boolean): void {
+	private saveSectionCollapseState(section: string, collapsed: boolean): void {
 		let state: Record<string, boolean> = {};
 		const raw = this.storageService.get(AgentSessionsControl.SECTION_COLLAPSE_STATE_KEY, StorageScope.PROFILE);
 		if (raw) {
@@ -240,7 +250,7 @@ export class AgentSessionsControl extends Disposable implements IAgentSessionsCo
 		const collapseByDefault = (element: unknown) => {
 			if (isAgentSessionSection(element)) {
 				// Check for persisted user preference first
-				const saved = this.getSavedCollapseState(element.section);
+				const saved = this.getSavedCollapseState(this.collapseKeyOf(element));
 				if (saved !== undefined) {
 					return saved;
 				}
@@ -278,12 +288,12 @@ export class AgentSessionsControl extends Disposable implements IAgentSessionsCo
 			pauseSessionUpdates: () => this.pauseUpdates(),
 		}, approvalModel, activeSessionResource));
 		const compact = this.options.compactShowMore;
-		const sessionDataSource = this.sessionsDataSource = this._register(new AgentSessionsDataSource(this.options.filter, sorter, this.options.repositoryGroupLimit));
+		const sessionDataSource = this.sessionsDataSource = this._register(new AgentSessionsDataSource(this.options.filter, sorter, this.options.repositoryGroupLimit, this.options.projectCards));
 		const listDelegate = new AgentSessionsListDelegate(
 			approvalModel,
 			this.options.compactShowMore,
 			() => this.options.itemHeight ?? (this.configurationService.getValue<boolean>(LayoutSettings.MODERN_UI) === true ? AgentSessionsListDelegate.COMPACT_ITEM_HEIGHT : AgentSessionsListDelegate.ITEM_HEIGHT),
-			() => this.options.sectionHeight ?? (this.configurationService.getValue<boolean>(LayoutSettings.MODERN_UI) === true ? AgentSessionsListDelegate.SPACED_SECTION_HEIGHT : AgentSessionsListDelegate.SECTION_HEIGHT),
+			section => (section.section === AgentSessionSection.Repository ? this.options.projectCards?.height : undefined) ?? this.options.sectionHeight ?? (this.configurationService.getValue<boolean>(LayoutSettings.MODERN_UI) === true ? AgentSessionsListDelegate.SPACED_SECTION_HEIGHT : AgentSessionsListDelegate.SECTION_HEIGHT),
 		);
 		const list = this.sessionsList = this._register(this.instantiationService.createInstance(WorkbenchCompressibleAsyncDataTree,
 			'AgentSessionsView',
@@ -292,7 +302,7 @@ export class AgentSessionsControl extends Disposable implements IAgentSessionsCo
 			new AgentSessionsCompressionDelegate(),
 			[
 				sessionRenderer,
-				this.instantiationService.createInstance(AgentSessionSectionRenderer, { hideSectionCount: this.options.hideSectionCount }),
+				this.instantiationService.createInstance(AgentSessionSectionRenderer, { hideSectionCount: this.options.hideSectionCount, projectCards: this.options.projectCards }),
 				new AgentSessionShowMoreRenderer({ compactLabel: this.options.compactShowMore }),
 				new AgentSessionShowLessRenderer(),
 			],
@@ -605,7 +615,7 @@ export class AgentSessionsControl extends Disposable implements IAgentSessionsCo
 			}
 			const element = e.node.element?.element;
 			if (element && isAgentSessionSection(element)) {
-				this.saveSectionCollapseState(element.section, e.node.collapsed);
+				this.saveSectionCollapseState(this.collapseKeyOf(element), e.node.collapsed);
 			}
 		}));
 	}
@@ -700,7 +710,9 @@ export class AgentSessionsControl extends Disposable implements IAgentSessionsCo
 		const menu = this.menuService.createMenu(MenuId.AgentSessionSectionContext, this.contextKeyService.createOverlay(contextOverlay));
 
 		this.contextMenuService.showContextMenu({
-			getActions: () => Separator.join(...menu.getActions({ arg: section, shouldForwardArgs: true }).map(([, actions]) => actions)),
+			getActions: () => Separator.join(
+				section.section === AgentSessionSection.Repository ? this.options.projectCards?.menuActions(section, anchor) ?? [] : [],
+				...menu.getActions({ arg: section, shouldForwardArgs: true }).map(([, actions]) => actions)),
 			getAnchor: () => anchor,
 			getActionsContext: () => this,
 		});
@@ -783,6 +795,13 @@ export class AgentSessionsControl extends Disposable implements IAgentSessionsCo
 					}
 					break;
 				}
+				case AgentSessionSection.Repository: {
+					// PiCode: the tree folds a card that had nothing in it; with its first session it opens.
+					if (this.options.projectCards && child.collapsed && child.element.sessions.length > 0 && !this.getSavedCollapseState(this.collapseKeyOf(child.element))) {
+						this.sessionsList.expand(child.element);
+					}
+					break;
+				}
 				case AgentSessionSection.More: {
 					if (child.collapsed && this.sessionsListFindIsOpen) {
 						this.sessionsList.expand(child.element); // always expand when find is open
@@ -827,6 +846,9 @@ export class AgentSessionsControl extends Disposable implements IAgentSessionsCo
 			this.hasPendingUpdate = false;
 			this.computeRecentRepositoryLabels();
 			await this.sessionsList?.updateChildren();
+			if (this.options.projectCards) {
+				this.updateSectionCollapseStates();
+			}
 
 			this._onDidUpdate.fire();
 			return true;

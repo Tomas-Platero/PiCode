@@ -1,0 +1,159 @@
+:root {
+	--bg: #0b0f19;
+	--fg: #d5dbe3;
+	--accent: #3b9bff;
+	--muted: color-mix(in srgb, var(--fg) 65%, var(--bg));
+	--line: color-mix(in srgb, var(--fg) 16%, var(--bg));
+	--raised: color-mix(in srgb, var(--fg) 8%, var(--bg));
+}
+
+* {
+	box-sizing: border-box;
+}
+
+body {
+	margin: 0;
+	overflow: hidden;
+	background: var(--bg);
+	color: var(--fg);
+	font: 13px "Segoe UI Variable Text", "Segoe UI", sans-serif;
+}
+
+#box {
+	-webkit-app-region: drag;
+	padding: 16px 16px 12px;
+}
+
+textarea,
+select,
+button {
+	-webkit-app-region: no-drag;
+	font: inherit;
+	color: inherit;
+}
+
+.write {
+	display: flex;
+	gap: 12px;
+	align-items: flex-start;
+}
+
+.mark {
+	flex: none;
+	width: 26px;
+	height: 26px;
+	color: #9aa4ae;
+}
+
+.mark .fill {
+	fill: var(--accent);
+	stroke: none;
+}
+
+.mark .line {
+	stroke: var(--accent);
+}
+
+textarea {
+	flex: 1;
+	min-width: 0;
+	max-height: 300px;
+	padding: 1px 0;
+	border: 0;
+	outline: 0;
+	resize: none;
+	background: transparent;
+	font-size: 16px;
+	line-height: 24px;
+}
+
+textarea::placeholder {
+	color: var(--muted);
+}
+
+#error {
+	margin: 8px 0 0 38px;
+	color: #e5484d;
+}
+
+footer {
+	display: flex;
+	gap: 4px;
+	align-items: center;
+	margin-top: 16px;
+	color: var(--muted);
+	font-size: 12px;
+}
+
+.project {
+	display: flex;
+	flex: 1;
+	min-width: 0;
+	align-items: center;
+	gap: 6px;
+}
+
+.project svg {
+	flex: none;
+	width: 16px;
+	height: 16px;
+}
+
+select {
+	min-width: 0;
+	max-width: 100%;
+	padding: 4px;
+	border: 1px solid transparent;
+	border-radius: 6px;
+	background: var(--bg);
+	text-overflow: ellipsis;
+}
+
+select optgroup,
+select option {
+	background: var(--bg);
+	color: var(--fg);
+}
+
+button {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 4px;
+	padding: 4px 8px;
+	border: 0;
+	border-radius: 6px;
+	background: transparent;
+}
+
+button span {
+	margin-right: 2px;
+}
+
+#send {
+	color: var(--fg);
+}
+
+select:hover,
+button:hover:not(:disabled) {
+	background: var(--raised);
+}
+
+select:focus-visible,
+button:focus-visible {
+	outline: 1px solid var(--accent);
+}
+
+button:disabled {
+	opacity: .5;
+}
+
+kbd {
+	padding: 0 5px;
+	border: 1px solid var(--line);
+	border-radius: 4px;
+	background: var(--raised);
+	font: inherit;
+	font-size: 11px;
+	line-height: 16px;
+}

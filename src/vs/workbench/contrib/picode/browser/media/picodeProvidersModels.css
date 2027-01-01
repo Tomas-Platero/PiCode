@@ -1308,6 +1308,42 @@ button.picode-pv-models:focus-visible {
 	background: color-mix(in srgb, var(--vscode-foreground) 3%, var(--vscode-editor-background));
 }
 
+.picode-ap-note {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 10px;
+	margin: 0 0 8px;
+	line-height: 1.4;
+}
+
+.picode-ap-note-text {
+	overflow-wrap: anywhere;
+}
+
+.picode-ap-note-write {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	padding: 2px 6px;
+	border: none;
+	border-radius: 6px;
+	background: transparent;
+	color: var(--vscode-descriptionForeground);
+	font: inherit;
+	cursor: pointer;
+}
+
+.picode-ap-note-write:hover:not(:disabled) {
+	background: var(--vscode-toolbar-hoverBackground);
+	color: var(--vscode-foreground);
+}
+
+.picode-ap-note-write:disabled {
+	cursor: default;
+	opacity: 0.7;
+}
+
 .picode-ap-name {
 	display: flex;
 	align-items: center;

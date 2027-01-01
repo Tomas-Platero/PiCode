@@ -546,7 +546,7 @@ import { pathToFileURL } from 'node:url';
 				const full = path.join(dir, entry.name);
 				if (entry.isDirectory()) {
 					walk(full);
-				} else if (entry.isFile() && entry.name.endsWith('.test.ts') && /(?:^|[\\/])test[\\/]common[\\/]/.test(full)) {
+				} else if (entry.isFile() && entry.name.endsWith('.test.ts') && /(?:^|[\\/])test[\\/](?:common|electron-main)[\\/]|[\\/]electron-main[\\/]test[\\/]/.test(full)) {
 					const content = fs.readFileSync(full, 'utf8');
 					if (/from\s+['"]node:test['"]/.test(content) && !/from\s+['"][^'"]*\/base\/(?!common\/picode)/.test(content)) {
 						files.push(full);
@@ -555,6 +555,9 @@ import { pathToFileURL } from 'node:url';
 			}
 		};
 		walk(contrib);
+		// The start-up modules are plain Node too; only those written for `node:test` are picked up.
+		walk(path.join(root, 'src', 'vs', 'code', 'electron-main', 'test'));
+		walk(path.join(root, 'src', 'vs', 'platform', 'browserView', 'test'));
 		files.sort();
 		let failed = false;
 		for (const full of files) {

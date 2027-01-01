@@ -8,6 +8,7 @@ import { Event, MicrotaskEmitter } from '../../../../base/common/event.js';
 import { createDecorator } from '../../../../platform/instantiation/common/instantiation.js';
 import { getDomNodePagePosition, IDomNodePagePosition } from '../../../../base/browser/dom.js';
 import { CodeWindow } from '../../../../base/browser/window.js';
+import { PICODE_OVERLAYS } from '../../picode/common/picodeOverlays.js';
 
 export enum BrowserOverlayType {
 	Menu = 'menu',
@@ -27,7 +28,8 @@ const OVERLAY_DEFINITIONS: ReadonlyArray<{ className: string; type: BrowserOverl
 	{ className: 'suggest-details-container', type: BrowserOverlayType.Hover },
 	{ className: 'monaco-dialog-modal-block', type: BrowserOverlayType.Dialog },
 	{ className: 'monaco-modal-editor-block', type: BrowserOverlayType.Dialog },
-	{ className: 'picode-browser-signin', type: BrowserOverlayType.Dialog },
+	...PICODE_OVERLAYS.dialog.map(className => ({ className, type: BrowserOverlayType.Dialog })),
+	...PICODE_OVERLAYS.menu.map(className => ({ className, type: BrowserOverlayType.Menu })),
 	{ className: 'notifications-center', type: BrowserOverlayType.Notification },
 	{ className: 'notification-toast-container', type: BrowserOverlayType.Notification },
 	// Context view is very generic, so treat the content as unknown

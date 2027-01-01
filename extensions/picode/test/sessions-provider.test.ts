@@ -342,9 +342,9 @@ test('sessionReplay hands each answer the successful tool results of its turn, f
 	assert.deepStrictEqual(sessionReplay(jsonl), [
 		{ role: 'user', text: 'una imagen' },
 		{ role: 'assistant', text: 'Primera' },
-		{ role: 'assistant', text: 'Hecho', toolResults: [{ toolName: 'generate_image', content: [{ type: 'text', text: 'Image saved to /out/a.jpg' }] }] },
+		{ role: 'assistant', text: 'Hecho', toolResults: [{ toolName: 'generate_image', content: [{ type: 'text', text: 'Image saved to /out/a.jpg' }] }], answers: [0] },
 		{ role: 'user', text: 'otra' },
-		{ role: 'assistant', text: '', toolResults: [{ toolName: 'make_image', content: [{ type: 'image', data: 'AA==', mimeType: 'image/png' }] }] },
+		{ role: 'assistant', text: '', toolResults: [{ toolName: 'make_image', content: [{ type: 'image', data: 'AA==', mimeType: 'image/png' }] }], answers: [1] },
 	]);
 	// The plain turns stay as they were for everything else that reads them.
 	assert.deepStrictEqual(sessionTurns(jsonl).map(turn => turn.text), ['una imagen', 'Primera', 'Hecho', 'otra']);

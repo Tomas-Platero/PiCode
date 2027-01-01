@@ -1,0 +1,162 @@
+/*---------------------------------------------------------------------------------------------
+ *  Copyright (c) PiCode. All rights reserved.
+ *  Licensed under the MIT License. See License.txt in the project root for license information.
+ *--------------------------------------------------------------------------------------------*/
+
+/* The files an answer made: a card each, with what is inside them in small. */
+
+.picode-file-cards {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 8px;
+	margin: 10px 0 4px;
+}
+
+.picode-file-cards:not(:has(.picode-file-card:not(.gone))) {
+	display: none;
+}
+
+.picode-file-card {
+	--picode-file-hue: #2563eb;
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	box-sizing: border-box;
+	width: 100%;
+	max-width: 420px;
+	padding: 8px 12px 8px 8px;
+	border: 1px solid color-mix(in srgb, var(--picode-file-hue) 34%, color-mix(in srgb, var(--vscode-foreground) 12%, transparent));
+	border-radius: 13px;
+	background: linear-gradient(110deg, color-mix(in srgb, var(--picode-file-hue) 20%, transparent), transparent 70%);
+	color: var(--vscode-foreground);
+	font: inherit;
+	text-align: left;
+	cursor: pointer;
+	transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.picode-file-card.gone {
+	display: none;
+}
+
+.picode-file-card.kind-image { --picode-file-hue: #0e7490; }
+.picode-file-card.kind-page { --picode-file-hue: #7c3aed; }
+.picode-file-card.kind-pdf { --picode-file-hue: #dc2626; }
+.picode-file-card.kind-sheet { --picode-file-hue: #16a34a; }
+.picode-file-card.kind-slides { --picode-file-hue: #ea580c; }
+
+.picode-file-card:hover {
+	border-color: color-mix(in srgb, var(--picode-file-hue) 75%, transparent);
+	background-color: color-mix(in srgb, var(--picode-file-hue) 8%, transparent);
+}
+
+.picode-file-card:focus-visible,
+.picode-file-more:focus-visible {
+	outline: 2px solid var(--vscode-focusBorder);
+	outline-offset: 2px;
+}
+
+.picode-file-sheet {
+	flex: none;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	width: 54px;
+	height: 44px;
+	border-radius: 7px;
+	background: #f7f7f8;
+	color: #27272a;
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+	overflow: hidden;
+}
+
+.monaco-workbench .picode-file-sheet > .codicon[class*='codicon-'] {
+	font-size: 22px;
+	color: var(--picode-file-hue);
+}
+
+.picode-file-sheet.picture img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.picode-file-sheet.text {
+	flex-direction: column;
+	align-items: stretch;
+	justify-content: flex-start;
+	gap: 1px;
+	padding: 5px 6px;
+	font-size: 4.5px;
+	line-height: 1.35;
+}
+
+.picode-file-sheet.text strong {
+	color: var(--picode-file-hue);
+	font-size: 6px;
+}
+
+.picode-file-sheet.text > * {
+	overflow: hidden;
+	white-space: nowrap;
+}
+
+.picode-file-names {
+	flex: 1;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 1px;
+}
+
+.picode-file-names strong {
+	overflow: hidden;
+	font-weight: 600;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+.picode-file-detail {
+	color: var(--vscode-descriptionForeground);
+	font-size: 12px;
+}
+
+.picode-file-open {
+	flex: none;
+	padding: 3px 12px;
+	border: 1px solid color-mix(in srgb, var(--vscode-foreground) 18%, transparent);
+	border-radius: 8px;
+	font-size: 12px;
+}
+
+.picode-file-card:hover .picode-file-open {
+	border-color: transparent;
+	background: var(--vscode-button-background);
+	color: var(--vscode-button-foreground);
+}
+
+.picode-file-more {
+	padding: 0 4px;
+	border: none;
+	background: none;
+	color: var(--vscode-textLink-foreground);
+	font: inherit;
+	font-size: 12px;
+	cursor: pointer;
+}
+
+.picode-file-more:hover {
+	text-decoration: underline;
+}
+
+.hc-black .picode-file-card,
+.hc-light .picode-file-card {
+	border-color: var(--vscode-contrastBorder);
+	background: none;
+}
+
+.monaco-reduce-motion .picode-file-card {
+	transition: none;
+}

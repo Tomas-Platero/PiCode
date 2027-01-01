@@ -39,7 +39,7 @@ import { URI } from '../../../../../base/common/uri.js';
 import { AICustomizationManagementEditorInput } from './aiCustomizationManagementEditorInput.js';
 import { aiCustomizationManagementSectionRegistry, IAICustomizationManagementSectionWidget } from './aiCustomizationManagementSectionRegistry.js';
 import { PicodeSettingsNav } from './picodeSettingsNav.js';
-import { normalizeSettingsQuery } from '../../../picode/browser/settings/picodeSettingsData.js';
+import { normalizeSettingsQuery, settingsTarget } from '../../../picode/browser/settings/picodeSettingsData.js';
 import { PicodeSettingsMascot } from '../../../picode/browser/settings/picodeSettingsMascot.js';
 import { IPreferencesService } from '../../../../services/preferences/common/preferences.js';
 import { AICustomizationListWidget } from './aiCustomizationListWidget.js';
@@ -426,7 +426,8 @@ export class AICustomizationManagementEditor extends EditorPane {
 		this.rebuildVisibleSections();
 
 		// Restore selected section from storage, falling back to welcome page
-		const savedSection = this.storageService.get(AI_CUSTOMIZATION_MANAGEMENT_SELECTED_SECTION_KEY, StorageScope.PROFILE);
+		const storedSection = this.storageService.get(AI_CUSTOMIZATION_MANAGEMENT_SELECTED_SECTION_KEY, StorageScope.PROFILE);
+		const savedSection = storedSection && settingsTarget(storedSection).section; // PiCode: a page that moved
 		if (savedSection && this.sections.some(s => s.id === savedSection)) {
 			this.selectedSection = savedSection as AICustomizationManagementSection;
 		} else if (this.sections.some(s => s.id === AICustomizationManagementSection.General)) {
@@ -598,6 +599,17 @@ export class AICustomizationManagementEditor extends EditorPane {
 		nav.setItems(this.sections);
 		this.ensureSectionsListReflectsActiveSection();
 		this.editorDisposables.add(nav.onDidSelect(({ id, query }) => {
+			const page = settingsTarget(id).command;
+			if (page) {
+				// Found by typing "mcp", "packages" or "skills", it opens on those; from the list, at the top.
+				const asked = query ? normalizeSettingsQuery(query) : '';
+				const names = id === AICustomizationManagementSection.McpServers
+					? [{ word: 'mcp', section: id }]
+					: [{ word: localize('plugins', "Packages"), section: id }, { word: localize('skills', "Skills"), section: AICustomizationManagementSection.Skills }];
+				const found = asked.length > 2 ? names.find(name => normalizeSettingsQuery(name.word).startsWith(asked) || asked.includes(normalizeSettingsQuery(name.word))) : undefined;
+				void this.commandService.executeCommand(page.id, ...(found ? settingsTarget(found.section).command?.args ?? [] : []));
+				return;
+			}
 			this.selectSection(id);
 			if (query) {
 				this.highlightMatchingRow(query);
@@ -947,8 +959,8 @@ export class AICustomizationManagementEditor extends EditorPane {
 			}));
 		}
 
-		// Container for Plugins content
-		if (hasSections.has(AICustomizationManagementSection.Plugins)) {
+		// Container for Plugins content, unless a contribution stands in for it (as for MCP above).
+		if (hasSections.has(AICustomizationManagementSection.Plugins) && !aiCustomizationManagementSectionRegistry.has(AICustomizationManagementSection.Plugins)) {
 			this.pluginContentContainer = DOM.append(contentInner, $('.plugin-content-container'));
 			this.pluginListWidget = this.editorDisposables.add(this.instantiationService.createInstance(PluginListWidget));
 			this.pluginContentContainer.appendChild(this.pluginListWidget.element);
@@ -1921,6 +1933,7 @@ export class AICustomizationManagementEditor extends EditorPane {
 		if (!row) {
 			return;
 		}
+		this.contributedSectionWidgets.get(this.selectedSection!)?.revealRow?.(row);
 		row.scrollIntoView({ block: 'center', behavior: 'smooth' });
 		row.classList.remove('picode-row-flash');
 		void row.offsetWidth; // restart the animation when the same row is asked for twice
@@ -2043,6 +2056,8 @@ export class AICustomizationManagementEditor extends EditorPane {
 			container.style.display = visible ? '' : 'none';
 			if (visible) {
 				this.ensureContributedSectionWidget(section);
+			} else {
+				this.contributedSectionWidgets.get(section)?.closePanel?.(false); // PiCode
 			}
 		}
 		if (this.editorContentContainer) {
@@ -2351,7 +2366,14 @@ export class AICustomizationManagementEditor extends EditorPane {
 	/**
 	 * Selects a specific section programmatically.
 	 */
-	public selectSectionById(sectionId: AICustomizationManagementSection, options?: { showMarketplace?: boolean }): void {
+	public selectSectionById(requested: AICustomizationManagementSection, options?: { showMarketplace?: boolean }): void {
+		// PiCode: some pages are now a side panel of another one; their links open it there.
+		const target = settingsTarget(requested);
+		if (target.command) {
+			void this.commandService.executeCommand(target.command.id, ...target.command.args);
+			return;
+		}
+		const sectionId = target.section as AICustomizationManagementSection;
 		const index = this.sections.findIndex(s => s.id === sectionId);
 		if (index >= 0) {
 			// Directly update state and UI, bypassing the early-return guard in selectSection
@@ -2395,6 +2417,10 @@ export class AICustomizationManagementEditor extends EditorPane {
 				} else if (sectionId === AICustomizationManagementSection.Plugins) {
 					this.pluginListWidget?.showBrowseMarketplace();
 				}
+			}
+
+			if (target.panel) {
+				this.contributedSectionWidgets.get(sectionId)?.openPanel?.(target.panel);
 			}
 		}
 	}

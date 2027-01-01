@@ -24,7 +24,7 @@ export type PicodeStatusSectionId = 'environment' | 'context' | 'connectors' | '
 
 const SECTIONS_KEY = 'picode.status.sections';
 
-/** Folded until opened: the MCP list only shows the ones that need the user. */
+/** Folded until opened: Connectors only shows the ones that need the user. */
 const FOLDED_BY_DEFAULT: ReadonlySet<PicodeStatusSectionId> = new Set(['connectors']);
 
 /** The one section with no arrow: where the agent works is always one or two lines. */
@@ -34,7 +34,7 @@ export function sectionLabels(): readonly (readonly [PicodeStatusSectionId, stri
 	return [
 		['environment', localize('picode.overview.environment', "Environment")],
 		['context', localize('picode.overview.context', "Context")],
-		['connectors', localize('picode.overview.connectors', "MCP servers")],
+		['connectors', localize('picode.connectors.title', "Connectors")],
 		['changes', localize('picode.overview.changes', "Changes")],
 		['tasks', localize('picode.overview.tasks', "Tasks")],
 		['github', localize('picodeIssuesGithubTitle', "GitHub issues")],

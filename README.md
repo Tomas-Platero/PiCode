@@ -130,7 +130,7 @@ If you'd like to talk things through first, turn on **Plan** in the chat, or typ
 
 ### 🧠 It remembers how you like things
 
-PiCode keeps the decisions you make along the way, so tomorrow's chat already knows what you agreed on today. If you have preferences, such as the language it should answer in or what to check with you first, write them in *Settings › Instructions*. Or simply say "from now on…" in the chat, and it will offer to remember it for you. For rules that belong to a single project, add an `AGENTS.md` file.
+PiCode keeps the decisions you make along the way, so tomorrow's chat already knows what you agreed on today. If you have preferences, such as the language it should answer in or what to check with you first, write them in *Settings › Your agent › Your instructions*. Or simply say "from now on…" in the chat, and it will offer to remember it for you. For rules that belong to a single project, add an `AGENTS.md` file.
 
 ### 🎚️ You choose the AI behind it
 
@@ -154,7 +154,7 @@ You can use one model for everything, or give each agent its own, with a backup 
 **Around the editor**
 
 - **Everything at a glance.** The Status column shows what changed, what's still running, which tools are connected and which issues are waiting for you.
-- **A home for what the agent makes.** Reports, web pages, pictures, PDFs, spreadsheets, Word documents, video and audio, all opened right inside the Artifacts page.
+- **A home for what the agent makes.** Reports, web pages, pictures, PDFs, spreadsheets, Word documents, video and audio, all opened right inside the Library, with favorites, collections and a search that looks inside your files.
 - **Settings in one place.** Your preferences, your account and your AI share one window with a search box, in five short groups. Every advanced setting is still there when you need it.
 - **Themes you can try on.** Hover over a theme to see how it looks, and install it from Open VSX with a click.
 - **Shortcuts you can look up.** The Keyboard page lists them all, with a search box.

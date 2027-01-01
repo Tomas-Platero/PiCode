@@ -35,7 +35,7 @@ code: the editor Settings tree (`settingsLayout.ts`), what the core declares
 
 | Key | What it's for | Where it is now | Target |
 | --- | --- | --- | --- |
-| `picode.memory.enabled` | Remember decisions and conventions across sessions | **Settings › Chat › Settings** (previously under Extensions) | Chat Settings › *Memory* |
+| `picode.memory.enabled` | Remember decisions and conventions across sessions | **Settings › Chat › Settings** (previously under Extensions) | Settings › *Your agent* › *Memory* |
 | `picode.memory.binary` | Path to another memory engine | Settings › Chat › Settings | Settings (infrastructure) |
 | `picode.updates.check` | Check for updates in the background | **Settings › Chat › Settings** (previously under Extensions) | Chat Settings › *Updates* |
 
@@ -43,7 +43,7 @@ code: the editor Settings tree (`settingsLayout.ts`), what the core declares
 
 | Key | What it's for | Status |
 | --- | --- | --- |
-| `picode.mcp.servers` | Legacy read of servers | **Hidden** (`included: false`). The live store is `<profile>/mcp.json`, written by the *MCP Servers* page |
+| `picode.mcp.servers` | Legacy read of servers | **Hidden** (`included: false`). The live store is `<profile>/mcp.json`, written from *Connectors* |
 | `picode.mcp.enabled` | Legacy switch | **Hidden** (`included: false`) |
 
 They're declared hidden, not deleted: an undeclared key that shows up in `settings.json` produces the

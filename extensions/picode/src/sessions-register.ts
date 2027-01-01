@@ -10,6 +10,8 @@ import { piResumeRequestHandler, transcriptAfterLostFolderQuestion } from './ses
 import { defaultBranchNow, githubRepoNow, onSessionGitChanged, readSessionGitStore, rowGitFor } from './session-git';
 import { restoreListingCache, serializeListingCache, takeListingCacheChange, areaConversationsReport, areaFamilySlugs, conversationsReport, listProjectSessionFiles, listingForPanel, reuseRows, sessionHeader, replayWithNotice, sessionReplay, type PiToolResult } from './sessions-provider';
 import { generatedImagesOf } from './generated-images';
+import { filesBlock } from './agent-cards';
+import { filesByTurn, readTranscript } from './artifacts';
 import { isPhoneOwned, phoneRequestHandler, startPhoneChatSync } from './phone-chat-sync';
 
 /** The generated-image cards of one replayed answer: local files and images inside the results only. */
@@ -227,6 +229,7 @@ export function registerPiSessionsProvider(options: PiSessionsOptions): { fireCh
 			// One still busy with work of its own has not been cut off.
 			const received = vscode.l10n.t('A message from another chat');
 			const replay = phoneOwned || options.busy?.().has(id!) ? sessionReplay(text, received) : replayWithNotice(text, vscode.l10n.t('⏹️ This answer was cut off before it finished. Send another message to carry on.'), received);
+			const files = filesByTurn(readTranscript(text));
 			for (const turn of replay) {
 				if (turn.role === 'user') {
 					history.push(new vscode.ChatRequestTurn2(turn.text, undefined, [], PI_SESSION_SCHEME, [], undefined, undefined, undefined, undefined));
@@ -235,7 +238,13 @@ export function registerPiSessionsProvider(options: PiSessionsOptions): { fireCh
 					// answer: without them a reopened chat only names the file it saved. The model's
 					// thinking rides first, shown again as its collapsible reasoning.
 					const images = await replayedImages(turn.toolResults);
-					const markdown = turn.text + images;
+					// And the files it made, once: two answers to one message share a number.
+					const made = (turn.answers ?? []).flatMap(number => {
+						const found = files.get(number) ?? [];
+						files.delete(number);
+						return found;
+					});
+					const markdown = turn.text + images + filesBlock(made);
 					if (markdown.length === 0 && turn.thinking === undefined) {
 						continue;
 					}

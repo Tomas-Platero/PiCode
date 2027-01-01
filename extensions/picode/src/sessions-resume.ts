@@ -13,6 +13,8 @@ import {
 	runTurn,
 	usageHeadersExtension,
 	chatModelExtension,
+	modelName,
+	recoveryExtension,
 	type AgentDeps,
 	type PiInlineExtension,
 	type PiSdk,
@@ -169,7 +171,7 @@ async function resumedSessionOf(file: string, deps: AgentDeps): Promise<ResumedS
 		...(agentDir === undefined ? {} : { agentDir }),
 		...settingsForFolder(loaded.sdk, cwd, agentDir),
 		resourceLoaderOptions: {
-			extensionFactories: [...loaded.builtins, resumePermissionExtension(deps.log), usageHeadersExtension(), chatModelExtension()],
+			extensionFactories: [...loaded.builtins, resumePermissionExtension(deps.log), usageHeadersExtension(), chatModelExtension(), recoveryExtension(resumeTurnContext, deps.log)],
 			additionalSkillPaths: bundledSkillPaths(path.join(__dirname, '..')),
 			// No terminal for git or npm here: output kept, no password prompts (see agent.ts).
 			packageCommandOutput: 'capture',
@@ -221,6 +223,7 @@ async function resumedSessionOf(file: string, deps: AgentDeps): Promise<ResumedS
  */
 export function piResumeRequestHandler(file: string, deps: AgentDeps): vscode.ChatRequestHandler {
 	return async (request, _context, response, token) => {
+		let answeredBy: string | undefined;
 		const prompt = typeof request.prompt === 'string' && request.prompt.trim().length > 0 ? request.prompt : undefined;
 		if (prompt === undefined) {
 			return {};
@@ -247,7 +250,9 @@ export function piResumeRequestHandler(file: string, deps: AgentDeps): vscode.Ch
 			const model = modelRefOf(request.model, VENDOR);
 			if (model !== undefined) {
 				const chosen = resumedSession.services.modelRuntime.getModel(model.providerId, model.modelId);
-				if (chosen !== undefined && resumedSession.session.model !== chosen) {
+				const current = resumedSession.session.model;
+				const standIn = current !== undefined && resumeTurnContext.recovery?.standIn(`${model.providerId}/${model.modelId}`, `${current.provider}/${current.id}`) === true;
+				if (chosen !== undefined && current !== chosen && !standIn) {
 					await resumedSession.session.setModel(chosen);
 				}
 			}
@@ -262,6 +267,7 @@ export function piResumeRequestHandler(file: string, deps: AgentDeps): vscode.Ch
 					return {};
 				}
 				await runTurn(resumedSession.session, framed, response, token, settings.showReasoning, deps.log, resumedSession.cwd, [], resumeTurnContext, undefined, request.prompt, (request as { sessionResource?: vscode.Uri }).sessionResource?.toString());
+				answeredBy = modelName(resumedSession.session.model);
 			} finally {
 				release();
 			}
@@ -270,7 +276,7 @@ export function piResumeRequestHandler(file: string, deps: AgentDeps): vscode.Ch
 			deps.log(`resumed turn failed: ${message}`);
 			response.markdown(`\n\n> ${vscode.l10n.t('PiCode: the conversation could not continue — {0}', message)}\n`);
 		}
-		return {};
+		return answeredBy === undefined ? {} : { details: answeredBy };
 	};
 }
 

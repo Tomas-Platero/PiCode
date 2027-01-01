@@ -5,7 +5,7 @@
 
 /**
  * PiCode's robot in a pose, for the header of a page: thinking (Memory), looking through a
- * bookshelf (Artifacts), snapping in a piece (Extensions), plugging in an app (Connectors) or
+ * bookshelf (Artifacts), snapping in a piece (Store), plugging in an app (Connectors) or
  * searching with a magnifying glass (Search). The same strokes as `picodeProductLogo.ts`, inlined so the body takes
  * the theme's colour and the parts can move (`media/picodeMascot.css`).
  */
@@ -237,6 +237,17 @@ function connectors(scene: SVGElement): void {
 	svgElement(reach, 'rect', { x: 780, y: 384, width: 100, height: 100, rx: 22, fill: ACCENT });
 	stroke(reach, 'M880 413 H912', 18, '#C9D6EA');
 	stroke(reach, 'M880 455 H912', 18, '#C9D6EA');
+}
+
+/** PiCode's mark, standing still, beside what it answers in the chat. */
+export function buildPicodeAnswerMark(): HTMLElement {
+	const container = $('span.picode-answer-mark', { role: 'img', 'aria-label': 'PiCode' });
+	const svg = container.ownerDocument.createElementNS(SVG_NS, 'svg') as SVGSVGElement;
+	svg.setAttribute('viewBox', '118 116 788 788');
+	const { body } = robot(svgElement(svg, 'g', { transform: 'translate(0,92)' }));
+	stroke(body, 'M268 432 H756');
+	container.appendChild(svg);
+	return container;
 }
 
 export function buildPicodeMascot(pose: PicodeMascotPose): HTMLElement {

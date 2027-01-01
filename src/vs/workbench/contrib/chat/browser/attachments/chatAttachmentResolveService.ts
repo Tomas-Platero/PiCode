@@ -156,7 +156,7 @@ export class ChatAttachmentResolveService implements IChatAttachmentResolveServi
 			await editor.resolve();
 		}
 		const model = editor.model;
-		if (!model) {
+		if (!model || model.isPrivate) {
 			return undefined;
 		}
 

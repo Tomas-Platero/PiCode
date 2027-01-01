@@ -20,6 +20,7 @@
 
 import { withoutTerminalCodes } from './background-cards.ts';
 import { l10n } from './l10n.ts';
+import { MOMENTUM_COMMAND, MOMENTUM_MESSAGE_TYPE } from './unfinished-work.ts';
 
 /** One command as the chat's slash list shows it. */
 export interface ChatSlashCommand {
@@ -36,6 +37,7 @@ export const EDITOR_COMMANDS: readonly ChatSlashCommand[] = [
 	{ name: 'compact', description: l10n.t('Summarize the conversation so far to free up context'), argumentHint: l10n.t('[what to keep]') },
 	{ name: 'new', description: l10n.t('Start a new chat') },
 	{ name: 'plan', description: l10n.t('Plan before changing anything'), argumentHint: l10n.t('[what to plan]') },
+	{ name: 'goal', description: l10n.t('Keep working until it’s done'), argumentHint: l10n.t('[what to achieve]') },
 	{ name: 'model', description: l10n.t('Choose the model'), argumentHint: '<provider/model>' },
 	{ name: 'thinking', description: l10n.t('Set how hard the model thinks'), argumentHint: '[off | minimal | low | medium | high | xhigh | max]' },
 	{ name: 'name', description: l10n.t('Rename this conversation'), argumentHint: '<name>' },
@@ -47,6 +49,7 @@ export const EDITOR_COMMANDS: readonly ChatSlashCommand[] = [
 	{ name: 'login', description: l10n.t('Connect a provider'), argumentHint: '[provider]' },
 	{ name: 'logout', description: l10n.t('Disconnect a provider') },
 	{ name: 'settings', description: l10n.t('Open PiCode’s settings') },
+	{ name: 'learn', description: l10n.t('Turn what you did in this chat into a skill'), argumentHint: l10n.t('[what to learn]') },
 	{ name: 'instructions', description: l10n.t('Edit what PiCode keeps in mind in every chat') },
 	{ name: 'trust', description: l10n.t('Manage workspace trust') },
 	{ name: 'hotkeys', description: l10n.t('Open keyboard shortcuts') },
@@ -72,7 +75,7 @@ export function editorCommandDestination(name: string, args = ''): { readonly co
 	}
 	if (args.length === 0) {
 		if (name === 'mcp') {
-			return { command: 'aiCustomization.openManagementEditor', args: ['mcpServers'] };
+			return { command: 'picode.connectors.show', args: ['servers'] };
 		}
 		if (name === 'gentle:agents') {
 			return { command: 'picode.providersModels.open', args: ['agents'] };
@@ -128,6 +131,7 @@ export const TERMINAL_ONLY_COMMANDS: ReadonlyMap<string, UnavailableCommand> = n
 	['gentle:review-session-permission', { message: l10n.t('Review permissions are only available in the terminal.') }],
 	// Only a session with the verified runtime can open Gentle's review controls.
 	...Array.from(GENTLE_REVIEW_COMMANDS, name => [name, REVIEW_UNAVAILABLE] as const),
+	[MOMENTUM_COMMAND, { message: l10n.t('You can turn this on or off in Settings › Chat › Go over unfinished tasks.') }],
 	['gentle:telemetry', { message: l10n.t('Gentle AI telemetry is off in PiCode.') }],
 	['gentle:dev-binary', { message: l10n.t('This command needs the Gentle AI program, which PiCode does not include.') }],
 ]);
@@ -247,9 +251,9 @@ export function panelText(lines: readonly string[]): string | undefined {
 
 /**
  * Messages an extension marks as visible although they speak to the model: gentle-pi's reminder of
- * how much the agent has read. pi still hands them to the model; the chat does not draw them.
+ * how much the agent has read, and its second look at unfinished tasks. pi still hands them to the model; the chat does not draw them.
  */
-const MODEL_ONLY_MESSAGE_TYPES: ReadonlySet<unknown> = new Set(['gentle-pi.exploration-budget']);
+const MODEL_ONLY_MESSAGE_TYPES: ReadonlySet<unknown> = new Set(['gentle-pi.exploration-budget', MOMENTUM_MESSAGE_TYPE]);
 
 /**
  * The text of a message an extension posted for the person to read (`pi.sendMessage` with

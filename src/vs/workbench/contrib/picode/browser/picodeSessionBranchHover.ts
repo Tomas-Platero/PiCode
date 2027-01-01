@@ -29,6 +29,7 @@ import { Disposable } from '../../../../base/common/lifecycle.js';
 import { ICommandService } from '../../../../platform/commands/common/commands.js';
 import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase } from '../../../common/contributions.js';
 import { IAgentSessionsService } from '../../chat/browser/agentSessions/agentSessionsService.js';
+import { quietlyArchived } from '../common/picodeAutoArchiveData.js';
 
 interface ISessionGit {
 	readonly branches: readonly string[];
@@ -145,7 +146,9 @@ class PicodeArchivedCopyContribution extends Disposable implements IWorkbenchCon
 		this._register(agentSessionsService.model.onDidChangeSessionArchivedState(session => {
 			const picodeGit = session.metadata?.picodeGit;
 			const hasCopy = typeof picodeGit === 'object' && picodeGit !== null && (picodeGit as { worktree?: unknown }).worktree === true;
-			if (session.isArchived() && hasCopy) {
+			// One archived for being old keeps its copy without asking: nobody chose to archive it now.
+			const quiet = quietlyArchived.delete(session.resource.toString());
+			if (session.isArchived() && hasCopy && !quiet) {
 				void commandService.executeCommand('picode.session.offerRemoveCopy', session.resource.toString());
 			}
 		}));

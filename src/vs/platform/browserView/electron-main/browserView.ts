@@ -132,6 +132,8 @@ export class BrowserView extends Disposable {
 		private readonly _createChildView: (url: string, electronOptions: Electron.WebContentsViewConstructorOptions | undefined, editorOptions: IBrowserViewEditorOpenOptions) => BrowserView,
 		openContextMenu: (view: BrowserView, params: Electron.ContextMenuParams) => void,
 		options: Electron.WebContentsViewConstructorOptions | undefined,
+		/** PiCode: a private sign-in tab. */
+		public readonly isPrivate: boolean,
 		@IWindowsMainService private readonly windowsMainService: IWindowsMainService,
 		@IAuxiliaryWindowsMainService private readonly auxiliaryWindowsMainService: IAuxiliaryWindowsMainService,
 		@ILogService private readonly logService: ILogService,
@@ -584,7 +586,8 @@ export class BrowserView extends Disposable {
 		const webContents = this._view.webContents;
 		const activeIndex = webContents.navigationHistory.getActiveIndex();
 
-		if (!isTrackableHistoryUrl(url)) {
+		// PiCode: the addresses of a sign-in can carry codes, so they are not remembered.
+		if (this.isPrivate || !isTrackableHistoryUrl(url)) {
 			this._currentHistoryHandle = undefined;
 			this._lastCommittedEntryIndex = activeIndex;
 			return;
@@ -642,7 +645,8 @@ export class BrowserView extends Disposable {
 			isRemoteSession: this.session.remote.isRemote,
 			isAreaSelectionActive: this.inspector.isAreaSelectionActive,
 			device: this.emulator.device,
-			audiences: [...this._audiences]
+			audiences: [...this._audiences],
+			isPrivate: this.isPrivate
 		};
 	}
 
@@ -651,6 +655,9 @@ export class BrowserView extends Disposable {
 	}
 
 	setAudience(audience: IBrowserViewAudience, enabled: boolean): void {
+		if (this.isPrivate) {
+			return;
+		}
 		if (enabled) {
 			if (!this._audiences.some(candidate => equalsBrowserViewAudience(candidate, audience))) {
 				this._audiences = [...this._audiences, audience];
@@ -666,7 +673,7 @@ export class BrowserView extends Disposable {
 	}
 
 	setAudiences(audiences: readonly IBrowserViewAudience[]): void {
-		if (audiences.length === this._audiences.length && audiences.every(audience => this._audiences.some(candidate => equalsBrowserViewAudience(candidate, audience)))) {
+		if (this.isPrivate || audiences.length === this._audiences.length && audiences.every(audience => this._audiences.some(candidate => equalsBrowserViewAudience(candidate, audience)))) {
 			return;
 		}
 

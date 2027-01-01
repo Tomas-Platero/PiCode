@@ -14,7 +14,7 @@ You type a quick note in the chat, press ✨ and PiCode turns it into a clear re
 4. If you kept typing in the meantime, your text wins: the improvement is not placed on top and a notice says so.
 5. If something fails (no model, no network), a notice says what happened and the draft does not change.
 
-**To hide it:** *Settings › Chat and agent › Show the Enhance button* (`picode.chat.enhanceButton`, on by default). The shortcut still works when the button is hidden.
+**To hide it:** *Settings › Chat › Show the Enhance button* (`picode.chat.enhanceButton`, on by default). The shortcut still works when the button is hidden.
 
 ## What it reads
 

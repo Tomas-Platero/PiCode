@@ -132,7 +132,7 @@
 
 /* ---- The scenes ---- */
 
-body:not(.picode-still) .monaco-enable-motion :is(.picode-settings-nav-item, .action-item, .picode-sessions-row, .picode-projects-row, .picode-overview-row, .chat-welcome-view-suggestion, .monaco-button, .picode-drawn):hover .picode-icon {
+body:not(.picode-still) .monaco-enable-motion :is(.picode-settings-nav-item, .action-item, .picode-sessions-row, .picode-overview-row, .chat-welcome-view-suggestion, .monaco-button, .picode-drawn):hover .picode-icon {
 	&[data-picode-icon="general"] {
 		.k1 { animation: pn-slide-r 0.9s ease-in-out; }
 		.k2 { animation: pn-slide-l 0.9s 0.08s ease-in-out both; }
@@ -157,6 +157,13 @@ body:not(.picode-still) .monaco-enable-motion :is(.picode-settings-nav-item, .ac
 		.head { animation: pn-bob 1.1s ease-in-out; }
 		.eye { animation: pn-blink-twice 1.1s ease-in-out; }
 		.antenna { animation: pn-antenna 1.1s ease-in-out; }
+	}
+
+	&[data-picode-icon="chatPreferences"] {
+		.bubble { animation: pn-draw 1s ease-in-out; }
+		.d1 { animation: pn-dot-hop 0.45s ease-out; }
+		.d2 { animation: pn-dot-hop 0.45s 0.1s ease-out; }
+		.d3 { animation: pn-dot-hop 0.45s 0.2s ease-out; }
 	}
 
 	&:is([data-picode-icon="terminal"], [data-picode-icon="terminalView"], [data-picode-icon="debugConsole"]) {

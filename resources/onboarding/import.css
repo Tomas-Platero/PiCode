@@ -1,77 +1,150 @@
 /*
  * The Import view's look: a layer over the setup window.
  *
- * It borrows the window's tokens (canvas, card, line, accent) and adds only layout: a column of
- * source cards on the left, a list of collapsible categories on the right, and a footer that
- * stays put with the one action. Selected things glow with the accent so a glance says how much
- * is about to travel.
+ * Each program and each kind of thing has a color of its own (`--tone`), and depth does the rest:
+ * light at the top edge of every surface, a shadow under what is raised and a soft glow in the color
+ * of the program being looked at. What moves, moves once, when it is new on screen.
  */
 
 .import-view {
+	--tone: 96, 148, 255;
+	--edge: rgba(255, 255, 255, 0.08);
+	--raised: linear-gradient(180deg, rgba(255, 255, 255, 0.065), rgba(255, 255, 255, 0.025));
 	position: fixed;
 	inset: 0;
 	z-index: 50;
 	display: flex;
 	justify-content: center;
-	background: var(--bg);
+	background:
+		radial-gradient(900px 520px at 18% -12%, rgba(37, 99, 235, 0.26), transparent 70%),
+		radial-gradient(760px 480px at 96% 4%, rgba(139, 92, 246, 0.18), transparent 70%),
+		radial-gradient(900px 520px at 70% 116%, rgba(6, 182, 212, 0.12), transparent 70%),
+		var(--bg);
 	overflow: hidden;
 }
+
+/* The color of each program and of each kind of thing. */
+.import-view [data-source='pi'] { --tone: 167, 139, 250; }
+.import-view [data-source='vscode'] { --tone: 56, 152, 236; }
+.import-view [data-source='claude'] { --tone: 226, 125, 88; }
+.import-view [data-source='codex'] { --tone: 45, 190, 150; }
+.import-view [data-source='cursor'] { --tone: 148, 163, 184; }
+.import-view [data-source='hermes'] { --tone: 245, 180, 60; }
+.import-view [data-source='zed'] { --tone: 80, 140, 255; }
+.import-view [data-source='opencode'] { --tone: 244, 114, 182; }
+.import-view [data-source='gemini'] { --tone: 120, 160, 250; }
+.import-view [data-source='windsurf'] { --tone: 45, 212, 191; }
+.import-view [data-source='copilot'] { --tone: 190, 130, 250; }
+
+.import-view [data-category] { --tone: 96, 148, 255; }
+.import-view [data-category='instructions'],
+.import-view [data-category='commands'] { --tone: 250, 190, 60; }
+.import-view [data-category='skills'],
+.import-view [data-category='themes'] { --tone: 244, 100, 130; }
+.import-view [data-category='agents'],
+.import-view [data-category='memory'],
+.import-view [data-category='sessions'] { --tone: 167, 139, 250; }
+.import-view [data-category='mcp'],
+.import-view [data-category='providers'],
+.import-view [data-category='extensions'] { --tone: 45, 200, 160; }
+.import-view [data-category='logins'] { --tone: 245, 158, 11; }
 
 .imp-shell {
 	display: flex;
 	flex-direction: column;
 	width: 100%;
-	max-width: 1040px;
+	max-width: 1120px;
 	height: 100%;
-	padding: 24px 28px 20px;
+	padding: 30px 32px 24px;
 }
 
 .imp-header {
 	display: flex;
 	align-items: flex-start;
 	justify-content: space-between;
-	gap: 16px;
-	margin-bottom: 18px;
+	gap: 24px;
+	margin-bottom: 24px;
 }
 
 .imp-heading h2 {
-	margin: 0 0 4px;
-	font-size: 22px;
-	letter-spacing: -0.01em;
+	margin: 0 0 6px;
+	font-size: 28px;
+	font-weight: 700;
+	letter-spacing: -0.025em;
+	line-height: 1.15;
+	outline: none;
 }
 
 .imp-lead {
+	max-width: 680px;
 	margin: 0;
 	color: var(--comment);
 	font-size: 13.5px;
-	line-height: 1.5;
+	line-height: 1.55;
 }
 
 .imp-close {
-	width: 32px;
-	height: 32px;
-	border: 1px solid var(--line);
-	border-radius: 8px;
-	background: var(--panel);
+	flex: none;
+	width: 34px;
+	height: 34px;
+	border: 1px solid var(--edge);
+	border-radius: 50%;
+	background: var(--raised);
 	color: var(--comment);
 	font-size: 20px;
 	line-height: 1;
 	cursor: pointer;
-	transition: color var(--speed), border-color var(--speed);
+	transition: color var(--speed), background var(--speed);
 }
 
 .imp-close:hover {
+	background: rgba(255, 255, 255, 0.12);
 	color: var(--fg);
-	border-color: var(--line-strong);
 }
 
 .imp-body {
 	display: grid;
-	grid-template-columns: 250px minmax(0, 1fr);
+	grid-template-columns: 256px minmax(0, 1fr);
 	grid-template-rows: minmax(0, 1fr) auto;
-	gap: 16px 22px;
+	gap: 16px 24px;
 	flex: 1;
 	min-height: 0;
+}
+
+/* -- a logo or an icon on its color ------------------------------------- */
+
+.imp-tile,
+.imp-cat-icon {
+	flex: none;
+	display: grid;
+	place-items: center;
+	width: 38px;
+	height: 38px;
+	border-radius: 11px;
+	background: linear-gradient(145deg, rgba(var(--tone), 0.38), rgba(var(--tone), 0.12));
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), inset 0 0 0 1px rgba(var(--tone), 0.22), 0 6px 14px -6px rgba(var(--tone), 0.5);
+	font-size: 19px;
+}
+
+.imp-tile.is-picode {
+	--tone: 37, 99, 235;
+}
+
+.imp-source-logo {
+	width: 22px;
+	height: 22px;
+	object-fit: contain;
+}
+
+.imp-source-logo.is-light {
+	filter: brightness(0) invert(1);
+}
+
+.imp-source-logo.is-initial {
+	display: grid;
+	place-items: center;
+	font-size: 17px;
+	font-weight: 700;
 }
 
 /* -- sources ---------------------------------------------------------- */
@@ -79,80 +152,174 @@
 .imp-sources {
 	display: flex;
 	flex-direction: column;
-	gap: 10px;
+	gap: 4px;
 	grid-row: 1 / span 2;
+	align-self: start;
+	max-height: 100%;
+	padding: 8px;
 	overflow-y: auto;
+	border: 1px solid var(--edge);
+	border-radius: 18px;
+	background: var(--raised);
+	box-shadow: 0 24px 48px -28px rgba(0, 0, 0, 0.8);
 }
 
 .imp-source {
+	position: relative;
 	display: flex;
+	flex: none;
 	align-items: center;
 	gap: 12px;
-	padding: 14px;
-	border: 1px solid var(--line);
-	border-radius: 12px;
-	background: var(--panel);
+	padding: 8px 10px 8px 8px;
+	border: 1px solid transparent;
+	border-radius: 13px;
+	background: none;
 	color: var(--fg);
 	text-align: left;
 	cursor: pointer;
-	transition: border-color var(--speed), background var(--speed), transform var(--speed);
+	transition: background var(--speed), border-color var(--speed);
 }
 
 .imp-source:hover {
-	border-color: var(--line-strong);
-	transform: translateY(-1px);
+	background: rgba(255, 255, 255, 0.05);
 }
 
 .imp-source.is-active {
-	border-color: var(--accent);
-	background: linear-gradient(160deg, rgba(37, 99, 235, 0.22), var(--panel) 70%);
-	box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.35), 0 8px 24px rgba(37, 99, 235, 0.12);
+	border-color: rgba(var(--tone), 0.45);
+	background: linear-gradient(100deg, rgba(var(--tone), 0.24), rgba(var(--tone), 0.06));
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
-.imp-source.is-empty:not(.is-active) {
-	opacity: 0.6;
+.imp-source.is-empty:not(.is-active) .imp-tile {
+	filter: saturate(0.3);
+	opacity: 0.55;
 }
 
-.imp-source-mark,
-.imp-source-emoji {
-	flex: none;
-	width: 36px;
-	height: 36px;
-	display: grid;
-	place-items: center;
-	border-radius: 10px;
-	background: rgba(255, 255, 255, 0.06);
-	font-size: 20px;
-	object-fit: contain;
-	padding: 6px;
+.imp-source.is-empty:not(.is-active) strong {
+	color: var(--comment);
 }
 
 .imp-source-text {
 	display: flex;
+	flex: 1;
 	flex-direction: column;
 	min-width: 0;
-	gap: 2px;
 }
 
 .imp-source-text strong {
-	font-size: 14px;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
+	font-size: 13.5px;
+	font-weight: 600;
+	line-height: 1.35;
 }
 
 .imp-source-text span {
 	color: var(--comment);
-	font-size: 12px;
+	font-size: 11.5px;
 }
 
-/* -- categories ------------------------------------------------------- */
+.imp-badge {
+	flex: none;
+	min-width: 24px;
+	padding: 2px 8px;
+	border-radius: 999px;
+	background: rgba(255, 255, 255, 0.08);
+	color: #C3CAD6;
+	font-size: 11.5px;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+	text-align: center;
+}
+
+.imp-badge.is-on {
+	background: var(--accent);
+	color: #fff;
+}
+
+.imp-badge.is-done {
+	background: rgba(16, 185, 129, 0.2);
+	color: #5EEAB5;
+}
+
+/* -- from where to where ------------------------------------------------ */
 
 .imp-main {
 	min-height: 0;
+	margin: 0 -6px;
+	padding: 0 6px 4px;
 	overflow-y: auto;
-	padding-right: 4px;
 }
+
+.imp-route {
+	display: flex;
+	align-items: center;
+	gap: 18px;
+	margin-bottom: 14px;
+	padding: 16px 18px;
+	border: 1px solid rgba(var(--tone), 0.28);
+	border-radius: 18px;
+	background:
+		radial-gradient(420px 160px at 0% 0%, rgba(var(--tone), 0.3), transparent 75%),
+		radial-gradient(360px 160px at 62% 120%, rgba(37, 99, 235, 0.2), transparent 75%),
+		var(--raised);
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 20px 40px -26px rgba(var(--tone), 0.65);
+}
+
+.imp-route-way {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 8px;
+}
+
+.imp-route .imp-tile,
+.imp-result-head .imp-tile {
+	width: 48px;
+	height: 48px;
+	border-radius: 14px;
+}
+
+.imp-route .imp-source-logo,
+.imp-result-head .imp-source-logo {
+	width: 28px;
+	height: 28px;
+}
+
+/* Dots that go from the program to PiCode. */
+.imp-route-line {
+	width: 44px;
+	height: 4px;
+	background: radial-gradient(circle, rgba(var(--tone), 0.95) 1.6px, transparent 2px) 0 50% / 11px 4px repeat-x;
+	mask-image: linear-gradient(90deg, transparent, #000 25%, #000 75%, transparent);
+	animation: imp-flow 900ms linear infinite;
+}
+
+.imp-route-name {
+	flex: 1;
+	min-width: 0;
+	margin: 0;
+	font-size: 18px;
+	font-weight: 650;
+	letter-spacing: -0.015em;
+}
+
+.imp-all {
+	flex: none;
+	padding: 7px 14px;
+	border: 1px solid rgba(255, 255, 255, 0.14);
+	border-radius: 999px;
+	background: rgba(255, 255, 255, 0.08);
+	color: var(--fg);
+	font-size: 12.5px;
+	font-weight: 600;
+	cursor: pointer;
+	transition: background var(--speed);
+}
+
+.imp-all:hover {
+	background: rgba(255, 255, 255, 0.16);
+}
+
+/* -- categories ------------------------------------------------------- */
 
 .imp-list {
 	display: flex;
@@ -161,36 +328,41 @@
 }
 
 .imp-cat {
-	border: 1px solid var(--line);
-	border-radius: 12px;
-	background: var(--panel);
-	transition: border-color var(--speed), box-shadow var(--speed);
+	border: 1px solid var(--edge);
+	border-radius: 16px;
+	background: var(--raised);
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 14px 28px -22px rgba(0, 0, 0, 0.9);
+	transition: border-color var(--speed), background var(--speed);
+}
+
+.imp-cat:hover {
+	border-color: rgba(255, 255, 255, 0.16);
 }
 
 .imp-cat.is-picked {
-	border-color: rgba(37, 99, 235, 0.65);
-	box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.18);
+	border-color: rgba(96, 148, 255, 0.55);
+	background: linear-gradient(180deg, rgba(37, 99, 235, 0.2), rgba(37, 99, 235, 0.07));
 }
 
 .imp-cat.is-sensitive.is-picked {
-	border-color: rgba(245, 158, 11, 0.7);
-	box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.2);
+	border-color: rgba(245, 158, 11, 0.6);
+	background: linear-gradient(180deg, rgba(245, 158, 11, 0.16), rgba(245, 158, 11, 0.05));
 }
 
 .imp-cat-head {
 	display: flex;
 	align-items: center;
-	gap: 12px;
-	padding: 4px 14px 4px 14px;
+	gap: 14px;
+	padding: 0 16px;
 }
 
 .imp-cat-toggle {
 	display: flex;
 	flex: 1;
 	align-items: center;
-	gap: 12px;
+	gap: 14px;
 	min-width: 0;
-	padding: 10px 0;
+	padding: 13px 0;
 	border: 0;
 	background: none;
 	color: var(--fg);
@@ -198,50 +370,56 @@
 	cursor: pointer;
 }
 
-.imp-cat-icon {
-	flex: none;
-	font-size: 20px;
-	width: 28px;
-	text-align: center;
-}
-
 .imp-cat-text {
 	display: flex;
 	flex: 1;
 	flex-direction: column;
 	min-width: 0;
-	gap: 2px;
+	gap: 1px;
 }
 
 .imp-cat-text strong {
 	font-size: 14px;
+	font-weight: 600;
 }
 
-.imp-cat-text span {
+.imp-cat-text > span {
 	color: var(--comment);
 	font-size: 12px;
-	line-height: 1.4;
+	line-height: 1.45;
 }
 
-.imp-badge {
-	flex: none;
-	padding: 2px 9px;
+.imp-cat-text > .imp-chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 5px;
+	margin-top: 7px;
+}
+
+.imp-chip {
+	max-width: 190px;
+	padding: 1px 9px;
+	overflow: hidden;
+	border: 1px solid rgba(var(--tone), 0.25);
 	border-radius: 999px;
-	background: rgba(255, 255, 255, 0.07);
-	color: var(--comment);
-	font-size: 12px;
-	font-variant-numeric: tabular-nums;
+	background: rgba(var(--tone), 0.1);
+	color: #D5DAE3;
+	font-size: 11.5px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 
-.imp-badge.is-on {
-	background: rgba(37, 99, 235, 0.25);
-	color: #BFD3FF;
+.imp-chip.is-more {
+	border-color: transparent;
+	background: none;
+	color: var(--comment);
 }
 
 .imp-chevron {
 	flex: none;
 	color: var(--comment);
 	font-size: 20px;
+	line-height: 1;
 	transition: transform var(--speed);
 }
 
@@ -250,17 +428,74 @@
 }
 
 .imp-check {
+	appearance: none;
 	flex: none;
+	display: grid;
+	place-items: center;
+	width: 20px;
+	height: 20px;
+	margin: 0;
+	border: 1.5px solid #56637C;
+	border-radius: 7px;
+	background: rgba(0, 0, 0, 0.25);
+	cursor: pointer;
+	transition: background var(--speed), border-color var(--speed);
+}
+
+.imp-check:hover {
+	border-color: #8DB2FF;
+}
+
+.imp-check:checked,
+.imp-check:indeterminate {
+	border-color: transparent;
+	background: linear-gradient(180deg, #4C86FF, var(--accent));
+	box-shadow: 0 3px 8px -2px rgba(37, 99, 235, 0.8);
+}
+
+.imp-check::after {
+	width: 5px;
+	height: 9px;
+	margin-top: -2px;
+	border: solid #fff;
+	border-width: 0 2px 2px 0;
+	content: '';
+	opacity: 0;
+	transform: rotate(45deg);
+}
+
+.imp-check:checked::after {
+	opacity: 1;
+}
+
+.imp-check:indeterminate::after {
+	width: 9px;
+	height: 0;
+	margin: 0;
+	border-width: 0 0 2px;
+	opacity: 1;
+	transform: none;
+}
+
+.imp-items .imp-check {
 	width: 17px;
 	height: 17px;
-	margin: 0;
-	accent-color: var(--accent);
-	cursor: pointer;
+	border-radius: 6px;
+}
+
+.imp-items .imp-check:checked::after {
+	width: 4px;
+	height: 8px;
+}
+
+.import-view :is(button, input):focus-visible {
+	outline: 2px solid #8DB2FF;
+	outline-offset: 2px;
 }
 
 .imp-warning {
 	margin: 0;
-	padding: 0 16px 12px 56px;
+	padding: 0 16px 14px 102px;
 	color: #F5C46B;
 	font-size: 12.5px;
 	line-height: 1.5;
@@ -270,57 +505,83 @@
 	display: flex;
 	flex-direction: column;
 	gap: 2px;
-	max-height: 280px;
+	max-height: 300px;
+	margin: 0 10px 10px;
+	padding: 8px;
 	overflow-y: auto;
-	margin: 0 6px 8px;
-	padding: 8px 8px 4px;
-	border-top: 1px solid var(--line);
+	border-radius: 12px;
+	background: rgba(4, 8, 18, 0.4);
+	box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.45);
 }
 
 .imp-search {
 	margin: 0 0 6px;
-	padding: 7px 10px;
-	border: 1px solid var(--line);
-	border-radius: 8px;
-	background: var(--bg);
+	padding: 8px 12px;
+	border: 1px solid var(--edge);
+	border-radius: 9px;
+	background: rgba(255, 255, 255, 0.05);
 	color: var(--fg);
 	font: inherit;
 	font-size: 13px;
 }
 
-.imp-search:focus {
-	outline: 2px solid var(--accent);
-	outline-offset: -1px;
-}
-
 .imp-row {
 	display: flex;
+	flex: none;
 	align-items: center;
-	gap: 10px;
-	padding: 6px 8px;
-	border-radius: 7px;
+	gap: 12px;
+	padding: 8px 10px;
+	border-radius: 9px;
 	cursor: pointer;
 }
 
 .imp-row:hover {
-	background: rgba(255, 255, 255, 0.05);
+	background: rgba(255, 255, 255, 0.06);
+}
+
+/* An extension's own icon, and the line under a row's name (its id, a setting's key). */
+.imp-row-icon {
+	flex: none;
+	width: 22px;
+	height: 22px;
+	border-radius: 5px;
+	object-fit: contain;
+}
+
+.imp-row-text {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-width: 0;
 }
 
 .imp-row-label {
 	flex: 1;
 	min-width: 0;
 	overflow: hidden;
+	font-size: 13px;
 	text-overflow: ellipsis;
 	white-space: nowrap;
-	font-size: 13px;
+}
+
+.imp-row-text .imp-row-label {
+	flex: none;
+}
+
+.imp-row-description {
+	overflow: hidden;
+	color: var(--comment);
+	font-size: 11.5px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 
 .imp-pill {
 	flex: none;
-	padding: 1px 8px;
+	padding: 2px 9px;
 	border-radius: 999px;
-	background: rgba(255, 255, 255, 0.07);
-	color: var(--comment);
+	background: rgba(255, 255, 255, 0.08);
+	color: #C3CAD6;
 	font-size: 11.5px;
 }
 
@@ -337,21 +598,49 @@
 	align-items: center;
 	justify-content: space-between;
 	gap: 16px;
-	padding: 12px 16px;
-	border: 1px solid var(--line);
-	border-radius: 12px;
-	background: var(--sidebar);
+	padding: 10px 10px 10px 20px;
+	border: 1px solid var(--edge);
+	border-radius: 16px;
+	background: linear-gradient(180deg, rgba(40, 53, 78, 0.95), rgba(26, 35, 54, 0.95));
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 -14px 34px -20px rgba(0, 0, 0, 0.9);
+	transition: border-color var(--speed);
 }
 
-.imp-footer-left {
-	display: flex;
-	align-items: center;
-	gap: 14px;
+.imp-footer.is-ready {
+	border-color: rgba(96, 148, 255, 0.45);
 }
 
 .imp-count {
+	color: var(--comment);
 	font-size: 13.5px;
 	font-variant-numeric: tabular-nums;
+}
+
+.imp-footer.is-ready .imp-count {
+	color: var(--fg);
+	font-weight: 600;
+}
+
+.import-view .primary {
+	min-width: 132px;
+	padding: 10px 20px;
+	border: 0;
+	border-radius: 11px;
+	background: linear-gradient(180deg, #4480FB, var(--accent));
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 10px 22px -8px rgba(37, 99, 235, 0.9);
+	color: #fff;
+	font-size: 13.5px;
+	font-weight: 650;
+}
+
+.import-view .primary:hover:not(:disabled) {
+	background: linear-gradient(180deg, #5A90FF, #2F6CF0);
+}
+
+.import-view .primary:disabled {
+	background: rgba(255, 255, 255, 0.07);
+	box-shadow: none;
+	color: #8B95A7;
 }
 
 .imp-link {
@@ -368,7 +657,28 @@
 	text-decoration: underline;
 }
 
-/* -- empty and result -------------------------------------------------- */
+/* -- looking, nothing and result ----------------------------------------- */
+
+.imp-scanning {
+	margin: 4px 0 14px;
+	color: var(--comment);
+	font-size: 14px;
+}
+
+.imp-ghost {
+	flex: none;
+	display: block;
+	height: 54px;
+	border-radius: 13px;
+	background: linear-gradient(100deg, rgba(255, 255, 255, 0.04) 30%, rgba(255, 255, 255, 0.11) 50%, rgba(255, 255, 255, 0.04) 70%) 0 0 / 300% 100%;
+	animation: imp-shine 1.5s linear infinite;
+}
+
+.imp-ghost.is-tall {
+	height: 84px;
+	margin-bottom: 10px;
+	border-radius: 16px;
+}
 
 .imp-empty {
 	display: flex;
@@ -376,7 +686,8 @@
 	flex-direction: column;
 	align-items: center;
 	justify-content: center;
-	gap: 10px;
+	gap: 12px;
+	min-height: 220px;
 	color: var(--comment);
 	text-align: center;
 }
@@ -390,27 +701,46 @@
 	display: flex;
 	flex: 1;
 	flex-direction: column;
-	gap: 14px;
-	max-width: 620px;
+	gap: 18px;
+	width: 100%;
+	max-width: 560px;
 	min-height: 0;
 	margin: 0 auto;
-	width: 100%;
+	padding: 12px 4px 0;
+	justify-content: safe center;
 	overflow-y: auto;
 }
 
 .imp-result-head {
 	display: flex;
+	flex-direction: column;
 	align-items: center;
-	gap: 12px;
+	gap: 4px;
+	text-align: center;
 }
 
 .imp-result-head h3 {
-	margin: 0;
-	font-size: 19px;
+	margin: 18px 0 0;
+	font-size: 24px;
+	letter-spacing: -0.02em;
 }
 
 .imp-result-icon {
-	font-size: 28px;
+	display: grid;
+	place-items: center;
+	width: 34px;
+	height: 34px;
+	border-radius: 50%;
+	background: linear-gradient(180deg, #34D399, #059669);
+	box-shadow: 0 0 0 6px rgba(16, 185, 129, 0.16), 0 10px 24px -6px rgba(16, 185, 129, 0.8);
+	color: #fff;
+	font-size: 18px;
+	font-weight: 700;
+}
+
+.imp-result-icon.is-trouble {
+	background: linear-gradient(180deg, #FBBF24, #D97706);
+	box-shadow: 0 0 0 6px rgba(245, 158, 11, 0.16);
 }
 
 .imp-result-list {
@@ -425,24 +755,20 @@
 .imp-result-list li {
 	display: flex;
 	align-items: center;
-	gap: 10px;
-	padding: 10px 14px;
-	border: 1px solid var(--line);
-	border-radius: 10px;
-	background: var(--panel);
+	gap: 14px;
+	padding: 10px 16px 10px 12px;
+	border: 1px solid var(--edge);
+	border-radius: 14px;
+	background: var(--raised);
 	font-size: 13.5px;
 }
 
-.imp-result-list li.is-done {
-	border-left: 3px solid var(--ok);
-}
-
 .imp-result-list li.is-failed {
-	border-left: 3px solid #EF4444;
+	border-color: rgba(239, 68, 68, 0.55);
 }
 
 .imp-result-list li.is-partial {
-	border-left: 3px solid #F59E0B;
+	border-color: rgba(245, 158, 11, 0.55);
 }
 
 .imp-result-note {
@@ -460,13 +786,61 @@
 .imp-result-actions {
 	display: flex;
 	align-items: center;
-	justify-content: flex-end;
-	gap: 18px;
-	margin-top: auto;
-	padding-top: 6px;
+	justify-content: center;
+	gap: 12px;
+	padding: 6px 0 12px;
+}
+
+.import-view .secondary {
+	padding: 10px 20px;
+	border: 1px solid rgba(255, 255, 255, 0.14);
+	border-radius: 11px;
+	background: rgba(255, 255, 255, 0.07);
+	color: var(--fg);
+	font-size: 13.5px;
+	font-weight: 600;
+}
+
+/* -- movement ----------------------------------------------------------- */
+
+.is-new .imp-route,
+.is-new .imp-cat,
+.imp-result.is-new .imp-result-list li {
+	animation: imp-in 280ms var(--ease) backwards;
+}
+
+.is-new .imp-cat:nth-child(1) { animation-delay: 40ms; }
+.is-new .imp-cat:nth-child(2) { animation-delay: 75ms; }
+.is-new .imp-cat:nth-child(3) { animation-delay: 110ms; }
+.is-new .imp-cat:nth-child(n + 4) { animation-delay: 145ms; }
+
+.imp-result.is-new .imp-result-icon {
+	animation: imp-pop 420ms var(--ease) backwards;
+}
+
+@keyframes imp-in {
+	from { opacity: 0; transform: translateY(8px); }
+}
+
+@keyframes imp-pop {
+	from { opacity: 0; transform: scale(0.4); }
+	60% { transform: scale(1.12); }
+}
+
+@keyframes imp-flow {
+	to { background-position: 11px 50%; }
+}
+
+@keyframes imp-shine {
+	from { background-position: 100% 0; }
+	to { background-position: 0 0; }
 }
 
 @media (max-width: 820px) {
+	.imp-shell {
+		padding: 20px 18px 16px;
+	}
+
 	.imp-body {
 		grid-template-columns: minmax(0, 1fr);
 		grid-template-rows: auto minmax(0, 1fr) auto;
@@ -475,47 +849,19 @@
 	.imp-sources {
 		flex-direction: row;
 		grid-row: auto;
+		align-self: stretch;
 		overflow-x: auto;
 	}
 
-	.imp-source {
-		flex: none;
+	.imp-source-text {
+		white-space: nowrap;
 	}
 }
 
 @media (prefers-reduced-motion: reduce) {
-
-	.imp-source,
-	.imp-chevron,
-	.imp-cat {
-		transition: none;
+	.import-view *,
+	.import-view *::after {
+		animation: none !important;
+		transition: none !important;
 	}
-}
-
-/* An extension's own icon, and the line under a row's name (its id, a setting's key). */
-.imp-row-icon {
-	flex: none;
-	width: 20px;
-	height: 20px;
-	border-radius: 4px;
-	object-fit: contain;
-}
-
-.imp-row-text {
-	flex: 1;
-	min-width: 0;
-	display: flex;
-	flex-direction: column;
-}
-
-.imp-row-text .imp-row-label {
-	flex: none;
-}
-
-.imp-row-description {
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-	color: var(--comment);
-	font-size: 11.5px;
 }

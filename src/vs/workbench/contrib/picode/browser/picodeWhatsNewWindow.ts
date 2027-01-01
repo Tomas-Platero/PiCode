@@ -372,7 +372,7 @@ function actionLabel(action: WhatsNewAction, services: IWhatsNewWindowServices):
 		case 'openIconTheme':
 			return localize('picodeWhatsNew.openIconTheme', "Choose a file icon theme");
 		case 'openArtifacts':
-			return localize('picodeWhatsNew.openArtifacts', "Open Artifacts");
+			return localize('picodeWhatsNew.openArtifacts', "Open Library");
 		case 'openWellbeing':
 			return localize('picodeWhatsNew.openWellbeing', "Open Wellbeing");
 		case 'openInstructions':
@@ -463,7 +463,7 @@ function runAction(action: WhatsNewAction, services: IWhatsNewWindowServices, cl
 			return;
 		case 'openChatSettings':
 			close();
-			void services.commandService.executeCommand('aiCustomization.openManagementEditor', 'chatAgent');
+			void services.commandService.executeCommand('aiCustomization.openManagementEditor', 'chatPreferences');
 			return;
 		case 'openChanges':
 			close();

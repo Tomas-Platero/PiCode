@@ -65,6 +65,19 @@ Measured outside the editor (PiCode.exe as Node, copy of the profile without cre
 - The cost: loading pi occupies the extension's single thread, so the window may stutter on opening (about 3,5 s warm; cold it was seen up to ~47 s).
 - **Measured in the local build (2026-12-17)**, from pressing Enter until the message is written to the model: 0,5–0,7 s with the session already prepared; ~1,2 s on the window's first chat; ~3,1 s sending right after opening the chat. Preparing pi when opening the window took 9,6 s (freshly compiled build) and each session 1,2–2,2 s.
 
+## ✅ Done (2027-01-01)
+
+**Preparing the agent no longer freezes the window** (`agent-preload.ts`). pi loads all its extensions in one go on the extension host's only thread, and the first time it also translates every TypeScript file of them: the owner's log had 26–48 s with everything waiting. Now a process apart loads them first, which leaves the translations and the files at hand, and then they are loaded here one by one, with the window free in between. A message sent meanwhile stops the process apart and is attended the way it was before. If any of it fails, pi loads as always.
+
+The cost: the agent is ready a little later when everything was already warm, because the same work is done twice, the first time on another core.
+
+| Longest stretch without answering | Before | Now |
+| --- | --- | --- |
+| First load (nothing translated yet) | 8.2 s | 1.2 s |
+| Later loads | 2.4 s | 1.2 s |
+
+Measured outside the editor with the packed agent and its packages. Inside the built PiCode, the first load went from 10 s marked as *unresponsive* to none. The second left is loading pi itself.
+
 ## 🔜 Pending
 
 | What | Why | Effort |

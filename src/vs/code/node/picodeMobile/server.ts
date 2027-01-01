@@ -103,6 +103,9 @@ export interface BridgeServer {
 	close(): Promise<void>;
 }
 
+/** pi commands that leave the process writing another transcript. */
+const MOVES_TRANSCRIPT = new Set(['fork', 'clone', 'new_session']);
+
 const MAX_PAYLOAD_BYTES = 32 * 1024 * 1024;
 
 // WebSocket close codes in the application range.
@@ -433,12 +436,16 @@ export function startBridgeServer(options: BridgeServerOptions): Promise<BridgeS
 					const prepared = preparePromptCommand(message.command, options.uploadsDir, session.owner === 'editor', issues);
 					if (typeof prepared === 'string') throw new Error(prepared);
 					if (type === 'prompt') await manager.nameFromFirstPrompt(session, prepared.originalMessage);
-					let response = await session.proc.request(prepared.command);
+					let response = type === 'set_session_name' ? await manager.rename(session, prepared.command) : await session.proc.request(prepared.command);
 					// A chat opened before a provider was connected keeps pi's placeholder model: start pi again so the phone sees the real one.
 					if (type === 'get_state' && reportsNoProvider(response) && session.restartIfIdle()) {
 						response = await session.proc.request(prepared.command);
 					}
 					manager.noteSessionFile(session, response);
+				if (MOVES_TRANSCRIPT.has(type) && response.success === true) {
+					// Before answering, so whoever acts on the answer already finds the new transcript protected.
+					await manager.followTranscript(session);
+				}
 					if (type === 'prompt') {
 						void manager.learnTranscript(session);
 					}

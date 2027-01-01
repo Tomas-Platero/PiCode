@@ -61,7 +61,7 @@ Nothing about how it was broken inside.
 
 | What | How | Example |
 | --- | --- | --- |
-| **Button** | A verb and what it does, one to three words | «Abrir Artefactos» |
+| **Button** | A verb and what it does, one to three words | «Abrir la biblioteca» |
 | **Setting name** | The one VS Code, Cursor or Claude use; don't invent another | «Auto save · After delay» |
 | **Setting explanation** | What changes for the person, in one sentence | «PiCode te avisa antes de cambiar de IA si te va a costar más» |
 | **Notice** | What happened and, if needed, a button | «El enlace ya está copiado» |
@@ -90,6 +90,8 @@ Nothing about how it was broken inside.
   This also applies to promo text, not only the app (2026-12-13).
 - Package names and version numbers. «Con gentle-pi 5.6.0…» is «con la nueva versión de Gentle AI», and only
   after saying what changes.
+- Names that sound like a brochure, also inside the app. In the Store, «Tu web, de principio a fin» is «Crear tu web»
+  and «Caza de errores» is «Encontrar y arreglar errores» (2027-01-01).
 - Titles that only announce a version. «Nueva versión de Gentle AI» is «Mensajes entre chats sin pedirte
   permiso» (2026-12-29).
 

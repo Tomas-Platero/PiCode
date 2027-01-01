@@ -34,6 +34,7 @@ import * as crypto from 'node:crypto';
 import * as fs from 'node:fs';
 import { googleScopesOf } from './google-plugins.ts';
 import { offerConfirmations } from './mcp-confirm.ts';
+import { offerSampling } from './mcp-sampling.ts';
 import { encrypted, lazy, noVault, routed, sharedVaultKey, VAULT_FILE, vaultProfile, type CredentialStore } from './token-vault.ts';
 
 /** The server config this guard reads, reduced to the fields that decide the directory. */
@@ -201,7 +202,9 @@ export async function mcpBuiltinWithExistingCwd(
 			.map(at => path.join(path.dirname(sdkEntry), '..', ...at, 'pi-mcp', 'dist', 'index.js'))
 			.find(file => fs.existsSync(file));
 		if (client) {
-			offerConfirmations((await importPiModule<{ McpClient: Parameters<typeof offerConfirmations>[0] }>(client)).McpClient, log);
+			const { McpClient } = await importPiModule<{ McpClient: Parameters<typeof offerConfirmations>[0] }>(client);
+			offerConfirmations(McpClient, log);
+			offerSampling(McpClient, log);
 		}
 		const credentials = await credentialStore(sdkEntry).catch(error => {
 			log(`Google sign-ins could not be opened: ${error instanceof Error ? error.message : String(error)}`);

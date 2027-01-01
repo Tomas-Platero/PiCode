@@ -16,7 +16,6 @@
 }
 
 
-
 .picode-connectors-titles {
 	flex: 1;
 	min-width: 0;
@@ -48,7 +47,7 @@
 	gap: 12px;
 	margin: 0 -8px;
 	padding: 18px 8px 14px;
-	background: linear-gradient(var(--vscode-editor-background) 82%, transparent);
+	background: linear-gradient(var(--vscode-editor-background) calc(100% - 12px), transparent);
 }
 
 .picode-connectors-search {
@@ -162,11 +161,280 @@
 	background: var(--picode-connectors-line);
 }
 
-/* ---- Cards ---- */
+/* ---- The board: PiCode first, and a cable from it to everything connected ---- */
+
+.picode-connectors-board {
+	--picode-connectors-row: 134px;
+	--picode-connectors-cable: color-mix(in srgb, var(--vscode-foreground) 22%, transparent);
+	position: relative;
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(126px, 1fr));
+	grid-auto-rows: var(--picode-connectors-row);
+	gap: 28px 12px;
+	margin-bottom: 26px;
+	padding: 28px 16px 18px 28px;
+	border: 1px solid var(--picode-connectors-line);
+	border-radius: 20px;
+	background:
+		radial-gradient(70% 90% at 0% 0%, color-mix(in srgb, var(--vscode-focusBorder) 12%, transparent), transparent 70%),
+		radial-gradient(circle, color-mix(in srgb, var(--vscode-foreground) 9%, transparent) 1px, transparent 1.5px) 0 0 / 18px 18px,
+		color-mix(in srgb, var(--vscode-foreground) 2%, transparent);
+}
+
+/* The trunk goes down the side, from the first row to the last one. */
+.picode-connectors-board::before {
+	content: '';
+	position: absolute;
+	top: 13px;
+	bottom: calc(18px + var(--picode-connectors-row) + 13px);
+	left: 13px;
+	width: 2px;
+	border-radius: 2px;
+	background: var(--picode-connectors-cable);
+}
+
+.picode-connectors-tile {
+	--picode-connector-tint: hsl(var(--picode-connector-hue, 210) 75% 58%);
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	padding: 12px;
+	border: 1px solid color-mix(in srgb, var(--picode-connector-tint) 38%, var(--picode-connectors-line));
+	border-radius: 16px;
+	background: linear-gradient(180deg, color-mix(in srgb, var(--picode-connector-tint) 16%, var(--vscode-editor-background)), var(--vscode-editor-background) 75%);
+	transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+/* The stretch of cable over each tile, joined to the one before. */
+.picode-connectors-tile::before {
+	content: '';
+	position: absolute;
+	top: -16px;
+	right: -1px;
+	left: -15px;
+	height: 2px;
+	background: linear-gradient(90deg, transparent, var(--vscode-focusBorder), transparent) no-repeat -60px 0 / 60px 100%, var(--picode-connectors-cable);
+	animation: picode-connectors-signal 700ms linear calc(var(--picode-connector-index, 0) * 160ms) 2;
+}
+
+.picode-connectors-tile:last-child::before {
+	right: 50%;
+}
+
+/* The plug that comes down into the tile. */
+.picode-connectors-tile::after {
+	content: '';
+	position: absolute;
+	top: -15px;
+	left: calc(50% - 4px);
+	width: 8px;
+	height: 14px;
+	background:
+		linear-gradient(var(--picode-connector-tint), var(--picode-connector-tint)) center top / 2px 8px no-repeat,
+		linear-gradient(var(--picode-connector-tint), var(--picode-connector-tint)) center bottom / 8px 6px no-repeat;
+	border-radius: 0 0 2px 2px;
+}
+
+.picode-connectors-tile.on:hover {
+	border-color: var(--picode-connector-tint);
+	box-shadow: 0 6px 24px color-mix(in srgb, var(--picode-connector-tint) 22%, transparent);
+}
+
+.picode-connectors-tile.waiting {
+	--picode-connector-tint: var(--vscode-editorWarning-foreground, #cca700);
+}
+
+/* Turned off: the plug hangs short of the tile and the colour goes. */
+.picode-connectors-tile.off {
+	border-style: dashed;
+	border-color: var(--picode-connectors-line);
+	background: var(--vscode-editor-background);
+}
+
+.picode-connectors-tile.off::after,
+.picode-connectors-tile.add::after {
+	height: 9px;
+	background:
+		linear-gradient(var(--picode-connectors-cable), var(--picode-connectors-cable)) center top / 2px 4px no-repeat,
+		linear-gradient(var(--picode-connectors-cable), var(--picode-connectors-cable)) center bottom / 8px 5px no-repeat;
+}
+
+.picode-connectors-tile.off .picode-connectors-logo {
+	filter: grayscale(1);
+	opacity: 0.55;
+}
+
+.picode-connectors-tile.off .picode-connectors-tile-name {
+	color: var(--vscode-descriptionForeground);
+}
+
+/* PiCode itself, where the cable starts. */
+.picode-connectors-tile.source {
+	--picode-connector-tint: var(--vscode-focusBorder);
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	font-size: 13.5px;
+	font-weight: 650;
+}
+
+.picode-connectors-source-mark {
+	width: 56px;
+	height: 56px;
+}
+
+.picode-connectors-source-mark svg {
+	width: 100%;
+	height: 100%;
+}
+
+.picode-connectors-tile.add {
+	align-items: center;
+	justify-content: center;
+	gap: 4px;
+	border: 1px dashed color-mix(in srgb, var(--vscode-foreground) 26%, transparent);
+	background: color-mix(in srgb, var(--vscode-editor-background) 70%, transparent);
+	color: var(--vscode-foreground);
+	font: inherit;
+	text-align: center;
+	cursor: pointer;
+}
+
+.picode-connectors-tile.add > .codicon {
+	margin-bottom: 4px;
+	font-size: 20px;
+	color: var(--vscode-textLink-foreground);
+}
+
+.picode-connectors-tile.add:hover {
+	border-color: var(--vscode-focusBorder);
+	background: color-mix(in srgb, var(--vscode-focusBorder) 10%, var(--vscode-editor-background));
+}
+
+.picode-connectors-tile-hint {
+	color: var(--vscode-descriptionForeground);
+	font-size: 11.5px;
+	line-height: 1.35;
+}
+
+.picode-connectors-tile-top {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+}
+
+.picode-connectors-tile-name {
+	max-width: 100%;
+	overflow: hidden;
+	font-size: 13.5px;
+	font-weight: 600;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.picode-connectors-tile-top + .picode-connectors-tile-name {
+	margin-top: auto;
+}
+
+.picode-connectors-tile-foot {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 4px;
+	height: 28px;
+	min-width: 0;
+}
+
+.picode-connectors-tile-foot > .picode-connectors-status {
+	min-width: 0;
+}
+
+.picode-connectors-tile-foot > .picode-connectors-status > span {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.picode-connectors-tile-foot > .picode-connectors-status::before {
+	flex: none;
+}
+
+.picode-connectors-tile.waiting .picode-connectors-status::before {
+	background: var(--picode-connector-tint);
+}
+
+.picode-connectors-tile-foot > .picode-connectors-button {
+	min-width: 0;
+	overflow: hidden;
+	padding: 3px 10px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.picode-connectors-tile-foot > .picode-connectors-more {
+	flex: none;
+	margin-right: -6px;
+}
+
+.picode-connectors-switch {
+	position: relative;
+	flex: none;
+	width: 32px;
+	height: 18px;
+	padding: 0;
+	border: 0;
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--vscode-foreground) 24%, transparent);
+	cursor: pointer;
+	transition: background-color 140ms ease;
+}
+
+.picode-connectors-switch::after {
+	content: '';
+	position: absolute;
+	top: 2px;
+	left: 2px;
+	width: 14px;
+	height: 14px;
+	border-radius: 50%;
+	background: #fff;
+	transition: transform 140ms ease;
+}
+
+.picode-connectors-switch[aria-checked='true'] {
+	background: var(--picode-connectors-ok);
+}
+
+.picode-connectors-switch[aria-checked='true']::after {
+	transform: translateX(14px);
+}
+
+.picode-connectors-switch:focus-visible,
+.picode-connectors-tile.add:focus-visible {
+	outline: 1px solid var(--vscode-focusBorder);
+	outline-offset: 2px;
+}
+
+@keyframes picode-connectors-signal {
+	to { background-position: calc(100% + 60px) 0, 0 0; }
+}
+
+.monaco-reduce-motion .picode-connectors-tile::before {
+	animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.picode-connectors-tile::before {
+		animation: none;
+	}
+}
+
+/* ---- Cards: the apps to add ---- */
 
 .picode-connectors-grid {
 	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+	grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
 	gap: 12px;
 }
 
@@ -194,10 +462,6 @@
 	border-color: color-mix(in srgb, var(--picode-connector-tint) 45%, var(--picode-connectors-line));
 	background: color-mix(in srgb, var(--picode-connector-tint) 5%, color-mix(in srgb, var(--vscode-foreground) 2.5%, transparent));
 	box-shadow: 0 10px 28px rgba(0, 0, 0, 0.24);
-}
-
-.picode-connectors-card.installed {
-	gap: 8px;
 }
 
 .picode-connectors-card-head {
@@ -289,10 +553,6 @@
 	line-height: 1.5;
 	-webkit-box-orient: vertical;
 	-webkit-line-clamp: 2;
-}
-
-.picode-connectors-card.installed .picode-connectors-description {
-	-webkit-line-clamp: 1;
 }
 
 .picode-connectors-actions {
@@ -396,6 +656,12 @@
 	border-color: transparent;
 	background: var(--vscode-button-background);
 	color: var(--vscode-button-foreground);
+}
+
+/* Just the plus: a round socket. */
+.picode-connectors-button.install.icon {
+	padding: 5px;
+	border-radius: 50%;
 }
 
 .picode-connectors-button:disabled {

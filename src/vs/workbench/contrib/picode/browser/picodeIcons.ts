@@ -32,6 +32,13 @@ const robot: readonly Node[] = [
 	]),
 ];
 
+// A plug and a socket that meet with a spark.
+const plugAndSocket = [
+	g('plug', [path('M1.5 8H3.8M3.8 5.5h1.7a2.5 2.5 0 0 1 0 5H3.8zM8 6.5h1M8 9.5h1')]),
+	g('socket', [path('M14.5 8h-1.3M13.2 5.5h-.7a2.5 2.5 0 0 0 0 5h.7z')]),
+	path('M9.8 3.4V2M8 3.8l-.7-1M11.6 3.8l.7-1', 'spark'),
+];
+
 const enhanceStars: readonly Node[] = [
 	path('M7 .5v1M7 11.8v1M.9 6.4h1M12.1 6.4h1', 'burst'),
 	path('M7 2.2c.4 2.7 1.5 3.8 4.2 4.2-2.7.4-3.8 1.5-4.2 4.2-.4-2.7-1.5-3.8-4.2-4.2 2.7-.4 3.8-1.5 4.2-4.2z', 'star'),
@@ -91,6 +98,11 @@ const ICONS: Readonly<Record<string, readonly Node[]>> = {
 	files: pages,
 	// The chat's robot: its eyes blink and its antenna bobs.
 	chatAgent: robot,
+	// A bubble that gets written, with its three dots.
+	chatPreferences: [
+		path('M3.5 2.5h9a1.5 1.5 0 0 1 1.5 1.5v6a1.5 1.5 0 0 1-1.5 1.5H8L4.8 14v-2.5H3.5A1.5 1.5 0 0 1 2 10V4a1.5 1.5 0 0 1 1.5-1.5z', 'bubble', { pathLength: 1 }),
+		dot(5.2, 7, 0.75, 'd1'), dot(8, 7, 0.75, 'd2'), dot(10.8, 7, 0.75, 'd3'),
+	],
 	// A prompt that nudges forward and a cursor that types and blinks.
 	terminal: prompt,
 	// A database whose discs light up one after another.
@@ -141,12 +153,7 @@ const ICONS: Readonly<Record<string, readonly Node[]>> = {
 			path('M9.9 8.1v1.1H8.8M6.7 12.9v-1.1h1.1'),
 		]),
 	],
-	// A plug and a socket that meet with a spark.
-	connections: [
-		g('plug', [path('M1.5 8H3.8M3.8 5.5h1.7a2.5 2.5 0 0 1 0 5H3.8zM8 6.5h1M8 9.5h1')]),
-		g('socket', [path('M14.5 8h-1.3M13.2 5.5h-.7a2.5 2.5 0 0 0 0 5h.7z')]),
-		path('M9.8 3.4V2M8 3.8l-.7-1M11.6 3.8l.7-1', 'spark'),
-	],
+	connections: plugAndSocket,
 	// A shield whose tick is drawn again.
 	privacy: [
 		path('M8 1.8 13 3.8v4c0 3.1-2.1 5.4-5 6.4-2.9-1-5-3.3-5-6.4v-4z', 'shield'),
@@ -181,12 +188,8 @@ const ICONS: Readonly<Record<string, readonly Node[]>> = {
 		path('M6.5 14.2h3'),
 		path('M8 .6v1.1M2.9 2.6l.8.8M13.1 2.6l-.8.8M1.3 6.9h1.1M13.6 6.9h1.1', 'rays'),
 	],
-	// Two servers whose lights blink in turn.
-	mcpServers: [
-		box(2, 2.5, 12, 4.5, 1.1), box(2, 9, 12, 4.5, 1.1),
-		dot(4.6, 4.75, 0.8, 'led led1'), dot(4.6, 11.25, 0.8, 'led led2'),
-		path('M7.2 4.75h4.5M7.2 11.25h4.5'),
-	],
+	// Connectors, in the list of Settings.
+	mcpServers: plugAndSocket,
 	// A box whose lid opens to show something new.
 	plugins: [
 		path('M2.5 6.5h11V14h-11zM8 6.5V14'),
@@ -394,7 +397,8 @@ export const PICODE_DRAWN_CODICONS: Readonly<Record<string, string>> = {
 	'sparkle': 'gentle',
 	'picode-enhance': 'enhance',
 	'picode-enhance-working': 'enhanceWorking',
-	'chat-model-provider-generic': 'gentle',
+	'chat-model-provider-generic': 'providersModels',
+	'chat-thinking-level': 'skills',
 	'checklist': 'checklist',
 	'clock': 'clock',
 	'mic': 'mic',

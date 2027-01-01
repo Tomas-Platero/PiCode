@@ -29,14 +29,20 @@ The papers that decide **how everything fits together**. The owner's own words l
 | [IDIOMAS.md](IDIOMAS.md) | 🌍 The 13 languages: the four translated surfaces, the tool that maintains them and the rules for writing text | EN |
 | [MAPA.md](MAPA.md) | 🗺️ **What every folder and root file does** — generated from each folder's README | EN |
 | [AJUSTES.md](AJUSTES.md) | 🎛️ The single *Settings* window: categories, search and where each option lives | EN |
+| [ALWAYS-AT-HAND.md](ALWAYS-AT-HAND.md) | 🕘 PiCode next to the clock, starting with Windows and the quick entry shortcut | EN |
+| [GOAL-MODE.md](GOAL-MODE.md) | 🎯 `/goal`: PiCode works until it is done, with a step limit, pause and stop | EN |
+| [HELPER-MODELS.md](HELPER-MODELS.md) | 🧩 Auxiliary models: one for all the small tasks around the chats, or one for each | EN |
+| [APRENDER-SKILLS.md](APRENDER-SKILLS.md) | 💡 `/learn`: turning a chat into a skill | EN |
+| [IMPORTAR.md](IMPORTAR.md) | 📥 Importing from Claude Code, Codex, Cursor, Hermes, Zed and other programs | EN |
+| [INICIOS-DE-SESION.md](INICIOS-DE-SESION.md) | 🔑 Website sign-ins PiCode can't see (built), and the security study for 1Password and Bitwarden (not built) | EN |
 | [AGENT-PROFILES.md](AGENT-PROFILES.md) | 🧩 Gentle AI agent profiles and the profile used by each editor profile | EN |
-| [ARTEFACTOS.md](ARTEFACTOS.md) | 🖼️ The *Artifacts* page and share links (Pro) | EN |
+| [ARTEFACTOS.md](ARTEFACTOS.md) | 🖼️ The *Library* page and share links | EN |
 | [BIENESTAR.md](BIENESTAR.md) | 🌿 Breaks, quiet hours and the personal *Wellbeing* report | EN |
 | [CAMBIOS.md](CAMBIOS.md) | 🔀 The Fork-style *Changes* page and pull requests (Pro) | EN |
 | [CONTROL-DEL-PC.md](CONTROL-DEL-PC.md) | 🖱️ Letting PiCode look at and control other programs on Windows | EN |
 | [ENHANCE.md](ENHANCE.md) | ✨ Improving the chat draft before sending it | EN |
 | [ENTRADA-LOCAL.md](ENTRADA-LOCAL.md) | 🔌 Other apps on the computer starting PiCode chats (ADR-047) | EN |
-| [EXTENSIONES.md](EXTENSIONES.md) | 🧱 The *Extensions* page: discover, installed and updates | EN |
+| [TIENDA.md](TIENDA.md) | 🛍️ The *Store*: apps, skills, extensions and themes in one page | EN |
 | [INSTRUCCIONES.md](INSTRUCCIONES.md) | 📝 Your instructions in every chat and project rules | EN |
 | [MAQUINA-DEL-TIEMPO.md](MAQUINA-DEL-TIEMPO.md) | ⏪ Going back before any request | EN |
 | [MOBILE.md](MOBILE.md) | 📱 PiCode on your phone: the *Remote Mobile* page and the bridge | EN |

@@ -28,10 +28,13 @@ import { IFileService } from '../../../../platform/files/common/files.js';
 import { IHostService } from '../../../services/host/browser/host.js';
 import { IWorkbenchEnvironmentService } from '../../../services/environment/common/environmentService.js';
 import { IChatWidgetService } from '../../chat/browser/chat.js';
-import { AICustomizationManagementSection } from '../../chat/common/aiCustomizationWorkspaceService.js';
 import { ILanguageModelsService } from '../../chat/common/languageModels.js';
 import { ISCMService } from '../../scm/common/scm.js';
 import { createServiceLogo, displayNameOf } from './picodeServiceLogo.js';
+import { isConnectorWorking } from '../common/picodeStatusFacts.js';
+import { IPicodeConnectorService } from './account/issues/picodeConnectorService.js';
+import { connectedProApps } from './account/picodeConnectors.js';
+import { IPicodeProEntitlement } from './account/picodeProEntitlement.js';
 import { PicodeStatusIssues } from './account/issues/picodeStatusIssues.js';
 import { IContextMenuService } from '../../../../platform/contextview/browser/contextView.js';
 import { decorateStatusSectionTitle, isStatusSectionFolded, isStatusSectionHidden, onDidChangePicodeStatusSections, PicodeStatusSectionId, revealStatusSection, sectionLabels, showAllStatusSections } from './picodeStatusSections.js';
@@ -79,6 +82,12 @@ interface IConnector {
 	readonly name: string;
 	readonly on?: boolean;
 	readonly signIn?: 'ok' | 'needed' | 'unknown';
+	/** On, but it did not answer the chat. */
+	readonly failing?: boolean;
+	readonly origin?: string;
+	readonly internal?: boolean;
+	/** Set for the Pro apps, whose name and logo are not read from `name`. */
+	readonly title?: string;
 }
 
 /**
@@ -241,6 +250,8 @@ export class PicodeAgentOverview extends Disposable {
 		@IFileService fileService: IFileService,
 		@IInstantiationService instantiationService: IInstantiationService,
 		@IConfigurationService private readonly configurationService: IConfigurationService,
+		@IPicodeConnectorService private readonly connectorService: IPicodeConnectorService,
+		@IPicodeProEntitlement private readonly entitlement: IPicodeProEntitlement,
 	) {
 		super();
 		this._register(configurationService.onDidChangeConfiguration(e => {
@@ -426,7 +437,7 @@ export class PicodeAgentOverview extends Disposable {
 	/** Everything `paint` draws from, apart from the folds, which repaint by themselves. */
 	private fingerprint(): string {
 		return JSON.stringify([
-			knownConnectors, knownDiff, knownWorktree, knownTasks, knownTasksChat, knownMemory, knownContext, answered.size,
+			knownConnectors, connectedProApps(this.connectorService, this.entitlement).length, knownDiff, knownWorktree, knownTasks, knownTasksChat, knownMemory, knownContext, answered.size,
 			this.changedFiles(), this.currentBranch(), this.contextUsage(),
 			this.workspaceService.getWorkspace().folders[0]?.uri.toString(),
 			this.contextKeyService.getContextKeyValue<boolean>(MEMORY_ENABLED_CONTEXT),
@@ -735,47 +746,62 @@ export class PicodeAgentOverview extends Disposable {
 	}
 
 	private renderConnectors(parent: HTMLElement): void {
-		const connectors = knownConnectors;
-		if (connectors === undefined) {
+		if (knownConnectors === undefined) {
 			if (isLoading('connectors')) {
 				// pi has not listed its MCPs yet: the title and a few rows, so the column does not shift when they land.
-				const loading = this.titledSection(parent, 'connectors', localize('picode.overview.connectors', "MCP servers"));
+				const loading = this.titledSection(parent, 'connectors', localize('picode.connectors.title', "Connectors"));
 				if (loading?.open) {
 					this.skeleton(loading.section, 4);
 				}
 			}
 			return;
 		}
-		const titled = this.titledSection(parent, 'connectors', localize('picode.overview.connectors', "MCP servers"));
+		const connectors: readonly IConnector[] = [
+			// PiCode's own servers (the memory) are not a connection the person made.
+			...knownConnectors.filter(connector => connector.internal !== true),
+			...connectedProApps(this.connectorService, this.entitlement).map(app => ({ name: app.serviceId, title: app.label, on: true, signIn: 'ok' as const, origin: 'app' })),
+		];
+		const titled = this.titledSection(parent, 'connectors', localize('picode.connectors.title', "Connectors"));
 		if (!titled) {
 			return;
 		}
 		const { section, heading, open } = titled;
+		const openConnectors = () => void this.commandService.executeCommand('picode.connectors.show');
 		if (connectors.length === 0) {
 			if (open) {
-				const row = this.row(section, Codicon.plug, localize('picode.overview.noConnectors', "No MCP servers yet"));
-				this.action(row, localize('picode.overview.addConnector', "Add"), () => void this.commandService.executeCommand('picode.mcp.addServer'));
+				const row = this.row(section, Codicon.plug, localize('picode.overview.nothingConnected', "Nothing connected yet"));
+				this.action(row, localize('picode.overview.addConnector', "Add"), openConnectors);
 			}
 			return;
 		}
 		// The title says how the list stands without unfolding it: 9 of 11 connected.
-		const connected = connectors.filter(connector => connector.on !== false && connector.signIn !== 'needed').length;
+		const connected = connectors.filter(isConnectorWorking).length;
 		append(heading, $('span.picode-overview-value')).textContent = localize('picode.overview.connectorsConnected', "{0} of {1} connected", connected, connectors.length);
 		// The ones that ask for something (sign in, off) keep their row and their button; folded, they are
 		// all that shows, so nothing that needs the person is ever behind the fold.
 		const needsYou = connectors.filter(connector => connector.signIn === 'needed' || connector.on === false);
-		if (needsYou.length > 0) {
+		const failing = connectors.filter(connector => connector.failing && !needsYou.includes(connector));
+		// Folded, several that fail are one line: the title already says how many work.
+		const summed = !open && failing.length > 1;
+		if (needsYou.length + failing.length > 0) {
 			// One compact block with an even rhythm: the same row height and the same mark size as the
 			// chips below it, so the two read as one list.
 			const rows = append(section, $('.picode-overview-connector-rows'));
-			for (const connector of needsYou) {
+			if (summed) {
+				const row = append(rows, $('.picode-overview-row'));
+				append(row, $('span.picode-overview-label')).textContent = localize('picode.overview.connectorsFailing', "{0} aren't working", failing.length);
+				this.action(row, localize('picode.overview.viewConnectors', "View"), openConnectors, true);
+			}
+			for (const connector of summed ? needsYou : [...needsYou, ...failing]) {
 				// The same mark the chat settings' MCP list shows: the service's own logo, or its initials.
 				const row = append(rows, $('.picode-overview-row'));
 				append(row, $('span.picode-overview-logo')).appendChild(createServiceLogo(connector.name));
-				append(row, $('span.picode-overview-label')).textContent = displayNameOf(connector.name);
+				append(row, $('span.picode-overview-label')).textContent = (connector.title ?? displayNameOf(connector.name));
 				if (connector.signIn === 'needed') {
 					row.classList.add('attention');
-					this.action(row, localize('picode.overview.signIn', "Sign in"), () => void this.commandService.executeCommand('picode.mcp.signInServer', connector.name), true);
+					this.action(row, localize('picode.overview.signIn', "Sign in"), connector.origin === 'app' ? openConnectors : () => void this.commandService.executeCommand('picode.mcp.signInServer', connector.name), true);
+				} else if (connector.on !== false) {
+					append(row, $('span.picode-overview-value')).textContent = localize('picode.connectors.stateFailing', "Not working");
 				} else {
 					append(row, $('span.picode-overview-value')).textContent = localize('picode.overview.off', "Off");
 				}
@@ -784,22 +810,21 @@ export class PicodeAgentOverview extends Disposable {
 		if (!open) {
 			return;
 		}
-		const resting = connectors.filter(connector => connector.signIn !== 'needed' && connector.on !== false);
+		const resting = connectors.filter(isConnectorWorking);
 		if (resting.length === 0) {
 			return;
 		}
 		// Unfolded, the rest is a compact grid of chips: eleven servers take three lines, not eleven.
 		const chips = append(section, $('.picode-overview-chips'));
-		const openServers = () => void this.commandService.executeCommand('aiCustomization.openManagementEditor', AICustomizationManagementSection.McpServers);
 		for (const connector of resting) {
 			const chip = append(chips, $('button.picode-overview-chip', { type: 'button' }));
-			chip.title = localize('picode.overview.connectorsOpen', "Open the MCP servers page");
-			chip.setAttribute('aria-label', `${displayNameOf(connector.name)} — ${chip.title}`);
+			chip.title = localize('picodeWhatsNew.openConnectors', "Open Connectors");
+			chip.setAttribute('aria-label', `${(connector.title ?? displayNameOf(connector.name))} — ${chip.title}`);
 			append(chip, $('span.picode-overview-logo')).appendChild(createServiceLogo(connector.name));
-			append(chip, $('span.picode-overview-chip-name')).textContent = displayNameOf(connector.name);
+			append(chip, $('span.picode-overview-chip-name')).textContent = (connector.title ?? displayNameOf(connector.name));
 			// Every chip is a connected server (the ones asking for something keep their own row).
 			append(chip, $('span.picode-overview-chip-dot', { 'aria-hidden': 'true' }));
-			this.renderDisposables.add(addDisposableListener(chip, EventType.CLICK, openServers));
+			this.renderDisposables.add(addDisposableListener(chip, EventType.CLICK, openConnectors));
 		}
 	}
 

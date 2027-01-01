@@ -7,19 +7,21 @@ import { mainWindow } from '../../../../base/browser/window.js';
 import { CancellationToken } from '../../../../base/common/cancellation.js';
 import { Emitter, Event } from '../../../../base/common/event.js';
 import { Disposable } from '../../../../base/common/lifecycle.js';
-import { isWindows } from '../../../../base/common/platform.js';
+import { isWindows, language } from '../../../../base/common/platform.js';
 import { localize } from '../../../../nls.js';
 import { ICommandService } from '../../../../platform/commands/common/commands.js';
 import { ExtensionIdentifier } from '../../../../platform/extensions/common/extensions.js';
 import { INotificationService, Severity } from '../../../../platform/notification/common/notification.js';
 import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase } from '../../../common/contributions.js';
-import { IKeywordRecognitionSession, ISpeechProvider, ISpeechService, ISpeechToTextEvent, ISpeechToTextSession, ITextToSpeechSession, SpeechToTextStatus } from '../../speech/common/speechService.js';
+import { IKeywordRecognitionSession, ISpeechProvider, ISpeechService, ISpeechToTextEvent, ISpeechToTextSession, ITextToSpeechEvent, ITextToSpeechSession, SpeechToTextStatus, TextToSpeechStatus } from '../../speech/common/speechService.js';
+import { pickVoice, readSpokenParts, speechPieces, textLanguage, toneSound } from '../common/picodeReadAloud.js';
 import { readListenAnswer, readPollAnswer, revealStep } from './picodeSpeechData.js';
 
 const LISTEN_COMMAND = 'picode.voice.listen';
 const POLL_COMMAND = 'picode.voice.poll';
 const FINISH_COMMAND = 'picode.voice.finish';
 const DOWNLOAD_COMMAND = 'picode.voice.download';
+const SPEECH_COMMAND = 'picode.helper.speech';
 const SUBMIT_COMMAND = 'workbench.action.chat.stopListeningAndSubmit';
 
 /** How often the chat asks what was heard. Short enough that words appear as they are said and the microphone follows the voice. */
@@ -218,9 +220,68 @@ class PicodeSpeechProvider implements ISpeechProvider {
 		}
 	}
 
-	createTextToSpeechSession(): ITextToSpeechSession {
-		// Reading aloud is not offered; the session does nothing.
-		return { onDidChange: Event.None, synthesize: async () => undefined };
+	/**
+	 * Reads an answer aloud with the voices of the computer. The connector may first rewrite it to be
+	 * heard and mark its tone (`helper-run.ts`), with the models picked for that.
+	 */
+	createTextToSpeechSession(token: CancellationToken): ITextToSpeechSession {
+		const emitter = new Emitter<ITextToSpeechEvent>();
+		const voice = mainWindow.speechSynthesis;
+		token.onCancellationRequested(() => {
+			voice.cancel();
+			emitter.dispose();
+		});
+		return {
+			onDidChange: emitter.event,
+			synthesize: async text => {
+				if (token.isCancellationRequested || text.trim().length === 0) {
+					return;
+				}
+				// Told at once, so the button to stop is there while the text is being prepared.
+				emitter.fire({ status: TextToSpeechStatus.Started });
+				const parts = readSpokenParts(await Promise.resolve(this.commandService.executeCommand(SPEECH_COMMAND, text)).catch(() => undefined), text);
+				const speaker = pickVoice(await this.voices(), textLanguage(text, language));
+				for (const part of parts) {
+					for (const piece of speechPieces(part.text)) {
+						if (token.isCancellationRequested) {
+							return;
+						}
+						if (!await this.say(piece, part.tone, speaker) && !token.isCancellationRequested) {
+							this.notificationService.warn(localize('picodeReadAloudFailed', "PiCode could not read this aloud. Check that your computer has a voice installed."));
+							emitter.fire({ status: TextToSpeechStatus.Stopped });
+							return;
+						}
+					}
+				}
+				emitter.fire({ status: TextToSpeechStatus.Stopped });
+			},
+		};
+	}
+
+	/** The voices of the computer. The first time they are asked for they are still loading. */
+	private async voices(): Promise<SpeechSynthesisVoice[]> {
+		const synthesis = mainWindow.speechSynthesis;
+		if (synthesis.getVoices().length === 0) {
+			await new Promise<void>(resolve => {
+				synthesis.addEventListener('voiceschanged', () => resolve(), { once: true });
+				setTimeout(resolve, 1500);
+			});
+		}
+		return synthesis.getVoices();
+	}
+
+	private say(text: string, tone: string, speaker: SpeechSynthesisVoice | undefined): Promise<boolean> {
+		return new Promise(resolve => {
+			const utterance = new SpeechSynthesisUtterance(text);
+			Object.assign(utterance, toneSound(tone));
+			if (speaker) {
+				utterance.voice = speaker;
+				utterance.lang = speaker.lang;
+			}
+			utterance.onend = () => resolve(true);
+			utterance.onerror = () => resolve(false);
+			mainWindow.speechSynthesis.speak(utterance);
+		});
 	}
 
 	createKeywordRecognitionSession(): IKeywordRecognitionSession {

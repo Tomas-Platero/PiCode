@@ -30,9 +30,9 @@ import { ILanguageModelsService } from '../../chat/common/languageModels.js';
 import { IChatWidgetService } from '../../chat/browser/chat.js';
 import { PICODE_PROVIDERS_SETTING } from './picodeConfiguration.js';
 import { createServiceLogo, displayNameOf } from './picodeServiceLogo.js';
-import { PROFILE_ICONS, PROFILE_ICONS_KEY, PROFILE_IMAGES_KEY, profileIcon, profileImage, profileMark, readProfileIcons, readProfileImages } from './picodeAgentProfileIcons.js';
-import { IFileDialogService } from '../../../../platform/dialogs/common/dialogs.js';
-import { IFileService } from '../../../../platform/files/common/files.js';
+import { pickSquarePicture } from './picodeSquarePicture.js';
+import { PROFILE_ICONS, PROFILE_ICONS_KEY, PROFILE_IMAGES_KEY, PROFILE_NOTES_KEY, profileIcon, profileImage, profileMark, readProfileIcons, readProfileImages, readProfileNotes } from './picodeAgentProfileIcons.js';
+import { IInstantiationService } from '../../../../platform/instantiation/common/instantiation.js';
 import { modelCountsByProvider } from './picodeModelCounts.js';
 
 /**
@@ -293,8 +293,7 @@ export class PiCodeProvidersModelsSection extends Disposable implements IAICusto
 		@IQuickInputService private readonly quickInputService: IQuickInputService,
 		@IDialogService private readonly dialogService: IDialogService,
 		@IContextMenuService private readonly contextMenuService: IContextMenuService,
-		@IFileDialogService private readonly fileDialogService: IFileDialogService,
-		@IFileService private readonly fileService: IFileService,
+		@IInstantiationService private readonly instantiationService: IInstantiationService,
 	) {
 		super();
 
@@ -1382,6 +1381,9 @@ export class PiCodeProvidersModelsSection extends Disposable implements IAICusto
 		more.setAttribute('aria-label', localize('picodePm.profileMore', "More actions"));
 		more.title = more.getAttribute('aria-label')!;
 		this.store.add(addDisposableListener(more, 'click', () => this.showProfileMenu(more, view, profile)));
+		if (!view.unsaved) {
+			this.renderProfileNote(detail, profile);
+		}
 
 		if (view.unsaved) {
 			append(detail, $('p.picode-pm-hint')).textContent = localize('picodePm.profilesUnsaved', "These are the models your agents use now. Change one, or add a profile, and they are saved as your first profile.");
@@ -1620,7 +1622,7 @@ export class PiCodeProvidersModelsSection extends Disposable implements IAICusto
 			return;
 		}
 		if (choice.upload) {
-			const image = await this.pickProfileImage();
+			const image = await this.instantiationService.invokeFunction(accessor => pickSquarePicture(accessor));
 			if (image === undefined) {
 				return;
 			}
@@ -1637,54 +1639,6 @@ export class PiCodeProvidersModelsSection extends Disposable implements IAICusto
 		this.render();
 	}
 
-	/**
-	 * Asks for a picture and returns it as a small square PNG: cropped to its centre and shrunk to
-	 * 96 px, so it stays light in the profile and in the cloud copy, and draws the same everywhere.
-	 */
-	private async pickProfileImage(): Promise<string | undefined> {
-		const picked = await this.fileDialogService.showOpenDialog({
-			title: localize('picodePm.pickImage', "Choose a picture"),
-			canSelectFiles: true,
-			canSelectFolders: false,
-			canSelectMany: false,
-			filters: [{ name: localize('picodePm.images', "Images"), extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg'] }],
-		});
-		const resource = picked?.[0];
-		if (resource === undefined) {
-			return undefined;
-		}
-		try {
-			const content = await this.fileService.readFile(resource, { limits: { size: 10 * 1024 * 1024 } });
-			const extension = resource.path.split('.').pop()?.toLowerCase() ?? 'png';
-			const type = extension === 'svg' ? 'image/svg+xml' : extension === 'jpg' || extension === 'jpeg' ? 'image/jpeg' : `image/${extension}`;
-			const blobUrl = URL.createObjectURL(new Blob([content.value.buffer as BlobPart], { type }));
-			try {
-				const image = new Image();
-				image.src = blobUrl;
-				await image.decode();
-				const size = 96;
-				const canvas = document.createElement('canvas');
-				canvas.width = size;
-				canvas.height = size;
-				const context = canvas.getContext('2d');
-				if (!context) {
-					return undefined;
-				}
-				const side = Math.min(image.naturalWidth || size, image.naturalHeight || size);
-				const sx = ((image.naturalWidth || size) - side) / 2;
-				const sy = ((image.naturalHeight || size) - side) / 2;
-				context.imageSmoothingQuality = 'high';
-				context.drawImage(image, sx, sy, side, side, 0, 0, size, size);
-				return canvas.toDataURL('image/png');
-			} finally {
-				URL.revokeObjectURL(blobUrl);
-			}
-		} catch {
-			void this.dialogService.info(localize('picodePm.imageFailed', "That picture couldn't be opened. Try a PNG or JPG."));
-			return undefined;
-		}
-	}
-
 	private storeProfileImage(name: string, image: string | undefined): void {
 		const images = readProfileImages(this.storageService);
 		if (image === undefined) {
@@ -1698,9 +1652,42 @@ export class PiCodeProvidersModelsSection extends Disposable implements IAICusto
 		this.storageService.store(PROFILE_IMAGES_KEY, JSON.stringify(images), StorageScope.PROFILE, StorageTarget.USER);
 	}
 
+	/** What the profile is good for, written by the model picked for descriptions when asked. */
+	private renderProfileNote(detail: HTMLElement, profile: IAgentProfile): void {
+		const row = append(detail, $('.picode-ap-note'));
+		const text = append(row, $('span.picode-ap-note-text'));
+		const write = append(row, $<HTMLButtonElement>('button.picode-ap-note-write'));
+		write.type = 'button';
+		append(write, $('span' + ThemeIcon.asCSSSelector(Codicon.sparkle)));
+		const label = append(write, $('span'));
+		const paint = () => {
+			const note = readProfileNotes(this.storageService)[profile.name];
+			text.textContent = note ?? '';
+			text.hidden = note === undefined;
+			label.textContent = note === undefined ? localize('picodePm.writeDescription', "Write a description") : localize('picodePm.writeDescriptionAgain', "Write it again");
+			write.disabled = false;
+		};
+		paint();
+		this.store.add(addDisposableListener(write, 'click', async () => {
+			write.disabled = true;
+			label.textContent = localize('picodePm.writingDescription', "Writing…");
+			const answer = await this.commandService.executeCommand<{ text?: string; error?: string }>('picode.helper.profile', profile).catch(() => undefined);
+			if (answer?.text) {
+				const notes = readProfileNotes(this.storageService);
+				notes[profile.name] = answer.text;
+				this.storageService.store(PROFILE_NOTES_KEY, JSON.stringify(notes), StorageScope.PROFILE, StorageTarget.USER);
+			}
+			paint();
+			if (!answer?.text) {
+				text.hidden = false;
+				text.textContent = localize('picodePm.descriptionFailed', "The description could not be written. Check the model and try again.");
+			}
+		}));
+	}
+
 	private moveProfileIcon(from: string, to?: string, copy = false): void {
-		// The icon and the picture travel together when a profile is renamed, copied or deleted.
-		for (const [key, stored] of [[PROFILE_ICONS_KEY, this.profileIcons()], [PROFILE_IMAGES_KEY, readProfileImages(this.storageService)]] as const) {
+		// The icon, the picture and the description travel together when a profile is renamed, copied or deleted.
+		for (const [key, stored] of [[PROFILE_ICONS_KEY, this.profileIcons()], [PROFILE_IMAGES_KEY, readProfileImages(this.storageService)], [PROFILE_NOTES_KEY, readProfileNotes(this.storageService)]] as const) {
 			if (to !== undefined) {
 				if (stored[from] !== undefined) {
 					stored[to] = stored[from];

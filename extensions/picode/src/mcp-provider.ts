@@ -515,7 +515,7 @@ export interface McpDiscoveryRow {
 	readonly name: string;
 	readonly on: boolean;
 	/** Left out for the profile rows the reading has always answered. */
-	readonly origin?: 'profile' | 'project' | 'discovered';
+	readonly origin?: 'profile' | 'project' | 'discovered' | 'app';
 }
 
 /**
@@ -528,7 +528,7 @@ export interface McpDiscoveryRow {
  * server would read as two servers.
  */
 /** One spelling of a server name, for telling whether two names are the same server. */
-function mcpNameKey(name: string): string {
+export function mcpNameKey(name: string): string {
 	return name.toLowerCase().replace(/[^a-z0-9]+/g, '_');
 }
 

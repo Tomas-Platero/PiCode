@@ -26,6 +26,8 @@ const $ = DOM.$;
 
 /** The switch the Chats row flips; the connector reads it to back chats up in the background. */
 const CHATS_SETTING = 'picode.sync.chats';
+const SAFE_COPIES_SETTING = 'picode.cloud.safeCopies';
+const CLOUD_MEMORY_SETTING = 'picode.cloud.memory';
 
 /** VS Code's own sync commands, run from the buttons of this page. */
 const COMMANDS = {
@@ -49,6 +51,8 @@ interface IItem {
 	readonly description: string;
 	/** The sync engine's resource, or none for Chats, which the connector copies on its own. */
 	readonly resource?: SyncResource;
+	/** A row that is one setting of its own, apart from the sync engine: it works with cloud sync off too. */
+	readonly setting?: string;
 	/** For the agents' rows: the part of that resource the row switches (`piProfileContent.ts`). */
 	readonly part?: PiProfilePart;
 }
@@ -97,6 +101,15 @@ const GROUPS: readonly IGroup[] = [
 	},
 ];
 
+/** Two more things Pro keeps in the cloud. Both are off until the person turns them on. */
+const EXTRAS: IGroup = {
+	label: localize('picodeSyncGroupExtras', "Files and memory"),
+	items: [
+		{ id: 'safeCopies', setting: SAFE_COPIES_SETTING, icon: Codicon.shield, color: 'green', label: localize('picodeSyncSafeCopies', "Safe copies in the cloud"), description: localize('picodeSyncSafeCopiesDesc', "Keep a copy in the cloud of the files PiCode changes, so you can get them back on any computer. Files with keys or passwords stay on this one.") },
+		{ id: 'cloudMemory', setting: CLOUD_MEMORY_SETTING, icon: Codicon.database, color: 'purple', label: localize('picodeSyncCloudMemory', "Your memory on every computer"), description: localize('picodeSyncCloudMemoryDesc', "Everything in your memory travels to your other computers, including the messages you've written to PiCode and to other AI tools that share it.") },
+	],
+};
+
 type Tone = 'ok' | 'busy' | 'warn' | 'off';
 
 class PicodeAccountSyncSection extends Disposable {
@@ -121,7 +134,7 @@ class PicodeAccountSyncSection extends Disposable {
 	) {
 		super();
 		const rerender = () => this.render();
-		this._register(this.configurationService.onDidChangeConfiguration(e => { if (e.affectsConfiguration(CHATS_SETTING) || e.affectsConfiguration(PI_PROFILE_SKIP_SETTING)) { rerender(); } }));
+		this._register(this.configurationService.onDidChangeConfiguration(e => { if (e.affectsConfiguration(CHATS_SETTING) || e.affectsConfiguration(SAFE_COPIES_SETTING) || e.affectsConfiguration(CLOUD_MEMORY_SETTING) || e.affectsConfiguration(PI_PROFILE_SKIP_SETTING)) { rerender(); } }));
 		this._register(this.entitlement.onDidChange(rerender));
 		this._register(this.userDataSyncService.onDidChangeStatus(rerender));
 		this._register(this.userDataSyncService.onDidChangeConflicts(rerender));
@@ -162,6 +175,7 @@ class PicodeAccountSyncSection extends Disposable {
 			for (const group of GROUPS) {
 				this.renderGroup(page, group, enabled);
 			}
+			this.renderGroup(page, EXTRAS, enabled);
 			if (enabled) {
 				this.renderCloudData(page);
 			}
@@ -353,7 +367,7 @@ class PicodeAccountSyncSection extends Disposable {
 		const text = DOM.append(label, $('.picode-sync-item-text'));
 		const name = DOM.append(text, $('strong'));
 		DOM.append(name, $('span')).textContent = item.label;
-		if (on && enabled && this.workbenchService.accountStatus === AccountStatus.Available) {
+		if (on && enabled && item.setting === undefined && this.workbenchService.accountStatus === AccountStatus.Available) {
 			const warning = conflicted || failed;
 			const state = DOM.append(name, $(`span.picode-sync-item-state${warning ? '.warn' : ''}`));
 			state.appendChild(renderIcon(warning ? Codicon.warning : Codicon.passFilled));
@@ -397,6 +411,9 @@ class PicodeAccountSyncSection extends Disposable {
 	}
 
 	private isOn(item: IItem): boolean {
+		if (item.setting !== undefined) {
+			return this.configurationService.getValue<boolean>(item.setting) === true;
+		}
 		if (item.resource === undefined) {
 			return this.configurationService.getValue<boolean>(CHATS_SETTING) === true;
 		}
@@ -409,6 +426,10 @@ class PicodeAccountSyncSection extends Disposable {
 	}
 
 	private async setOn(item: IItem, value: boolean): Promise<void> {
+		if (item.setting !== undefined) {
+			await this.configurationService.updateValue(item.setting, value);
+			return;
+		}
 		if (item.resource === undefined) {
 			await this.configurationService.updateValue(CHATS_SETTING, value);
 			return;

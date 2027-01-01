@@ -4,7 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 /**
- * PiCode's own pages (Artifacts, Extensions) open as editor tabs. In the Agent layout they take the
+ * PiCode's own pages (Library, Store) open as editor tabs. In the Agent layout they take the
  * chat's place: the chat (the panel) steps aside while one is open, and comes back when the last one
  * closes. Opening a session brings the chat back, and then the pages have done their job and close.
  */
@@ -33,6 +33,10 @@ export async function openPicodePage<T extends PicodePage>(accessor: ServicesAcc
 	const configurationService = accessor.get(IConfigurationService);
 	const groupsService = accessor.get(IEditorGroupsService);
 	pageClasses.add(page);
+	// Opened from Settings, the page takes its place: behind that window it would not be seen.
+	if (groupsService.activeModalEditorPart && !await groupsService.activeModalEditorPart.close()) {
+		return;
+	}
 	const input = editorService.editors.find(editor => editor instanceof page) ?? create();
 	// A page moved to its own window is shown there; only one in this window takes the chat's place.
 	const inMainWindow = () => groupsService.mainPart.groups.some(group => group.editors.some(isPage));

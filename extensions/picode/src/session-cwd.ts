@@ -21,6 +21,7 @@
  */
 
 import { statSync } from 'node:fs';
+import * as path from 'node:path';
 
 /** What a resolution decided: where pi runs, and which folders were skipped for it. */
 export interface SessionCwd {
@@ -69,4 +70,21 @@ export function resolveSessionCwd(folders: readonly string[], home: string): Ses
 	// No folder is on disk: pi still has to run somewhere real, and the home directory is the
 	// one place that exists without this editor guessing at the workspace.
 	return { cwd: home, missing };
+}
+
+/** Whether two paths name the same folder, the way the disk compares them. */
+function sameFolder(a: string, b: string): boolean {
+	const [left, right] = [path.resolve(a), path.resolve(b)];
+	return process.platform === 'win32' ? left.toLowerCase() === right.toLowerCase() : left === right;
+}
+
+/**
+ * The open folders with the chat's own project first, so {@link resolveSessionCwd} starts there.
+ *
+ * `chosen` is the project the chat was started in, or the one its conversation ran in. One that is
+ * not open in this window any more changes nothing: the chat works in the first folder, as always.
+ */
+export function foldersFrom(chosen: string | undefined, folders: readonly string[]): readonly string[] {
+	const own = chosen === undefined ? undefined : folders.find(folder => sameFolder(folder, chosen));
+	return own === undefined ? folders : [own, ...folders.filter(folder => folder !== own)];
 }

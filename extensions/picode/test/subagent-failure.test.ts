@@ -81,13 +81,14 @@ test('model references split at the first slash', () => {
 	assert.equal(refusalOf([refusal(NAN_CAP), { role: 'assistant', stopReason: 'stop' }]), undefined);
 });
 
-type Handler = Parameters<FallbackPi['on']>[1];
+/** What both of the handlers the fallback registers can be called with here. */
+type Handler = (event: unknown, ctx?: unknown) => unknown;
 
 function fakePi() {
 	const handlers: Handler[] = [];
 	const chosen: Array<{ provider: string; id: string }> = [];
 	const pi: FallbackPi = {
-		on: (_event, handler) => { handlers.push(handler); },
+		on: (_event, handler) => { handlers.push(handler as Handler); },
 		setModel: async model => { chosen.push(model); return true; },
 	};
 	const registry = { find: (provider: string, id: string) => ({ provider, id }) };
@@ -127,4 +128,19 @@ test('nothing switches outside a subagent, on errors about the work, or onto the
 	subagentModelFallback(noChat.pi, { GENTLE_PI_AGENTS_CHILD: '1' });
 	assert.equal(await noChat.settle([refusal(NAN_CAP)]), undefined);
 	assert.equal(work.chosen.length + same.chosen.length + noChat.chosen.length, 0);
+});
+
+test('an agent started while a goal runs cannot publish or delete, with or without a chat model', () => {
+	const handlersOf = (env: Record<string, string>) => {
+		const calls: ((event: { toolName: string; input: unknown }) => { block: true; reason: string } | undefined)[] = [];
+		subagentModelFallback({ on: (event: string, handler: never) => { if (event === 'tool_call') { calls.push(handler); } } } as never, env);
+		return calls;
+	};
+	for (const env of [{ ...CHILD_ENV, PICODE_GOAL_RUNNING: '1' }, { GENTLE_PI_AGENTS_CHILD: '1', PICODE_GOAL_RUNNING: '1' }]) {
+		const [guard] = handlersOf(env);
+		assert.equal(guard?.({ toolName: 'bash', input: { command: 'git push' } })?.block, true);
+		assert.equal(guard?.({ toolName: 'bash', input: { command: 'rm x' } })?.block, true);
+		assert.equal(guard?.({ toolName: 'bash', input: { command: 'npm test' } }), undefined);
+	}
+	assert.equal(handlersOf(CHILD_ENV).length, 0);
 });

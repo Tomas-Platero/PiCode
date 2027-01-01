@@ -19,6 +19,25 @@ export function settingsMatches(query: string, label: string, keywords: readonly
 	return [label, ...keywords].some(word => normalizeSettingsQuery(word).includes(q));
 }
 
+/**
+ * Where a Settings page that became part of *Your agent* lives now: that page, with the side panel
+ * that holds what the old one had. Links, commands and the last page seen may still name them.
+ * `command` is a page that lives outside this window: it is opened instead.
+ */
+export function settingsTarget(section: string): { readonly section: string; readonly panel?: string; readonly command?: { readonly id: string; readonly args: readonly string[] } } {
+	switch (section) {
+		case 'personalInstructions': return { section: 'chatAgent', panel: 'instructions' };
+		case 'memory': return { section: 'chatAgent', panel: 'memory' };
+		case 'gentle': return { section: 'chatAgent' };
+		// The MCP servers are part of Connectors.
+		case 'mcpServers': return { section: 'general', command: { id: 'picode.connectors.show', args: ['servers'] } };
+		// What is installed for the agent is managed in the Store.
+		case 'plugins': return { section: 'general', command: { id: 'picode.extensions.show', args: ['installed', 'agent'] } };
+		case 'skills': return { section: 'general', command: { id: 'picode.extensions.show', args: ['installed', 'skill'] } };
+		default: return { section };
+	}
+}
+
 /** Whether a tool is on, given the list of tools turned off. */
 export function toolEnabled(disabled: readonly string[] | undefined, name: string): boolean {
 	return !(disabled ?? []).includes(name);

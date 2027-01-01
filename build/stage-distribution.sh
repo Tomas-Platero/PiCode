@@ -144,6 +144,9 @@ cp -R "${ONBOARDING_SOURCE}/." "${ONBOARDING_TARGET}/"
 # Half-done translations are scratch (`node build/l10n.mjs split` writes them under `.work/`): the
 # pack carries the finished tables, never the chunks somebody was in the middle of.
 rm -rf "${ONBOARDING_TARGET}/l10n/.work"
+# The quick entry box is found the same way.
+rm -rf "${PACK_DIR}/resources/quick-entry"
+cp -R ./resources/quick-entry "${PACK_DIR}/resources/quick-entry"
 echo "copied resources/onboarding ($( find "${ONBOARDING_TARGET}" -type f | wc -l | tr -d ' ' ) files)"
 
 # ---------------------------------------------------------------------------

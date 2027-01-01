@@ -91,9 +91,16 @@ class PicodeActivityPageModeContribution extends Disposable implements IWorkbenc
 			}
 		}
 		const active = main.activeGroup.activeEditor;
-		const id = editorLayout && active ? pageIdOf(active) : undefined;
-		this.shown = !!id;
-		if (id) {
+		const id = active ? pageIdOf(active) : undefined;
+		// In the Agent layout the page takes the chat's place and the side bar stays: only its icon is marked.
+		if (!editorLayout && id && picodeActivityPages.get(id)?.applies(this.configurationService)) {
+			this.shown = false;
+			this.noTabs.clear();
+			setPicodeShownActivityPage({ id, close: () => this.closeShown() });
+			return;
+		}
+		this.shown = editorLayout && !!id;
+		if (editorLayout && id) {
 			this.noTabs.value ??= main.enforcePartOptions({ showTabs: 'none' });
 			if (this.layoutService.isVisible(Parts.SIDEBAR_PART)) {
 				this.storageService.store(RESTORE_SIDE_BAR, true, StorageScope.WORKSPACE, StorageTarget.MACHINE);

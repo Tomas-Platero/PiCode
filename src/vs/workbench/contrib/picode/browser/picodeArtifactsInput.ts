@@ -28,7 +28,7 @@ export class PicodeArtifactsInput extends EditorInput {
 	}
 
 	override getName(): string {
-		return localize('picode.artifacts.title', "Artifacts");
+		return localize('picode.artifacts.title', "Library");
 	}
 
 	override getIcon(): ThemeIcon {
