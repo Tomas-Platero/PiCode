@@ -732,7 +732,7 @@
 	"Your instructions are unchanged": "지침은 그대로예요",
 	"Your memories were restored.": "기억을 복원했어요.",
 	"Your memory is in great shape.": "메모리 상태가 아주 좋아요.",
-	"Your memory is too big for the cloud for now.": "지금은 메모리가 너무 커서 클라우드에 올릴 수 없어요.",
+	"Your memory doesn't fit in the cloud, so what is new here isn't reaching your other computers. All of it is still on this one.": "메모리가 클라우드에 다 들어가지 않아서 여기서 새로 생긴 내용이 다른 컴퓨터에 전달되지 않아요. 이 컴퓨터에는 모두 그대로 있어요.",
 	"Your memory is up to date.": "메모리가 최신 상태예요.",
 	"Your plan is ready. Want me to start?": "계획이 준비됐어요. 시작할까요?",
 	"You’re up to date: there is nothing new to look at.": "모두 확인했어요. 새로 볼 것이 없어요.",

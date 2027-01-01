@@ -14,8 +14,11 @@ import { gunzipSync, gzipSync } from 'node:zlib';
 
 export type BundleKind = 'restore' | 'memory';
 
-/** The most one memory may weigh in the cloud; it travels in as many parts as it needs. */
-export const MAX_BUNDLE_BYTES = 3 * 1024 * 1024;
+/**
+ * The most one memory may weigh packed; it travels in as many parts as it needs. The account's
+ * space is shared with everything else that syncs, and two copies of the memory are kept in it.
+ */
+export const MAX_MEMORY_CHARS = 10 * 1024 * 1024;
 /** One upload is one stored record, and the server's records hold just under 1 MiB. */
 const MAX_PART_CHARS = 1_000_000;
 /** A restore point is a single upload, with room left for names and the wrapping. */
@@ -24,6 +27,11 @@ const MAX_UNPACKED_BYTES = 40 * 1024 * 1024;
 
 export function packBundle(kind: BundleKind, data: unknown): string {
 	return JSON.stringify({ picode: kind, version: 1, data: gzipSync(JSON.stringify(data)).toString('base64') });
+}
+
+/** Whether what goes into a bundle can be opened again: every version refuses to unpack more than this. */
+export function unpackedFits(data: unknown, max: number = MAX_UNPACKED_BYTES): boolean {
+	return Buffer.byteLength(JSON.stringify(data)) <= max;
 }
 
 export function openBundle(kind: BundleKind, body: string): unknown {

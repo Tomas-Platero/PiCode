@@ -732,7 +732,7 @@
 	"Your instructions are unchanged": "你的指示沒有變更",
 	"Your memories were restored.": "你的記憶已還原。",
 	"Your memory is in great shape.": "你的記憶狀態很好。",
-	"Your memory is too big for the cloud for now.": "你的記憶目前太大，無法存到雲端。",
+	"Your memory doesn't fit in the cloud, so what is new here isn't reaching your other computers. All of it is still on this one.": "你的記憶超出了雲端的容量，因此這裡新增的內容無法同步到你的其他電腦。這台電腦上的內容仍然完整。",
 	"Your memory is up to date.": "你的記憶已是最新。",
 	"Your plan is ready. Want me to start?": "你的計畫已就緒。要開始嗎？",
 	"You’re up to date: there is nothing new to look at.": "都看過了，沒有新的變更。",

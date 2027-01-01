@@ -732,7 +732,7 @@
 	"Your instructions are unchanged": "指示は変わっていません",
 	"Your memories were restored.": "記憶を復元しました。",
 	"Your memory is in great shape.": "メモリーはとても良い状態です。",
-	"Your memory is too big for the cloud for now.": "メモリが大きすぎるため、今はクラウドに保存できません。",
+	"Your memory doesn't fit in the cloud, so what is new here isn't reaching your other computers. All of it is still on this one.": "メモリがクラウドに収まらないため、ここで増えた内容はほかのコンピューターに届いていません。このコンピューターにはすべて残っています。",
 	"Your memory is up to date.": "メモリは最新です。",
 	"Your plan is ready. Want me to start?": "プランの準備ができました。始めますか？",
 	"You’re up to date: there is nothing new to look at.": "すべて確認済みです。新しい変更はありません。",

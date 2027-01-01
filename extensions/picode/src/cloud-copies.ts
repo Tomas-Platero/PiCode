@@ -16,19 +16,18 @@ import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { execFile } from 'node:child_process';
-import { createHash } from 'node:crypto';
 import { promisify } from 'node:util';
-import { MAX_BUNDLE_BYTES, openBundle, packBundle, partsBody, readParts, restoreBundle, safeRelativePath, splitBody, type RestoreBundle } from './cloud-bundle';
+import { openBundle, packBundle, restoreBundle, safeRelativePath, type RestoreBundle } from './cloud-bundle';
+import { syncMemoryOnce, type MemoryCloud, type MemoryEngine } from './cloud-memory';
 import { storedContent } from './time-machine-live';
 import type { TurnRecord } from './turn-snapshots';
 
 const run = promisify(execFile);
 export const PICODE_API = 'https://www.getpicode.app/api/v1';
 const COPIES_RESOURCE = 'picodeSafeCopies';
-const MEMORY_RESOURCE = 'picodeMemory';
 const COPIES_SETTING = 'picode.cloud.safeCopies';
 const MEMORY_SETTING = 'picode.cloud.memory';
-const MEMORY_SENT_KEY = 'picode.cloud.memorySent';
+const MEMORY_TOLD_KEY = 'picode.cloud.memoryTooBigTold';
 const MEMORY_EVERY_MS = 30 * 60_000;
 
 export const RECOVER_COMMAND_ID = 'picode.recoverFromCloud';
@@ -71,33 +70,6 @@ async function upload(resource: string, body: string): Promise<string> {
 	return (response.headers.get('etag') ?? '').replace(/^W\/|"/g, '');
 }
 
-/** The memory, whole: as it was stored, or put back together when it went in parts. */
-async function memoryBody(url: string): Promise<string> {
-	const body = await (await cloud(url)).text();
-	const parts = readParts(body);
-	if (parts === undefined) {
-		return body;
-	}
-	const contents = await Promise.all(parts.map(async part => (await cloud(`${PICODE_API}/resource/${part.resource}/${part.ref}`)).text()));
-	return contents.join('');
-}
-
-/** Each part has a resource of its own, so a full account never drops the latest of any of them. */
-async function uploadMemory(body: string): Promise<void> {
-	const pieces = splitBody(body);
-	if (pieces.length === 1) {
-		await upload(MEMORY_RESOURCE, body);
-		return;
-	}
-	const parts = [];
-	for (const [index, piece] of pieces.entries()) {
-		const resource = `${MEMORY_RESOURCE}-${index + 1}`;
-		parts.push({ resource, ref: await upload(resource, piece) });
-	}
-	// Last, so another computer never reads a list whose parts are not there yet.
-	await upload(MEMORY_RESOURCE, partsBody(parts));
-}
-
 export function explain(error: unknown): string {
 	const status = error instanceof CloudError ? error.status : 0;
 	if (status === 401) {
@@ -107,7 +79,7 @@ export function explain(error: unknown): string {
 		return vscode.l10n.t('This is part of PiCode Pro.');
 	}
 	if (status === 413) {
-		return vscode.l10n.t('Your memory is too big for the cloud for now.');
+		return memoryTooBig();
 	}
 	return vscode.l10n.t('PiCode Cloud could not be reached. Try again in a moment.');
 }
@@ -182,37 +154,50 @@ async function recover(): Promise<void> {
 
 type EngramBinary = () => string | undefined;
 
-/** Brings in what other computers remembered, then sends the whole memory back if it changed. */
-async function syncMemory(binary: EngramBinary, state: vscode.Memento): Promise<'done' | 'no-engine' | 'too-big'> {
+const memoryCloud: MemoryCloud = {
+	list: async resource => (await refs(resource)).map(entry => ({ ref: entry.url.split('/').pop()!, created: entry.created })),
+	read: async (resource, ref) => (await cloud(`${PICODE_API}/resource/${resource}/${ref}`)).text(),
+	send: upload,
+	remove: async (resource, ref) => { await cloud(`${PICODE_API}/resource/${resource}/${ref}`, { method: 'DELETE' }); },
+};
+
+async function syncMemory(binary: EngramBinary, state: vscode.Memento, log: (line: string) => void): Promise<'done' | 'no-engine' | 'too-big'> {
 	const engram = binary();
 	if (engram === undefined) {
 		return 'no-engine';
 	}
 	const work = await fs.mkdtemp(path.join(os.tmpdir(), 'picode-memory-'));
+	const file = path.join(work, 'memory.json');
+	const engine: MemoryEngine = {
+		export: async () => {
+			await run(engram, ['export', file, '--all'], { windowsHide: true, timeout: 120_000 });
+			return fs.readFile(file, 'utf8');
+		},
+		import: async content => {
+			await fs.writeFile(file, content);
+			await run(engram, ['import', file], { windowsHide: true, timeout: 120_000 });
+		},
+	};
 	try {
-		const latest = (await refs(MEMORY_RESOURCE))[0];
-		const remote = latest === undefined ? undefined : openBundle('memory', await memoryBody(latest.url)) as { export?: string } | undefined;
-		if (typeof remote?.export === 'string') {
-			const incoming = path.join(work, 'incoming.json');
-			await fs.writeFile(incoming, remote.export);
-			await run(engram, ['import', incoming], { windowsHide: true, timeout: 120_000 });
+		const result = await syncMemoryOnce(memoryCloud, engine, state, log);
+		if (result === 'done' && state.get(MEMORY_TOLD_KEY)) {
+			await state.update(MEMORY_TOLD_KEY, undefined);
 		}
-		const outgoing = path.join(work, 'outgoing.json');
-		await run(engram, ['export', outgoing, '--all'], { windowsHide: true, timeout: 120_000 });
-		const exported = await fs.readFile(outgoing, 'utf8');
-		// The export carries the moment it was made; the memory inside is what counts.
-		const hash = createHash('sha1').update(exported.replace(/"exported_at":\s*"[^"]*"/, '')).digest('hex');
-		if (state.get<string>(MEMORY_SENT_KEY) !== hash) {
-			const body = packBundle('memory', { export: exported });
-			if (body.length > MAX_BUNDLE_BYTES) {
-				return 'too-big';
-			}
-			await uploadMemory(body);
-			await state.update(MEMORY_SENT_KEY, hash);
-		}
-		return 'done';
+		return result;
 	} finally {
 		await fs.rm(work, { recursive: true, force: true });
+	}
+}
+
+function memoryTooBig(): string {
+	return vscode.l10n.t('Your memory doesn\'t fit in the cloud, so what is new here isn\'t reaching your other computers. All of it is still on this one.');
+}
+
+/** Said once, not every half hour; again only if it fits and then outgrows the cloud another time. */
+async function tellMemoryTooBig(state: vscode.Memento): Promise<void> {
+	if (!state.get(MEMORY_TOLD_KEY)) {
+		await state.update(MEMORY_TOLD_KEY, true);
+		void vscode.window.showWarningMessage(memoryTooBig());
 	}
 }
 
@@ -224,8 +209,10 @@ export function startCloudCopies(state: vscode.Memento, binary: EngramBinary, lo
 		}
 		running = true;
 		try {
-			const result = await syncMemory(binary, state);
-			if (result !== 'done') {
+			const result = await syncMemory(binary, state, log);
+			if (result === 'too-big') {
+				await tellMemoryTooBig(state);
+			} else if (result !== 'done') {
 				log(`memory not synced: ${result}`);
 			}
 		} catch (error) {
@@ -247,10 +234,10 @@ export function startCloudCopies(state: vscode.Memento, binary: EngramBinary, lo
 		vscode.commands.registerCommand(RECOVER_COMMAND_ID, recover),
 		vscode.commands.registerCommand(SYNC_MEMORY_COMMAND_ID, async () => {
 			try {
-				const result = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: vscode.l10n.t('Syncing your memory…') }, () => syncMemory(binary, state));
+				const result = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: vscode.l10n.t('Syncing your memory…') }, () => syncMemory(binary, state, log));
 				void vscode.window.showInformationMessage(result === 'done'
 					? vscode.l10n.t('Your memory is up to date.')
-					: result === 'too-big' ? vscode.l10n.t('Your memory is too big for the cloud for now.') : vscode.l10n.t('The memory is not available on this computer.'));
+					: result === 'too-big' ? memoryTooBig() : vscode.l10n.t('The memory is not available on this computer.'));
 			} catch (error) {
 				void vscode.window.showWarningMessage(explain(error));
 			}
