@@ -22,7 +22,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { resolveSessionCwd, missingDirectories } from '../src/session-cwd.ts';
+import { foldersFrom, resolveSessionCwd, missingDirectories } from '../src/session-cwd.ts';
 
 const home = mkdtempSync(join(tmpdir(), 'session-cwd-home-'));
 const real = mkdtempSync(join(tmpdir(), 'session-cwd-real-'));
@@ -73,4 +73,21 @@ test('a file with the folder\'s name is missing too: a directory is what counts'
 	const file = join(real, 'a-file');
 	writeFileSync(file, 'not a directory');
 	assert.deepStrictEqual(missingDirectories([file]), [file]);
+});
+
+test('a chat started in another open project works there, and the rest keep their order', () => {
+	assert.deepStrictEqual(foldersFrom(home, [real, home]), [home, real]);
+	assert.strictEqual(resolveSessionCwd(foldersFrom(home, [real, home]), home).cwd, home);
+});
+
+test('a project that is not open here, or none at all, leaves the folders as they are', () => {
+	assert.deepStrictEqual(foldersFrom(gone, [real, home]), [real, home]);
+	assert.deepStrictEqual(foldersFrom(undefined, [real, home]), [real, home]);
+});
+
+test('the same folder written another way is still that project', () => {
+	assert.deepStrictEqual(foldersFrom(join(home, '.'), [real, home]), [home, real]);
+	if (process.platform === 'win32') {
+		assert.deepStrictEqual(foldersFrom(home.toUpperCase(), [real, home]), [home, real]);
+	}
 });

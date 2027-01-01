@@ -11,7 +11,7 @@ import { withContext } from './context';
 import { chatConfirm } from './mcp-confirm';
 import { isInsideAnyFolder, parseOutsidePathRequest, SharedAsks } from './outside-path';
 import { changedFiles, currentBranch, noteTurnBranch, renameRecordedBranch, titleOfSession, updateSessionGitStore, withTitle } from './session-git';
-import { writeNamedTranscript } from './session-transcript';
+import { transcriptFolder, writeNamedTranscript } from './session-transcript';
 import { branchSlugOf, isPlaceholderBranch, openWorktree, placeholderBranch, renameBranch, repoRootOf, setActiveChatFolder } from './session-worktree';
 import { contextBlockFor } from './editor-context';
 import { imagesOf, type PiImage } from './chat-images';
@@ -26,7 +26,7 @@ import * as fs from 'node:fs';
 import { mcpBuiltinWithExistingCwd } from './mcp-cwd';
 import { mcpServerNameOfTool } from './mcp-provider';
 import { contextBreakdown, type IContextBreakdown } from './context-breakdown';
-import { resolveSessionCwd } from './session-cwd';
+import { foldersFrom, resolveSessionCwd } from './session-cwd';
 import { bundledSkillPaths } from './bundled-skills';
 import { readAppClients } from './app-clients';
 import { readGoogleClient } from './google-plugins';
@@ -2968,6 +2968,20 @@ interface ChatPi {
 	problems?: readonly SessionProblem[];
 }
 
+/** Set by the participant: the project a chat was started in, when it is not the window's first folder. */
+let chatFolders: { bind(key: string, folder: string): void; of(key: string): string | undefined } | undefined;
+
+/** The chat `key` (a new one, from "New session in…") works in the project `folder`. */
+export function bindChatToFolder(key: string, folder: string): boolean {
+	chatFolders?.bind(key, folder);
+	return chatFolders !== undefined;
+}
+
+/** The project a chat was started in, if it was given one. */
+export function folderOfChat(key: string): string | undefined {
+	return chatFolders?.of(key);
+}
+
 /** Set by the participant: binds a chat to a worktree, and reads a chat's worktree. */
 let chatWorktrees: { bind(key: string, folder: string, branch: string, name?: string): void; of(key: string): string | undefined } | undefined;
 
@@ -3354,6 +3368,27 @@ export function registerPiAgent(context: vscode.ExtensionContext, deps: AgentDep
 		if (known[key] !== folder) {
 			void context.workspaceState.update(WORKTREES_KEY, { ...known, [key]: folder });
 		}
+	};
+	/** Which project each chat was started in, so a chat the editor restores stays in it. */
+	const FOLDERS_KEY = 'picode.chatFolders';
+	const conversationFolders = new Map<string, string | undefined>();
+	chatFolders = {
+		bind: (key, folder) => {
+			const known = context.workspaceState.get<Record<string, string>>(FOLDERS_KEY) ?? {};
+			void context.workspaceState.update(FOLDERS_KEY, { ...known, [key]: folder });
+		},
+		of: key => {
+			const chosen = context.workspaceState.get<Record<string, string>>(FOLDERS_KEY)?.[key];
+			if (chosen !== undefined || !key.startsWith('pi:')) {
+				return chosen;
+			}
+			// A conversation opened from the list goes on in the project it ran in, which its first line says.
+			const file = transcriptOf(key);
+			if (file !== undefined && !conversationFolders.has(key)) {
+				conversationFolders.set(key, transcriptFolder(file));
+			}
+			return conversationFolders.get(key);
+		},
 	};
 	const rememberTranscript = (key: string, file: string | undefined): void => rememberChatTranscript(context.workspaceState, key, file);
 	chatWorktrees = {
@@ -3768,7 +3803,7 @@ export function registerPiAgent(context: vscode.ExtensionContext, deps: AgentDep
 		}
 		prepared = chat;
 		const scope = resolveProjectScope();
-		const picked = resolveSessionCwd(scope.folders, os.homedir());
+		const picked = resolveSessionCwd(foldersFrom(folderOfChat(chat.key), scope.folders), os.homedir());
 		const config = vscode.workspace.getConfiguration('picode');
 		const cwd = chat.worktree !== undefined && fs.existsSync(chat.worktree) ? chat.worktree : picked.cwd;
 		const plan = sessionPlan(chat, scope, picked, cwd, readPiChatSettings(name => config.get(name)));
@@ -3999,7 +4034,7 @@ const handler: vscode.ChatRequestHandler = async (request, context, stream, toke
 		// but not there (moved, renamed, deleted — the editor keeps it in `workspaceFolders`).
 		// The first folder that exists is where pi runs; the home directory when none does; and
 		// every folder skipped is logged, so the missing directory is named once, honestly.
-		const picked = resolveSessionCwd(scope.folders, os.homedir());
+		const picked = resolveSessionCwd(foldersFrom(folderOfChat(chat.key), scope.folders), os.homedir());
 		for (const missing of picked.missing) {
 			deps.log(`the workspace folder "${missing}" does not exist on disk — pi runs in "${picked.cwd}" instead`);
 		}
@@ -4412,7 +4447,7 @@ const handler: vscode.ChatRequestHandler = async (request, context, stream, toke
 			}
 			const chat = chats.get(chatKey);
 			const folders = resolveProjectScope().folders;
-			const cwd = chat?.worktree ?? chat?.sessionFolder ?? resolveSessionCwd(folders, os.homedir()).cwd;
+			const cwd = chat?.worktree ?? chat?.sessionFolder ?? resolveSessionCwd(foldersFrom(folderOfChat(chatKey), folders), os.homedir()).cwd;
 			const agentDir = chatAgentDir(deps.distributionRoot);
 			// A new chat has none of its own yet: another chat's on this folder and profile reach the same models.
 			const servicesKey = `${cwd}\u0000${agentDir ?? ''}`;
