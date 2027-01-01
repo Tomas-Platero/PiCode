@@ -252,6 +252,11 @@ function writtenText(content: unknown): string {
 
 /** Reads one transcript: what it names, which message asked for it, and the folder it worked in. */
 export function readTranscript(text: string): ReadTranscript {
+	return readEntries(entries(text));
+}
+
+/** {@link readTranscript}, from entries already read (a live session holds its own). */
+export function readEntries(all: Iterable<unknown>): ReadTranscript {
 	const calls = new Map<string, PendingCall>();
 	const candidates: Candidate[] = [];
 	const requests: string[] = [];
@@ -264,7 +269,10 @@ export function readTranscript(text: string): ReadTranscript {
 		}
 	};
 
-	for (const entry of entries(text)) {
+	for (const entry of all) {
+		if (!isRecord(entry)) {
+			continue;
+		}
 		if (entry['type'] === 'session' && typeof entry['cwd'] === 'string') {
 			cwd = entry['cwd'];
 			continue;
@@ -319,13 +327,51 @@ export function readTranscript(text: string): ReadTranscript {
 	return { project: cwd === undefined ? undefined : basename(cwd), requests, candidates };
 }
 
+/** One file an answer made, as its card in the chat shows it. */
+export interface AnswerFile {
+	readonly path: string;
+	readonly name: string;
+	readonly kind: Exclude<ArtifactKind, 'link'>;
+}
+
+/** Whether what a candidate names is really there and, when it has to be, newer than its call. */
+function infoOf(candidate: Candidate, fs: ArtifactFs): ReturnType<ArtifactFs['stat']> {
+	const info = fs.stat(candidate.path);
+	return info === undefined || candidate.mustBeNew && (candidate.at === undefined || info.mtimeMs + CLOCK_SLACK_MS < candidate.at) ? undefined : info;
+}
+
+/**
+ * The files each answer made, by the number of the message it answers. Links are already in the
+ * answer's text, and a photo or drawing already shows as a picture: neither gets a card.
+ */
+export function filesByTurn(read: ReadTranscript, fs: ArtifactFs = nodeArtifactFs): Map<number, AnswerFile[]> {
+	const turns = new Map<number, Map<string, AnswerFile>>();
+	for (const candidate of read.candidates) {
+		const kind = candidate.linkName === undefined ? artifactKindOf(candidate.path) : undefined;
+		if (kind === undefined || kind === 'link' || kind === 'image' && extname(candidate.path).toLowerCase() !== '.svg' || infoOf(candidate, fs) === undefined) {
+			continue;
+		}
+		const files = turns.get(candidate.turn) ?? new Map<string, AnswerFile>();
+		files.set(artifactId(candidate.path), { path: candidate.path, name: basename(candidate.path), kind });
+		turns.set(candidate.turn, files);
+	}
+	return new Map([...turns].map(([turn, files]) => [turn, [...files.values()]]));
+}
+
+/** The files made since a moment, for the answer that is ending now. */
+export function filesMadeSince(all: readonly unknown[], cwd: string, since: number, fs: ArtifactFs = nodeArtifactFs): AnswerFile[] {
+	const read = readEntries([{ type: 'session', cwd }, ...all]);
+	const recent = read.candidates.filter(candidate => candidate.at !== undefined && candidate.at >= since).map(candidate => ({ ...candidate, turn: 0 }));
+	return filesByTurn({ ...read, candidates: recent }, fs).get(0) ?? [];
+}
+
 /** What of a transcript is still there, in the order it was made. */
 export function artifactsOfRead(read: ReadTranscript, session: { readonly id: string; readonly label: string }, fs: ArtifactFs = nodeArtifactFs): Artifact[] {
 	const found = new Map<string, Artifact>();
 	for (const candidate of read.candidates) {
 		const isLink = candidate.linkName !== undefined;
-		const info = isLink ? { size: 0, mtimeMs: candidate.at ?? 0 } : fs.stat(candidate.path);
-		if (info === undefined || candidate.mustBeNew && (candidate.at === undefined || info.mtimeMs + CLOCK_SLACK_MS < candidate.at)) {
+		const info = isLink ? { size: 0, mtimeMs: candidate.at ?? 0 } : infoOf(candidate, fs);
+		if (info === undefined) {
 			continue;
 		}
 		const id = isLink ? linkId(candidate.path) : artifactId(candidate.path);

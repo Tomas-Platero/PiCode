@@ -15,7 +15,7 @@ import { PICODE_EMAIL_STORAGE_KEY, PICODE_PICTURE_STORAGE_KEY } from './picodeAc
 const YOU = '.monaco-workbench .interactive-session .interactive-item-container.interactive-request .value[data-picode-you]::before';
 
 /**
- * The person's avatar above what they wrote: the account's photo, its initial while there is none
+ * The person's avatar beside what they wrote: the account's photo, its initial while there is none
  * or it cannot be loaded, and the plain account icon of `picodeChatParts.css` when signed out.
  * One stylesheet for every message, since the rows of the chat are recycled.
  */
@@ -37,7 +37,7 @@ class PicodeChatYou extends Disposable implements IWorkbenchContribution {
 		const store = this.loading.value = new DisposableStore();
 		const initial = this.storageService.get(PICODE_EMAIL_STORAGE_KEY, StorageScope.APPLICATION)?.charAt(0).toUpperCase();
 		this.style.textContent = initial
-			? `${YOU} { content: ${cssJs.stringValue(initial)} / attr(data-picode-you); background-color: var(--vscode-button-background); color: var(--vscode-button-foreground); font: 600 11px/22px var(--vscode-font-family, sans-serif); }`
+			? `${YOU} { content: ${cssJs.stringValue(initial)} / attr(data-picode-you); background-color: var(--vscode-button-background); color: var(--vscode-button-foreground); font: 600 11px/24px var(--vscode-font-family, sans-serif); }`
 			: '';
 		const picture = this.storageService.get(PICODE_PICTURE_STORAGE_KEY, StorageScope.APPLICATION);
 		if (!initial || !picture) {

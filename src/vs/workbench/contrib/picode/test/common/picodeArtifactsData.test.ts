@@ -11,7 +11,8 @@
 
 import assert from 'assert';
 import { test } from 'node:test';
-import { artifactsOf, createdTogether, dayOf, EMPTY_LIBRARY, groupedBy, idsBetween, type IPicodeArtifact, librarySavedOf, passageOf, searchableInside, shareOfArtifact, sharesOf, shareUrl, sinceOf, sizeLabel, sortedArtifacts, visibleArtifacts, withIds } from '../../browser/picodeArtifactsData.js';
+import { withoutDrawnCards } from '../../common/picodeDrawnCards.js';
+import { answerFilesOf, artifactsOf, createdTogether, dayOf, EMPTY_LIBRARY, groupedBy, idsBetween, type IPicodeArtifact, librarySavedOf, passageOf, searchableInside, shareOfArtifact, sharesOf, shareUrl, sinceOf, sizeLabel, sortedArtifacts, visibleArtifacts, withIds } from '../../browser/picodeArtifactsData.js';
 
 const a = (over: Partial<IPicodeArtifact>): IPicodeArtifact => ({
 	id: 'x', path: 'C:\\p\\x.md', name: 'x.md', kind: 'document', sessionId: 's1', sessionLabel: 'Write the plan', createdAt: 1, size: 10, ...over,
@@ -115,4 +116,14 @@ test('a search inside reads plain text here only, and shows where the words are'
 	assert.strictEqual(passageOf('anything', '  '), undefined);
 	assert.match(passageOf(`${'x '.repeat(200)}needle${' y'.repeat(200)}`, 'needle')!, /^…x.*needle.*y…$/);
 	assert.deepStrictEqual(names(visibleArtifacts(all, [], { tab: 'all', query: 'budget', inside: new Map([['1', '…budget…']]) })), ['plan.md']);
+});
+
+test('an answer shows cards for real files only, and its copy leaves the cards out', () => {
+	const file = { path: 'C:\\p\\plan.md', name: 'plan.md', kind: 'document' };
+	const text = JSON.stringify({ files: [file, { ...file, kind: 'link' }, { ...file, kind: 'virus' }, { name: 'x' }, null] });
+	assert.deepStrictEqual(answerFilesOf(text), [file]);
+	assert.deepStrictEqual(answerFilesOf('{"files":'), []);
+	assert.deepStrictEqual(answerFilesOf('[]'), []);
+	assert.strictEqual(withoutDrawnCards(`Done.\n\n\`\`\`picode-files\n${text}\n\`\`\`\n\nBye`), 'Done.\n\nBye');
+	assert.strictEqual(withoutDrawnCards('```ts\nlet a;\n```'), '```ts\nlet a;\n```');
 });

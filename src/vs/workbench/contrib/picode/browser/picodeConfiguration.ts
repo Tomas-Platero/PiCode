@@ -28,6 +28,7 @@ import './account/picodePlanRefresh.js';
 import './picodeChatLateTurn.js';
 import './picodeChatRemote.js';
 import './picodeChatAgentCards.js';
+import './picodeChatFileCards.js';
 import './picodeNewSessionOffer.js';
 import './picodeWellbeing.js';
 import './picodePlayfulMotion.js';

@@ -130,12 +130,18 @@ import { IWorkbenchEnvironmentService } from '../../../../services/environment/c
 import { AccessibilityWorkbenchSettingId } from '../../../accessibility/browser/accessibilityConfiguration.js';
 import { isAskQuestionsToolInvocation, isMcpToolInvocation } from './chatContentParts/toolInvocationParts/chatToolPartUtilities.js';
 import { AgentSessionProviders, isAgentHostTarget } from '../agentSessions/agentSessions.js';
+import { buildPicodeAnswerMark } from '../../../picode/browser/picodeMascot.js';
 
 const $ = dom.$;
 
 const COPILOT_USERNAME = 'GitHub Copilot';
 const WORKING_CAUGHT_UP_DEBOUNCE_MS = 750;
 const DEFAULT_CHAT_ITEM_HORIZONTAL_PADDING = 40;
+
+/** PiCode: whose answers wear the mark, and the room it takes at their left when there is room (`picodeChatParts.css`). */
+const PICODE_ANSWER_NAME = 'PiCode';
+const PICODE_ANSWER_GUTTER = 37;
+const PICODE_ROOMY_WIDTH = 460;
 
 export interface IChatListItemTemplate {
 	currentElement?: ChatTreeItem;
@@ -961,8 +967,14 @@ export class ChatListItemRenderer extends Disposable implements ITreeRenderer<Ch
 		this._onDidChangeVisibility.fire(visible);
 	}
 
+	/** PiCode: a wide chat has its mark beside the answer; a narrow one, above it. */
+	hasRoomForMark(width: number): boolean {
+		return !this.rendererOptions.noHeader && !this.rendererOptions.renderStyle && width >= PICODE_ROOMY_WIDTH;
+	}
+
 	layout(width: number): void {
-		const newWidth = width - (this.rendererOptions.contentHorizontalPadding ?? DEFAULT_CHAT_ITEM_HORIZONTAL_PADDING);
+		const gutter = this.hasRoomForMark(width) ? PICODE_ANSWER_GUTTER : 0;
+		const newWidth = width - gutter - (this.rendererOptions.contentHorizontalPadding ?? DEFAULT_CHAT_ITEM_HORIZONTAL_PADDING);
 		if (newWidth !== this._currentLayoutWidth.get()) {
 			this._currentLayoutWidth.set(newWidth, undefined);
 			for (const editor of this._editorPool.inUse()) {
@@ -1440,12 +1452,17 @@ export class ChatListItemRenderer extends Disposable implements ITreeRenderer<Ch
 
 		const isSystemInitiatedRequest = isRequestVM(element) && !!element.isSystemInitiated;
 
-		// PiCode: the person's avatar goes above their bubble (`picodeChatYou.ts`); this is its name for screen readers.
+		// PiCode: the person's avatar goes beside their bubble (`picodeChatYou.ts`); this is its name for screen readers.
 		if (isRequestVM(element) && !isSystemInitiatedRequest) {
 			templateData.value.dataset.picodeYou = localize('picodeChatYou', "You");
 		} else {
 			delete templateData.value.dataset.picodeYou;
 		}
+
+		// PiCode: its answers wear its mark instead of an icon and a name, once for a turn it carried on by itself.
+		const isPicodeAnswer = isResponseVM(element) && element.username === PICODE_ANSWER_NAME && !this.rendererOptions.noHeader;
+		templateData.rowContainer.classList.toggle('picode-answer', isPicodeAnswer);
+		templateData.rowContainer.classList.toggle('picode-answer-continues', isPicodeAnswer && element.requestId.startsWith('picode-late-'));
 
 		templateData.username.textContent = element.username;
 		const hideChatUserIdentity = shouldHideChatUserIdentity(element.username, element.sessionResource, isResponseVM(element), this.environmentService.isSessionsWindow, isSystemInitiatedRequest);
@@ -1675,6 +1692,10 @@ export class ChatListItemRenderer extends Disposable implements ITreeRenderer<Ch
 
 	private renderAvatar(element: ChatTreeItem, templateData: IChatListItemTemplate): void {
 		if (isPendingDividerVM(element)) {
+			return;
+		}
+		if (isResponseVM(element) && element.username === PICODE_ANSWER_NAME) {
+			templateData.avatarContainer.replaceChildren(buildPicodeAnswerMark());
 			return;
 		}
 		let icon: URI | ThemeIcon;

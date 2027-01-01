@@ -56,7 +56,6 @@ import { EditorExtensions, IEditorFactoryRegistry, IEditorOpenContext, IEditorSe
 import { EditorInput } from '../../../common/editor/editorInput.js';
 import { IAuthenticationService } from '../../../services/authentication/common/authentication.js';
 import { IEditorGroup } from '../../../services/editor/common/editorGroupsService.js';
-import { IEditorService } from '../../../services/editor/common/editorService.js';
 import { IViewsService } from '../../../services/views/common/viewsService.js';
 import { IChatWidgetService } from '../../chat/browser/chat.js';
 import { openSessionByResource } from '../../chat/browser/agentSessions/agentSessionsOpener.js';
@@ -82,7 +81,7 @@ import { Extensions as ViewExtensions, IViewContainersRegistry, IViewsRegistry, 
 import { buildPicodeMascot } from './picodeMascot.js';
 import { openPicodePage } from './picodePageBesideChat.js';
 import { PICODE_ARTIFACTS_EDITOR_ID, PICODE_ARTIFACTS_INPUT_ID, PicodeArtifactsInput } from './picodeArtifactsInput.js';
-import { PICODE_OPEN_IMAGE_COMMAND_ID } from './picodeImageViewer.js';
+import { KIND_ICONS, openPicodeArtifact } from './picodeArtifactOpen.js';
 import { currentPicodeLayout, PICODE_LAYOUT_SETTING, picodeLayoutOf } from './picodeLayoutStyle.js';
 
 export const PICODE_SHOW_ARTIFACTS_COMMAND_ID = 'picode.artifacts.show';
@@ -137,18 +136,6 @@ function dayLabel(day: PicodeLibraryDay): string {
 }
 
 /** The icon each kind wears, on its chip and its card. */
-const KIND_ICONS: Readonly<Record<PicodeArtifactKind, ThemeIcon>> = {
-	document: Codicon.note,
-	page: Codicon.globe,
-	image: Codicon.fileMedia,
-	pdf: Codicon.filePdf,
-	sheet: Codicon.table,
-	slides: Codicon.preview,
-	video: Codicon.deviceCameraVideo,
-	audio: Codicon.unmute,
-	link: Codicon.link,
-};
-
 // -- The cloud's shared links --------------------------------------------------------------------
 
 interface ICloud {
@@ -242,7 +229,6 @@ class PicodeArtifactsEditor extends EditorPane {
 		@IPicodeProEntitlement private readonly entitlement: IPicodeProEntitlement,
 		@IChatWidgetService private readonly chatWidgetService: IChatWidgetService,
 		@IInstantiationService private readonly instantiationService: IInstantiationService,
-		@IEditorService private readonly editorService: IEditorService,
 		@IViewsService private readonly viewsService: IViewsService,
 	) {
 		super(PicodeArtifactsEditor.ID, group, telemetryService, themeService, storageService);
@@ -1131,52 +1117,8 @@ class PicodeArtifactsEditor extends EditorPane {
 	}
 
 	private async open(artifact: IPicodeArtifact): Promise<void> {
-		if (artifact.kind === 'link') {
-			await this.openerService.open(URI.parse(artifact.path), { openExternal: true });
-			return;
-		}
-		const resource = URI.file(artifact.path);
-		switch (artifact.kind) {
-			case 'image': {
-				// The pictures on screen come along, so the viewer's arrows go through them.
-				const images = this.order.map(id => this.artifacts.find(one => one.id === id)).filter((one): one is IPicodeArtifact => one?.kind === 'image');
-				const index = images.findIndex(one => one.id === artifact.id);
-				await this.commandService.executeCommand(PICODE_OPEN_IMAGE_COMMAND_ID, {
-					images: (index < 0 ? [artifact] : images).map(one => ({ resource: URI.file(one.path).toString(), name: one.name })), index: Math.max(0, index),
-				});
-				return;
-			}
-			case 'page':
-				await this.commandService.executeCommand('workbench.action.browser.openFile', resource).catch(() => this.openerService.open(resource, { openExternal: true }));
-				return;
-			case 'document':
-				if (/\.(md|markdown)$/i.test(artifact.name)) {
-					await this.commandService.executeCommand('markdown.showPreview', resource);
-				} else if (/\.txt$/i.test(artifact.name)) {
-					await this.editorService.openEditor({ resource });
-				} else {
-					await this.preview(resource);
-				}
-				return;
-			case 'sheet':
-				await this.preview(resource);
-				return;
-			case 'pdf':
-			case 'video':
-			case 'audio':
-				// The editor's own viewers take these by their extension.
-				await this.editorService.openEditor({ resource, options: { pinned: true } });
-				return;
-			default:
-				// Slides open in the program the computer uses for them.
-				await this.openerService.open(resource, { openExternal: true });
-		}
-	}
-
-	/** A spreadsheet or Word document, drawn by the connector; the computer's program if it cannot. */
-	private async preview(resource: URI): Promise<void> {
-		await this.commandService.executeCommand('picode.artifacts.preview', resource.fsPath)
-			.catch(() => this.openerService.open(resource, { openExternal: true }));
+		const images = this.order.map(id => this.artifacts.find(one => one.id === id)).filter((one): one is IPicodeArtifact => one?.kind === 'image');
+		await this.instantiationService.invokeFunction(openPicodeArtifact, artifact, images);
 	}
 
 	private async openSession(artifact: IPicodeArtifact): Promise<void> {

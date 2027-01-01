@@ -14,6 +14,7 @@
  * No `vscode` import, so `node --test` runs this file directly.
  */
 
+import type { AnswerFile } from './artifacts.ts';
 import type { AgentTaskRow } from './gentle-agents-store.ts';
 import type { GentleJob, JobOutcome } from './background-jobs.ts';
 import type { JobCardRef } from './background-cards.ts';
@@ -23,6 +24,7 @@ export const AGENTS_BLOCK = 'picode-agents';
 export const JOB_BLOCK = 'picode-job';
 export const CMD_BLOCK = 'picode-cmd';
 export const STEPS_BLOCK = 'picode-steps';
+export const FILES_BLOCK = 'picode-files';
 
 /** gentle-pi's subagent tools: launching, waiting for and listing agents. The agents card shows them all. */
 export function isSubagentTool(toolName: string): boolean {
@@ -33,6 +35,11 @@ export function isSubagentTool(toolName: string): boolean {
 export function fencedBlock(language: string, data: unknown): string {
 	const json = JSON.stringify(data).replace(/`/g, '\\u0060');
 	return `\n\n\`\`\`${language}\n${json}\n\`\`\`\n\n`;
+}
+
+/** The files an answer made, as cards that open them (`picodeChatFileCards.ts`). Empty when it made none. */
+export function filesBlock(files: readonly AnswerFile[]): string {
+	return files.length === 0 ? '' : fencedBlock(FILES_BLOCK, { files });
 }
 
 /** Which chat's agents a card shows, and from when. */

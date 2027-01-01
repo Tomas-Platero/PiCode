@@ -333,6 +333,15 @@ sidebar on the left), whatever the Agent layout remembered.
 - The robot with the magnifier lives at the bottom of the categories and goes faster while searching. Still with
   *Reduce motion* or without *Playful animations*.
 
+## The conversation (2027-01-01)
+
+- **Your message** is a bubble with a soft wash of the theme's accent and your photo beside it. **PiCode's answer** has its mark at the left and no name. In a chat narrower than 460 px the mark goes above the text, so the text keeps the width. An answer PiCode carries on by itself does not repeat it.
+- **The files an answer made** are cards under it, with what is inside them in small, their type and size, and *Open*, which opens them as the Library does. Three at most; the rest are one click away in the Library. Code files have no card: they are in *Changed files*. Reopening a chat brings the cards back, and a file that is gone shows none.
+- **The line under an answer** (listen, try again, copy, the time and the model) always shows on the last one and on hover on the others. A reopened answer has no time or model: the conversation does not keep them yet. Copying or listening leaves the cards out.
+- **Windows that open over everything** (pictures, search, scheduled tasks, What's New…) go above a web page open in the browser. Each new one is added to `common/picodeOverlays.ts`; a test fails otherwise.
+
+Where it lives: `picodeChatParts.css`, `picodeChatFileCards.ts`, `picodeArtifactOpen.ts`, and `filesBlock` in the connector's `agent-cards.ts`.
+
 ## The sessions column (2027-01-01)
 
 > *"a la sidebar de la izq en modo agente hay que darle mejor diseño, revisa como lo tiene hermes o otros cli"*

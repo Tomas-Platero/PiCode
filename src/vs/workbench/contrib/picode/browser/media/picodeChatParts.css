@@ -471,44 +471,159 @@
 
 /* -- What you wrote: always a bubble of your own, on the right, with your avatar ---------------- */
 
-/* A quiet grey made from the theme's own text and background: by default the editor tints it with
-   the selection color, which some themes have in red or green. */
+/* A soft wash of the theme's accent: by default the editor tints it with the selection color, which
+   some themes have in red or green. */
 .monaco-workbench:not(.hc-black):not(.hc-light) .interactive-session {
-	--vscode-chat-requestBubbleBackground: color-mix(in srgb, var(--vscode-foreground) 10%, var(--vscode-editor-background));
-	--vscode-chat-requestBubbleHoverBackground: color-mix(in srgb, var(--vscode-foreground) 15%, var(--vscode-editor-background));
+	--picode-you-accent: var(--vscode-button-background);
+	--vscode-chat-requestBubbleBackground: color-mix(in srgb, var(--picode-you-accent) 27%, var(--vscode-editor-background));
+	--vscode-chat-requestBubbleHoverBackground: color-mix(in srgb, var(--picode-you-accent) 34%, var(--vscode-editor-background));
 }
 
 .monaco-workbench .interactive-session .interactive-item-container.interactive-request:not(.confirmation-message) .value {
+	position: relative;
 	display: flex;
 	flex-direction: column;
 	align-items: flex-end;
 }
 
+/* Room for the avatar, at the foot of the bubble. */
+.monaco-workbench .interactive-session .interactive-item-container.interactive-request:not(.confirmation-message):not(.editing) .value[data-picode-you] {
+	box-sizing: border-box;
+	min-height: 24px;
+	padding-right: 32px;
+}
+
+.monaco-workbench .interactive-session .interactive-item-container.interactive-request.editing .value::before {
+	display: none;
+}
+
 .monaco-workbench .interactive-session .interactive-item-container.interactive-request .value[data-picode-you]::before {
 	content: '\eb99' / attr(data-picode-you);
+	position: absolute;
+	right: 0;
+	bottom: 0;
 	box-sizing: border-box;
-	flex: 0 0 auto;
-	width: 22px;
-	height: 22px;
-	margin: 0 0 6px 0;
+	width: 24px;
+	height: 24px;
 	border-radius: 50%;
 	background-color: color-mix(in srgb, var(--vscode-foreground) 10%, var(--vscode-editor-background));
 	color: var(--vscode-foreground);
-	font: normal 14px/22px codicon;
+	font: normal 14px/24px codicon;
 	text-align: center;
 }
 
 .monaco-workbench .interactive-session .interactive-item-container.interactive-request:not(.confirmation-message) .value > .rendered-markdown {
 	width: fit-content;
-	max-width: 85%;
+	max-width: 88%;
 	margin-left: auto;
-	padding: 9px 14px;
-	border: 1px solid color-mix(in srgb, var(--vscode-foreground) 12%, transparent);
-	border-radius: 14px 4px 14px 14px;
+	padding: 9px 15px !important;
+	border: none;
+	border-radius: 18px 18px 5px 18px !important;
 	background: var(--vscode-chat-requestBubbleBackground);
 	color: var(--vscode-foreground);
 }
 
+.monaco-workbench:not(.hc-black):not(.hc-light) .interactive-session .interactive-item-container.interactive-request:not(.confirmation-message) .value > .rendered-markdown {
+	background-image: linear-gradient(120deg, color-mix(in srgb, var(--picode-you-accent) 12%, transparent), transparent);
+}
+
+.monaco-workbench:is(.hc-black, .hc-light) .interactive-session .interactive-item-container.interactive-request:not(.confirmation-message) .value > .rendered-markdown {
+	border: 1px solid var(--vscode-contrastBorder);
+}
+
 .monaco-workbench .interactive-session .monaco-tree-sticky-row .interactive-item-container.interactive-request .value::before {
 	display: none;
+}
+
+.monaco-workbench .interactive-session .monaco-tree-sticky-row .interactive-item-container.interactive-request .value[data-picode-you] {
+	padding-right: 0;
+}
+
+/* -- What PiCode answers: its mark at the left, and the text beside it -------------------------- */
+
+.picode-answer-mark,
+.picode-answer-mark > svg {
+	display: block;
+	width: 26px;
+	height: 26px;
+}
+
+.monaco-workbench .interactive-session .picode-answer .header .username,
+.monaco-workbench .interactive-session .picode-answer-continues .header {
+	display: none;
+}
+
+.monaco-workbench .interactive-session .picode-answer .header {
+	margin-bottom: 4px;
+}
+
+.monaco-workbench .interactive-session .picode-chat-roomy .interactive-item-container.picode-answer {
+	position: relative;
+	padding-left: 53px;
+}
+
+.monaco-workbench .interactive-session .picode-chat-roomy .picode-answer .header {
+	position: absolute;
+	top: 0;
+	left: 16px;
+	margin: 0;
+}
+
+/* -- The space between turns: the line of actions sits in it ------------------------------------- */
+
+.monaco-workbench .interactive-session .interactive-item-container.picode-answer {
+	padding-top: 4px;
+	padding-bottom: 2px;
+}
+
+.monaco-workbench .interactive-session .picode-answer > .value > .rendered-markdown:last-child > :last-child {
+	margin-bottom: 0;
+}
+
+.monaco-workbench .interactive-session .interactive-item-container.picode-answer:not(.chat-response-loading) .chat-footer-toolbar {
+	padding-top: 2px;
+}
+
+/* On white the same wash is much louder. */
+.monaco-workbench.vs:not(.hc-light) .interactive-session {
+	--vscode-chat-requestBubbleBackground: color-mix(in srgb, var(--picode-you-accent) 14%, var(--vscode-editor-background));
+	--vscode-chat-requestBubbleHoverBackground: color-mix(in srgb, var(--picode-you-accent) 20%, var(--vscode-editor-background));
+}
+
+/* When it answered goes beside the actions, and the last answer always shows it. */
+.monaco-workbench .interactive-session .interactive-item-container.picode-answer .chat-footer-toolbar .monaco-toolbar {
+	justify-content: flex-start;
+}
+
+.monaco-workbench .interactive-session .interactive-item-container.picode-answer:not(.chat-response-loading) .chat-footer-toolbar .chat-footer-details {
+	height: auto;
+	margin-left: 8px;
+	padding: 0;
+}
+
+.monaco-workbench .interactive-session .interactive-item-container.picode-answer.chat-most-recent-response:not(.chat-response-loading) .chat-footer-toolbar .chat-footer-details {
+	opacity: 0.8;
+}
+
+/* The foot of the bubble and the avatar's stand on the same line. */
+.monaco-workbench .interactive-session .interactive-item-container.interactive-request .value[data-picode-you] > .rendered-markdown:last-child {
+	margin-bottom: 0;
+}
+
+.monaco-workbench .interactive-session .interactive-item-container.interactive-request:not(.editing) {
+	padding-bottom: 14px;
+}
+
+/* "Start Over" and "Restore" take no room of their own: they show in the space above the message. */
+.monaco-workbench .interactive-session .interactive-item-container.interactive-request:not(.editing) {
+	padding-top: 2px;
+}
+
+.monaco-workbench .interactive-session .interactive-item-container.interactive-request:not(.editing) > .checkpoint-container:not(.hidden) {
+	margin: -22px 0 0;
+	pointer-events: none;
+}
+
+.monaco-workbench .interactive-session .interactive-item-container.interactive-request > .checkpoint-container > .monaco-toolbar {
+	pointer-events: auto;
 }

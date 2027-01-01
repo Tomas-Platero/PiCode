@@ -239,6 +239,17 @@ function connectors(scene: SVGElement): void {
 	stroke(reach, 'M880 455 H912', 18, '#C9D6EA');
 }
 
+/** PiCode's mark, standing still, beside what it answers in the chat. */
+export function buildPicodeAnswerMark(): HTMLElement {
+	const container = $('span.picode-answer-mark', { role: 'img', 'aria-label': 'PiCode' });
+	const svg = container.ownerDocument.createElementNS(SVG_NS, 'svg') as SVGSVGElement;
+	svg.setAttribute('viewBox', '118 116 788 788');
+	const { body } = robot(svgElement(svg, 'g', { transform: 'translate(0,92)' }));
+	stroke(body, 'M268 432 H756');
+	container.appendChild(svg);
+	return container;
+}
+
 export function buildPicodeMascot(pose: PicodeMascotPose): HTMLElement {
 	const container = $(`div.picode-mascot.${pose}`, { 'aria-hidden': 'true' });
 	const svg = container.ownerDocument.createElementNS(SVG_NS, 'svg') as SVGSVGElement;

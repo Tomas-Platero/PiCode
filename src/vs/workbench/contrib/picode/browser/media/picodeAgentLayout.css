@@ -520,6 +520,12 @@
 	background: transparent !important;
 }
 
+/* The project that stays on top while its chats scroll keeps the width it has in the list. */
+.monaco-workbench .picode-sessions .picode-sessions-list .agent-sessions-viewer .monaco-tree-sticky-container {
+	left: 4px;
+	width: calc(100% - 8px);
+}
+
 /* The card is the row: the list paints nothing under it. */
 .monaco-workbench .picode-sessions .picode-sessions-list .agent-sessions-viewer .monaco-list-row:has(.picode-session-card:not([hidden])),
 .monaco-workbench .picode-sessions .picode-sessions-list .agent-sessions-viewer .monaco-tl-row:has(.picode-session-card:not([hidden])) {
@@ -556,6 +562,7 @@
 	gap: 8px;
 	min-height: 30px;
 	padding: 12px 10px 6px 16px;
+	container: picode-sessions-heading / inline-size;
 }
 
 /* -- a conversation: one line, its name and its age -------------------------------------------- */
@@ -714,6 +721,23 @@ h2.picode-sessions-heading {
 	align-items: center;
 	flex: none;
 	gap: 4px;
+}
+
+/* A narrow panel keeps its title whole: its tools are what goes. */
+@container picode-sessions-heading (max-width: 225px) {
+	h2.picode-sessions-heading {
+		font-size: 17px;
+	}
+
+	.monaco-workbench .picode-sessions-tools > .picode-sessions-icon-button {
+		display: none;
+	}
+}
+
+@container picode-sessions-heading (max-width: 130px) {
+	.picode-sessions-tools {
+		display: none;
+	}
 }
 
 /* The inbox's two headings. */

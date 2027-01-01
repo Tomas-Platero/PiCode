@@ -63,6 +63,26 @@ export function artifactsOf(value: unknown): IPicodeArtifact[] {
 		&& (row['kind'] !== 'link' || /^https?:\/\//i.test(row['path'])));
 }
 
+/** A file an answer made, as the chat's card shows it. */
+export interface IPicodeAnswerFile {
+	readonly path: string;
+	readonly name: string;
+	readonly kind: Exclude<PicodeArtifactKind, 'link'>;
+}
+
+/** The files of a `picode-files` block, keeping only the ones a card can open. */
+export function answerFilesOf(text: string): IPicodeAnswerFile[] {
+	try {
+		const value: unknown = JSON.parse(text);
+		const files = isRecord(value) ? value['files'] : undefined;
+		return Array.isArray(files) ? files.filter((file): file is IPicodeAnswerFile => isRecord(file)
+			&& typeof file['path'] === 'string' && typeof file['name'] === 'string'
+			&& typeof file['kind'] === 'string' && file['kind'] !== 'link' && KINDS.has(file['kind'])) : [];
+	} catch {
+		return [];
+	}
+}
+
 /** The cloud's list of links, keeping only well-formed ones. */
 export function sharesOf(value: unknown): IPicodeShare[] {
 	const shares = isRecord(value) ? value['shares'] : undefined;

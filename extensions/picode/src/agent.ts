@@ -57,7 +57,8 @@ import { isMemoryTool, isMemoryWriteCall, memoryCard, memoryCardData, memoryTool
 import { LateTurnCollector, type LateTurnEvent } from './late-turn';
 import { commandCardFiles } from './command-card-files';
 import { showLiveOutput } from './live-output-panel';
-import { AgentCardBook, agentsBlock, commandCardBlock, CommandCardBook, isSubagentTool, jobCardBlock, JobCardBook, toolActivity, type AgentCardRow, type CommandCardRow, type JobCardRow } from './agent-cards';
+import { filesMadeSince } from './artifacts';
+import { AgentCardBook, agentsBlock, commandCardBlock, CommandCardBook, filesBlock, isSubagentTool, jobCardBlock, JobCardBook, toolActivity, type AgentCardRow, type CommandCardRow, type JobCardRow } from './agent-cards';
 import { TODO_TOOL_NAME, TodoTracker, todoFromResult, type TodoBoard } from './agent-todo';
 import { BackgroundJobTracker, backgroundJobRows, finishedJobRows, backgroundJobStartOf, gentleJobEndedBy, gentleJobOfToolResult, type BackgroundJob, type JobOutcome } from './background-jobs';
 import {
@@ -234,6 +235,12 @@ interface PiExtensionApi {
 	on(event: 'model_select', handler: (event: { readonly model?: PiModelRef }) => void): () => void;
 	on(event: 'after_provider_response', handler: (event: { readonly headers: Record<string, string> }) => void): () => void;
 	getAllTools(): readonly PiKnownTool[];
+}
+
+/** The name of a model as its provider writes it, shown under the answer it gave. */
+export function modelName(model: unknown): string | undefined {
+	const { name, id } = (model ?? {}) as { name?: unknown; id?: unknown };
+	return typeof name === 'string' && name.length > 0 ? name : typeof id === 'string' && id.length > 0 ? id : undefined;
 }
 
 interface PiModelRef {
@@ -986,6 +993,7 @@ export async function runTurn(session: PiSession, prompt: string, stream: vscode
 	// One ledger per turn: the card says what THIS answer changed, even while another chat's turn
 	// is changing other files at the same time.
 	const ledger = new TurnEditLedger();
+	const turnStartedAt = Date.now();
 	// What the answer ran, to hold its checklist against, and the checklist itself.
 	const proof = new CommandProof();
 	let checks: readonly CheckItem[] = [];
@@ -1247,6 +1255,15 @@ export async function runTurn(session: PiSession, prompt: string, stream: vscode
 						stream.markdown(generatedImageMarkdown(path));
 					}
 				}).finally(() => {
+					// What it made, ready to open: a document or a page is not something to look for in a list of changes.
+					try {
+						const made = session.sessionManager === undefined ? [] : filesMadeSince((session.sessionManager.getBranch ?? session.sessionManager.getEntries).call(session.sessionManager), sessionCwd, turnStartedAt);
+						if (made.length > 0) {
+							stream.markdown(filesBlock(made));
+						}
+					} catch (error) {
+						log(`file cards failed: ${error instanceof Error ? error.message : String(error)}`);
+					}
 					if (checks.length > 0) {
 						stream.markdown(checksMarkdown(proof.judge(checks)));
 					}
@@ -3865,6 +3882,7 @@ export function registerPiAgent(context: vscode.ExtensionContext, deps: AgentDep
 	const mcpEnabled = () => readPiChatSettings(key => vscode.workspace.getConfiguration('picode').get(key)).mcpEnabled;
 
 const handler: vscode.ChatRequestHandler = async (request, context, stream, token) => {
+		let answeredBy: string | undefined;
 		const chat = chatFor(request);
 		// Claimed before the first wait: from here on only this message builds the chat's session.
 		chat.claimed = true;
@@ -4255,6 +4273,7 @@ const handler: vscode.ChatRequestHandler = async (request, context, stream, toke
 				}
 				await runTurn(chat.session, sent, stream, token, settings.showReasoning, deps.log, cwd, images, chat.turn,
 					plan.agentDir === undefined ? undefined : (message, cancelled) => settleFirstRecoveryResponse(plan.agentDir!, piRuntimeRoot(deps.distributionRoot), message, cancelled, deps.log), request.prompt, chat.key);
+				answeredBy = modelName(chat.session.model);
 				if (watched !== undefined && slash !== undefined && !token.isCancellationRequested
 					&& await judgeCommandRun(chat.session, slash.name, slash.args, watched, stream)) {
 					sessionChangedEmitter.fire();
@@ -4292,7 +4311,7 @@ const handler: vscode.ChatRequestHandler = async (request, context, stream, toke
 			}
 			stream.markdown(`\n\n${vscode.l10n.t('> PiCode: the turn could not finish — {0}', message)}\n`);
 		}
-		return {};
+		return answeredBy === undefined ? {} : { details: answeredBy };
 	};
 
 	// "Compare models": the same question to several models, answers side by side. Each model gets a

@@ -12,7 +12,9 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { artifactKindOf, artifactsOfTranscript, collectArtifacts, linksIn, type ArtifactFs } from '../src/artifacts.ts';
+import { artifactKindOf, artifactsOfTranscript, collectArtifacts, filesByTurn, filesMadeSince, linksIn, readTranscript, type ArtifactFs } from '../src/artifacts.ts';
+import { filesBlock } from '../src/agent-cards.ts';
+import { sessionReplay } from '../src/sessions-provider.ts';
 
 const T0 = Date.parse('2026-11-30T10:00:00.000Z');
 const iso = (offsetMs: number): string => new Date(T0 + offsetMs).toISOString();
@@ -204,4 +206,32 @@ test('each thing knows the request it came from, the folder, and what was made w
 		['this guide', 'link', 'Write the plan', 0, 'demo'],
 		['summary.md', 'document', 'Now a summary', 1, 'demo'],
 	]);
+});
+
+test('each answer knows the files it made: once each, without links, photos or code', () => {
+	const ask = (text: string, offset: number): unknown => ({ type: 'message', timestamp: iso(offset), message: { role: 'user', content: [{ type: 'text', text }] } });
+	const say = (text: string, offset: number): unknown => ({ type: 'message', timestamp: iso(offset), message: { role: 'assistant', content: [{ type: 'text', text }] } });
+	const lines = [
+		header,
+		ask('a plan', 1000),
+		call('c1', 'write', { path: 'plan.md' }, 2000), result('c1', 'write', 'ok', 2100),
+		call('c2', 'write', { path: 'plan.md' }, 2200), result('c2', 'write', 'ok', 2300),
+		call('c3', 'write', { path: 'app.ts' }, 2400), result('c3', 'write', 'ok', 2500),
+		call('c4', 'bash', { command: 'shot' }, 2600), result('c4', 'bash', `saved ${at('shot.png')}`, 2700),
+		say('Done, see https://example.com/a', 2800),
+		ask('now a page', 60_000),
+		call('c5', 'write', { path: 'home.html' }, 61_000), result('c5', 'write', 'ok', 61_100),
+		call('c6', 'write', { path: 'gone.html' }, 61_200), result('c6', 'write', 'ok', 61_300),
+		say('Here it is', 62_000),
+	];
+	const file = { size: 1, mtime: T0 + 90_000 };
+	const fs = fakeFs({ [at('plan.md')]: file, [at('app.ts')]: file, [at('shot.png')]: file, [at('home.html')]: file });
+	const plan = { path: at('plan.md'), name: 'plan.md', kind: 'document' };
+	const home = { path: at('home.html'), name: 'home.html', kind: 'page' };
+	assert.deepEqual([...filesByTurn(readTranscript(transcript(lines)), fs)], [[0, [plan]], [1, [home]]]);
+	// The live answer asks for what it made itself, and a reopened chat numbers its answers alike.
+	assert.deepEqual(filesMadeSince(lines, root, T0 + 60_000, fs), [home]);
+	assert.deepEqual(sessionReplay(transcript(lines)).filter(turn => turn.role === 'assistant').map(turn => turn.answers), [[0], [1]]);
+	assert.equal(filesBlock([]), '');
+	assert.match(filesBlock(filesMadeSince(lines, root, T0 + 60_000, fs)), /```picode-files\n\{"files":\[/);
 });
