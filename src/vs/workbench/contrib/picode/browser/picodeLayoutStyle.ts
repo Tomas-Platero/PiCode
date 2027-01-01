@@ -137,6 +137,12 @@ const AGENT_REVIEW_WIDTH = 320;
 /** Under this the review bar cuts its texts: a start that finds it narrower gives it its own width back. */
 const AGENT_REVIEW_LEAST_WIDTH = 240;
 
+/** Under this the sessions column cuts its titles and its button, so a start widens it too. */
+const AGENT_SESSIONS_LEAST_WIDTH = 240;
+
+/** Set once the sessions column had the room its two columns need: windows arranged before had one. */
+const SESSIONS_WIDENED_KEY = 'picode.layout.agentSessionsWidened';
+
 /** Set once a workspace's Agent columns are arranged: later starts keep what the user left. */
 export const AGENT_ARRANGED_KEY = 'picode.layout.agentArranged';
 
@@ -455,15 +461,19 @@ class PicodeLayoutContribution extends Disposable implements IWorkbenchContribut
 				await this.openLayoutPane(startView, ViewContainerLocation.Sidebar);
 			}
 			const sides = this.sideWidths();
-			if (this.layoutService.isVisible(Parts.SIDEBAR_PART) && sides.review < AGENT_REVIEW_LEAST_WIDTH) {
-				this.sizeColumns({ ...sides, review: AGENT_REVIEW_WIDTH });
+			const review = this.layoutService.isVisible(Parts.SIDEBAR_PART) && sides.review < AGENT_REVIEW_LEAST_WIDTH ? AGENT_REVIEW_WIDTH : sides.review;
+			const widen = sides.sessions < AGENT_SESSIONS_LEAST_WIDTH || !this.storageService.getBoolean(SESSIONS_WIDENED_KEY, StorageScope.WORKSPACE, false);
+			const sessions = widen ? Math.max(sides.sessions, this.startingSessionsWidth()) : sides.sessions;
+			if (review !== sides.review || sessions !== sides.sessions) {
+				this.sizeColumns({ sessions, review });
 			}
+			this.storageService.store(SESSIONS_WIDENED_KEY, true, StorageScope.WORKSPACE, StorageTarget.MACHINE);
 			return;
 		}
 		// After the settings above have moved the parts: sizes are only meaningful in the new grid.
 		await timeout(0);
 		const { width } = this.layoutService.mainContainerDimension;
-		this.sizeColumns({ sessions: Math.min(AGENT_SESSIONS_WIDTH, Math.round(width * 0.29)), review: Math.min(AGENT_REVIEW_WIDTH, Math.round(width * 0.33)) });
+		this.sizeColumns({ sessions: this.startingSessionsWidth(), review: Math.min(AGENT_REVIEW_WIDTH, Math.round(width * 0.33)) });
 		this.orderReviewTabs();
 		// The bar starts with Status alone; once it is laid out narrow, Status is a tab to open.
 		await timeout(0);
@@ -472,6 +482,11 @@ class PicodeLayoutContribution extends Disposable implements IWorkbenchContribut
 			await this.openLayoutPane(EXPLORER_CONTAINER_ID, ViewContainerLocation.Sidebar);
 		}
 		this.storageService.store(AGENT_ARRANGED_KEY, true, StorageScope.WORKSPACE, StorageTarget.MACHINE);
+		this.storageService.store(SESSIONS_WIDENED_KEY, true, StorageScope.WORKSPACE, StorageTarget.MACHINE);
+	}
+
+	private startingSessionsWidth(): number {
+		return Math.min(AGENT_SESSIONS_WIDTH, Math.round(this.layoutService.mainContainerDimension.width * 0.29));
 	}
 
 	/**
