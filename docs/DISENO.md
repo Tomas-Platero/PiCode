@@ -337,16 +337,19 @@ sidebar on the left), whatever the Agent layout remembered.
 
 > *"a la sidebar de la izq en modo agente hay que darle mejor diseño, revisa como lo tiene hermes o otros cli"*
 
-**Two columns** (2027-01-01, *"me gustaría que estuviese el menú y las sesiones separadas verticalmente, no se explicarme, en 2 columnas ¿probamos?"*): the menu on the left, with *Projects* at its end because picking one narrows the conversations, and beside it *Needs attention*, *Drafts* and *Conversations* with the full height. The account stays along the foot of both. In two columns nothing folds under *More*: every page is in sight. Under 360 px of width there is no room for both and they stack in one column, as described below. A new Agent layout starts at 420 px (or 29 % of a small window); whoever already had a width keeps it. `layoutBody` puts the `two-columns` class and `picodeAgentLayout.css` does the rest.
+**Hermes's design** (2027-01-01, *"quiero el diseño de hermes, algo que podamos hacer igual"*), with PiCode's mark and colours. Two columns: the menu, and a panel that stands over it.
 
-What was wrong with the first one: nine links at the same weight, four kinds of heading, and two-line conversations that left room for six.
+- **The menu.** PiCode's mark and name with the magnifier on top (it opens the search window); *Sessions* and *Inbox*, which choose what the panel shows; then the pages, and the account at the foot. The row of what the panel shows has a soft background; the row of the page on screen wears the accent. *Inbox* carries the number of sessions that wait for the person.
+- **The panel.** Its title, *Mark all as read*, *Refresh* and *Filter*; the *New session* button with its shortcut; and the sessions.
+- **New session in…** The arrow of the button lists the open projects, a branch of its own and *Add Project…*. A chat remembers the project it was started in, and a conversation opened from the list goes on in the one it ran in (`foldersFrom` in `session-cwd.ts`, `picode.session.bindFolder`); before this, every chat worked in the first folder.
+- **A card per project**, in the workspace's order: its tile (the icon it was given, or its initial, on its colour), its name and how many sessions it holds. A click folds it, each on its own; the **+** starts a session there; the right click has what *Projects* had (Explorer, terminal, customize, move, remove). A project with no sessions still has its card. With several projects each card shows its last six and the way to the rest. What cannot be placed in an open project goes under *Other*. Dropping a folder on the panel adds it.
+- **Inbox** holds *Needs attention* and *Drafts*, which used to sit over the sessions.
+- **One line per session** (34 px): its name, and its age at the end. A dot only when there is something: blue if unread, amber if it waits for the person, the loader while it works. The branch is an icon with its card; the changed lines need more than 300 px.
 
-- **One button.** *New session* is the only row drawn as a button, with its shortcut; *Search* goes under it, with its own.
-- **Pages by use** (in one column). *Changes*, *Artifacts*, *Connectors* and *Customization* are always in sight. *Extensions*, *Memory* and *Control panel* fold under *More*, which remembers how it was left. The row of the page on screen is marked, even if *More* is folded.
-- **One heading** for *Needs attention*, *Drafts*, *Projects* and *Conversations*: small, quiet, with its count beside it. Only *Needs attention* has colour. The arrow that folds a section shows under the pointer.
-- **One line per conversation** (34 px): its name, and its age at the end. A dot only when there is something: blue if unread, amber if it waits for the person, the loader while it works, with what it is doing. The branch is an icon with its card; the changed lines need a column of more than 300 px.
-- **Everything starts on the same line:** 8 px, a 16 px icon, 8 px, the text. What is on screen, page or conversation, wears the accent with a fine ring.
+Under 360 px there is no room for both and they stack in one column: the menu (with *Extensions*, *Memory* and *Control panel* in a small menu that *More* opens and that closes on picking one), the panel and the account. A new Agent layout starts at 460 px (or 29 % of a small window); whoever already had a width keeps it. `layoutBody` puts the `two-columns` class and `picodeAgentLayout.css` does the rest. The cards are `IAgentSessionProjectCards`, an option of the editor's own sessions list: without it the list is the one of always.
 
-From Hermes: the button with its shortcut, the one-line rows, the dot only when it means something, and the ring. Not taken: its big title and its cards for each agent, which use the room the conversations need.
+The right bar keeps its width (320 px to start with) when a page or a file opens beside the chat: the widths are noted before the editor comes back and put again after. A start that finds it under 240 px gives it the 320 back.
+
+The *Run and Debug* icon of the right bar opens PiCode's *Debug* page here too, in the chat's place, and a second click closes it. VS Code's own view stays behind its shortcut.
 
 The chat's two small things, changed the same day: what is attached to a message is a soft pill with the cross at the end, and a connector that isn't working is one grey line with *View connectors* (`mcp-notice.ts`), once per window. The browser's calls no longer add a row with their code name.

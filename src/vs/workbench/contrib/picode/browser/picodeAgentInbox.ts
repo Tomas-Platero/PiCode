@@ -28,7 +28,7 @@ const SEEN_KEY = 'picode.sessions.seen';
 const DRAFTS_KEY = 'picode.sessions.drafts';
 /** Which of the two sections are folded in this window: a fold is how the column is set up now. */
 const FOLDED_KEY = 'picode.sessions.inboxFolded';
-const INBOX_LIMIT = 6;
+const INBOX_LIMIT = 50;
 
 type InboxSectionId = 'attention' | 'drafts';
 
@@ -37,8 +37,8 @@ function lastActivity(session: IAgentSession): number {
 }
 
 /**
- * Two sections under the conversations of the Agent layout's sessions column, from VS Code 1.147's
- * Inbox and Drafts:
+ * The Agent layout's *Inbox*: what the menu's row of that name shows in place of the conversations.
+ * Two sections, from VS Code 1.147's Inbox and Drafts:
  *
  * - **Needs attention**: the sessions waiting on you (a question, still working, or an answer not
  *   read yet), newest first. The eye marks one seen; it comes back when something new happens.
@@ -46,13 +46,18 @@ function lastActivity(session: IAgentSession): number {
  *   were already in. The text is kept while you type and saved when you leave the chat or close the
  *   window; opening a draft brings that chat back with the text ready to send.
  *
- * Each section hides itself when it has nothing to show, and folds away to its title and its count:
- * the conversations above it keep the column's room.
+ * Each section hides itself when it has nothing to show, and folds away to its title and its count.
  */
 export class PicodeAgentInbox extends Disposable {
 
-	private readonly _onDidChangeHeight = this._register(new Emitter<void>());
-	readonly onDidChangeHeight = this._onDidChangeHeight.event;
+	private readonly _onDidChange = this._register(new Emitter<void>());
+	/** What it holds changed. */
+	readonly onDidChange = this._onDidChange.event;
+
+	/** How many sessions wait for the person: the number the menu's row carries. */
+	waitingCount = 0;
+
+	private readonly empty: HTMLElement;
 
 	private readonly inbox: HTMLElement;
 	private readonly inboxList: HTMLElement;
@@ -95,6 +100,9 @@ export class PicodeAgentInbox extends Disposable {
 		};
 		({ element: this.inbox, list: this.inboxList, count: this.inboxCount } = section('attention', localize('picodeInboxTitle', "Needs attention")));
 		({ element: this.drafts, list: this.draftsList, count: this.draftsCount } = section('drafts', localize('picodeDraftsTitle', "Drafts")));
+		this.empty = append(container, $('.picode-inbox-empty'));
+		append(this.empty, $(`span${ThemeIcon.asCSSSelector(Codicon.passFilled)}`));
+		append(this.empty, $('span')).textContent = localize('picode.sessions.inboxEmpty', "You're all caught up");
 		this.paintFolded();
 
 		this._register(this.agentSessionsService.model.onDidChangeSessions(() => this.render()));
@@ -215,7 +223,6 @@ export class PicodeAgentInbox extends Disposable {
 		this.folded[id] = !this.folded[id];
 		this.storageService.store(FOLDED_KEY, JSON.stringify(this.folded), StorageScope.WORKSPACE, StorageTarget.MACHINE);
 		this.paintFolded();
-		this._onDidChangeHeight.fire();
 	}
 
 	private paintFolded(): void {
@@ -274,7 +281,9 @@ export class PicodeAgentInbox extends Disposable {
 			const row = this.row(this.draftsList, Codicon.note, draft.text.replace(/\s+/g, ' '), fromNow(draft.savedAt), () => void this.openDraft(draft));
 			this.deleteAction(row, draft);
 		}
-		this._onDidChangeHeight.fire();
+		this.empty.classList.toggle('hidden', waiting.length + drafts.length > 0);
+		this.waitingCount = waiting.length;
+		this._onDidChange.fire();
 	}
 
 	/**

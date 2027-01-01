@@ -4,7 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import './media/agentsessionsviewer.css';
-import { clearNode, h, isHTMLElement } from '../../../../../base/browser/dom.js';
+import { $, clearNode, h, isHTMLElement } from '../../../../../base/browser/dom.js';
 import { localize } from '../../../../../nls.js';
 import { IIdentityProvider, IListVirtualDelegate, NotSelectableGroupId, NotSelectableGroupIdType } from '../../../../../base/browser/ui/list/list.js';
 import { AriaRole } from '../../../../../base/browser/ui/aria/aria.js';
@@ -24,6 +24,8 @@ import { FuzzyScore, createMatches } from '../../../../../base/common/filters.js
 import { IMarkdownRendererService } from '../../../../../platform/markdown/browser/markdownRenderer.js';
 import { allowedChatMarkdownHtmlTags } from '../widget/chatContentMarkdownRenderer.js';
 import { IProductService } from '../../../../../platform/product/common/productService.js';
+import { IAction } from '../../../../../base/common/actions.js';
+import { IMouseEvent } from '../../../../../base/browser/mouseEvent.js';
 import { IDragAndDropData } from '../../../../../base/browser/dnd.js';
 import { ListViewTargetSector } from '../../../../../base/browser/ui/list/listView.js';
 import { coalesce } from '../../../../../base/common/arrays.js';
@@ -793,11 +795,28 @@ interface IAgentSessionSectionTemplate {
 	readonly count: HTMLSpanElement;
 	readonly toolbar: MenuWorkbenchToolBar;
 	readonly contextKeyService: IContextKeyService;
+	readonly card: HTMLElement;
+	readonly cardContent: MutableDisposable<IDisposable>;
 	readonly disposables: IDisposable;
 }
 
 export interface IAgentSessionSectionRendererOptions {
 	readonly hideSectionCount?: boolean;
+	/** PiCode: see `IAgentSessionProjectCards`. */
+	readonly projectCards?: IAgentSessionProjectCards;
+}
+
+/** PiCode: the project headers drawn as cards, in the sessions column of the Agent layout. */
+export interface IAgentSessionProjectCards {
+	readonly height: number;
+	/** The card's name for the project a conversation ran in; undefined when it cannot be told. */
+	labelOf(session: IAgentSession): string | undefined;
+	/** Every project that has a card, with conversations or without, in order. */
+	labels(): readonly string[];
+	/** Draws a project's card. */
+	render(container: HTMLElement, section: IAgentSessionSection): IDisposable;
+	/** What a right click on a card offers, before the list's own entries. */
+	menuActions(section: IAgentSessionSection, anchor: HTMLElement | IMouseEvent): IAction[];
 }
 
 export class AgentSessionSectionRenderer implements ICompressibleTreeRenderer<IAgentSessionSection, FuzzyScore, IAgentSessionSectionTemplate> {
@@ -833,17 +852,35 @@ export class AgentSessionSectionRenderer implements ICompressibleTreeRenderer<IA
 
 		container.appendChild(elements.container);
 
+		// PiCode: a project's header drawn as a card takes the place of the plain one.
+		const card = $('div.picode-session-card');
+		card.hidden = true;
+		container.appendChild(card);
+
 		return {
 			container: elements.container,
 			label: elements.label,
 			count: elements.count,
 			toolbar,
 			contextKeyService,
+			card,
+			cardContent: disposables.add(new MutableDisposable<IDisposable>()),
 			disposables
 		};
 	}
 
 	renderElement(element: ITreeNode<IAgentSessionSection, FuzzyScore>, index: number, template: IAgentSessionSectionTemplate, details?: ITreeElementRenderDetails): void {
+
+		// PiCode: a project's card
+		const cards = element.element.section === AgentSessionSection.Repository ? this.sectionOptions.projectCards : undefined;
+		template.container.hidden = cards !== undefined;
+		template.card.hidden = cards === undefined;
+		template.cardContent.clear();
+		template.card.replaceChildren();
+		if (cards) {
+			template.cardContent.value = cards.render(template.card, element.element);
+			return;
+		}
 
 		// Label
 		template.label.textContent = element.element.label;
@@ -984,12 +1021,12 @@ export class AgentSessionsListDelegate implements IListVirtualDelegate<AgentSess
 	constructor(private readonly _approvalModel?: AgentSessionApprovalModel,
 		private readonly _compactShowMore?: boolean,
 		private readonly _getItemHeight: () => number = () => AgentSessionsListDelegate.ITEM_HEIGHT,
-		private readonly _getSectionHeight: () => number = () => AgentSessionsListDelegate.SECTION_HEIGHT,
+		private readonly _getSectionHeight: (section: IAgentSessionSection) => number = () => AgentSessionsListDelegate.SECTION_HEIGHT,
 	) { }
 
 	getHeight(element: AgentSessionListItem): number {
 		if (isAgentSessionSection(element)) {
-			return this._getSectionHeight();
+			return this._getSectionHeight(element);
 		}
 
 		if (isAgentSessionShowMore(element) || isAgentSessionShowLess(element)) {
@@ -1141,6 +1178,7 @@ export class AgentSessionsDataSource extends Disposable implements IAsyncDataSou
 		private readonly filter: IAgentSessionsFilter | undefined,
 		private readonly sorter: ITreeSorter<IAgentSession>,
 		private readonly repositoryGroupLimit?: number,
+		private readonly projectCards?: IAgentSessionProjectCards,
 	) {
 		super();
 
@@ -1315,6 +1353,12 @@ export class AgentSessionsDataSource extends Disposable implements IAsyncDataSou
 		const archivedSessions: IAgentSession[] = [];
 		const otherSessions: IAgentSession[] = [];
 
+		// PiCode: every open project has its card, in the workspace's order, even with nothing in it.
+		const projectOrder = this.projectCards?.labels();
+		for (const label of projectOrder ?? []) {
+			repoMap.set(label, { label, sessions: [] });
+		}
+
 		for (const session of sortedSessions) {
 			if (session.isArchived()) {
 				archivedSessions.push(session);
@@ -1326,7 +1370,7 @@ export class AgentSessionsDataSource extends Disposable implements IAsyncDataSou
 				continue;
 			}
 
-			const repoName = getRepositoryName(session);
+			const repoName = this.projectCards ? this.projectCards.labelOf(session) : getRepositoryName(session);
 			if (repoName) {
 				let group = repoMap.get(repoName);
 				if (!group) {
@@ -1345,7 +1389,7 @@ export class AgentSessionsDataSource extends Disposable implements IAsyncDataSou
 		// appear at the top without a "PINNED" group label.
 		result.push(...pinnedSessions);
 
-		const sortedRepoGroups = [...repoMap.values()].sort((a, b) => compareIgnoreCase(a.label, b.label));
+		const sortedRepoGroups = projectOrder ? [...repoMap.values()] : [...repoMap.values()].sort((a, b) => compareIgnoreCase(a.label, b.label));
 
 		for (const { label, sessions } of sortedRepoGroups) {
 			result.push({

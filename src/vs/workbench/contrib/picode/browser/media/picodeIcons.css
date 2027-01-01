@@ -132,7 +132,7 @@
 
 /* ---- The scenes ---- */
 
-body:not(.picode-still) .monaco-enable-motion :is(.picode-settings-nav-item, .action-item, .picode-sessions-row, .picode-projects-row, .picode-overview-row, .chat-welcome-view-suggestion, .monaco-button, .picode-drawn):hover .picode-icon {
+body:not(.picode-still) .monaco-enable-motion :is(.picode-settings-nav-item, .action-item, .picode-sessions-row, .picode-overview-row, .chat-welcome-view-suggestion, .monaco-button, .picode-drawn):hover .picode-icon {
 	&[data-picode-icon="general"] {
 		.k1 { animation: pn-slide-r 0.9s ease-in-out; }
 		.k2 { animation: pn-slide-l 0.9s 0.08s ease-in-out both; }
