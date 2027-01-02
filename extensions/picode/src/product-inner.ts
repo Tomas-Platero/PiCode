@@ -9,7 +9,7 @@
  * The exact versions of what each package PiCode ships brings with it, as npm overrides.
  */
 export const PRODUCT_INNER: Readonly<Record<string, Readonly<Record<string, string>>>> = {
-	'gentle-pi@5.8.0': {
+	'gentle-pi@5.9.0': {
 		'@ff-labs/fff-bin-android-arm64@0.10.6': '0.10.6',
 		'@ff-labs/fff-bin-darwin-arm64@0.10.6': '0.10.6',
 		'@ff-labs/fff-bin-darwin-x64@0.10.6': '0.10.6',
@@ -61,7 +61,7 @@ export const PRODUCT_INNER: Readonly<Record<string, Readonly<Record<string, stri
 		'dequal@2.0.3': '2.0.3',
 		'devlop@1.1.0': '1.1.0',
 		'ffi-rs@1.3.7': '1.3.7',
-		'hast-util-to-html@9.0.7': '9.0.7',
+		'hast-util-to-html@9.1.0': '9.1.0',
 		'hast-util-whitespace@3.0.0': '3.0.0',
 		'html-void-elements@3.0.0': '3.0.0',
 		'mdast-util-to-hast@13.2.2': '13.2.2',
@@ -72,7 +72,7 @@ export const PRODUCT_INNER: Readonly<Record<string, Readonly<Record<string, stri
 		'micromark-util-types@2.0.3': '2.0.3',
 		'oniguruma-parser@0.12.2': '0.12.2',
 		'oniguruma-to-es@4.3.6': '4.3.6',
-		'property-information@7.2.0': '7.2.0',
+		'property-information@7.3.1': '7.3.1',
 		'regex@6.1.0': '6.1.0',
 		'regex-recursion@6.0.2': '6.0.2',
 		'regex-utilities@2.3.0': '2.3.0',
