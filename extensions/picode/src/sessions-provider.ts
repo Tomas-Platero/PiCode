@@ -580,6 +580,8 @@ export interface SessionWindow {
 	readonly areaSlug?: string;
 	/** The group was never saved with a name of its own: the editor calls every such group the same. */
 	readonly unnamed?: boolean;
+	/** The project a conversation's worktree was made for, when its record says so. */
+	readonly projectOf?: (id: string) => string | undefined;
 }
 
 /** One form for a folder's path, so two spellings of it compare equal. */
@@ -644,7 +646,7 @@ export function windowSessionsReport(sessionsDir: string, window: SessionWindow,
 		return hash === undefined
 			|| hash === ownHash
 			|| (ownPrefix !== undefined && filedUnder.startsWith(ownPrefix))
-			|| (file.cwd !== undefined && open.has(folderKey(projectFolderOf(file.cwd, window.folders))));
+			|| (file.cwd !== undefined && open.has(folderKey(projectFolderOf(file.cwd, window.folders, window.projectOf?.(file.id)))));
 	});
 	return { files, complete: walk.complete };
 }

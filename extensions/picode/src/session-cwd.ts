@@ -94,17 +94,24 @@ export const WORKTREES_FOLDER = '.picode-worktrees';
 
 /**
  * The project `folder` belongs to: the repository a PiCode worktree was made from, or the folder
- * itself. When the project open is a folder inside that repository, it is that one.
+ * itself. A repository can hold several projects: `madeFor`, when known, says which one the worktree
+ * was made for. Without it, a folder open inside the repository is taken for the one.
  */
-export function projectFolderOf(folder: string, open: readonly string[] = []): string {
+export function projectFolderOf(folder: string, open: readonly string[] = [], madeFor?: string): string {
 	const parts = path.resolve(folder).split(path.sep);
 	const at = parts.indexOf(WORKTREES_FOLDER);
 	if (at < 1 || parts[at + 1] === undefined) {
 		return folder;
 	}
 	const repo = [...parts.slice(0, at), parts[at + 1]].join(path.sep);
-	return open.find(project => sameFolder(project, repo)) ?? open.find(project => {
+	const inRepo = (project: string): boolean => {
 		const inside = path.relative(repo, project);
-		return inside !== '' && !inside.startsWith('..') && !path.isAbsolute(inside);
-	}) ?? repo;
+		return !inside.startsWith('..') && !path.isAbsolute(inside);
+	};
+	const known = madeFor !== undefined && inRepo(madeFor) ? madeFor : undefined;
+	return (known === undefined ? undefined : open.find(project => sameFolder(project, known)))
+		?? open.find(project => sameFolder(project, repo))
+		?? known
+		?? open.find(inRepo)
+		?? repo;
 }

@@ -8,6 +8,7 @@ import * as vscode from 'vscode';
 import { externalSdkEntry } from './piLocate';
 import { sdkCandidates } from './piSdk';
 import { areaSessionSlug, isWorkspaceWindow } from './workspace-area';
+import { projectOfSession } from './session-git';
 import type { SessionWindow } from './sessions-provider';
 
 /**
@@ -127,6 +128,7 @@ export function sessionWindow(): SessionWindow {
 		folders: (vscode.workspace.workspaceFolders ?? []).map(folder => folder.uri.fsPath),
 		areaSlug: resolveProjectScope().area?.slug,
 		unnamed: vscode.workspace.workspaceFile?.scheme === 'untitled',
+		projectOf: projectOfSession,
 	};
 }
 

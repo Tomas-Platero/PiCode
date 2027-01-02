@@ -47,7 +47,7 @@ export class NativeWorkspaceEditingService extends AbstractWorkspaceEditingServi
 		@IExtensionService private extensionService: IExtensionService,
 		@IWorkingCopyBackupService private workingCopyBackupService: IWorkingCopyBackupService,
 		@INotificationService notificationService: INotificationService,
-		@ICommandService commandService: ICommandService,
+		@ICommandService private readonly commands: ICommandService,
 		@IFileService fileService: IFileService,
 		@ITextFileService textFileService: ITextFileService,
 		@IWorkspacesService workspacesService: IWorkspacesService,
@@ -63,7 +63,7 @@ export class NativeWorkspaceEditingService extends AbstractWorkspaceEditingServi
 		@IUserDataProfileService userDataProfileService: IUserDataProfileService,
 		@ILogService logService: ILogService,
 	) {
-		super(jsonEditingService, contextService, configurationService, notificationService, commandService, fileService, textFileService, workspacesService, environmentService, fileDialogService, dialogService, hostService, uriIdentityService, workspaceTrustManagementService, userDataProfilesService, userDataProfileService, logService);
+		super(jsonEditingService, contextService, configurationService, notificationService, commands, fileService, textFileService, workspacesService, environmentService, fileDialogService, dialogService, hostService, uriIdentityService, workspaceTrustManagementService, userDataProfilesService, userDataProfileService, logService);
 
 		this.registerListeners();
 	}
@@ -211,6 +211,9 @@ export class NativeWorkspaceEditingService extends AbstractWorkspaceEditingServi
 		// storage and potentially a change in the workspace.rootPath property.
 		else if (stopped) {
 			this.extensionService.startExtensionHosts();
+		} else {
+			// Said only when something open can hold them for long (`picodeExtensionsKept.ts`).
+			void this.commands.executeCommand('picode.extensions.kept');
 		}
 	}
 }

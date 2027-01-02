@@ -97,9 +97,8 @@ class PicodeBackgroundWorkKeeper extends Disposable implements IWorkbenchContrib
 	constructor(@IExtensionService extensionService: IExtensionService) {
 		super();
 		this._register(extensionService.onWillStop(e => {
-			if (e.auto) {
-				e.veto((latestStatus?.jobs.length ?? 0) > 0 || (latestStatus?.agents ?? 0) > 0, 'A chat has commands or agents running in the background.');
-			}
+			// A restart the person asks for names it in its question; one nobody asked for just waits.
+			e.veto((latestStatus?.jobs.length ?? 0) > 0 || (latestStatus?.agents ?? 0) > 0, localize('picodeBackgroundWorkHolds', "A chat has agents or commands running, and they would stop."));
 		}));
 	}
 }

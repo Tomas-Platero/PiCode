@@ -11,7 +11,7 @@ import * as vscode from 'vscode';
 import { withContext } from './context';
 import { chatConfirm } from './mcp-confirm';
 import { isInsideAnyFolder, parseOutsidePathRequest, SharedAsks } from './outside-path';
-import { worktreeOfSession, changedFiles, currentBranch, noteTurnBranch, renameRecordedBranch, titleOfSession, updateSessionGitStore, withTitle } from './session-git';
+import { worktreeOfSession, changedFiles, currentBranch, noteTurnBranch, projectOfSession, renameRecordedBranch, titleOfSession, updateSessionGitStore, withTitle } from './session-git';
 import { transcriptFolder, writeNamedTranscript } from './session-transcript';
 import { branchSlugOf, isPlaceholderBranch, openWorktree, placeholderBranch, renameBranch, repoRootOf, setActiveChatFolder } from './session-worktree';
 import { contextBlockFor } from './editor-context';
@@ -1348,7 +1348,7 @@ export async function runTurn(session: PiSession, prompt: string, stream: vscode
 			agentCards.close(turn.chatKey, Date.now());
 		}
 		// The session row shows the branch this conversation worked on (`session-git.ts`).
-		noteTurnBranch(session.sessionId, sessionCwd);
+		noteTurnBranch(session.sessionId, sessionCwd, turn.project);
 	});
 	if (onAssistantResponse !== undefined && lastAssistantMessage !== undefined) { await onAssistantResponse(lastAssistantMessage, token.isCancellationRequested); }
 	return answer;
@@ -1411,6 +1411,8 @@ export interface TurnHolder {
 	early?: { readonly message: string; readonly type?: 'info' | 'warning' | 'error' }[];
 	/** The chat this holder belongs to: its agents card names it. */
 	chatKey?: string;
+	/** The open project the chat belongs to, also when it works in a copy of it. */
+	project?: string;
 	/** What this chat's turn is doing this instant, as its tool's progress line says it. */
 	activity?: string;
 	/** The backup standing in for this chat's model, and its wait for the connection. */
@@ -3520,7 +3522,7 @@ export function registerPiAgent(context: vscode.ExtensionContext, deps: AgentDep
 			const file = transcriptOf(key);
 			if (file !== undefined && !conversationFolders.has(key)) {
 				const ranIn = transcriptFolder(file);
-				conversationFolders.set(key, ranIn === undefined ? undefined : projectFolderOf(ranIn, resolveProjectScope().folders));
+				conversationFolders.set(key, ranIn === undefined ? undefined : projectFolderOf(ranIn, resolveProjectScope().folders, projectOfSession(key.split('/').pop() ?? '')));
 			}
 			return conversationFolders.get(key);
 		},
@@ -3547,7 +3549,7 @@ export function registerPiAgent(context: vscode.ExtensionContext, deps: AgentDep
 			try {
 				const written = writeNamedTranscript(path.join(agentDir, 'sessions', scope.area?.slug ?? piProjectSlug(picked.cwd)), folder, name ?? branch);
 				rememberTranscript(key, written.file);
-				noteTurnBranch(written.id, folder);
+				noteTurnBranch(written.id, folder, picked.cwd);
 			} catch (error) {
 				deps.log(`the transcript of a session on ${branch} could not be written: ${error instanceof Error ? error.message : String(error)}`);
 			}
@@ -4244,6 +4246,7 @@ const handler: vscode.ChatRequestHandler = async (request, context, stream, toke
 		// The first folder that exists is where pi runs; the home directory when none does; and
 		// every folder skipped is logged, so the missing directory is named once, honestly.
 		const picked = resolveSessionCwd(foldersFrom(folderOfChat(chat.key), scope.folders), os.homedir());
+		chat.turn.project = picked.cwd;
 		for (const missing of picked.missing) {
 			deps.log(`the workspace folder "${missing}" does not exist on disk — pi runs in "${picked.cwd}" instead`);
 		}

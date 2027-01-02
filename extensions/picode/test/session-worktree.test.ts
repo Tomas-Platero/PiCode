@@ -221,3 +221,15 @@ test('a copy made from a folder inside a repository belongs to that folder when 
 	assert.strictEqual(projectFolderOf(copy, [path.resolve('code', 'app-two'), path.resolve('code')]), repo);
 	assert.strictEqual(projectFolderOf(repo, [inside]), repo);
 });
+
+test('with two projects of one repository open, a copy belongs to the one it was made for', () => {
+	const repo = path.resolve('code', 'app');
+	const web = path.join(repo, 'web');
+	const api = path.join(repo, 'api');
+	const copy = worktreePathFor(repo, 'feat/login');
+	assert.strictEqual(projectFolderOf(copy, [web, api], api), api);
+	assert.strictEqual(projectFolderOf(copy, [web, repo, api], api), api);
+	assert.strictEqual(projectFolderOf(copy, [repo], api), repo, 'the whole repository holds it too');
+	assert.strictEqual(projectFolderOf(copy, [web], api), api, 'a window with only its sibling open does not list it');
+	assert.strictEqual(projectFolderOf(copy, [web], path.resolve('code', 'other')), web, 'a folder of another repository says nothing');
+});

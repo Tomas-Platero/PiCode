@@ -17,6 +17,7 @@ import './picodeAccount.js';
 import './picodeAutoArchive.js';
 import './picodeAutoTrust.js';
 import './picodeDialogStyle.js';
+import './picodeExtensionsKept.js';
 import './picodeChatSound.js';
 import './picodeChatYou.js';
 import './settings/picodeImportPage.js';

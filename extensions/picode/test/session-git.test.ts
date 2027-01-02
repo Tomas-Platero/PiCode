@@ -87,3 +87,12 @@ test('a renamed branch replaces its old name in the record', () => {
 	assert.deepStrictEqual(renameRecordedBranch(store, 'abc', 'picode/new-1', 'picode/fix-login').abc.branches, ['picode/fix-login']);
 	assert.strictEqual(renameRecordedBranch(store, 'zzz', 'a', 'b'), store);
 });
+
+test('a conversation in its own copy keeps the project it was made for', () => {
+	const store = noteBranch({}, 'abc', '/copies/repo/x', 'feat/x', true, '/repo/api')!;
+	assert.strictEqual(store.abc.project, '/repo/api');
+	assert.strictEqual(noteBranch(store, 'abc', '/copies/repo/x', 'feat/x', true, '/repo/api'), undefined);
+	assert.strictEqual(noteBranch(store, 'abc', '/copies/repo/x', 'feat/y', true)?.abc.project, '/repo/api');
+	assert.strictEqual(parseSessionGitStore(JSON.stringify(withTitle(store, 'abc', 'Login'))).abc.project, '/repo/api');
+	assert.strictEqual(noteBranch({}, 'abc', '/repo', 'feat/x', undefined, '/repo')?.abc.project, undefined, 'without a copy, its folder already says it');
+});
