@@ -40,7 +40,7 @@ interface Waiter {
 function failureText(message: Record<string, unknown>): string {
 	switch (message['code']) {
 		case 'no-microphone': return l10n.t('No microphone was found.');
-		case 'microphone-missing': return l10n.t('The microphone you chose is not connected. Connect it, or choose another in Settings › Chat › Dictation.');
+		case 'microphone-missing': return l10n.t('Your microphone is not connected. Choose another in Settings › Chat › Dictation.');
 		default: return String(message['message'] ?? l10n.t('Dictation failed.'));
 	}
 }
