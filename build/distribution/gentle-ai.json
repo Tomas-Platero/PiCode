@@ -1,6 +1,6 @@
 {
-  "gentlePiVersion": "5.8.0",
-  "gentleAiVersion": "5.6.0",
+  "gentlePiVersion": "5.9.0",
+  "gentleAiVersion": "5.7.0",
   "goModule": "github.com/gentleman-programming/gentle-ai/v5",
-  "goModuleChecksum": "h1:8oRp9wAfYMlt+xWUwUveqsKXCqWiT7aI5A3R15lou+c="
+  "goModuleChecksum": "h1:Lf8gZeuj8HN9v64iXZjcd12c54QV2Xk6FORWfwk+JnE="
 }
