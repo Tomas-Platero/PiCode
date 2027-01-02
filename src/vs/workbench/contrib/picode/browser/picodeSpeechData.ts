@@ -63,6 +63,20 @@ export function readListenAnswer(value: unknown): IListenAnswer {
 	};
 }
 
+/** The words of a phrase, for showing them one by one. */
+export function phraseWords(text: string): string[] {
+	return text.split(/\s+/).filter(word => word !== '');
+}
+
+/**
+ * Whether the connector's answer means that listening is over. While the engine loads (the first
+ * dictation, and after a quiet while) it is not listening either, but it has not begun: ending there
+ * turned the microphone off without a word and hid the reason when it could not start.
+ */
+export function hasSessionEnded(listeningWhenAsked: boolean, active: boolean): boolean {
+	return listeningWhenAsked && !active;
+}
+
 /**
  * The next words to show while a phrase is being heard. The recogniser hands over the phrase so far
  * in jumps; showing it word by word, a few at a time when far behind, reads like someone typing

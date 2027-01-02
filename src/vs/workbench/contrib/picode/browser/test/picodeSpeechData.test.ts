@@ -13,7 +13,7 @@
 
 import assert from 'assert';
 import { test } from 'node:test';
-import { readListenAnswer, readPollAnswer, revealStep } from '../picodeSpeechData.js';
+import { hasSessionEnded, phraseWords, readListenAnswer, readPollAnswer, revealStep } from '../picodeSpeechData.js';
 
 test('phrases come through trimmed and in order', () => {
 	const answer = readPollAnswer({ events: [{ kind: 'partial', text: ' hola ' }, { kind: 'final', text: 'hola mundo' }], active: true, level: 0 });
@@ -55,4 +55,15 @@ test('words appear one at a time, and in bigger steps when far behind', () => {
 test('a revised word is swapped in place and the text never shrinks', () => {
 	assert.deepStrictEqual(revealStep(['the', 'dictate', 'easy'], ['the', 'dictation', 'system', 'works']), ['the', 'dictation', 'system']);
 	assert.deepStrictEqual(revealStep(['a', 'b', 'c'], ['a', 'x']), ['a', 'x']);
+});
+
+test('a phrase is split at its spaces and keeps every letter', () => {
+	assert.deepStrictEqual(phraseWords(' revisar los  cambios '), ['revisar', 'los', 'cambios']);
+	assert.deepStrictEqual(phraseWords(' '), []);
+});
+
+test('an engine that is still loading has not ended the dictation', () => {
+	assert.strictEqual(hasSessionEnded(false, false), false);
+	assert.strictEqual(hasSessionEnded(true, true), false);
+	assert.strictEqual(hasSessionEnded(true, false), true);
 });
