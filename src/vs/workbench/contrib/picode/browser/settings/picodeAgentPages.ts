@@ -10,6 +10,7 @@
  */
 
 import * as DOM from '../../../../../base/browser/dom.js';
+import { dictationWordsList, dictationWordsText } from '../../common/picodeDictationWords.js';
 import { isConnectorWorking } from '../../common/picodeStatusFacts.js';
 import { IPicodeConnectorService } from '../account/issues/picodeConnectorService.js';
 import { connectedProApps } from '../account/picodeConnectors.js';
@@ -735,6 +736,8 @@ const CHAT = {
 };
 
 const CHAT_PANELS = [
+	localize('picodePrefVoiceMicrophone', "Microphone"),
+	localize('picodePrefVoiceWords', "Custom words"),
 	localize('picodePrefVoiceModel', "Dictation model"),
 	localize('picodePrefVoiceFolder', "Model folder"),
 	localize('picodePrefVoiceLanguage', "Language"),
@@ -747,14 +750,14 @@ registerPage({
 	icon: Codicon.comment,
 	description: localize('picodeChatPageDesc', "How you write and what you see in the conversation."),
 	keywords: [...Object.values(CHAT), ...CHAT_PANELS, 'voice', 'dictation', 'whisper', 'microphone', 'notifications', 'ai', 'sessions'],
-	build: (page, { commandService, instantiationService }) => {
+	build: (page, { commandService, configurationService, instantiationService }) => {
 		page.useCards();
 
 		page.group(localize('picodeChatGroupWrite', "Writing and sending"));
 		page.switchRow({ key: 'picode.chat.enterToSend', name: CHAT.enter, icon: Codicon.send, description: localize('picodeChatEnterSettingDesc', "Turn off to use Ctrl+Enter or Cmd+Enter to send.") });
 		page.switchRow({ key: 'picode.chat.confirmSend', name: CHAT.confirm, icon: Codicon.check, description: localize('picodeChatConfirmSettingDesc', "Take one last look before your message goes to PiCode.") });
 		page.switchRow({ key: 'picode.chat.enhanceButton', name: CHAT.enhance, icon: Codicon.sparkle, description: localize('picodeEnhanceButtonDesc', "Show ✨ next to Send once you start typing. It rewrites your message into a clearer one using what PiCode knows about this chat and project, and leaves it for you to review. The keyboard shortcut works even when the button is hidden.") });
-		buildDictation(page, commandService, instantiationService.invokeFunction(accessor => accessor.get(IKeybindingService).lookupKeybinding('workbench.action.chat.holdToVoiceChatInChatView')?.getLabel()) ?? undefined);
+		buildDictation(page, commandService, configurationService, instantiationService.invokeFunction(accessor => accessor.get(IKeybindingService).lookupKeybinding('workbench.action.chat.holdToVoiceChatInChatView')?.getLabel()) ?? undefined);
 
 		page.group(localize('picodeSetChatLook', "In the chat"));
 		page.numberRow({ key: 'chat.fontSize', name: CHAT.fontSize, icon: Codicon.textSize, min: 8, max: 40 });
@@ -828,10 +831,17 @@ registerPage({
 	},
 });
 
-function buildDictation(page: PicodeSettingsPage, commandService: ICommandService, talkKey: string | undefined): void {
+function buildDictation(page: PicodeSettingsPage, commandService: ICommandService, configurationService: IConfigurationService, talkKey: string | undefined): void {
 	let voice: IAgentStatus['voice'];
 	let known = false;
+	/** The microphones connected now; undefined until they have been read. */
+	let microphones: readonly { readonly id: string; readonly name: string }[] | undefined;
 	let paintPanel = () => { };
+	let paintMicrophones = () => { };
+	const readMicrophones = () => void commandService.executeCommand<typeof microphones>('picode.voice.microphones').then(list => {
+		microphones = list ?? [];
+		paintMicrophones();
+	}, () => { /* same as below */ });
 	const refresh = () => void commandService.executeCommand<IAgentStatus>(STATUS_DATA_COMMAND).then(status => {
 		voice = status?.voice;
 		known = true;
@@ -852,13 +862,17 @@ function buildDictation(page: PicodeSettingsPage, commandService: ICommandServic
 				default: return known ? localize('picodeChatDictationUnsupported', "Not available") : '';
 			}
 		},
-		onOpen: refresh,
+		onOpen: () => {
+			refresh();
+			readMicrophones();
+		},
 		build: () => {
 			const control = page.row({ name: localize('picodeSetVoicePiCode', "PiCode's dictation"), description: localize('picodePrefDictationChecking', "Checking…") });
 			const desc = control.parentElement!.querySelector<HTMLElement>('.picode-set-row-desc')!;
 			const run = (command: string) => async () => {
 				await commandService.executeCommand(command);
 				refresh();
+				readMicrophones();
 			};
 			const remove = page.button(control, localize('picodePrefRemove', "Remove"), run('picode.voice.remove'));
 			const cancel = page.button(control, localize('picodePrefCancel', "Cancel"), run('picode.voice.cancel'));
@@ -879,6 +893,30 @@ function buildDictation(page: PicodeSettingsPage, commandService: ICommandServic
 							: localize('picodePrefDictationUnsupported', "Not available on this computer.");
 			};
 			paintPanel();
+			const chosenMicrophone = () => configurationService.getValue<string>('picode.voice.microphone') ?? '';
+			paintMicrophones = page.customSelectRow<string>(
+				{ name: localize('picodePrefVoiceMicrophone', "Microphone"), description: localize('picodePrefVoiceMicrophoneDesc', "The one dictation uses on this computer."), keywords: 'headset input device audio' },
+				() => {
+					const chosen = chosenMicrophone();
+					const list = [{ value: '', label: localize('picodePrefVoiceMicrophoneDefault', "System default") }, ...(microphones ?? []).map(({ id, name }) => ({ value: id, label: name }))];
+					if (!list.some(choice => choice.value === chosen)) {
+						list.push({ value: chosen, label: microphones === undefined ? localize('picodePrefDictationChecking', "Checking…") : localize('picodePrefVoiceMicrophoneGone', "Not connected") });
+					}
+					return list;
+				},
+				chosenMicrophone,
+				(value, saved) => void configurationService.updateValue('picode.voice.microphone', value, ConfigurationTarget.USER).then(() => page.markSaved(saved)),
+				['picode.voice.microphone'],
+			);
+			page.textRow({
+				key: 'picode.voice.words',
+				name: localize('picodePrefVoiceWords', "Custom words"),
+				description: localize('picodePrefVoiceWordsDesc', "Names and terms dictation gets wrong, separated by commas. It will recognize them more often, though not always. Up to 100, only with PiCode's own model."),
+				keywords: 'vocabulary dictionary names terms hotwords',
+				placeholder: localize('picodePrefVoiceWordsExample', "Supabase, Ana Ruiz, Vercel"),
+				read: dictationWordsText,
+				write: dictationWordsList,
+			});
 			page.selectRow<string>({
 				key: 'picode.voice.model',
 				name: localize('picodePrefVoiceModel', "Dictation model"),

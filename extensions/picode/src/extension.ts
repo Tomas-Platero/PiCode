@@ -103,10 +103,12 @@ import { readUsageHistory } from './usage-history';
 import { refreshLiveCredentials } from './agent-profiles-live';
 import { GENTLE_REVIEW_ENV, GENTLE_REVIEW_SETTING } from './gentle-review-runtime';
 import { parseProviderStreamEvent, type ProviderApi } from './provider-stream';
-import { STATUS_PROVIDER_SETTINGS_COMMAND, UPDATES_APPLY_COMMAND, UPDATES_CHECK_COMMAND, VOICE_CANCEL_COMMAND, VOICE_DOWNLOAD_COMMAND, VOICE_FINISH_COMMAND, VOICE_LISTEN_COMMAND, VOICE_POLL_COMMAND, VOICE_REMOVE_COMMAND } from './status-contract';
+import { STATUS_PROVIDER_SETTINGS_COMMAND, UPDATES_APPLY_COMMAND, UPDATES_CHECK_COMMAND, VOICE_CANCEL_COMMAND, VOICE_DOWNLOAD_COMMAND, VOICE_FINISH_COMMAND, VOICE_LISTEN_COMMAND, VOICE_MICROPHONES_COMMAND, VOICE_POLL_COMMAND, VOICE_REMOVE_COMMAND } from './status-contract';
 import { shouldDownloadOnStart, VoiceController } from './voice-controller';
 import { forkVoiceWorker } from './voice-fork';
-import { VoiceSession, type SessionEvent } from './voice-session';
+import type { Microphone } from './voice-microphone';
+import { readMicrophones, VoiceSession, type SessionEvent } from './voice-session';
+import { dictationWords } from './voice-words';
 import { findVoiceModel } from './voice-model';
 import { installVoice, readVoiceState, removeVoice, voiceDir, voiceDownloadSize, voiceManifestFor } from './voice-install';
 import { MEMORY_ENABLED_CONTEXT, registerMemoryView } from './memory-view';
@@ -3111,8 +3113,9 @@ function registerUpdateChecks(context: vscode.ExtensionContext): void {
 	// The loudest moment since the last poll, so a short syllable between two polls still shows.
 	let level = 0;
 	let levelSeen = false;
+	const voiceWorker = () => forkVoiceWorker(path.join(context.extensionPath, 'out', 'voice-worker.js'));
 	const dictation = new VoiceSession(
-		() => forkVoiceWorker(path.join(context.extensionPath, 'out', 'voice-worker.js')),
+		voiceWorker,
 		voiceDir(os.homedir()),
 		event => {
 			if (event.kind === 'level') {
@@ -3124,6 +3127,11 @@ function registerUpdateChecks(context: vscode.ExtensionContext): void {
 		},
 	);
 	dictation.customModel = customVoiceModel;
+	dictation.words = () => dictationWords(vscode.workspace.getConfiguration('picode.voice').get('words'));
+	dictation.microphone = () => (vscode.workspace.getConfiguration('picode.voice').get<string>('microphone') ?? '').trim();
+	// Nothing to ask with until the engine is downloaded.
+	context.subscriptions.push(vscode.commands.registerCommand(VOICE_MICROPHONES_COMMAND, async (): Promise<Microphone[]> =>
+		voice.status().state === 'ready' ? readMicrophones(voiceWorker, voiceDir(os.homedir())) : []));
 	// Choosing another model: the engine is loaded again with it on the next dictation, and the card
 	// asks for what that choice needs (the whole model, or just the engine).
 	context.subscriptions.push(vscode.workspace.onDidChangeConfiguration(event => {

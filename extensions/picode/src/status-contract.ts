@@ -243,3 +243,5 @@ export const VOICE_REMOVE_COMMAND = 'picode.voice.remove';
 export const VOICE_LISTEN_COMMAND = 'picode.voice.listen';
 export const VOICE_POLL_COMMAND = 'picode.voice.poll';
 export const VOICE_FINISH_COMMAND = 'picode.voice.finish';
+/** The microphones connected now, as `{ id, name }`, for the setting that chooses one. */
+export const VOICE_MICROPHONES_COMMAND = 'picode.voice.microphones';

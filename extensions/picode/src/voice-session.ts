@@ -12,6 +12,7 @@
  */
 
 import { l10n } from './l10n.ts';
+import type { Microphone } from './voice-microphone.ts';
 
 export interface WorkerChannel {
 	send(message: Record<string, unknown>): void;
@@ -35,9 +36,36 @@ interface Waiter {
 	readonly reject: (error: Error) => void;
 }
 
+/** What the person reads when the listening process reports a failure it has a name for. */
+function failureText(message: Record<string, unknown>): string {
+	switch (message['code']) {
+		case 'no-microphone': return l10n.t('No microphone was found.');
+		case 'microphone-missing': return l10n.t('Your microphone is not connected. Choose another in Settings › Chat › Dictation.');
+		default: return String(message['message'] ?? l10n.t('Dictation failed.'));
+	}
+}
+
+/** Asks a listening process of its own which microphones are connected, without loading the speech model. */
+export function readMicrophones(spawn: () => WorkerChannel, dir: string, timeoutMs: number = 10_000): Promise<Microphone[]> {
+	return new Promise(resolve => {
+		const worker = spawn();
+		const finish = (list: Microphone[]) => {
+			clearTimeout(timer);
+			resolve(list);
+			worker.kill();
+		};
+		const timer = setTimeout(() => finish([]), timeoutMs);
+		worker.onMessage(message => finish(message['type'] === 'microphones' ? message['list'] as Microphone[] : []));
+		worker.onExit(() => finish([]));
+		worker.send({ type: 'microphones', dir });
+	});
+}
+
 export class VoiceSession {
 	private worker: WorkerChannel | undefined;
 	private loaded = false;
+	/** The words the loaded engine leans towards; they are part of how it loads. */
+	private loadedWords = '';
 	private current: SessionState = 'idle';
 	private waiter: Waiter | undefined;
 	private idleTimer: ReturnType<typeof setTimeout> | undefined;
@@ -47,6 +75,10 @@ export class VoiceSession {
 	private readonly idleMs: number;
 	/** A folder with the person's own model and the language to listen for, read each time the engine loads. */
 	customModel: () => { readonly folder: string; readonly language: string } | undefined = () => undefined;
+	/** The person's own words, read each time a dictation starts: when they changed, the engine loads again. */
+	words: () => readonly string[] = () => [];
+	/** The chosen microphone, read each time a dictation starts; empty is the system's. */
+	microphone: () => string = () => '';
 
 	/** `listener` hears every phrase as it is spoken and, at the time limit, `limit` (the session then stops itself). */
 	constructor(spawn: () => WorkerChannel, dir: string, listener: (event: SessionEvent) => void, idleMs: number = 5 * 60_000) {
@@ -66,18 +98,25 @@ export class VoiceSession {
 			throw new Error(l10n.t('Dictation is already running.'));
 		}
 		this.clearIdle();
+		const custom = this.customModel();
+		// Only PiCode's own model can lean towards words.
+		const words = custom === undefined ? this.words() : [];
+		if (this.loaded && this.loadedWords !== words.join('\n')) {
+			this.drop(new Error(l10n.t('Dictation was closed.')));
+		}
 		this.current = 'loading';
 		try {
 			const worker = this.ensureWorker();
 			if (!this.loaded) {
 				const ready = this.wait(['ready']);
-				const custom = this.customModel();
-				worker.send({ type: 'init', dir: this.dir, ...(custom === undefined ? {} : { customModel: custom.folder, language: custom.language }) });
+				worker.send({ type: 'init', dir: this.dir, ...(words.length === 0 ? {} : { words }), ...(custom === undefined ? {} : { customModel: custom.folder, language: custom.language }) });
 				await ready;
 				this.loaded = true;
+				this.loadedWords = words.join('\n');
 			}
 			const listening = this.wait(['listening']);
-			worker.send({ type: 'start' });
+			const microphone = this.microphone();
+			worker.send({ type: 'start', ...(microphone === '' ? {} : { microphone }) });
 			await listening;
 			this.current = 'listening';
 		} catch (err) {
@@ -149,7 +188,7 @@ export class VoiceSession {
 		}
 		if (type === 'error') {
 			this.waiter = undefined;
-			waiter.reject(new Error(String(message['message'] ?? l10n.t('Dictation failed.'))));
+			waiter.reject(new Error(failureText(message)));
 		} else if (waiter.accept.has(type)) {
 			this.waiter = undefined;
 			waiter.resolve(message);

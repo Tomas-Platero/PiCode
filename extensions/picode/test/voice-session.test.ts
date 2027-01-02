@@ -14,7 +14,7 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { VoiceSession, type SessionEvent, type WorkerChannel } from '../src/voice-session.ts';
+import { readMicrophones, VoiceSession, type SessionEvent, type WorkerChannel } from '../src/voice-session.ts';
 
 class FakeWorker implements WorkerChannel {
 	sent: Record<string, unknown>[] = [];
@@ -157,4 +157,78 @@ test('the loudness the worker reports reaches the listener as it comes', async (
 	workers[0].emit({ type: 'level', value: 0.5 });
 	workers[0].emit({ type: 'level', value: 'x' });
 	assert.deepEqual(events, [{ kind: 'level', value: 0.5 }, { kind: 'level', value: 0 }]);
+});
+
+test('without words or a chosen microphone, the worker is asked what it always was', async () => {
+	const { session, workers } = setup();
+	await session.start();
+	assert.deepEqual(workers[0].sent, [{ type: 'init', dir: 'voice-dir' }, { type: 'start' }]);
+	session.dispose();
+});
+
+test('another microphone is used on the next dictation without loading the model again', async () => {
+	const { session, workers } = setup();
+	let microphone = '';
+	session.microphone = () => microphone;
+	await session.start();
+	await session.stop();
+	microphone = 'headset';
+	await session.start();
+	assert.equal(workers.length, 1);
+	assert.deepEqual(workers[0].sent.at(-1), { type: 'start', microphone: 'headset' });
+	session.dispose();
+});
+
+test('changed words load the model again, and the same words do not', async () => {
+	const { session, workers } = setup();
+	let words = ['PiCode'];
+	session.words = () => words;
+	await session.start();
+	await session.stop();
+	await session.start();
+	await session.stop();
+	assert.equal(workers.length, 1);
+	assert.deepEqual(workers[0].sent[0], { type: 'init', dir: 'voice-dir', words: ['PiCode'] });
+
+	words = ['PiCode', 'Engram'];
+	await session.start();
+	assert.equal(workers.length, 2);
+	assert.equal(workers[0].killed, true);
+	assert.deepEqual(workers[1].sent[0]['words'], ['PiCode', 'Engram']);
+	assert.equal(session.state, 'listening');
+	session.dispose();
+});
+
+test('words stay out of a model of the person\'s own', async () => {
+	const { session, workers } = setup();
+	session.words = () => ['PiCode'];
+	session.customModel = () => ({ folder: 'whisper', language: '' });
+	await session.start();
+	assert.deepEqual(workers[0].sent[0], { type: 'init', dir: 'voice-dir', customModel: 'whisper', language: '' });
+	session.dispose();
+});
+
+test('a chosen microphone that is not connected says what to do, and the next try works', async () => {
+	const { session, workers } = setup();
+	const first = session.start();
+	workers[0].replies['start'] = { type: 'error', code: 'microphone-missing', message: 'x' };
+	await assert.rejects(first, /not connected.*Settings › Chat › Dictation/);
+	assert.equal(session.state, 'idle');
+	workers[0].replies['start'] = { type: 'listening' };
+	await session.start();
+	assert.equal(session.state, 'listening');
+	session.dispose();
+});
+
+test('reading the microphones lets its worker go, whatever it answers', async () => {
+	const ask = async (reply: Record<string, unknown> | undefined, timeout?: number) => {
+		const worker = new FakeWorker();
+		worker.replies['microphones'] = reply;
+		const list = await readMicrophones(() => worker, 'voice-dir', timeout);
+		assert.equal(worker.killed, true);
+		return list;
+	};
+	assert.deepEqual(await ask({ type: 'microphones', list: [{ id: 'a', name: 'Laptop' }] }), [{ id: 'a', name: 'Laptop' }]);
+	assert.deepEqual(await ask({ type: 'error', message: 'x' }), []);
+	assert.deepEqual(await ask(undefined, 5), []);
 });

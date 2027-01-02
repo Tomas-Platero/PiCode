@@ -15,7 +15,7 @@ import { INotificationService, Severity } from '../../../../platform/notificatio
 import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase } from '../../../common/contributions.js';
 import { IKeywordRecognitionSession, ISpeechProvider, ISpeechService, ISpeechToTextEvent, ISpeechToTextSession, ITextToSpeechEvent, ITextToSpeechSession, SpeechToTextStatus, TextToSpeechStatus } from '../../speech/common/speechService.js';
 import { pickVoice, readSpokenParts, speechPieces, textLanguage, toneSound } from '../common/picodeReadAloud.js';
-import { readListenAnswer, readPollAnswer, revealStep } from './picodeSpeechData.js';
+import { hasSessionEnded, phraseWords, readListenAnswer, readPollAnswer, revealStep } from './picodeSpeechData.js';
 
 const LISTEN_COMMAND = 'picode.voice.listen';
 const POLL_COMMAND = 'picode.voice.poll';
@@ -133,6 +133,7 @@ class PicodeSpeechProvider implements ISpeechProvider {
 				return;
 			}
 			polling = true;
+			const listeningWhenAsked = startedAt !== undefined;
 			try {
 				const answer = readPollAnswer(await this.commandService.executeCommand(POLL_COMMAND));
 				if (finished) {
@@ -169,10 +170,10 @@ class PicodeSpeechProvider implements ISpeechProvider {
 						revealed = [];
 						emitter.fire({ status: SpeechToTextStatus.Recognized, text: phrase.text });
 					} else {
-						target = phrase.text.split(/s+/);
+						target = phraseWords(phrase.text);
 					}
 				}
-				if (!answer.active) {
+				if (hasSessionEnded(listeningWhenAsked, answer.active)) {
 					await end(false);
 				}
 			} catch {
