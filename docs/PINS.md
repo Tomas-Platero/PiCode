@@ -100,6 +100,11 @@ the app **only offers tested versions**: the highest in `updates/stable/tested-p
 bot published after the smoke test. None of npm's latest blindly. Without a published list, nothing new
 is offered.
 
+**A piece is offered only when every other piece matches a tested row**, and gentle-pi also needs the Gentle AI
+program that copy of PiCode carries. The bot tests the pieces pinned on `master`. Once `master` is ahead of the
+published PiCode, that row reaches nobody: to offer a piece to the published version, test it on that version's tag
+with only that pin changed, and add that row too.
+
 | Where | What |
 | --- | --- |
 | **Status → Updates** and the status bar notice | pi, its packages, gentle-pi, gentle-engram, pi-web-access and the memory engine, each with its current version → the newest tested one. A single **Update** does it all |
