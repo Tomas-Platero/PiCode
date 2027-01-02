@@ -2785,7 +2785,7 @@ Detalle: [`MOBILE-SYNC.md`](MOBILE-SYNC.md).
 
 ## ADR-064 — Running next to the clock hides the window instead of closing it
 
-**Date:** 2026-12-31 · **Status:** accepted, waiting for the owner's yes to go out
+**Date:** 2026-12-31 · **Status:** accepted, out in 5.2.0
 
 > *"PiCode siempre a mano: bandeja, arranque con Windows y atajo de entrada rápida"*
 
@@ -2807,7 +2807,7 @@ seen, so quitting from the icon shows the hidden windows if it takes too long.
 
 ## ADR-065 — A goal runs in the chat, and asks before publishing or deleting
 
-**Date:** 2026-12-31 · **Status:** accepted, waiting for the owner's yes to go out
+**Date:** 2026-12-31 · **Status:** accepted, out in 5.2.0
 
 > *"Modo objetivo: límite de pasos, pausa y parada, sin publicar ni borrar solo"*
 
@@ -2827,7 +2827,7 @@ through. The upstream goal banner stays unused; PiCode's bar takes its place in 
 
 ## ADR-066 — One shared auxiliary model, and tasks that stay off until chosen
 
-**Date:** 2026-12-31 · **Status:** accepted, waiting for the owner's yes to go out
+**Date:** 2026-12-31 · **Status:** accepted, out in 5.2.0
 
 > *"pues quiero todas o.o me gustaría que pudieramos añadirlas todas"*
 
@@ -2845,7 +2845,7 @@ MCP servers spend with it. A list without a shared model, as in Hermes, means ch
 
 ## ADR-067 — A skill learned from a chat is a draft until someone saves it
 
-**Date:** 2026-12-31 · **Status:** accepted, waiting for the owner's yes to go out
+**Date:** 2026-12-31 · **Status:** accepted, out in 5.2.0
 
 > *"Aprender una skill de un chat"*
 
@@ -2860,7 +2860,7 @@ conversation; the person sees it, can edit it and chooses where it goes. It neve
 
 ## ADR-068 — Imports from other agents are translated, never widened
 
-**Date:** 2026-12-31 · **Status:** accepted, waiting for the owner's yes to go out
+**Date:** 2026-12-31 · **Status:** accepted, out in 5.2.0
 
 > *"importar desde Claude Code, Codex y Cursor"* · *"añade más importas como hermes, zed, etc no?"*
 
@@ -2875,7 +2875,7 @@ sign-ins are never read, and what Gentle AI manages in those programs isn't offe
 
 ## ADR-069 — An interrupted update keeps both copies of the data
 
-**Date:** 2026-12-31 · **Status:** accepted, waiting for the owner's yes to go out
+**Date:** 2026-12-31 · **Status:** accepted, out in 5.2.0
 
 > *"arregla lo del instalador con esas correcciones"*
 

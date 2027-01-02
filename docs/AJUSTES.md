@@ -55,15 +55,15 @@ Goal: a **Settings** window in the style of Claude Code that brings together the
 | T9 | S10–S14 | inline | done | `feat/settings-setup-polish` |
 | T10 | S15 | inline | done (see L14) | `fix/settings-review` |
 | T11 | S16 | inline | done (see L15) | `fix/settings-review` |
-| T13 | S21 | inline | built, waiting for the owner's yes | `feat/agent-settings` |
-| T14 | S22 | inline | built, waiting for the owner's yes | `feat/always-at-hand` |
-| T15 | S23 | inline | built, waiting for the owner's yes | `feat/goal-mode` |
-| T16 | S24 | inline | built, waiting for the owner's yes | `feat/quiet-helpers` |
-| T17 | S25 | inline | built, waiting for the owner's yes | `feat/helper-models` |
-| T18 | S26 | inline | built, waiting for the owner's yes | `feat/learn-skills` |
-| T19 | S27 | inline | built, waiting for the owner's yes | `feat/learn-skills` |
-| T20 | S28 | inline | built, waiting for the owner's yes | `feat/learn-skills` |
-| T21 | S29, S30 | inline | built, waiting for the owner's yes | `feat/store` |
+| T13 | S21 | inline | out in 5.2.0 | `feat/agent-settings` |
+| T14 | S22 | inline | out in 5.2.0 | `feat/always-at-hand` |
+| T15 | S23 | inline | out in 5.2.0 | `feat/goal-mode` |
+| T16 | S24 | inline | out in 5.2.0 | `feat/quiet-helpers` |
+| T17 | S25 | inline | out in 5.2.0 | `feat/helper-models` |
+| T18 | S26 | inline | out in 5.2.0 | `feat/learn-skills` |
+| T19 | S27 | inline | out in 5.2.0 | `feat/learn-skills` |
+| T20 | S28 | inline | out in 5.2.0 | `feat/learn-skills` |
+| T21 | S29, S30 | inline | out in 5.2.0 | `feat/store` |
 | T12 | S17 | inline | done, no commit (see `INSTRUCCIONES.md`) | `feat/quick-access-layouts` |
 
 ## Log

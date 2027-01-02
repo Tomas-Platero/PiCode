@@ -150,6 +150,9 @@ You can use one model for everything, or give each agent its own, with a backup 
 - **A memory you can see.** Whenever PiCode searches, reads or saves something in its memory, a small row in the chat tells you.
 - **No surprises in the background.** If the agent picks up again after a background job, a quiet line lets you know, and Sessions shows which chats are still working.
 - **Every conversation, saved.** Find an old chat, open it and carry on where you left off.
+- **A goal to work towards.** Type `/goal` and what you want to achieve, and PiCode keeps going until it's done. You can pause or stop it at any time, and it always asks before publishing or deleting.
+- **Skills from your own chats.** Type `/learn` and PiCode turns what you just did together into a skill it can repeat. You read it before it's saved.
+- **Say it out loud.** Dictate with the microphone you choose, and list the names and terms it should recognize.
 
 **Around the editor**
 
@@ -161,13 +164,16 @@ You can use one model for everything, or give each agent its own, with a backup 
 
 **Making it yours**
 
+- **A store for everything.** Apps, skills, extensions and themes in one page, with packs for what you want to do. Each page says whether PiCode's team has reviewed it.
 - **Connect your apps.** The Connectors page adds Notion, Linear, Todoist, Sentry and other apps in a click, and you sign in from their card. Google apps and Asana are coming soon.
-- **Connect your tools.** Add MCP servers and skills so the agent can use your docs, your databases or your favorite services.
+- **Connect your tools.** Add your own MCP servers in Connectors so the agent can use your docs, your databases or your favorite services.
+- **Sign in without sharing your password.** When a website asks for your account, you sign in yourself in a private tab PiCode can't see, and it carries on from there.
+- **Bring your setup with you.** Import instructions, skills, agents, commands and MCP servers from Claude Code, Codex, Cursor and other apps.
+- **Always at hand on Windows.** Press Alt+Shift+Space to write to PiCode from any program, or Alt+Shift+K to search.
 - **Start a chat from another app.** A task board or a script on your computer can hand the agent a job. Only your own Windows account can connect, and each job starts just once.
 - **PiCode on your phone.** With the PiCode Mobile app on Android, you can start or continue a chat on your computer, answer its questions and read what it made. It also shows your connected apps and, with Pro, attaches GitHub and Jira issues to a message. It is off until you turn it on in *Settings › Remote Mobile*, it only works in the folders you allow, and each phone is paired with a QR and can be revoked.
 - **A profile for each project.** Pin a set of models to a project, or let each editor profile bring its own.
 - **Updates that stay out of your way.** PiCode, the agent, its packages and your extensions update on their own, and never in the middle of an answer.
-- **An extensions page of its own.** Search, popular categories, what you have installed and what has a new version, in *Agent* and in *Editor*.
 - **A tour of what's new.** Each update shows you what changed, with demos you can try right there.
 - **Your own language.** PiCode speaks English and 13 other languages, from Spanish to Japanese.
 
