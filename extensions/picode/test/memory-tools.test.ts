@@ -28,4 +28,6 @@ test('a memory reads with what came before and after it', () => {
 
 test('the engine\'s own update banner is not part of its answer', () => {
 	assert.equal(engramText('Update available: 3.7.2 -> 3.8.0\nTo update:\n  go install x\n  or: https://y\n\nExported\n'), 'Exported');
+	// The wording since engram 3.11.0.
+	assert.equal(engramText('Update available: 3.11.0 -> 3.12.0\nTo update: run `engram version --verbose` for instructions by installation method.\n\nExported\n'), 'Exported');
 });

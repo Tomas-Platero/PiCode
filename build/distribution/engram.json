@@ -1,10 +1,10 @@
 {
-  "version": "3.10.0",
-  "licenseVersion": "3.10.0",
-  "asset": "engram_3.10.0_windows_amd64.zip",
-  "sha256": "55e129ee745e72d4313ff2c9c648c6b26de870824bd9c950fc122fd40ed30966",
-  "assetArm64": "engram_3.10.0_windows_arm64.zip",
-  "sha256Arm64": "7f368ea99eaffdaabb12b10d63fe884bb86bd5d2fb8156f864fb21dcc430509a",
+  "version": "3.11.0",
+  "licenseVersion": "3.11.0",
+  "asset": "engram_3.11.0_windows_amd64.zip",
+  "sha256": "a38aebf1952057346aab1f8ae26aa9c0a842e9727d4e83cbac0decdcb8b66c44",
+  "assetArm64": "engram_3.11.0_windows_arm64.zip",
+  "sha256Arm64": "f95b9f8a0d9fb68da4ba60dbdb687c40d81bc3da719655fd280a87ed03dddf48",
   "binary": "engram.exe",
   "notice": "Engram is a third-party MIT program (Gentleman-Programming/engram). PiCode ships its engine unchanged: the name and logo are its author's trademarks, so no surface here is dressed as their product.",
   "note": "The pinned memory engine, fetched from its own release by build/engram-runtime.sh and carried at `<pack>/resources/memory/engram.exe`. Pinned, never `latest`: the store it writes, `~/.engram`, is shared with whatever other agent on the machine points at it. `build/pins.mjs` moves it on its own once the checksums, the licence and the smoke pass; the smoke checks that a store survives the step and that the previous engine still reads it (ADR-035, addendum 4). The `gentle-engram` pi package is pinned separately in the profile (product-packages.ts) and pointed at this engine through ENGRAM_BIN."
