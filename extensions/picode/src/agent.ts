@@ -4006,10 +4006,10 @@ export function registerPiAgent(context: vscode.ExtensionContext, deps: AgentDep
 		|| backgroundJobs.list(chat.key).length > 0;
 
 	/**
-	 * Waits for the answers this chat has in flight, as any message behind another one does: it can be
-	 * cancelled from the tray meanwhile. `false`: it was, and must not run.
+	 * Waits for the answers this chat has in flight (or for what `until` says), as any message behind
+	 * another one does: it can be cancelled from the tray meanwhile. `false`: it was, and must not run.
 	 */
-	const answerInFlight = async (chat: ChatPi, stream: vscode.ChatResponseStream, token: vscode.CancellationToken): Promise<boolean> => {
+	const answerInFlight = async (chat: ChatPi, stream: vscode.ChatResponseStream, token: vscode.CancellationToken, until: Promise<unknown> = chat.turnChain): Promise<boolean> => {
 		let dropped = false;
 		const listeners: vscode.Disposable[] = [];
 		const left = new Promise<void>(resolve => {
@@ -4019,14 +4019,31 @@ export function registerPiAgent(context: vscode.ExtensionContext, deps: AgentDep
 			listeners.push(token.onCancellationRequested(drop), new vscode.Disposable(() => waitingTurns.delete(waiting)));
 		});
 		notifyAgentStatus();
-		stream.progress(vscode.l10n.t('PiCode is finishing the answer already running in this chat…'));
+		if (chat.turnsWaiting > 0) {
+			stream.progress(vscode.l10n.t('PiCode is finishing the answer already running in this chat…'));
+		}
 		try {
-			await Promise.race([chat.turnChain.catch(() => undefined), left]);
+			await Promise.race([until.catch(() => undefined), left]);
 		} finally {
 			vscode.Disposable.from(...listeners).dispose();
 			notifyAgentStatus();
 		}
 		return !dropped && !token.isCancellationRequested;
+	};
+
+	/**
+	 * The chat's place to build its session, behind the messages already deciding on it. `undefined`: the
+	 * message was cancelled while it waited, and must not run.
+	 */
+	const placeToBuild = async (chat: ChatPi, stream: vscode.ChatResponseStream, token: vscode.CancellationToken): Promise<(() => void) | undefined> => {
+		const taken = chat.building !== undefined;
+		const place = takeTurn(chat);
+		if (taken && !await answerInFlight(chat, stream, token, place)) {
+			// Its place is given up as soon as it comes, so the ones behind go on.
+			void place.then(done => done());
+			return undefined;
+		}
+		return place;
 	};
 
 	const trimLiveChats = (keep: ChatPi): void => {
@@ -4259,7 +4276,10 @@ const handler: vscode.ChatRequestHandler = async (request, context, stream, toke
 			const selected = modelRefOf(request.model, VENDOR);
 			await refreshPlugins();
 			// Two messages of a chat never build its session at the same time, and keep their order.
-			built = await takeTurn(chat);
+			built = await placeToBuild(chat, stream, token);
+			if (built === undefined) {
+				return {};
+			}
 			let plan = sessionPlan(chat, scope, picked, cwd, settings);
 			// Building it again would cut the answer in flight: that one ends first.
 			while (plan.stale && chat.turnsWaiting > 0) {
@@ -4367,7 +4387,10 @@ const handler: vscode.ChatRequestHandler = async (request, context, stream, toke
 				const reload = await runEditorCommand(route.name, route.args, chat.session, stream, deps, cwd);
 				if (reload) {
 					// Built again, with everything re-read, on the next message; the conversation stays.
-					built = await takeTurn(chat);
+					built = await placeToBuild(chat, stream, token);
+					if (built === undefined) {
+						return {};
+					}
 					while (chat.turnsWaiting > 0) {
 						if (!await answerInFlight(chat, stream, token)) {
 							return {};

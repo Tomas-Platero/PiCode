@@ -53,6 +53,9 @@ test('two messages of a chat decide about its session one after the other', asyn
 		done();
 		done();
 	};
-	await Promise.all([decide('a'), decide('b'), decide('c')]);
+	const all = Promise.all([decide('a'), decide('b'), decide('c')]);
+	assert.ok(chat.building);
+	await all;
+	assert.equal(chat.building, undefined, 'nobody holds the place any more');
 	assert.deepEqual(said, ['a in', 'a out', 'b in', 'b out', 'c in', 'c out']);
 });

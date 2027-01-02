@@ -40,12 +40,18 @@ export function goesOnInTranscript(known: { readonly dir: string; readonly cwd: 
 /**
  * Waits for the ones before and takes the place: what it returns gives it up, and may be called more
  * than once. The messages of a chat decide this way, one by one, whether its session is built again.
+ * `building` is only there while someone holds the place.
  */
 export async function takeTurn(holder: { building?: Promise<void> }): Promise<() => void> {
 	const before = holder.building;
 	let done!: () => void;
 	const mine = new Promise<void>(resolve => { done = resolve; });
-	holder.building = before === undefined ? mine : before.then(() => mine);
+	const last = holder.building = before === undefined ? mine : before.then(() => mine);
+	void last.then(() => {
+		if (holder.building === last) {
+			holder.building = undefined;
+		}
+	});
 	await before;
 	return done;
 }
