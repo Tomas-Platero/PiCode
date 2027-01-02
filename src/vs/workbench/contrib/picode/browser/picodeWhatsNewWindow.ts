@@ -68,7 +68,7 @@ const OPEN_SETTINGS_COMMAND = 'workbench.action.openSettings';
 const OPEN_CHAT_COMMAND = 'workbench.action.chat.open';
 const SCHEDULED_COMMAND = 'picode.chat.scheduled';
 const NEW_TERMINAL_COMMAND = 'workbench.action.terminal.new';
-const SHOW_EXTENSIONS_COMMAND = 'workbench.view.extensions';
+const SHOW_STORE_COMMAND = 'picode.extensions.show';
 const CHOOSE_SECTIONS_COMMAND = 'picode.status.chooseSections';
 /** The multi-file diff editor's list of changed files (see `multiDiffEditor.contribution.ts`). */
 const FILE_LIST_SETTING = 'multiDiffEditor.experimental.fileList';
@@ -501,7 +501,7 @@ function runAction(action: WhatsNewAction, services: IWhatsNewWindowServices, cl
 			return;
 		case 'openStore':
 			close();
-			void services.commandService.executeCommand(SHOW_EXTENSIONS_COMMAND);
+			void services.commandService.executeCommand(SHOW_STORE_COMMAND);
 			return;
 		case 'openYourAgent':
 			close();
@@ -541,7 +541,7 @@ function runAction(action: WhatsNewAction, services: IWhatsNewWindowServices, cl
 			return;
 		case 'browseExtensions':
 			close();
-			void services.commandService.executeCommand(SHOW_EXTENSIONS_COMMAND);
+			void services.commandService.executeCommand(SHOW_STORE_COMMAND);
 			return;
 		case 'chooseSections':
 			close();
