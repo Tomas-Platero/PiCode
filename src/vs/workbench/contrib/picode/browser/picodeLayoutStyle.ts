@@ -8,10 +8,10 @@ import { mainWindow } from '../../../../base/browser/window.js';
 import './media/picodeAgentLayout.css';
 import './media/picodeChatParts.css';
 import { localize, localize2 } from '../../../../nls.js';
-import { Disposable } from '../../../../base/common/lifecycle.js';
+import { Disposable, MutableDisposable } from '../../../../base/common/lifecycle.js';
 import { Codicon } from '../../../../base/common/codicons.js';
 import { registerIcon } from '../../../../platform/theme/common/iconRegistry.js';
-import { DeferredPromise, Throttler, timeout } from '../../../../base/common/async.js';
+import { disposableTimeout, DeferredPromise, Throttler, timeout } from '../../../../base/common/async.js';
 import { onUnexpectedError } from '../../../../base/common/errors.js';
 import { Action2, MenuId, registerAction2 } from '../../../../platform/actions/common/actions.js';
 import { ContextKeyExpr } from '../../../../platform/contextkey/common/contextkey.js';
@@ -297,6 +297,11 @@ class PicodeLayoutContribution extends Disposable implements IWorkbenchContribut
 		}));
 		// The last folder leaving (or a first one arriving) moves the window to another workspace without
 		// reloading it: the configuration is read again, and the Agent settings must be put back.
+		this._register(this.paneCompositeService.onDidPaneCompositeOpen(({ composite, viewContainerLocation }) => {
+			if (viewContainerLocation === ViewContainerLocation.Sidebar) {
+				this.noteReview(composite.getId());
+			}
+		}));
 		this._register(this.workspaceService.onDidChangeWorkspaceFolders(() => this.restoreSoon()));
 		this._register(this.workspaceService.onDidChangeWorkbenchState(() => this.restoreSoon()));
 		this._register(this.layoutService.onDidAddContainer(({ container }) => {
@@ -378,8 +383,30 @@ class PicodeLayoutContribution extends Disposable implements IWorkbenchContribut
 
 	/** Right after a workspace change, and once more when the configuration has settled. */
 	private restoreSoon(): void {
+		// The review bar falls back to the files on the way: it goes back to what it was showing.
+		this.reviewBefore ??= this.reviewShown;
 		for (const delay of [0, 1500]) {
-			void timeout(delay).then(() => this.restoreWindowSettings()).catch(onUnexpectedError);
+			void timeout(delay).then(() => this.restoreWindowSettings()).then(() => this.restoreReview()).catch(onUnexpectedError);
+		}
+		this.reviewSettled.value = disposableTimeout(() => this.reviewBefore = undefined, 2500);
+	}
+
+	/** The view the review bar stayed on: one it only passes through while the window is rearranged does not count. */
+	private reviewShown: string | undefined;
+	private readonly reviewNoted = this._register(new MutableDisposable());
+
+	private noteReview(id: string): void {
+		this.reviewNoted.value = disposableTimeout(() => this.reviewShown = id, 1000);
+	}
+
+	/** What the review bar showed when the window's workspace changed, until that change settles. */
+	private reviewBefore: string | undefined;
+	private readonly reviewSettled = this._register(new MutableDisposable());
+
+	private async restoreReview(): Promise<void> {
+		const showing = this.paneCompositeService.getActivePaneComposite(ViewContainerLocation.Sidebar)?.getId();
+		if (this.windowLayout === 'agent' && this.reviewBefore !== undefined && showing === EXPLORER_CONTAINER_ID && this.reviewBefore !== showing) {
+			await this.paneCompositeService.openPaneComposite(this.reviewBefore, ViewContainerLocation.Sidebar);
 		}
 	}
 

@@ -8,7 +8,8 @@ import * as vscode from 'vscode';
 import { externalSdkEntry } from './piLocate';
 import { sdkCandidates } from './piSdk';
 import { areaSessionSlug, isWorkspaceWindow } from './workspace-area';
-import { listedSessionSlugs, piProjectSlug } from './sessions-provider';
+import { projectOfSession } from './session-git';
+import type { SessionWindow } from './sessions-provider';
 
 /**
  * Which pi runs as the editor's agent, and whose configuration it uses.
@@ -120,50 +121,15 @@ export function resolveProjectScope(): PiProjectScope {
 	};
 }
 
-/**
- * Every slug this window's projects file sessions under: the area's own, then each open folder's.
- *
- * This is the **wide** scope, and it answers "what belongs to this window" for the surfaces that
- * need the whole of it: the agents list (the delegations of every open project) and opening a
- * session by id (a transcript filed under a folder must still open, whatever the panel lists).
- * The conversations panel uses {@link listedSessionSlugs}, which is narrower on purpose.
- *
- * The folders travel as paths rather than as a resolved scope: in folder mode the scope narrows to
- * the folder pi runs in, while the sessions of every open folder are still part of the window.
- */
-export function projectSlugs(workspacePaths: readonly string[], areaSlug: string | undefined): string[] {
-	return [
-		...(areaSlug === undefined ? [] : [areaSlug]),
-		...workspacePaths.map(piProjectSlug),
-	];
-}
-
-/** What the conversations panel lists for the window in force, and which window that is. */
-export interface WindowSessionScope {
-	readonly mode: 'folder' | 'workspace';
-	/** The identity to list: the area's own slug when the window is a workspace, else the folders'. */
-	readonly slugs: readonly string[];
-}
-
-/**
- * The slugs the **conversations panel** lists, for the window in force.
- *
- * A thin adapter over the rule, which lives where it can be run: `sessions-provider.ts`
- * `listedSessionSlugs` holds it and the tests exercise it with no editor (a workspace lists the
- * workspace's own conversations, a folder window lists that folder's). This only resolves which
- * window this is, and says so too: the caller needs the mode to know whether an area slug has to be
- * widened to every identity that workspace ever filed under (`listAreaConversations`).
- */
-export function windowSessionScope(): WindowSessionScope {
-	const scope = resolveProjectScope();
-	const workspacePaths = (vscode.workspace.workspaceFolders ?? []).map(folder => folder.uri.fsPath);
-	return { mode: scope.mode, slugs: listedSessionSlugs(scope.mode, scope.area?.slug, workspacePaths) };
-}
-
-/** The same slugs for the window in force — the form every surface actually calls. */
-export function projectSlugsOfWindow(): string[] {
-	const workspacePaths = (vscode.workspace.workspaceFolders ?? []).map(folder => folder.uri.fsPath);
-	return projectSlugs(workspacePaths, resolveProjectScope().area?.slug);
+/** The window in force, as the sessions listing asks for it (`windowSessionsReport`). */
+export function sessionWindow(): SessionWindow {
+	return {
+		// Every open folder, also in folder mode, where the scope narrows to the one pi runs in.
+		folders: (vscode.workspace.workspaceFolders ?? []).map(folder => folder.uri.fsPath),
+		areaSlug: resolveProjectScope().area?.slug,
+		unnamed: vscode.workspace.workspaceFile?.scheme === 'untitled',
+		projectOf: projectOfSession,
+	};
 }
 
 /** The mode in force. Anything unrecognised means the internal pi. */

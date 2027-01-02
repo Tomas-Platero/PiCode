@@ -9,7 +9,7 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { isAgentModelsNotice, isExpectedHelperNotice, isSessionTransportNotice, isStartupHousekeepingNotice, styledExtensionNotice } from '../src/extension-notices.ts';
+import { isAgentModelsNotice, isExpectedHelperNotice, isSessionTransportNotice, isSkillRegistryNotice, isStartupHousekeepingNotice, styledExtensionNotice } from '../src/extension-notices.ts';
 
 test('the notice about the helper program that the product does not install is dropped', () => {
 	const notice = 'Gentle AI: receipt-driven-development status is unavailable: native `gentle-ai review mode status` failed (package-local-binary-missing): package-local-binary-missing: Gentle AI v4.2.0 is not installed at D:\\x\\gentle-ai.exe. If GENTLE_PI_SKIP_GENTLE_AI_INSTALL is set, remove or unset it.';
@@ -120,4 +120,10 @@ test('the old shape still reads the same: a heading, its rows, then what to run'
 
 test('a plain line that looks like markdown is not turned into a heading or a list', () => {
 	assert.equal(styledExtensionNotice('Done\n# not a heading\n1. not a list'), '**Done**\n\n\# not a heading\n\n1\. not a list');
+});
+
+test('the skills list another chat was writing is not a problem to tell', () => {
+	assert.equal(isSkillRegistryNotice('Skill registry is unavailable: .atl/skill-registry.md is not writable (EPERM). Restore write access, then run /skill-registry:refresh.'), true);
+	assert.equal(isSkillRegistryNotice('Skill registry refreshed (7 skills)'), true);
+	assert.equal(isSkillRegistryNotice('Skill registry: 7 skill(s) written to .atl/skill-registry.md'), false, 'the answer to the command');
 });

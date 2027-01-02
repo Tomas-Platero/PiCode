@@ -269,10 +269,14 @@ export class GentleAgentsStore {
 		if (changed) { this.fire(); }
 	}
 
-	/** Forgets everything: the sessions that published it are gone. */
-	clear(): void {
-		const had = this.current().length > 0;
-		this.published.clear();
+	/** Forgets what one chat published, its session being gone, or everything when none is named. */
+	clear(owner?: string): void {
+		const had = this.current(owner).length > 0;
+		if (owner === undefined) {
+			this.published.clear();
+		} else {
+			this.published.delete(owner);
+		}
 		if (had) {
 			this.fire();
 		}

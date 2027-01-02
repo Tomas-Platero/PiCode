@@ -77,25 +77,36 @@ export function isOpen(status: TodoStatus): boolean {
 	return status === 'pending' || status === 'in_progress' || status === 'blocked';
 }
 
-/** Holds the last list the agent wrote. */
+/** Holds the last list each chat's agent wrote: several chats work at once, each on its own. */
 export class TodoTracker {
-	private board: TodoBoard | undefined;
+	private readonly boards = new Map<string, TodoBoard>();
 
 	/** Records the list a `todo` call answered with. */
-	set(tasks: readonly TodoRow[], now: number): void {
-		this.board = tasks.length === 0 ? undefined : { tasks, updatedAt: now };
+	set(tasks: readonly TodoRow[], now: number, owner = ''): void {
+		if (tasks.length === 0) {
+			this.boards.delete(owner);
+		} else {
+			this.boards.set(owner, { tasks, updatedAt: now });
+		}
 	}
 
 	/**
 	 * The list to show: while any task is open, and for a few minutes after the last one finished.
 	 * Later, it is the past and the column drops it.
 	 */
-	current(now: number): TodoBoard | undefined {
-		const board = this.board;
+	current(now: number, owner = ''): TodoBoard | undefined {
+		const board = this.boards.get(owner);
 		if (board === undefined) {
 			return undefined;
 		}
 		return board.tasks.some(task => isOpen(task.status)) || now - board.updatedAt < FINISHED_LIST_SHOWN_MS ? board : undefined;
+	}
+
+	/** The chat whose list changed last, among the ones with a list to show. */
+	latest(now: number): string | undefined {
+		return [...this.boards]
+			.filter(([owner]) => this.current(now, owner) !== undefined)
+			.toSorted(([, a], [, b]) => b.updatedAt - a.updatedAt)[0]?.[0];
 	}
 }
 

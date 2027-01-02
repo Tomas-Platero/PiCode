@@ -939,5 +939,6 @@
 	"GitHub is limiting requests right now. Try again in a while.": "GitHub 目前正在限制请求。请过一会儿再试。",
 	"PiCode couldn’t download it. Check your connection and try again.": "PiCode 无法下载它。请检查网络连接后重试。",
 	"PiCode couldn’t remove that skill. Try again in a moment.": "PiCode 无法移除这个技能。请稍后重试。",
-	"You can turn this on or off in Settings › Chat › Go over unfinished tasks.": "可以在“设置 › 聊天 › 回看未完成的任务”中开启或关闭。"
+	"You can turn this on or off in Settings › Chat › Go over unfinished tasks.": "可以在“设置 › 聊天 › 回看未完成的任务”中开启或关闭。",
+	"This chat still has agents or commands running. Your changes to projects, connectors or skills will reach it when they finish.": "此聊天中仍有智能体或命令在运行。等它们结束后，你对项目、连接器或技能的更改就会在这里生效。"
 }

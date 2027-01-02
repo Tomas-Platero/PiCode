@@ -546,7 +546,7 @@ import { pathToFileURL } from 'node:url';
 				const full = path.join(dir, entry.name);
 				if (entry.isDirectory()) {
 					walk(full);
-				} else if (entry.isFile() && entry.name.endsWith('.test.ts') && /(?:^|[\\/])test[\\/](?:common|electron-main)[\\/]|[\\/]electron-main[\\/]test[\\/]/.test(full)) {
+				} else if (entry.isFile() && entry.name.endsWith('.test.ts') && /(?:^|[\\/])test[\\/](?:common|electron-main)[\\/]|[\\/]electron-main[\\/]test[\\/]|[\\/]picode[\\/]browser[\\/]test[\\/]/.test(full)) {
 					const content = fs.readFileSync(full, 'utf8');
 					if (/from\s+['"]node:test['"]/.test(content) && !/from\s+['"][^'"]*\/base\/(?!common\/picode)/.test(content)) {
 						files.push(full);

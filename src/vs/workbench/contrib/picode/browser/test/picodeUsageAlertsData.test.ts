@@ -13,7 +13,7 @@
 
 import assert from 'assert';
 import { test } from 'node:test';
-import { addAlert, alertsOf, evaluateAlerts, IAlertMeter, IUsageAlert, parseAlertPercent, readAlerts, readFired, splitAcrossWindows } from '../picodeUsageAlertsData.js';
+import { addAlert, alertsOf, evaluateAlerts, type IAlertMeter, type IUsageAlert, parseAlertPercent, readAlerts, readFired, splitAcrossWindows } from '../picodeUsageAlertsData.js';
 
 const NOW = 1_000_000;
 const alert = (id: string, percent: number, enabled = true, provider = 'openai-codex'): IUsageAlert => ({ id, provider, percent, enabled });

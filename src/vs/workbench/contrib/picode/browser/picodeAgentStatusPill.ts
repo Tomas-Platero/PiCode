@@ -14,12 +14,13 @@ import { ICommandService } from '../../../../platform/commands/common/commands.j
 import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
 import { IStorageService } from '../../../../platform/storage/common/storage.js';
 import { localize } from '../../../../nls.js';
-import { registerWorkbenchContribution2, WorkbenchPhase } from '../../../common/contributions.js';
 import { ChatInputStackSlot, setChatInputStackSlot } from '../../chat/browser/widget/input/chatInputStack.js';
 import type { IChatWidget } from '../../chat/browser/chat.js';
 import { IChatWidgetService } from '../../chat/browser/chat.js';
 import { URI } from '../../../../base/common/uri.js';
-import { agentStatusOf, trayOf, type PillStatus, type Tray, type TrayBoard, type TrayRow } from './picodeAgentStatusData.js';
+import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase } from '../../../common/contributions.js';
+import { IExtensionService } from '../../../services/extensions/common/extensions.js';
+import { agentStatusOf, statusOfChat, trayOf, type PillStatus, type Tray, type TrayBoard, type TrayRow } from './picodeAgentStatusData.js';
 import { JOB_OUTPUT_COMMAND } from '../common/picodeJobCardData.js';
 import { revealStatusSection } from './picodeStatusSections.js';
 
@@ -84,6 +85,25 @@ CommandsRegistry.registerCommand(PUSH_COMMAND_ID, (_accessor, raw: unknown) => {
 		onStatusChanged.fire(status);
 	}
 });
+
+/**
+ * A restart of the extensions nobody asked for (adding a project, an update) would lose the
+ * commands and agents a chat left running: it waits for them as it waits for an answer.
+ */
+class PicodeBackgroundWorkKeeper extends Disposable implements IWorkbenchContribution {
+
+	static readonly ID = 'workbench.contrib.picodeBackgroundWorkKeeper';
+
+	constructor(@IExtensionService extensionService: IExtensionService) {
+		super();
+		this._register(extensionService.onWillStop(e => {
+			// A restart the person asks for names it in its question; one nobody asked for just waits.
+			e.veto((latestStatus?.jobs.length ?? 0) > 0 || (latestStatus?.agents ?? 0) > 0, localize('picodeBackgroundWorkHolds', "A chat has agents or commands running, and they would stop."));
+		}));
+	}
+}
+
+registerWorkbenchContribution2(PicodeBackgroundWorkKeeper.ID, PicodeBackgroundWorkKeeper, WorkbenchPhase.AfterRestored);
 
 /** One chat's pill: the element in that chat's input stack, and what it draws. */
 class PicodeAgentStatusPill extends Disposable {
@@ -164,7 +184,7 @@ class PicodeAgentStatusPill extends Disposable {
 
 	private render(): void {
 		this.drawn.clear();
-		const status = latestStatus;
+		const status = statusOfChat(latestStatus, this.chat());
 		this.tick.clear();
 		clearNode(this.turnRow);
 		clearNode(this.trayElement);
@@ -282,7 +302,7 @@ class PicodeAgentStatusPill extends Disposable {
 	}
 
 	/** The turn's line: what it is doing now, and the queued requests with their way out. */
-	private renderTurnRow(status: PillStatus): void {
+	private renderTurnRow(status: Pick<PillStatus, 'running' | 'activity' | 'queued'>): void {
 		if (!status.running && status.queued === 0) {
 			return;
 		}
@@ -302,7 +322,7 @@ class PicodeAgentStatusPill extends Disposable {
 			cancelButton.textContent = localize('picodeAgentStatusCancelQueued', "Cancel queued");
 			cancelButton.title = localize('picodeAgentStatusCancelQueuedTooltip',
 				"Every message waiting for its turn returns without running. The message being answered now is not touched.");
-			this._registerOnClick(cancelButton, () => { void this.commandService.executeCommand(CANCEL_QUEUED_COMMAND); });
+			this._registerOnClick(cancelButton, () => { void this.commandService.executeCommand(CANCEL_QUEUED_COMMAND, this.chat()); });
 		}
 		show(this.turnRow);
 	}

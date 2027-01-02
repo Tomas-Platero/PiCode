@@ -8,6 +8,7 @@ import { closeSync, existsSync, fstatSync, mkdirSync, openSync, readdirSync, rea
 import * as path from 'node:path';
 import { quoteOf, sessionMessageOf } from './late-turn.ts';
 import { timed } from './perf-timings.ts';
+import { projectFolderOf } from './session-cwd.ts';
 
 /**
  * pi's sessions, in the editor's Sessions panel.
@@ -571,31 +572,22 @@ export function piProjectSlug(cwd: string): string {
 	return `--${path.resolve(cwd).replace(/^[/\\]/, '').replace(/[/\\:]/g, '-')}--`;
 }
 
-/**
- * The slugs a window lists conversations from.
- *
- * The owner, twice, and the second time because the first fix read him loosely.
- *
- * So a window that **is** a workspace lists the workspace's own conversations and nothing else: the
- * sessions filed under the area's slug, which are the ones this window's chats wrote. The folders'
- * sessions are the folders' — a project's history belongs to that project and shows when it is
- * opened on its own, not gathered up by a workspace that happens to contain it. That is the whole
- * point of the area's own filing identity (`workspace-area.ts`): without it every area conversation
- * would read as a session of whichever folder pi happened to run in, and a list of *the workspace's*
- * sessions could not exist.
- *
- * A window that is a single folder lists that folder's, and a workspace with no area identity falls
- * back to the folders rather than to nothing.
- */
-export function listedSessionSlugs(
-	mode: 'folder' | 'workspace',
-	areaSlug: string | undefined,
-	workspacePaths: readonly string[],
-): string[] {
-	if (mode === 'workspace' && areaSlug !== undefined) {
-		return [areaSlug];
-	}
-	return workspacePaths.map(piProjectSlug);
+/** The window whose conversations are asked for. */
+export interface SessionWindow {
+	/** The folders open in it. */
+	readonly folders: readonly string[];
+	/** The filing identity of its group of projects, when it is a workspace. */
+	readonly areaSlug?: string;
+	/** The group was never saved with a name of its own: the editor calls every such group the same. */
+	readonly unnamed?: boolean;
+	/** The project a conversation's worktree was made for, when its record says so. */
+	readonly projectOf?: (id: string) => string | undefined;
+}
+
+/** One form for a folder's path, so two spellings of it compare equal. */
+function folderKey(folder: string): string {
+	const resolved = path.resolve(folder);
+	return process.platform === 'win32' ? resolved.toLowerCase() : resolved;
 }
 
 /**
@@ -611,68 +603,15 @@ export function areaFamilyPrefix(areaSlug: string): string | undefined {
 	return match === null ? undefined : `${match[1]}-`;
 }
 
-/**
- * Every folder name on disk that belongs to the same area as `areaSlug`, and whether the
- * directory could be read at all.
- *
- * Two things move an area's filing folder without moving its sessions, and each rule catches
- * what the other misses:
- *
- - the **identity** (the hash): a window without a saved workspace file hashes its folder list,
-   and folders open and close as the owner works — `…-513d6f42--` became `…-19976c25--`. Same
-   area name, different hash: gathered by the name prefix (`areaFamilyPrefix`).
- - the **name**: a window with no workspace file takes its name from the editor, and the same
-   folders can be spelled differently a moment later — the hash covers the folder list and is
-   unchanged. Same hash, different name: gathered by the hash (`areaSlugHash`).
- *
- * A saved workspace file pins both (identity is the file's path, name is its own), and then the
- * family is one folder — which is the shape the union collapses to when nothing moved.
- */
-function areaFamily(sessionsDir: string, areaSlug: string, fs: SessionsFs): { names: string[]; read: boolean } {
-	const entries = fs.list(sessionsDir);
-	if (entries === undefined) {
-		return { names: [], read: false };
-	}
-	const prefix = areaFamilyPrefix(areaSlug);
-	const hash = areaSlugHash(areaSlug);
-	const names = entries.map(entry => path.basename(entry)).filter(name =>
-		(prefix !== undefined && name.startsWith(prefix))
-		|| (hash !== undefined && areaSlugHash(name) === hash));
-	return { names, read: true };
-}
-
-/**
- * The conversations of one area, whichever identity they were filed under.
- *
- * An area's identity was once a hash of the folders it had open, and that list is not stable: a
- * window reports one folder while the workspace is still being restored, and the owner opens and
- * closes folders as he works. Every one of those moments renamed the area — `…-513d6f42--` became
- * `…-19976c25--` — and a listing that looked only for the name it had just computed found a folder
- * with no sessions in it and dropped every row.
- *
- * The sessions do not move when the identity does: they are where they were written. So the listing
- * asks for **every** folder this workspace ever filed under — same area name, any identity — and
- * the current one is only the fall-back for a workspace that has no sessions yet. Nothing is
- * orphaned, and a folder added or removed cannot empty the panel.
- */
-export function listAreaConversations(
-	sessionsDir: string,
-	areaSlug: string,
-	cap?: number,
-	fs: SessionsFs = nodeFs,
-): PiSessionFile[] {
-	return areaConversationsReport(sessionsDir, areaSlug, cap, fs).files;
-}
-
-/** One area's conversations, and whether the walk could be trusted to have seen them all. */
-export interface AreaListing {
+/** A window's sessions, and whether the walk could be trusted to have seen them all. */
+export interface SessionListing {
 	/** The rows, newest first. A readonly property over the list that was just built. */
 	readonly files: PiSessionFile[];
 	/**
 	 * False when a directory that holds these sessions could not be read.
 	 *
-	 * The panel needs this and not the files alone: an area whose folder refused to be read comes
-	 * back with **no** rows, and publishing that as "the area has no sessions" is what emptied the
+	 * The panel needs this and not the files alone: a project whose folder refused to be read comes
+	 * back with **no** rows, and publishing that as "the project has no sessions" is what emptied the
 	 * panel on the owner's machine — while the profile was busy being written, every so often. An
 	 * incomplete listing is not a listing of fewer sessions; it is no answer at all.
 	 */
@@ -680,30 +619,51 @@ export interface AreaListing {
 }
 
 /**
- * The area's conversations, with the honest answer about whether they could all be read.
+ * Every session of a window, its agents' included, newest first.
  *
- * The directory is read once here, for the family, and again by the walk; **both** reads count. The
- * first is what finds the identities this workspace filed under, the second is what walks into
- * them, and either failing means the area was not really looked at.
+ * Each open project brings **all** of its conversations, whether it was open alone or in a group
+ * when they happened: adding a second project must not hide the first one's history, and that is
+ * what listing only the group's own did. A conversation of a group is filed under the group, so the
+ * folder it ran in, which its header records, is what says whose it is.
+ *
+ * The window's own group adds the ones it filed, wherever they ran. Its identity has moved in the
+ * past (the folder list was hashed), so a group with a name also gets what it filed under its other
+ * identities. One never saved shares its name with every other such group and gets only its own.
  */
-export function areaConversationsReport(
-	sessionsDir: string,
-	areaSlug: string,
-	cap?: number,
-	fs: SessionsFs = nodeFs,
-): AreaListing {
-	const family = areaFamily(sessionsDir, areaSlug, fs);
-	const report = conversationsReport(sessionsDir, family.names.length > 0 ? family.names : [areaSlug], cap, fs);
-	return { files: report.files, complete: family.read && report.complete };
+export function windowSessionsReport(sessionsDir: string, window: SessionWindow, fs: SessionsFs = nodeFs): SessionListing {
+	const entries = fs.list(sessionsDir);
+	if (entries === undefined) {
+		return { files: [], complete: false };
+	}
+	const areas = entries.map(entry => path.basename(entry)).filter(name => areaSlugHash(name) !== undefined);
+	const walk = listBySlugs(sessionsDir, new Set([...window.folders.map(piProjectSlug), ...areas]), fs);
+	const open = new Set(window.folders.map(folderKey));
+	const ownHash = window.areaSlug === undefined ? undefined : areaSlugHash(window.areaSlug);
+	const ownPrefix = window.areaSlug === undefined || window.unnamed ? undefined : areaFamilyPrefix(window.areaSlug);
+	const files = walk.files.filter(file => {
+		const filedUnder = path.relative(sessionsDir, file.file).split(path.sep)[0];
+		const hash = areaSlugHash(filedUnder);
+		return hash === undefined
+			|| hash === ownHash
+			|| (ownPrefix !== undefined && filedUnder.startsWith(ownPrefix))
+			|| (file.cwd !== undefined && open.has(folderKey(projectFolderOf(file.cwd, window.folders, window.projectOf?.(file.id)))));
+	});
+	return { files, complete: walk.complete };
 }
 
-/** The conversations filed under the given slugs, with the same honest answer as an area's. */
+/** A window's conversations: its sessions without the agents they launched (see `conversationFiles`). */
+export function windowConversationsReport(sessionsDir: string, window: SessionWindow, fs: SessionsFs = nodeFs): SessionListing {
+	const report = windowSessionsReport(sessionsDir, window, fs);
+	return { files: conversationFiles(report.files), complete: report.complete };
+}
+
+/** The conversations filed under the given slugs, with the same honest answer. */
 export function conversationsReport(
 	sessionsDir: string,
 	slugs: Iterable<string>,
 	cap?: number,
 	fs: SessionsFs = nodeFs,
-): AreaListing {
+): SessionListing {
 	const walk = listBySlugs(sessionsDir, new Set(slugs), fs);
 	const conversations = conversationFiles(walk.files);
 	return {
@@ -713,24 +673,9 @@ export function conversationsReport(
 }
 
 /**
- * Every folder on disk that belongs to the same area as `areaSlug` — same name, any identity.
- *
- * The listing needs them all (above), and so does opening a session by id: a row the panel shows
- * must resolve when it is clicked, and a conversation filed under an identity the current folder
- * list no longer computes is exactly the one that would otherwise not open.
- */
-export function areaFamilySlugs(sessionsDir: string, areaSlug: string, fs: SessionsFs = nodeFs): string[] {
-	// A read that failed is "no family found", and the caller that needs the difference asks for it
-	// itself (`areaConversationsReport`): here the fall-back is the slug it was given.
-	return areaFamily(sessionsDir, areaSlug, fs).names;
-}
-
-/**
  * The conversations a window shows: every transcript filed under `slugs`, newest first.
  *
- * **One list, because a window is one thing.** The slugs are the window's own
- * (`runtime.ts` `projectSlugsOfWindow()`: the area's when there is one, then each open folder's),
- * so a conversation is listed once and no row has to say which project it belongs to — the
+ * **One list, because a window is one thing**, so a conversation is listed once and no row has to say which project it belongs to — the
  * owner's own instruction — and
  * the label that said *«Artictempest (Workspace) (workspace area)»* was repeating the same word
  * twice on every row. What tells two rows apart is the title and the date, which is what the

@@ -30,6 +30,18 @@ export interface PillStatus {
 	readonly running: boolean;
 	readonly activity?: string;
 	readonly queued: number;
+	/** How many agents are at work; an older connector does not say. */
+	readonly agents?: number;
+	/** The same facts chat by chat; an older connector does not send them. */
+	readonly chats?: readonly PillChatStatus[];
+}
+
+/** What one chat is doing now. */
+export interface PillChatStatus {
+	readonly chat: string;
+	readonly running: boolean;
+	readonly activity?: string;
+	readonly queued: number;
 }
 
 /** A non-empty string from an unknown value, or `undefined`. */
@@ -83,11 +95,11 @@ export function agentStatusOf(raw: unknown): PillStatus | undefined {
 	}
 	const record = raw as Record<string, unknown>;
 	const running = record['running'] === true;
-	const queuedRaw = record['queued'];
-	const queued = typeof queuedRaw === 'number' && Number.isInteger(queuedRaw) && queuedRaw > 0 ? queuedRaw : 0;
+	const queued = countOf(record['queued']);
 	const activity = textOf(record['activity']);
+	const agents = countOf(record['agents']);
 	const jobs = pillRowsOf(record['backgroundJobs']);
-	if (!running && queued === 0 && activity === undefined && jobs.length === 0) {
+	if (!running && queued === 0 && agents === 0 && activity === undefined && jobs.length === 0) {
 		return undefined;
 	}
 	return {
@@ -95,7 +107,27 @@ export function agentStatusOf(raw: unknown): PillStatus | undefined {
 		running,
 		...(activity === undefined ? {} : { activity }),
 		queued,
+		...(agents === 0 ? {} : { agents }),
+		...(Array.isArray(record['chats']) ? { chats: record['chats'].flatMap(chatStatusOf) } : {}),
 	};
+}
+
+/** A count from an unknown value: junk is none. */
+function countOf(value: unknown): number {
+	return typeof value === 'number' && Number.isInteger(value) && value > 0 ? value : 0;
+}
+
+/** One chat's part of the push, or nothing when it is not readable. */
+function chatStatusOf(raw: unknown): PillChatStatus[] {
+	const record = typeof raw === 'object' && raw !== null ? raw as Record<string, unknown> : {};
+	const chat = textOf(record['chat']);
+	const activity = textOf(record['activity']);
+	return chat === undefined ? [] : [{ chat, running: record['running'] === true, ...(activity === undefined ? {} : { activity }), queued: countOf(record['queued']) }];
+}
+
+/** What the push says about one chat: another chat's answer and waiting messages are not its own. */
+export function statusOfChat(status: PillStatus | undefined, chat: string | undefined): Omit<PillStatus, 'jobs' | 'chats'> | undefined {
+	return status?.chats === undefined ? status : status.chats.find(entry => entry.chat === chat);
 }
 
 /** Milliseconds as a short human sentence: "45s", "5m", "2h". */

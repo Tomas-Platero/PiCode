@@ -180,3 +180,12 @@ test('a chat that publishes does not take another chat\'s agents away', () => {
 	store.publish(GENTLE_AGENTS_WIDGET_KEY, undefined, 'second');
 	assert.deepEqual(store.current().map(row => row.id), ['1']);
 });
+
+test('a chat whose session goes takes only its own agents', () => {
+	const store = new GentleAgentsStore();
+	store.publish(GENTLE_AGENTS_WIDGET_KEY, [line([task('1', 'running')])], 'one');
+	store.publish(GENTLE_AGENTS_WIDGET_KEY, [line([task('2', 'running')])], 'two');
+	store.clear('one');
+	assert.deepEqual(store.current('one'), []);
+	assert.deepEqual(store.current('two').map(row => row.id), ['2']);
+});

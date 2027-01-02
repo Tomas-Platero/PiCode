@@ -90,3 +90,14 @@ test('blocked says why; the other states say nothing', () => {
 	assert.equal(todoDetail({ id: 1, title: 'x', status: 'done', note: 'n' }, { working: true, activity: 'a' }), undefined);
 	assert.equal(todoDetail({ id: 1, title: 'x', status: 'pending' }, { working: true, activity: 'a' }), undefined);
 });
+
+test('each chat keeps its own list, and the latest one is the one that changed last', () => {
+	const tracker = new TodoTracker();
+	tracker.set([row('in_progress', 1)], 1, 'one');
+	tracker.set([row('pending', 1), row('pending', 2)], 2, 'two');
+	assert.equal(tracker.current(3, 'one')?.tasks.length, 1);
+	assert.equal(tracker.current(3, 'two')?.tasks.length, 2);
+	assert.equal(tracker.latest(3), 'two');
+	tracker.set([], 4, 'two');
+	assert.equal(tracker.latest(5), 'one');
+});

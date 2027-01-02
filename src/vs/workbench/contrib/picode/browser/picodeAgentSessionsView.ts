@@ -14,9 +14,11 @@ import { localize, localize2 } from '../../../../nls.js';
 import { MenuWorkbenchToolBar } from '../../../../platform/actions/browser/toolbar.js';
 import { MenuId } from '../../../../platform/actions/common/actions.js';
 import { CommandsRegistry, ICommandService } from '../../../../platform/commands/common/commands.js';
-import { DisposableStore, IDisposable, toDisposable } from '../../../../base/common/lifecycle.js';
+import { DisposableStore, IDisposable, MutableDisposable, toDisposable } from '../../../../base/common/lifecycle.js';
 import { Emitter, Event } from '../../../../base/common/event.js';
-import { IChatWidgetService } from '../../chat/browser/chat.js';
+import { ChatViewId, IChatWidget, IChatWidgetService, isIChatViewViewContext } from '../../chat/browser/chat.js';
+import { ChatAgentLocation } from '../../chat/common/constants.js';
+import { PicodeSessionMark } from './picodeSessionMark.js';
 import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
 import { ContextKeyExpr, IContextKeyService } from '../../../../platform/contextkey/common/contextkey.js';
 import { IContextMenuService, IContextViewService } from '../../../../platform/contextview/browser/contextView.js';
@@ -132,6 +134,7 @@ class PicodeAgentSessionsView extends ViewPane {
 		@IAgentSessionsService private readonly agentSessionsService: IAgentSessionsService,
 		@IEditorService private readonly editorService: IEditorService,
 		@IContextViewService private readonly contextViewService: IContextViewService,
+		@IChatWidgetService private readonly chatWidgetService: IChatWidgetService,
 	) {
 		super(options, keybindingService, contextMenuService, configurationService, contextKeyService, viewDescriptorService, instantiationService, openerService, themeService, hoverService);
 	}
@@ -350,6 +353,21 @@ class PicodeAgentSessionsView extends ViewPane {
 		};
 		settle();
 		this._register(model.onDidChangeSessions(settle));
+
+		// The row of the chat in front is the one marked, however that chat was opened.
+		const inPanel = (widget: IChatWidget) => isIChatViewViewContext(widget.viewContext) && widget.viewContext.viewId === ChatViewId;
+		const chat = () => this.chatWidgetService.getWidgetsByLocations(ChatAgentLocation.Chat).find(inPanel);
+		const mark = this._register(this.instantiationService.createInstance(PicodeSessionMark, control, listContainer, () => chat()?.viewModel?.sessionResource));
+		const chatChanges = this._register(new MutableDisposable());
+		const followChat = (widget: IChatWidget | undefined) => {
+			if (widget) {
+				chatChanges.value = widget.onDidChangeViewModel(() => mark.chatChanged());
+				mark.chatChanged();
+			}
+		};
+		followChat(chat());
+		this._register(this.chatWidgetService.onDidAddWidget(widget => followChat(inPanel(widget) ? widget : undefined)));
+		this._register(model.onDidChangeSessions(() => mark.rowsChanged()));
 		const giveUp = setTimeout(() => loadingRows.remove(), 20_000);
 		this._register({ dispose: () => clearTimeout(giveUp) });
 

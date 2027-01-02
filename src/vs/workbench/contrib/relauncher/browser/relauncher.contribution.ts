@@ -10,6 +10,7 @@ import { isEqual } from '../../../../base/common/resources.js';
 import { URI } from '../../../../base/common/uri.js';
 import { localize } from '../../../../nls.js';
 import { ConfigurationTarget, IConfigurationChangeEvent, IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
+import { ICommandService } from '../../../../platform/commands/common/commands.js';
 import { IDialogService } from '../../../../platform/dialogs/common/dialogs.js';
 import { IProductService } from '../../../../platform/product/common/productService.js';
 import { Registry } from '../../../../platform/registry/common/platform.js';
@@ -20,6 +21,7 @@ import { IWorkbenchContribution, IWorkbenchContributionsRegistry, Extensions as 
 import { IWorkbenchEnvironmentService } from '../../../services/environment/common/environmentService.js';
 import { IExtensionService } from '../../../services/extensions/common/extensions.js';
 import { IHostService } from '../../../services/host/browser/host.js';
+import { PICODE_EXTENSIONS_KEPT_COMMAND } from '../../picode/browser/picodeExtensionsKept.js';
 import { LifecyclePhase } from '../../../services/lifecycle/common/lifecycle.js';
 import { IUserDataSyncWorkbenchService } from '../../../services/userDataSync/common/userDataSync.js';
 
@@ -254,6 +256,7 @@ export class WorkspaceChangeExtHostRelauncher extends Disposable implements IWor
 		@IExtensionService extensionService: IExtensionService,
 		@IHostService hostService: IHostService,
 		@IWorkbenchEnvironmentService environmentService: IWorkbenchEnvironmentService,
+		@ICommandService commandService: ICommandService,
 	) {
 		super();
 
@@ -269,9 +272,13 @@ export class WorkspaceChangeExtHostRelauncher extends Disposable implements IWor
 			if (environmentService.remoteAuthority) {
 				hostService.reload(); // TODO@aeschli, workaround
 			} else if (isNative) {
-				const stopped = await extensionService.stopExtensionHosts(localize('restartExtensionHost.reason', "Changing workspace folders"));
+				// Work in progress (a chat answering, a debug session) is never cut for this: the
+				// extensions keep running, and only the deprecated `rootPath` keeps its old value.
+				const stopped = await extensionService.stopExtensionHosts(localize('restartExtensionHost.reason', "Changing workspace folders"), !environmentService.isExtensionDevelopment);
 				if (stopped) {
 					extensionService.startExtensionHosts();
+				} else if (!environmentService.isExtensionDevelopment) {
+					void commandService.executeCommand(PICODE_EXTENSIONS_KEPT_COMMAND);
 				}
 			}
 		}, 10));

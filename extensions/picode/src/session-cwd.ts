@@ -88,3 +88,30 @@ export function foldersFrom(chosen: string | undefined, folders: readonly string
 	const own = chosen === undefined ? undefined : folders.find(folder => sameFolder(folder, chosen));
 	return own === undefined ? folders : [own, ...folders.filter(folder => folder !== own)];
 }
+
+/** Beside a repository, the folder that holds the copies PiCode makes of it for its sessions (`session-worktree.ts`). */
+export const WORKTREES_FOLDER = '.picode-worktrees';
+
+/**
+ * The project `folder` belongs to: the repository a PiCode worktree was made from, or the folder
+ * itself. A repository can hold several projects: `madeFor`, when known, says which one the worktree
+ * was made for. Without it, a folder open inside the repository is taken for the one.
+ */
+export function projectFolderOf(folder: string, open: readonly string[] = [], madeFor?: string): string {
+	const parts = path.resolve(folder).split(path.sep);
+	const at = parts.indexOf(WORKTREES_FOLDER);
+	if (at < 1 || parts[at + 1] === undefined) {
+		return folder;
+	}
+	const repo = [...parts.slice(0, at), parts[at + 1]].join(path.sep);
+	const inRepo = (project: string): boolean => {
+		const inside = path.relative(repo, project);
+		return !inside.startsWith('..') && !path.isAbsolute(inside);
+	};
+	const known = madeFor !== undefined && inRepo(madeFor) ? madeFor : undefined;
+	return (known === undefined ? undefined : open.find(project => sameFolder(project, known)))
+		?? open.find(project => sameFolder(project, repo))
+		?? known
+		?? open.find(inRepo)
+		?? repo;
+}

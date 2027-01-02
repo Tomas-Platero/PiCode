@@ -47,7 +47,7 @@ export class NativeWorkspaceEditingService extends AbstractWorkspaceEditingServi
 		@IExtensionService private extensionService: IExtensionService,
 		@IWorkingCopyBackupService private workingCopyBackupService: IWorkingCopyBackupService,
 		@INotificationService notificationService: INotificationService,
-		@ICommandService commandService: ICommandService,
+		@ICommandService private readonly commands: ICommandService,
 		@IFileService fileService: IFileService,
 		@ITextFileService textFileService: ITextFileService,
 		@IWorkspacesService workspacesService: IWorkspacesService,
@@ -63,7 +63,7 @@ export class NativeWorkspaceEditingService extends AbstractWorkspaceEditingServi
 		@IUserDataProfileService userDataProfileService: IUserDataProfileService,
 		@ILogService logService: ILogService,
 	) {
-		super(jsonEditingService, contextService, configurationService, notificationService, commandService, fileService, textFileService, workspacesService, environmentService, fileDialogService, dialogService, hostService, uriIdentityService, workspaceTrustManagementService, userDataProfilesService, userDataProfileService, logService);
+		super(jsonEditingService, contextService, configurationService, notificationService, commands, fileService, textFileService, workspacesService, environmentService, fileDialogService, dialogService, hostService, uriIdentityService, workspaceTrustManagementService, userDataProfilesService, userDataProfileService, logService);
 
 		this.registerListeners();
 	}
@@ -176,8 +176,12 @@ export class NativeWorkspaceEditingService extends AbstractWorkspaceEditingServi
 	}
 
 	async enterWorkspace(workspaceUri: URI): Promise<void> {
-		const stopped = await this.extensionService.stopExtensionHosts(localize('restartExtensionHost.reason', "Opening a multi-root workspace"));
-		if (!stopped) {
+		// Adding a project never cuts the work in progress: when restarting the extensions would (a chat
+		// answering, a debug session), they keep running and follow the change of workspace instead.
+		// A remote window reloads and a development host must restart, so those still ask.
+		const keepsWork = !this.environmentService.remoteAuthority && !this.environmentService.isExtensionDevelopment;
+		const stopped = await this.extensionService.stopExtensionHosts(localize('restartExtensionHost.reason', "Opening a multi-root workspace"), keepsWork);
+		if (!stopped && !keepsWork) {
 			return;
 		}
 
@@ -205,8 +209,11 @@ export class NativeWorkspaceEditingService extends AbstractWorkspaceEditingServi
 
 		// Restart the extension host: entering a workspace means a new location for
 		// storage and potentially a change in the workspace.rootPath property.
-		else {
+		else if (stopped) {
 			this.extensionService.startExtensionHosts();
+		} else {
+			// Said only when something open can hold them for long (`picodeExtensionsKept.ts`).
+			void this.commands.executeCommand('picode.extensions.kept');
 		}
 	}
 }

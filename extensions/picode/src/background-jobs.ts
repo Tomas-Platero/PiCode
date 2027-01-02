@@ -170,10 +170,18 @@ export class BackgroundJobTracker {
 		return this.jobs.size === 0;
 	}
 
-	/** Forgets every job: the session they belonged to is gone. */
-	clear(): void {
-		this.jobs.clear();
-		this.ended.length = 0;
+	/** Forgets the running jobs of one chat, whose session is gone, or every job when none is named. */
+	clear(owner?: string): void {
+		if (owner === undefined) {
+			this.jobs.clear();
+			this.ended.length = 0;
+			return;
+		}
+		for (const [key, job] of this.jobs) {
+			if (this.owners.get(job) === owner) {
+				this.jobs.delete(key);
+			}
+		}
 	}
 }
 

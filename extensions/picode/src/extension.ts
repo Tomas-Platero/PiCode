@@ -114,7 +114,7 @@ import { registerTasksView } from './tasks-view';
 import { isRunning, isTaskId, transcriptOf, transcriptOfJson } from './agent-transcript';
 import { showAgentTranscript } from './agent-transcript-panel';
 import { registerThemeGalleryCommands } from './theme-gallery';
-import { chatAgentDir, internalProfileDir, PICODE_RUNTIME_SETTING, piRuntimeRoot, projectSlugsOfWindow, readRuntimeMode, sdkEntryCandidates } from './runtime';
+import { chatAgentDir, internalProfileDir, PICODE_RUNTIME_SETTING, piRuntimeRoot, readRuntimeMode, sdkEntryCandidates, sessionWindow } from './runtime';
 import { launchedAgents, lastActivity, type AgentState } from './agents';
 import { artifactKindOf, artifactsOfTranscripts } from './artifacts';
 import { showTimeMachine, startTimeMachine, TIME_MACHINE_COMMAND_ID } from './time-machine-live';
@@ -127,7 +127,7 @@ import { registerStore } from './store-run';
 import { startPulse } from './pulse-live';
 import { OPEN_OUTSIDE_COMMAND, showOfficePreview } from './office-preview-panel';
 import { readWellbeingReport } from './wellbeing-report';
-import { listProjectSessionFiles, listSessionFiles } from './sessions-provider';
+import { windowSessionsReport, listSessionFiles } from './sessions-provider';
 import { REASONING_SETTING, THINKING_TOGGLE_COMMAND } from './piConfig';
 import { describeTargets, fetchNpmLatest, parseSnapshot, runPiUpdate, updatableTargets, UPDATES_STATE_KEY, type CandidateTarget, type UpdatesSnapshot } from './updates-check';
 import { locateNpmCli } from './npm-run';
@@ -1252,7 +1252,7 @@ function registerCustomizations(globalState: vscode.Memento): vscode.Disposable[
 	disposables.push(vscode.commands.registerCommand('picode.artifacts.list', async (everywhere: unknown) => {
 		try {
 			const sessionsDir = path.join(profileInForce(), 'sessions');
-			return await artifactsOfTranscripts(everywhere === true ? listSessionFiles(sessionsDir) : listProjectSessionFiles(sessionsDir, projectSlugsOfWindow()));
+			return await artifactsOfTranscripts(everywhere === true ? listSessionFiles(sessionsDir) : windowSessionsReport(sessionsDir, sessionWindow()).files);
 		} catch {
 			return [];
 		}
@@ -1281,7 +1281,7 @@ function registerCustomizations(globalState: vscode.Memento): vscode.Disposable[
 		const sessionsDir = path.join(profileInForce(), 'sessions');
 		let agents: ReturnType<typeof launchedAgents>;
 		try {
-			agents = launchedAgents(listProjectSessionFiles(sessionsDir, projectSlugsOfWindow()));
+			agents = launchedAgents(windowSessionsReport(sessionsDir, sessionWindow()).files);
 		} catch (error) {
 			report(`could not list the agents: ${String(error)}`);
 			void vscode.window.showErrorMessage(vscode.l10n.t('PiCode couldn\'t read what the agents did. Give it another try.'));
@@ -1316,7 +1316,7 @@ function registerCustomizations(globalState: vscode.Memento): vscode.Disposable[
 
 	// "Cancel queued": every turn waiting for its slot in this window returns without running.
 	// The pill's Cancel button calls it; the turn in flight is never touched by it.
-	disposables.push(vscode.commands.registerCommand('picode.cancelQueuedTurns', () => cancelQueuedTurns()));
+	disposables.push(vscode.commands.registerCommand('picode.cancelQueuedTurns', (chat: unknown) => cancelQueuedTurns(typeof chat === 'string' ? chat : undefined)));
 	disposables.push(vscode.commands.registerCommand(TIME_MACHINE_COMMAND_ID, () => showTimeMachine()));
 	disposables.push(vscode.commands.registerCommand(UNDO_TURN_EDITS_COMMAND_ID, (key: unknown) => undoTurnEditsCommand(key)));
 	// The update check: which installed packages npm knows a newer version of. It runs after the

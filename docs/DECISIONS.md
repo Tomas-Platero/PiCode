@@ -1504,7 +1504,8 @@ the editor (`ui.custom` is null). The tools, which are what the agent uses, do n
 - **Name:** each conversation is named after the first line of its first message (`conversationName`). It is
   the name another session finds it by in pi-intercom.
 - **Cap:** at most six chats with a live session. The one unused the longest lets go of its session and
-  keeps its file: it reopens with the next message.
+  keeps its file: it reopens with the next message. Since 2027-01-01 a chat that is still working (an answer, its agents
+  or its background jobs) never lets go, even if that leaves more than six (`live-chats.ts`).
 - **They still run one at a time:** turns from different chats wait their turn, because the permission gate and the
   token for the editor's MCP tools belong to the window.
 

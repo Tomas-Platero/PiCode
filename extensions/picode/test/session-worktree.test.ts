@@ -26,8 +26,9 @@ registerHooks({
 });
 
 const {
-	worktreePathFor, isPicodeWorktree, parseWorktreeList, openWorktree, removeWorktree, listBranches, repoRootOf, WORKTREES_FOLDER,
+	worktreePathFor, isPicodeWorktree, parseWorktreeList, openWorktree, removeWorktree, listBranches, repoRootOf,
 } = await import('../src/session-worktree');
+const { projectFolderOf, WORKTREES_FOLDER } = await import('../src/session-cwd');
 
 test('the worktree lives beside the repository, one folder per branch', () => {
 	const repo = path.join('D:', 'code', 'app');
@@ -203,4 +204,32 @@ test('a copy counts its lines added and removed, untracked files included', asyn
 	} finally {
 		fs.rmSync(root, { recursive: true, force: true });
 	}
+});
+
+test('a session\u2019s copy belongs to the project it was made from, and any other folder to itself', () => {
+	const repo = path.resolve('code', 'app');
+	assert.strictEqual(projectFolderOf(worktreePathFor(repo, 'feat/login')), repo);
+	assert.strictEqual(projectFolderOf(repo), repo);
+});
+
+test('a copy made from a folder inside a repository belongs to that folder when it is the one open', () => {
+	const repo = path.resolve('code', 'app');
+	const inside = path.join(repo, 'web');
+	const copy = worktreePathFor(repo, 'feat/login');
+	assert.strictEqual(projectFolderOf(copy, [path.resolve('code', 'other'), inside]), inside);
+	assert.strictEqual(projectFolderOf(copy, [inside, repo]), repo);
+	assert.strictEqual(projectFolderOf(copy, [path.resolve('code', 'app-two'), path.resolve('code')]), repo);
+	assert.strictEqual(projectFolderOf(repo, [inside]), repo);
+});
+
+test('with two projects of one repository open, a copy belongs to the one it was made for', () => {
+	const repo = path.resolve('code', 'app');
+	const web = path.join(repo, 'web');
+	const api = path.join(repo, 'api');
+	const copy = worktreePathFor(repo, 'feat/login');
+	assert.strictEqual(projectFolderOf(copy, [web, api], api), api);
+	assert.strictEqual(projectFolderOf(copy, [web, repo, api], api), api);
+	assert.strictEqual(projectFolderOf(copy, [repo], api), repo, 'the whole repository holds it too');
+	assert.strictEqual(projectFolderOf(copy, [web], api), api, 'a window with only its sibling open does not list it');
+	assert.strictEqual(projectFolderOf(copy, [web], path.resolve('code', 'other')), web, 'a folder of another repository says nothing');
 });

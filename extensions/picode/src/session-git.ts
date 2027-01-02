@@ -23,12 +23,14 @@ export interface SessionGitRecord {
 	readonly branches: readonly string[];
 	/** The conversation runs in a worktree PiCode made for it. */
 	readonly worktree?: boolean;
+	/** The open project that worktree was made for: a repository can hold several. */
+	readonly project?: string;
 	/** The name the owner gave the session; the row shows it instead of the first prompt. */
 	readonly title?: string;
 }
 
-function makeRecord(cwd: string, branches: readonly string[], worktree: boolean | undefined, title: string | undefined): SessionGitRecord {
-	return { cwd, branches, ...(worktree ? { worktree: true } : {}), ...(title ? { title } : {}) };
+function makeRecord(cwd: string, branches: readonly string[], worktree: boolean | undefined, title: string | undefined, project: string | undefined): SessionGitRecord {
+	return { cwd, branches, ...(worktree ? { worktree: true } : {}), ...(worktree && project ? { project } : {}), ...(title ? { title } : {}) };
 }
 
 export type SessionGitStore = Readonly<Record<string, SessionGitRecord>>;
@@ -46,18 +48,20 @@ const GIT_TIMEOUT_MS = 5_000;
 const MAX_BRANCHES = 20;
 
 /** The store with `branch` noted for `sessionId`; undefined when nothing changes. */
-export function noteBranch(store: SessionGitStore, sessionId: string, cwd: string, branch: string | undefined, worktree?: boolean): SessionGitStore | undefined {
+export function noteBranch(store: SessionGitStore, sessionId: string, cwd: string, branch: string | undefined, worktree?: boolean, project?: string): SessionGitStore | undefined {
 	if (branch === undefined || branch === '' || branch === 'HEAD') {
 		return undefined;
 	}
 	const before = store[sessionId];
 	const branches = before?.branches ?? [];
 	const sameWorktree = (before?.worktree ?? false) === (worktree ?? before?.worktree ?? false);
-	if (before !== undefined && branches[branches.length - 1] === branch && before.cwd === cwd && sameWorktree) {
+	const madeFor = project ?? before?.project;
+	const sameProject = !(worktree ?? before?.worktree) || before?.project === madeFor;
+	if (before !== undefined && sameProject && branches[branches.length - 1] === branch && before.cwd === cwd && sameWorktree) {
 		return undefined;
 	}
 	const next = [...branches.filter(b => b !== branch), branch].slice(-MAX_BRANCHES);
-	return { ...store, [sessionId]: makeRecord(cwd, next, worktree ?? before?.worktree, before?.title) };
+	return { ...store, [sessionId]: makeRecord(cwd, next, worktree ?? before?.worktree, before?.title, madeFor) };
 }
 
 /** The store as read from disk; anything that is not one reads as empty. */
@@ -76,12 +80,12 @@ export function parseSessionGitStore(text: string): SessionGitStore {
 		if (typeof value !== 'object' || value === null) {
 			continue;
 		}
-		const { cwd, branches, worktree, title } = value as Record<string, unknown>;
+		const { cwd, branches, worktree, title, project } = value as Record<string, unknown>;
 		if (typeof cwd !== 'string' || !Array.isArray(branches)) {
 			continue;
 		}
 		const names = branches.filter((b): b is string => typeof b === 'string' && b !== '');
-		out[id] = makeRecord(cwd, names, worktree === true, typeof title === 'string' && title.trim() !== '' ? title.trim() : undefined);
+		out[id] = makeRecord(cwd, names, worktree === true, typeof title === 'string' && title.trim() !== '' ? title.trim() : undefined, typeof project === 'string' ? project : undefined);
 	}
 	return out;
 }
@@ -90,7 +94,7 @@ export function parseSessionGitStore(text: string): SessionGitStore {
 export function withTitle(store: SessionGitStore, sessionId: string, title: string): SessionGitStore {
 	const before = store[sessionId];
 	const clean = title.replace(/[\r\n]+/g, ' ').trim();
-	return { ...store, [sessionId]: makeRecord(before?.cwd ?? '', before?.branches ?? [], before?.worktree, clean || undefined) };
+	return { ...store, [sessionId]: makeRecord(before?.cwd ?? '', before?.branches ?? [], before?.worktree, clean || undefined, before?.project) };
 }
 
 /** The store after a session's branch was renamed in git; unchanged when the session has no record. */
@@ -99,7 +103,7 @@ export function renameRecordedBranch(store: SessionGitStore, sessionId: string, 
 	if (before === undefined) {
 		return store;
 	}
-	return { ...store, [sessionId]: makeRecord(before.cwd, before.branches.map(b => b === from ? to : b), before.worktree, before.title) };
+	return { ...store, [sessionId]: makeRecord(before.cwd, before.branches.map(b => b === from ? to : b), before.worktree, before.title, before.project) };
 }
 
 function isDefault(branch: string, defaultBranch: string | undefined): boolean {
@@ -213,12 +217,12 @@ export function setSessionGitProfile(profileDir: () => string): void {
 }
 
 /** After a turn: note the branch of the folder the turn ran in. Fire-and-forget, never throws. */
-export function noteTurnBranch(sessionId: string, cwd: string): void {
+export function noteTurnBranch(sessionId: string, cwd: string, project?: string): void {
 	const profileDir = profileOfRecords?.();
 	if (profileDir === undefined) {
 		return;
 	}
-	void recordSessionBranch(profileDir, sessionId, cwd, isPicodeWorktree(cwd) || undefined).then(changed => {
+	void recordSessionBranch(profileDir, sessionId, cwd, isPicodeWorktree(cwd) || undefined, project).then(changed => {
 		if (changed) {
 			for (const listener of listeners) {
 				listener();
@@ -232,6 +236,12 @@ export function worktreeOfSession(sessionId: string): string | undefined {
 	const profileDir = profileOfRecords?.();
 	const record = profileDir === undefined ? undefined : readSessionGitStore(profileDir)[sessionId];
 	return record?.worktree ? record.cwd : undefined;
+}
+
+/** The open project a conversation's worktree was made for, from its records. */
+export function projectOfSession(sessionId: string): string | undefined {
+	const profileDir = profileOfRecords?.();
+	return profileDir === undefined ? undefined : readSessionGitStore(profileDir)[sessionId]?.project;
 }
 
 let cached: { mtime: number; store: SessionGitStore } | undefined;
@@ -261,9 +271,9 @@ export function readSessionGitStore(profileDir: string): SessionGitStore {
  * Notes the branch `cwd` is on for `sessionId`. Returns true when the store changed (the caller
  * refreshes the session list). Never throws: a missing git only means no badge.
  */
-export async function recordSessionBranch(profileDir: string, sessionId: string, cwd: string, worktree?: boolean): Promise<boolean> {
+export async function recordSessionBranch(profileDir: string, sessionId: string, cwd: string, worktree?: boolean, project?: string): Promise<boolean> {
 	const branch = await currentBranch(cwd);
-	const next = noteBranch(readSessionGitStore(profileDir), sessionId, cwd, branch, worktree);
+	const next = noteBranch(readSessionGitStore(profileDir), sessionId, cwd, branch, worktree, project);
 	if (next === undefined) {
 		return false;
 	}
