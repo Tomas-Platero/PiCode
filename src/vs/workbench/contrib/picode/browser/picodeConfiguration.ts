@@ -621,6 +621,22 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration).regis
 			scope: ConfigurationScope.APPLICATION,
 			description: localize('picodeVoiceLanguageSetting', "The language of your own model, such as en or es. Empty lets Whisper work it out."),
 		},
+		// Machine scope: the microphones of one computer mean nothing on another.
+		'picode.voice.microphone': {
+			type: 'string',
+			default: '',
+			scope: ConfigurationScope.MACHINE,
+			description: localize('picodeVoiceMicrophoneSetting', "The microphone dictation uses on this computer. Empty uses the system default."),
+		},
+		'picode.voice.words': {
+			type: 'array',
+			items: { type: 'string', maxLength: 40 },
+			maxItems: 100,
+			uniqueItems: true,
+			default: [],
+			scope: ConfigurationScope.APPLICATION,
+			description: localize('picodeVoiceWordsSetting', "Names and terms dictation should recognize. Only used with PiCode's own dictation model."),
+		},
 		// Switched from the Account window's sync list; the connector backs the recent chats up in the
 		// background while it is on. It must stay registered (not `included: false`): a setting hidden
 		// that way is dropped from the registry and the editor refuses to write it.

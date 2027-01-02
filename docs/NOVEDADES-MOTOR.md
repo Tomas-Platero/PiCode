@@ -37,4 +37,3 @@ the missing ones. Newest at the top.
 
 ## ⏳ Pending
 
-- **Dictation: choose the microphone and list words to favour** (gentle-pi 5.7.0). PiCode has its own dictation, so both would be built here.

@@ -176,3 +176,15 @@ Tested with the Node the editor ships (Electron 42.8.1, experimental build), wit
 * **Measured with a real Whisper (2026-12-18):** `sherpa-onnx-whisper-small` (≈ 640 MB the package; with the `int8` ones ≈ 375 MB are used), the folder recognised by `findVoiceModel` as Whisper and the `recognizerConfig` configuration loaded in the already installed engine. Load ≈ 1.4 s. Two sample English sentences (≈ 6 s and ≈ 20 s of audio) transcribed without errors, with capitals and punctuation, in ≈ 1.6 s and ≈ 4.3 s (CPU, 4 threads). Same result with empty language (automatic detection) and with `en`. Only English was tested.
 * **Not measured:** other languages, and the new *Settings* rows without seeing them on screen (the editor was not compiled here).
 * **Network providers** (Omni's Whisper) are out: dictation stays on the computer and without cloud.
+
+## 🎙️ The microphone and your own words (2027-01-02)
+
+> *"Añádelo"*
+
+* **Microphone:** *Settings › Chat › Dictation › Microphone*. *System default* unless another is chosen. It stays on this computer and does not travel with the cloud.
+* **Not connected means an error,** never another microphone in its place. The notice says how to fix it.
+* **Custom words:** up to 100 names or terms of 40 characters, separated by commas. They travel with the cloud like the rest of the settings. Changing them loads the model again on the next dictation; changing the microphone does not.
+* **Only with PiCode's own model.** Whisper cannot lean towards words, and for another model PiCode does not know how its vocabulary is written.
+* **How much it leans (1.5):** measured with the installed engine and ten generated sentences, five in Spanish and five in English, with eight words in the list. At 1.5, «Supabase», «PiCode», «Engram», «Vercel» and «Clippy» came out right in some sentences that failed without the list, and the five sentences that held none of the words did not change. From 2 on, it heard words nobody had said. It is a help, not a guarantee: «codegraph» and, in Spanish, «PiCode» were still wrong.
+* **Cost:** loading takes about two seconds more, and each phrase a little longer. Without words, nothing changes.
+* **Where:** `voice-microphone.ts` and `voice-words.ts` in `extensions/picode/src`, used by `voice-worker.ts`.
