@@ -66,7 +66,7 @@ Every hour (`.github/workflows/pins.yml`), for each piece:
 6. Opens a PR against `master` on its own branch, `bot/pin-<piece>`, with what changed, inner packages
    included. **It never merges itself.** Merging it is the owner's yes.
 
-**What's bumped by hand is recorded too.** When a pin changes in `master`, the `current` job of `pins.yml` runs the
+**What's bumped by hand is recorded too.** When a pin (or the workflow itself) changes in `master`, the `current` job of `pins.yml` runs the
 same tests on the pinned versions and, if they pass, proposes the list in a PR. Without that starting point, the app would
 have nothing to compare against.
 
