@@ -27,6 +27,9 @@ import { URI } from '../../../base/common/uri.js';
 import { ILogService } from '../../log/common/log.js';
 import { BrowserPrivateSignIn } from './browserPrivateSignIn.js';
 
+/** What an agent is told when it reaches for the browser while the person signs in to a website. */
+const PRIVATE_SIGN_IN_REFUSAL = 'The browser is not available while the person signs in to a website.';
+
 export const IBrowserViewMainService = createDecorator<IBrowserViewMainService>('browserViewMainService');
 
 export interface IBrowserViewMainService extends IBrowserViewService {
@@ -123,6 +126,11 @@ export class BrowserViewMainService extends Disposable implements IBrowserViewMa
 		if (this.browserViews.has(id)) {
 			const view = this.browserViews.get(id)!;
 			return this._getViewInfo(view);
+		}
+
+		// An agent's page shares the session the person is signing in to, so none opens until they finish.
+		if (options.owner.type === 'agent' && this.isPrivateSignInActive) {
+			throw new Error(PRIVATE_SIGN_IN_REFUSAL);
 		}
 
 		const view = this._createBrowserView(id, options);
@@ -329,6 +337,9 @@ export class BrowserViewMainService extends Disposable implements IBrowserViewMa
 	}
 
 	async captureScreenshot(id: string, options?: IBrowserViewCaptureScreenshotOptions): Promise<VSBuffer> {
+		if (options?.forAgent && (this.isPrivateSignInActive || this._getBrowserView(id).isPrivate)) {
+			throw new Error(PRIVATE_SIGN_IN_REFUSAL);
+		}
 		return this._getBrowserView(id).captureScreenshot(options);
 	}
 

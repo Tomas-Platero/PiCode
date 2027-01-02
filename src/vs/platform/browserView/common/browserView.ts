@@ -231,6 +231,8 @@ export interface IBrowserViewCaptureScreenshotOptions {
 	 * for captures that don't follow a DOM teardown.
 	 */
 	awaitNextPaint?: boolean;
+	/** PiCode: the picture is for an agent, which sees no page while the person signs in to a website. */
+	forAgent?: boolean;
 }
 
 /** Identifies who controls a browser view. */
