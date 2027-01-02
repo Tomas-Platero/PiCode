@@ -335,7 +335,14 @@ export class BrowserViewWorkbenchService extends Disposable implements IBrowserV
 			associatedResource: options.associatedResource,
 			url: options.initialUrl
 		}, undefined, { ...options, initialUrl: undefined });
-		const model = await input.resolve();
+		let model: IBrowserViewModel;
+		try {
+			model = await input.resolve();
+		} catch (error) {
+			// PiCode: a page that was refused must not stay counted among the open ones.
+			input.dispose();
+			throw error;
+		}
 		if (editorOpenOptions) {
 			void this._openEditorForCreatedView(input, options.owner, editorOpenOptions).catch(error => {
 				this.logService.error('[BrowserViewWorkbenchService] Failed to open editor for created browser view.', error);

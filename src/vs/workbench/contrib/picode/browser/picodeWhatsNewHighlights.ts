@@ -8,10 +8,10 @@ import { ThemeIcon } from '../../../../base/common/themables.js';
 import { localize } from '../../../../nls.js';
 
 /** The little working demo beside a highlight's explanation. */
-export type WhatsNewPreview = 'mobile' | 'layout' | 'issues' | 'plan' | 'job' | 'plans' | 'sync' | 'import' | 'changedFiles' | 'exclude' | 'terminalDialogs' | 'problems' | 'statusSections' | 'context' | 'providers' | 'projects' | 'usage' | 'browser' | 'usageAlerts' | 'sessionBranches' | 'parallelSessions' | 'setup' | 'agentProfiles' | 'syncParts' | 'settings' | 'themes' | 'chatPreferences' | 'imageMarkup' | 'schedule' | 'inbox' | 'chatVisual' | 'browserSignIn' | 'askPassword' | 'controlled' | 'artifacts' | 'shareLink' | 'planMode' | 'imageGen' | 'wellbeing' | 'newSessionOffer' | 'askPermission' | 'enhance' | 'instructions' | 'pdf' | 'setupGuide' | 'cloudRestore' | 'aboutYou' | 'agentFreedom' | 'modelTable' | 'addOns' | 'chatReady' | 'syncOnce' | 'timeMachine' | 'unread' | 'checks' | 'pulse' | 'viewers' | 'safeCopies' | 'clientComments' | 'computer' | 'changes' | 'pulls' | 'debug' | 'instant' | 'packages' | 'controlPanel' | 'colorIcons' | 'search' | 'tasks' | 'voice' | 'memoryTools' | 'connectors' | 'proConnectors' | 'setupInside' | 'settingsGroups' | 'welcome';
+export type WhatsNewPreview = 'mobile' | 'layout' | 'issues' | 'plan' | 'job' | 'plans' | 'sync' | 'import' | 'changedFiles' | 'exclude' | 'terminalDialogs' | 'problems' | 'statusSections' | 'context' | 'providers' | 'projects' | 'usage' | 'browser' | 'usageAlerts' | 'sessionBranches' | 'parallelSessions' | 'setup' | 'agentProfiles' | 'syncParts' | 'settings' | 'themes' | 'chatPreferences' | 'imageMarkup' | 'schedule' | 'inbox' | 'chatVisual' | 'browserSignIn' | 'askPassword' | 'controlled' | 'artifacts' | 'shareLink' | 'planMode' | 'imageGen' | 'wellbeing' | 'newSessionOffer' | 'askPermission' | 'enhance' | 'instructions' | 'pdf' | 'setupGuide' | 'cloudRestore' | 'aboutYou' | 'agentFreedom' | 'modelTable' | 'addOns' | 'chatReady' | 'syncOnce' | 'timeMachine' | 'unread' | 'checks' | 'pulse' | 'viewers' | 'safeCopies' | 'clientComments' | 'computer' | 'changes' | 'pulls' | 'debug' | 'instant' | 'packages' | 'controlPanel' | 'colorIcons' | 'search' | 'tasks' | 'voice' | 'memoryTools' | 'connectors' | 'proConnectors' | 'setupInside' | 'settingsGroups' | 'welcome' | 'store' | 'library' | 'sessionsPanel' | 'goal' | 'atHand' | 'yourAgent' | 'backupModels' | 'learnSkill' | 'importPrograms' | 'connectorsBoard' | 'privateSignIn' | 'chatLook' | 'dictation';
 
 /** What a highlight's button does for real in the editor (see `picodeWhatsNewWindow.ts`). */
-export type WhatsNewAction = 'pairPhone' | 'switchLayout' | 'connect' | 'openAccount' | 'showTasks' | 'openImport' | 'fileList' | 'excludeSetting' | 'newTerminal' | 'browseExtensions' | 'chooseSections' | 'showStatus' | 'openProviders' | 'addProject' | 'showUsageLimits' | 'openBrowser' | 'newIsolatedSession' | 'openSetup' | 'openAgentProfiles' | 'openCloudSync' | 'openSettings' | 'openThemes' | 'openChat' | 'openScheduled' | 'tryAgentLayout' | 'openChatSettings' | 'openArtifacts' | 'openWellbeing' | 'openInstructions' | 'openChanges' | 'openDebug' | 'openControlPanel' | 'openIconTheme' | 'getMobileApp' | 'openSearch' | 'openMemory' | 'openConnectors';
+export type WhatsNewAction = 'pairPhone' | 'switchLayout' | 'connect' | 'openAccount' | 'showTasks' | 'openImport' | 'fileList' | 'excludeSetting' | 'newTerminal' | 'browseExtensions' | 'chooseSections' | 'showStatus' | 'openProviders' | 'addProject' | 'showUsageLimits' | 'openBrowser' | 'newIsolatedSession' | 'openSetup' | 'openAgentProfiles' | 'openCloudSync' | 'openSettings' | 'openThemes' | 'openChat' | 'openScheduled' | 'tryAgentLayout' | 'openChatSettings' | 'openArtifacts' | 'openWellbeing' | 'openInstructions' | 'openChanges' | 'openDebug' | 'openControlPanel' | 'openIconTheme' | 'getMobileApp' | 'openSearch' | 'openMemory' | 'openConnectors' | 'openStore' | 'openYourAgent';
 
 /**
  * One thing worth telling about a version, written for the person using PiCode: what it is, why it
@@ -40,6 +40,200 @@ export interface IWhatsNewHighlight {
 
 export function whatsNewHighlights(): readonly IWhatsNewHighlight[] {
 	return [
+		{
+			id: 'store',
+			since: '5.2.0',
+			plan: 'free',
+			icon: Codicon.extensions,
+			title: localize('picodeWhatsNew.store.title', "The Store"),
+			summary: localize('picodeWhatsNew.store.summary', "Apps, skills, themes, extensions and tools for the agent are now on one page. Search them all at once, see what each one does and install it from there."),
+			points: [
+				localize('picodeWhatsNew.store.point1', "*Discover* starts from what you want to do, like running a website or working with documents. Packs bring several things that go well together."),
+				localize('picodeWhatsNew.store.point2', "Each one says whether PiCode has reviewed it. If nobody has, you see what it will be able to do before you install it."),
+				localize('picodeWhatsNew.store.point3', "*Installed* has what you already use and its updates. Your skills are there too, to read, edit or delete."),
+			],
+			preview: 'store',
+			action: 'openStore',
+		},
+		{
+			id: 'library',
+			since: '5.2.0',
+			plan: 'free',
+			icon: Codicon.library,
+			title: localize('picodeWhatsNew.library.title', "Library, the new name for Artifacts"),
+			summary: localize('picodeWhatsNew.library.summary', "Everything PiCode creates in your chats is in *Library*. It now keeps links as well, and the search also looks inside the files."),
+			points: [
+				localize('picodeWhatsNew.library.point1', "Mark your favorites, make collections and choose between three views."),
+				localize('picodeWhatsNew.library.point2', "*Details* shows the request each file came from."),
+				localize('picodeWhatsNew.library.point3', "Hiding something takes it off the page, but the file stays on your computer."),
+			],
+			preview: 'library',
+			action: 'openArtifacts',
+		},
+		{
+			id: 'sessionsPanel',
+			since: '5.2.0',
+			plan: 'free',
+			icon: Codicon.listTree,
+			title: localize('picodeWhatsNew.sessionsPanel.title', "Sessions grouped by project"),
+			summary: localize('picodeWhatsNew.sessionsPanel.summary', "In the Agent layout, the left side now has a menu and a panel with one card per project. Its sessions are inside, and each chat works in the project where you started it."),
+			points: [
+				localize('picodeWhatsNew.sessionsPanel.point1', "*Inbox* gathers the sessions that are waiting for you and your drafts."),
+				localize('picodeWhatsNew.sessionsPanel.point2', "With the pencil on a card, you can give the project a color and its own picture or icon."),
+				localize('picodeWhatsNew.sessionsPanel.point3', "You can have several chats working at once and add a project without interrupting them."),
+			],
+			preview: 'sessionsPanel',
+			action: 'tryAgentLayout',
+		},
+		{
+			id: 'goal',
+			since: '5.2.0',
+			plan: 'free',
+			icon: Codicon.target,
+			title: localize('picodeWhatsNew.goal.title', "Goals that PiCode works on until they're done"),
+			summary: localize('picodeWhatsNew.goal.summary', "Some jobs take many steps. Write /goal and what you want done, and PiCode carries on in that chat without you having to tell it to continue."),
+			points: [
+				localize('picodeWhatsNew.goal.point1', "A bar over the chat shows which step it is on, with *Pause* and *Stop*."),
+				localize('picodeWhatsNew.goal.point2', "After 50 steps it stops and asks you. You can change the limit in *Settings › Chat › Goal step limit*."),
+				localize('picodeWhatsNew.goal.point3', "It asks every time before publishing or deleting something, whatever the chat's permissions. It can miss it if a script does it, so check what you let it run."),
+			],
+			preview: 'goal',
+			action: 'openChat',
+		},
+		{
+			id: 'atHand',
+			since: '5.2.0',
+			plan: 'free',
+			icon: Codicon.zap,
+			title: localize('picodeWhatsNew.atHand.title', "PiCode from any program"),
+			summary: localize('picodeWhatsNew.atHand.summary', "On Windows, two shortcuts open PiCode over the program you are using: Alt+Shift+Space to write to it, and Alt+Shift+K to search."),
+			points: [
+				localize('picodeWhatsNew.atHand.point1', "Press Enter to start a new chat and open PiCode, or Ctrl+Enter to send the message and stay where you are."),
+				localize('picodeWhatsNew.atHand.point2', "PiCode can also stay next to the clock when you close it, and start with Windows. Both are off until you turn them on."),
+				localize('picodeWhatsNew.atHand.point3', "The shortcuts work while PiCode is running. You can change them in *Settings › General › Always at hand*."),
+			],
+			preview: 'atHand',
+			action: 'openSettings',
+		},
+		{
+			id: 'yourAgent',
+			since: '5.2.0',
+			plan: 'free',
+			icon: Codicon.settingsGear,
+			title: localize('picodeWhatsNew.yourAgent.title', "Your agent's settings on two pages"),
+			summary: localize('picodeWhatsNew.yourAgent.summary', "What used to be on four pages is now on two: *Your agent* and *Chat*. Each row shows what you have chosen, and the options open next to it when you click."),
+			points: [
+				localize('picodeWhatsNew.yourAgent.point1', "*Your agent* has its instructions, its model, its permissions and what it does on its own."),
+				localize('picodeWhatsNew.yourAgent.point2', "*Permissions for new chats* shows the four modes and explains the one you choose."),
+				localize('picodeWhatsNew.yourAgent.point3', "Skills and packages are now in the Store, and MCP servers in *Connectors*."),
+			],
+			preview: 'yourAgent',
+			action: 'openYourAgent',
+		},
+		{
+			id: 'backupModels',
+			since: '5.2.0',
+			plan: 'free',
+			icon: Codicon.arrowSwap,
+			title: localize('picodeWhatsNew.backupModels.title', "Backup and auxiliary models"),
+			summary: localize('picodeWhatsNew.backupModels.summary', "If the chat's model fails or you run out of usage, PiCode can go on with another one you choose. You can also pick a cheaper model for small tasks, like chat titles and summaries."),
+			points: [
+				localize('picodeWhatsNew.backupModels.point1', "The chat tells you when it changes model. If the connection drops, it waits and then goes on by itself."),
+				localize('picodeWhatsNew.backupModels.point2', "In *Settings › Your agent › Auxiliary models* you can choose one for all the small tasks, or one for each."),
+				localize('picodeWhatsNew.backupModels.point3', "Until you choose one, everything stays as it was."),
+			],
+			preview: 'backupModels',
+			action: 'openYourAgent',
+		},
+		{
+			id: 'learnSkill',
+			since: '5.2.0',
+			plan: 'free',
+			icon: Codicon.lightbulb,
+			title: localize('picodeWhatsNew.learnSkill.title', "Turn a chat into a skill"),
+			summary: localize('picodeWhatsNew.learnSkill.summary', "When something has gone well in a chat, write /learn. PiCode writes down how it was done so it can do it the same way next time."),
+			points: [
+				localize('picodeWhatsNew.learnSkill.point1', "You see the draft before it is saved, and you can edit it."),
+				localize('picodeWhatsNew.learnSkill.point2', "Save it for all your projects or only for this one."),
+				localize('picodeWhatsNew.learnSkill.point3', "PiCode leaves out the keys and passwords it recognizes. It can miss one, so read the draft first."),
+			],
+			preview: 'learnSkill',
+			action: 'openChat',
+		},
+		{
+			id: 'importPrograms',
+			since: '5.2.0',
+			plan: 'free',
+			icon: Codicon.cloudDownload,
+			title: localize('picodeWhatsNew.importPrograms.title', "Import from nine more programs"),
+			summary: localize('picodeWhatsNew.importPrograms.summary', "You can now bring your instructions, skills, agents, commands and MCP servers from Claude Code, Codex, Cursor, Hermes, Zed, OpenCode, Gemini CLI, Windsurf and GitHub Copilot."),
+			points: [
+				localize('picodeWhatsNew.importPrograms.point1', "You only see the programs on your computer and what can be brought from each one."),
+				localize('picodeWhatsNew.importPrograms.point2', "You choose item by item. What you have in PiCode stays as it is, and nothing changes in the other program."),
+				localize('picodeWhatsNew.importPrograms.point3', "Your sign-ins don't come over. If a server includes its own key, the list tells you."),
+			],
+			preview: 'importPrograms',
+			action: 'openImport',
+		},
+		{
+			id: 'connectorsBoard',
+			since: '5.2.0',
+			plan: 'free',
+			icon: Codicon.plug,
+			title: localize('picodeWhatsNew.connectorsBoard.title', "Apps and MCP servers on one board"),
+			summary: localize('picodeWhatsNew.connectorsBoard.summary', "*Connectors* now shows your apps and your MCP servers together. A cable runs from PiCode to each one, and it lights up while the connection works."),
+			points: [
+				localize('picodeWhatsNew.connectorsBoard.point1', "They all have the same switch and the same options."),
+				localize('picodeWhatsNew.connectorsBoard.point2', "If one doesn't respond, its card says so and *Status* no longer counts it as connected."),
+			],
+			preview: 'connectorsBoard',
+			action: 'openConnectors',
+		},
+		{
+			id: 'privateSignIn',
+			since: '5.2.0',
+			plan: 'free',
+			icon: Codicon.lock,
+			title: localize('picodeWhatsNew.privateSignIn.title', "Sign in to websites without PiCode seeing it"),
+			summary: localize('picodeWhatsNew.privateSignIn.summary', "When PiCode needs your account on a website, it asks you to sign in. You do it in a private tab, and PiCode carries on when you press *Done*."),
+			points: [
+				localize('picodeWhatsNew.privateSignIn.point1', "PiCode can't see that tab. While it is open, it can't use the browser at all."),
+				localize('picodeWhatsNew.privateSignIn.point2', "It doesn't ask for your password or save it. The sign-in is only for that chat and ends when you close PiCode."),
+				localize('picodeWhatsNew.privateSignIn.point3', "To sign out earlier, go to *Settings › Tools*."),
+			],
+			preview: 'privateSignIn',
+			action: 'openChat',
+		},
+		{
+			id: 'chatLook',
+			since: '5.2.0',
+			plan: 'free',
+			icon: Codicon.commentDiscussion,
+			title: localize('picodeWhatsNew.chatLook.title', "A chat that is easier to read"),
+			summary: localize('picodeWhatsNew.chatLook.summary', "Your messages are now in a bubble with your picture, and the mascot marks where each answer starts. The files PiCode creates show as cards that you open with a click."),
+			points: [
+				localize('picodeWhatsNew.chatLook.point1', "PiCode can play a sound when it finishes or needs you. You can choose from five."),
+				localize('picodeWhatsNew.chatLook.point2', "Chats you no longer use can be archived on their own after the days you decide. You can always get them back."),
+				localize('picodeWhatsNew.chatLook.point3', "Both are off until you turn them on in *Settings › Chat*."),
+			],
+			preview: 'chatLook',
+			action: 'openChat',
+		},
+		{
+			id: 'dictation',
+			since: '5.2.0',
+			plan: 'free',
+			icon: Codicon.mic,
+			title: localize('picodeWhatsNew.dictation.title', "Your microphone and your words in dictation"),
+			summary: localize('picodeWhatsNew.dictation.summary', "You can now choose which microphone dictation uses, and list the names and terms you say often so it recognizes them better."),
+			points: [
+				localize('picodeWhatsNew.dictation.point1', "Both are in *Settings › Chat › Dictation*."),
+				localize('picodeWhatsNew.dictation.point2', "The words help, but it can still get one wrong. They only work with PiCode's own model."),
+				localize('picodeWhatsNew.dictation.point3', "If the microphone you chose isn't connected, PiCode tells you and doesn't listen with another one."),
+			],
+			preview: 'dictation',
+			action: 'openChatSettings',
+		},
 		{
 			id: 'webConnections',
 			since: '5.1.2',

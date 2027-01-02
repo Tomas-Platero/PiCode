@@ -5,6 +5,7 @@
 
 import { $, addDisposableListener, append, clearNode, EventType } from '../../../../base/browser/dom.js';
 import { Codicon } from '../../../../base/common/codicons.js';
+import { IntervalTimer } from '../../../../base/common/async.js';
 import { fromNow } from '../../../../base/common/date.js';
 import { Emitter } from '../../../../base/common/event.js';
 import { Disposable, DisposableMap, DisposableStore } from '../../../../base/common/lifecycle.js';
@@ -68,6 +69,8 @@ export class PicodeAgentInbox extends Disposable {
 	private readonly folded: Record<InboxSectionId, boolean>;
 	private readonly chevrons: Partial<Record<InboxSectionId, HTMLElement>> = {};
 	private readonly rows = this._register(new DisposableStore());
+	/** The times on screen, which grow old while nothing else changes. */
+	private times: { readonly element: HTMLElement; readonly at: number }[] = [];
 	/** What each chat holds right now, by chat: saved as a draft when you leave it or close the window. */
 	private readonly typing = new Map<string, string>();
 	private readonly widgetListeners = this._register(new DisposableMap<IChatWidget>());
@@ -113,6 +116,14 @@ export class PicodeAgentInbox extends Disposable {
 		this._register(this.chatWidgetService.onDidAddWidget(widget => this.watch(widget)));
 		this._register(this.chatWidgetService.onDidChangeFocusedSession(() => this.render()));
 		this.render();
+		this._register(new IntervalTimer()).cancelAndSet(() => this.refreshTimes(), 30_000);
+	}
+
+	/** Writes again how long ago each row was, without touching the rows themselves. */
+	refreshTimes(): void {
+		for (const { element, at } of this.times) {
+			element.textContent = fromNow(at);
+		}
 	}
 
 	/** Remembers what every chat holds, and keeps it as a draft when the chat is left or the window closes. */
@@ -247,6 +258,7 @@ export class PicodeAgentInbox extends Disposable {
 
 	private render(): void {
 		this.rows.clear();
+		this.times = [];
 		clearNode(this.inboxList);
 		clearNode(this.draftsList);
 
@@ -263,7 +275,7 @@ export class PicodeAgentInbox extends Disposable {
 		for (const item of waiting.slice(0, INBOX_LIMIT)) {
 			const session = byId.get(item.id)!;
 			const icon = session.status === ChatSessionStatus.NeedsInput ? Codicon.question : session.status === ChatSessionStatus.InProgress ? Codicon.loading : Codicon.circleFilled;
-			const row = this.row(this.inboxList, icon, session.label, fromNow(item.lastActivity), () => void this.instantiationService.invokeFunction(openSession, session));
+			const row = this.row(this.inboxList, icon, session.label, item.lastActivity, () => void this.instantiationService.invokeFunction(openSession, session));
 			row.classList.toggle('waiting', session.status === ChatSessionStatus.NeedsInput);
 			row.classList.toggle('unread', icon === Codicon.circleFilled);
 			this.rowAction(row, Codicon.eye, localize('picodeInboxSeen', "Mark as seen"), () => {
@@ -278,7 +290,7 @@ export class PicodeAgentInbox extends Disposable {
 		this.drafts.classList.toggle('hidden', drafts.length === 0);
 		this.draftsCount.textContent = String(drafts.length);
 		for (const draft of drafts) {
-			const row = this.row(this.draftsList, Codicon.note, draft.text.replace(/\s+/g, ' '), fromNow(draft.savedAt), () => void this.openDraft(draft));
+			const row = this.row(this.draftsList, Codicon.note, draft.text.replace(/\s+/g, ' '), draft.savedAt, () => void this.openDraft(draft));
 			this.deleteAction(row, draft);
 		}
 		this.empty.classList.toggle('hidden', waiting.length + drafts.length > 0);
@@ -319,11 +331,13 @@ export class PicodeAgentInbox extends Disposable {
 		this.rows.add({ dispose: () => { if (disarm !== undefined) { clearTimeout(disarm); } } });
 	}
 
-	private row(list: HTMLElement, icon: ThemeIcon, label: string, detail: string, open: () => void): HTMLElement {
+	private row(list: HTMLElement, icon: ThemeIcon, label: string, at: number, open: () => void): HTMLElement {
 		const row = append(list, $('.picode-inbox-row', { role: 'button', tabindex: '0', title: label }));
 		append(row, $(`span.picode-inbox-row-icon${ThemeIcon.asCSSSelector(icon)}`));
 		append(row, $('span.picode-inbox-row-label')).textContent = label;
-		append(row, $('span.picode-inbox-row-detail')).textContent = detail;
+		const time = append(row, $('span.picode-inbox-row-detail'));
+		time.textContent = fromNow(at);
+		this.times.push({ element: time, at });
 		this.rows.add(addDisposableListener(row, EventType.CLICK, open));
 		this.rows.add(addDisposableListener(row, EventType.KEY_DOWN, (e: KeyboardEvent) => {
 			if (e.key === 'Enter') {

@@ -68,7 +68,7 @@ const OPEN_SETTINGS_COMMAND = 'workbench.action.openSettings';
 const OPEN_CHAT_COMMAND = 'workbench.action.chat.open';
 const SCHEDULED_COMMAND = 'picode.chat.scheduled';
 const NEW_TERMINAL_COMMAND = 'workbench.action.terminal.new';
-const SHOW_EXTENSIONS_COMMAND = 'workbench.view.extensions';
+const SHOW_STORE_COMMAND = 'picode.extensions.show';
 const CHOOSE_SECTIONS_COMMAND = 'picode.status.chooseSections';
 /** The multi-file diff editor's list of changed files (see `multiDiffEditor.contribution.ts`). */
 const FILE_LIST_SETTING = 'multiDiffEditor.experimental.fileList';
@@ -352,7 +352,7 @@ function actionLabel(action: WhatsNewAction, services: IWhatsNewWindowServices):
 				? localize('picodeWhatsNew.showSessions', "Show my sessions")
 				: localize('picodeWhatsNew.tryAgentLayout', "Try it in the Agent layout");
 		case 'openChatSettings':
-			return localize('picodeWhatsNew.openChatSettings', "Open Chat and agent settings");
+			return localize('picodeWhatsNew.openChatSettings', "Open the Chat settings");
 		case 'openChanges':
 			return localize('picodeWhatsNew.openChanges', "Open Changes");
 		case 'openDebug':
@@ -367,6 +367,10 @@ function actionLabel(action: WhatsNewAction, services: IWhatsNewWindowServices):
 			return localize('picodeWhatsNew.openMemory', "Open Memory");
 		case 'openConnectors':
 			return localize('picodeWhatsNew.openConnectors', "Open Connectors");
+		case 'openStore':
+			return localize('picodeWhatsNew.openStore', "Open the Store");
+		case 'openYourAgent':
+			return localize('picodeWhatsNew.openYourAgent', "Open Your agent");
 		case 'openControlPanel':
 			return localize('picodeWhatsNew.openControlPanel', "Open Control panel");
 		case 'openIconTheme':
@@ -495,6 +499,14 @@ function runAction(action: WhatsNewAction, services: IWhatsNewWindowServices, cl
 			close();
 			void services.commandService.executeCommand('picode.connectors.show');
 			return;
+		case 'openStore':
+			close();
+			void services.commandService.executeCommand(SHOW_STORE_COMMAND);
+			return;
+		case 'openYourAgent':
+			close();
+			void services.commandService.executeCommand('aiCustomization.openManagementEditor', 'chatAgent');
+			return;
 		case 'openControlPanel':
 			close();
 			void services.commandService.executeCommand('picode.controlPanel.show');
@@ -529,7 +541,7 @@ function runAction(action: WhatsNewAction, services: IWhatsNewWindowServices, cl
 			return;
 		case 'browseExtensions':
 			close();
-			void services.commandService.executeCommand(SHOW_EXTENSIONS_COMMAND);
+			void services.commandService.executeCommand(SHOW_STORE_COMMAND);
 			return;
 		case 'chooseSections':
 			close();
@@ -550,7 +562,7 @@ function runAction(action: WhatsNewAction, services: IWhatsNewWindowServices, cl
 // -- The demos: drawn with the theme's own colours, with made-up content, and touching nothing real ----
 
 /** Previews that have a real screen recording instead of a drawn demo (files live in media/whatsnew). */
-const RECORDINGS: ReadonlySet<WhatsNewPreview> = new Set<WhatsNewPreview>(['changes', 'debug', 'packages', 'controlPanel', 'colorIcons', 'connectors', 'proConnectors', 'setupInside', 'settingsGroups', 'welcome']);
+const RECORDINGS: ReadonlySet<WhatsNewPreview> = new Set<WhatsNewPreview>(['changes', 'debug', 'packages', 'controlPanel', 'colorIcons', 'connectors', 'proConnectors', 'setupInside', 'settingsGroups', 'welcome', 'store', 'library', 'sessionsPanel', 'goal', 'atHand', 'yourAgent', 'backupModels', 'learnSkill', 'importPrograms', 'connectorsBoard', 'privateSignIn', 'chatLook', 'dictation']);
 
 function renderRecording(parent: HTMLElement, preview: WhatsNewPreview, title: string): void {
 	parent.classList.add('recording');
@@ -634,6 +646,19 @@ const PREVIEWS: Record<WhatsNewPreview, (parent: HTMLElement, store: DisposableS
 	setupInside: () => { },
 	settingsGroups: () => { },
 	welcome: () => { },
+	store: () => { },
+	library: () => { },
+	sessionsPanel: () => { },
+	goal: () => { },
+	atHand: () => { },
+	yourAgent: () => { },
+	backupModels: () => { },
+	learnSkill: () => { },
+	importPrograms: () => { },
+	connectorsBoard: () => { },
+	privateSignIn: () => { },
+	chatLook: () => { },
+	dictation: () => { },
 	search: searchPreview,
 	tasks: tasksPreview,
 	voice: voicePreview,

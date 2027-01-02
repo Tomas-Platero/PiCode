@@ -15,7 +15,12 @@ import type { BrowserSession } from './browserSession.js';
 import type { BrowserView } from './browserView.js';
 
 const SITES_STORAGE_KEY = 'browser.picode.signedInSites';
+/** Those that keep something in the page's own storage, where a sign-in can live without any cookie. */
+const STORED_SITES_STORAGE_KEY = 'browser.picode.signedInSites.pageStorage';
+const PAGE_STORAGE_TIMEOUT_MS = 2_000;
 const READY_TIMEOUT_MS = 10_000;
+/** Apart from the page's own scripts, and from the worlds the browser view uses. */
+const PAGE_STORAGE_WORLD_ID = 1907;
 
 export interface IBrowserPrivateSignInHost {
 	/** Creates the private view, still blank, in the same session as `source`. */
@@ -43,6 +48,9 @@ export class BrowserPrivateSignIn extends Disposable {
 	/** The private tab and the windows it opened, such as "Sign in with Google". */
 	private readonly _views = new Map<string, BrowserView>();
 	private _sourceId: string | undefined;
+	/** The website the person agreed to, while its tab is open. */
+	private _openOrigin: string | undefined;
+	private _mainId: string | undefined;
 	private _session: BrowserSession | undefined;
 	private _isActive = false;
 	private _ending: Promise<void> | undefined;
@@ -50,6 +58,7 @@ export class BrowserPrivateSignIn extends Disposable {
 
 	/** Origins signed in to, by session ID. Those of sessions kept on disk are stored too. */
 	private _sites: Map<string, Set<string>> | undefined;
+	private _storedSites: Map<string, Set<string>> | undefined;
 	/** A chat's session lives in memory and only while something holds it: these are listed, so they stay. */
 	private readonly _heldSessions = new Map<string, BrowserSession>();
 
@@ -98,6 +107,8 @@ export class BrowserPrivateSignIn extends Disposable {
 		}
 
 		const id = view.id;
+		this._mainId = id;
+		this._openOrigin = origin;
 		// Closing the tab the person was signing in from ends it all, popups included.
 		Event.once(view.onDidClose)(() => void this.end());
 		// A page that fails to load says so in the tab.
@@ -138,13 +149,35 @@ export class BrowserPrivateSignIn extends Disposable {
 
 	private async _end(): Promise<void> {
 		const session = this._session;
+		const stored = new Set<string>();
+		// A tab the person closed is gone before its storage can be looked at: its website is listed
+		// anyway, because a Sign out too many is better than a sign-in nobody can end.
+		if (this._openOrigin !== undefined && this._mainId !== undefined && !this._views.has(this._mainId)) {
+			stored.add(this._openOrigin);
+		}
+		await Promise.all([...this._views.values()].map(async view => {
+			try {
+				const origin = websiteOrigin(view.getURL());
+				if (origin !== undefined && await this._hasPageStorage(view)) {
+					stored.add(origin);
+				}
+			} catch {
+				// A page on its way out only loses its place in the list; the browser is always given back.
+			}
+		}));
+		this._closeAll();
+		if (session) {
+			await this._remember(session, stored).catch(error => this.logService.error('[BrowserPrivateSignIn] Could not list the signed-in websites', error));
+		}
+		this._closeAll();
+		this._finish();
+	}
+
+	/** Read again each time: a page can open another window while the others are being looked at. */
+	private _closeAll(): void {
 		for (const view of [...this._views.values()]) {
 			view.dispose();
 		}
-		if (session) {
-			await this._remember(session).catch(error => this.logService.error('[BrowserPrivateSignIn] Could not list the signed-in websites', error));
-		}
-		this._finish();
 	}
 
 	private _finish(): void {
@@ -153,6 +186,8 @@ export class BrowserPrivateSignIn extends Disposable {
 		}
 		const source = this._sourceId === undefined ? undefined : this.host.tryGetView(this._sourceId);
 		this._sourceId = undefined;
+		this._openOrigin = undefined;
+		this._mainId = undefined;
 		this._session = undefined;
 		this._visited.clear();
 		// The agent's page starts over, now signed in.
@@ -167,22 +202,29 @@ export class BrowserPrivateSignIn extends Disposable {
 		return this._sites ??= originsBySession(this.storage.get(SITES_STORAGE_KEY, StorageScope.APPLICATION));
 	}
 
+	private _loadStored(): Map<string, Set<string>> {
+		return this._storedSites ??= originsBySession(this.storage.get(STORED_SITES_STORAGE_KEY, StorageScope.APPLICATION));
+	}
+
 	private _save(): void {
-		const kept: Record<string, string[]> = {};
-		for (const [id, origins] of this._load()) {
-			if (origins.size > 0 && this.host.getSession(id)?.storageScope !== BrowserViewStorageScope.Ephemeral) {
-				kept[id] = [...origins];
+		for (const [key, sites] of [[SITES_STORAGE_KEY, this._load()], [STORED_SITES_STORAGE_KEY, this._loadStored()]] as const) {
+			const kept: Record<string, string[]> = {};
+			for (const [id, origins] of sites) {
+				if (origins.size > 0 && this.host.getSession(id)?.storageScope !== BrowserViewStorageScope.Ephemeral) {
+					kept[id] = [...origins];
+				}
 			}
+			this.storage.store(key, JSON.stringify(kept), StorageScope.APPLICATION, StorageTarget.MACHINE);
 		}
-		this.storage.store(SITES_STORAGE_KEY, JSON.stringify(kept), StorageScope.APPLICATION, StorageTarget.MACHINE);
 		this._onDidChangeSites.fire();
 	}
 
-	private async _remember(session: BrowserSession): Promise<void> {
+	private async _remember(session: BrowserSession, stored: ReadonlySet<string>): Promise<void> {
 		const sites = this._load();
+		this._loadStored().set(session.id, new Set([...this._loadStored().get(session.id) ?? [], ...stored]));
 		const origins = sites.get(session.id) ?? new Set<string>();
-		for (const origin of [...this._visited]) {
-			if (await this._hasCookies(session, origin)) {
+		for (const origin of new Set([...this._visited, ...stored])) {
+			if (stored.has(origin) || await this._hasCookies(session, origin)) {
 				origins.add(origin);
 			}
 		}
@@ -197,6 +239,12 @@ export class BrowserPrivateSignIn extends Disposable {
 		return (await session.electronSession.cookies.get({ url: origin })).length > 0;
 	}
 
+	private async _hasPageStorage(view: BrowserView): Promise<boolean> {
+		const code = '(async () => localStorage.length > 0 || (await indexedDB.databases()).length > 0)()';
+		const found = view.webContents.executeJavaScriptInIsolatedWorld(PAGE_STORAGE_WORLD_ID, [{ code }]).catch(() => false);
+		return await raceTimeout(found, PAGE_STORAGE_TIMEOUT_MS) === true;
+	}
+
 	async getSites(): Promise<IBrowserViewSignedInSite[]> {
 		await this.storage.whenReady;
 		const result = new Map<string, IBrowserViewSignedInSite>();
@@ -206,7 +254,7 @@ export class BrowserPrivateSignIn extends Disposable {
 				continue; // A chat's own session, gone with it.
 			}
 			for (const origin of origins) {
-				if (await this._hasCookies(session, origin)) {
+				if (this._loadStored().get(id)?.has(origin) || await this._hasCookies(session, origin)) {
 					const kept = session.storageScope !== BrowserViewStorageScope.Ephemeral;
 					result.set(origin, { origin, kept: kept || result.get(origin)?.kept === true });
 				}
@@ -221,6 +269,7 @@ export class BrowserPrivateSignIn extends Disposable {
 			if (!origins.delete(origin)) {
 				continue;
 			}
+			this._loadStored().get(id)?.delete(origin);
 			// The whole website, subdomains included: a sign-in is rarely kept by one of them alone.
 			await this.host.getSession(id)?.electronSession.clearData({ origins: [origin], originMatchingMode: 'third-parties-included' });
 		}

@@ -24,6 +24,46 @@ export interface IWhatsNewFix {
 export function whatsNewFixes(): readonly IWhatsNewFix[] {
 	return [
 		{
+			since: '5.2.0',
+			text: localize('picodeWhatsNew.fix.fastStart', "**PiCode no longer freezes while it starts.** You can use the window while the agent gets ready."),
+		},
+		{
+			since: '5.2.0',
+			text: localize('picodeWhatsNew.fix.manyChats', "**Chats working at the same time aren't cut off.** With more than six open, PiCode could stop one that was still working. Each chat now also keeps its own tasks, agents and commands."),
+		},
+		{
+			since: '5.2.0',
+			text: localize('picodeWhatsNew.fix.addProject', "**Adding a project doesn't stop your chats.** PiCode no longer restarts to do it, and each chat goes on with its conversation."),
+		},
+		{
+			since: '5.2.0',
+			text: localize('picodeWhatsNew.fix.cloudMemory', "**A large memory now reaches the cloud.** With Pro, up to 10 MB compressed fits, instead of 3. If yours is larger, PiCode tells you."),
+		},
+		{
+			since: '5.2.0',
+			text: localize('picodeWhatsNew.fix.updateData', "**An interrupted update no longer blocks the next ones.** PiCode keeps both copies of your data and recovers what is missing when it opens."),
+		},
+		{
+			since: '5.2.0',
+			text: localize('picodeWhatsNew.fix.dictationStart', "**The first dictation no longer turns itself off.** It happened after opening PiCode or after five minutes without dictating. Words also keep all their letters while you speak."),
+		},
+		{
+			since: '5.2.0',
+			text: localize('picodeWhatsNew.fix.phoneNames', "**Chat names from your phone stay.** The first message no longer changes them, and you can rename a chat that is open on the computer."),
+		},
+		{
+			since: '5.2.0',
+			text: localize('picodeWhatsNew.fix.pagesUnder', "**Web pages no longer cover PiCode's windows.** An open page stays behind when you look at an image or answer a question."),
+		},
+		{
+			since: '5.2.0',
+			text: localize('picodeWhatsNew.fix.longChats', "**Long chats are summarized sooner.** PiCode now does it at 200,000 tokens, so they use less. You can change it in *Settings › Your agent*."),
+		},
+		{
+			since: '5.2.0',
+			text: localize('picodeWhatsNew.fix.unfinished', "**PiCode goes over unfinished tasks.** If it leaves any open, it looks at them again before finishing. You can turn this off in *Settings › Chat*."),
+		},
+		{
 			since: '5.1.9',
 			text: localize('picodeWhatsNew.fix.smallerUpdates', "**Updates download less.** From the next version on, PiCode downloads only what changed, whether you installed it or use the portable version, and even if you skipped a few versions. If a new version doesn't open, PiCode puts back the one you had."),
 		},

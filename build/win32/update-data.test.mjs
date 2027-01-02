@@ -39,11 +39,13 @@ AppName=PiCodeUpdateDataTest
 AppVersion=1
 DefaultDirName=${app}
 PrivilegesRequired=lowest
-Uninstallable=no
+CreateUninstallRegKey=no
 OutputDir=${root}
 OutputBaseFilename=toy
 [Files]
 Source: "payload.txt"; DestDir: "{code:GetDestDir}"; DestName: "Toy.exe"; Flags: ignoreversion
+[UninstallDelete]
+Type: filesandordirs; Name: "{app}\\_"
 [Code]
 function IsBackgroundUpdate(): Boolean;
 begin
@@ -76,6 +78,10 @@ ${between(iss, '  if CurStep = ssInstall then', '  if CurStep = ssPostInstall th
       RestoreDataFolder();
     end;
   end;
+end;
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+begin
+${between(iss, '  if CurUninstallStep = usUninstall then', '  if not CurUninstallStep = usUninstall then')}
 end;
 `);
 	const iscc = path.join(path.dirname(path.dirname(createRequire(import.meta.url).resolve('innosetup'))), 'bin', 'ISCC.exe');
@@ -169,4 +175,30 @@ test('leftovers of an unfinished update do not reach the new version', options, 
 	run('/update=1');
 	assert.deepEqual(holding('stale'), []);
 	assert.deepEqual(holding('mine'), [chat]);
+});
+
+/** The uninstaller copies itself elsewhere and returns, so its own file going away is the end. */
+async function uninstall() {
+	const file = path.join(app, 'unins000.exe');
+	execFileSync(file, ['/VERYSILENT', '/SUPPRESSMSGBOXES'], { timeout: 80_000 });
+	for (let i = 0; i < 100 && fs.existsSync(file); i++) {
+		await new Promise(resolve => setTimeout(resolve, 200));
+	}
+	assert.equal(fs.existsSync(file), false);
+}
+
+test('uninstalling after an unfinished update keeps the data', options, async () => {
+	run();
+	write(`_\\${chat}`, 'mine');
+	await uninstall();
+	assert.deepEqual(holding('mine'), [chat]);
+});
+
+test('uninstalling with two copies keeps both', options, async () => {
+	run();
+	write(chat, 'current');
+	write(`_\\${chat}`, 'parked');
+	await uninstall();
+	assert.deepEqual(holding('current'), [chat]);
+	assert.deepEqual(holding('parked'), [recovered]);
 });

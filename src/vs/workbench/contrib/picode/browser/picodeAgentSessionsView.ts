@@ -269,6 +269,7 @@ class PicodeAgentSessionsView extends ViewPane {
 
 		const showInbox = (show: boolean) => {
 			conversations.classList.toggle('inbox', show);
+			inbox.refreshTimes();
 			title.textContent = show ? localize('picode.sessions.inbox', "Inbox") : localize('picode.sessions.view', "Sessions");
 			for (const [element, shown] of [[sessionsRow, !show], [inboxRow, show]] as const) {
 				element.classList.toggle('shown', shown);

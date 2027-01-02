@@ -68,7 +68,15 @@ if (process.platform === 'win32') {
 app.setPath('userData', userDataPath);
 
 // An update cut short can leave the agent's profile set aside: it goes back before anything opens it.
-restoreParkedDataEarly(portable.isPortable ? portable.portableDataPath : undefined);
+restoreParkedDataEarly(portable.isPortable ? portable.portableDataPath : undefined, () => {
+	try {
+		const mutex: typeof import('@vscode/windows-mutex') = require('@vscode/windows-mutex');
+		return product.win32MutexName ? mutex.isActive(`${product.win32MutexName}setup`) : undefined;
+	} catch (error) {
+		console.error('[picode] could not tell whether an installer is running', error);
+		return undefined;
+	}
+});
 
 // PiCode ships on one channel: stable brings in what a retired beta or experimental install
 // left here, before Chromium reads the user data folder (docs/UN-CANAL.md).

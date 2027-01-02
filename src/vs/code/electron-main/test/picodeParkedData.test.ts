@@ -8,7 +8,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, suite, test } from 'node:test';
-import { RESTORED_MARK, restoreParkedData } from '../picodeParkedData.js';
+import { adoptParkedData, RESTORED_MARK, restoreParkedData } from '../picodeParkedData.js';
 
 /** An interrupted update leaves two copies of the agent's data: no conversation may be lost. */
 suite('PiCode parked data', () => {
@@ -87,6 +87,38 @@ suite('PiCode parked data', () => {
 		assert.strictEqual(read('pi-agent', 'settings.json'), 'newer');
 		assert.strictEqual(read('pi-agent', 'sessions', 'a.jsonl'), 'a');
 		assert.strictEqual(read('pi-agent', 'sessions', 'b.jsonl'), 'b');
+	});
+
+	suite('PiCode opens right after the cut', () => {
+		let app: string;
+		const at = (...file: string[]) => join(app, ...file);
+		const put = (content: string, ...file: string[]) => { mkdirSync(dirname(at(...file)), { recursive: true }); writeFileSync(at(...file), content); };
+		const open = (setupRunning: () => boolean | undefined = () => false) => { adoptParkedData(at('data'), setupRunning, () => { }); return restoreParkedData(at('data'), () => { }); };
+		beforeEach(() => { app = data; });
+
+		test('no data folder yet: the parked one goes back whole', () => {
+			put('chat', '_', 'data', 'pi-agent', 'sessions', 'old.jsonl');
+			put('x', '_', 'data', 'onboarding.json');
+			open();
+			assert.strictEqual(readFileSync(at('data', 'pi-agent', 'sessions', 'old.jsonl'), 'utf8'), 'chat');
+			assert.ok(existsSync(at('data', 'onboarding.json')));
+			assert.strictEqual(existsSync(at('_', 'data')), false);
+		});
+
+		test('a new data folder: the parked conversations come back and nothing is lost', () => {
+			put('empty', 'data', 'pi-agent', 'settings.json');
+			put('chat', '_', 'data', 'pi-agent', 'sessions', 'old.jsonl');
+			assert.deepStrictEqual(open(), ['replaced']);
+			assert.strictEqual(readFileSync(at('data', 'pi-agent', 'sessions', 'old.jsonl'), 'utf8'), 'chat');
+		});
+
+		test('the installer is still working, or nobody can tell: the parked data is not touched', () => {
+			put('chat', '_', 'data', 'pi-agent', 'sessions', 'old.jsonl');
+			open(() => true);
+			open(() => undefined);
+			assert.ok(existsSync(at('_', 'data', 'pi-agent', 'sessions', 'old.jsonl')));
+			assert.strictEqual(existsSync(at('data')), false);
+		});
 	});
 
 	test('cut between the two moves: the profile being replaced goes back', () => {
