@@ -46,12 +46,14 @@ class PicodeExtensionsKept extends Disposable implements IWorkbenchContribution 
 					label: localize('picode.extensionsKept.restart', "Restart extensions"),
 					run: () => commandService.executeCommand('workbench.action.restartExtensionHost'),
 				}],
+				// The Agent layout has no bell to find it again, so it stays until it is answered.
+				{ sticky: true },
 			);
 			this.notice.value = { dispose: () => shown.close() };
 		}));
 		// Restarted some other way: there is nothing left to do.
-		this._register(extensionService.onDidChangeExtensionsStatus(ids => {
-			if (ids.length > 0 && ids.every(id => !extensionService.getExtensionsStatus()[id.value]?.activationStarted)) {
+		this._register(extensionService.onDidChangeExtensionsStatus(() => {
+			if (this.notice.value !== undefined && Object.values(extensionService.getExtensionsStatus()).every(status => !status.activationStarted)) {
 				this.notice.clear();
 			}
 		}));
