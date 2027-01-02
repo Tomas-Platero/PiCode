@@ -872,6 +872,7 @@ function buildDictation(page: PicodeSettingsPage, commandService: ICommandServic
 			const run = (command: string) => async () => {
 				await commandService.executeCommand(command);
 				refresh();
+				readMicrophones();
 			};
 			const remove = page.button(control, localize('picodePrefRemove', "Remove"), run('picode.voice.remove'));
 			const cancel = page.button(control, localize('picodePrefCancel', "Cancel"), run('picode.voice.cancel'));
