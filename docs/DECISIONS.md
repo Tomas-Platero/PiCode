@@ -2889,7 +2889,7 @@ sign-ins are never read, and what Gentle AI manages in those programs isn't offe
 
 ## ADR-070 — A private sign-in takes the whole browser away from the agent
 
-**Date:** 2027-01-01 · **Status:** accepted, waiting for an independent review and the owner's yes to go out
+**Date:** 2027-01-01 · **Status:** accepted, reviewed independently on 2027-01-02
 
 > *"Constrúyelo"*
 
@@ -2903,7 +2903,7 @@ sign-ins are never read, and what Gentle AI manages in those programs isn't offe
 
 ## ADR-071 — One store for everything, with its own word on who has read each piece
 
-**Date:** 2027-01-01 · **Status:** accepted, waiting for an independent review of the skill installer and the owner's yes to go out
+**Date:** 2027-01-01 · **Status:** accepted, the skill installer reviewed independently on 2027-01-01
 
 > *"La store me gusta mucho, se de bien, estaría guay algo así nuestro."* · *"Constrúyela"*
 

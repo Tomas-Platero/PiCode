@@ -2082,6 +2082,10 @@ var
   NewPath: string;
   i: Integer;
 begin
+  if CurUninstallStep = usUninstall then
+    // Data an unfinished update left in `_` may be the only copy, and uninstalling deletes that folder.
+    RestoreDataFolder();
+
   if not CurUninstallStep = usUninstall then begin
     exit;
   end;

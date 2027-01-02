@@ -8,9 +8,9 @@
  *
  * An installed copy parks its `data` folder inside the update folder while it swaps versions
  * (build/win32/code.iss, `StashDataFolder`). If that is cut short and PiCode opens before the
- * update runs again, it starts a new, empty `data`, and the parked copy is the one with the
- * conversations. The installer cannot tell which of the two is good, so it keeps both: it moves
- * the parked one to `data/recovered/<date>` and this puts it to use at the next start.
+ * update runs again, `adoptParkedData` takes the parked copy out of there before a new, empty `data`
+ * is used. With two copies nobody can tell which one is good, so both are kept: the parked one goes to
+ * `data/recovered/<date>` (here or in the installer) and `restoreParkedData` puts it to use.
  *
  *  - Nothing talked about in the current profile yet: the recovered one takes its place, and the
  *    new one is kept in the recovered folder.
@@ -21,7 +21,7 @@
  */
 
 import { constants, copyFileSync, type Dirent, existsSync, mkdirSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 /** Inside `data`: on the same disk, and carried along by every update. The installer writes the same name. */
 export const RECOVERED_FOLDER = 'recovered';
@@ -107,6 +107,32 @@ function restoreOne(folder: string, profile: string, log: (message: string) => v
 		throw new Error(`${failed} files are still missing`);
 	}
 	return 'merged';
+}
+
+/**
+ * Takes the `data` folder an interrupted update left inside the update folder out of it. While an
+ * installer runs, that folder is its own and moving it would lose the data in the swap, so without
+ * a clear "no" from `setupRunning` nothing is touched. Never throws.
+ */
+export function adoptParkedData(dataDir: string, setupRunning: () => boolean | undefined, log: (message: string) => void): void {
+	const parked = join(dirname(dataDir), '_', 'data');
+	try {
+		if (!existsSync(parked) || setupRunning() !== false) {
+			return;
+		}
+		if (!existsSync(dataDir)) {
+			renameSync(parked, dataDir);
+			log('the data an unfinished update had set aside is back');
+			return;
+		}
+		const root = join(dataDir, RECOVERED_FOLDER);
+		mkdirSync(root, { recursive: true });
+		const name = new Date().toISOString().replace(/[-:]|\..*$/g, '').replace('T', '-');
+		renameSync(parked, join(root, name));
+		log(`data left by an unfinished update kept in ${name}`);
+	} catch (error) {
+		log(`could not take back the data of an unfinished update: ${error}`);
+	}
 }
 
 /** Puts every recovered folder not used yet to use, newest first. Never throws. */
