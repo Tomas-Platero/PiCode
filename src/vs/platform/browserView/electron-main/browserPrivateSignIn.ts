@@ -48,6 +48,9 @@ export class BrowserPrivateSignIn extends Disposable {
 	/** The private tab and the windows it opened, such as "Sign in with Google". */
 	private readonly _views = new Map<string, BrowserView>();
 	private _sourceId: string | undefined;
+	/** The website the person agreed to, while its tab is open. */
+	private _openOrigin: string | undefined;
+	private _mainId: string | undefined;
 	private _session: BrowserSession | undefined;
 	private _isActive = false;
 	private _ending: Promise<void> | undefined;
@@ -104,6 +107,8 @@ export class BrowserPrivateSignIn extends Disposable {
 		}
 
 		const id = view.id;
+		this._mainId = id;
+		this._openOrigin = origin;
 		// Closing the tab the person was signing in from ends it all, popups included.
 		Event.once(view.onDidClose)(() => void this.end());
 		// A page that fails to load says so in the tab.
@@ -144,9 +149,13 @@ export class BrowserPrivateSignIn extends Disposable {
 
 	private async _end(): Promise<void> {
 		const session = this._session;
-		const views = [...this._views.values()];
 		const stored = new Set<string>();
-		await Promise.all(views.map(async view => {
+		// A tab the person closed is gone before its storage can be looked at: its website is listed
+		// anyway, because a Sign out too many is better than a sign-in nobody can end.
+		if (this._openOrigin !== undefined && this._mainId !== undefined && !this._views.has(this._mainId)) {
+			stored.add(this._openOrigin);
+		}
+		await Promise.all([...this._views.values()].map(async view => {
 			try {
 				const origin = websiteOrigin(view.getURL());
 				if (origin !== undefined && await this._hasPageStorage(view)) {
@@ -156,13 +165,19 @@ export class BrowserPrivateSignIn extends Disposable {
 				// A page on its way out only loses its place in the list; the browser is always given back.
 			}
 		}));
-		for (const view of views) {
-			view.dispose();
-		}
+		this._closeAll();
 		if (session) {
 			await this._remember(session, stored).catch(error => this.logService.error('[BrowserPrivateSignIn] Could not list the signed-in websites', error));
 		}
+		this._closeAll();
 		this._finish();
+	}
+
+	/** Read again each time: a page can open another window while the others are being looked at. */
+	private _closeAll(): void {
+		for (const view of [...this._views.values()]) {
+			view.dispose();
+		}
 	}
 
 	private _finish(): void {
@@ -171,6 +186,8 @@ export class BrowserPrivateSignIn extends Disposable {
 		}
 		const source = this._sourceId === undefined ? undefined : this.host.tryGetView(this._sourceId);
 		this._sourceId = undefined;
+		this._openOrigin = undefined;
+		this._mainId = undefined;
 		this._session = undefined;
 		this._visited.clear();
 		// The agent's page starts over, now signed in.

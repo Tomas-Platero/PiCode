@@ -19,11 +19,12 @@ Code: `browserPrivateSignIn.ts` (main process, where the page is withheld), `bro
 
 ### What the review found (2027-01-02)
 
-Neither exposed the password, and all three are fixed:
+None exposed the password, and all are fixed:
 
 - The agent's screenshot tool doesn't go through the channel that was being cut, so it still worked on the other tabs. It is now refused too.
 - A page could be opened on the same website by another route and then captured. No agent page opens now until the sign-in ends.
-- Websites that keep the sign-in in the page's own storage, with no cookies, didn't show in *Settings › Tools*, so there was no way to sign out. They do now.
+- Websites that keep the sign-in in the page's own storage, with no cookies, didn't show in *Settings › Tools*, so there was no way to sign out. They do now. If the person closes the tab instead of pressing *Done*, its storage can't be looked at any more, so the website is listed anyway.
+- A window the page opened just as the person pressed *Done* could have stayed open after the browser was given back. They are all closed first.
 
 ### Proven inside PiCode
 
