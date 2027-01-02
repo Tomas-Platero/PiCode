@@ -144,3 +144,8 @@ test('the pull request says which inner packages are new, gone or at another ver
 	]);
 	assert.deepEqual(innerChanges({ 'a@1.0.0': '' }, { 'a@1.0.0': '' }), []);
 });
+
+test('no job of the pins workflow runs the live desktop tests on the elevated runner', () => {
+	const workflow = readFileSync(new URL('../.github/workflows/pins.yml', import.meta.url), 'utf8').replaceAll('\r\n', '\n');
+	assert.match(workflow, /^env:\n {2}PICODE_SKIP_LIVE: '1'$/m);
+});

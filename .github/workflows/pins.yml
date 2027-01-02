@@ -26,10 +26,16 @@ on:
   push:
     branches: [master]
     paths:
+      - '.github/workflows/pins.yml'
       - 'extensions/picode/src/product-packages.ts'
       - 'build/distribution/engram.json'
       - 'build/distribution/gentle-ai.json'
       - 'build/distribution/runtime.json'
+
+# Same as CI: the hosted runner is elevated and PiCode blocks elevated windows on purpose
+# (computer-policy.ts), so the live desktop fixtures cannot pass there. Set once for every job.
+env:
+  PICODE_SKIP_LIVE: '1'
 
 permissions:
   contents: write
@@ -170,10 +176,6 @@ jobs:
         id: tests
         if: steps.bump.outputs.changed == 'true'
         continue-on-error: true
-        env:
-          # Same as CI: the hosted runner is elevated and PiCode blocks elevated windows on
-          # purpose (computer-policy.ts), so the live desktop fixtures cannot pass there.
-          PICODE_SKIP_LIVE: '1'
         run: node build/checks.mjs test-connector
 
       # The pull request does not start CI, so the connector is type-checked against the candidate here.
